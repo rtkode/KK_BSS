@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { api, call, setCsrfToken, type Branding } from "@/api/client";
 import { cx } from "@/ui";
 import { BrandMark, useApplyBranding } from "./BrandingProvider";
@@ -20,6 +20,7 @@ const NAV: NavItem[] = [
   { to: "/settings/appearance", label: "Appearance", permission: "branding.view", group: "Settings" },
   { to: "/settings/branding", label: "Branding", permission: "branding.view", group: "Settings" },
   { to: "/settings/mail", label: "Email", permission: "mail.manage", group: "Settings" },
+  { to: "/settings/security", label: "Security", permission: "platform.settings.manage", group: "Settings" },
   { to: "/settings/database", label: "Database server", permission: "platform.settings.manage", group: "Settings" },
 ];
 
@@ -49,14 +50,14 @@ export function AdminLayout() {
         <div className="min-h-screen">
           <TopBar items={items} branding={branding} me={me} onSignOut={signOut} />
           <main className="overflow-x-hidden">
-            <div className="mx-auto max-w-5xl px-6 py-10 sm:px-10"><Outlet /></div>
+            <div className="mx-auto max-w-5xl px-6 py-10 sm:px-10"><TwoFactorOffBanner me={me} /><Outlet /></div>
           </main>
         </div>
       ) : (
         <div className="flex min-h-screen">
           <SideBar items={items} branding={branding} me={me} onSignOut={signOut} dark={nav === "sidebar-dark"} />
           <main className="flex-1 overflow-x-hidden">
-            <div className="mx-auto max-w-5xl px-10 py-10"><Outlet /></div>
+            <div className="mx-auto max-w-5xl px-10 py-10"><TwoFactorOffBanner me={me} /><Outlet /></div>
           </main>
         </div>
       )}
@@ -178,6 +179,18 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
         {subtitle && <p className="mt-1.5 text-sm text-slate-500">{subtitle}</p>}
       </div>
       {actions && <div className="flex gap-2">{actions}</div>}
+    </div>
+  );
+}
+
+/** A constant reminder while two-factor sign-in is switched off for the whole platform. */
+function TwoFactorOffBanner({ me }: { me: Me | undefined }) {
+  if (!me || me.two_factor_on) return null;
+  const canFix = me.permissions.includes("platform.settings.manage");
+  return (
+    <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+      <span><b>Two-factor sign-in is off</b> for everyone. Use this only while developing.</span>
+      {canFix && <Link to="/settings/security" className="font-medium underline">Turn it back on</Link>}
     </div>
   );
 }

@@ -2865,6 +2865,69 @@
         }
       }
     },
+    "/api/v1/system/security": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Get Security",
+        "operationId": "get_security_api_v1_system_security_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/security/two-factor": {
+      "put": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Set Two Factor",
+        "description": "Switch two-factor sign-in on or off for everyone. Needs the password (and, while it is\non, a code), because switching it off weakens every account.",
+        "operationId": "set_two_factor_api_v1_system_security_two_factor_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/partner-api/v1/ping": {
       "get": {
         "tags": [
@@ -4318,6 +4381,10 @@
             "type": "boolean",
             "title": "Mfa Enabled"
           },
+          "two_factor_on": {
+            "type": "boolean",
+            "title": "Two Factor On"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -4344,6 +4411,7 @@
           "roles",
           "permissions",
           "mfa_enabled",
+          "two_factor_on",
           "status",
           "csrf_token"
         ],
@@ -4829,6 +4897,19 @@
           "available"
         ],
         "title": "ScopeOption"
+      },
+      "SecurityState": {
+        "properties": {
+          "two_factor_on": {
+            "type": "boolean",
+            "title": "Two Factor On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "two_factor_on"
+        ],
+        "title": "SecurityState"
       },
       "ServerForm": {
         "properties": {
@@ -5802,6 +5883,45 @@
         },
         "type": "object",
         "title": "TestSendForm"
+      },
+      "TwoFactorForm": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 8,
+                "minLength": 6
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "confirm": {
+            "type": "boolean",
+            "const": true,
+            "title": "Confirm"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password",
+          "confirm",
+          "enabled"
+        ],
+        "title": "TwoFactorForm"
       },
       "UserCreate": {
         "properties": {

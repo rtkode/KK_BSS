@@ -17,7 +17,7 @@ from app.core.instance import DatabaseConfig, save_database_config
 from app.core.security import verify_password, verify_totp
 from app.models import User
 from app.models.base import utcnow
-from app.services import audit, db_switch
+from app.services import audit, db_switch, security
 from app.services.audit import RequestMeta
 from app.services.bootstrap import start_sandbox
 from app.services.db_switch import Step, SwitchError, SwitchState
@@ -117,7 +117,7 @@ def _reauth(request: Request, db: DbDep, settings: SettingsDep, user: User, form
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too_many_attempts")
     if not verify_password(user.password_hash, form.password):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "current_password_incorrect")
-    if user.totp_enabled and user.totp_secret_enc:
+    if user.totp_enabled and user.totp_secret_enc and security.two_factor_enabled(db):
         secret = Encryptor(settings.app_secret_key.get_secret_value(), "totp").decrypt(
             user.totp_secret_enc
         )

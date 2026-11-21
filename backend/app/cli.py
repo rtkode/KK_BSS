@@ -39,6 +39,9 @@ def main(argv: list[str] | None = None) -> None:
     for name in ("reset-mfa", "unlock"):
         sub.add_parser(name).add_argument("email")
     sub.add_parser("openapi").add_argument("path", nargs="?", default="openapi.json")
+    sub.add_parser(
+        "two-factor", help="switch two-factor sign-in on or off for everyone"
+    ).add_argument("state", choices=["on", "off"])
     args = parser.parse_args(argv)
 
     if args.cmd == "openapi":
@@ -56,6 +59,20 @@ def main(argv: list[str] | None = None) -> None:
         if args.cmd == "migrate":
             bootstrap(database.engine, db, settings)
             print("Database is up to date.")
+            return
+        if args.cmd == "two-factor":
+            from app.services import security
+
+            security.set_two_factor(db, args.state == "on")
+            audit.record(
+                db,
+                action=f"cli.two_factor_{'enabled' if args.state == 'on' else 'disabled'}",
+                meta=audit.RequestMeta(),
+                entity_type="setting",
+                entity_id=security.TWO_FACTOR_KEY,
+            )
+            db.commit()
+            print(f"Two-factor sign-in is now {args.state} for everyone.")
             return
         user = db.scalar(select(User).where(User.email == args.email.strip().lower()))
         if user is None:

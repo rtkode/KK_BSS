@@ -891,6 +891,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/system/security": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Security */
+        get: operations["get_security_api_v1_system_security_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/security/two-factor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Two Factor
+         * @description Switch two-factor sign-in on or off for everyone. Needs the password (and, while it is
+         *     on, a code), because switching it off weakens every account.
+         */
+        put: operations["set_two_factor_api_v1_system_security_two_factor_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/partner-api/v1/ping": {
         parameters: {
             query?: never;
@@ -1428,6 +1466,8 @@ export interface components {
             permissions: string[];
             /** Mfa Enabled */
             mfa_enabled: boolean;
+            /** Two Factor On */
+            two_factor_on: boolean;
             /**
              * Status
              * @enum {string}
@@ -1605,6 +1645,11 @@ export interface components {
             description: string;
             /** Available */
             available: boolean;
+        };
+        /** SecurityState */
+        SecurityState: {
+            /** Two Factor On */
+            two_factor_on: boolean;
         };
         /** ServerForm */
         ServerForm: {
@@ -1910,6 +1955,20 @@ export interface components {
              * @default test
              */
             key: string;
+        };
+        /** TwoFactorForm */
+        TwoFactorForm: {
+            /** Password */
+            password: string;
+            /** Code */
+            code?: string | null;
+            /**
+             * Confirm
+             * @constant
+             */
+            confirm: true;
+            /** Enabled */
+            enabled: boolean;
         };
         /** UserCreate */
         UserCreate: {
@@ -3922,6 +3981,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LogEntry"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_security_api_v1_system_security_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityState"];
+                };
+            };
+        };
+    };
+    set_two_factor_api_v1_system_security_two_factor_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityState"];
                 };
             };
             /** @description Validation Error */

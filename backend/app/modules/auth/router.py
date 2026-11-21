@@ -30,7 +30,7 @@ from app.core.security import (
 )
 from app.models import AuthSession, Branding, User, UserStatus
 from app.models.base import utcnow
-from app.services import audit, sessions
+from app.services import audit, security, sessions
 from app.services.tenancy import is_active_chain
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -59,6 +59,7 @@ class Me(BaseModel):
     roles: list[str]
     permissions: list[str]
     mfa_enabled: bool
+    two_factor_on: bool  # False: the platform switched two-factor sign-in off
     status: AuthStep
     csrf_token: str
 
@@ -103,6 +104,7 @@ def _context(db: DbDep, session_row: AuthSession, user: User) -> SessionContext:
         user=user,
         permissions=sessions.user_permissions(db, user),
         roles=sessions.user_role_keys(db, user),
+        two_factor_on=security.two_factor_enabled(db),
     )
 
 
@@ -217,6 +219,7 @@ def me(ctx: SessionDep, settings: SettingsDep) -> Me:
         roles=sorted(ctx.roles),
         permissions=sorted(ctx.permissions),
         mfa_enabled=u.totp_enabled,
+        two_factor_on=ctx.two_factor_on,
         status=ctx.pending_step(settings) or "ok",
         csrf_token=ctx.session.csrf_token,
     )

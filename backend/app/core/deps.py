@@ -15,7 +15,7 @@ from app.core import catalog
 from app.core.config import Settings
 from app.core.database import Database
 from app.models import AuthSession, Tenant, User
-from app.services import mail, sessions
+from app.services import mail, security, sessions
 from app.services.audit import RequestMeta
 from app.services.tenancy import can_access
 
@@ -61,12 +61,15 @@ class SessionContext:
     user: User
     permissions: set[str]
     roles: list[str]
+    two_factor_on: bool = True  # platform switch (Settings > Security)
 
     @property
     def is_super_admin(self) -> bool:
         return catalog.SUPER_ADMIN_ROLE in self.roles
 
     def mfa_required(self, settings: Settings) -> bool:
+        if not self.two_factor_on:
+            return False
         return self.user.totp_enabled or (
             self.is_super_admin and settings.require_mfa_for_super_admin
         )
@@ -96,6 +99,7 @@ def get_session_context(request: Request, db: DbDep, settings: SettingsDep) -> S
         user=active.user,
         permissions=sessions.user_permissions(db, active.user),
         roles=sessions.user_role_keys(db, active.user),
+        two_factor_on=security.two_factor_enabled(db),
     )
 
 

@@ -94,6 +94,7 @@ CI runs all of this on every pull request against MySQL 8.4.
 | New migration after changing models | `uv run alembic revision --autogenerate -m "what changed"` |
 | Apply migrations | `uv run python -m app.cli migrate` |
 | Reset a user's 2FA | `uv run python -m app.cli reset-mfa user@example.com` |
+| Switch two-factor sign-in off/on for everyone (development) | `uv run python -m app.cli two-factor off` (or Settings > Security) |
 | Clear a sign-in lockout | `uv run python -m app.cli unlock user@example.com` |
 | Refresh the web client after API changes | `uv run python -m app.cli openapi openapi.json`, then `npm run gen:api` in `frontend/` |
 
