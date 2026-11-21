@@ -5,7 +5,7 @@ import { cx } from "@/ui";
 import { BrandMark, useApplyBranding } from "./BrandingProvider";
 import { useCurrentBranding, useMe } from "./queries";
 
-type NavItem = { to: string; label: string; permission?: string };
+type NavItem = { to: string; label: string; permission?: string; group?: "Settings" };
 
 // Menu entries appear only when the user holds the permission. More arrive with each module.
 const NAV: NavItem[] = [
@@ -14,10 +14,10 @@ const NAV: NavItem[] = [
   { to: "/users", label: "Users", permission: "users.view" },
   { to: "/roles", label: "Roles", permission: "roles.manage" },
   { to: "/api-keys", label: "API access", permission: "api.credentials.view" },
-  { to: "/settings/branding", label: "Branding", permission: "branding.view" },
-  { to: "/settings/mail", label: "Email", permission: "mail.manage" },
   { to: "/audit", label: "Audit log", permission: "audit.view" },
-  { to: "/settings/database", label: "Database server", permission: "platform.settings.manage" },
+  { to: "/settings/branding", label: "Branding", permission: "branding.view", group: "Settings" },
+  { to: "/settings/mail", label: "Email", permission: "mail.manage", group: "Settings" },
+  { to: "/settings/database", label: "Database server", permission: "platform.settings.manage", group: "Settings" },
 ];
 
 export function AdminLayout() {
@@ -41,14 +41,19 @@ export function AdminLayout() {
       <aside className="flex w-60 shrink-0 flex-col border-r border-slate-200 bg-white">
         <div className="px-5 py-5"><BrandMark branding={branding} /></div>
         <nav className="flex-1 space-y-1 px-3">
-          {NAV.filter((n) => !n.permission || perms.has(n.permission)).map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.to === "/"}
+          {NAV.filter((n) => !n.permission || perms.has(n.permission)).map((n, i, shown) => (
+            <div key={n.to}>
+            {n.group && shown[i - 1]?.group !== n.group && (
+              <p className="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-slate-400">{n.group}</p>
+            )}
+            <NavLink to={n.to} end={n.to === "/"}
               className={({ isActive }) => cx(
                 "block rounded-lg px-3 py-2 text-sm font-medium",
                 isActive ? "bg-brand/10 text-brand" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
               )}>
               {n.label}
             </NavLink>
+            </div>
           ))}
         </nav>
         <div className="border-t border-slate-200 p-4 text-sm">
