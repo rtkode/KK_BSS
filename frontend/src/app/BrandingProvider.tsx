@@ -12,7 +12,12 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-export function useApplyBranding(b: Branding | undefined) {
+/** `themeOverride` lets Settings > Appearance try a theme before it is saved. */
+export function useApplyBranding(b: Branding | undefined, themeOverride?: string | null) {
+  const theme = themeOverride ?? b?.theme ?? "standard";
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
   useEffect(() => {
     const root = document.documentElement;
     root.style.setProperty("--brand-primary", b?.primary_color ?? "#1f1e1b");

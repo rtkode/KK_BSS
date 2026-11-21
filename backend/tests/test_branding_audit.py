@@ -93,3 +93,22 @@ def test_system_status(admin: Session) -> None:
     modules = {m["key"]: m["enabled"] for m in body["modules"]}
     assert modules["branding"] is True
     assert modules["catalogue"] is False
+
+
+def test_appearance_theme_and_login_layout(admin: Session) -> None:
+    public = admin.client.get("/api/v1/branding/public").json()
+    assert public["theme"] == "standard"
+    assert public["login_layout"] is None
+
+    r = admin.put(
+        "/api/v1/branding/appearance", json={"theme": "minimal", "login_layout": "centered"}
+    )
+    assert r.status_code == 200, r.text
+    public = admin.client.get("/api/v1/branding/public").json()
+    assert (public["theme"], public["login_layout"]) == ("minimal", "centered")
+
+    bad = admin.put("/api/v1/branding/appearance", json={"theme": "neon"})
+    assert bad.status_code == 422
+
+    logs = admin.client.get("/api/v1/audit-logs", params={"action": "branding."}).json()
+    assert logs["items"][0]["after"] == {"theme": "minimal", "login_layout": "centered"}

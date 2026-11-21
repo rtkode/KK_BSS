@@ -4,6 +4,7 @@ import { AuditPage } from "@/modules/audit/AuditPage";
 import { ChangePasswordPage } from "@/modules/auth/ChangePasswordPage";
 import { LoginPage } from "@/modules/auth/LoginPage";
 import { MfaSetupPage, MfaVerifyPage } from "@/modules/auth/MfaPages";
+import { AppearancePage } from "@/modules/branding/AppearancePage";
 import { BrandingPage } from "@/modules/branding/BrandingPage";
 import { DashboardPage } from "@/modules/dashboard/DashboardPage";
 import { RolesPage, UsersPage } from "@/modules/iam/RolesPage";
@@ -25,6 +26,7 @@ export function App() {
       <Route path="/login/next" element={<Gate area="auth"><></></Gate>} />
       <Route element={<Gate area="app"><AdminLayout /></Gate>}>
         <Route index element={<DashboardPage />} />
+        <Route path="settings/appearance" element={<AppearancePage />} />
         <Route path="settings/branding" element={<BrandingPage />} />
         <Route path="audit" element={<AuditPage />} />
         <Route path="network" element={<NetworkPage />} />

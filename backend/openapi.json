@@ -517,6 +517,67 @@
         }
       }
     },
+    "/api/v1/branding/appearance": {
+      "put": {
+        "tags": [
+          "branding"
+        ],
+        "summary": "Update Appearance",
+        "description": "Theme and sign-in page layout (Settings > Appearance).",
+        "operationId": "update_appearance_api_v1_branding_appearance_put",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppearanceUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/branding/{kind}": {
       "post": {
         "tags": [
@@ -2943,6 +3004,43 @@
         ],
         "title": "ApiOptions"
       },
+      "AppearanceUpdate": {
+        "properties": {
+          "theme": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "minimal",
+              "classic",
+              "elegant",
+              "classy",
+              "modern"
+            ],
+            "title": "Theme"
+          },
+          "login_layout": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "split",
+                  "split_reverse",
+                  "centered"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Login Layout"
+          }
+        },
+        "type": "object",
+        "required": [
+          "theme"
+        ],
+        "title": "AppearanceUpdate"
+      },
       "AuditEntry": {
         "properties": {
           "id": {
@@ -3189,6 +3287,34 @@
               }
             ],
             "title": "Custom Domain"
+          },
+          "theme": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "minimal",
+              "classic",
+              "elegant",
+              "classy",
+              "modern"
+            ],
+            "title": "Theme"
+          },
+          "login_layout": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "split",
+                  "split_reverse",
+                  "centered"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Login Layout"
           }
         },
         "type": "object",
@@ -3201,7 +3327,9 @@
           "login_title",
           "login_subtitle",
           "support_email",
-          "custom_domain"
+          "custom_domain",
+          "theme",
+          "login_layout"
         ],
         "title": "BrandingOut"
       },

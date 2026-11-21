@@ -193,6 +193,12 @@ class Branding(Base):
     login_subtitle: Mapped[str | None] = mapped_column(String(255), nullable=True)
     support_email: Mapped[str | None] = mapped_column(String(254), nullable=True)
     custom_domain: Mapped[str | None] = mapped_column(String(253), nullable=True, unique=True)
+    # Look and feel: one of the named themes, and how the sign-in page is laid out
+    # (None = the theme's own default layout).
+    theme: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="standard", server_default="standard"
+    )
+    login_layout: Mapped[str | None] = mapped_column(String(20), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         UTCDateTime, default=utcnow, onupdate=utcnow, nullable=False
     )

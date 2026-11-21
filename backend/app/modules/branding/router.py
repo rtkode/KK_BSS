@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 import uuid
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal, cast, get_args
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile, status
 from pydantic import BaseModel, EmailStr, Field
@@ -34,6 +34,9 @@ HEX = r"^#[0-9A-Fa-f]{6}$"
 _DOMAIN_RE = re.compile(r"^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
 TenantQuery = Annotated[uuid.UUID | None, Query()]
 
+Theme = Literal["standard", "minimal", "classic", "elegant", "classy", "modern"]
+LoginLayout = Literal["split", "split_reverse", "centered"]
+
 
 class BrandingOut(BaseModel):
     platform_name: str
@@ -45,6 +48,13 @@ class BrandingOut(BaseModel):
     login_subtitle: str | None
     support_email: str | None
     custom_domain: str | None
+    theme: Theme
+    login_layout: LoginLayout | None
+
+
+class AppearanceUpdate(BaseModel):
+    theme: Theme
+    login_layout: LoginLayout | None = None
 
 
 class BrandingUpdate(BaseModel):
@@ -72,6 +82,10 @@ def _out(b: Branding) -> BrandingOut:
         login_subtitle=b.login_subtitle,
         support_email=b.support_email,
         custom_domain=b.custom_domain,
+        theme=cast(Theme, b.theme) if b.theme in get_args(Theme) else "standard",
+        login_layout=cast(LoginLayout, b.login_layout)
+        if b.login_layout in get_args(LoginLayout)
+        else None,
     )
 
 
@@ -86,6 +100,8 @@ def _snapshot(b: Branding) -> dict[str, Any]:
         "login_subtitle": b.login_subtitle,
         "support_email": b.support_email,
         "custom_domain": b.custom_domain,
+        "theme": b.theme,
+        "login_layout": b.login_layout,
     }
 
 
@@ -107,6 +123,8 @@ def _branding(db: DbDep, ctx: SessionContext, tenant_id: uuid.UUID | None) -> Br
             platform_name=tenant.name,
             primary_color=base.primary_color,
             accent_color=base.accent_color,
+            theme=base.theme,
+            login_layout=base.login_layout,
         )
         db.add(branding)
         db.flush()
@@ -176,6 +194,24 @@ def update_branding(
     b.login_subtitle = (form.login_subtitle or "").strip() or None
     b.support_email = str(form.support_email) if form.support_email else None
     b.custom_domain = domain
+    b.updated_by = ctx.user.id
+    _audit(db, meta, ctx, b, before)
+    return _out(b)
+
+
+@router.put("/appearance", response_model=BrandingOut)
+def update_appearance(
+    form: AppearanceUpdate,
+    db: DbDep,
+    meta: MetaDep,
+    ctx: Annotated[SessionContext, Depends(require("branding.manage"))],
+    tenant_id: TenantQuery = None,
+) -> BrandingOut:
+    """Theme and sign-in page layout (Settings > Appearance)."""
+    b = _branding(db, ctx, tenant_id)
+    before = _snapshot(b)
+    b.theme = form.theme
+    b.login_layout = form.login_layout
     b.updated_by = ctx.user.id
     _audit(db, meta, ctx, b, before)
     return _out(b)

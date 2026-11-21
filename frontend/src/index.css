@@ -43,3 +43,115 @@ body {
 ::selection {
   background: color-mix(in srgb, var(--brand-primary) 22%, transparent);
 }
+
+/*
+ * Themes (Settings > Appearance). BrandingProvider puts the account's theme on <html data-theme>.
+ * "standard" is the warm palette above; the others remap the same tokens.
+ */
+:root[data-theme="minimal"] {
+  --color-slate-50: #fafafa;
+  --color-slate-100: #f4f4f4;
+  --color-slate-200: #ececec;
+  --color-slate-300: #d9d9d9;
+  --color-slate-400: #a3a3a3;
+  --color-slate-500: #737373;
+  --color-slate-600: #525252;
+  --color-slate-700: #404040;
+  --color-slate-800: #262626;
+  --color-slate-900: #111111;
+  --color-slate-950: #0a0a0a;
+  --color-paper: #ffffff;
+  --color-ink: #111111;
+  --font-display: var(--font-sans);
+  --radius-md: 0.25rem;
+  --radius-lg: 0.3rem;
+  --radius-xl: 0.4rem;
+  --radius-2xl: 0.5rem;
+}
+
+:root[data-theme="classic"] {
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+  --color-slate-950: #020617;
+  --color-paper: #f8fafc;
+  --color-ink: #0f172a;
+  --font-display: Georgia, "Times New Roman", serif;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.75rem;
+}
+
+:root[data-theme="elegant"] {
+  --color-slate-50: #fbf8f3;
+  --color-slate-100: #f4eee4;
+  --color-slate-200: #ebe3d6;
+  --color-slate-300: #dacfbd;
+  --color-slate-400: #b0a491;
+  --color-slate-500: #877b6b;
+  --color-slate-600: #6b5f52;
+  --color-slate-700: #51473d;
+  --color-slate-800: #3a322b;
+  --color-slate-900: #2b2420;
+  --color-slate-950: #1a1512;
+  --color-paper: #fbf8f3;
+  --color-ink: #2b2420;
+  --font-display: Didot, "Bodoni 72", "Bodoni MT", "Playfair Display", Georgia, serif;
+  --radius-md: 0.125rem;
+  --radius-lg: 0.2rem;
+  --radius-xl: 0.3rem;
+  --radius-2xl: 0.4rem;
+}
+
+:root[data-theme="classy"] {
+  --color-slate-50: #f7f6f3;
+  --color-slate-100: #efede8;
+  --color-slate-200: #e4e1da;
+  --color-slate-300: #cfcbc1;
+  --color-slate-400: #a19d94;
+  --color-slate-500: #77736b;
+  --color-slate-600: #5a5750;
+  --color-slate-700: #43413c;
+  --color-slate-800: #2a2a2d;
+  --color-slate-900: #16161a;
+  --color-slate-950: #0c0c0e;
+  --color-paper: #f7f6f3;
+  --color-ink: #16161a;
+  --color-gilt: #c9b37e;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+:root[data-theme="modern"] {
+  --color-slate-50: #f6f7f9;
+  --color-slate-100: #eef0f3;
+  --color-slate-200: #e3e6eb;
+  --color-slate-300: #cdd2da;
+  --color-slate-400: #9aa1ad;
+  --color-slate-500: #6b7280;
+  --color-slate-600: #4b5262;
+  --color-slate-700: #363c4a;
+  --color-slate-800: #1f2430;
+  --color-slate-900: #0b0d12;
+  --color-slate-950: #050608;
+  --color-paper: #f6f7f9;
+  --color-ink: #0b0d12;
+  --font-display: var(--font-sans);
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+}
+
+/* Modern headings lean bold rather than serif-light. */
+:root[data-theme="modern"] .font-display,
+:root[data-theme="minimal"] .font-display {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}

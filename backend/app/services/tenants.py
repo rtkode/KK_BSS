@@ -58,6 +58,8 @@ def create_child(
             primary_color=parent_branding.primary_color if parent_branding else "#2563EB",
             accent_color=parent_branding.accent_color if parent_branding else "#0F172A",
             support_email=parent_branding.support_email if parent_branding else None,
+            theme=parent_branding.theme if parent_branding else "standard",
+            login_layout=parent_branding.login_layout if parent_branding else None,
         )
     )
     parent_on = enabled_modules(db, parent.id)

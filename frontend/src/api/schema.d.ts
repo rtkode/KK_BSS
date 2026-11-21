@@ -235,6 +235,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/branding/appearance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Appearance
+         * @description Theme and sign-in page layout (Settings > Appearance).
+         */
+        put: operations["update_appearance_api_v1_branding_appearance_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/branding/{kind}": {
         parameters: {
             query?: never;
@@ -952,6 +972,16 @@ export interface components {
             /** Base Path */
             base_path: string;
         };
+        /** AppearanceUpdate */
+        AppearanceUpdate: {
+            /**
+             * Theme
+             * @enum {string}
+             */
+            theme: "standard" | "minimal" | "classic" | "elegant" | "classy" | "modern";
+            /** Login Layout */
+            login_layout?: ("split" | "split_reverse" | "centered") | null;
+        };
         /** AuditEntry */
         AuditEntry: {
             /** Id */
@@ -1026,6 +1056,13 @@ export interface components {
             support_email: string | null;
             /** Custom Domain */
             custom_domain: string | null;
+            /**
+             * Theme
+             * @enum {string}
+             */
+            theme: "standard" | "minimal" | "classic" | "elegant" | "classy" | "modern";
+            /** Login Layout */
+            login_layout: ("split" | "split_reverse" | "centered") | null;
         };
         /** BrandingUpdate */
         BrandingUpdate: {
@@ -2365,6 +2402,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["BrandingUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_appearance_api_v1_branding_appearance_put: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppearanceUpdate"];
             };
         };
         responses: {
