@@ -1,12 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { api, call, type Branding } from "@/api/client";
+import { Check } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { api, call, type Branding, type Schemas } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
+import { FONTS, fontDef, loadFont, type FontDef } from "@/app/fonts";
 import { keys, useMe } from "@/app/queries";
 import { LOGIN_LAYOUTS, THEMES, loginLayoutFor, themeDef, useThemePreview, type LoginLayout, type ThemeDef, type ThemeId } from "@/app/themes";
 import { Alert, Button, Card, Spinner, cx } from "@/ui";
 
-/** Settings > Appearance: pick a theme and how the sign-in page is laid out. */
+/** Settings > Appearance: pick a theme, fonts and how the sign-in page is laid out. */
 export function AppearancePage() {
   const qc = useQueryClient();
   const { data: me } = useMe();
@@ -17,19 +19,25 @@ export function AppearancePage() {
   const [theme, setTheme] = useState<ThemeId | null>(null);
   // null = follow the theme's own sign-in layout.
   const [layout, setLayout] = useState<LoginLayout | null | undefined>(undefined);
+  // null = the theme's own font.
+  const [fontBody, setFontBody] = useState<string | null>(null);
+  const [fontHeading, setFontHeading] = useState<string | null>(null);
+  const reset = (b: Branding) => {
+    setTheme(themeDef(b.theme).id);
+    setLayout(b.login_layout ?? null);
+    setFontBody(b.font_body ?? null);
+    setFontHeading(b.font_heading ?? null);
+  };
   useEffect(() => {
-    if (branding.data && theme === null) {
-      setTheme(themeDef(branding.data.theme).id);
-      setLayout(branding.data.login_layout ?? null);
-    }
+    if (branding.data && theme === null) reset(branding.data);
   }, [branding.data, theme]);
 
-  // Try the chosen theme on the whole screen; drop the trial when leaving the page.
-  useEffect(() => { preview(theme); }, [theme, preview]);
+  // Try the choice on the whole screen; drop the trial when leaving the page.
+  useEffect(() => { if (theme) preview({ theme, font_body: fontBody, font_heading: fontHeading }); }, [theme, fontBody, fontHeading, preview]);
   useEffect(() => () => preview(null), [preview]);
 
   const save = useMutation({
-    mutationFn: (body: { theme: ThemeId; login_layout: LoginLayout | null }) => call(api.PUT("/api/v1/branding/appearance", { body })),
+    mutationFn: (body: Schemas["AppearanceUpdate"]) => call(api.PUT("/api/v1/branding/appearance", { body })),
     onSuccess: (b: Branding) => {
       qc.setQueryData(keys.branding, b);
       qc.setQueryData(keys.currentBranding, b);
@@ -41,17 +49,19 @@ export function AppearancePage() {
   if (branding.error) return <Alert>{branding.error.message}</Alert>;
 
   const effective = loginLayoutFor(theme, layout);
-  const dirty = theme !== themeDef(branding.data.theme).id || layout !== (branding.data.login_layout ?? null);
+  const saved = branding.data;
+  const dirty = theme !== themeDef(saved.theme).id || layout !== (saved.login_layout ?? null)
+    || fontBody !== (saved.font_body ?? null) || fontHeading !== (saved.font_heading ?? null);
 
   return (
     <>
       <PageHeader
         title="Appearance"
-        subtitle={`Choose how ${me?.tenant_name ?? "your account"} looks for everyone who signs in. Click a theme to try it here, then save.`}
+        subtitle={`Choose how ${me?.tenant_name ?? "your account"} looks for everyone who signs in. Everything you pick is tried on this screen straight away; save to keep it.`}
         actions={canEdit ? (
           <>
-            {dirty && <Button variant="secondary" onClick={() => { setTheme(themeDef(branding.data.theme).id); setLayout(branding.data.login_layout ?? null); }}>Discard</Button>}
-            <Button busy={save.isPending} disabled={!dirty} onClick={() => save.mutate({ theme, login_layout: layout })}>Save appearance</Button>
+            {dirty && <Button variant="secondary" onClick={() => reset(saved)}>Discard</Button>}
+            <Button busy={save.isPending} disabled={!dirty} onClick={() => save.mutate({ theme, login_layout: layout, font_body: fontBody as Font | null, font_heading: fontHeading as Font | null })}>Save appearance</Button>
           </>
         ) : undefined}
       />
@@ -79,6 +89,20 @@ export function AppearancePage() {
       </Card>
 
       <div className="mt-6">
+        <Card title="Fonts">
+          <p className="-mt-1 mb-5 text-sm text-slate-500">
+            {themeDef(theme).name} comes with {fontDef(themeDef(theme).fonts.heading)?.name} headings and {fontDef(themeDef(theme).fonts.body)?.name} text.
+            Pick any pair you like; every font is built in, so nothing loads from outside.
+          </p>
+          <FontSample body={fontBody ?? themeDef(theme).fonts.body} heading={fontHeading ?? themeDef(theme).fonts.heading} />
+          <div className="mt-6 grid gap-6 lg:grid-cols-2">
+            <FontPicker label="Headings" value={fontHeading} themeFont={themeDef(theme).fonts.heading} disabled={!canEdit} onChange={setFontHeading} sample="Aa" />
+            <FontPicker label="Body text" value={fontBody} themeFont={themeDef(theme).fonts.body} disabled={!canEdit} onChange={setFontBody} sample="Aa" />
+          </div>
+        </Card>
+      </div>
+
+      <div className="mt-6">
         <Card title="Sign-in page">
           <p className="-mt-1 mb-4 text-sm text-slate-500">
             Each theme comes with a suggested layout. Pick one to use it whatever the theme.
@@ -101,6 +125,75 @@ export function AppearancePage() {
         </Card>
       </div>
     </>
+  );
+}
+
+type Font = NonNullable<Schemas["AppearanceUpdate"]["font_body"]>;
+
+/** A short specimen of the chosen pair, as it will look on a page. */
+function FontSample({ body, heading }: { body: string; heading: string }) {
+  const b = fontDef(body), h = fontDef(heading);
+  useEffect(() => { void loadFont(body); void loadFont(heading); }, [body, heading]);
+  return (
+    <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br from-slate-50 to-white p-6">
+      <div aria-hidden className="brand-tile absolute -right-10 -top-10 h-40 w-40 rounded-full opacity-[0.12] blur-2xl" />
+      <p className="text-brand-ink text-[0.7rem] font-semibold uppercase tracking-[0.16em]" style={{ fontFamily: b?.stack }}>Preview</p>
+      <p className="mt-2 text-[2rem] leading-tight text-slate-900" style={{ fontFamily: h?.stack, fontWeight: h?.category === "serif" ? 500 : 650, letterSpacing: "-0.02em" }}>
+        Grow your partner network
+      </p>
+      <p className="mt-2 max-w-xl text-[0.95rem] leading-relaxed text-slate-600" style={{ fontFamily: b?.stack }}>
+        Partners, resellers and customers all sign in to the same platform, each under their own brand. 0123456789
+      </p>
+      <p className="mt-4 text-xs text-slate-400" style={{ fontFamily: b?.stack }}>{h?.name} · {b?.name}</p>
+    </div>
+  );
+}
+
+/** A grid of fonts, each shown in its own face. `null` = the theme's font. */
+function FontPicker({ label, value, themeFont, disabled, onChange, sample }: {
+  label: string; value: string | null; themeFont: string; disabled: boolean; onChange: (v: string | null) => void; sample: string;
+}) {
+  const [filter, setFilter] = useState<"all" | "sans" | "serif">("all");
+  // Load every font's regular weight so each option previews in its own face.
+  useEffect(() => { FONTS.forEach((f) => void loadFont(f.id, true)); }, []);
+  const list = useMemo(() => FONTS.filter((f) => filter === "all" || f.category === filter), [filter]);
+  const theme = fontDef(themeFont);
+  const option = (id: string | null, f: FontDef | undefined, name: string, note: string) => {
+    const selected = value === id;
+    return (
+      <button key={id ?? "theme"} type="button" role="radio" aria-checked={selected} disabled={disabled} onClick={() => onChange(id)}
+        className={cx(
+          "group relative flex items-center gap-3 rounded-xl border bg-white p-2.5 text-left transition disabled:cursor-default",
+          selected ? "border-brand ring-2 ring-brand/25" : "border-slate-200 hover:border-slate-300 hover:shadow-sm",
+        )}>
+        <span className={cx("flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-xl text-slate-900", selected ? "brand-tile-soft" : "bg-slate-50")}
+          style={{ fontFamily: f?.stack, fontWeight: 500 }}>{sample}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[0.95rem] text-slate-900" style={{ fontFamily: f?.stack, fontWeight: 500 }}>{name}</span>
+          <span className="block truncate text-xs text-slate-500">{note}</span>
+        </span>
+        {selected && <span className="brand-tile flex h-5 w-5 items-center justify-center rounded-full text-white"><Check className="h-3 w-3" strokeWidth={3} /></span>}
+      </button>
+    );
+  };
+  return (
+    <div>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h3 className="text-sm font-semibold text-slate-800">{label}</h3>
+        <div className="flex rounded-lg bg-slate-100 p-0.5 text-xs font-medium">
+          {(["all", "sans", "serif"] as const).map((k) => (
+            <button key={k} type="button" onClick={() => setFilter(k)}
+              className={cx("rounded-md px-2.5 py-1 transition", filter === k ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800")}>
+              {k === "all" ? "All" : k === "sans" ? "Sans-serif" : "Serif"}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div role="radiogroup" aria-label={`${label} font`} className="grid max-h-[420px] gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+        {option(null, theme, `Theme font`, `${theme?.name ?? ""} (from the theme)`)}
+        {list.map((f) => option(f.id, f, f.name, f.note))}
+      </div>
+    </div>
   );
 }
 
@@ -127,7 +220,7 @@ function ThemeThumb({ t }: { t: ThemeDef }) {
   const bar = (w: string, c: string, h = 4) => <div style={{ width: w, height: h, background: c, borderRadius: 2 }} />;
   const content = (
     <div className="flex flex-1 flex-col gap-2 p-3">
-      <div style={{ fontFamily: p.font, color: p.ink, fontSize: 13, fontWeight: t.id === "modern" || t.id === "minimal" ? 600 : 400, lineHeight: 1 }}>Dashboard</div>
+      <div style={{ fontFamily: fontDef(t.fonts.heading)?.stack ?? p.font, color: p.ink, fontSize: 14, fontWeight: fontDef(t.fonts.heading)?.category === "serif" ? 500 : 650, lineHeight: 1 }}>Dashboard</div>
       <div className="grid grid-cols-3 gap-1.5">
         {[0, 1, 2].map((i) => (
           <div key={i} style={{ background: p.surface, border: `1px solid ${p.line}`, borderRadius: r, padding: 6 }} className="space-y-1">

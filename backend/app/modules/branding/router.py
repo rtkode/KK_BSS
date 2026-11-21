@@ -36,6 +36,39 @@ TenantQuery = Annotated[uuid.UUID | None, Query()]
 
 Theme = Literal["standard", "minimal", "classic", "elegant", "classy", "modern"]
 LoginLayout = Literal["split", "split_reverse", "centered"]
+# Web fonts the app ships with (frontend/src/app/fonts.ts keeps the same list).
+Font = Literal[
+    "inter",
+    "poppins",
+    "raleway",
+    "nunito",
+    "montserrat",
+    "manrope",
+    "plus-jakarta-sans",
+    "dm-sans",
+    "outfit",
+    "figtree",
+    "urbanist",
+    "lexend",
+    "space-grotesk",
+    "sora",
+    "work-sans",
+    "rubik",
+    "quicksand",
+    "josefin-sans",
+    "lato",
+    "open-sans",
+    "roboto",
+    "noto-sans",
+    "playfair-display",
+    "dm-serif-display",
+    "fraunces",
+    "cormorant-garamond",
+    "eb-garamond",
+    "libre-baskerville",
+    "lora",
+    "merriweather",
+]
 
 
 class BrandingOut(BaseModel):
@@ -50,11 +83,15 @@ class BrandingOut(BaseModel):
     custom_domain: str | None
     theme: Theme
     login_layout: LoginLayout | None
+    font_body: Font | None
+    font_heading: Font | None
 
 
 class AppearanceUpdate(BaseModel):
     theme: Theme
     login_layout: LoginLayout | None = None
+    font_body: Font | None = None
+    font_heading: Font | None = None
 
 
 class BrandingUpdate(BaseModel):
@@ -86,6 +123,8 @@ def _out(b: Branding) -> BrandingOut:
         login_layout=cast(LoginLayout, b.login_layout)
         if b.login_layout in get_args(LoginLayout)
         else None,
+        font_body=cast(Font, b.font_body) if b.font_body in get_args(Font) else None,
+        font_heading=cast(Font, b.font_heading) if b.font_heading in get_args(Font) else None,
     )
 
 
@@ -102,6 +141,8 @@ def _snapshot(b: Branding) -> dict[str, Any]:
         "custom_domain": b.custom_domain,
         "theme": b.theme,
         "login_layout": b.login_layout,
+        "font_body": b.font_body,
+        "font_heading": b.font_heading,
     }
 
 
@@ -125,6 +166,8 @@ def _branding(db: DbDep, ctx: SessionContext, tenant_id: uuid.UUID | None) -> Br
             accent_color=base.accent_color,
             theme=base.theme,
             login_layout=base.login_layout,
+            font_body=base.font_body,
+            font_heading=base.font_heading,
         )
         db.add(branding)
         db.flush()
@@ -207,11 +250,13 @@ def update_appearance(
     ctx: Annotated[SessionContext, Depends(require("branding.manage"))],
     tenant_id: TenantQuery = None,
 ) -> BrandingOut:
-    """Theme and sign-in page layout (Settings > Appearance)."""
+    """Theme, sign-in page layout and fonts (Settings > Appearance)."""
     b = _branding(db, ctx, tenant_id)
     before = _snapshot(b)
     b.theme = form.theme
     b.login_layout = form.login_layout
+    b.font_body = form.font_body
+    b.font_heading = form.font_heading
     b.updated_by = ctx.user.id
     _audit(db, meta, ctx, b, before)
     return _out(b)

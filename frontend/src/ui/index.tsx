@@ -11,14 +11,14 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 export function Button({ variant = "primary", busy, className, children, disabled, ...rest }: ButtonProps) {
   const styles = {
-    primary: "bg-brand text-white shadow-[0_1px_2px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.12)] hover:brightness-110 active:brightness-95",
-    secondary: "bg-white text-slate-800 shadow-sm ring-1 ring-slate-300 hover:bg-slate-50",
+    primary: "btn-primary text-white hover:brightness-110 active:brightness-95",
+    secondary: "bg-white text-slate-800 shadow-[0_1px_2px_rgba(20,20,30,0.06)] ring-1 ring-slate-200 hover:bg-slate-50 hover:ring-slate-300",
     danger: "bg-white text-red-700 ring-1 ring-red-300 hover:bg-red-50",
   }[variant];
   return (
     <button
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition outline-none focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition outline-none focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:opacity-50",
         styles,
         className,
       )}
@@ -69,14 +69,14 @@ export function Field({ label, hint, aside, trailing, size = "md", id, className
 
 export function Card({ title, children, actions, className }: { title?: string; children: ReactNode; actions?: ReactNode; className?: string }) {
   return (
-    <section className={cx("rounded-xl border border-slate-200 bg-white shadow-sm", className)}>
+    <section className={cx("shadow-card rounded-2xl border border-slate-200/80 bg-white", className)}>
       {(title || actions) && (
-        <header className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
-          <h2 className="text-sm font-semibold text-slate-800">{title}</h2>
+        <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
+          <h2 className="text-[0.95rem] font-semibold tracking-tight text-slate-900">{title}</h2>
           {actions}
         </header>
       )}
-      <div className="p-5">{children}</div>
+      <div className="p-6">{children}</div>
     </section>
   );
 }
@@ -121,15 +121,15 @@ export function Badge({ tone = "slate", children }: { tone?: "slate" | "green" |
 /** A centred dialog. Closes on Escape or a click on the backdrop. */
 export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4 pt-16"
+    <div className="fade-in fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/35 p-4 pt-16 backdrop-blur-sm"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
       onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
-      <div role="dialog" aria-modal="true" aria-label={title} className={cx("w-full rounded-xl bg-white shadow-xl", wide ? "max-w-2xl" : "max-w-lg")}>
-        <header className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
+      <div role="dialog" aria-modal="true" aria-label={title} className={cx("pop-in w-full rounded-2xl bg-white shadow-[0_30px_80px_-20px_rgba(15,20,35,0.45)] ring-1 ring-slate-900/5", wide ? "max-w-2xl" : "max-w-lg")}>
+        <header className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
           <h2 className="text-base font-semibold">{title}</h2>
           <button type="button" aria-label="Close dialog" className="text-slate-400 hover:text-slate-700" onClick={onClose}>✕</button>
         </header>
-        <div className="p-5">{children}</div>
+        <div className="p-6">{children}</div>
       </div>
     </div>
   );

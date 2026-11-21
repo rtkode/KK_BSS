@@ -245,7 +245,7 @@ export interface paths {
         get?: never;
         /**
          * Update Appearance
-         * @description Theme and sign-in page layout (Settings > Appearance).
+         * @description Theme, sign-in page layout and fonts (Settings > Appearance).
          */
         put: operations["update_appearance_api_v1_branding_appearance_put"];
         post?: never;
@@ -1019,6 +1019,10 @@ export interface components {
             theme: "standard" | "minimal" | "classic" | "elegant" | "classy" | "modern";
             /** Login Layout */
             login_layout?: ("split" | "split_reverse" | "centered") | null;
+            /** Font Body */
+            font_body?: ("inter" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
+            /** Font Heading */
+            font_heading?: ("inter" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
         };
         /** AuditEntry */
         AuditEntry: {
@@ -1101,6 +1105,10 @@ export interface components {
             theme: "standard" | "minimal" | "classic" | "elegant" | "classy" | "modern";
             /** Login Layout */
             login_layout: ("split" | "split_reverse" | "centered") | null;
+            /** Font Body */
+            font_body: ("inter" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
+            /** Font Heading */
+            font_heading: ("inter" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
         };
         /** BrandingUpdate */
         BrandingUpdate: {

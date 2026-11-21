@@ -523,7 +523,7 @@
           "branding"
         ],
         "summary": "Update Appearance",
-        "description": "Theme and sign-in page layout (Settings > Appearance).",
+        "description": "Theme, sign-in page layout and fonts (Settings > Appearance).",
         "operationId": "update_appearance_api_v1_branding_appearance_put",
         "parameters": [
           {
@@ -3096,6 +3096,92 @@
               }
             ],
             "title": "Login Layout"
+          },
+          "font_body": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "inter",
+                  "poppins",
+                  "raleway",
+                  "nunito",
+                  "montserrat",
+                  "manrope",
+                  "plus-jakarta-sans",
+                  "dm-sans",
+                  "outfit",
+                  "figtree",
+                  "urbanist",
+                  "lexend",
+                  "space-grotesk",
+                  "sora",
+                  "work-sans",
+                  "rubik",
+                  "quicksand",
+                  "josefin-sans",
+                  "lato",
+                  "open-sans",
+                  "roboto",
+                  "noto-sans",
+                  "playfair-display",
+                  "dm-serif-display",
+                  "fraunces",
+                  "cormorant-garamond",
+                  "eb-garamond",
+                  "libre-baskerville",
+                  "lora",
+                  "merriweather"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Font Body"
+          },
+          "font_heading": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "inter",
+                  "poppins",
+                  "raleway",
+                  "nunito",
+                  "montserrat",
+                  "manrope",
+                  "plus-jakarta-sans",
+                  "dm-sans",
+                  "outfit",
+                  "figtree",
+                  "urbanist",
+                  "lexend",
+                  "space-grotesk",
+                  "sora",
+                  "work-sans",
+                  "rubik",
+                  "quicksand",
+                  "josefin-sans",
+                  "lato",
+                  "open-sans",
+                  "roboto",
+                  "noto-sans",
+                  "playfair-display",
+                  "dm-serif-display",
+                  "fraunces",
+                  "cormorant-garamond",
+                  "eb-garamond",
+                  "libre-baskerville",
+                  "lora",
+                  "merriweather"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Font Heading"
           }
         },
         "type": "object",
@@ -3378,6 +3464,92 @@
               }
             ],
             "title": "Login Layout"
+          },
+          "font_body": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "inter",
+                  "poppins",
+                  "raleway",
+                  "nunito",
+                  "montserrat",
+                  "manrope",
+                  "plus-jakarta-sans",
+                  "dm-sans",
+                  "outfit",
+                  "figtree",
+                  "urbanist",
+                  "lexend",
+                  "space-grotesk",
+                  "sora",
+                  "work-sans",
+                  "rubik",
+                  "quicksand",
+                  "josefin-sans",
+                  "lato",
+                  "open-sans",
+                  "roboto",
+                  "noto-sans",
+                  "playfair-display",
+                  "dm-serif-display",
+                  "fraunces",
+                  "cormorant-garamond",
+                  "eb-garamond",
+                  "libre-baskerville",
+                  "lora",
+                  "merriweather"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Font Body"
+          },
+          "font_heading": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "inter",
+                  "poppins",
+                  "raleway",
+                  "nunito",
+                  "montserrat",
+                  "manrope",
+                  "plus-jakarta-sans",
+                  "dm-sans",
+                  "outfit",
+                  "figtree",
+                  "urbanist",
+                  "lexend",
+                  "space-grotesk",
+                  "sora",
+                  "work-sans",
+                  "rubik",
+                  "quicksand",
+                  "josefin-sans",
+                  "lato",
+                  "open-sans",
+                  "roboto",
+                  "noto-sans",
+                  "playfair-display",
+                  "dm-serif-display",
+                  "fraunces",
+                  "cormorant-garamond",
+                  "eb-garamond",
+                  "libre-baskerville",
+                  "lora",
+                  "merriweather"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Font Heading"
           }
         },
         "type": "object",
@@ -3392,7 +3564,9 @@
           "support_email",
           "custom_domain",
           "theme",
-          "login_layout"
+          "login_layout",
+          "font_body",
+          "font_heading"
         ],
         "title": "BrandingOut"
       },

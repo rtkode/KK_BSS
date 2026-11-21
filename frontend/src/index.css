@@ -149,9 +149,116 @@ body {
   --radius-2xl: 1.25rem;
 }
 
-/* Modern headings lean bold rather than serif-light. */
-:root[data-theme="modern"] .font-display,
-:root[data-theme="minimal"] .font-display {
+/* Headings: weight follows the heading font (BrandingProvider sets it). */
+.font-display {
+  font-weight: var(--font-display-weight, 500);
+  letter-spacing: -0.018em;
+}
+
+/* ───────────── App shell: the rich layer shared by every theme ───────────── */
+
+/* Soft brand-tinted light falling across the top of the page. */
+.app-canvas {
+  background-color: var(--color-paper);
+  background-image:
+    radial-gradient(1100px 480px at 88% -12%, color-mix(in srgb, var(--brand-primary) 10%, transparent), transparent 62%),
+    radial-gradient(800px 380px at -8% -6%, color-mix(in srgb, var(--brand-accent) 6%, transparent), transparent 60%);
+  background-attachment: fixed;
+}
+
+.sidebar-light {
+  background:
+    radial-gradient(320px 220px at 0% 0%, color-mix(in srgb, var(--brand-primary) 7%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--color-slate-100) 55%, white), var(--color-slate-100));
+}
+
+.sidebar-dark {
+  background:
+    radial-gradient(420px 240px at 0% 0%, rgba(201, 179, 126, 0.16), transparent 70%),
+    radial-gradient(380px 300px at 100% 100%, rgba(201, 179, 126, 0.07), transparent 70%),
+    linear-gradient(180deg, #1c1c21, #121215);
+}
+
+/* A glossy tile in the brand colour (active menu icons, page header icon). */
+.brand-tile {
+  background: linear-gradient(140deg,
+    color-mix(in srgb, var(--brand-primary) 72%, white) 0%,
+    var(--brand-primary) 48%,
+    color-mix(in srgb, var(--brand-primary) 78%, black) 100%);
+  box-shadow:
+    0 6px 16px -6px color-mix(in srgb, var(--brand-primary) 65%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.brand-tile-soft {
+  background: color-mix(in srgb, var(--brand-primary) 10%, white);
+  color: color-mix(in srgb, var(--brand-primary) 85%, black);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-primary) 14%, transparent);
+}
+
+.brand-avatar {
+  background: linear-gradient(135deg, var(--brand-primary), color-mix(in srgb, var(--brand-accent) 70%, var(--brand-primary)));
+  box-shadow: 0 0 0 2px var(--color-paper), 0 4px 10px -4px color-mix(in srgb, var(--brand-primary) 70%, transparent);
+}
+
+.text-brand-ink {
+  color: color-mix(in srgb, var(--brand-primary) 82%, black);
+}
+
+.shadow-card {
+  box-shadow: 0 1px 2px rgba(20, 20, 30, 0.04), 0 10px 30px -16px rgba(20, 20, 30, 0.16);
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.pop-in { animation: pop-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1); transform-origin: top; }
+.fade-in { animation: fade-in 160ms ease-out; }
+main > div > * { animation: rise 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pop-in, .fade-in, main > div > * { animation: none; }
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--brand-primary) 86%, white), var(--brand-primary));
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.14),
+    0 6px 16px -8px color-mix(in srgb, var(--brand-primary) 75%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+/* Tables across the app: calmer header row, roomier cells. */
+main table thead th {
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-slate-500);
   font-weight: 600;
-  letter-spacing: -0.02em;
+}
+main table tbody tr { transition: background-color 120ms; }
+main table tbody tr:hover { background-color: color-mix(in srgb, var(--color-slate-100) 55%, transparent); }
+
+/* Dashboard hero: a deep wash of the brand colour with a faint grid. */
+.hero {
+  background:
+    radial-gradient(600px 300px at 100% 0%, color-mix(in srgb, var(--brand-accent) 45%, transparent), transparent 70%),
+    linear-gradient(135deg, color-mix(in srgb, var(--brand-primary) 88%, white), var(--brand-primary) 45%, color-mix(in srgb, var(--brand-primary) 55%, black));
+  box-shadow: 0 24px 60px -28px color-mix(in srgb, var(--brand-primary) 80%, transparent);
+}
+.hero-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(ellipse at 80% 0%, black, transparent 70%);
 }

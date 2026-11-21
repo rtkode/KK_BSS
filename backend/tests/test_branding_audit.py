@@ -112,3 +112,24 @@ def test_appearance_theme_and_login_layout(admin: Session) -> None:
 
     logs = admin.client.get("/api/v1/audit-logs", params={"action": "branding."}).json()
     assert logs["items"][0]["after"] == {"theme": "minimal", "login_layout": "centered"}
+
+
+def test_appearance_fonts(admin: Session) -> None:
+    public = admin.client.get("/api/v1/branding/public").json()
+    assert (public["font_body"], public["font_heading"]) == (None, None)
+
+    r = admin.put(
+        "/api/v1/branding/appearance",
+        json={"theme": "modern", "font_body": "poppins", "font_heading": "raleway"},
+    )
+    assert r.status_code == 200, r.text
+    public = admin.client.get("/api/v1/branding/public").json()
+    assert (public["font_body"], public["font_heading"]) == ("poppins", "raleway")
+
+    bad = admin.put("/api/v1/branding/appearance", json={"theme": "modern", "font_body": "comic"})
+    assert bad.status_code == 422
+
+    # Leaving the fonts out goes back to the theme's own fonts.
+    admin.put("/api/v1/branding/appearance", json={"theme": "modern"})
+    public = admin.client.get("/api/v1/branding/public").json()
+    assert (public["font_body"], public["font_heading"]) == (None, None)
