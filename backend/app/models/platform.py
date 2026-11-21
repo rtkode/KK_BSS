@@ -58,6 +58,9 @@ class Tenant(TimestampMixin, Base):
     status: Mapped[TenantStatus] = mapped_column(
         _enum(TenantStatus, "tenant_status"), nullable=False, default=TenantStatus.ACTIVE
     )
+    # Live partner API keys can be issued only after a parent partner or Super Admin approves.
+    live_api_approved_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    live_api_approved_by: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
 
 
 class TenantTree(Base):
@@ -242,4 +245,70 @@ class AuditLog(Base):
     __table_args__ = (
         Index("ix_audit_log_tenant_created", "tenant_id", "created_at"),
         Index("ix_audit_log_action", "action"),
+    )
+
+
+class ApiEnvironment(enum.StrEnum):
+    SANDBOX = "sandbox"
+    LIVE = "live"
+
+
+class ApiCredentialStatus(enum.StrEnum):
+    ACTIVE = "active"
+    REVOKED = "revoked"
+
+
+class ApiCredential(TimestampMixin, Base):
+    """A partner API key. Only hashes of the secret are stored; the full key is shown once."""
+
+    __tablename__ = "api_credentials"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUIDBin, primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    environment: Mapped[ApiEnvironment] = mapped_column(
+        _enum(ApiEnvironment, "api_environment"), nullable=False
+    )
+    # Public part of the key (kk_test_<public_id>_<secret>), used to look the key up.
+    public_id: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)
+    secret_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    # During rotation the previous secret keeps working until previous_expires_at.
+    previous_secret_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    previous_expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    scopes: Mapped[list[str]] = mapped_column(JSON, nullable=False)
+    ip_allowlist: Mapped[list[str]] = mapped_column(JSON, nullable=False)
+    status: Mapped[ApiCredentialStatus] = mapped_column(
+        _enum(ApiCredentialStatus, "api_credential_status"),
+        nullable=False,
+        default=ApiCredentialStatus.ACTIVE,
+    )
+    expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    last_used_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    last_used_ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+
+
+class ApiRequestLog(Base):
+    """One row per partner API call: for support, usage reports and abuse detection."""
+
+    __tablename__ = "api_request_log"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    credential_id: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
+    tenant_id: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
+    environment: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    method: Mapped[str] = mapped_column(String(10), nullable=False)
+    path: Mapped[str] = mapped_column(String(255), nullable=False)
+    status_code: Mapped[int] = mapped_column(Integer, nullable=False)
+    duration_ms: Mapped[int] = mapped_column(Integer, nullable=False)
+    ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
+    error: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, nullable=False)
+
+    __table_args__ = (
+        Index("ix_api_request_log_credential_created", "credential_id", "created_at"),
+        Index("ix_api_request_log_tenant_created", "tenant_id", "created_at"),
     )

@@ -6,16 +6,19 @@ sub-partners and resellers.
 This repository is a fresh build. The previous system (TELEAdminBSS + NEW_ADMIN_TOOL_UI) is
 used only as a reference for business rules; no code is copied from it.
 
-## Status: Milestone 1, foundation
+## Status: Milestone 2, partner network and API access
 
 | Area | What works |
 | --- | --- |
 | Setup | First-run wizard tests a MySQL 8 connection, then saves it encrypted on the server. Nothing else works until it passes. |
 | Super Admin | Created once from environment values. Must change the password and enrol 2FA at first sign-in. |
 | Security | Argon2id passwords, TOTP 2FA (replay-protected), server-side sessions in httpOnly cookies, CSRF tokens, lockout and rate limits. |
-| Branding | Platform name, logo, favicon, colours and sign-in page text. |
+| Branding | Per account: name, logo, favicon, colours, sign-in text and a custom domain. New accounts start with their parent's look. |
 | Audit log | Every sign-in and every change, with before/after values. |
-| Tenancy | Tenant tree (platform, partners, sub-partners at any depth, resellers) with closure-table scoping. Management screens arrive in Milestone 2. |
+| Partner network | Partners, sub-partners at any depth and resellers. Create, suspend (blocks the whole branch), and switch modules on or off (switching off cascades down). |
+| Users and roles | Users per account with one-time temporary passwords, built-in and custom roles. Nobody can grant a permission they don't hold. |
+| Partner API | `/partner-api/v1` with per-account keys: `kk_test_` (sandbox) and `kk_live_` (live, after approval by the account above). Scopes, IP allowlist, rotation with a grace period, revocation, request log. Endpoints beyond `/ping` and `/account` come with each business module. |
+| Sandbox | A separate database (`<DB_NAME>_sandbox`, or `SANDBOX_DB_NAME`) with the same schema. Sandbox keys can only reach it. If it can't be created, only sandbox calls fail (503). |
 
 ## Layout
 

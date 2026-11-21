@@ -1,30 +1,35 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet } from "react-router-dom";
 import { api, call, setCsrfToken } from "@/api/client";
 import { cx } from "@/ui";
-import { BrandMark } from "./BrandingProvider";
-import { keys, useMe, usePublicBranding } from "./queries";
+import { BrandMark, useApplyBranding } from "./BrandingProvider";
+import { useCurrentBranding, useMe } from "./queries";
 
 type NavItem = { to: string; label: string; permission?: string };
 
 // Menu entries appear only when the user holds the permission. More arrive with each module.
 const NAV: NavItem[] = [
   { to: "/", label: "Dashboard" },
+  { to: "/network", label: "Partner network", permission: "tenants.view" },
+  { to: "/users", label: "Users", permission: "users.view" },
+  { to: "/roles", label: "Roles", permission: "roles.manage" },
+  { to: "/api-keys", label: "API access", permission: "api.credentials.view" },
   { to: "/settings/branding", label: "Branding", permission: "branding.view" },
   { to: "/audit", label: "Audit log", permission: "audit.view" },
 ];
 
 export function AdminLayout() {
   const { data: me } = useMe();
-  const { data: branding } = usePublicBranding(true);
+  const { data: branding } = useCurrentBranding();
+  useApplyBranding(branding);
   const qc = useQueryClient();
-  const navigate = useNavigate();
   const logout = useMutation({
     mutationFn: () => call(api.POST("/api/v1/auth/logout")),
     onSettled: () => {
       setCsrfToken(null);
-      qc.setQueryData(keys.me, null);
-      navigate("/login", { replace: true });
+      qc.clear();
+      // A full reload drops every cached screen and re-applies the sign-in page branding.
+      window.location.replace("/login");
     },
   });
   const perms = new Set(me?.permissions ?? []);
@@ -47,6 +52,7 @@ export function AdminLayout() {
         <div className="border-t border-slate-200 p-4 text-sm">
           <p className="truncate font-medium text-slate-800">{me?.full_name}</p>
           <p className="truncate text-xs text-slate-500">{me?.email}</p>
+          <p className="truncate text-xs text-slate-400">{me?.tenant_name}</p>
           <button className="mt-3 text-xs font-medium text-slate-600 hover:text-slate-900" onClick={() => logout.mutate()}>
             Sign out
           </button>
@@ -59,11 +65,14 @@ export function AdminLayout() {
   );
 }
 
-export function PageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
+export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: React.ReactNode }) {
   return (
-    <div className="mb-6">
-      <h1 className="text-2xl font-semibold">{title}</h1>
-      {subtitle && <p className="mt-1 text-sm text-slate-600">{subtitle}</p>}
+    <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <h1 className="text-2xl font-semibold">{title}</h1>
+        {subtitle && <p className="mt-1 text-sm text-slate-600">{subtitle}</p>}
+      </div>
+      {actions && <div className="flex gap-2">{actions}</div>}
     </div>
   );
 }

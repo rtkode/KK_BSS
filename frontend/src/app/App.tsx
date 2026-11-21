@@ -1,10 +1,13 @@
 import { Navigate, Route, Routes } from "react-router-dom";
+import { ApiKeysPage } from "@/modules/api/ApiKeysPanel";
 import { AuditPage } from "@/modules/audit/AuditPage";
 import { ChangePasswordPage } from "@/modules/auth/ChangePasswordPage";
 import { LoginPage } from "@/modules/auth/LoginPage";
 import { MfaSetupPage, MfaVerifyPage } from "@/modules/auth/MfaPages";
 import { BrandingPage } from "@/modules/branding/BrandingPage";
 import { DashboardPage } from "@/modules/dashboard/DashboardPage";
+import { RolesPage, UsersPage } from "@/modules/iam/RolesPage";
+import { NetworkPage, TenantPage } from "@/modules/network/NetworkPage";
 import { SetupPage } from "@/modules/setup/SetupPage";
 import { AdminLayout } from "./AdminLayout";
 import { Gate } from "./Gate";
@@ -22,6 +25,11 @@ export function App() {
         <Route index element={<DashboardPage />} />
         <Route path="settings/branding" element={<BrandingPage />} />
         <Route path="audit" element={<AuditPage />} />
+        <Route path="network" element={<NetworkPage />} />
+        <Route path="network/:tenantId" element={<TenantPage />} />
+        <Route path="users" element={<UsersPage />} />
+        <Route path="roles" element={<RolesPage />} />
+        <Route path="api-keys" element={<ApiKeysPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

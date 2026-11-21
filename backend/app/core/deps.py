@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import secrets
+import uuid
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Annotated
@@ -13,9 +14,10 @@ from sqlalchemy.orm import Session
 from app.core import catalog
 from app.core.config import Settings
 from app.core.database import Database
-from app.models import AuthSession, User
+from app.models import AuthSession, Tenant, User
 from app.services import sessions
 from app.services.audit import RequestMeta
+from app.services.tenancy import can_access
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
@@ -118,3 +120,20 @@ def require(permission: str) -> Callable[[SessionContext], SessionContext]:
         return ctx
 
     return checker
+
+
+def tenant_in_scope(
+    db: Session, ctx: SessionContext, tenant_id: uuid.UUID | None, *, below_only: bool = False
+) -> Tenant:
+    """The tenant the caller asked for, if it is theirs or below theirs; 404 otherwise.
+
+    below_only: the caller's own tenant is refused too (you cannot suspend yourself, or switch
+    your own modules or approve your own live access).
+    """
+    target_id = tenant_id or ctx.user.tenant_id
+    tenant = db.get(Tenant, target_id)
+    if tenant is None or not can_access(db, ctx.user.tenant_id, target_id):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    if below_only and target_id == ctx.user.tenant_id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "own_account")
+    return tenant

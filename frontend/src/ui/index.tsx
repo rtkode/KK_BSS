@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 
 export function cx(...parts: (string | false | null | undefined)[]) {
   return parts.filter(Boolean).join(" ");
@@ -87,3 +87,80 @@ export function FullPageSpinner() {
     </div>
   );
 }
+
+export function Badge({ tone = "slate", children }: { tone?: "slate" | "green" | "red" | "amber" | "blue"; children: ReactNode }) {
+  const styles = {
+    slate: "bg-slate-100 text-slate-700",
+    green: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+    red: "bg-red-50 text-red-700 ring-red-200",
+    amber: "bg-amber-50 text-amber-800 ring-amber-200",
+    blue: "bg-blue-50 text-blue-700 ring-blue-200",
+  }[tone];
+  return <span className={cx("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ring-transparent", styles)}>{children}</span>;
+}
+
+/** A centred dialog. Closes on Escape or a click on the backdrop. */
+export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4 pt-16"
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
+      <div role="dialog" aria-modal="true" aria-label={title} className={cx("w-full rounded-xl bg-white shadow-xl", wide ? "max-w-2xl" : "max-w-lg")}>
+        <header className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
+          <h2 className="text-base font-semibold">{title}</h2>
+          <button type="button" aria-label="Close dialog" className="text-slate-400 hover:text-slate-700" onClick={onClose}>✕</button>
+        </header>
+        <div className="p-5">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+type SelectProps = React.SelectHTMLAttributes<HTMLSelectElement> & { label: string; options: { value: string; label: string }[] };
+
+export function Select({ label, options, id, className, ...rest }: SelectProps) {
+  const selectId = id ?? rest.name;
+  return (
+    <label htmlFor={selectId} className={cx("block", className)}>
+      <span className="mb-1 block text-sm font-medium text-slate-700">{label}</span>
+      <select id={selectId} className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/30" {...rest}>
+        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </label>
+  );
+}
+
+export function Check({ label, hint, checked, onChange, disabled }: { label: ReactNode; hint?: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  return (
+    <label className={cx("flex items-start gap-2 text-sm", disabled && "opacity-50")}>
+      <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--brand-primary)]" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <span>
+        <span className="font-medium text-slate-800">{label}</span>
+        {hint && <span className="block text-xs text-slate-500">{hint}</span>}
+      </span>
+    </label>
+  );
+}
+
+/** A secret shown exactly once (temporary password, API key), with a copy button. */
+export function SecretOnce({ label, value, note }: { label: string; value: string; note: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
+      <p className="text-sm font-medium text-amber-900">{label}</p>
+      <div className="flex items-center gap-2">
+        <code data-testid="secret" className="block flex-1 break-all rounded bg-white px-2 py-1.5 font-mono text-sm ring-1 ring-amber-200">{value}</code>
+        <Button type="button" variant="secondary" onClick={() => { void navigator.clipboard?.writeText(value); setCopied(true); }}>
+          {copied ? "Copied" : "Copy"}
+        </Button>
+      </div>
+      <p className="text-xs text-amber-800">{note}</p>
+    </div>
+  );
+}
+
+export function EmptyRow({ cols, children }: { cols: number; children: ReactNode }) {
+  return <tr><td colSpan={cols} className="py-6 text-center text-sm text-slate-500">{children}</td></tr>;
+}
+
+export const fmtDate = (s: string | null | undefined) => (s ? new Date(s).toLocaleString() : "—");

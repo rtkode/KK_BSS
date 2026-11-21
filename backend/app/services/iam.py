@@ -1,0 +1,145 @@
+"""Users and roles, with one rule above all: nobody can grant more than they hold.
+
+- A user can be managed only by someone whose tenant is the same as, or above, the user's.
+- A role can be assigned only if all of its permissions are held by the person assigning it.
+- System roles are tied to tenant types (Super Admin only on the platform tenant).
+- Custom roles belong to a tenant and can be used there and in every tenant below it.
+"""
+
+from __future__ import annotations
+
+import secrets
+import string
+import uuid
+
+from sqlalchemy import delete, or_, select
+from sqlalchemy.orm import Session
+
+from app.core import catalog
+from app.models import Permission, Role, RolePermission, Tenant, User, UserRole
+from app.services.tenancy import ancestor_ids
+
+_ROLE_DEFS = {r.key: r for r in catalog.ROLES}
+
+
+class IamRuleError(ValueError):
+    pass
+
+
+def role_permissions(db: Session, role_id: uuid.UUID) -> set[str]:
+    return set(
+        db.scalars(select(RolePermission.permission_key).where(RolePermission.role_id == role_id))
+    )
+
+
+def assignable_roles(db: Session, tenant: Tenant) -> list[Role]:
+    """Roles that users of this tenant may hold (before the assigner's own limits)."""
+    owners = [tenant.id, *ancestor_ids(db, tenant.id)]
+    rows = db.scalars(
+        select(Role)
+        .where(or_(Role.tenant_id.is_(None), Role.tenant_id.in_(owners)))
+        .order_by(Role.is_system.desc(), Role.name)
+    )
+    out: list[Role] = []
+    for role in rows:
+        if role.is_system:
+            spec = _ROLE_DEFS.get(role.key)
+            if spec is None or tenant.type.value not in spec.tenant_types:
+                continue
+        out.append(role)
+    return out
+
+
+def check_can_grant(db: Session, role: Role, granter_permissions: set[str]) -> None:
+    missing = role_permissions(db, role.id) - granter_permissions
+    if missing:
+        raise IamRuleError(f"You cannot grant a role with permissions you don't hold: {role.name}.")
+
+
+def set_user_roles(
+    db: Session,
+    user: User,
+    tenant: Tenant,
+    role_ids: list[uuid.UUID],
+    granter_permissions: set[str],
+) -> list[str]:
+    allowed = {r.id: r for r in assignable_roles(db, tenant)}
+    roles: list[Role] = []
+    for rid in dict.fromkeys(role_ids):
+        role = allowed.get(rid)
+        if role is None:
+            raise IamRuleError("That role can't be given to users of this account.")
+        check_can_grant(db, role, granter_permissions)
+        roles.append(role)
+    # Removing a role the granter couldn't grant is also refused (no silent downgrade of admins).
+    for current in db.scalars(
+        select(Role).join(UserRole, UserRole.role_id == Role.id).where(UserRole.user_id == user.id)
+    ):
+        if current.id not in {r.id for r in roles}:
+            check_can_grant(db, current, granter_permissions)
+    db.execute(delete(UserRole).where(UserRole.user_id == user.id))
+    db.add_all(UserRole(user_id=user.id, role_id=r.id, scope_tenant_id=tenant.id) for r in roles)
+    db.flush()
+    return [r.key for r in roles]
+
+
+def validate_permissions(keys: list[str], granter_permissions: set[str], db: Session) -> list[str]:
+    known = set(db.scalars(select(Permission.key)))
+    wanted = list(dict.fromkeys(keys))
+    if unknown := [k for k in wanted if k not in known]:
+        raise IamRuleError(f"Unknown permissions: {', '.join(unknown)}")
+    if over := [k for k in wanted if k not in granter_permissions]:
+        raise IamRuleError(f"You can't give permissions you don't hold: {', '.join(over)}")
+    if "platform.settings.manage" in wanted or "platform.settings.view" in wanted:
+        raise IamRuleError("Platform settings permissions are reserved for the Super Admin role.")
+    return wanted
+
+
+def slugify_role_key(name: str) -> str:
+    key = "".join(c.lower() if c.isalnum() else "_" for c in name).strip("_")
+    return f"custom_{key[:80]}_{secrets.token_hex(3)}"
+
+
+def temporary_password() -> str:
+    """A random password that passes the policy; the user must change it at first sign-in."""
+    alphabet = string.ascii_letters + string.digits
+    core = "".join(secrets.choice(alphabet) for _ in range(14))
+    return f"{core[:7]}-{secrets.choice(string.digits)}{core[7:]}!"
+
+
+def create_user(
+    db: Session,
+    *,
+    tenant: Tenant,
+    email: str,
+    full_name: str,
+    role_ids: list[uuid.UUID],
+    granter_permissions: set[str],
+) -> tuple[User, str]:
+    """Create a user with a one-time temporary password (they must change it at sign-in)."""
+    from sqlalchemy import func
+
+    from app.core.security import hash_password
+
+    email = email.strip().lower()
+    if db.scalar(select(User.id).where(func.lower(User.email) == email)) is not None:
+        raise IamRuleError("A user with this email already exists.")
+    password = temporary_password()
+    user = User(
+        tenant_id=tenant.id,
+        email=email,
+        full_name=full_name.strip(),
+        password_hash=hash_password(password),
+        must_change_password=True,
+    )
+    db.add(user)
+    db.flush()
+    set_user_roles(db, user, tenant, role_ids, granter_permissions)
+    return user, password
+
+
+def default_admin_role(db: Session, tenant: Tenant) -> Role | None:
+    key = {"partner": "partner_admin", "reseller": "reseller_admin"}.get(tenant.type.value)
+    if key is None:
+        return None
+    return db.scalar(select(Role).where(Role.tenant_id.is_(None), Role.key == key))

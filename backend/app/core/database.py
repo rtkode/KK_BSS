@@ -6,6 +6,7 @@ engine until the setup wizard has verified and saved a working MySQL connection.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 
@@ -105,3 +106,23 @@ class Database:
             raise
         finally:
             session.close()
+
+
+_DB_NAME_RE = re.compile(r"^[A-Za-z0-9_]{1,64}$")
+
+
+def ensure_database(config: DatabaseConfig) -> None:
+    """Create the database if it does not exist (used for the Partner API sandbox)."""
+    if not _DB_NAME_RE.match(config.database):
+        raise ValueError("Database names may contain only letters, digits and underscores.")
+    engine = create_engine(config.url(with_database=False), connect_args={"connect_timeout": 5})
+    try:
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    f"CREATE DATABASE IF NOT EXISTS `{config.database}` "
+                    "CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
+                )
+            )
+    finally:
+        engine.dispose()

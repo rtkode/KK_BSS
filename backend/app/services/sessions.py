@@ -13,6 +13,7 @@ from app.core.config import Settings
 from app.core.crypto import new_token, sha256_hex
 from app.models import AuthSession, Role, RolePermission, User, UserRole, UserStatus
 from app.models.base import utcnow
+from app.services.tenancy import is_active_chain
 
 
 @dataclass
@@ -56,7 +57,11 @@ def load_session(db: Session, settings: Settings, token: str | None) -> ActiveSe
         db.flush()
         return None
     user = db.get(User, row.user_id)
-    if user is None or user.status is not UserStatus.ACTIVE:
+    if (
+        user is None
+        or user.status is not UserStatus.ACTIVE
+        or not is_active_chain(db, user.tenant_id)
+    ):
         db.delete(row)
         db.flush()
         return None

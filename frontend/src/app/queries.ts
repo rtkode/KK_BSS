@@ -8,7 +8,30 @@ export const keys = {
   branding: ["branding"] as const,
   system: ["system-status"] as const,
   audit: (params: object) => ["audit", params] as const,
+  currentBranding: ["branding", "current"] as const,
+  tenants: ["tenants"] as const,
+  tenant: (id: string) => ["tenants", id] as const,
+  users: (tenantId?: string) => ["users", tenantId ?? "own"] as const,
+  roles: (tenantId?: string) => ["roles", tenantId ?? "own"] as const,
+  permissions: ["permissions"] as const,
+  credentials: (tenantId?: string) => ["api-credentials", tenantId ?? "own"] as const,
+  apiOptions: (tenantId?: string) => ["api-credentials", "options", tenantId ?? "own"] as const,
+  apiRequests: (id: string) => ["api-credentials", "requests", id] as const,
 };
+
+/** Branding of the signed-in user's own account (partners see their own look). */
+export function useCurrentBranding(enabled = true) {
+  return useQuery({
+    queryKey: keys.currentBranding,
+    enabled,
+    queryFn: () => call(api.GET("/api/v1/branding/current")),
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useTenants(enabled = true) {
+  return useQuery({ queryKey: keys.tenants, enabled, queryFn: () => call(api.GET("/api/v1/tenants")) });
+}
 
 export function useSetupStatus() {
   return useQuery({

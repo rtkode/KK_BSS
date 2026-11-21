@@ -1,5 +1,9 @@
 from app.models.base import Base
 from app.models.platform import (
+    ApiCredential,
+    ApiCredentialStatus,
+    ApiEnvironment,
+    ApiRequestLog,
     AuditLog,
     AuthSession,
     Branding,
@@ -19,6 +23,10 @@ from app.models.platform import (
 )
 
 __all__ = [
+    "ApiCredential",
+    "ApiCredentialStatus",
+    "ApiEnvironment",
+    "ApiRequestLog",
     "AuditLog",
     "AuthSession",
     "Base",

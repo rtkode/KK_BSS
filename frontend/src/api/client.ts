@@ -5,6 +5,11 @@ export type Schemas = components["schemas"];
 export type Me = Schemas["Me"];
 export type AuthState = Schemas["AuthState"];
 export type Branding = Schemas["BrandingOut"];
+export type Tenant = Schemas["TenantOut"];
+export type TenantDetail = Schemas["TenantDetail"];
+export type User = Schemas["UserOut"];
+export type Role = Schemas["RoleOut"];
+export type Credential = Schemas["CredentialOut"];
 
 /** CSRF token for the current session. Sent on every write; refreshed after each auth step. */
 let csrfToken: string | null = null;
@@ -47,6 +52,14 @@ const MESSAGES: Record<string, string> = {
   csrf_failed: "Your session changed in another tab. Reload the page and try again.",
   not_authenticated: "Please sign in.",
   setup_required: "The platform hasn't been set up yet.",
+  account_suspended: "This account is suspended. Contact your provider.",
+  not_found: "That item doesn't exist or isn't in your network.",
+  own_account: "You can't change this for your own account. Ask the account above you.",
+  user_outranks_you: "This user has permissions you don't have, so you can't change them.",
+  role_outranks_you: "This role has permissions you don't have, so you can't change it.",
+  cannot_change_own_access: "You can't change your own roles, status or two-factor settings.",
+  use_change_password: "Use 'Change password' to change your own password.",
+  system_role: "Built-in roles can't be changed.",
 };
 
 function describe(detail: unknown): string {

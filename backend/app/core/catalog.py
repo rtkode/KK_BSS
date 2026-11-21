@@ -1,4 +1,4 @@
-"""The platform's built-in modules, permission keys and system roles.
+"""The platform's built-in modules, permission keys, system roles and partner API scopes.
 
 This is the single source of truth: it is synced into the database on every startup, so a
 new permission added here appears without a hand-written data migration.
@@ -31,6 +31,15 @@ class RoleDef:
     name: str
     description: str
     permissions: tuple[str, ...]
+    # Tenant types whose users may hold this role.
+    tenant_types: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class ApiScopeDef:
+    key: str
+    module_key: str
+    description: str
 
 
 MODULES: tuple[ModuleDef, ...] = (
@@ -39,6 +48,13 @@ MODULES: tuple[ModuleDef, ...] = (
     ModuleDef("audit", "Audit log", "Record of every change and sign-in", True, 30),
     ModuleDef("tenants", "Partner network", "Partners, sub-partners and resellers", True, 40),
     ModuleDef("iam", "Users and roles", "Users, roles and permissions", True, 50),
+    ModuleDef(
+        "partner_api",
+        "Partner API",
+        "API keys for backend integration, sandbox and live",
+        False,
+        60,
+    ),
     # Business modules: defined now so they can be switched on per tenant as they are built.
     ModuleDef(
         "catalogue", "Catalogue and pricing", "Destinations, bundles, price lists", False, 100
@@ -51,6 +67,9 @@ MODULES: tuple[ModuleDef, ...] = (
     ModuleDef("reporting", "Reports and analytics", "Sales, usage and margin reports", False, 160),
 )
 
+# Modules that are built and can be switched on. The rest show as "coming later".
+AVAILABLE_MODULES = frozenset({"platform", "branding", "audit", "tenants", "iam", "partner_api"})
+
 PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef("platform.settings.view", "platform", "View system status and settings"),
     PermissionDef("platform.settings.manage", "platform", "Change system settings"),
@@ -58,13 +77,26 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef("branding.manage", "branding", "Change branding, logos and colours"),
     PermissionDef("audit.view", "audit", "View the audit log"),
     PermissionDef("tenants.view", "tenants", "View partners and resellers"),
-    PermissionDef("tenants.manage", "tenants", "Create and change partners and resellers"),
+    PermissionDef("tenants.manage", "tenants", "Create, change and suspend partners and resellers"),
+    PermissionDef("modules.manage", "tenants", "Switch modules on or off for partners below you"),
     PermissionDef("users.view", "iam", "View users"),
     PermissionDef("users.manage", "iam", "Create and change users and their roles"),
-    PermissionDef("roles.manage", "iam", "Create and change roles"),
+    PermissionDef("roles.manage", "iam", "Create and change custom roles"),
+    PermissionDef("api.credentials.view", "partner_api", "View API keys"),
+    PermissionDef("api.credentials.manage", "partner_api", "Create, rotate and revoke API keys"),
+    PermissionDef(
+        "api.live.approve", "partner_api", "Approve live API access for partners below you"
+    ),
 )
 
 SUPER_ADMIN_ROLE = "super_admin"
+
+_PARTNER_ADMIN = (
+    "branding.view", "branding.manage", "audit.view",
+    "tenants.view", "tenants.manage", "modules.manage",
+    "users.view", "users.manage", "roles.manage",
+    "api.credentials.view", "api.credentials.manage", "api.live.approve",
+)  # fmt: skip
 
 ROLES: tuple[RoleDef, ...] = (
     RoleDef(
@@ -72,5 +104,47 @@ ROLES: tuple[RoleDef, ...] = (
         "Super Admin",
         "Full control of the whole platform",
         tuple(p.key for p in PERMISSIONS),
+        ("platform",),
     ),
+    RoleDef(
+        "partner_admin",
+        "Partner admin",
+        "Runs a partner: its network, users, branding and API keys",
+        _PARTNER_ADMIN,
+        ("partner",),
+    ),
+    RoleDef(
+        "partner_viewer",
+        "Partner viewer",
+        "Read-only access to a partner's network, users and audit log",
+        ("branding.view", "audit.view", "tenants.view", "users.view", "api.credentials.view"),
+        ("partner",),
+    ),
+    RoleDef(
+        "reseller_admin",
+        "Reseller admin",
+        "Runs a reseller account: users, branding and API keys",
+        (
+            "branding.view",
+            "branding.manage",
+            "audit.view",
+            "users.view",
+            "users.manage",
+            "roles.manage",
+            "api.credentials.view",
+            "api.credentials.manage",
+        ),
+        ("reseller",),
+    ),
+)
+
+# Partner API scopes. Endpoint definitions come later, module by module; a scope can only be
+# granted when its module is switched on for the tenant.
+API_SCOPES: tuple[ApiScopeDef, ...] = (
+    ApiScopeDef("account.read", "partner_api", "Read the account and key details"),
+    ApiScopeDef("catalogue.read", "catalogue", "Read destinations, bundles and prices"),
+    ApiScopeDef("orders.read", "orders", "Read orders"),
+    ApiScopeDef("orders.write", "orders", "Place and cancel orders"),
+    ApiScopeDef("esim.read", "inventory", "Read eSIM status, usage and QR codes"),
+    ApiScopeDef("wallet.read", "billing", "Read wallet balance and transactions"),
 )

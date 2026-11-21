@@ -84,7 +84,13 @@ def ensure_platform(db: Session, settings: Settings) -> None:
     }
     for m in catalog.MODULES:
         if m.key not in existing:
-            db.add(TenantModule(tenant_id=platform.id, module_key=m.key, enabled=m.is_core))
+            db.add(
+                TenantModule(
+                    tenant_id=platform.id,
+                    module_key=m.key,
+                    enabled=m.key in catalog.AVAILABLE_MODULES,
+                )
+            )
     db.flush()
 
 

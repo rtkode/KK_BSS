@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
@@ -77,6 +77,7 @@ def make_settings(tmp_path: Path, *, with_db: bool = True, **overrides: Any) -> 
 def fresh_db() -> DatabaseConfig:
     cfg = db_config()
     reset_database(cfg)
+    reset_database(DatabaseConfig(**{**asdict(cfg), "database": f"{cfg.database}_sandbox"}))
     return cfg
 
 
@@ -108,6 +109,29 @@ class Session:
 
     def delete(self, url: str, **kw: Any) -> Any:
         return self.client.delete(url, headers=self.headers(), **kw)
+
+    def patch(self, url: str, **kw: Any) -> Any:
+        return self.client.patch(url, headers=self.headers(), **kw)
+
+    def get(self, url: str, **kw: Any) -> Any:
+        return self.client.get(url, **kw)
+
+
+def sign_in_new_user(app_client: TestClient, email: str, temporary_password: str) -> Session:
+    """Sign in a user created with a temporary password, in its own browser (cookie jar)."""
+    c = TestClient(app_client.app)
+    r = login(c, email, temporary_password)
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "password_change_required"
+    s = Session(c, r.json()["csrf_token"])
+    r = s.post(
+        "/api/v1/auth/password",
+        json={"current_password": temporary_password, "new_password": NEW_PASSWORD},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "ok", r.json()
+    s.csrf = r.json()["csrf_token"]
+    return s
 
 
 def login(client: TestClient, email: str = ADMIN_EMAIL, password: str = ADMIN_PASSWORD) -> Any:

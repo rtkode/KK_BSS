@@ -30,6 +30,11 @@ class Settings(BaseSettings):
     db_password: SecretStr | None = None
     db_name: str | None = None
 
+    # Partner API sandbox: a separate database with the same schema, on the same server.
+    # Defaults to "<db_name>_sandbox". Sandbox calls return 503 if it cannot be reached.
+    sandbox_db_name: str | None = None
+    partner_api_rate_limit_per_minute: int = 120
+
     instance_dir: Path = Path("instance")
     media_dir: Path = Path("media")
 

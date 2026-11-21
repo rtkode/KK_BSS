@@ -1,0 +1,452 @@
+"""Users, roles and permissions. Nobody can grant more than they hold themselves."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy import delete, func, select
+
+from app.core.deps import DbDep, MetaDep, SessionContext, require, tenant_in_scope
+from app.core.security import hash_password
+from app.models import (
+    Permission,
+    Role,
+    RolePermission,
+    Tenant,
+    TenantTree,
+    User,
+    UserRole,
+    UserStatus,
+)
+from app.models.base import utcnow
+from app.services import audit, iam, sessions
+from app.services.tenancy import can_access
+
+router = APIRouter(tags=["users and roles"])
+
+UsersView = Annotated[SessionContext, Depends(require("users.view"))]
+UsersManage = Annotated[SessionContext, Depends(require("users.manage"))]
+RolesManage = Annotated[SessionContext, Depends(require("roles.manage"))]
+
+
+class RoleRef(BaseModel):
+    id: uuid.UUID
+    key: str
+    name: str
+
+
+class UserOut(BaseModel):
+    id: uuid.UUID
+    email: str
+    full_name: str
+    tenant_id: uuid.UUID
+    tenant_name: str
+    status: UserStatus
+    mfa_enabled: bool
+    must_change_password: bool
+    locked: bool
+    last_login_at: datetime | None
+    created_at: datetime
+    roles: list[RoleRef]
+
+
+class UserCreate(BaseModel):
+    tenant_id: uuid.UUID | None = None
+    email: EmailStr
+    full_name: str = Field(min_length=1, max_length=200)
+    role_ids: list[uuid.UUID] = []
+
+
+class UserCreated(BaseModel):
+    user: UserOut
+    temporary_password: str
+
+
+class UserUpdate(BaseModel):
+    full_name: str | None = Field(default=None, min_length=1, max_length=200)
+    status: UserStatus | None = None
+    role_ids: list[uuid.UUID] | None = None
+
+
+class PasswordReset(BaseModel):
+    temporary_password: str
+
+
+class PermissionOut(BaseModel):
+    key: str
+    module_key: str
+    description: str
+
+
+class RoleOut(BaseModel):
+    id: uuid.UUID
+    key: str
+    name: str
+    description: str | None
+    is_system: bool
+    owner_tenant_id: uuid.UUID | None
+    permissions: list[str]
+    grantable: bool
+    editable: bool
+    user_count: int
+
+
+class RoleForm(BaseModel):
+    tenant_id: uuid.UUID | None = None
+    name: str = Field(min_length=2, max_length=100)
+    description: str | None = Field(default=None, max_length=255)
+    permissions: list[str] = Field(min_length=1)
+
+
+class RoleUpdate(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    description: str | None = Field(default=None, max_length=255)
+    permissions: list[str] = Field(min_length=1)
+
+
+def _bad(exc: Exception) -> HTTPException:
+    return HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, [str(exc)])
+
+
+def _user_out(db: DbDep, u: User) -> UserOut:
+    roles = db.scalars(
+        select(Role).join(UserRole, UserRole.role_id == Role.id).where(UserRole.user_id == u.id)
+    )
+    return UserOut(
+        id=u.id,
+        email=u.email,
+        full_name=u.full_name,
+        tenant_id=u.tenant_id,
+        tenant_name=u.tenant.name,
+        status=u.status,
+        mfa_enabled=u.totp_enabled,
+        must_change_password=u.must_change_password,
+        locked=u.locked_until is not None and u.locked_until > utcnow(),
+        last_login_at=u.last_login_at,
+        created_at=u.created_at,
+        roles=[RoleRef(id=r.id, key=r.key, name=r.name) for r in roles],
+    )
+
+
+def _user_in_scope(db: DbDep, ctx: SessionContext, user_id: uuid.UUID) -> User:
+    user = db.get(User, user_id)
+    if user is None or not can_access(db, ctx.user.tenant_id, user.tenant_id):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    return user
+
+
+def _guard_peer(db: DbDep, ctx: SessionContext, user: User) -> None:
+    """You may manage a user only if you hold every permission they hold."""
+    if sessions.user_permissions(db, user) - ctx.permissions:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "user_outranks_you")
+
+
+# ---------------------------------------------------------------- users
+
+
+@router.get("/users", response_model=list[UserOut])
+def list_users(
+    db: DbDep,
+    ctx: UsersView,
+    tenant_id: Annotated[uuid.UUID | None, Query()] = None,
+    include_below: Annotated[bool, Query()] = False,
+) -> list[UserOut]:
+    tenant = tenant_in_scope(db, ctx, tenant_id)
+    stmt = select(User)
+    if include_below:
+        stmt = stmt.join(TenantTree, TenantTree.descendant_id == User.tenant_id).where(
+            TenantTree.ancestor_id == tenant.id
+        )
+    else:
+        stmt = stmt.where(User.tenant_id == tenant.id)
+    return [_user_out(db, u) for u in db.scalars(stmt.order_by(User.email).limit(500))]
+
+
+@router.post("/users", response_model=UserCreated, status_code=status.HTTP_201_CREATED)
+def create_user(form: UserCreate, db: DbDep, meta: MetaDep, ctx: UsersManage) -> UserCreated:
+    tenant = tenant_in_scope(db, ctx, form.tenant_id)
+    try:
+        user, password = iam.create_user(
+            db,
+            tenant=tenant,
+            email=str(form.email),
+            full_name=form.full_name,
+            role_ids=form.role_ids,
+            granter_permissions=ctx.permissions,
+        )
+    except iam.IamRuleError as exc:
+        raise _bad(exc) from None
+    out = _user_out(db, user)
+    audit.record(
+        db,
+        action="user.created",
+        meta=meta,
+        tenant_id=tenant.id,
+        actor_user_id=ctx.user.id,
+        actor_email=ctx.user.email,
+        entity_type="user",
+        entity_id=str(user.id),
+        after={"email": user.email, "roles": [r.key for r in out.roles]},
+    )
+    return UserCreated(user=out, temporary_password=password)
+
+
+@router.get("/users/{user_id}", response_model=UserOut)
+def get_user(user_id: uuid.UUID, db: DbDep, ctx: UsersView) -> UserOut:
+    return _user_out(db, _user_in_scope(db, ctx, user_id))
+
+
+@router.patch("/users/{user_id}", response_model=UserOut)
+def update_user(
+    user_id: uuid.UUID, form: UserUpdate, db: DbDep, meta: MetaDep, ctx: UsersManage
+) -> UserOut:
+    user = _user_in_scope(db, ctx, user_id)
+    is_self = user.id == ctx.user.id
+    if is_self and (form.status is not None or form.role_ids is not None):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "cannot_change_own_access")
+    if not is_self:
+        _guard_peer(db, ctx, user)
+    before = _user_out(db, user)
+    if form.full_name is not None:
+        user.full_name = form.full_name.strip()
+    if form.status is not None and form.status is not user.status:
+        user.status = form.status
+        if form.status is not UserStatus.ACTIVE:
+            sessions.end_other_sessions(db, user.id, None)
+    if form.role_ids is not None:
+        try:
+            iam.set_user_roles(db, user, user.tenant, form.role_ids, ctx.permissions)
+        except iam.IamRuleError as exc:
+            raise _bad(exc) from None
+    db.flush()
+    after = _user_out(db, user)
+    old, new = audit.diff(
+        {
+            "full_name": before.full_name,
+            "status": before.status.value,
+            "roles": sorted(r.key for r in before.roles),
+        },
+        {
+            "full_name": after.full_name,
+            "status": after.status.value,
+            "roles": sorted(r.key for r in after.roles),
+        },
+    )
+    if new:
+        audit.record(
+            db,
+            action="user.updated",
+            meta=meta,
+            tenant_id=user.tenant_id,
+            actor_user_id=ctx.user.id,
+            actor_email=ctx.user.email,
+            entity_type="user",
+            entity_id=str(user.id),
+            before=old,
+            after=new,
+        )
+    return after
+
+
+@router.post("/users/{user_id}/reset-password", response_model=PasswordReset)
+def reset_password(user_id: uuid.UUID, db: DbDep, meta: MetaDep, ctx: UsersManage) -> PasswordReset:
+    """Issue a new temporary password, unlock the account and sign the user out everywhere."""
+    user = _user_in_scope(db, ctx, user_id)
+    if user.id == ctx.user.id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "use_change_password")
+    _guard_peer(db, ctx, user)
+    password = iam.temporary_password()
+    user.password_hash = hash_password(password)
+    user.must_change_password = True
+    user.failed_login_count = 0
+    user.locked_until = None
+    sessions.end_other_sessions(db, user.id, None)
+    audit.record(
+        db,
+        action="user.password_reset",
+        meta=meta,
+        tenant_id=user.tenant_id,
+        actor_user_id=ctx.user.id,
+        actor_email=ctx.user.email,
+        entity_type="user",
+        entity_id=str(user.id),
+    )
+    return PasswordReset(temporary_password=password)
+
+
+@router.post("/users/{user_id}/reset-mfa", response_model=UserOut)
+def reset_mfa(user_id: uuid.UUID, db: DbDep, meta: MetaDep, ctx: UsersManage) -> UserOut:
+    """Remove two-factor authentication (e.g. lost phone). The user sets it up again."""
+    user = _user_in_scope(db, ctx, user_id)
+    if user.id == ctx.user.id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "cannot_change_own_access")
+    _guard_peer(db, ctx, user)
+    user.totp_enabled = False
+    user.totp_secret_enc = None
+    user.totp_pending_enc = None
+    user.totp_last_step = None
+    sessions.end_other_sessions(db, user.id, None)
+    audit.record(
+        db,
+        action="user.mfa_reset",
+        meta=meta,
+        tenant_id=user.tenant_id,
+        actor_user_id=ctx.user.id,
+        actor_email=ctx.user.email,
+        entity_type="user",
+        entity_id=str(user.id),
+    )
+    return _user_out(db, user)
+
+
+# ---------------------------------------------------------------- roles and permissions
+
+
+@router.get("/permissions", response_model=list[PermissionOut])
+def list_permissions(db: DbDep, ctx: UsersView) -> list[PermissionOut]:
+    """Permissions the caller holds (and so can put into custom roles)."""
+    rows = db.scalars(select(Permission).order_by(Permission.module_key, Permission.key))
+    return [
+        PermissionOut(key=p.key, module_key=p.module_key, description=p.description)
+        for p in rows
+        if p.key in ctx.permissions
+    ]
+
+
+def _role_out(db: DbDep, ctx: SessionContext, role: Role) -> RoleOut:
+    perms = sorted(iam.role_permissions(db, role.id))
+    editable = (
+        not role.is_system
+        and role.tenant_id is not None
+        and can_access(db, ctx.user.tenant_id, role.tenant_id)
+        and "roles.manage" in ctx.permissions
+    )
+    return RoleOut(
+        id=role.id,
+        key=role.key,
+        name=role.name,
+        description=role.description,
+        is_system=role.is_system,
+        owner_tenant_id=role.tenant_id,
+        permissions=perms,
+        grantable=set(perms) <= ctx.permissions,
+        editable=editable,
+        user_count=db.scalar(select(func.count()).where(UserRole.role_id == role.id)) or 0,
+    )
+
+
+@router.get("/roles", response_model=list[RoleOut])
+def list_roles(
+    db: DbDep, ctx: UsersView, tenant_id: Annotated[uuid.UUID | None, Query()] = None
+) -> list[RoleOut]:
+    """Roles that users of the given account can hold."""
+    tenant = tenant_in_scope(db, ctx, tenant_id)
+    return [_role_out(db, ctx, r) for r in iam.assignable_roles(db, tenant)]
+
+
+def _custom_role(db: DbDep, ctx: SessionContext, role_id: uuid.UUID) -> Role:
+    role = db.get(Role, role_id)
+    if (
+        role is None
+        or role.tenant_id is None
+        or not can_access(db, ctx.user.tenant_id, role.tenant_id)
+    ):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    if role.is_system:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "system_role")
+    return role
+
+
+@router.post("/roles", response_model=RoleOut, status_code=status.HTTP_201_CREATED)
+def create_role(form: RoleForm, db: DbDep, meta: MetaDep, ctx: RolesManage) -> RoleOut:
+    tenant: Tenant = tenant_in_scope(db, ctx, form.tenant_id)
+    try:
+        perms = iam.validate_permissions(form.permissions, ctx.permissions, db)
+    except iam.IamRuleError as exc:
+        raise _bad(exc) from None
+    role = Role(
+        tenant_id=tenant.id,
+        key=iam.slugify_role_key(form.name),
+        name=form.name.strip(),
+        description=(form.description or "").strip() or None,
+        is_system=False,
+    )
+    db.add(role)
+    db.flush()
+    db.add_all(RolePermission(role_id=role.id, permission_key=k) for k in perms)
+    db.flush()
+    audit.record(
+        db,
+        action="role.created",
+        meta=meta,
+        tenant_id=tenant.id,
+        actor_user_id=ctx.user.id,
+        actor_email=ctx.user.email,
+        entity_type="role",
+        entity_id=str(role.id),
+        after={"name": role.name, "permissions": perms},
+    )
+    return _role_out(db, ctx, role)
+
+
+@router.put("/roles/{role_id}", response_model=RoleOut)
+def update_role(
+    role_id: uuid.UUID, form: RoleUpdate, db: DbDep, meta: MetaDep, ctx: RolesManage
+) -> RoleOut:
+    role = _custom_role(db, ctx, role_id)
+    current = iam.role_permissions(db, role.id)
+    if current - ctx.permissions:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "role_outranks_you")
+    try:
+        perms = iam.validate_permissions(form.permissions, ctx.permissions, db)
+    except iam.IamRuleError as exc:
+        raise _bad(exc) from None
+    before = {"name": role.name, "description": role.description, "permissions": sorted(current)}
+    role.name = form.name.strip()
+    role.description = (form.description or "").strip() or None
+    db.execute(delete(RolePermission).where(RolePermission.role_id == role.id))
+    db.add_all(RolePermission(role_id=role.id, permission_key=k) for k in perms)
+    db.flush()
+    old, new = audit.diff(
+        before, {"name": role.name, "description": role.description, "permissions": sorted(perms)}
+    )
+    if new:
+        audit.record(
+            db,
+            action="role.updated",
+            meta=meta,
+            tenant_id=role.tenant_id,
+            actor_user_id=ctx.user.id,
+            actor_email=ctx.user.email,
+            entity_type="role",
+            entity_id=str(role.id),
+            before=old,
+            after=new,
+        )
+    return _role_out(db, ctx, role)
+
+
+@router.delete("/roles/{role_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_role(role_id: uuid.UUID, db: DbDep, meta: MetaDep, ctx: RolesManage) -> None:
+    role = _custom_role(db, ctx, role_id)
+    if db.scalar(select(func.count()).where(UserRole.role_id == role.id)):
+        raise HTTPException(status.HTTP_409_CONFLICT, ["Remove this role from its users first."])
+    if iam.role_permissions(db, role.id) - ctx.permissions:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "role_outranks_you")
+    audit.record(
+        db,
+        action="role.deleted",
+        meta=meta,
+        tenant_id=role.tenant_id,
+        actor_user_id=ctx.user.id,
+        actor_email=ctx.user.email,
+        entity_type="role",
+        entity_id=str(role.id),
+        before={"name": role.name},
+    )
+    db.delete(role)
+    db.flush()

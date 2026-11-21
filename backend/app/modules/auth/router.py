@@ -31,6 +31,7 @@ from app.core.security import (
 from app.models import AuthSession, Branding, User, UserStatus
 from app.models.base import utcnow
 from app.services import audit, sessions
+from app.services.tenancy import is_active_chain
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -153,6 +154,18 @@ def login(
         # Commit the failure counters even though we return an error.
         db.commit()
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "invalid_credentials")
+
+    if not is_active_chain(db, user.tenant_id):
+        audit.record(
+            db,
+            action="auth.login_suspended",
+            meta=meta,
+            tenant_id=user.tenant_id,
+            actor_user_id=user.id,
+            actor_email=user.email,
+        )
+        db.commit()
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "account_suspended")
 
     if needs_rehash(user.password_hash):
         user.password_hash = hash_password(form.password)

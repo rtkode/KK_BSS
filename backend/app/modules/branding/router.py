@@ -1,17 +1,28 @@
-"""System branding: name, logo, favicon, colours and sign-in page text.
+"""White-label branding per account: name, logo, favicon, colours, sign-in text, domain.
 
-In Milestone 1 only the platform tenant's branding is editable. The table is already
-per tenant, so partners get their own branding (inherited from their parent) in Milestone 2.
+Each partner and reseller has its own branding, copied from its parent when created. The
+sign-in page picks the branding whose custom domain matches the address in the browser.
 """
 
 from __future__ import annotations
 
+import re
+import uuid
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile, status
 from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy import func, select
 
-from app.core.deps import DbDep, MetaDep, SessionContext, SettingsDep, require
+from app.core.deps import (
+    CurrentDep,
+    DbDep,
+    MetaDep,
+    SessionContext,
+    SettingsDep,
+    require,
+    tenant_in_scope,
+)
 from app.models import Branding
 from app.services import audit
 from app.services.media import MediaError, save_image
@@ -20,6 +31,8 @@ from app.services.tenancy import platform_tenant
 router = APIRouter(prefix="/branding", tags=["branding"])
 
 HEX = r"^#[0-9A-Fa-f]{6}$"
+_DOMAIN_RE = re.compile(r"^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
+TenantQuery = Annotated[uuid.UUID | None, Query()]
 
 
 class BrandingOut(BaseModel):
@@ -31,6 +44,7 @@ class BrandingOut(BaseModel):
     login_title: str | None
     login_subtitle: str | None
     support_email: str | None
+    custom_domain: str | None
 
 
 class BrandingUpdate(BaseModel):
@@ -40,6 +54,7 @@ class BrandingUpdate(BaseModel):
     login_title: str | None = Field(default=None, max_length=150)
     login_subtitle: str | None = Field(default=None, max_length=255)
     support_email: EmailStr | None = None
+    custom_domain: str | None = Field(default=None, max_length=253)
 
 
 def _media_url(name: str | None) -> str | None:
@@ -56,6 +71,7 @@ def _out(b: Branding) -> BrandingOut:
         login_title=b.login_title,
         login_subtitle=b.login_subtitle,
         support_email=b.support_email,
+        custom_domain=b.custom_domain,
     )
 
 
@@ -69,6 +85,7 @@ def _snapshot(b: Branding) -> dict[str, Any]:
         "login_title": b.login_title,
         "login_subtitle": b.login_subtitle,
         "support_email": b.support_email,
+        "custom_domain": b.custom_domain,
     }
 
 
@@ -80,17 +97,50 @@ def _platform_branding(db: DbDep) -> Branding:
     return branding
 
 
+def _branding(db: DbDep, ctx: SessionContext, tenant_id: uuid.UUID | None) -> Branding:
+    tenant = tenant_in_scope(db, ctx, tenant_id)
+    branding = db.get(Branding, tenant.id)
+    if branding is None:  # older rows: create from the platform's defaults
+        base = _platform_branding(db)
+        branding = Branding(
+            tenant_id=tenant.id,
+            platform_name=tenant.name,
+            primary_color=base.primary_color,
+            accent_color=base.accent_color,
+        )
+        db.add(branding)
+        db.flush()
+    return branding
+
+
+def _host(request: Request) -> str:
+    return request.headers.get("host", "").split(":", 1)[0].strip().lower().rstrip(".")
+
+
 @router.get("/public", response_model=BrandingOut)
-def public_branding(db: DbDep) -> BrandingOut:
-    """Unauthenticated: what the sign-in page needs. Later resolves by domain per tenant."""
+def public_branding(request: Request, db: DbDep) -> BrandingOut:
+    """Unauthenticated: what the sign-in page needs, chosen by the domain in the browser."""
+    host = _host(request)
+    if host:
+        match = db.scalar(select(Branding).where(Branding.custom_domain == host))
+        if match is not None:
+            return _out(match)
     return _out(_platform_branding(db))
+
+
+@router.get("/current", response_model=BrandingOut)
+def current_branding(db: DbDep, ctx: CurrentDep) -> BrandingOut:
+    """The signed-in user's own account branding (any signed-in user)."""
+    return _out(_branding(db, ctx, None))
 
 
 @router.get("", response_model=BrandingOut)
 def get_branding(
-    db: DbDep, ctx: Annotated[SessionContext, Depends(require("branding.view"))]
+    db: DbDep,
+    ctx: Annotated[SessionContext, Depends(require("branding.view"))],
+    tenant_id: TenantQuery = None,
 ) -> BrandingOut:
-    return _out(_platform_branding(db))
+    return _out(_branding(db, ctx, tenant_id))
 
 
 @router.put("", response_model=BrandingOut)
@@ -99,8 +149,25 @@ def update_branding(
     db: DbDep,
     meta: MetaDep,
     ctx: Annotated[SessionContext, Depends(require("branding.manage"))],
+    tenant_id: TenantQuery = None,
 ) -> BrandingOut:
-    b = _platform_branding(db)
+    b = _branding(db, ctx, tenant_id)
+    domain = (form.custom_domain or "").strip().lower().rstrip(".") or None
+    if domain is not None:
+        if not _DOMAIN_RE.match(domain):
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                ["Enter a domain name such as portal.example.com, without https://."],
+            )
+        taken = db.scalar(
+            select(func.count()).where(
+                Branding.custom_domain == domain, Branding.tenant_id != b.tenant_id
+            )
+        )
+        if taken:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT, ["That domain is already used by another account."]
+            )
     before = _snapshot(b)
     b.platform_name = form.platform_name.strip()
     b.primary_color = form.primary_color.upper()
@@ -108,6 +175,7 @@ def update_branding(
     b.login_title = (form.login_title or "").strip() or None
     b.login_subtitle = (form.login_subtitle or "").strip() or None
     b.support_email = str(form.support_email) if form.support_email else None
+    b.custom_domain = domain
     b.updated_by = ctx.user.id
     _audit(db, meta, ctx, b, before)
     return _out(b)
@@ -121,6 +189,7 @@ def upload_image(
     meta: MetaDep,
     settings: SettingsDep,
     ctx: Annotated[SessionContext, Depends(require("branding.manage"))],
+    tenant_id: TenantQuery = None,
 ) -> BrandingOut:
     if kind not in ("logo", "favicon"):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
@@ -129,7 +198,7 @@ def upload_image(
         name = save_image(settings, data, allow_ico=(kind == "favicon"))
     except MediaError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, [str(exc)]) from None
-    b = _platform_branding(db)
+    b = _branding(db, ctx, tenant_id)
     before = _snapshot(b)
     if kind == "logo":
         b.logo_file = name
@@ -146,10 +215,11 @@ def remove_image(
     db: DbDep,
     meta: MetaDep,
     ctx: Annotated[SessionContext, Depends(require("branding.manage"))],
+    tenant_id: TenantQuery = None,
 ) -> BrandingOut:
     if kind not in ("logo", "favicon"):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
-    b = _platform_branding(db)
+    b = _branding(db, ctx, tenant_id)
     before = _snapshot(b)
     if kind == "logo":
         b.logo_file = None

@@ -13,6 +13,7 @@ type Form = {
   login_title: string;
   login_subtitle: string;
   support_email: string;
+  custom_domain: string;
 };
 
 const toForm = (b: Branding): Form => ({
@@ -22,6 +23,7 @@ const toForm = (b: Branding): Form => ({
   login_title: b.login_title ?? "",
   login_subtitle: b.login_subtitle ?? "",
   support_email: b.support_email ?? "",
+  custom_domain: b.custom_domain ?? "",
 });
 
 export function BrandingPage() {
@@ -36,12 +38,12 @@ export function BrandingPage() {
 
   const refresh = (b: Branding) => {
     qc.setQueryData(keys.branding, b);
-    qc.setQueryData(keys.publicBranding, b);
+    qc.setQueryData(keys.currentBranding, b);
   };
   const save = useMutation({
     mutationFn: (f: Form) =>
       call(api.PUT("/api/v1/branding", {
-        body: { ...f, login_title: f.login_title || null, login_subtitle: f.login_subtitle || null, support_email: f.support_email || null },
+        body: { ...f, login_title: f.login_title || null, login_subtitle: f.login_subtitle || null, support_email: f.support_email || null, custom_domain: f.custom_domain || null },
       })),
     onSuccess: refresh,
   });
@@ -54,11 +56,11 @@ export function BrandingPage() {
     e.preventDefault();
     save.mutate(form);
   };
-  const preview: Branding = { ...branding.data, ...form, login_title: form.login_title || null, login_subtitle: form.login_subtitle || null, support_email: form.support_email || null };
+  const preview: Branding = { ...branding.data, ...form, login_title: form.login_title || null, login_subtitle: form.login_subtitle || null, support_email: form.support_email || null, custom_domain: form.custom_domain || null };
 
   return (
     <>
-      <PageHeader title="Branding" subtitle="How the platform looks on the sign-in page, in the menu and in authenticator apps." />
+      <PageHeader title="Branding" subtitle={`How ${me?.tenant_name ?? "your account"} looks on the sign-in page, in the menu and in authenticator apps. Accounts below you start with this look.`} />
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <Card title="Details">
           <form className="space-y-4" onSubmit={submit}>
@@ -71,6 +73,8 @@ export function BrandingPage() {
               <Field label="Sign-in headline" name="login_title" maxLength={150} value={form.login_title} onChange={set("login_title")} placeholder={form.platform_name} />
               <Field label="Sign-in tagline" name="login_subtitle" maxLength={255} value={form.login_subtitle} onChange={set("login_subtitle")} />
               <Field label="Support email" name="support_email" type="email" value={form.support_email} onChange={set("support_email")} hint="Shown on the sign-in page." />
+              <Field label="Custom domain" name="custom_domain" maxLength={253} value={form.custom_domain} onChange={set("custom_domain")}
+                placeholder="portal.example.com" hint="Point this domain at the platform (DNS CNAME); its sign-in page then shows this branding." />
             </fieldset>
             {save.error && <Alert>{save.error.message}</Alert>}
             {save.isSuccess && <Alert tone="success">Branding saved.</Alert>}

@@ -12,7 +12,7 @@ import uuid
 from sqlalchemy import insert, literal, select
 from sqlalchemy.orm import Session
 
-from app.models import Tenant, TenantTree, TenantType
+from app.models import Tenant, TenantStatus, TenantTree, TenantType
 from app.models.base import UUIDBin
 
 _SLUG_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,98}[a-z0-9])?$")
@@ -101,3 +101,14 @@ def can_access(db: Session, viewer_tenant_id: uuid.UUID, target_tenant_id: uuid.
 
 def platform_tenant(db: Session) -> Tenant | None:
     return db.scalar(select(Tenant).where(Tenant.type == TenantType.PLATFORM))
+
+
+def is_active_chain(db: Session, tenant_id: uuid.UUID) -> bool:
+    """False if the tenant or any tenant above it is suspended."""
+    suspended = db.scalar(
+        select(Tenant.id)
+        .join(TenantTree, TenantTree.ancestor_id == Tenant.id)
+        .where(TenantTree.descendant_id == tenant_id, Tenant.status == TenantStatus.SUSPENDED)
+        .limit(1)
+    )
+    return suspended is None
