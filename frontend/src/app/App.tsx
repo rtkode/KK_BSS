@@ -1,0 +1,29 @@
+import { Navigate, Route, Routes } from "react-router-dom";
+import { AuditPage } from "@/modules/audit/AuditPage";
+import { ChangePasswordPage } from "@/modules/auth/ChangePasswordPage";
+import { LoginPage } from "@/modules/auth/LoginPage";
+import { MfaSetupPage, MfaVerifyPage } from "@/modules/auth/MfaPages";
+import { BrandingPage } from "@/modules/branding/BrandingPage";
+import { DashboardPage } from "@/modules/dashboard/DashboardPage";
+import { SetupPage } from "@/modules/setup/SetupPage";
+import { AdminLayout } from "./AdminLayout";
+import { Gate } from "./Gate";
+
+export function App() {
+  return (
+    <Routes>
+      <Route path="/setup" element={<Gate area="setup"><SetupPage /></Gate>} />
+      <Route path="/login" element={<Gate area="auth"><LoginPage /></Gate>} />
+      <Route path="/login/password" element={<Gate area="auth"><ChangePasswordPage /></Gate>} />
+      <Route path="/login/mfa-setup" element={<Gate area="auth"><MfaSetupPage /></Gate>} />
+      <Route path="/login/mfa" element={<Gate area="auth"><MfaVerifyPage /></Gate>} />
+      <Route path="/login/next" element={<Gate area="auth"><></></Gate>} />
+      <Route element={<Gate area="app"><AdminLayout /></Gate>}>
+        <Route index element={<DashboardPage />} />
+        <Route path="settings/branding" element={<BrandingPage />} />
+        <Route path="audit" element={<AuditPage />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}

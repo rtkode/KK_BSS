@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+/* Brand colours come from the platform's branding settings at runtime (see BrandingProvider). */
+:root {
+  --brand-primary: #2563eb;
+  --brand-accent: #0f172a;
+}
+
+@theme inline {
+  --color-brand: var(--brand-primary);
+  --color-brand-accent: var(--brand-accent);
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}

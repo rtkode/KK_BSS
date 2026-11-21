@@ -1,0 +1,69 @@
+"""Application settings, read from environment variables (or a .env file).
+
+Secrets never live in code. Anything sensitive comes from the environment or from the
+encrypted instance configuration written by the setup wizard (see core/instance.py).
+"""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    app_env: Literal["development", "test", "production"] = "production"
+    app_name: str = "KK BSS"
+
+    # Used to derive encryption keys (instance config, TOTP secrets). Must be long and random.
+    app_secret_key: SecretStr = Field(min_length=32)
+
+    # Optional: when all DB_* values are set, the setup wizard is skipped.
+    db_host: str | None = None
+    db_port: int = 3306
+    db_user: str | None = None
+    db_password: SecretStr | None = None
+    db_name: str | None = None
+
+    instance_dir: Path = Path("instance")
+    media_dir: Path = Path("media")
+
+    # Setup wizard protection. If unset, a random token is generated and logged at startup.
+    setup_token: SecretStr | None = None
+
+    # First-run Super Admin. Used once; ignored after bootstrap has completed.
+    bootstrap_admin_email: str | None = None
+    bootstrap_admin_password: SecretStr | None = None
+    bootstrap_admin_name: str = "Super Admin"
+
+    session_ttl_hours: int = 12
+    session_idle_minutes: int = 60
+    session_cookie_name: str = "kk_session"
+    cookie_secure: bool = True
+
+    require_mfa_for_super_admin: bool = True
+    login_max_failures: int = 5
+    login_lockout_minutes: int = 15
+    login_rate_limit_per_minute: int = 20
+
+    max_upload_bytes: int = 1_048_576
+    cors_origins: list[str] = []
+
+    @field_validator("instance_dir", "media_dir")
+    @classmethod
+    def _absolute(cls, v: Path) -> Path:
+        return v.resolve()
+
+    @property
+    def env_database_configured(self) -> bool:
+        return bool(self.db_host and self.db_user and self.db_name and self.db_password)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

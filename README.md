@@ -1,2 +1,101 @@
-# KK_BSS
-complete backend for the telecom services
+# KK BSS
+
+Multi-tenant, white-label BSS platform for eSIM and physical SIM providers, their partners,
+sub-partners and resellers.
+
+This repository is a fresh build. The previous system (TELEAdminBSS + NEW_ADMIN_TOOL_UI) is
+used only as a reference for business rules; no code is copied from it.
+
+## Status: Milestone 1, foundation
+
+| Area | What works |
+| --- | --- |
+| Setup | First-run wizard tests a MySQL 8 connection, then saves it encrypted on the server. Nothing else works until it passes. |
+| Super Admin | Created once from environment values. Must change the password and enrol 2FA at first sign-in. |
+| Security | Argon2id passwords, TOTP 2FA (replay-protected), server-side sessions in httpOnly cookies, CSRF tokens, lockout and rate limits. |
+| Branding | Platform name, logo, favicon, colours and sign-in page text. |
+| Audit log | Every sign-in and every change, with before/after values. |
+| Tenancy | Tenant tree (platform, partners, sub-partners at any depth, resellers) with closure-table scoping. Management screens arrive in Milestone 2. |
+
+## Layout
+
+```
+backend/    Python 3.12, FastAPI, SQLAlchemy 2, Alembic, MySQL 8
+  app/core/       config, database, security, permissions catalog, request dependencies
+  app/models/     database tables
+  app/services/   tenancy, sessions, audit, bootstrap, media
+  app/modules/    one folder per API area (setup, auth, branding, audit, system)
+  migrations/     Alembic migrations (every schema change is one)
+  tests/          pytest against a real MySQL
+frontend/   React 18, TypeScript, Vite, Tailwind, TanStack Query
+  src/api/        typed client generated from the backend's OpenAPI schema
+  src/modules/    one folder per screen area, matching the backend
+```
+
+## Run locally
+
+Needs Python 3.12+, [uv](https://docs.astral.sh/uv/), Node 22 and a MySQL 8 server.
+
+```bash
+# 1. Database (once)
+mysql -uroot -e "CREATE DATABASE kkbss; CREATE USER 'kkbss'@'localhost' IDENTIFIED BY 'choose-a-password';
+                 GRANT ALL ON kkbss.* TO 'kkbss'@'localhost';"
+
+# 2. API on :8000
+cd backend
+uv sync
+export APP_ENV=development COOKIE_SECURE=false
+export APP_SECRET_KEY="$(python -c 'import secrets;print(secrets.token_urlsafe(48))')"
+export BOOTSTRAP_ADMIN_EMAIL=admin@example.com BOOTSTRAP_ADMIN_PASSWORD='Temporary-Passw0rd!'
+uv run uvicorn --factory app.main:factory --reload --port 8000
+
+# 3. Web app on :5173 (proxies /api to :8000)
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. With no `DB_*` variables set you get the setup wizard; the setup
+token is printed in the API log. Keep `APP_SECRET_KEY` the same between restarts: it decrypts
+the saved database settings and 2FA secrets.
+
+## Run with Docker
+
+```bash
+cp .env.example .env   # fill in APP_SECRET_KEY, DB_PASSWORD, MYSQL_ROOT_PASSWORD, BOOTSTRAP_ADMIN_*
+docker compose up -d --build
+```
+
+The app is on http://localhost:8080. Put it behind HTTPS before real use.
+
+## Tests and checks
+
+```bash
+cd backend
+# Uses TEST_DB_HOST / TEST_DB_USER / TEST_DB_PASSWORD / TEST_DB_NAME (the database is recreated).
+uv run pytest
+uv run ruff check . && uv run mypy app
+
+cd frontend
+npm run build
+```
+
+CI runs all of this on every pull request against MySQL 8.4.
+
+## Common tasks
+
+| Task | Command (in `backend/`) |
+| --- | --- |
+| New migration after changing models | `uv run alembic revision --autogenerate -m "what changed"` |
+| Apply migrations | `uv run python -m app.cli migrate` |
+| Reset a user's 2FA | `uv run python -m app.cli reset-mfa user@example.com` |
+| Clear a sign-in lockout | `uv run python -m app.cli unlock user@example.com` |
+| Refresh the web client after API changes | `uv run python -m app.cli openapi openapi.json`, then `npm run gen:api` in `frontend/` |
+
+## Adding a module
+
+1. Add the module and its permission keys to `backend/app/core/catalog.py` (synced to the DB at startup).
+2. Add models, then an Alembic migration. Every tenant-owned table gets a `tenant_id`.
+3. Add `backend/app/modules/<name>/router.py`; protect routes with `require("<permission>")` and
+   scope queries with `visible_tenant_ids()`.
+4. Write tests, regenerate the OpenAPI client, and add the screens under `frontend/src/modules/<name>/`.

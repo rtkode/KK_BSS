@@ -1,0 +1,120 @@
+"""FastAPI dependencies: database session, request metadata, the signed-in user, permissions."""
+
+from __future__ import annotations
+
+import secrets
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
+from typing import Annotated
+
+from fastapi import Depends, HTTPException, Request, status
+from sqlalchemy.orm import Session
+
+from app.core import catalog
+from app.core.config import Settings
+from app.core.database import Database
+from app.models import AuthSession, User
+from app.services import sessions
+from app.services.audit import RequestMeta
+
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+def get_settings_dep(request: Request) -> Settings:
+    settings: Settings = request.app.state.settings
+    return settings
+
+
+def get_database(request: Request) -> Database:
+    database: Database = request.app.state.database
+    return database
+
+
+def get_db(database: Annotated[Database, Depends(get_database)]) -> Iterator[Session]:
+    if not database.configured:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "setup_required")
+    yield from database.session_scope()
+
+
+def client_ip(request: Request) -> str | None:
+    # Behind the bundled nginx, the real client address arrives in X-Forwarded-For; uvicorn's
+    # --proxy-headers option (set in the Dockerfile) applies it to request.client.
+    return request.client.host if request.client else None
+
+
+def get_meta(request: Request) -> RequestMeta:
+    return RequestMeta(ip=client_ip(request), user_agent=request.headers.get("user-agent"))
+
+
+DbDep = Annotated[Session, Depends(get_db)]
+SettingsDep = Annotated[Settings, Depends(get_settings_dep)]
+MetaDep = Annotated[RequestMeta, Depends(get_meta)]
+
+
+@dataclass
+class SessionContext:
+    """The caller's session, before checking whether sign-in steps are complete."""
+
+    session: AuthSession
+    user: User
+    permissions: set[str]
+    roles: list[str]
+
+    @property
+    def is_super_admin(self) -> bool:
+        return catalog.SUPER_ADMIN_ROLE in self.roles
+
+    def mfa_required(self, settings: Settings) -> bool:
+        return self.user.totp_enabled or (
+            self.is_super_admin and settings.require_mfa_for_super_admin
+        )
+
+    def pending_step(self, settings: Settings) -> str | None:
+        """What the user must do before full access: change password, set up or pass 2FA."""
+        if self.user.must_change_password:
+            return "password_change_required"
+        if self.mfa_required(settings) and not self.user.totp_enabled:
+            return "mfa_enrollment_required"
+        if self.mfa_required(settings) and not self.session.mfa_passed:
+            return "mfa_required"
+        return None
+
+
+def get_session_context(request: Request, db: DbDep, settings: SettingsDep) -> SessionContext:
+    token = request.cookies.get(settings.session_cookie_name)
+    active = sessions.load_session(db, settings, token)
+    if active is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "not_authenticated")
+    if request.method not in SAFE_METHODS:
+        sent = request.headers.get("x-csrf-token", "")
+        if not secrets.compare_digest(sent, active.session.csrf_token):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "csrf_failed")
+    return SessionContext(
+        session=active.session,
+        user=active.user,
+        permissions=sessions.user_permissions(db, active.user),
+        roles=sessions.user_role_keys(db, active.user),
+    )
+
+
+SessionDep = Annotated[SessionContext, Depends(get_session_context)]
+
+
+def get_current(ctx: SessionDep, settings: SettingsDep) -> SessionContext:
+    """A fully signed-in user (password changed, 2FA passed where required)."""
+    step = ctx.pending_step(settings)
+    if step is not None:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, step)
+    return ctx
+
+
+CurrentDep = Annotated[SessionContext, Depends(get_current)]
+
+
+def require(permission: str) -> Callable[[SessionContext], SessionContext]:
+    def checker(ctx: CurrentDep) -> SessionContext:
+        if permission not in ctx.permissions:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "permission_denied")
+        return ctx
+
+    return checker

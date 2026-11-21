@@ -1,0 +1,148 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { api, call, type Branding } from "@/api/client";
+import { PageHeader } from "@/app/AdminLayout";
+import { BrandMark } from "@/app/BrandingProvider";
+import { keys, useMe } from "@/app/queries";
+import { Alert, Button, Card, Field, Spinner } from "@/ui";
+
+type Form = {
+  platform_name: string;
+  primary_color: string;
+  accent_color: string;
+  login_title: string;
+  login_subtitle: string;
+  support_email: string;
+};
+
+const toForm = (b: Branding): Form => ({
+  platform_name: b.platform_name,
+  primary_color: b.primary_color,
+  accent_color: b.accent_color,
+  login_title: b.login_title ?? "",
+  login_subtitle: b.login_subtitle ?? "",
+  support_email: b.support_email ?? "",
+});
+
+export function BrandingPage() {
+  const qc = useQueryClient();
+  const { data: me } = useMe();
+  const canEdit = !!me?.permissions.includes("branding.manage");
+  const branding = useQuery({ queryKey: keys.branding, queryFn: () => call(api.GET("/api/v1/branding")) });
+  const [form, setForm] = useState<Form | null>(null);
+  useEffect(() => {
+    if (branding.data && !form) setForm(toForm(branding.data));
+  }, [branding.data, form]);
+
+  const refresh = (b: Branding) => {
+    qc.setQueryData(keys.branding, b);
+    qc.setQueryData(keys.publicBranding, b);
+  };
+  const save = useMutation({
+    mutationFn: (f: Form) =>
+      call(api.PUT("/api/v1/branding", {
+        body: { ...f, login_title: f.login_title || null, login_subtitle: f.login_subtitle || null, support_email: f.support_email || null },
+      })),
+    onSuccess: refresh,
+  });
+
+  if (branding.isPending || !form) return <Spinner />;
+  if (branding.error) return <Alert>{branding.error.message}</Alert>;
+
+  const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value });
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    save.mutate(form);
+  };
+  const preview: Branding = { ...branding.data, ...form, login_title: form.login_title || null, login_subtitle: form.login_subtitle || null, support_email: form.support_email || null };
+
+  return (
+    <>
+      <PageHeader title="Branding" subtitle="How the platform looks on the sign-in page, in the menu and in authenticator apps." />
+      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+        <Card title="Details">
+          <form className="space-y-4" onSubmit={submit}>
+            <fieldset disabled={!canEdit} className="space-y-4">
+              <Field label="Platform name" name="platform_name" required maxLength={100} value={form.platform_name} onChange={set("platform_name")} />
+              <div className="grid grid-cols-2 gap-4">
+                <ColorField label="Primary colour" value={form.primary_color} onChange={(v) => setForm({ ...form, primary_color: v })} />
+                <ColorField label="Sign-in panel colour" value={form.accent_color} onChange={(v) => setForm({ ...form, accent_color: v })} />
+              </div>
+              <Field label="Sign-in headline" name="login_title" maxLength={150} value={form.login_title} onChange={set("login_title")} placeholder={form.platform_name} />
+              <Field label="Sign-in tagline" name="login_subtitle" maxLength={255} value={form.login_subtitle} onChange={set("login_subtitle")} />
+              <Field label="Support email" name="support_email" type="email" value={form.support_email} onChange={set("support_email")} hint="Shown on the sign-in page." />
+            </fieldset>
+            {save.error && <Alert>{save.error.message}</Alert>}
+            {save.isSuccess && <Alert tone="success">Branding saved.</Alert>}
+            {canEdit && <div className="flex justify-end"><Button type="submit" busy={save.isPending}>Save changes</Button></div>}
+          </form>
+        </Card>
+        <div className="space-y-6">
+          <Card title="Preview">
+            <div className="space-y-4">
+              <BrandMark branding={preview} />
+              <div className="rounded-lg p-4 text-white" style={{ background: form.accent_color }}>
+                <p className="font-semibold">{form.login_title || form.platform_name}</p>
+                {form.login_subtitle && <p className="mt-1 text-sm opacity-80">{form.login_subtitle}</p>}
+              </div>
+              <button type="button" className="w-full rounded-lg px-4 py-2 text-sm font-medium text-white" style={{ background: form.primary_color }}>
+                Sign in
+              </button>
+            </div>
+          </Card>
+          <ImageCard kind="logo" title="Logo" hint="PNG, JPG or WebP, up to 1 MB. Wide logos work best." current={branding.data.logo_url} canEdit={canEdit} onChange={refresh} />
+          <ImageCard kind="favicon" title="Browser icon" hint="ICO or PNG, square, up to 1 MB." current={branding.data.favicon_url} canEdit={canEdit} onChange={refresh} />
+        </div>
+      </div>
+    </>
+  );
+}
+
+function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-sm font-medium text-slate-700">{label}</span>
+      <div className="flex items-center gap-2">
+        <input type="color" aria-label={`${label} picker`} value={value} onChange={(e) => onChange(e.target.value.toUpperCase())} className="h-9 w-12 cursor-pointer rounded border border-slate-300" />
+        <input value={value} onChange={(e) => onChange(e.target.value)} pattern="#[0-9A-Fa-f]{6}" required className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm" />
+      </div>
+    </label>
+  );
+}
+
+function ImageCard({ kind, title, hint, current, canEdit, onChange }: {
+  kind: "logo" | "favicon"; title: string; hint: string; current: string | null; canEdit: boolean; onChange: (b: Branding) => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const upload = useMutation({
+    mutationFn: (file: File) => {
+      const body = new FormData();
+      body.append("file", file);
+      return call(api.POST("/api/v1/branding/{kind}", { params: { path: { kind } }, body: body as never, bodySerializer: (b) => b as unknown as FormData }));
+    },
+    onSuccess: onChange,
+  });
+  const remove = useMutation({
+    mutationFn: () => call(api.DELETE("/api/v1/branding/{kind}", { params: { path: { kind } } })),
+    onSuccess: onChange,
+  });
+  return (
+    <Card title={title}>
+      <div className="flex items-center gap-4">
+        <div className="flex h-16 w-24 items-center justify-center rounded border border-dashed border-slate-300 bg-slate-50">
+          {current ? <img src={current} alt={title} className="max-h-14 max-w-20 object-contain" /> : <span className="text-xs text-slate-400">None</span>}
+        </div>
+        {canEdit && (
+          <div className="space-x-2">
+            <input ref={input} type="file" accept={kind === "favicon" ? ".ico,image/png" : "image/png,image/jpeg,image/webp"} className="hidden"
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = ""; }} />
+            <Button variant="secondary" busy={upload.isPending} onClick={() => input.current?.click()}>Upload</Button>
+            {current && <Button variant="danger" busy={remove.isPending} onClick={() => remove.mutate()}>Remove</Button>}
+          </div>
+        )}
+      </div>
+      <p className="mt-3 text-xs text-slate-500">{hint}</p>
+      {(upload.error ?? remove.error) && <div className="mt-3"><Alert>{(upload.error ?? remove.error)?.message}</Alert></div>}
+    </Card>
+  );
+}
