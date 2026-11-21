@@ -35,6 +35,13 @@ class Settings(BaseSettings):
     sandbox_db_name: str | None = None
     partner_api_rate_limit_per_minute: int = 120
 
+    # Address of the admin site, used for links in emails (e.g. https://admin.example.com).
+    # An account's custom domain wins; without either, the address of the current request.
+    public_base_url: str | None = None
+    # Outgoing mail: refuse SMTP servers on private addresses for accounts below the platform
+    # (stops a partner using the mail test to probe the internal network).
+    mail_allow_private_hosts_for_partners: bool = False
+
     instance_dir: Path = Path("instance")
     media_dir: Path = Path("media")
 

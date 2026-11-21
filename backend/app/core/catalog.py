@@ -75,6 +75,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef("platform.settings.manage", "platform", "Change system settings"),
     PermissionDef("branding.view", "branding", "View branding"),
     PermissionDef("branding.manage", "branding", "Change branding, logos and colours"),
+    PermissionDef("mail.manage", "branding", "Set up email sending, email design and messages"),
     PermissionDef("audit.view", "audit", "View the audit log"),
     PermissionDef("tenants.view", "tenants", "View partners and resellers"),
     PermissionDef("tenants.manage", "tenants", "Create, change and suspend partners and resellers"),
@@ -92,7 +93,7 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
 SUPER_ADMIN_ROLE = "super_admin"
 
 _PARTNER_ADMIN = (
-    "branding.view", "branding.manage", "audit.view",
+    "branding.view", "branding.manage", "mail.manage", "audit.view",
     "tenants.view", "tenants.manage", "modules.manage",
     "users.view", "users.manage", "roles.manage",
     "api.credentials.view", "api.credentials.manage", "api.live.approve",
@@ -127,6 +128,7 @@ ROLES: tuple[RoleDef, ...] = (
         (
             "branding.view",
             "branding.manage",
+            "mail.manage",
             "audit.view",
             "users.view",
             "users.manage",

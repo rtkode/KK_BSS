@@ -95,7 +95,9 @@ function AddUser({ tenantId, roles, onClose }: { tenantId?: string; roles: Role[
         <div className="space-y-4">
           <p className="text-sm">{create.data.user.full_name} can now sign in with <b>{create.data.user.email}</b> and this temporary password:</p>
           <SecretOnce label="Temporary password" value={create.data.temporary_password}
-            note="Share it securely. It is shown only once, and they must choose a new one when they first sign in." />
+            note={create.data.emailed
+              ? "We also emailed it to them. It is shown only once, and they must choose a new one when they first sign in."
+              : "Share it securely. It is shown only once, and they must choose a new one when they first sign in."} />
           <div className="flex justify-end"><Button onClick={onClose}>Done</Button></div>
         </div>
       ) : (
@@ -151,7 +153,7 @@ function ManageUser({ user, roles, onClose }: { user: User; roles: Role[]; onClo
               : <Button variant="secondary" onClick={() => save.mutate({ status: "active" })}>Enable user</Button>}
           </div>
           {reset.data && <SecretOnce label="New temporary password" value={reset.data.temporary_password}
-            note="The user was signed out everywhere and must choose a new password at next sign-in." />}
+            note={`The user was signed out everywhere and must choose a new password at next sign-in.${reset.data.emailed ? " We also emailed it to them." : ""}`} />}
           {resetMfa.isSuccess && <Alert tone="success">Two-factor authentication removed. They can set it up again.</Alert>}
         </div>
         {error && <Alert>{error.message}</Alert>}

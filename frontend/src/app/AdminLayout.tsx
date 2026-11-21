@@ -15,6 +15,7 @@ const NAV: NavItem[] = [
   { to: "/roles", label: "Roles", permission: "roles.manage" },
   { to: "/api-keys", label: "API access", permission: "api.credentials.view" },
   { to: "/settings/branding", label: "Branding", permission: "branding.view" },
+  { to: "/settings/mail", label: "Email", permission: "mail.manage" },
   { to: "/audit", label: "Audit log", permission: "audit.view" },
   { to: "/settings/database", label: "Database server", permission: "platform.settings.manage" },
 ];

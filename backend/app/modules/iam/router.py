@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import delete, func, select
 
-from app.core.deps import DbDep, MetaDep, SessionContext, require, tenant_in_scope
+from app.core.deps import DbDep, MailerDep, MetaDep, SessionContext, require, tenant_in_scope
 from app.core.security import hash_password
 from app.models import (
     Permission,
@@ -64,6 +64,7 @@ class UserCreate(BaseModel):
 class UserCreated(BaseModel):
     user: UserOut
     temporary_password: str
+    emailed: bool = False  # the temporary password was also emailed to the user
 
 
 class UserUpdate(BaseModel):
@@ -74,6 +75,7 @@ class UserUpdate(BaseModel):
 
 class PasswordReset(BaseModel):
     temporary_password: str
+    emailed: bool = False
 
 
 class PermissionOut(BaseModel):
@@ -167,7 +169,9 @@ def list_users(
 
 
 @router.post("/users", response_model=UserCreated, status_code=status.HTTP_201_CREATED)
-def create_user(form: UserCreate, db: DbDep, meta: MetaDep, ctx: UsersManage) -> UserCreated:
+def create_user(
+    form: UserCreate, db: DbDep, meta: MetaDep, ctx: UsersManage, mailer: MailerDep
+) -> UserCreated:
     tenant = tenant_in_scope(db, ctx, form.tenant_id)
     try:
         user, password = iam.create_user(
@@ -192,7 +196,13 @@ def create_user(form: UserCreate, db: DbDep, meta: MetaDep, ctx: UsersManage) ->
         entity_id=str(user.id),
         after={"email": user.email, "roles": [r.key for r in out.roles]},
     )
-    return UserCreated(user=out, temporary_password=password)
+    emailed = mailer.send(
+        tenant.id,
+        "welcome_user",
+        [(user.email, user.full_name)],
+        {"temporary_password": password, "invited_by": ctx.user.email},
+    )
+    return UserCreated(user=out, temporary_password=password, emailed=emailed)
 
 
 @router.get("/users/{user_id}", response_model=UserOut)
@@ -253,7 +263,9 @@ def update_user(
 
 
 @router.post("/users/{user_id}/reset-password", response_model=PasswordReset)
-def reset_password(user_id: uuid.UUID, db: DbDep, meta: MetaDep, ctx: UsersManage) -> PasswordReset:
+def reset_password(
+    user_id: uuid.UUID, db: DbDep, meta: MetaDep, ctx: UsersManage, mailer: MailerDep
+) -> PasswordReset:
     """Issue a new temporary password, unlock the account and sign the user out everywhere."""
     user = _user_in_scope(db, ctx, user_id)
     if user.id == ctx.user.id:
@@ -275,11 +287,19 @@ def reset_password(user_id: uuid.UUID, db: DbDep, meta: MetaDep, ctx: UsersManag
         entity_type="user",
         entity_id=str(user.id),
     )
-    return PasswordReset(temporary_password=password)
+    emailed = mailer.send(
+        user.tenant_id,
+        "password_reset",
+        [(user.email, user.full_name)],
+        {"temporary_password": password},
+    )
+    return PasswordReset(temporary_password=password, emailed=emailed)
 
 
 @router.post("/users/{user_id}/reset-mfa", response_model=UserOut)
-def reset_mfa(user_id: uuid.UUID, db: DbDep, meta: MetaDep, ctx: UsersManage) -> UserOut:
+def reset_mfa(
+    user_id: uuid.UUID, db: DbDep, meta: MetaDep, ctx: UsersManage, mailer: MailerDep
+) -> UserOut:
     """Remove two-factor authentication (e.g. lost phone). The user sets it up again."""
     user = _user_in_scope(db, ctx, user_id)
     if user.id == ctx.user.id:
@@ -300,6 +320,7 @@ def reset_mfa(user_id: uuid.UUID, db: DbDep, meta: MetaDep, ctx: UsersManage) ->
         entity_type="user",
         entity_id=str(user.id),
     )
+    mailer.send(user.tenant_id, "mfa_reset", [(user.email, user.full_name)])
     return _user_out(db, user)
 
 

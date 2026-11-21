@@ -8,14 +8,14 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import BackgroundTasks, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.core import catalog
 from app.core.config import Settings
 from app.core.database import Database
 from app.models import AuthSession, Tenant, User
-from app.services import sessions
+from app.services import mail, sessions
 from app.services.audit import RequestMeta
 from app.services.tenancy import can_access
 
@@ -137,3 +137,46 @@ def tenant_in_scope(
     if below_only and target_id == ctx.user.tenant_id:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "own_account")
     return tenant
+
+
+@dataclass
+class Mailer:
+    """Queues automated emails for after the response (see services/mail.notify)."""
+
+    db: Session
+    settings: Settings
+    database: Database
+    background: BackgroundTasks
+    fallback_url: str
+
+    def send(
+        self,
+        tenant_id: uuid.UUID,
+        key: str,
+        recipients: list[tuple[str, str]],
+        values: dict[str, str] | None = None,
+    ) -> bool:
+        """True if at least one email will go out."""
+        return (
+            mail.notify(
+                self.db,
+                self.settings,
+                self.database,
+                self.background.add_task,
+                tenant_id=tenant_id,
+                key=key,
+                recipients=recipients,
+                values=values,
+                fallback_url=self.fallback_url,
+            )
+            > 0
+        )
+
+
+def get_mailer(
+    request: Request, db: DbDep, settings: SettingsDep, background: BackgroundTasks
+) -> Mailer:
+    return Mailer(db, settings, request.app.state.database, background, str(request.base_url))
+
+
+MailerDep = Annotated[Mailer, Depends(get_mailer)]

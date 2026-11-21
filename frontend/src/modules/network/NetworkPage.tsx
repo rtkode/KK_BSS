@@ -91,7 +91,9 @@ function AddTenant({ tenants, onClose }: { tenants: Tenant[]; onClose: () => voi
           <Alert tone="success">{create.data.tenant.name} was created.</Alert>
           {create.data.admin_temporary_password && (
             <SecretOnce label={`Temporary password for ${create.data.admin_email}`} value={create.data.admin_temporary_password}
-              note="Share it securely. It is shown only once, and they must choose a new one at first sign-in." />
+              note={create.data.admin_emailed
+                ? "We also emailed it to them. It is shown only once, and they must choose a new one at first sign-in."
+                : "Share it securely. It is shown only once, and they must choose a new one at first sign-in."} />
           )}
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={onClose}>Close</Button>

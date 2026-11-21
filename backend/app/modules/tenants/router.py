@@ -11,7 +11,7 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import func, select
 
 from app.core import catalog
-from app.core.deps import DbDep, MetaDep, SessionContext, require, tenant_in_scope
+from app.core.deps import DbDep, MailerDep, MetaDep, SessionContext, require, tenant_in_scope
 from app.models import (
     ApiCredential,
     Module,
@@ -22,7 +22,7 @@ from app.models import (
     User,
 )
 from app.models.base import utcnow
-from app.services import audit, iam, tenants
+from app.services import audit, iam, mail, tenants
 from app.services.tenancy import TenantRuleError, ancestor_ids, can_access
 
 router = APIRouter(prefix="/tenants", tags=["tenants"])
@@ -82,6 +82,7 @@ class TenantCreated(BaseModel):
     tenant: TenantOut
     admin_email: str | None
     admin_temporary_password: str | None
+    admin_emailed: bool = False
 
 
 class TenantUpdate(BaseModel):
@@ -175,7 +176,9 @@ def list_tenants(db: DbDep, ctx: ViewCtx) -> list[TenantOut]:
 
 
 @router.post("", response_model=TenantCreated, status_code=status.HTTP_201_CREATED)
-def create_tenant(form: TenantCreate, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> TenantCreated:
+def create_tenant(
+    form: TenantCreate, db: DbDep, meta: MetaDep, ctx: ManageCtx, mailer: MailerDep
+) -> TenantCreated:
     parent = tenant_in_scope(db, ctx, form.parent_id)
     if not tenants.module_enabled(db, parent.id, "tenants"):
         raise HTTPException(
@@ -195,6 +198,7 @@ def create_tenant(form: TenantCreate, db: DbDep, meta: MetaDep, ctx: ManageCtx) 
             modules=set(form.modules),
         )
         admin_email = admin_password = None
+        admin_name = ""
         if form.admin_email:
             role = iam.default_admin_role(db, child)
             user, admin_password = iam.create_user(
@@ -205,7 +209,7 @@ def create_tenant(form: TenantCreate, db: DbDep, meta: MetaDep, ctx: ManageCtx) 
                 role_ids=[role.id] if role else [],
                 granter_permissions=ctx.permissions,
             )
-            admin_email = user.email
+            admin_email, admin_name = user.email, user.full_name
     except (TenantRuleError, tenants.ModuleRuleError, iam.IamRuleError) as exc:
         db.rollback()
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, [str(exc)]) from None
@@ -225,10 +229,20 @@ def create_tenant(form: TenantCreate, db: DbDep, meta: MetaDep, ctx: ManageCtx) 
         actor_user_id=ctx.user.id,
         actor_email=ctx.user.email,
     )
+    emailed = False
+    if admin_email and admin_password:
+        db.flush()
+        emailed = mailer.send(
+            child.id,
+            "welcome_user",
+            [(admin_email, admin_name)],
+            {"temporary_password": admin_password, "invited_by": ctx.user.email},
+        )
     return TenantCreated(
         tenant=_out(child, _depth(db, ctx, child.id)),
         admin_email=admin_email,
         admin_temporary_password=admin_password,
+        admin_emailed=emailed,
     )
 
 
@@ -239,7 +253,12 @@ def get_tenant(tenant_id: uuid.UUID, db: DbDep, ctx: ViewCtx) -> TenantDetail:
 
 @router.patch("/{tenant_id}", response_model=TenantDetail)
 def update_tenant(
-    tenant_id: uuid.UUID, form: TenantUpdate, db: DbDep, meta: MetaDep, ctx: ManageCtx
+    tenant_id: uuid.UUID,
+    form: TenantUpdate,
+    db: DbDep,
+    meta: MetaDep,
+    ctx: ManageCtx,
+    mailer: MailerDep,
 ) -> TenantDetail:
     t = tenant_in_scope(db, ctx, tenant_id, below_only=True)
     before = {"name": t.name, "status": t.status.value}
@@ -270,6 +289,9 @@ def update_tenant(
             actor_email=ctx.user.email,
         )
     db.flush()
+    if "status" in new:
+        key = "account_suspended" if t.status is TenantStatus.SUSPENDED else "account_reactivated"
+        mailer.send(t.id, key, mail.tenant_recipients(db, t.id))
     return _detail(db, ctx, t)
 
 
@@ -304,7 +326,12 @@ def switch_module(
 
 @router.put("/{tenant_id}/live-api", response_model=TenantDetail)
 def set_live_api(
-    tenant_id: uuid.UUID, form: LiveApproval, db: DbDep, meta: MetaDep, ctx: ApproveCtx
+    tenant_id: uuid.UUID,
+    form: LiveApproval,
+    db: DbDep,
+    meta: MetaDep,
+    ctx: ApproveCtx,
+    mailer: MailerDep,
 ) -> TenantDetail:
     """Approve (or withdraw) live API keys for an account below the caller.
 
@@ -333,4 +360,7 @@ def set_live_api(
         actor_email=ctx.user.email,
     )
     db.flush()
+    if form.approved:
+        managers = mail.tenant_recipients(db, t.id, "api.credentials.manage")
+        mailer.send(t.id, "live_api_approved", managers)
     return _detail(db, ctx, t)

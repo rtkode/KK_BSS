@@ -718,6 +718,159 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mail/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["get_settings__api_v1_mail_settings_get"];
+        /** Save Settings */
+        put: operations["save_settings_api_v1_mail_settings_put"];
+        post?: never;
+        /**
+         * Remove Settings
+         * @description Stop using this account's own server; mail then goes through the account above.
+         */
+        delete: operations["remove_settings_api_v1_mail_settings_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/settings/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Settings
+         * @description Connect and sign in with these settings (saved password used if none is entered).
+         */
+        post: operations["test_settings_api_v1_mail_settings_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/test-send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Send
+         * @description Send a message now with the saved server, design and wording (sample values).
+         */
+        post: operations["test_send_api_v1_mail_test_send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Layout */
+        get: operations["get_layout_api_v1_mail_layout_get"];
+        /** Save Layout */
+        put: operations["save_layout_api_v1_mail_layout_put"];
+        post?: never;
+        /** Reset Layout */
+        delete: operations["reset_layout_api_v1_mail_layout_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Templates */
+        get: operations["list_templates_api_v1_mail_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/templates/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Template */
+        put: operations["save_template_api_v1_mail_templates__key__put"];
+        post?: never;
+        /** Reset Template */
+        delete: operations["reset_template_api_v1_mail_templates__key__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview
+         * @description Render a message with sample values (and optionally unsaved design or wording).
+         */
+        post: operations["preview_api_v1_mail_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mail/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mail Log */
+        get: operations["mail_log_api_v1_mail_log_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/partner-api/v1/ping": {
         parameters: {
             query?: never;
@@ -1040,6 +1193,13 @@ export interface components {
             /** Updated At */
             updated_at: string | null;
         };
+        /** FontOption */
+        FontOption: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1052,10 +1212,157 @@ export interface components {
             /** Configured */
             configured: boolean;
         };
+        /**
+         * Layout
+         * @description The look of every email an account sends. Colours left empty follow the branding.
+         */
+        Layout: {
+            /**
+             * Show Logo
+             * @default true
+             */
+            show_logo: boolean;
+            /**
+             * Logo Align
+             * @default left
+             * @enum {string}
+             */
+            logo_align: "left" | "center" | "right";
+            /**
+             * Logo Width
+             * @default 140
+             */
+            logo_width: number;
+            /** Header Text */
+            header_text?: string | null;
+            /** Header Background */
+            header_background?: string | null;
+            /**
+             * Header Text Color
+             * @default #FFFFFF
+             */
+            header_text_color: string;
+            /**
+             * Background
+             * @default #F1F5F9
+             */
+            background: string;
+            /**
+             * Content Background
+             * @default #FFFFFF
+             */
+            content_background: string;
+            /**
+             * Text Color
+             * @default #1E293B
+             */
+            text_color: string;
+            /** Heading Color */
+            heading_color?: string | null;
+            /** Link Color */
+            link_color?: string | null;
+            /** Button Color */
+            button_color?: string | null;
+            /**
+             * Button Text Color
+             * @default #FFFFFF
+             */
+            button_text_color: string;
+            /**
+             * Button Shape
+             * @default rounded
+             * @enum {string}
+             */
+            button_shape: "square" | "rounded" | "pill";
+            /**
+             * Font Family
+             * @default system
+             * @enum {string}
+             */
+            font_family: "system" | "arial" | "helvetica" | "verdana" | "tahoma" | "trebuchet" | "georgia" | "times" | "courier";
+            /**
+             * Font Size
+             * @default 15
+             */
+            font_size: number;
+            /**
+             * Heading Size
+             * @default 22
+             */
+            heading_size: number;
+            /**
+             * Line Height
+             * @default 1.6
+             */
+            line_height: number;
+            /**
+             * Content Width
+             * @default 600
+             */
+            content_width: number;
+            /**
+             * Corner Radius
+             * @default 8
+             */
+            corner_radius: number;
+            /**
+             * Footer Text
+             * @default {{platform_name}}
+             *     {{support_email}}
+             */
+            footer_text: string;
+            /** Footer Background */
+            footer_background?: string | null;
+            /**
+             * Footer Text Color
+             * @default #64748B
+             */
+            footer_text_color: string;
+            /**
+             * Footer Font Size
+             * @default 13
+             */
+            footer_font_size: number;
+            /**
+             * Below Footer Text
+             * @default You received this email because you have an account on {{platform_name}}.
+             */
+            below_footer_text: string;
+        };
+        /** LayoutOut */
+        LayoutOut: {
+            layout: components["schemas"]["Layout"];
+            /** Own */
+            own: boolean;
+            /** Inherited From */
+            inherited_from: string | null;
+            /** Fonts */
+            fonts: components["schemas"]["FontOption"][];
+            /** Variables */
+            variables: string[];
+        };
         /** LiveApproval */
         LiveApproval: {
             /** Approved */
             approved: boolean;
+        };
+        /** LogEntry */
+        LogEntry: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Template Key */
+            template_key: string;
+            /** To Email */
+            to_email: string;
+            /** Subject */
+            subject: string;
+            /** Status */
+            status: string;
+            /** Error */
+            error: string | null;
         };
         /** LoginForm */
         LoginForm: {
@@ -1115,6 +1422,11 @@ export interface components {
         PasswordReset: {
             /** Temporary Password */
             temporary_password: string;
+            /**
+             * Emailed
+             * @default false
+             */
+            emailed: boolean;
         };
         /** PermissionOut */
         PermissionOut: {
@@ -1137,6 +1449,30 @@ export interface components {
              * Format: date-time
              */
             time: string;
+        };
+        /** PreviewForm */
+        PreviewForm: {
+            /**
+             * Key
+             * @default welcome_user
+             */
+            key: string;
+            layout?: components["schemas"]["Layout"] | null;
+            /** Subject */
+            subject?: string | null;
+            /** Body */
+            body?: string | null;
+            /** Button Label */
+            button_label?: string | null;
+        };
+        /** PreviewOut */
+        PreviewOut: {
+            /** Subject */
+            subject: string;
+            /** Html */
+            html: string;
+            /** Text */
+            text: string;
         };
         /** RequestLogOut */
         RequestLogOut: {
@@ -1260,6 +1596,76 @@ export interface components {
             /** User */
             user: string;
         };
+        /** SettingsForm */
+        SettingsForm: {
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /**
+             * Provider
+             * @default smtp
+             * @enum {string}
+             */
+            provider: "smtp" | "gmail";
+            /** Host */
+            host?: string | null;
+            /** Port */
+            port?: number | null;
+            /** Security */
+            security?: ("starttls" | "ssl" | "none") | null;
+            /** Username */
+            username?: string | null;
+            /** Password */
+            password?: string | null;
+            /**
+             * From Email
+             * Format: email
+             */
+            from_email: string;
+            /** From Name */
+            from_name?: string | null;
+            /** Reply To */
+            reply_to?: string | null;
+        };
+        /** SettingsOut */
+        SettingsOut: {
+            /** Own */
+            own: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /** Provider */
+            provider: string;
+            /** Host */
+            host: string | null;
+            /** Port */
+            port: number | null;
+            /** Security */
+            security: string | null;
+            /** Username */
+            username: string | null;
+            /** Password Set */
+            password_set: boolean;
+            /** From Email */
+            from_email: string | null;
+            /** From Name */
+            from_name: string | null;
+            /** Reply To */
+            reply_to: string | null;
+            /** Last Test At */
+            last_test_at: string | null;
+            /** Last Test Ok */
+            last_test_ok: boolean | null;
+            /** Last Error */
+            last_error: string | null;
+            /** Effective From */
+            effective_from: string | null;
+            /** Effective Owner */
+            effective_owner: string | null;
+            /** Last Sent At */
+            last_sent_at: string | null;
+        };
         /** SetupStatus */
         SetupStatus: {
             /** Configured */
@@ -1294,6 +1700,51 @@ export interface components {
             /** Matches */
             matches: boolean;
         };
+        /** TemplateForm */
+        TemplateForm: {
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Subject */
+            subject: string;
+            /** Body */
+            body: string;
+            /** Button Label */
+            button_label?: string | null;
+        };
+        /** TemplateOut */
+        TemplateOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Variables */
+            variables: string[];
+            /** Enabled */
+            enabled: boolean;
+            /** Subject */
+            subject: string;
+            /** Body */
+            body: string;
+            /** Button Label */
+            button_label: string | null;
+            /** Has Button */
+            has_button: boolean;
+            /** Customized */
+            customized: boolean;
+            /** Inherited From */
+            inherited_from: string | null;
+            /** Default Subject */
+            default_subject: string;
+            /** Default Body */
+            default_body: string;
+            /** Default Button Label */
+            default_button_label: string | null;
+        };
         /** TenantCreate */
         TenantCreate: {
             /** Parent Id */
@@ -1324,6 +1775,11 @@ export interface components {
             admin_email: string | null;
             /** Admin Temporary Password */
             admin_temporary_password: string | null;
+            /**
+             * Admin Emailed
+             * @default false
+             */
+            admin_emailed: boolean;
         };
         /** TenantDetail */
         TenantDetail: {
@@ -1401,6 +1857,23 @@ export interface components {
             name?: string | null;
             status?: components["schemas"]["TenantStatus"] | null;
         };
+        /** TestResult */
+        TestResult: {
+            /** Ok */
+            ok: boolean;
+            /** Error */
+            error?: string | null;
+        };
+        /** TestSendForm */
+        TestSendForm: {
+            /** To */
+            to?: string | null;
+            /**
+             * Key
+             * @default test
+             */
+            key: string;
+        };
         /** UserCreate */
         UserCreate: {
             /** Tenant Id */
@@ -1423,6 +1896,11 @@ export interface components {
             user: components["schemas"]["UserOut"];
             /** Temporary Password */
             temporary_password: string;
+            /**
+             * Emailed
+             * @default false
+             */
+            emailed: boolean;
         };
         /** UserOut */
         UserOut: {
@@ -2949,6 +3427,438 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DatabaseState"];
+                };
+            };
+        };
+    };
+    get_settings__api_v1_mail_settings_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_settings_api_v1_mail_settings_put: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_settings_api_v1_mail_settings_delete: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_settings_api_v1_mail_settings_test_post: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_send_api_v1_mail_test_send_post: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestSendForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_layout_api_v1_mail_layout_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_layout_api_v1_mail_layout_put: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Layout"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_layout_api_v1_mail_layout_delete: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_templates_api_v1_mail_templates_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_template_api_v1_mail_templates__key__put: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_template_api_v1_mail_templates__key__delete: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_v1_mail_preview_post: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mail_log_api_v1_mail_log_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogEntry"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

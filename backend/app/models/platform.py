@@ -312,3 +312,77 @@ class ApiRequestLog(Base):
         Index("ix_api_request_log_credential_created", "credential_id", "created_at"),
         Index("ix_api_request_log_tenant_created", "tenant_id", "created_at"),
     )
+
+
+# ---------------------------------------------------------------- system mail
+
+
+class MailSettings(TimestampMixin, Base):
+    """How an account sends email. Accounts without their own use the nearest one above."""
+
+    __tablename__ = "mail_settings"
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), primary_key=True
+    )
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    provider: Mapped[str] = mapped_column(String(20), nullable=False, default="smtp")
+    host: Mapped[str] = mapped_column(String(253), nullable=False)
+    port: Mapped[int] = mapped_column(Integer, nullable=False, default=587)
+    security: Mapped[str] = mapped_column(String(10), nullable=False, default="starttls")
+    username: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    password_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
+    from_email: Mapped[str] = mapped_column(String(254), nullable=False)
+    from_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    reply_to: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    last_test_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    last_test_ok: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    last_error: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
+
+
+class MailLayout(TimestampMixin, Base):
+    """The look of an account's emails (logo, colours, font, header, footer). JSON, validated
+    by app.services.mail.Layout; missing keys fall back to the account's branding."""
+
+    __tablename__ = "mail_layouts"
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), primary_key=True
+    )
+    layout: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
+
+
+class MailTemplate(TimestampMixin, Base):
+    """An account's wording for one automated message (defaults live in code)."""
+
+    __tablename__ = "mail_templates"
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), primary_key=True
+    )
+    key: Mapped[str] = mapped_column(String(50), primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    subject: Mapped[str] = mapped_column(String(200), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    button_label: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
+
+
+class MailLog(Base):
+    """One row per email the platform tried to send (no message bodies: they may hold
+    temporary passwords)."""
+
+    __tablename__ = "mail_log"
+    __table_args__ = (Index("ix_mail_log_tenant_created", "tenant_id", "created_at"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    tenant_id: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
+    sender_tenant_id: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
+    template_key: Mapped[str] = mapped_column(String(50), nullable=False)
+    to_email: Mapped[str] = mapped_column(String(254), nullable=False)
+    subject: Mapped[str] = mapped_column(String(200), nullable=False)
+    status: Mapped[str] = mapped_column(String(10), nullable=False)  # sent, failed, skipped
+    error: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, nullable=False)

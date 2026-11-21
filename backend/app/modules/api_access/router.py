@@ -11,10 +11,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.core import catalog
-from app.core.deps import DbDep, MetaDep, SessionContext, require, tenant_in_scope
+from app.core.deps import DbDep, MailerDep, MetaDep, SessionContext, require, tenant_in_scope
 from app.models import ApiCredential, ApiCredentialStatus, ApiEnvironment, ApiRequestLog
 from app.models.base import utcnow
-from app.services import api_keys, audit
+from app.services import api_keys, audit, mail
 from app.services.tenants import enabled_modules
 
 router = APIRouter(prefix="/api-credentials", tags=["partner api keys"])
@@ -172,7 +172,7 @@ def credential_options(
 
 @router.post("", response_model=CredentialIssued, status_code=status.HTTP_201_CREATED)
 def create_credential(
-    form: CredentialCreate, db: DbDep, meta: MetaDep, ctx: ManageCtx
+    form: CredentialCreate, db: DbDep, meta: MetaDep, ctx: ManageCtx, mailer: MailerDep
 ) -> CredentialIssued:
     tenant = tenant_in_scope(db, ctx, form.tenant_id)
     try:
@@ -189,6 +189,13 @@ def create_credential(
     except api_keys.ApiKeyRuleError as exc:
         raise _bad(exc) from None
     _audit(db, meta, ctx, "api_key.created", issued.credential, scopes=issued.credential.scopes)
+    if form.environment is ApiEnvironment.LIVE:  # security notice to everyone who manages keys
+        mailer.send(
+            tenant.id,
+            "api_key_created",
+            mail.tenant_recipients(db, tenant.id, "api.credentials.manage"),
+            {"key_name": issued.credential.name, "created_by": ctx.user.email},
+        )
     return CredentialIssued(credential=_out(issued.credential), api_key=issued.token)
 
 

@@ -1,0 +1,424 @@
+"""Email design and wording: the layout model, the automated messages, and rendering.
+
+Message bodies use a small, safe text format (no raw HTML, so an account's wording can never
+inject markup or scripts):
+
+    # Heading               a heading line
+    blank line              starts a new paragraph
+    - item                  bullet list
+    **bold**  `code`        inline styles (`code` suits temporary passwords)
+    [text](https://...)     a link (http/https or a {{variable}} holding one)
+    {{button}}              where the button goes (otherwise after the text)
+    {{name}}                a variable; only the message's listed variables are allowed
+
+Everything is HTML-escaped first; variable values are escaped and inserted last, so a value
+can't be read as formatting either.
+"""
+
+from __future__ import annotations
+
+import html
+import re
+from dataclasses import dataclass
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+HEX = r"^#[0-9A-Fa-f]{6}$"
+
+FONTS: dict[str, tuple[str, str]] = {
+    "system": (
+        "System (Segoe UI, Roboto, Helvetica)",
+        "-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif",
+    ),
+    "arial": ("Arial", "Arial,Helvetica,sans-serif"),
+    "helvetica": ("Helvetica", "Helvetica,Arial,sans-serif"),
+    "verdana": ("Verdana", "Verdana,Geneva,sans-serif"),
+    "tahoma": ("Tahoma", "Tahoma,Verdana,sans-serif"),
+    "trebuchet": ("Trebuchet MS", "'Trebuchet MS',Helvetica,sans-serif"),
+    "georgia": ("Georgia", "Georgia,'Times New Roman',serif"),
+    "times": ("Times New Roman", "'Times New Roman',Times,serif"),
+    "courier": ("Courier New", "'Courier New',Courier,monospace"),
+}
+FontKey = Literal[
+    "system", "arial", "helvetica", "verdana", "tahoma", "trebuchet", "georgia", "times", "courier"
+]
+
+
+class Layout(BaseModel):
+    """The look of every email an account sends. Colours left empty follow the branding."""
+
+    show_logo: bool = True
+    logo_align: Literal["left", "center", "right"] = "left"
+    logo_width: int = Field(default=140, ge=40, le=320)
+    header_text: str | None = Field(default=None, max_length=150)
+    header_background: str | None = Field(default=None, pattern=HEX)
+    header_text_color: str = Field(default="#FFFFFF", pattern=HEX)
+    background: str = Field(default="#F1F5F9", pattern=HEX)
+    content_background: str = Field(default="#FFFFFF", pattern=HEX)
+    text_color: str = Field(default="#1E293B", pattern=HEX)
+    heading_color: str | None = Field(default=None, pattern=HEX)
+    link_color: str | None = Field(default=None, pattern=HEX)
+    button_color: str | None = Field(default=None, pattern=HEX)
+    button_text_color: str = Field(default="#FFFFFF", pattern=HEX)
+    button_shape: Literal["square", "rounded", "pill"] = "rounded"
+    font_family: FontKey = "system"
+    font_size: int = Field(default=15, ge=12, le=20)
+    heading_size: int = Field(default=22, ge=16, le=32)
+    line_height: float = Field(default=1.6, ge=1.2, le=2.0)
+    content_width: int = Field(default=600, ge=480, le=720)
+    corner_radius: int = Field(default=8, ge=0, le=24)
+    footer_text: str = Field(default="{{platform_name}}\n{{support_email}}", max_length=1000)
+    footer_background: str | None = Field(default=None, pattern=HEX)
+    footer_text_color: str = Field(default="#64748B", pattern=HEX)
+    footer_font_size: int = Field(default=13, ge=10, le=16)
+    below_footer_text: str = Field(
+        default="You received this email because you have an account on {{platform_name}}.",
+        max_length=1000,
+    )
+
+
+LAYOUT_VARIABLES = ("platform_name", "account_name", "support_email", "year", "login_url")
+
+
+@dataclass(frozen=True)
+class TemplateDef:
+    key: str
+    name: str
+    description: str
+    subject: str
+    body: str
+    button_label: str | None
+    button_url: str | None  # the variable that holds the button link
+    variables: tuple[str, ...]
+
+
+_COMMON = ("name", "email", "platform_name", "account_name", "login_url", "support_email")
+
+TEMPLATES: tuple[TemplateDef, ...] = (
+    TemplateDef(
+        "welcome_user",
+        "New user",
+        "Sent when someone creates a user account. Contains the temporary password.",
+        "Your {{platform_name}} account is ready",
+        "# Welcome, {{name}}\n\nAn account has been created for you on {{platform_name}}"
+        " ({{account_name}}).\n\n- Email: **{{email}}**\n- Temporary password: "
+        "`{{temporary_password}}`\n\nYou'll be asked to choose your own password when you first"
+        " sign in.\n\n{{button}}\n\nIf you weren't expecting this, you can ignore this email.",
+        "Sign in",
+        "login_url",
+        (*_COMMON, "temporary_password", "invited_by"),
+    ),
+    TemplateDef(
+        "password_reset",
+        "Password reset by an admin",
+        "Sent when an admin resets a user's password. Contains the new temporary password.",
+        "Your {{platform_name}} password was reset",
+        "# Password reset\n\nHello {{name}}, an administrator reset your password.\n\n"
+        "Temporary password: `{{temporary_password}}`\n\nChoose a new password when you sign"
+        " in. You were signed out on all devices.\n\n{{button}}",
+        "Sign in",
+        "login_url",
+        (*_COMMON, "temporary_password"),
+    ),
+    TemplateDef(
+        "mfa_reset",
+        "Two-factor reset",
+        "Sent when an admin removes a user's two-factor authentication.",
+        "Two-factor authentication was reset",
+        "# Two-factor authentication reset\n\nHello {{name}}, an administrator removed two-factor"
+        " authentication from your account. You'll be asked to set it up again at your next sign"
+        " in.\n\nIf you didn't ask for this, contact {{support_email}} straight away.\n\n"
+        "{{button}}",
+        "Sign in",
+        "login_url",
+        _COMMON,
+    ),
+    TemplateDef(
+        "account_suspended",
+        "Account suspended",
+        "Sent to the users of an account when it is suspended.",
+        "{{account_name}} has been suspended",
+        "# Account suspended\n\nHello {{name}}, the account **{{account_name}}** on"
+        " {{platform_name}} has been suspended. Sign-in and API access are paused.\n\n"
+        "Questions? Contact {{support_email}}.",
+        None,
+        None,
+        _COMMON,
+    ),
+    TemplateDef(
+        "account_reactivated",
+        "Account reactivated",
+        "Sent to the users of an account when it is active again.",
+        "{{account_name}} is active again",
+        "# Welcome back\n\nHello {{name}}, the account **{{account_name}}** is active again."
+        " You can sign in as usual.\n\n{{button}}",
+        "Sign in",
+        "login_url",
+        _COMMON,
+    ),
+    TemplateDef(
+        "live_api_approved",
+        "Live API approved",
+        "Sent to an account's API managers when live API access is approved.",
+        "Live API access approved for {{account_name}}",
+        "# Live API access approved\n\nHello {{name}}, **{{account_name}}** can now create live"
+        " API keys. Live keys place real orders, so keep them in your server's secret store.\n\n"
+        "{{button}}",
+        "Open API access",
+        "api_url",
+        (*_COMMON, "api_url"),
+    ),
+    TemplateDef(
+        "api_key_created",
+        "Live API key created",
+        "Security notice to an account's API managers when a live API key is created.",
+        "A live API key was created",
+        "# New live API key\n\nHello {{name}}, a live API key named **{{key_name}}** was created"
+        " for {{account_name}} by {{created_by}}.\n\nIf this wasn't expected, revoke it now.\n\n"
+        "{{button}}",
+        "Review API keys",
+        "api_url",
+        (*_COMMON, "api_url", "key_name", "created_by"),
+    ),
+    TemplateDef(
+        "test",
+        "Test message",
+        "Sent from the mail settings to check that sending works.",
+        "Test email from {{platform_name}}",
+        "# It works\n\nHello {{name}}, this is a test email from {{platform_name}}. If you can"
+        " read this, email sending is set up correctly.\n\n{{button}}",
+        "Open {{platform_name}}",
+        "login_url",
+        _COMMON,
+    ),
+)
+TEMPLATE_BY_KEY = {t.key: t for t in TEMPLATES}
+
+SAMPLE_VALUES = {
+    "name": "Asha Verma",
+    "email": "asha@example.com",
+    "temporary_password": "Xk7pQ2m-4Rt9wLz!",
+    "invited_by": "admin@example.com",
+    "account_name": "Acme Mobile",
+    "key_name": "Booking backend",
+    "created_by": "ops@acme.example.com",
+}
+
+_VAR_RE = re.compile(r"\{\{\s*([a-z_]+)\s*\}\}")
+# Internal markers that survive escaping and variable filling.
+_BUTTON = "%%KK-BUTTON%%"
+_SUBJECT = "%%KK-SUBJECT%%"
+
+
+def _muted(background: str) -> str:
+    """Readable small-print colour for text sitting directly on the page background."""
+    r, g, b = (int(background[i : i + 2], 16) for i in (1, 3, 5))
+    return "#64748B" if (0.299 * r + 0.587 * g + 0.114 * b) > 140 else "#CBD5E1"
+
+
+def unknown_variables(text: str, allowed: tuple[str, ...]) -> list[str]:
+    ok = set(allowed) | {"button", "year"}
+    return sorted({v for v in _VAR_RE.findall(text) if v not in ok})
+
+
+def fill_plain(text: str, values: dict[str, str]) -> str:
+    return _VAR_RE.sub(lambda m: values.get(m.group(1), ""), text)
+
+
+@dataclass
+class Style:
+    font: str
+    size: int
+    heading_size: int
+    line_height: float
+    text: str
+    heading: str
+    link: str
+    button: str
+    button_text: str
+    button_radius: str
+    code_bg: str
+
+
+def _inline(escaped: str, st: Style) -> str:
+    """Apply inline formatting to already-escaped text (placeholders still unfilled)."""
+    out = re.sub(
+        r"`([^`\n]+)`",
+        lambda m: (
+            f"<code style=\"font-family:'Courier New',monospace;background:{st.code_bg};"
+            f'padding:2px 6px;border-radius:4px;font-size:{st.size}px">{m.group(1)}</code>'
+        ),
+        escaped,
+    )
+    out = re.sub(r"\*\*([^*\n]+)\*\*", r"<strong>\1</strong>", out)
+    return re.sub(
+        r"\[([^\]\n]+)\]\((https?://[^\s)\"<>]+|\{\{\s*[a-z_]+\s*\}\})\)",
+        lambda m: (
+            f'<a href="{m.group(2)}" style="color:{st.link};text-decoration:underline">'
+            f"{m.group(1)}</a>"
+        ),
+        out,
+    )
+
+
+def body_html(text: str, st: Style, button_html: str) -> str:
+    """Turn the text format into email-safe HTML blocks (placeholders still unfilled)."""
+    blocks: list[str] = []
+    placed = False
+    p = f"margin:0 0 16px 0;font-size:{st.size}px;line-height:{st.line_height};color:{st.text}"
+    for raw in re.split(r"\n\s*\n", text.strip()):
+        block = raw.strip()
+        if not block:
+            continue
+        if block.replace(" ", "") == "{{button}}":
+            blocks.append(button_html)
+            placed = True
+            continue
+        lines = block.split("\n")
+        if all(line.lstrip().startswith("- ") for line in lines):
+            items = "".join(
+                f'<li style="margin:0 0 6px 0">{_inline(html.escape(li.lstrip()[2:]), st)}</li>'
+                for li in lines
+            )
+            blocks.append(f'<ul style="{p};padding-left:22px">{items}</ul>')
+            continue
+        if lines[0].startswith("# "):
+            blocks.append(
+                f'<h1 style="margin:0 0 16px 0;font-size:{st.heading_size}px;line-height:1.3;'
+                f'color:{st.heading};font-weight:700">{_inline(html.escape(lines[0][2:]), st)}</h1>'
+            )
+            lines = lines[1:]
+            if not lines:
+                continue
+        inner = "<br>".join(_inline(html.escape(line), st) for line in lines)
+        blocks.append(f'<p style="{p}">{inner}</p>')
+    if button_html and not placed:
+        blocks.append(button_html)
+    return "\n".join(blocks)
+
+
+def fill_html(markup: str, values: dict[str, str]) -> str:
+    return _VAR_RE.sub(lambda m: html.escape(values.get(m.group(1), ""), quote=True), markup)
+
+
+def plain_text(text: str, values: dict[str, str], button: tuple[str, str] | None) -> str:
+    out = []
+    for raw in re.split(r"\n\s*\n", text.strip()):
+        block = raw.strip()
+        if block.replace(" ", "") == "{{button}}":
+            if button:
+                out.append(f"{button[0]}: {button[1]}")
+            continue
+        block = re.sub(r"^# ", "", block)
+        block = re.sub(r"\*\*([^*\n]+)\*\*", r"\1", block)
+        block = re.sub(r"`([^`\n]+)`", r"\1", block)
+        block = re.sub(r"\[([^\]\n]+)\]\(([^)\s]+)\)", r"\1 (\2)", block)
+        out.append(block)
+    if button and "{{button}}" not in text.replace(" ", ""):
+        out.append(f"{button[0]}: {button[1]}")
+    return fill_plain("\n\n".join(out), values)
+
+
+@dataclass
+class BrandInfo:
+    platform_name: str
+    primary_color: str
+    accent_color: str
+    support_email: str | None
+    logo_src: str | None  # "cid:logo" when sending, a URL in previews
+
+
+def render(
+    layout: Layout,
+    brand: BrandInfo,
+    *,
+    subject: str,
+    body: str,
+    button_label: str | None,
+    button_url: str | None,
+    values: dict[str, str],
+) -> tuple[str, str, str]:
+    """Return (subject, html, text) with every variable filled."""
+    primary = brand.primary_color
+    st = Style(
+        font=FONTS[layout.font_family][1],
+        size=layout.font_size,
+        heading_size=layout.heading_size,
+        line_height=layout.line_height,
+        text=layout.text_color,
+        heading=layout.heading_color or layout.text_color,
+        link=layout.link_color or primary,
+        button=layout.button_color or primary,
+        button_text=layout.button_text_color,
+        button_radius={"square": "0", "rounded": "6px", "pill": "999px"}[layout.button_shape],
+        code_bg="#F1F5F9" if layout.content_background.upper() != "#F1F5F9" else "#E2E8F0",
+    )
+    label = fill_plain(button_label, values) if button_label else None
+    button_html = ""
+    if label and button_url:
+        button_html = (
+            '<table role="presentation" cellpadding="0" cellspacing="0" '
+            'style="margin:8px 0 20px 0">'
+            f'<tr><td style="border-radius:{st.button_radius};background:{st.button}">'
+            f'<a href="{html.escape(button_url, quote=True)}" style="display:inline-block;'
+            f"padding:12px 24px;font-family:{st.font};font-size:{st.size}px;font-weight:600;"
+            f'color:{st.button_text};text-decoration:none;border-radius:{st.button_radius}">'
+            f"{html.escape(label)}</a></td></tr></table>"
+        )
+    content = fill_html(body_html(body, st, _BUTTON if button_html else ""), values)
+    content = content.replace(_BUTTON, button_html)
+
+    header_bg = layout.header_background or brand.accent_color
+    header_text = fill_plain(layout.header_text, values) if layout.header_text else None
+    logo = ""
+    if layout.show_logo and brand.logo_src:
+        logo = (
+            f'<img src="{html.escape(brand.logo_src, quote=True)}" width="{layout.logo_width}" '
+            f'alt="{html.escape(brand.platform_name, quote=True)}" style="display:block;'
+            f'max-width:100%;height:auto;border:0;{_align_margin(layout.logo_align)}">'
+        )
+    title = ""
+    if header_text or not logo:
+        title = (
+            f'<div style="font-family:{st.font};font-size:{layout.heading_size - 2}px;'
+            f"font-weight:700;color:{layout.header_text_color};"
+            f'{"margin-top:10px;" if logo else ""}">'
+            f"{html.escape(header_text or brand.platform_name)}</div>"
+        )
+    footer = "<br>".join(html.escape(line) for line in layout.footer_text.strip().split("\n"))
+    below = "<br>".join(html.escape(line) for line in layout.below_footer_text.strip().split("\n"))
+    footer_bg = layout.footer_background or layout.background
+    radius = layout.corner_radius
+    boxed = footer_bg.lower() != layout.background.lower()  # footer joins the card
+    body_corners = f"0 0 {0 if boxed else radius}px {0 if boxed else radius}px"
+    footer_corners = f"0 0 {radius}px {radius}px" if boxed else "0"
+    footer_pad = "20px 32px" if boxed else "20px 32px 8px 32px"
+    page = f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<meta name="color-scheme" content="light"><title>{_SUBJECT}</title></head>
+<body style="margin:0;padding:0;background:{layout.background}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+ style="background:{layout.background};padding:24px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+ style="max-width:{layout.content_width}px;border-collapse:separate">
+<tr><td style="background:{header_bg};padding:24px 32px;border-radius:{radius}px {radius}px 0 0;
+ text-align:{layout.logo_align}">{logo}{title}</td></tr>
+<tr><td style="background:{layout.content_background};padding:32px;font-family:{st.font};
+ color:{st.text};border-radius:{body_corners}">{content}</td></tr>
+<tr><td style="background:{footer_bg};padding:{footer_pad};font-family:{st.font};
+ border-radius:{footer_corners};font-size:{layout.footer_font_size}px;line-height:1.5;color:{layout.footer_text_color};
+ text-align:center">{footer}</td></tr>
+<tr><td style="padding:12px 32px 0 32px;font-family:{st.font};
+ font-size:{max(layout.footer_font_size - 2, 10)}px;line-height:1.5;
+ color:{_muted(layout.background)};text-align:center">{below}</td></tr>
+</table></td></tr></table></body></html>"""
+    filled_subject = fill_plain(subject, values)
+    page = fill_html(page, values).replace(_SUBJECT, html.escape(filled_subject))
+    text = plain_text(body, values, (label, button_url) if label and button_url else None)
+    text += "\n\n--\n" + fill_plain(layout.footer_text, values)
+    return filled_subject, page, text
+
+
+def _align_margin(align: str) -> str:
+    return {"left": "margin:0", "center": "margin:0 auto", "right": "margin:0 0 0 auto"}[align]
