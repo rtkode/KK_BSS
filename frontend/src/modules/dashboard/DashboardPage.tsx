@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, Boxes, Building2, CircleCheck, Clock, Database, Users, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, Boxes, Building2, CircleCheck, Clock, Database, RotateCw, Users, type LucideIcon } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { api, call } from "@/api/client";
+import { api, call, type Me } from "@/api/client";
 import { useNav } from "@/app/nav";
 import { keys, useMe } from "@/app/queries";
 import { Alert, Spinner, cx } from "@/ui";
@@ -21,44 +22,21 @@ export function DashboardPage() {
   });
   const nav = useNav();
   const shortcuts = nav.pages.map((p) => p.item).filter((n) => n.to !== "/" && n.to !== "/settings").slice(0, 8);
-  const first = me?.full_name?.split(" ")[0] ?? "";
-  const today = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 
   return (
     <>
-      {/* Hero */}
-      <section className="hero relative mb-8 overflow-hidden rounded-3xl p-7 text-white sm:p-9">
-        <div aria-hidden className="hero-grid absolute inset-0 opacity-40" />
-        <div aria-hidden className="absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/15 blur-3xl" />
-        <div className="relative">
-          <p className="text-xs font-medium uppercase tracking-[0.18em] text-white/70">{today}</p>
-          <h1 className="font-display mt-2 text-[2.1rem] leading-tight sm:text-[2.5rem]">{greeting()}{first ? `, ${first}` : ""}</h1>
-          <p className="mt-2 max-w-xl text-[0.95rem] text-white/80">
-            You are signed in to <b className="font-semibold text-white">{me?.tenant_name}</b>
-            {me?.roles.length ? <> as {me.roles.join(", ")}</> : null}.
-          </p>
-          {shortcuts.length > 0 && (
-            <div className="mt-6 flex flex-wrap gap-2">
-              {shortcuts.slice(0, 3).map((n) => (
-                <Link key={n.to} to={n.to} className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 text-sm font-medium text-white ring-1 ring-white/25 backdrop-blur transition hover:bg-white/25">
-                  <n.icon className="h-4 w-4" /> {n.label}
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-
+      {!canView && me && <div className="mb-8 max-w-xl"><WelcomeCard me={me} /></div>}
       {canView && (
         <div className="space-y-8">
           {status.isPending && <Spinner />}
           {status.error && <Alert>{status.error.message}</Alert>}
           {status.data && (
             <>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-[1.5fr_1fr_1fr_1fr]">
+                {me && <WelcomeCard me={me} modulesOn={status.data.modules.filter((m) => m.enabled).length} />}
                 <Stat icon={Building2} label="Accounts" value={String(status.data.tenants)} note="Platform, partners and resellers" to="/network" />
                 <Stat icon={Users} label="Users" value={String(status.data.users)} note="People who can sign in" to="/users" />
-                <Stat icon={Database} label="Database" value={`MySQL ${status.data.database_version.split("-")[0]}`} note="Connected and healthy" to="/settings/database" />
+                <Stat icon={Database} label="Database" value={status.data.database_version.split("-")[0]!} note="MySQL · connected and healthy" to="/settings/database" className="col-span-2 xl:col-span-1" />
               </div>
 
               <section>
@@ -113,15 +91,74 @@ function SectionTitle({ icon: Icon, title, note }: { icon: LucideIcon; title: st
   );
 }
 
-function Stat({ icon: Icon, label, value, note, to }: { icon: LucideIcon; label: string; value: string; note: string; to: string }) {
+function Stat({ icon: Icon, label, value, note, to, className }: { icon: LucideIcon; label: string; value: string; note: string; to: string; className?: string }) {
   return (
-    <Link to={to} className="shadow-card group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 transition hover:-translate-y-0.5 hover:border-slate-300">
+    <Link to={to} className={cx("shadow-card group relative flex h-[8rem] flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 transition hover:-translate-y-0.5 hover:border-slate-300 sm:h-[9rem] sm:p-5", className)}>
       <div className="flex items-center justify-between">
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">{label}</p>
         <span className="brand-tile-soft flex h-9 w-9 items-center justify-center rounded-xl"><Icon className="h-[18px] w-[18px]" /></span>
       </div>
-      <p className="font-display mt-3 text-[1.9rem] leading-none text-slate-900">{value}</p>
-      <p className="mt-2 text-xs text-slate-500">{note}</p>
+      <p className="font-display mt-auto truncate text-[1.75rem] leading-none text-slate-900">{value}</p>
+      <p className="mt-2 truncate text-xs text-slate-500">{note}</p>
     </Link>
+  );
+}
+
+const pretty = (role: string) => role.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+
+/** A compact welcome card; turn it over for account details. */
+function WelcomeCard({ me, modulesOn }: { me: Me; modulesOn?: number }) {
+  const [back, setBack] = useState(false);
+  const now = new Date();
+  const first = me.full_name.split(" ")[0];
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const flip = () => setBack((v) => !v);
+  const turn = (label: string) => (
+    <button type="button" onClick={flip} aria-label={label} title={label}
+      className="absolute right-3 top-3 z-10 rounded-full bg-white/15 p-1.5 text-white/80 ring-1 ring-white/25 transition hover:rotate-90 hover:bg-white/25 hover:text-white">
+      <RotateCw className="h-3.5 w-3.5" />
+    </button>
+  );
+  const face = "hero absolute inset-0 overflow-hidden rounded-2xl p-5 text-white [backface-visibility:hidden]";
+  return (
+    <div className="col-span-2 h-[9rem] [perspective:1200px] xl:col-span-1">
+      <div className={cx("relative h-full w-full transition-transform duration-700 ease-[cubic-bezier(.2,.8,.2,1)] [transform-style:preserve-3d] motion-reduce:transition-none", back && "[transform:rotateY(180deg)]")}>
+        {/* Front */}
+        <section aria-hidden={back} className={cx(face, back && "pointer-events-none")}>
+          <div aria-hidden className="hero-grid absolute inset-0 opacity-30" />
+          <div aria-hidden className="absolute -right-10 -top-16 h-40 w-40 rounded-full bg-white/15 blur-2xl" />
+          {turn("Show account details")}
+          <div className="relative flex h-full flex-col">
+            <p className="text-[0.68rem] font-medium uppercase tracking-[0.16em] text-white/70">
+              {now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })}
+            </p>
+            <h1 className="font-display mt-1 truncate pr-8 text-[1.55rem] leading-tight">{greeting(now)}, {first}</h1>
+            <p className="mt-auto truncate text-sm text-white/80">
+              <b className="font-semibold text-white">{me.tenant_name}</b>{me.roles.length ? <> · {me.roles.map(pretty).join(", ")}</> : null}
+            </p>
+          </div>
+        </section>
+        {/* Back */}
+        <section aria-hidden={!back} className={cx(face, "[transform:rotateY(180deg)]", !back && "pointer-events-none")}>
+          {turn("Back to the greeting")}
+          <dl className="relative grid h-full grid-cols-2 content-center gap-x-4 gap-y-2.5 pr-6 text-sm">
+            <Info label="Signed in as" value={me.email} />
+            <Info label="Account" value={`${me.tenant_name} (${me.tenant_type})`} />
+            <Info label="Two-factor" value={!me.two_factor_on ? "Off for everyone" : me.mfa_enabled ? "On for you" : "Not set up"} />
+            <Info label={modulesOn !== undefined ? "Modules on" : "Your role"} value={modulesOn !== undefined ? String(modulesOn) : me.roles.map(pretty).join(", ")} />
+            <Info label="Local time" value={`${now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })} · ${zone}`} wide />
+          </dl>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function Info({ label, value, wide }: { label: string; value: string; wide?: boolean }) {
+  return (
+    <div className={cx("min-w-0", wide && "col-span-2")}>
+      <dt className="text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-white/60">{label}</dt>
+      <dd className="truncate font-medium text-white" title={value}>{value}</dd>
+    </div>
   );
 }
