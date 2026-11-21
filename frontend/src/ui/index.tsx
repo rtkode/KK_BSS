@@ -1,4 +1,4 @@
-import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import { useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 
 export function cx(...parts: (string | false | null | undefined)[]) {
   return parts.filter(Boolean).join(" ");
@@ -11,14 +11,14 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 export function Button({ variant = "primary", busy, className, children, disabled, ...rest }: ButtonProps) {
   const styles = {
-    primary: "bg-brand text-white hover:opacity-90",
-    secondary: "bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50",
+    primary: "bg-brand text-white shadow-[0_1px_2px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.12)] hover:brightness-110 active:brightness-95",
+    secondary: "bg-white text-slate-800 shadow-sm ring-1 ring-slate-300 hover:bg-slate-50",
     danger: "bg-white text-red-700 ring-1 ring-red-300 hover:bg-red-50",
   }[variant];
   return (
     <button
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition outline-none focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:opacity-50",
         styles,
         className,
       )}
@@ -31,20 +31,39 @@ export function Button({ variant = "primary", busy, className, children, disable
   );
 }
 
-type FieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string };
+type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & {
+  label: string;
+  hint?: string;
+  /** Something shown next to the label on the right, e.g. a "Forgot?" link. */
+  aside?: ReactNode;
+  /** Something placed inside the input on the right, e.g. a show/hide button. */
+  trailing?: ReactNode;
+  size?: "md" | "lg";
+};
 
-export function Field({ label, hint, id, className, ...rest }: FieldProps) {
-  const inputId = id ?? rest.name;
+export function Field({ label, hint, aside, trailing, size = "md", id, className, ...rest }: FieldProps) {
+  const autoId = useId();
+  const inputId = id ?? rest.name ?? autoId;
   return (
-    <label htmlFor={inputId} className={cx("block", className)}>
-      <span className="mb-1 block text-sm font-medium text-slate-700">{label}</span>
-      <input
-        id={inputId}
-        className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
-        {...rest}
-      />
-      {hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}
-    </label>
+    <div className={cx("block", className)}>
+      <div className="mb-1.5 flex items-baseline justify-between gap-2">
+        <label htmlFor={inputId} className="text-sm font-medium text-slate-700">{label}</label>
+        {aside}
+      </div>
+      <div className="relative">
+        <input
+          id={inputId}
+          className={cx(
+            "block w-full rounded-lg border border-slate-300 bg-white text-sm text-slate-900 shadow-[0_1px_2px_rgba(30,25,15,0.05)] outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-brand focus:ring-4 focus:ring-brand/15",
+            size === "lg" ? "h-11 px-3.5" : "px-3 py-2",
+            trailing ? "pr-11" : null,
+          )}
+          {...rest}
+        />
+        {trailing && <div className="absolute inset-y-0 right-0 flex items-center pr-1.5">{trailing}</div>}
+      </div>
+      {hint && <span className="mt-1.5 block text-xs text-slate-500">{hint}</span>}
+    </div>
   );
 }
 

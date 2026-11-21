@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { api, call } from "@/api/client";
+import { usePublicBranding } from "@/app/queries";
 import { Alert, Button, Field } from "@/ui";
 import { AuthShell } from "./AuthShell";
 import { useAuthStep } from "./useAuthStep";
@@ -7,6 +8,8 @@ import { useAuthStep } from "./useAuthStep";
 export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const { data: branding } = usePublicBranding(true);
   const login = useAuthStep(() => call(api.POST("/api/v1/auth/login", { body: { email, password } })));
 
   const submit = (e: FormEvent) => {
@@ -14,13 +17,44 @@ export function LoginPage() {
     login.mutate(undefined);
   };
   return (
-    <AuthShell title="Sign in" subtitle="Use your work email and password.">
-      <form className="space-y-4" onSubmit={submit}>
-        <Field label="Email" name="email" type="email" autoComplete="username" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
-        <Field label="Password" name="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+    <AuthShell title="Welcome back" subtitle={`Sign in to ${branding?.platform_name ?? "KK BSS"} with your work email.`}>
+      <form className="space-y-5" onSubmit={submit}>
+        <Field label="Email" name="email" type="email" size="lg" placeholder="you@company.com" autoComplete="username"
+          required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Field label="Password" name="password" type={showPassword ? "text" : "password"} size="lg" placeholder="••••••••••••"
+          autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)}
+          trailing={
+            <button type="button" onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-700">
+              {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+            </button>
+          } />
         {login.error && <Alert>{login.error.message}</Alert>}
-        <Button type="submit" className="w-full" busy={login.isPending}>Sign in</Button>
+        <Button type="submit" className="group h-11 w-full text-[0.95rem]" busy={login.isPending}>
+          Continue
+          {!login.isPending && <span aria-hidden className="transition group-hover:translate-x-0.5">→</span>}
+        </Button>
       </form>
     </AuthShell>
+  );
+}
+
+const iconProps = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
+
+function EyeIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+function EyeOffIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M3 3l18 18M10.6 5.1A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7c1.9 0 3.5-.6 4.9-1.4" />
+      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+    </svg>
   );
 }

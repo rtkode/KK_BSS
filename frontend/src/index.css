@@ -2,7 +2,7 @@
 
 /* Brand colours come from the platform's branding settings at runtime (see BrandingProvider). */
 :root {
-  --brand-primary: #2563eb;
+  --brand-primary: #1f1e1b;
   --brand-accent: #0f172a;
 }
 
@@ -11,7 +11,35 @@
   --color-brand-accent: var(--brand-accent);
 }
 
+/*
+ * Warm neutral palette. The app uses `slate-*` everywhere, so remapping it here gives every
+ * screen soft, paper-like greys instead of cool blue-greys.
+ */
+@theme {
+  --color-slate-50: #f8f7f4;
+  --color-slate-100: #f1efea;
+  --color-slate-200: #e6e3db;
+  --color-slate-300: #d4d0c6;
+  --color-slate-400: #a9a498;
+  --color-slate-500: #7e796d;
+  --color-slate-600: #5f5b52;
+  --color-slate-700: #47443d;
+  --color-slate-800: #2e2c28;
+  --color-slate-900: #1f1e1b;
+  --color-slate-950: #141412;
+
+  --color-paper: #faf9f5;
+  --color-ink: #1a1915;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: ui-serif, "New York", "Iowan Old Style", Charter, "Source Serif Pro", Georgia, serif;
+}
+
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  @apply bg-paper text-slate-900 antialiased;
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--brand-primary) 22%, transparent);
 }

@@ -15,7 +15,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
 export function useApplyBranding(b: Branding | undefined) {
   useEffect(() => {
     const root = document.documentElement;
-    root.style.setProperty("--brand-primary", b?.primary_color ?? "#2563eb");
+    root.style.setProperty("--brand-primary", b?.primary_color ?? "#1f1e1b");
     root.style.setProperty("--brand-accent", b?.accent_color ?? "#0f172a");
     document.title = b?.platform_name ?? DEFAULT_NAME;
     const icon = document.getElementById("favicon") as HTMLLinkElement | null;
