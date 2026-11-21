@@ -130,6 +130,8 @@ def copy_all(source: Engine, target_config: DatabaseConfig) -> list[TableCount]:
         with source.connect() as src, target.begin() as dst:
             dst.execute(text("SET FOREIGN_KEY_CHECKS = 0"))
             for table in _tables():
+                # Migrations may have seeded rows (e.g. the default menu); the source's win.
+                dst.execute(table.delete())
                 result = src.execution_options(stream_results=True).execute(select(table))
                 while rows := result.mappings().fetchmany(BATCH):
                     dst.execute(table.insert(), [dict(r) for r in rows])
