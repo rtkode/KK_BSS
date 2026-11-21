@@ -1,17 +1,93 @@
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/source-serif-4";
 @import "tailwindcss";
 
 /* Brand colours come from the platform's branding settings at runtime (see BrandingProvider). */
 :root {
   --brand-primary: #2563eb;
   --brand-accent: #0f172a;
+  --on-accent: #ffffff;
+}
+
+/*
+ * The neutral scale is a warm "paper" grey rather than Tailwind's cool slate, so every screen that
+ * uses slate-* picks up the softer look without per-page changes. Tenant colours sit on top of it.
+ */
+@theme {
+  --color-slate-50: #faf9f6;
+  --color-slate-100: #f2f0eb;
+  --color-slate-200: #e6e3dc;
+  --color-slate-300: #d4d0c6;
+  --color-slate-400: #a29d92;
+  --color-slate-500: #7a756b;
+  --color-slate-600: #5c584f;
+  --color-slate-700: #44413a;
+  --color-slate-800: #2c2a25;
+  --color-slate-900: #1c1b18;
+  --color-canvas: #f7f6f2;
+
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Source Serif 4 Variable", ui-serif, Georgia, "Times New Roman", serif;
+
+  --shadow-card: 0 1px 2px rgb(28 27 24 / 0.04), 0 1px 1px rgb(28 27 24 / 0.02);
+  --shadow-raised: 0 1px 2px rgb(28 27 24 / 0.06), 0 4px 12px -2px rgb(28 27 24 / 0.06);
+  --shadow-float: 0 24px 48px -12px rgb(28 27 24 / 0.18), 0 2px 6px rgb(28 27 24 / 0.06);
 }
 
 @theme inline {
   --color-brand: var(--brand-primary);
   --color-brand-accent: var(--brand-accent);
+  --color-brand-soft: color-mix(in oklab, var(--brand-primary) 9%, white);
+  --color-brand-ink: color-mix(in oklab, var(--brand-primary) 70%, black);
 }
 
-body {
-  @apply bg-slate-50 text-slate-900 antialiased;
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+@layer base {
+  body {
+    @apply bg-canvas text-slate-900 antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--brand-primary) 22%, white);
+  }
+  h1, h2, h3 {
+    letter-spacing: -0.011em;
+  }
+  /* Data tables across the admin share one quiet look. */
+  thead th {
+    @apply font-medium text-slate-500;
+    letter-spacing: 0.04em;
+  }
+  tbody tr {
+    @apply transition-colors;
+  }
+  tbody tr:hover {
+    background: color-mix(in oklab, var(--color-slate-100) 55%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--brand-primary) 55%, white);
+    outline-offset: 2px;
+  }
+}
+
+@utility font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  letter-spacing: -0.015em;
+}
+
+/* Faint dot grid used behind the sign-in brand panel. */
+@utility bg-dots {
+  background-image: radial-gradient(color-mix(in srgb, var(--on-accent) 10%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@utility animate-rise {
+  animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise { animation: none; }
 }
