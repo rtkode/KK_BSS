@@ -13,6 +13,8 @@ import { SetupPage } from "@/modules/setup/SetupPage";
 import { DatabasePage } from "@/modules/system/DatabasePage";
 import { SecurityPage } from "@/modules/system/SecurityPage";
 import { SettingsHomePage } from "@/modules/system/SettingsHomePage";
+import { MenuPage } from "@/modules/system/MenuPage";
+import { ComingSoonPage } from "@/modules/system/ComingSoonPage";
 import { MailPage } from "@/modules/mail/MailPage";
 import { AdminLayout } from "./AdminLayout";
 import { Gate } from "./Gate";
@@ -40,6 +42,8 @@ export function App() {
         <Route path="settings/database" element={<DatabasePage />} />
         <Route path="settings/security" element={<SecurityPage />} />
         <Route path="settings/mail" element={<MailPage />} />
+        <Route path="settings/menu" element={<MenuPage />} />
+        <Route path="*" element={<ComingSoonPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

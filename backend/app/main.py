@@ -33,6 +33,7 @@ from app.modules.partner_api.router import (
 from app.modules.partner_api.router import router as partner_api_router
 from app.modules.setup.router import router as setup_router
 from app.modules.system.database_router import router as database_router
+from app.modules.system.menu_router import router as menu_router
 from app.modules.system.router import router as system_router
 from app.modules.system.security_router import router as security_router
 from app.modules.tenants.router import router as tenants_router
@@ -190,6 +191,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         database_router,
         mail_router,
         security_router,
+        menu_router,
     )
     for router in admin_routers:
         app.include_router(router, prefix=API_PREFIX)

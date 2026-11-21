@@ -6,7 +6,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import { api, call, setCsrfToken, type Branding } from "@/api/client";
 import { cx } from "@/ui";
 import { BrandMark, useApplyBranding } from "./BrandingProvider";
-import { initials, navFor, visibleMenu, visiblePages, type NavEntry, type NavGroup, type NavItem } from "./nav";
+import { initials, useNav, type Nav, type NavEntry, type NavGroup, type NavItem } from "./nav";
 import { useCurrentBranding, useMe } from "./queries";
 import { ThemePreviewContext, themeDef, type AppearancePreview, type NavStyle } from "./themes";
 
@@ -35,7 +35,8 @@ export function AdminLayout() {
       window.location.replace("/login");
     },
   });
-  const menu = useMemo(() => visibleMenu(me?.permissions), [me?.permissions]);
+  const navData = useNav();
+  const menu = navData.menu;
   const signOut = () => logout.mutate();
 
   const [collapsed, setCollapsed] = useState(readCollapsed);
@@ -84,7 +85,7 @@ export function AdminLayout() {
               className="relative flex max-w-[85vw] shadow-2xl" />
           </div>
         )}
-        {palette && <CommandPalette permissions={me?.permissions} onClose={() => setPalette(false)} onSignOut={signOut} />}
+        {palette && <CommandPalette pages={navData.pages} onClose={() => setPalette(false)} onSignOut={signOut} />}
       </div>
     </ThemePreviewContext.Provider>
   );
@@ -328,7 +329,7 @@ function BrandMarkSquare({ branding }: { branding?: Branding }) {
 
 function HeaderBar({ me, onSignOut, onSearch, onMenu }: { me: Me; onSignOut: () => void; onSearch: () => void; onMenu: () => void }) {
   const { pathname } = useLocation();
-  const here = navFor(pathname);
+  const here = useNav().find(pathname);
   const deeper = here && pathname !== here.item.to;
   return (
     <header className="sticky top-0 z-20 border-b border-slate-200/60 bg-paper/70 backdrop-blur-xl">
@@ -510,17 +511,17 @@ function Kbd({ children, dark }: { children: ReactNode; dark?: boolean }) {
 
 /* ───────────────────────────── Quick search (⌘K) ───────────────────────────── */
 
-function CommandPalette({ permissions, onClose, onSignOut }: { permissions: string[] | undefined; onClose: () => void; onSignOut: () => void }) {
+function CommandPalette({ pages, onClose, onSignOut }: { pages: Nav["pages"]; onClose: () => void; onSignOut: () => void }) {
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const navigate = useNavigate();
   const listRef = useRef<HTMLUListElement>(null);
   const results = useMemo(() => {
     const t = q.trim().toLowerCase();
-    const pages = visiblePages(permissions).filter((p) => !t || `${p.item.label} ${p.item.hint} ${p.group?.label ?? ""}`.toLowerCase().includes(t));
+    const found = pages.filter((p) => !t || `${p.item.label} ${p.item.hint} ${p.group?.label ?? ""}`.toLowerCase().includes(t));
     const actions = "sign out log out".includes(t) || !t ? [{ id: "signout" as const }] : [];
-    return [...pages.map((p) => ({ id: "page" as const, ...p })), ...actions];
-  }, [q, permissions]);
+    return [...found.map((p) => ({ id: "page" as const, ...p })), ...actions];
+  }, [q, pages]);
   useEffect(() => setSel(0), [q]);
   useEffect(() => { listRef.current?.querySelector(`[data-i="${sel}"]`)?.scrollIntoView({ block: "nearest" }); }, [sel]);
   const run = (i: number) => {
@@ -580,7 +581,7 @@ function CommandPalette({ permissions, onClose, onSignOut }: { permissions: stri
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   const { pathname } = useLocation();
-  const here = navFor(pathname);
+  const here = useNav().find(pathname);
   const Icon = here?.item.icon ?? LayoutDashboard;
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4 lg:mb-8">

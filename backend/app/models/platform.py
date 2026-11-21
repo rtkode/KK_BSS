@@ -395,3 +395,28 @@ class MailLog(Base):
     status: Mapped[str] = mapped_column(String(10), nullable=False)  # sent, failed, skipped
     error: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, nullable=False)
+
+
+class MenuItem(TimestampMixin, Base):
+    """The admin menu, kept in the database so it can change without a release.
+
+    Two levels: a module (no parent) and its pages. A module either links straight to a page
+    (route_path set, e.g. Dashboard) or opens to show its pages. Built-in items (is_system)
+    can be renamed, moved or hidden but not deleted, because their pages exist in the app.
+    """
+
+    __tablename__ = "menu_items"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUIDBin, primary_key=True, default=uuid.uuid4)
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUIDBin, ForeignKey("menu_items.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    label: Mapped[str] = mapped_column(String(80), nullable=False)
+    route_path: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    icon: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    hint: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    # Who sees it: users holding this permission (None = everyone signed in).
+    permission: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    sequence: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    is_system: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)

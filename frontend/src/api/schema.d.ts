@@ -929,6 +929,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/menu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Menu
+         * @description The menu for the signed-in user: active items they have permission for, in order.
+         *     A module with no page of its own and no visible pages is left out.
+         */
+        get: operations["my_menu_api_v1_menu_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/menu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Items */
+        get: operations["list_items_api_v1_system_menu_get"];
+        put?: never;
+        /** Create Item */
+        post: operations["create_item_api_v1_system_menu_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/menu/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reorder
+         * @description Set the order (and module) of many items at once, e.g. after moving one up or down.
+         */
+        put: operations["reorder_api_v1_system_menu_order_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/menu/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Item */
+        put: operations["update_item_api_v1_system_menu__item_id__put"];
+        post?: never;
+        /**
+         * Delete Item
+         * @description Remove a module (with its pages) or a page. Built-in items can only be hidden.
+         */
+        delete: operations["delete_item_api_v1_system_menu__item_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/partner-api/v1/ping": {
         parameters: {
             query?: never;
@@ -1484,6 +1564,88 @@ export interface components {
             /** Csrf Token */
             csrf_token: string;
         };
+        /** MenuItemForm */
+        MenuItemForm: {
+            /** Parent Id */
+            parent_id?: string | null;
+            /** Label */
+            label: string;
+            /** Route Path */
+            route_path?: string | null;
+            /** Icon */
+            icon?: string | null;
+            /** Hint */
+            hint?: string | null;
+            /** Permission */
+            permission?: string | null;
+            /** Sequence */
+            sequence?: number | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /** MenuItemOut */
+        MenuItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Parent Id */
+            parent_id: string | null;
+            /** Label */
+            label: string;
+            /** Route Path */
+            route_path: string | null;
+            /** Icon */
+            icon: string | null;
+            /** Hint */
+            hint: string | null;
+            /** Permission */
+            permission: string | null;
+            /** Sequence */
+            sequence: number;
+            /** Is Active */
+            is_active: boolean;
+            /** Is System */
+            is_system: boolean;
+        };
+        /** MenuModule */
+        MenuModule: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Route Path */
+            route_path: string | null;
+            /** Icon */
+            icon: string | null;
+            /** Hint */
+            hint: string | null;
+            /** Pages */
+            pages: components["schemas"]["MenuPage"][];
+        };
+        /** MenuPage */
+        MenuPage: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Route Path */
+            route_path: string;
+            /** Icon */
+            icon: string | null;
+            /** Hint */
+            hint: string | null;
+        };
         /** MfaEnrollment */
         MfaEnrollment: {
             /** Secret */
@@ -1495,6 +1657,23 @@ export interface components {
         ModuleSwitch: {
             /** Enabled */
             enabled: boolean;
+        };
+        /** OrderEntry */
+        OrderEntry: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Parent Id */
+            parent_id: string | null;
+            /** Sequence */
+            sequence: number;
+        };
+        /** OrderForm */
+        OrderForm: {
+            /** Items */
+            items: components["schemas"]["OrderEntry"][];
         };
         /** PasswordChangeForm */
         PasswordChangeForm: {
@@ -4043,6 +4222,176 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SecurityState"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_menu_api_v1_menu_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuModule"][];
+                };
+            };
+        };
+    };
+    list_items_api_v1_system_menu_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuItemOut"][];
+                };
+            };
+        };
+    };
+    create_item_api_v1_system_menu_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MenuItemForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reorder_api_v1_system_menu_order_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuItemOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_item_api_v1_system_menu__item_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MenuItemForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MenuItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_item_api_v1_system_menu__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

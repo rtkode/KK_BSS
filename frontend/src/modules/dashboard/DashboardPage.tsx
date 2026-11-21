@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Boxes, Building2, CircleCheck, Clock, Database, Users, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api, call } from "@/api/client";
-import { visiblePages } from "@/app/nav";
+import { useNav } from "@/app/nav";
 import { keys, useMe } from "@/app/queries";
 import { Alert, Spinner, cx } from "@/ui";
 
@@ -19,7 +19,8 @@ export function DashboardPage() {
     enabled: !!canView,
     queryFn: () => call(api.GET("/api/v1/system/status")),
   });
-  const shortcuts = visiblePages(me?.permissions).map((p) => p.item).filter((n) => n.to !== "/" && n.to !== "/settings").slice(0, 8);
+  const nav = useNav();
+  const shortcuts = nav.pages.map((p) => p.item).filter((n) => n.to !== "/" && n.to !== "/settings").slice(0, 8);
   const first = me?.full_name?.split(" ")[0] ?? "";
   const today = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 
