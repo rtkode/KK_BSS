@@ -621,6 +621,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/system/database": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Database State */
+        get: operations["database_state_api_v1_system_database_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/database/switch/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test New Server
+         * @description Step 1: check the new server. Nothing is copied or changed.
+         */
+        post: operations["test_new_server_api_v1_system_database_switch_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/database/switch/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy To New Server
+         * @description Step 2: go read-only, create the schema on the new server and copy every table.
+         */
+        post: operations["copy_to_new_server_api_v1_system_database_switch_copy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/database/switch/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activate New Server
+         * @description Step 3: check counts again, save the new connection and switch to it.
+         */
+        post: operations["activate_new_server_api_v1_system_database_switch_activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/database/switch/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Switch
+         * @description Stop at any point before the switch: the platform keeps using the current server.
+         */
+        post: operations["cancel_switch_api_v1_system_database_switch_cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/partner-api/v1/ping": {
         parameters: {
             query?: never;
@@ -799,6 +896,21 @@ export interface components {
             /** Code */
             code: string;
         };
+        /**
+         * Confirm
+         * @description Re-entered credentials: proof that the signed-in Super Admin really wants this step.
+         */
+        Confirm: {
+            /** Password */
+            password: string;
+            /** Code */
+            code?: string | null;
+            /**
+             * Confirm
+             * @constant
+             */
+            confirm: true;
+        };
         /** ConnectionResult */
         ConnectionResult: {
             /** Ok */
@@ -905,6 +1017,28 @@ export interface components {
             password: string;
             /** Database */
             database: string;
+        };
+        /** DatabaseState */
+        DatabaseState: {
+            current: components["schemas"]["ServerInfo"];
+            /** Current Version */
+            current_version: string | null;
+            /** Managed By Environment */
+            managed_by_environment: boolean;
+            step: components["schemas"]["Step"];
+            /** Read Only */
+            read_only: boolean;
+            target: components["schemas"]["ServerInfo"] | null;
+            /** Target Version */
+            target_version: string | null;
+            /** Counts */
+            counts: components["schemas"]["TableCountOut"][];
+            /** All Match */
+            all_match: boolean;
+            /** Started By */
+            started_by: string | null;
+            /** Updated At */
+            updated_at: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1099,6 +1233,33 @@ export interface components {
             /** Available */
             available: boolean;
         };
+        /** ServerForm */
+        ServerForm: {
+            /** Host */
+            host: string;
+            /**
+             * Port
+             * @default 3306
+             */
+            port: number;
+            /** User */
+            user: string;
+            /** Password */
+            password: string;
+            /** Database */
+            database: string;
+        };
+        /** ServerInfo */
+        ServerInfo: {
+            /** Host */
+            host: string;
+            /** Port */
+            port: number;
+            /** Database */
+            database: string;
+            /** User */
+            user: string;
+        };
         /** SetupStatus */
         SetupStatus: {
             /** Configured */
@@ -1106,6 +1267,11 @@ export interface components {
             /** Super Admin Configured */
             super_admin_configured: boolean;
         };
+        /**
+         * Step
+         * @enum {string}
+         */
+        Step: "idle" | "tested" | "copied" | "done";
         /** SystemStatus */
         SystemStatus: {
             /** Database Version */
@@ -1116,6 +1282,17 @@ export interface components {
             users: number;
             /** Modules */
             modules: components["schemas"]["app__modules__system__router__ModuleState"][];
+        };
+        /** TableCountOut */
+        TableCountOut: {
+            /** Table */
+            table: string;
+            /** Source */
+            source: number;
+            /** Target */
+            target: number;
+            /** Matches */
+            matches: boolean;
         };
         /** TenantCreate */
         TenantCreate: {
@@ -2633,6 +2810,145 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    database_state_api_v1_system_database_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatabaseState"];
+                };
+            };
+        };
+    };
+    test_new_server_api_v1_system_database_switch_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServerForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatabaseState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copy_to_new_server_api_v1_system_database_switch_copy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Confirm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatabaseState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activate_new_server_api_v1_system_database_switch_activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Confirm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatabaseState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_switch_api_v1_system_database_switch_cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatabaseState"];
                 };
             };
         };

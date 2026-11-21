@@ -18,6 +18,7 @@ used only as a reference for business rules; no code is copied from it.
 | Partner network | Partners, sub-partners at any depth and resellers. Create, suspend (blocks the whole branch), and switch modules on or off (switching off cascades down). |
 | Users and roles | Users per account with one-time temporary passwords, built-in and custom roles. Nobody can grant a permission they don't hold. |
 | Partner API | `/partner-api/v1` with per-account keys: `kk_test_` (sandbox) and `kk_live_` (live, after approval by the account above). Scopes, IP allowlist, rotation with a grace period, revocation, request log. Endpoints beyond `/ping` and `/account` come with each business module. |
+| Database server move | Super Admin wizard (Database server): test a new empty MySQL 8 server, copy all data while the platform is read-only, compare row counts, then switch. Copy and switch each need the password and a 2FA code; cancel works until the switch. The old database is never changed. Only for installs set up through the setup wizard (not `DB_*` environment variables). |
 | Sandbox | A separate database (`<DB_NAME>_sandbox`, or `SANDBOX_DB_NAME`) with the same schema. Sandbox keys can only reach it. If it can't be created, only sandbox calls fail (503). |
 
 ## Layout

@@ -1893,6 +1893,175 @@
         }
       }
     },
+    "/api/v1/system/database": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Database State",
+        "operationId": "database_state_api_v1_system_database_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatabaseState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/database/switch/test": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Test New Server",
+        "description": "Step 1: check the new server. Nothing is copied or changed.",
+        "operationId": "test_new_server_api_v1_system_database_switch_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServerForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatabaseState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/database/switch/copy": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Copy To New Server",
+        "description": "Step 2: go read-only, create the schema on the new server and copy every table.",
+        "operationId": "copy_to_new_server_api_v1_system_database_switch_copy_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Confirm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatabaseState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/database/switch/activate": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Activate New Server",
+        "description": "Step 3: check counts again, save the new connection and switch to it.",
+        "operationId": "activate_new_server_api_v1_system_database_switch_activate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Confirm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatabaseState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/database/switch/cancel": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Cancel Switch",
+        "description": "Stop at any point before the switch: the platform keeps using the current server.",
+        "operationId": "cancel_switch_api_v1_system_database_switch_cancel_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatabaseState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/partner-api/v1/ping": {
       "get": {
         "tags": [
@@ -2384,6 +2553,41 @@
         ],
         "title": "CodeForm"
       },
+      "Confirm": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 8,
+                "minLength": 6
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "confirm": {
+            "type": "boolean",
+            "const": true,
+            "title": "Confirm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password",
+          "confirm"
+        ],
+        "title": "Confirm",
+        "description": "Re-entered credentials: proof that the signed-in Super Admin really wants this step."
+      },
       "ConnectionResult": {
         "properties": {
           "ok": {
@@ -2708,6 +2912,105 @@
           "database"
         ],
         "title": "DatabaseForm"
+      },
+      "DatabaseState": {
+        "properties": {
+          "current": {
+            "$ref": "#/components/schemas/ServerInfo"
+          },
+          "current_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Version"
+          },
+          "managed_by_environment": {
+            "type": "boolean",
+            "title": "Managed By Environment"
+          },
+          "step": {
+            "$ref": "#/components/schemas/Step"
+          },
+          "read_only": {
+            "type": "boolean",
+            "title": "Read Only"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ServerInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Version"
+          },
+          "counts": {
+            "items": {
+              "$ref": "#/components/schemas/TableCountOut"
+            },
+            "type": "array",
+            "title": "Counts"
+          },
+          "all_match": {
+            "type": "boolean",
+            "title": "All Match"
+          },
+          "started_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started By"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "current",
+          "current_version",
+          "managed_by_environment",
+          "step",
+          "read_only",
+          "target",
+          "target_version",
+          "counts",
+          "all_match",
+          "started_by",
+          "updated_at"
+        ],
+        "title": "DatabaseState"
       },
       "HTTPValidationError": {
         "properties": {
@@ -3246,6 +3549,78 @@
         ],
         "title": "ScopeOption"
       },
+      "ServerForm": {
+        "properties": {
+          "host": {
+            "type": "string",
+            "maxLength": 253,
+            "minLength": 1,
+            "title": "Host"
+          },
+          "port": {
+            "type": "integer",
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Port",
+            "default": 3306
+          },
+          "user": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "User"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password"
+          },
+          "database": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_]+$",
+            "title": "Database"
+          }
+        },
+        "type": "object",
+        "required": [
+          "host",
+          "user",
+          "password",
+          "database"
+        ],
+        "title": "ServerForm"
+      },
+      "ServerInfo": {
+        "properties": {
+          "host": {
+            "type": "string",
+            "title": "Host"
+          },
+          "port": {
+            "type": "integer",
+            "title": "Port"
+          },
+          "database": {
+            "type": "string",
+            "title": "Database"
+          },
+          "user": {
+            "type": "string",
+            "title": "User"
+          }
+        },
+        "type": "object",
+        "required": [
+          "host",
+          "port",
+          "database",
+          "user"
+        ],
+        "title": "ServerInfo"
+      },
       "SetupStatus": {
         "properties": {
           "configured": {
@@ -3263,6 +3638,16 @@
           "super_admin_configured"
         ],
         "title": "SetupStatus"
+      },
+      "Step": {
+        "type": "string",
+        "enum": [
+          "idle",
+          "tested",
+          "copied",
+          "done"
+        ],
+        "title": "Step"
       },
       "SystemStatus": {
         "properties": {
@@ -3294,6 +3679,34 @@
           "modules"
         ],
         "title": "SystemStatus"
+      },
+      "TableCountOut": {
+        "properties": {
+          "table": {
+            "type": "string",
+            "title": "Table"
+          },
+          "source": {
+            "type": "integer",
+            "title": "Source"
+          },
+          "target": {
+            "type": "integer",
+            "title": "Target"
+          },
+          "matches": {
+            "type": "boolean",
+            "title": "Matches"
+          }
+        },
+        "type": "object",
+        "required": [
+          "table",
+          "source",
+          "target",
+          "matches"
+        ],
+        "title": "TableCountOut"
       },
       "TenantCreate": {
         "properties": {

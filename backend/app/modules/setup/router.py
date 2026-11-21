@@ -20,7 +20,7 @@ from app.core.database import Database, check_connection
 from app.core.deps import get_database, get_settings_dep
 from app.core.instance import DatabaseConfig, save_database_config
 from app.models import SystemSetting
-from app.services.bootstrap import BOOTSTRAP_DONE_KEY, bootstrap
+from app.services.bootstrap import BOOTSTRAP_DONE_KEY, bootstrap, start_sandbox
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/setup", tags=["setup"])
@@ -108,5 +108,8 @@ def save_database(
             status.HTTP_500_INTERNAL_SERVER_ERROR, "database_setup_failed"
         ) from None
     save_database_config(settings, config)
+    request.app.state.db_config = config
+    request.app.state.db_version = result.version
+    start_sandbox(request.app.state.sandbox_database, settings, config)
     log.info("Database connection verified and saved; setup wizard closed")
     return ConnectionResult(ok=True, server_version=result.version)

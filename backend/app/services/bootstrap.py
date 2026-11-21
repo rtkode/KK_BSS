@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 from pathlib import Path
 
@@ -12,6 +13,8 @@ from sqlalchemy.orm import Session
 
 from app.core import catalog
 from app.core.config import Settings
+from app.core.database import Database, ensure_database
+from app.core.instance import DatabaseConfig
 from app.core.security import hash_password, password_problems
 from app.models import (
     Branding,
@@ -148,3 +151,23 @@ def bootstrap(engine: Engine, db: Session, settings: Settings) -> None:
     ensure_platform(db, settings)
     ensure_super_admin(db, settings)
     db.commit()
+
+
+def start_sandbox(sandbox: Database, settings: Settings, config: DatabaseConfig) -> bool:
+    """Open the Partner API sandbox database next to the main one (created if missing).
+
+    Optional: on failure only sandbox calls fail (503); the rest of the platform runs.
+    """
+    target = dataclasses.replace(
+        config, database=settings.sandbox_db_name or f"{config.database}_sandbox"
+    )
+    try:
+        ensure_database(target)
+        sandbox.init(target)
+        run_migrations(sandbox.engine)
+        log.info("Partner API sandbox database ready (%s)", target.database)
+        return True
+    except Exception as exc:
+        sandbox.dispose()
+        log.warning("Partner API sandbox unavailable: %s", type(exc).__name__)
+        return False

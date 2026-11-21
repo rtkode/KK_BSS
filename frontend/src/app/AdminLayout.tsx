@@ -16,6 +16,7 @@ const NAV: NavItem[] = [
   { to: "/api-keys", label: "API access", permission: "api.credentials.view" },
   { to: "/settings/branding", label: "Branding", permission: "branding.view" },
   { to: "/audit", label: "Audit log", permission: "audit.view" },
+  { to: "/settings/database", label: "Database server", permission: "platform.settings.manage" },
 ];
 
 export function AdminLayout() {

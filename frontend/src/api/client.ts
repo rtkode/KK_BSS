@@ -60,6 +60,11 @@ const MESSAGES: Record<string, string> = {
   cannot_change_own_access: "You can't change your own roles, status or two-factor settings.",
   use_change_password: "Use 'Change password' to change your own password.",
   system_role: "Built-in roles can't be changed.",
+  maintenance_read_only: "The platform is read-only while data moves to a new database server. Try again shortly.",
+  database_managed_by_environment: "The database is set in the server's environment, so it can't be changed here.",
+  switch_in_progress: "A database move step is already running. Wait for it to finish.",
+  test_connection_first: "Test the new server first.",
+  copy_data_first: "Copy the data first.",
 };
 
 function describe(detail: unknown): string {

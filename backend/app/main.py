@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import dataclasses
 import logging
 import time
 import uuid
@@ -16,8 +15,8 @@ from starlette.concurrency import run_in_threadpool
 
 from app.core.config import Settings, get_settings
 from app.core.crypto import new_token
-from app.core.database import Database, check_connection, ensure_database
-from app.core.instance import DatabaseConfig, load_database_config
+from app.core.database import Database, check_connection
+from app.core.instance import load_database_config
 from app.core.ratelimit import RateLimiter
 from app.models import ApiRequestLog
 from app.modules.api_access.router import router as api_access_router
@@ -32,16 +31,21 @@ from app.modules.partner_api.router import (
 )
 from app.modules.partner_api.router import router as partner_api_router
 from app.modules.setup.router import router as setup_router
+from app.modules.system.database_router import router as database_router
 from app.modules.system.router import router as system_router
 from app.modules.tenants.router import router as tenants_router
 from app.services import sessions
-from app.services.bootstrap import bootstrap, run_migrations
+from app.services.bootstrap import bootstrap, start_sandbox
+from app.services.db_switch import SwitchState
 
 log = logging.getLogger("app")
 
 API_PREFIX = "/api/v1"
 # Paths that work before the database is configured.
 SETUP_OPEN_PATHS = (f"{API_PREFIX}/setup", f"{API_PREFIX}/health", "/docs", "/openapi.json")
+# While data is being moved to a new database server, only reads and the wizard itself work.
+READ_ONLY_ALLOWED = (f"{API_PREFIX}/system/database",)
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 
 def _start_database(app: FastAPI, settings: Settings) -> None:
@@ -66,22 +70,9 @@ def _start_database(app: FastAPI, settings: Settings) -> None:
         sessions.purge_expired(db)
         db.commit()
     log.info("Connected to MySQL %s", check.version)
-    _start_sandbox(app, settings, config)
-
-
-def _start_sandbox(app: FastAPI, settings: Settings, config: DatabaseConfig) -> None:
-    """The Partner API sandbox database. Optional: if it fails, only sandbox calls fail."""
-    sandbox = dataclasses.replace(
-        config, database=settings.sandbox_db_name or f"{config.database}_sandbox"
-    )
-    try:
-        ensure_database(sandbox)
-        app.state.sandbox_database.init(sandbox)
-        run_migrations(app.state.sandbox_database.engine)
-        log.info("Partner API sandbox database ready (%s)", sandbox.database)
-    except Exception as exc:
-        app.state.sandbox_database.dispose()
-        log.warning("Partner API sandbox unavailable: %s", type(exc).__name__)
+    app.state.db_config = config
+    app.state.db_version = check.version
+    start_sandbox(app.state.sandbox_database, settings, config)
 
 
 def _log_partner_call(
@@ -128,6 +119,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.database = Database()
     app.state.sandbox_database = Database()
+    app.state.db_config = None
+    app.state.db_version = None
+    app.state.db_switch = SwitchState()
     app.state.setup_token = (
         settings.setup_token.get_secret_value() if settings.setup_token else new_token(16)
     )
@@ -150,8 +144,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ) -> Response:
         path = request.url.path
         started = time.perf_counter()
+        read_only = app.state.db_switch.read_only and (
+            path.startswith(PARTNER_API_PREFIX)
+            or (request.method not in SAFE_METHODS and not path.startswith(READ_ONLY_ALLOWED))
+        )
         if not app.state.database.configured and not path.startswith(SETUP_OPEN_PATHS):
             response: Response = JSONResponse({"detail": "setup_required"}, status_code=503)
+        elif read_only:
+            response = JSONResponse(
+                {"detail": "maintenance_read_only"}, status_code=503, headers={"Retry-After": "300"}
+            )
         else:
             response = await call_next(request)
         if path.startswith(PARTNER_API_PREFIX):
@@ -183,6 +185,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         tenants_router,
         iam_router,
         api_access_router,
+        database_router,
     )
     for router in admin_routers:
         app.include_router(router, prefix=API_PREFIX)

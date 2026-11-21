@@ -9,6 +9,7 @@ import { DashboardPage } from "@/modules/dashboard/DashboardPage";
 import { RolesPage, UsersPage } from "@/modules/iam/RolesPage";
 import { NetworkPage, TenantPage } from "@/modules/network/NetworkPage";
 import { SetupPage } from "@/modules/setup/SetupPage";
+import { DatabasePage } from "@/modules/system/DatabasePage";
 import { AdminLayout } from "./AdminLayout";
 import { Gate } from "./Gate";
 
@@ -30,6 +31,7 @@ export function App() {
         <Route path="users" element={<UsersPage />} />
         <Route path="roles" element={<RolesPage />} />
         <Route path="api-keys" element={<ApiKeysPage />} />
+        <Route path="settings/database" element={<DatabasePage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
