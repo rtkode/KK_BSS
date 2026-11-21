@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Boxes, Building2, CircleCheck, Clock, Database, Users, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api, call } from "@/api/client";
-import { visibleNav } from "@/app/nav";
+import { visiblePages } from "@/app/nav";
 import { keys, useMe } from "@/app/queries";
 import { Alert, Spinner, cx } from "@/ui";
 
@@ -19,7 +19,7 @@ export function DashboardPage() {
     enabled: !!canView,
     queryFn: () => call(api.GET("/api/v1/system/status")),
   });
-  const shortcuts = visibleNav(me?.permissions).filter((n) => n.to !== "/").slice(0, 6);
+  const shortcuts = visiblePages(me?.permissions).map((p) => p.item).filter((n) => n.to !== "/" && n.to !== "/settings").slice(0, 8);
   const first = me?.full_name?.split(" ")[0] ?? "";
   const today = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 
@@ -62,7 +62,7 @@ export function DashboardPage() {
 
               <section>
                 <SectionTitle icon={Boxes} title="Modules" note={`${status.data.modules.filter((m) => m.enabled).length} of ${status.data.modules.length} switched on`} />
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
                   {status.data.modules.map((m) => (
                     <div key={m.key} className={cx("shadow-card group rounded-2xl border bg-white p-4 transition", m.enabled ? "border-slate-200/80 hover:-translate-y-0.5" : "border-dashed border-slate-200 bg-white/60")}>
                       <div className="flex items-start justify-between gap-3">
@@ -84,7 +84,7 @@ export function DashboardPage() {
       {shortcuts.length > 0 && (
         <section className="mt-8">
           <SectionTitle icon={ArrowUpRight} title="Jump back in" />
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {shortcuts.map((n) => (
               <Link key={n.to} to={n.to} className="shadow-card group flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 transition hover:-translate-y-0.5 hover:border-slate-300">
                 <span className="brand-tile-soft flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"><n.icon className="h-5 w-5" /></span>

@@ -262,3 +262,11 @@ main table tbody tr:hover { background-color: color-mix(in srgb, var(--color-sla
   background-size: 32px 32px;
   mask-image: radial-gradient(ellipse at 80% 0%, black, transparent 70%);
 }
+
+/*
+ * Large and high-resolution screens: scale the whole interface up a little (everything is
+ * sized in rem), so pages fill the screen instead of floating small in the middle.
+ */
+@media (min-width: 1800px) { html { font-size: 17px; } }
+@media (min-width: 2200px) { html { font-size: 18px; } }
+@media (min-width: 2800px) { html { font-size: 20px; } }

@@ -12,6 +12,7 @@ import { NetworkPage, TenantPage } from "@/modules/network/NetworkPage";
 import { SetupPage } from "@/modules/setup/SetupPage";
 import { DatabasePage } from "@/modules/system/DatabasePage";
 import { SecurityPage } from "@/modules/system/SecurityPage";
+import { SettingsHomePage } from "@/modules/system/SettingsHomePage";
 import { MailPage } from "@/modules/mail/MailPage";
 import { AdminLayout } from "./AdminLayout";
 import { Gate } from "./Gate";
@@ -27,6 +28,7 @@ export function App() {
       <Route path="/login/next" element={<Gate area="auth"><></></Gate>} />
       <Route element={<Gate area="app"><AdminLayout /></Gate>}>
         <Route index element={<DashboardPage />} />
+        <Route path="settings" element={<SettingsHomePage />} />
         <Route path="settings/appearance" element={<AppearancePage />} />
         <Route path="settings/branding" element={<BrandingPage />} />
         <Route path="audit" element={<AuditPage />} />

@@ -1,11 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronsLeft, ChevronsRight, CornerDownLeft, LogOut, Menu as MenuIcon, Palette, Search, ShieldAlert, ShieldCheck, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, CornerDownLeft, LayoutDashboard, LogOut, Menu as MenuIcon, Palette, Search, ShieldAlert, ShieldCheck, X } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, call, setCsrfToken, type Branding } from "@/api/client";
 import { cx } from "@/ui";
 import { BrandMark, useApplyBranding } from "./BrandingProvider";
-import { NAV, SECTIONS, initials, navFor, visibleNav, type NavItem } from "./nav";
+import { initials, navFor, visibleMenu, visiblePages, type NavEntry, type NavGroup, type NavItem } from "./nav";
 import { useCurrentBranding, useMe } from "./queries";
 import { ThemePreviewContext, themeDef, type AppearancePreview, type NavStyle } from "./themes";
 
@@ -14,6 +15,9 @@ type Me = ReturnType<typeof useMe>["data"];
 const COLLAPSE_KEY = "kkbss.sidebar.collapsed";
 const readCollapsed = () => { try { return localStorage.getItem(COLLAPSE_KEY) === "1"; } catch { return false; } };
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+const isOn = (to: string, pathname: string) => (to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`));
+/** Width of the page content: fluid, but capped so lines stay readable on very wide screens. */
+const CONTAINER = "mx-auto w-full max-w-[105rem] px-4 sm:px-6 lg:px-8 2xl:px-12";
 
 export function AdminLayout() {
   const { data: me } = useMe();
@@ -31,7 +35,7 @@ export function AdminLayout() {
       window.location.replace("/login");
     },
   });
-  const items = visibleNav(me?.permissions);
+  const menu = useMemo(() => visibleMenu(me?.permissions), [me?.permissions]);
   const signOut = () => logout.mutate();
 
   const [collapsed, setCollapsed] = useState(readCollapsed);
@@ -51,65 +55,70 @@ export function AdminLayout() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const content = (
-    <div className="relative mx-auto w-full max-w-6xl px-5 pb-16 pt-8 sm:px-8 lg:px-10">
-      <TwoFactorOffBanner me={me} />
-      <Outlet />
-    </div>
-  );
-
   return (
     <ThemePreviewContext.Provider value={setPreview}>
       <div className="app-canvas min-h-screen">
         {/* One tree for every theme, so switching menu styles never remounts the page. */}
         <div className={cx("flex min-h-screen", nav === "topbar" && "flex-col")}>
           {nav === "topbar" ? (
-            <TopBar items={items} branding={branding} me={me} onSignOut={signOut} onSearch={() => setPalette(true)} onMenu={() => setDrawer(true)} />
+            <TopBar menu={menu} branding={branding} me={me} onSignOut={signOut} onSearch={() => setPalette(true)} onMenu={() => setDrawer(true)} />
           ) : (
-            <SideBar items={items} branding={branding} me={me} onSignOut={signOut} style={nav}
+            <SideBar menu={menu} branding={branding} me={me} onSignOut={signOut} style={nav}
               collapsed={collapsed} onToggle={toggleCollapsed} onSearch={() => setPalette(true)} className="hidden lg:flex" />
           )}
           <div className="flex min-w-0 flex-1 flex-col">
             {nav !== "topbar" && <HeaderBar me={me} onSignOut={signOut} onSearch={() => setPalette(true)} onMenu={() => setDrawer(true)} />}
-            <main className="flex-1">{content}</main>
+            <main className="flex-1">
+              <div className={cx(CONTAINER, "relative pb-16 pt-6 lg:pt-8")}>
+                <TwoFactorOffBanner me={me} />
+                <Outlet />
+              </div>
+            </main>
           </div>
         </div>
         {drawer && (
           <div className="fixed inset-0 z-50 lg:hidden">
             <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm" onClick={() => setDrawer(false)} />
-            <SideBar items={items} branding={branding} me={me} onSignOut={signOut} style={nav === "topbar" ? "sidebar" : nav}
+            <SideBar menu={menu} branding={branding} me={me} onSignOut={signOut} style={nav === "topbar" ? "sidebar" : nav}
               collapsed={false} onSearch={() => { setDrawer(false); setPalette(true); }} onClose={() => setDrawer(false)}
-              className="relative flex shadow-2xl" />
+              className="relative flex max-w-[85vw] shadow-2xl" />
           </div>
         )}
-        {palette && <CommandPalette items={items} onClose={() => setPalette(false)} onSignOut={signOut} />}
+        {palette && <CommandPalette permissions={me?.permissions} onClose={() => setPalette(false)} onSignOut={signOut} />}
       </div>
     </ThemePreviewContext.Provider>
   );
 }
 
-type BarProps = { items: NavItem[]; branding?: Branding; me: Me; onSignOut: () => void; onSearch: () => void };
+type BarProps = { menu: NavEntry[]; branding?: Branding; me: Me; onSignOut: () => void; onSearch: () => void };
 
 /* ───────────────────────────── Sidebar ───────────────────────────── */
 
-function SideBar({ items, branding, me, onSignOut, onSearch, style, collapsed, onToggle, onClose, className }: BarProps & {
+function SideBar({ menu, branding, me, onSignOut, onSearch, style, collapsed, onToggle, onClose, className }: BarProps & {
   style: NavStyle; collapsed: boolean; onToggle?: () => void; onClose?: () => void; className?: string;
 }) {
   const dark = style === "sidebar-dark";
   const floating = style === "sidebar-floating";
+  const { pathname } = useLocation();
+  // One module open at a time, so the menu always fits: the one holding the current page.
+  const current = menu.find((e) => e.kind === "group" && e.group.items.some((i) => isOn(i.to, pathname)));
+  const currentId = current?.kind === "group" ? current.group.id : null;
+  const [open, setOpen] = useState<string | null>(currentId);
+  useEffect(() => setOpen(currentId), [currentId]);
+
   return (
     <aside data-dark={dark || undefined}
       className={cx(
         floating && "[&_.nav-indicator]:hidden", "sidebar group/side z-30 shrink-0 flex-col transition-[width] duration-300 ease-out",
         floating
-          ? "sticky top-3 m-3 mr-0 h-[calc(100vh-1.5rem)] rounded-2xl border border-white/70 bg-white/70 shadow-[0_10px_40px_-12px_rgba(15,20,35,0.18)] ring-1 ring-slate-900/5 backdrop-blur-xl"
-          : "sticky top-0 h-screen border-r",
+          ? "sticky top-3 m-3 mr-0 h-[calc(100dvh-1.5rem)] rounded-2xl border border-white/70 bg-white/70 shadow-[0_10px_40px_-12px_rgba(15,20,35,0.18)] ring-1 ring-slate-900/5 backdrop-blur-xl"
+          : "sticky top-0 h-dvh border-r",
         dark ? "sidebar-dark border-black/60 text-white" : !floating && "sidebar-light border-slate-200/80",
-        collapsed ? "w-[76px]" : "w-[272px]",
+        collapsed ? "w-[72px]" : "w-[256px] 2xl:w-[272px]",
         className,
       )}>
       {/* Brand */}
-      <div className={cx("flex h-16 shrink-0 items-center gap-2", collapsed ? "justify-center px-2" : "justify-between px-5")}>
+      <div className={cx("flex h-16 shrink-0 items-center gap-2", collapsed ? "justify-center px-2" : "justify-between px-4")}>
         <div className={cx("min-w-0", dark && "[&_span]:text-white")}>
           {collapsed ? <BrandMarkSquare branding={branding} /> : <BrandMark branding={branding} />}
         </div>
@@ -121,11 +130,11 @@ function SideBar({ items, branding, me, onSignOut, onSearch, style, collapsed, o
       </div>
 
       {/* Quick search */}
-      <div className={cx("shrink-0 pb-2", collapsed ? "px-3" : "px-4")}>
+      <div className={cx("shrink-0 pb-3", collapsed ? "px-3" : "px-3")}>
         <button type="button" onClick={onSearch} aria-label="Search"
           className={cx(
             "flex w-full items-center gap-2.5 rounded-xl text-sm transition",
-            collapsed ? "justify-center py-2.5" : "px-3 py-2",
+            collapsed ? "justify-center py-2" : "px-3 py-1.5",
             dark ? "bg-white/[0.06] text-white/55 ring-1 ring-white/10 hover:bg-white/10 hover:text-white/80"
               : "bg-white/80 text-slate-400 shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-slate-200 hover:text-slate-600 hover:ring-slate-300",
           )}>
@@ -135,25 +144,17 @@ function SideBar({ items, branding, me, onSignOut, onSearch, style, collapsed, o
       </div>
 
       {/* Menu */}
-      <nav className={cx("flex-1 overflow-y-auto overflow-x-hidden pb-4", collapsed ? "px-3" : "px-3")} aria-label="Main">
-        {SECTIONS.map((section) => {
-          const entries = items.filter((n) => n.section === section);
-          if (!entries.length) return null;
-          return (
-            <div key={section} className="mt-3 first:mt-1">
-              {collapsed ? (
-                <div className={cx("mx-auto mb-2 mt-4 h-px w-6", dark ? "bg-white/10" : "bg-slate-200")} />
-              ) : (
-                <p className={cx("mb-1.5 px-3 pt-3 text-[0.68rem] font-semibold uppercase tracking-[0.14em]", dark ? "text-[#c9b37e]/70" : "text-slate-400")}>
-                  {section}
-                </p>
-              )}
-              <ul className="space-y-0.5">
-                {entries.map((n) => <li key={n.to}><SideLink item={n} collapsed={collapsed} dark={dark} /></li>)}
-              </ul>
-            </div>
-          );
-        })}
+      <nav className="flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden px-3 pb-4" aria-label="Main">
+        {menu.map((e) =>
+          e.kind === "link" ? (
+            <SideLink key={e.item.to} item={e.item} collapsed={collapsed} dark={dark} />
+          ) : collapsed ? (
+            <CollapsedGroup key={e.group.id} group={e.group} dark={dark} active={e.group.id === currentId} />
+          ) : (
+            <SideGroup key={e.group.id} group={e.group} dark={dark} active={e.group.id === currentId}
+              open={open === e.group.id} onToggle={() => setOpen((o) => (o === e.group.id ? null : e.group.id))} />
+          ),
+        )}
       </nav>
 
       {/* Account */}
@@ -162,7 +163,7 @@ function SideBar({ items, branding, me, onSignOut, onSearch, style, collapsed, o
         {onToggle && (
           <button type="button" onClick={onToggle} aria-label={collapsed ? "Expand menu" : "Collapse menu"}
             className={cx(
-              "mt-2 flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition",
+              "mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition",
               collapsed && "justify-center px-0",
               dark ? "text-white/40 hover:bg-white/5 hover:text-white/80" : "text-slate-400 hover:bg-slate-900/[0.04] hover:text-slate-700",
             )}>
@@ -174,37 +175,145 @@ function SideBar({ items, branding, me, onSignOut, onSearch, style, collapsed, o
   );
 }
 
+/** The icon tile used by top-level menu rows. */
+function Tile({ icon: Icon, active, dark }: { icon: NavItem["icon"]; active: boolean; dark: boolean }) {
+  return (
+    <span className={cx(
+      "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all duration-200",
+      active
+        ? dark ? "bg-gradient-to-br from-[#e3cf98] to-[#a88d4e] text-[#16161a] shadow-[0_4px_14px_-4px_rgba(201,179,126,0.6)]" : "brand-tile text-white"
+        : dark ? "text-white/55 group-hover/link:text-white" : "text-slate-500 group-hover/link:text-slate-800",
+    )}>
+      <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.2 : 1.8} />
+    </span>
+  );
+}
+
+const rowBase = "group/link relative flex w-full items-center gap-3 rounded-xl text-[0.875rem] font-medium transition-all duration-200";
+const rowTone = (active: boolean, dark: boolean) => dark
+  ? active ? "bg-gradient-to-r from-white/[0.12] to-white/[0.04] text-[#f1e4bf] ring-1 ring-[#c9b37e]/25" : "text-white/65 hover:bg-white/[0.06] hover:text-white"
+  : active ? "bg-white text-slate-900 shadow-[0_1px_2px_rgba(20,20,30,0.06),0_6px_16px_-8px_rgba(20,20,30,0.18)] ring-1 ring-slate-900/[0.06]" : "text-slate-600 hover:bg-slate-900/[0.04] hover:text-slate-900";
+
 function SideLink({ item, collapsed, dark }: { item: NavItem; collapsed: boolean; dark: boolean }) {
-  const Icon = item.icon;
   return (
     <NavLink to={item.to} end={item.to === "/"} aria-label={collapsed ? item.label : undefined}
-      className={({ isActive }) => cx(
-        "nav-link group/link relative flex items-center gap-3 rounded-xl text-[0.875rem] font-medium transition-all duration-200",
-        collapsed ? "justify-center p-1.5" : "py-1.5 pl-1.5 pr-3",
-        isActive ? "is-active" : "",
-        dark
-          ? isActive ? "bg-gradient-to-r from-white/[0.12] to-white/[0.04] text-[#f1e4bf] ring-1 ring-[#c9b37e]/25" : "text-white/60 hover:bg-white/[0.06] hover:text-white"
-          : isActive ? "bg-white text-slate-900 shadow-[0_1px_2px_rgba(20,20,30,0.06),0_6px_16px_-8px_rgba(20,20,30,0.18)] ring-1 ring-slate-900/[0.06]" : "text-slate-600 hover:bg-slate-900/[0.04] hover:text-slate-900",
-      )}>
+      className={({ isActive }) => cx(rowBase, collapsed ? "justify-center p-1.5" : "py-1 pl-1 pr-3", rowTone(isActive, dark))}>
       {({ isActive }) => (
         <>
           {isActive && !collapsed && <span aria-hidden className={cx("nav-indicator absolute -left-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full", dark ? "bg-[#c9b37e]" : "bg-brand")} />}
-          <span className={cx(
-            "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all duration-200",
-            isActive
-              ? dark ? "bg-gradient-to-br from-[#e3cf98] to-[#a88d4e] text-[#16161a] shadow-[0_4px_14px_-4px_rgba(201,179,126,0.6)]" : "brand-tile text-white"
-              : dark ? "text-white/55 group-hover/link:text-white" : "text-slate-500 group-hover/link:text-slate-800",
-          )}>
-            <Icon className="h-[18px] w-[18px]" strokeWidth={isActive ? 2.2 : 1.8} />
-          </span>
+          <Tile icon={item.icon} active={isActive} dark={dark} />
           {!collapsed && <span className="truncate">{item.label}</span>}
-          {collapsed && (
-            <span role="tooltip" className="pointer-events-none absolute left-full z-50 ml-3 whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition group-hover/link:opacity-100">
-              {item.label}
-            </span>
-          )}
+          {collapsed && <Tip>{item.label}</Tip>}
         </>
       )}
+    </NavLink>
+  );
+}
+
+/** A module heading; a click opens it to show its pages (and closes the others). */
+function SideGroup({ group, dark, active, open, onToggle }: { group: NavGroup; dark: boolean; active: boolean; open: boolean; onToggle: () => void }) {
+  const id = `menu-${group.id}`;
+  return (
+    <div>
+      <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={id}
+        className={cx(rowBase, "py-1 pl-1 pr-2", active && !open ? rowTone(true, dark) : rowTone(false, dark))}>
+        <Tile icon={group.icon} active={active} dark={dark} />
+        <span className="flex-1 truncate text-left">{group.label}</span>
+        {!open && <span className={cx("rounded-md px-1.5 text-[0.68rem] font-semibold", dark ? "bg-white/10 text-white/50" : "bg-slate-900/[0.05] text-slate-400")}>{group.items.length}</span>}
+        <ChevronDown className={cx("h-4 w-4 shrink-0 transition-transform duration-200", open ? "rotate-180" : "", dark ? "text-white/40" : "text-slate-400")} />
+      </button>
+      {/* Height animates via grid rows, so long modules still open smoothly. */}
+      <div id={id} className={cx("grid transition-[grid-template-rows] duration-200 ease-out", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
+        <ul className="overflow-hidden">
+          <div className={cx("relative ml-[19px] mt-0.5 mb-1.5 border-l pl-3", dark ? "border-white/10" : "border-slate-200")}>
+            {group.items.map((i) => (
+              <li key={i.to} className="list-none">
+                <NavLink to={i.to} end tabIndex={open ? undefined : -1}
+                  className={({ isActive }) => cx(
+                    "relative flex items-center gap-2 rounded-lg px-2.5 py-[7px] text-[0.84rem] transition",
+                    dark
+                      ? isActive ? "bg-white/[0.08] font-medium text-[#f1e4bf]" : "text-white/55 hover:bg-white/[0.05] hover:text-white"
+                      : isActive ? "bg-white font-medium text-slate-900 shadow-[0_1px_2px_rgba(20,20,30,0.06)] ring-1 ring-slate-900/[0.05]" : "text-slate-500 hover:bg-slate-900/[0.04] hover:text-slate-900",
+                  )}>
+                  {({ isActive }) => (
+                    <>
+                      {isActive && <span aria-hidden className={cx("absolute -left-[13.5px] top-1/2 h-4 w-[2px] -translate-y-1/2 rounded-full", dark ? "bg-[#c9b37e]" : "bg-brand")} />}
+                      <span className="truncate">{i.label}</span>
+                    </>
+                  )}
+                </NavLink>
+              </li>
+            ))}
+          </div>
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+/** Collapsed sidebar: a module is an icon; a click pops its pages out to the side. */
+function CollapsedGroup({ group, dark, active }: { group: NavGroup; dark: boolean; active: boolean }) {
+  const [rect, setRect] = useState<DOMRect | null>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const { pathname } = useLocation();
+  useEffect(() => setRect(null), [pathname]);
+  useEffect(() => {
+    if (!rect) return;
+    const close = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (!panel.current?.contains(t) && !btn.current?.contains(t)) setRect(null);
+    };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setRect(null); };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
+  }, [rect]);
+  // Keep the pop-out on screen when the module sits low in the menu.
+  const [top, setTop] = useState(0);
+  useLayoutEffect(() => {
+    if (!rect || !panel.current) return;
+    const h = panel.current.offsetHeight;
+    setTop(Math.max(8, Math.min(rect.top - 8, window.innerHeight - h - 8)));
+  }, [rect]);
+  return (
+    <>
+      <button ref={btn} type="button" aria-label={group.label} aria-expanded={!!rect}
+        onClick={() => setRect((r) => (r ? null : btn.current!.getBoundingClientRect()))}
+        className={cx(rowBase, "justify-center p-1.5", rowTone(active || !!rect, dark))}>
+        <Tile icon={group.icon} active={active} dark={dark} />
+        {!rect && <Tip>{group.label}</Tip>}
+      </button>
+      {rect && createPortal(
+        <div ref={panel} style={{ top, left: rect.right + 10 }}
+          className="pop-in fixed z-[70] w-60 rounded-2xl border border-slate-200/80 bg-white/95 p-1.5 text-slate-900 shadow-[0_20px_50px_-12px_rgba(15,20,35,0.3)] backdrop-blur-xl">
+          <p className="px-2.5 pb-1 pt-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-slate-400">{group.label}</p>
+          {group.items.map((i) => <DropRow key={i.to} item={i} />)}
+        </div>,
+        document.body,
+      )}
+    </>
+  );
+}
+
+function Tip({ children }: { children: ReactNode }) {
+  return (
+    <span role="tooltip" className="pointer-events-none absolute left-full z-50 ml-3 whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition group-hover/link:opacity-100">
+      {children}
+    </span>
+  );
+}
+
+/** A page in a drop-down or pop-out list: icon, name and a one-line hint. */
+function DropRow({ item }: { item: NavItem }) {
+  const Icon = item.icon;
+  return (
+    <NavLink to={item.to} end className={({ isActive }) => cx("flex items-center gap-3 rounded-xl px-2.5 py-2 transition", isActive ? "bg-slate-100" : "hover:bg-slate-50")}>
+      <span className="brand-tile-soft flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"><Icon className="h-4 w-4" /></span>
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-medium text-slate-900">{item.label}</span>
+        <span className="block truncate text-xs text-slate-500">{item.hint}</span>
+      </span>
     </NavLink>
   );
 }
@@ -220,24 +329,28 @@ function BrandMarkSquare({ branding }: { branding?: Branding }) {
 function HeaderBar({ me, onSignOut, onSearch, onMenu }: { me: Me; onSignOut: () => void; onSearch: () => void; onMenu: () => void }) {
   const { pathname } = useLocation();
   const here = navFor(pathname);
-  const deeper = here && pathname !== here.to;
+  const deeper = here && pathname !== here.item.to;
   return (
     <header className="sticky top-0 z-20 border-b border-slate-200/60 bg-paper/70 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-5 sm:px-8 lg:px-10">
+      <div className={cx(CONTAINER, "flex h-14 items-center gap-3 lg:h-16")}>
         <button type="button" aria-label="Open menu" onClick={onMenu} className="-ml-1.5 rounded-lg p-1.5 text-slate-600 hover:bg-slate-900/5 lg:hidden">
           <MenuIcon className="h-5 w-5" />
         </button>
-        <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 items-center gap-2 text-sm">
-          <span className="hidden text-slate-400 sm:inline">{here?.section ?? "Overview"}</span>
-          <span className="hidden text-slate-300 sm:inline">/</span>
+        <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
+          {here?.group && (
+            <>
+              <span className="hidden truncate text-slate-400 sm:inline">{here.group.label}</span>
+              <ChevronRight className="hidden h-3.5 w-3.5 shrink-0 text-slate-300 sm:inline" />
+            </>
+          )}
           {deeper ? (
             <>
-              <Link to={here.to} className="truncate text-slate-500 hover:text-slate-900">{here.label}</Link>
-              <span className="text-slate-300">/</span>
+              <Link to={here.item.to} className="truncate text-slate-500 hover:text-slate-900">{here.item.label}</Link>
+              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300" />
               <span className="truncate font-medium text-slate-900">Details</span>
             </>
           ) : (
-            <span className="truncate font-medium text-slate-900">{here?.label ?? "Dashboard"}</span>
+            <span className="truncate font-medium text-slate-900">{here?.item.label ?? "Dashboard"}</span>
           )}
         </nav>
         <button type="button" onClick={onSearch} className="hidden items-center gap-2 rounded-full bg-white/80 py-1.5 pl-3 pr-1.5 text-sm text-slate-400 shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-slate-200 transition hover:text-slate-600 hover:ring-slate-300 md:flex">
@@ -254,40 +367,41 @@ function HeaderBar({ me, onSignOut, onSearch, onMenu }: { me: Me; onSignOut: () 
 
 /* ───────────────────────────── Top bar (Minimal theme) ───────────────────────────── */
 
-function TopBar({ items, branding, me, onSignOut, onSearch, onMenu }: BarProps & { onMenu: () => void }) {
-  const main = items.filter((n) => n.section !== "Settings");
-  const settings = items.filter((n) => n.section === "Settings");
+function TopBar({ menu, branding, me, onSignOut, onSearch, onMenu }: BarProps & { onMenu: () => void }) {
   const { pathname } = useLocation();
-  const inSettings = settings.some((n) => pathname.startsWith(n.to));
   const pill = (active: boolean) => cx(
     "flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium transition",
     active ? "bg-slate-900 text-white shadow-sm" : "text-slate-600 hover:bg-slate-900/5 hover:text-slate-900",
   );
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-paper/75 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-5 sm:px-8 lg:px-10">
+      <div className={cx(CONTAINER, "flex h-14 items-center gap-3 lg:h-16")}>
         <button type="button" aria-label="Open menu" onClick={onMenu} className="-ml-1.5 rounded-lg p-1.5 text-slate-600 hover:bg-slate-900/5 lg:hidden">
           <MenuIcon className="h-5 w-5" />
         </button>
         <div className="shrink-0 whitespace-nowrap"><BrandMark branding={branding} /></div>
-        <nav aria-label="Main" className="ml-2 hidden flex-1 items-center gap-1 lg:flex">
-          {main.map((n) => {
-            const Icon = n.icon;
+        <nav aria-label="Main" className="ml-4 hidden flex-1 items-center gap-1 lg:flex">
+          {menu.map((e) => {
+            if (e.kind === "link") {
+              const Icon = e.item.icon;
+              return (
+                <NavLink key={e.item.to} to={e.item.to} end={e.item.to === "/"} className={({ isActive }) => pill(isActive)}>
+                  <Icon className="h-4 w-4" strokeWidth={1.9} />{e.item.label}
+                </NavLink>
+              );
+            }
+            const g = e.group;
+            const on = g.items.some((i) => isOn(i.to, pathname));
             return (
-              <NavLink key={n.to} to={n.to} end={n.to === "/"} title={n.label} className={({ isActive }) => pill(isActive)}>
-                <Icon className="h-4 w-4" strokeWidth={1.9} /><span className="hidden xl:inline">{n.label}</span>
-              </NavLink>
+              <Popover key={g.id} align="left" button={(open) => (
+                <span className={pill(on || open)}><g.icon className="h-4 w-4" strokeWidth={1.9} />{g.label}<ChevronDown className={cx("h-3.5 w-3.5 transition", open && "rotate-180")} /></span>
+              )}>
+                <div className={cx("grid gap-0.5 p-1.5", g.items.length > 4 ? "w-[520px] grid-cols-2" : "w-72")}>
+                  {g.items.map((i) => <DropRow key={i.to} item={i} />)}
+                </div>
+              </Popover>
             );
           })}
-          {settings.length > 0 && (
-            <Popover align="right" button={(open) => (
-              <span className={pill(inSettings || open)}>Settings <ChevronDown className={cx("h-3.5 w-3.5 transition", open && "rotate-180")} /></span>
-            )}>
-              <div className="grid w-[420px] grid-cols-2 gap-1 p-1.5">
-                {settings.map((n) => <MenuTile key={n.to} item={n} />)}
-              </div>
-            </Popover>
-          )}
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <button type="button" onClick={onSearch} aria-label="Search" className="flex items-center gap-2 rounded-full p-2 text-slate-500 ring-1 ring-slate-200 transition hover:text-slate-800 hover:ring-slate-300 md:py-1.5 md:pl-3 md:pr-1.5">
@@ -297,19 +411,6 @@ function TopBar({ items, branding, me, onSignOut, onSearch, onMenu }: BarProps &
         </div>
       </div>
     </header>
-  );
-}
-
-function MenuTile({ item }: { item: NavItem }) {
-  const Icon = item.icon;
-  return (
-    <NavLink to={item.to} className={({ isActive }) => cx("flex items-start gap-3 rounded-xl p-2.5 transition", isActive ? "bg-slate-100" : "hover:bg-slate-50")}>
-      <span className="brand-tile-soft flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"><Icon className="h-[18px] w-[18px]" /></span>
-      <span className="min-w-0">
-        <span className="block text-sm font-medium text-slate-900">{item.label}</span>
-        <span className="block text-xs leading-snug text-slate-500">{item.hint}</span>
-      </span>
-    </NavLink>
   );
 }
 
@@ -409,17 +510,19 @@ function Kbd({ children, dark }: { children: ReactNode; dark?: boolean }) {
 
 /* ───────────────────────────── Quick search (⌘K) ───────────────────────────── */
 
-function CommandPalette({ items, onClose, onSignOut }: { items: NavItem[]; onClose: () => void; onSignOut: () => void }) {
+function CommandPalette({ permissions, onClose, onSignOut }: { permissions: string[] | undefined; onClose: () => void; onSignOut: () => void }) {
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const navigate = useNavigate();
+  const listRef = useRef<HTMLUListElement>(null);
   const results = useMemo(() => {
     const t = q.trim().toLowerCase();
-    const pages = items.filter((n) => !t || `${n.label} ${n.hint} ${n.section}`.toLowerCase().includes(t));
+    const pages = visiblePages(permissions).filter((p) => !t || `${p.item.label} ${p.item.hint} ${p.group?.label ?? ""}`.toLowerCase().includes(t));
     const actions = "sign out log out".includes(t) || !t ? [{ id: "signout" as const }] : [];
-    return [...pages.map((p) => ({ id: "page" as const, item: p })), ...actions];
-  }, [q, items]);
+    return [...pages.map((p) => ({ id: "page" as const, ...p })), ...actions];
+  }, [q, permissions]);
   useEffect(() => setSel(0), [q]);
+  useEffect(() => { listRef.current?.querySelector(`[data-i="${sel}"]`)?.scrollIntoView({ block: "nearest" }); }, [sel]);
   const run = (i: number) => {
     const r = results[i];
     if (!r) return;
@@ -427,7 +530,7 @@ function CommandPalette({ items, onClose, onSignOut }: { items: NavItem[]; onClo
     if (r.id === "page") navigate(r.item.to); else onSignOut();
   };
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center p-4 pt-[12vh]" role="dialog" aria-modal="true" aria-label="Quick search">
+    <div className="fixed inset-0 z-[60] flex items-start justify-center p-4 pt-[10vh]" role="dialog" aria-modal="true" aria-label="Quick search">
       <div className="fade-in absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={onClose} />
       <div className="pop-in relative w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_30px_80px_-20px_rgba(15,20,35,0.45)]">
         <div className="flex items-center gap-3 border-b border-slate-100 px-4">
@@ -442,23 +545,23 @@ function CommandPalette({ items, onClose, onSignOut }: { items: NavItem[]; onClo
             }} />
           <Kbd>Esc</Kbd>
         </div>
-        <ul className="max-h-[50vh] overflow-y-auto p-2">
+        <ul ref={listRef} className="max-h-[min(60vh,480px)] overflow-y-auto p-2">
           {results.length === 0 && <li className="px-3 py-8 text-center text-sm text-slate-500">Nothing matches “{q}”.</li>}
           {results.map((r, i) => {
             const active = i === sel;
             const Icon = r.id === "page" ? r.item.icon : LogOut;
             return (
-              <li key={r.id === "page" ? r.item.to : r.id}>
+              <li key={r.id === "page" ? r.item.to : r.id} data-i={i}>
                 <button type="button" onMouseEnter={() => setSel(i)} onClick={() => run(i)}
-                  className={cx("flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition", active ? "bg-slate-100" : "")}>
-                  <span className={cx("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", active ? "brand-tile text-white" : "bg-slate-100 text-slate-500")}>
-                    <Icon className="h-[18px] w-[18px]" />
+                  className={cx("flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition", active ? "bg-slate-100" : "")}>
+                  <span className={cx("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", active ? "brand-tile text-white" : "bg-slate-100 text-slate-500")}>
+                    <Icon className="h-4 w-4" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium text-slate-900">{r.id === "page" ? r.item.label : "Sign out"}</span>
                     <span className="block truncate text-xs text-slate-500">{r.id === "page" ? r.item.hint : "End this session"}</span>
                   </span>
-                  <span className="text-[0.7rem] font-medium uppercase tracking-wider text-slate-400">{r.id === "page" ? r.item.section : "Action"}</span>
+                  <span className="text-[0.7rem] font-medium uppercase tracking-wider text-slate-400">{r.id === "page" ? r.group?.label ?? "Overview" : "Action"}</span>
                   {active && <CornerDownLeft className="h-4 w-4 text-slate-400" />}
                 </button>
               </li>
@@ -477,24 +580,25 @@ function CommandPalette({ items, onClose, onSignOut }: { items: NavItem[]; onClo
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   const { pathname } = useLocation();
-  const here = navFor(pathname) ?? NAV[0]!;
-  const Icon = here.icon;
+  const here = navFor(pathname);
+  const Icon = here?.item.icon ?? LayoutDashboard;
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4 lg:mb-8">
       <div className="flex min-w-0 items-start gap-4">
         <span className="brand-tile hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white sm:flex">
           <Icon className="h-6 w-6" strokeWidth={1.9} />
         </span>
         <div className="min-w-0">
-          <p className="text-brand-ink mb-1 text-[0.7rem] font-semibold uppercase tracking-[0.16em]">{here.section}</p>
-          <h1 className="font-display text-[2rem] leading-[1.1] text-slate-900">{title}</h1>
-          {subtitle && <p className="mt-2 max-w-2xl text-[0.92rem] leading-relaxed text-slate-500">{subtitle}</p>}
+          <p className="text-brand-ink mb-1 text-[0.7rem] font-semibold uppercase tracking-[0.16em]">{here?.group?.label ?? "Overview"}</p>
+          <h1 className="font-display text-[1.65rem] leading-[1.1] text-slate-900 sm:text-[2rem]">{title}</h1>
+          {subtitle && <p className="mt-2 max-w-3xl text-[0.92rem] leading-relaxed text-slate-500">{subtitle}</p>}
         </div>
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
   );
 }
+
 
 /** A constant reminder while two-factor sign-in is switched off for the whole platform. */
 function TwoFactorOffBanner({ me }: { me: Me | undefined }) {
