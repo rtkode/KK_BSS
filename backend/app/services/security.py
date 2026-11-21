@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from sqlalchemy.orm import Session
 
-from app.models import SystemSetting
+from app.models import SystemSetting, User
 
 TWO_FACTOR_KEY = "security.two_factor"
 
@@ -24,3 +24,15 @@ def set_two_factor(db: Session, enabled: bool) -> None:
     else:
         row.value = {"enabled": enabled}
     db.flush()
+
+
+def clear_mfa(user: User) -> None:
+    """Remove the user's second sign-in step (app or email); they choose one again."""
+    user.totp_enabled = False
+    user.totp_secret_enc = None
+    user.totp_pending_enc = None
+    user.totp_last_step = None
+    user.email_mfa_enabled = False
+    user.email_code_hash = None
+    user.email_code_expires_at = None
+    user.email_code_attempts = 0

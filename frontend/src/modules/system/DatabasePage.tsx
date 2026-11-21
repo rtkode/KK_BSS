@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { api, call, type Schemas } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { Alert, Badge, Button, Card, Check, Field, Spinner, cx } from "@/ui";
+import { ConfirmCodeField } from "@/modules/auth/ConfirmCodeField";
 
 type State = Schemas["DatabaseState"];
 const KEY = ["system-database"] as const;
@@ -126,7 +127,7 @@ function Reauth({ label, warning, busy, error, onSubmit }: {
       <p className="text-sm font-medium text-slate-700">Confirm it's you</p>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Your password" name="confirm_password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
-        <Field label="Code from your authenticator app" name="confirm_code" inputMode="numeric" maxLength={8} value={code} onChange={(e) => setCode(e.target.value.trim())} />
+        <ConfirmCodeField value={code} onChange={setCode} />
       </div>
       <Check label={warning} checked={agree} onChange={setAgree} />
       {error && <Alert>{error.message}</Alert>}

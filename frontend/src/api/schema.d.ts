@@ -177,6 +177,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/mfa/email/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mfa Email Send
+         * @description Email a 4-digit code: to set up codes by email, to finish signing in with one, or to
+         *     confirm a sensitive change (e.g. switching two-factor sign-in off).
+         */
+        post: operations["mfa_email_send_api_v1_auth_mfa_email_send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/email/enroll/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mfa Email Enroll Confirm
+         * @description Turn on codes by email, once the user has typed the code we sent.
+         */
+        post: operations["mfa_email_enroll_confirm_api_v1_auth_mfa_email_enroll_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/branding/public": {
         parameters: {
             query?: never;
@@ -1356,6 +1397,15 @@ export interface components {
             /** Updated At */
             updated_at: string | null;
         };
+        /** EmailCodeSent */
+        EmailCodeSent: {
+            /** Sent To */
+            sent_to: string;
+            /** Valid Minutes */
+            valid_minutes: number;
+            /** Resend After */
+            resend_after: number;
+        };
         /** FontOption */
         FontOption: {
             /** Key */
@@ -1554,6 +1604,10 @@ export interface components {
             permissions: string[];
             /** Mfa Enabled */
             mfa_enabled: boolean;
+            /** Mfa Method */
+            mfa_method: ("app" | "email") | null;
+            /** Email Code Available */
+            email_code_available: boolean;
             /** Two Factor On */
             two_factor_on: boolean;
             /**
@@ -2206,6 +2260,8 @@ export interface components {
             status: components["schemas"]["UserStatus"];
             /** Mfa Enabled */
             mfa_enabled: boolean;
+            /** Mfa Method */
+            mfa_method: ("app" | "email") | null;
             /** Must Change Password */
             must_change_password: boolean;
             /** Locked */
@@ -2533,6 +2589,59 @@ export interface operations {
         };
     };
     mfa_verify_api_v1_auth_mfa_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mfa_email_send_api_v1_auth_mfa_email_send_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailCodeSent"];
+                };
+            };
+        };
+    };
+    mfa_email_enroll_confirm_api_v1_auth_mfa_email_enroll_confirm_post: {
         parameters: {
             query?: never;
             header?: never;

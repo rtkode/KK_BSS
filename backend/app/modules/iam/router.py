@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, EmailStr, Field
@@ -23,7 +23,7 @@ from app.models import (
     UserStatus,
 )
 from app.models.base import utcnow
-from app.services import audit, iam, sessions
+from app.services import audit, iam, security, sessions
 from app.services.tenancy import can_access
 
 router = APIRouter(tags=["users and roles"])
@@ -47,6 +47,7 @@ class UserOut(BaseModel):
     tenant_name: str
     status: UserStatus
     mfa_enabled: bool
+    mfa_method: Literal["app", "email"] | None
     must_change_password: bool
     locked: bool
     last_login_at: datetime | None
@@ -125,7 +126,8 @@ def _user_out(db: DbDep, u: User) -> UserOut:
         tenant_id=u.tenant_id,
         tenant_name=u.tenant.name,
         status=u.status,
-        mfa_enabled=u.totp_enabled,
+        mfa_enabled=u.has_mfa,
+        mfa_method=u.mfa_method,
         must_change_password=u.must_change_password,
         locked=u.locked_until is not None and u.locked_until > utcnow(),
         last_login_at=u.last_login_at,
@@ -305,10 +307,7 @@ def reset_mfa(
     if user.id == ctx.user.id:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "cannot_change_own_access")
     _guard_peer(db, ctx, user)
-    user.totp_enabled = False
-    user.totp_secret_enc = None
-    user.totp_pending_enc = None
-    user.totp_last_step = None
+    security.clear_mfa(user)
     sessions.end_other_sessions(db, user.id, None)
     audit.record(
         db,

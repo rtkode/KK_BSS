@@ -135,6 +135,19 @@ TEMPLATES: tuple[TemplateDef, ...] = (
         _COMMON,
     ),
     TemplateDef(
+        "sign_in_code",
+        "Sign-in code",
+        "Sent when a user who signs in with an email code needs one. Contains a 4-digit code.",
+        "{{code}} is your {{platform_name}} sign-in code",
+        "# Your sign-in code\n\nHello {{name}}, use this code to finish signing in to"
+        " {{platform_name}}:\n\n**`{{code}}`**\n\nIt works once and expires in {{minutes}}"
+        " minutes.\n\nIf you didn't just try to sign in, change your password and contact"
+        " {{support_email}}.",
+        None,
+        None,
+        (*_COMMON, "code", "minutes"),
+    ),
+    TemplateDef(
         "account_suspended",
         "Account suspended",
         "Sent to the users of an account when it is suspended.",
@@ -203,6 +216,8 @@ SAMPLE_VALUES = {
     "account_name": "Acme Mobile",
     "key_name": "Booking backend",
     "created_by": "ops@acme.example.com",
+    "code": "4821",
+    "minutes": "10",
 }
 
 _VAR_RE = re.compile(r"\{\{\s*([a-z_]+)\s*\}\}")

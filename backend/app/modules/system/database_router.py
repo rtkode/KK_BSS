@@ -17,7 +17,7 @@ from app.core.instance import DatabaseConfig, save_database_config
 from app.core.security import verify_password, verify_totp
 from app.models import User
 from app.models.base import utcnow
-from app.services import audit, db_switch, security
+from app.services import audit, db_switch, email_code, security
 from app.services.audit import RequestMeta
 from app.services.bootstrap import start_sandbox
 from app.services.db_switch import Step, SwitchError, SwitchState
@@ -125,6 +125,13 @@ def _reauth(request: Request, db: DbDep, settings: SettingsDep, user: User, form
         if step is None:
             raise HTTPException(status.HTTP_403_FORBIDDEN, "invalid_code")
         user.totp_last_step = step
+    elif (
+        user.email_mfa_enabled
+        and security.two_factor_enabled(db)
+        and not email_code.check(db, settings, user, form.code or "")
+    ):
+        db.commit()  # keep the wrong-guess count
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "invalid_code")
 
 
 def _record(

@@ -6,7 +6,7 @@ from __future__ import annotations
 import enum
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import (
     JSON,
@@ -97,12 +97,27 @@ class User(TimestampMixin, Base):
     totp_pending_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
     totp_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     totp_last_step: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    # Second step by email: a 4-digit code sent from the configured mail server.
+    email_mfa_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    email_code_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    email_code_expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    email_code_sent_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    email_code_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     failed_login_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     locked_until: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     last_login_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     password_changed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
 
     tenant: Mapped[Tenant] = relationship(lazy="joined")
+
+    @property
+    def has_mfa(self) -> bool:
+        """Has a second sign-in step: an authenticator app or a code by email."""
+        return self.totp_enabled or self.email_mfa_enabled
+
+    @property
+    def mfa_method(self) -> Literal["app", "email"] | None:
+        return "app" if self.totp_enabled else "email" if self.email_mfa_enabled else None
 
 
 class Permission(Base):

@@ -2,14 +2,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { api, call, type Me } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
-import { keys, useMe } from "@/app/queries";
+import { keys } from "@/app/queries";
 import { Alert, Badge, Button, Card, Check, Field, Spinner } from "@/ui";
+import { ConfirmCodeField } from "@/modules/auth/ConfirmCodeField";
 
 const KEY = ["system-security"] as const;
 
 export function SecurityPage() {
   const qc = useQueryClient();
-  const { data: me } = useMe();
   const state = useQuery({ queryKey: KEY, queryFn: () => call(api.GET("/api/v1/system/security")) });
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -27,7 +27,6 @@ export function SecurityPage() {
   if (state.isPending) return <Spinner />;
   if (state.error) return <Alert>{state.error.message}</Alert>;
   const on = state.data.two_factor_on;
-  const needsCode = on && !!me?.mfa_enabled;
   const submit = (e: FormEvent) => { e.preventDefault(); change.mutate(!on); };
 
   return (
@@ -37,22 +36,19 @@ export function SecurityPage() {
         <form className="space-y-4" onSubmit={submit}>
           {on ? (
             <p className="text-sm text-slate-600">
-              Everyone who has set up an authenticator app enters a code when they sign in, and Super Admins must set one up.
+              Everyone who has set up two-factor sign-in (an authenticator app or a code by email) enters a code when they sign in, and Super Admins must set one up.
               You can switch this off while developing so sign-in is just email and password.
             </p>
           ) : (
             <Alert>
               Two-factor sign-in is off: anyone with a password can sign in, including Super Admins. Switch it back on
-              before real customers or partners use the platform. Authenticator apps people already set up keep working when it's on again.
+              before real customers or partners use the platform. What people already set up keeps working when it's on again.
             </Alert>
           )}
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Your password" name="confirm_password" type="password" required value={password}
               onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
-            {needsCode && (
-              <Field label="Code from your authenticator app" name="confirm_code" inputMode="numeric" required maxLength={8}
-                value={code} onChange={(e) => setCode(e.target.value.trim())} />
-            )}
+            <ConfirmCodeField value={code} onChange={setCode} show={on} />
           </div>
           {on && <Check label="I understand every account can then sign in without a code." checked={agree} onChange={setAgree} />}
           {change.error && <Alert>{change.error.message}</Alert>}

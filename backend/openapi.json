@@ -365,6 +365,70 @@
         }
       }
     },
+    "/api/v1/auth/mfa/email/send": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Mfa Email Send",
+        "description": "Email a 4-digit code: to set up codes by email, to finish signing in with one, or to\nconfirm a sensitive change (e.g. switching two-factor sign-in off).",
+        "operationId": "mfa_email_send_api_v1_auth_mfa_email_send_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailCodeSent"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/mfa/email/enroll/confirm": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Mfa Email Enroll Confirm",
+        "description": "Turn on codes by email, once the user has typed the code we sent.",
+        "operationId": "mfa_email_enroll_confirm_api_v1_auth_mfa_email_enroll_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/branding/public": {
       "get": {
         "tags": [
@@ -3874,7 +3938,7 @@
           "code": {
             "type": "string",
             "maxLength": 8,
-            "minLength": 6,
+            "minLength": 4,
             "title": "Code"
           }
         },
@@ -4343,6 +4407,29 @@
         ],
         "title": "DatabaseState"
       },
+      "EmailCodeSent": {
+        "properties": {
+          "sent_to": {
+            "type": "string",
+            "title": "Sent To"
+          },
+          "valid_minutes": {
+            "type": "integer",
+            "title": "Valid Minutes"
+          },
+          "resend_after": {
+            "type": "integer",
+            "title": "Resend After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sent_to",
+          "valid_minutes",
+          "resend_after"
+        ],
+        "title": "EmailCodeSent"
+      },
       "FontOption": {
         "properties": {
           "key": {
@@ -4779,6 +4866,25 @@
             "type": "boolean",
             "title": "Mfa Enabled"
           },
+          "mfa_method": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "app",
+                  "email"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mfa Method"
+          },
+          "email_code_available": {
+            "type": "boolean",
+            "title": "Email Code Available"
+          },
           "two_factor_on": {
             "type": "boolean",
             "title": "Two Factor On"
@@ -4809,6 +4915,8 @@
           "roles",
           "permissions",
           "mfa_enabled",
+          "mfa_method",
+          "email_code_available",
           "two_factor_on",
           "status",
           "csrf_token"
@@ -6767,6 +6875,21 @@
             "type": "boolean",
             "title": "Mfa Enabled"
           },
+          "mfa_method": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "app",
+                  "email"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mfa Method"
+          },
           "must_change_password": {
             "type": "boolean",
             "title": "Must Change Password"
@@ -6809,6 +6932,7 @@
           "tenant_name",
           "status",
           "mfa_enabled",
+          "mfa_method",
           "must_change_password",
           "locked",
           "last_login_at",

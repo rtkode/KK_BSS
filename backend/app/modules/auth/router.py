@@ -1,4 +1,5 @@
-"""Sign-in, sign-out, password change and TOTP two-factor authentication."""
+"""Sign-in, sign-out, password change and two-factor sign-in (authenticator app or a code
+sent by email)."""
 
 from __future__ import annotations
 
@@ -30,7 +31,7 @@ from app.core.security import (
 )
 from app.models import AuthSession, Branding, User, UserStatus
 from app.models.base import utcnow
-from app.services import audit, security, sessions
+from app.services import audit, email_code, security, sessions
 from app.services.tenancy import is_active_chain
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -59,6 +60,8 @@ class Me(BaseModel):
     roles: list[str]
     permissions: list[str]
     mfa_enabled: bool
+    mfa_method: Literal["app", "email"] | None
+    email_code_available: bool  # a mail server is set up, so codes by email are possible
     two_factor_on: bool  # False: the platform switched two-factor sign-in off
     status: AuthStep
     csrf_token: str
@@ -70,7 +73,13 @@ class PasswordChangeForm(BaseModel):
 
 
 class CodeForm(BaseModel):
-    code: str = Field(min_length=6, max_length=8)
+    code: str = Field(min_length=4, max_length=8)
+
+
+class EmailCodeSent(BaseModel):
+    sent_to: str  # masked address
+    valid_minutes: int
+    resend_after: int  # seconds
 
 
 class MfaEnrollment(BaseModel):
@@ -207,7 +216,7 @@ def logout(
 
 
 @router.get("/me", response_model=Me)
-def me(ctx: SessionDep, settings: SettingsDep) -> Me:
+def me(ctx: SessionDep, db: DbDep, settings: SettingsDep) -> Me:
     u = ctx.user
     return Me(
         id=str(u.id),
@@ -218,7 +227,9 @@ def me(ctx: SessionDep, settings: SettingsDep) -> Me:
         tenant_type=u.tenant.type.value,
         roles=sorted(ctx.roles),
         permissions=sorted(ctx.permissions),
-        mfa_enabled=u.totp_enabled,
+        mfa_enabled=u.has_mfa,
+        mfa_method=u.mfa_method,
+        email_code_available=email_code.available(db, u),
         two_factor_on=ctx.two_factor_on,
         status=ctx.pending_step(settings) or "ok",
         csrf_token=ctx.session.csrf_token,
@@ -272,7 +283,7 @@ def mfa_enroll_start(ctx: SessionDep, db: DbDep, settings: SettingsDep) -> MfaEn
     user = ctx.user
     if user.must_change_password:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "password_change_required")
-    if user.totp_enabled:
+    if user.has_mfa:
         raise HTTPException(status.HTTP_409_CONFLICT, "mfa_already_enabled")
     # Reuse a pending secret so a repeated request (reload, double click) shows the same QR code.
     crypto = _totp_crypto(settings)
@@ -296,7 +307,7 @@ def mfa_enroll_confirm(
     meta: MetaDep,
 ) -> AuthState:
     user = ctx.user
-    if user.totp_enabled or not user.totp_pending_enc:
+    if user.has_mfa or not user.totp_pending_enc:
         raise HTTPException(status.HTTP_409_CONFLICT, "no_enrollment_in_progress")
     secret = _totp_crypto(settings).decrypt(user.totp_pending_enc)
     step = verify_totp(secret, form.code, last_step=None)
@@ -335,13 +346,18 @@ def mfa_verify(
     meta: MetaDep,
 ) -> AuthState:
     user = ctx.user
-    if not user.totp_enabled or not user.totp_secret_enc:
+    if not user.has_mfa:
         raise HTTPException(status.HTTP_409_CONFLICT, "mfa_not_enabled")
     if not request.app.state.mfa_limiter.allow(str(user.id)):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too_many_attempts")
-    secret = _totp_crypto(settings).decrypt(user.totp_secret_enc)
-    step = verify_totp(secret, form.code, last_step=user.totp_last_step)
-    if step is None:
+    if user.totp_enabled and user.totp_secret_enc:
+        secret = _totp_crypto(settings).decrypt(user.totp_secret_enc)
+        step = verify_totp(secret, form.code, last_step=user.totp_last_step)
+        passed = step is not None
+    else:
+        step = None
+        passed = email_code.check(db, settings, user, form.code)
+    if not passed:
         audit.record(
             db,
             action="auth.mfa_failed",
@@ -352,7 +368,8 @@ def mfa_verify(
         )
         db.commit()
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "invalid_code")
-    user.totp_last_step = step
+    if step is not None:
+        user.totp_last_step = step
     ctx.session.mfa_passed = True
     token = sessions.rotate_session(db, ctx.session)
     _set_cookie(response, settings, token)
@@ -363,6 +380,82 @@ def mfa_verify(
         tenant_id=user.tenant_id,
         actor_user_id=user.id,
         actor_email=user.email,
+    )
+    new_row = sessions.load_session(db, settings, token)
+    assert new_row is not None
+    return _state(_context(db, new_row.session, user), settings)
+
+
+# ---------------------------------------------------------------- code by email
+
+
+@router.post("/mfa/email/send", response_model=EmailCodeSent)
+def mfa_email_send(
+    request: Request, ctx: SessionDep, db: DbDep, settings: SettingsDep
+) -> EmailCodeSent:
+    """Email a 4-digit code: to set up codes by email, to finish signing in with one, or to
+    confirm a sensitive change (e.g. switching two-factor sign-in off)."""
+    user = ctx.user
+    if user.must_change_password:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "password_change_required")
+    if user.totp_enabled:
+        raise HTTPException(status.HTTP_409_CONFLICT, "uses_authenticator_app")
+    if not email_code.available(db, user):
+        raise HTTPException(status.HTTP_409_CONFLICT, "email_unavailable")
+    try:
+        email_code.send(db, settings, user, fallback_url=str(request.base_url))
+    except email_code.CodeError as exc:
+        if exc.retry_after is not None:
+            raise HTTPException(
+                status.HTTP_429_TOO_MANY_REQUESTS,
+                exc.detail,
+                headers={"Retry-After": str(exc.retry_after)},
+            ) from None
+        code = 502 if exc.detail == "email_failed" else status.HTTP_409_CONFLICT
+        raise HTTPException(code, exc.detail) from None
+    return EmailCodeSent(
+        sent_to=email_code.mask(user.email),
+        valid_minutes=email_code.VALID_MINUTES,
+        resend_after=email_code.RESEND_SECONDS,
+    )
+
+
+@router.post("/mfa/email/enroll/confirm", response_model=AuthState)
+def mfa_email_enroll_confirm(
+    form: CodeForm,
+    request: Request,
+    ctx: SessionDep,
+    response: Response,
+    db: DbDep,
+    settings: SettingsDep,
+    meta: MetaDep,
+) -> AuthState:
+    """Turn on codes by email, once the user has typed the code we sent."""
+    user = ctx.user
+    if user.must_change_password:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "password_change_required")
+    if user.has_mfa:
+        raise HTTPException(status.HTTP_409_CONFLICT, "mfa_already_enabled")
+    if not request.app.state.mfa_limiter.allow(str(user.id)):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too_many_attempts")
+    if not email_code.check(db, settings, user, form.code):
+        db.commit()  # keep the wrong-guess count
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "invalid_code")
+    user.email_mfa_enabled = True
+    user.totp_pending_enc = None
+    ctx.session.mfa_passed = True
+    token = sessions.rotate_session(db, ctx.session)
+    _set_cookie(response, settings, token)
+    audit.record(
+        db,
+        action="auth.mfa_enabled",
+        meta=meta,
+        tenant_id=user.tenant_id,
+        actor_user_id=user.id,
+        actor_email=user.email,
+        entity_type="user",
+        entity_id=str(user.id),
+        after={"method": "email"},
     )
     new_row = sessions.load_session(db, settings, token)
     assert new_row is not None

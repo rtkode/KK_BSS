@@ -19,7 +19,7 @@ from app.core.config import Settings, get_settings
 from app.core.database import Database
 from app.core.instance import load_database_config
 from app.models import AuthSession, User
-from app.services import audit
+from app.services import audit, security
 from app.services.bootstrap import bootstrap
 
 
@@ -61,8 +61,6 @@ def main(argv: list[str] | None = None) -> None:
             print("Database is up to date.")
             return
         if args.cmd == "two-factor":
-            from app.services import security
-
             security.set_two_factor(db, args.state == "on")
             audit.record(
                 db,
@@ -78,10 +76,7 @@ def main(argv: list[str] | None = None) -> None:
         if user is None:
             sys.exit(f"No user with email {args.email}")
         if args.cmd == "reset-mfa":
-            user.totp_enabled = False
-            user.totp_secret_enc = None
-            user.totp_pending_enc = None
-            user.totp_last_step = None
+            security.clear_mfa(user)
             db.query(AuthSession).filter(AuthSession.user_id == user.id).delete()
             action = "cli.mfa_reset"
         else:

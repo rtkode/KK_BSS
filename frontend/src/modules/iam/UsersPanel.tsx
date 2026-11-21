@@ -45,7 +45,7 @@ export function UsersPanel({ tenantId }: { tenantId?: string }) {
                   <td className="space-x-1 py-2 pr-4">
                     <Badge tone={u.status === "active" ? "green" : "red"}>{u.status}</Badge>
                     {u.locked && <Badge tone="amber">locked</Badge>}
-                    {u.mfa_enabled && <Badge tone="blue">2FA</Badge>}
+                    {u.mfa_enabled && <Badge tone="blue">{u.mfa_method === "email" ? "2FA · email" : "2FA · app"}</Badge>}
                     {u.must_change_password && <Badge>new password due</Badge>}
                   </td>
                   <td className="whitespace-nowrap py-2 pr-4 text-xs text-slate-500">{fmtDate(u.last_login_at)}</td>
