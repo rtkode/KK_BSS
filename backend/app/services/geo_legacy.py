@@ -278,6 +278,12 @@ def _matcher(ours: dict[str, GeoCountry]) -> Callable[[dict[str, Any]], GeoCount
     return match
 
 
+def country_matcher(db: Session) -> Callable[[dict[str, Any]], GeoCountry | None]:
+    """Match {"name": ..., "code": ..., "iso_code": ...} to a country: ISO2 or ISO3 code first,
+    then the name, the official name or a common other name ("USA", "UK", "Viet Nam")."""
+    return _matcher({c.iso2: c for c in db.scalars(select(GeoCountry))})
+
+
 def match_countries(db: Session, legacy_rows: list[dict[str, Any]]) -> dict[str, GeoCountry]:
     """Old country id -> our country: by the id a country import stored, else by code or name."""
     ours = {c.iso2: c for c in db.scalars(select(GeoCountry))}

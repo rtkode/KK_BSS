@@ -120,13 +120,13 @@ export function Badge({ tone = "slate", children }: { tone?: "slate" | "green" |
 }
 
 /** A centred dialog. Closes on Escape or a click on the backdrop. */
-export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean | "xl" }) {
   const t = useT();
   return (
     <div className="fade-in fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/35 p-4 pt-16 backdrop-blur-sm"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
       onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
-      <div role="dialog" aria-modal="true" aria-label={title} className={cx("pop-in w-full rounded-2xl bg-white shadow-[0_30px_80px_-20px_rgba(15,20,35,0.45)] ring-1 ring-slate-900/5", wide ? "max-w-2xl" : "max-w-lg")}>
+      <div role="dialog" aria-modal="true" aria-label={title} className={cx("pop-in w-full rounded-2xl bg-white shadow-[0_30px_80px_-20px_rgba(15,20,35,0.45)] ring-1 ring-slate-900/5", wide === "xl" ? "max-w-5xl" : wide ? "max-w-2xl" : "max-w-lg")}>
         <header className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
           <h2 className="text-base font-semibold">{title}</h2>
           <button type="button" aria-label={t("common.closeDialog")} className="text-slate-400 hover:text-slate-700" onClick={onClose}>✕</button>

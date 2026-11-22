@@ -1,0 +1,301 @@
+"""Suppliers & Inventory > rate cards: import, versions, rates in force, files, tele2 import."""
+
+from __future__ import annotations
+
+import io
+from collections.abc import Iterator
+from dataclasses import asdict
+from datetime import date, timedelta
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from openpyxl import load_workbook
+from sqlalchemy import create_engine, text
+
+from app.core.instance import DatabaseConfig
+from app.main import create_app
+from tests.conftest import Session, complete_first_login, db_config, make_settings, reset_database
+from tests.test_network import partner_with_admin
+from tests.test_suppliers import API, COMPANY, LEGACY_SCHEMA, OLD_ID
+
+TODAY = date.today()
+SOON = TODAY + timedelta(days=30)
+
+# The template the team already uses (no effective date column).
+TEMPLATE = (
+    "Country Name,Data/Min Rate,Per SMS Rate,Voice Call Per Min Rate,Voice MT Per Min Rate\n"
+    "United States,0.0050,0.0010,0.0200,0.0150\n"
+    "United Kingdom,0.0045,0.0009,0.0180,0.0140\n"
+)
+
+
+def _supplier(admin: Session, **changes: Any) -> str:
+    r = admin.post(API, json=COMPANY | changes)
+    assert r.status_code == 201, r.text
+    return str(r.json()["id"])
+
+
+def _upload(admin: Session, sid: str, content: str | bytes, *, filename: str = "rates.csv",
+            apply: bool = False, **form: Any) -> Any:  # fmt: skip
+    data = content.encode() if isinstance(content, str) else content
+    fields = {"apply": str(apply).lower(), **{k: str(v) for k, v in form.items()}}
+    return admin.post(f"{API}/{sid}/rate-cards/import", files={"file": (filename, data)},
+                      data=fields)  # fmt: skip
+
+
+def _by_country(lines: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    return {ln["country_iso2"] + (":" + ln["network"] if ln["network"] else ""): ln
+            for ln in lines}  # fmt: skip
+
+
+def test_import_preview_then_publish(admin: Session) -> None:
+    sid = _supplier(admin)
+    # No date anywhere: every row says so.
+    r = _upload(admin, sid, TEMPLATE).json()
+    assert len(r["errors"]) == 2 and "effective date" in r["errors"][0]["messages"][0]
+
+    r = _upload(admin, sid, TEMPLATE, effective_from=TODAY.isoformat(), currency="usd")
+    preview = r.json()
+    assert r.status_code == 200 and preview["errors"] == []
+    assert preview["applied"] is False and preview["rows"] == 2
+    assert preview["versions"][0]["changes"]["new"] == 2
+    us = _by_country(preview["preview"])["US"]
+    assert (us["data_per_mb"], us["sms"], us["voice_mo"], us["voice_mt"]) == (
+        0.005,
+        0.001,
+        0.02,
+        0.015,
+    )
+    assert admin.get(f"{API}/{sid}/rate-cards").json() == []
+
+    done = _upload(admin, sid, TEMPLATE, apply=True, effective_from=TODAY.isoformat(),
+                   currency="USD", name="Launch prices").json()  # fmt: skip
+    card = done["created"][0]
+    assert (card["version"], card["status"], card["state"], card["lines"]) == (
+        1,
+        "draft",
+        "draft",
+        2,
+    )
+    assert card["source"] == "upload" and card["source_file"] == "rates.csv"
+    # A draft isn't used yet.
+    assert admin.get(f"{API}/{sid}/rates").json()["lines"] == []
+
+    pub = admin.post(f"{API}/{sid}/rate-cards/{card['id']}/publish").json()
+    assert (pub["status"], pub["state"]) == ("published", "current")
+    eff = admin.get(f"{API}/{sid}/rates").json()
+    assert sorted(ln["country_iso2"] for ln in eff["lines"]) == ["GB", "US"]
+    assert eff["currencies"] == ["USD"] and eff["lines"][0]["version"] == 1
+    # Published versions are fixed.
+    assert admin.post(f"{API}/{sid}/rate-cards/{card['id']}/publish").status_code == 409
+    assert admin.delete(f"{API}/{sid}/rate-cards/{card['id']}").status_code == 409
+
+    audit = admin.get("/api/v1/audit-logs", params={"action": "supplier.rates"}).json()
+    actions = {a["action"] for a in audit["items"]}
+    assert {"supplier.rates.imported", "supplier.rates.published"} <= actions
+
+
+def test_updates_networks_schedules_and_history(admin: Session) -> None:
+    sid = _supplier(admin)
+    _upload(admin, sid, TEMPLATE, apply=True, effective_from=TODAY.isoformat())
+    v1 = admin.get(f"{API}/{sid}/rate-cards").json()[0]
+    admin.post(f"{API}/{sid}/rate-cards/{v1['id']}/publish")
+
+    # An update with two dates: today (UK cheaper, a Vodafone DE line) and next month
+    # (US ends: an update line with no rates).
+    update = (
+        "Country,Network,MCCMNC,Data per MB,SMS,Voice MO,Voice MT,Effective Date\n"
+        f"UK,,,0.004,0.0009,0.018,0.014,{TODAY.isoformat()}\n"
+        f"Germany,Vodafone,26202,0.006,,,,{TODAY.isoformat()}\n"
+        f"USA,,,,,,,{SOON.strftime('%d/%m/%Y')}\n"
+    )
+    pre = _upload(admin, sid, update, mode="partial").json()
+    assert pre["errors"] == []
+    assert [v["changes"] for v in pre["versions"]] == [
+        {"new": 1, "removed": 0, "up": 0, "down": 1, "mixed": 0, "same": 0},
+        {"new": 0, "removed": 1, "up": 0, "down": 0, "mixed": 0, "same": 0},
+    ]
+    done = _upload(admin, sid, update, mode="partial", apply=True).json()
+    assert [c["effective_from"] for c in done["created"]] == [TODAY.isoformat(), SOON.isoformat()]
+    for c in done["created"]:
+        admin.post(f"{API}/{sid}/rate-cards/{c['id']}/publish")
+    states = {c["version"]: c["state"] for c in admin.get(f"{API}/{sid}/rate-cards").json()}
+    assert states == {1: "current", 2: "current", 3: "scheduled"}
+
+    now = _by_country(admin.get(f"{API}/{sid}/rates").json()["lines"])
+    assert sorted(now) == ["DE:Vodafone", "GB", "US"]
+    assert now["GB"]["data_per_mb"] == 0.004 and now["GB"]["version"] == 2
+    assert now["US"]["version"] == 1 and now["DE:Vodafone"]["mccmnc"] == "26202"
+    eff = admin.get(f"{API}/{sid}/rates").json()
+    assert eff["next_change"]["version"] == 3
+    later = _by_country(admin.get(f"{API}/{sid}/rates", params={"on": SOON.isoformat()}).json()
+                        ["lines"])  # fmt: skip
+    assert sorted(later) == ["DE:Vodafone", "GB"]
+
+    hist = admin.get(f"{API}/{sid}/rates/history", params={"country": "gb"}).json()
+    assert [(h["version"], h["lines"][0]["data_per_mb"]) for h in hist] == [(2, 0.004), (1, 0.0045)]
+
+    # A scheduled version can be taken back; one in force can't.
+    v3 = done["created"][1]["id"]
+    assert admin.post(f"{API}/{sid}/rate-cards/{v3}/withdraw").json()["state"] == "withdrawn"
+    assert admin.post(f"{API}/{sid}/rate-cards/{v1['id']}/withdraw").status_code == 409
+    later = admin.get(f"{API}/{sid}/rates", params={"on": SOON.isoformat()}).json()["lines"]
+    assert "US" in _by_country(later)
+
+    cmp = admin.get(f"{API}/rates/compare").json()
+    assert [s["id"] for s in cmp["suppliers"]] == [sid]
+    de = next(c for c in cmp["countries"] if c["iso2"] == "DE")
+    assert de["offers"][0]["data_per_mb"] == 0.006 and de["offers"][0]["networks"] == 1
+
+
+def test_file_errors_are_listed_and_block_the_import(admin: Session) -> None:
+    sid = _supplier(admin)
+    bad = (
+        "Country Name;Data/MB Rate;Per SMS Rate\n"
+        "Germny;0,005;0.001\n"
+        "France;abc;-1\n"
+        "Spain;0.004;\n"
+        "Spain;0.004;\n"
+        "Italy;;\n"
+    )
+    r = _upload(admin, sid, bad, effective_from=TODAY.isoformat()).json()
+    issues = {e["row"]: e["messages"] for e in r["errors"]}
+    assert issues[2] == ["Unknown country: Germny. Did you mean Germany?"]
+    assert issues[3] == ["Data/MB: not a number.", "SMS: can't be below 0."]
+    assert issues[5] == ["Same country and network as row 4."]
+    assert issues[6] == ["No rates on this row."]
+    assert 4 not in issues
+    blocked = _upload(admin, sid, bad, effective_from=TODAY.isoformat(), apply=True)
+    assert blocked.status_code == 422 and blocked.json()["detail"] == "rate_file_has_errors"
+    assert admin.get(f"{API}/{sid}/rate-cards").json() == []
+
+    nohead = _upload(admin, sid, "a,b\n1,2\n", effective_from=TODAY.isoformat())
+    assert nohead.status_code == 422
+    assert _upload(admin, sid, b"x", filename="rates.pdf").status_code == 422
+
+
+def test_excel_download_can_be_uploaded_again(admin: Session) -> None:
+    sid = _supplier(admin)
+    done = _upload(admin, sid, TEMPLATE, apply=True, effective_from=TODAY.isoformat()).json()
+    cid = done["created"][0]["id"]
+    admin.post(f"{API}/{sid}/rate-cards/{cid}/publish")
+
+    x = admin.get(f"{API}/{sid}/rate-cards/{cid}/export", params={"format": "xlsx"})
+    assert x.status_code == 200 and "GLO_TEL-rate-card-v1" in x.headers["content-disposition"]
+    ws = load_workbook(io.BytesIO(x.content)).worksheets[0]
+    assert ws["A1"].value == "Globetel Networks rate card"
+    c = admin.get(f"{API}/{sid}/rates/export", params={"format": "csv"})
+    assert c.text.lstrip("﻿").splitlines()[0].startswith("Country Name,Country Code")
+    assert "United Kingdom,GB,,,0.0045,0.0009,0.018,0.014" in c.text
+
+    # Same rates again: nothing changes.
+    again = _upload(admin, sid, x.content, filename="back.xlsx").json()
+    assert again["errors"] == [] and again["versions"][0]["changes"]["same"] == 2
+    t = admin.get(f"{API}/rates/template", params={"format": "xlsx"})
+    assert _upload(admin, sid, t.content, filename="t.xlsx").json()["errors"] == []
+
+
+def test_draft_edit_copy_and_full_version_removals(admin: Session) -> None:
+    sid = _supplier(admin)
+    done = _upload(admin, sid, TEMPLATE, apply=True, effective_from=TODAY.isoformat()).json()
+    admin.post(f"{API}/{sid}/rate-cards/{done['created'][0]['id']}/publish")
+
+    # A new draft starts from the rates in force.
+    d = admin.post(
+        f"{API}/{sid}/rate-cards",
+        json={"effective_from": SOON.isoformat(), "currency": "USD", "mode": "full"},
+    ).json()
+    assert (d["version"], d["lines"], d["changes"]["same"]) == (2, 2, 2)
+    lines = [{"country_iso2": "US", "data_per_mb": 0.006, "sms": 0.001},
+             {"country_iso2": "fr", "network": "Orange", "mccmnc": "20801",
+              "data_per_mb": 0.003}]  # fmt: skip
+    saved = admin.put(f"{API}/{sid}/rate-cards/{d['id']}", json={
+        "effective_from": SOON.isoformat(), "currency": "USD", "mode": "full",
+        "name": "Q1", "lines": lines}).json()  # fmt: skip
+    assert saved["changes"] == {"new": 1, "removed": 1, "up": 0, "down": 0, "mixed": 1,
+                                "same": 0}  # fmt: skip
+    assert saved["removed"][0]["country_iso2"] == "GB" and "full_removes" in saved["warnings"]
+    us = _by_country(saved["items"])["US"]
+    assert us["before"]["data_per_mb"] == 0.005 and round(us["pct"]["data_per_mb"], 2) == 0.2
+    bad = admin.put(
+        f"{API}/{sid}/rate-cards/{d['id']}",
+        json={"effective_from": SOON.isoformat(), "currency": "USD", "lines": lines + lines[:1]},
+    )
+    assert bad.json()["detail"] == "rate_line_duplicate"
+    assert admin.delete(f"{API}/{sid}/rate-cards/{d['id']}").status_code == 204
+
+
+def test_partners_never_see_rates(admin: Session) -> None:
+    sid = _supplier(admin)
+    _, acme = partner_with_admin(admin)
+    assert acme.get(f"{API}/{sid}/rates").status_code == 403
+    assert acme.get(f"{API}/rates/compare").status_code == 403
+    assert _upload(acme, sid, TEMPLATE, effective_from=TODAY.isoformat()).status_code == 403
+
+
+def test_menu_has_rate_comparison(admin: Session) -> None:
+    menu = {m["label"]: m for m in admin.get("/api/v1/menu").json()}
+    pages = menu["Suppliers & Inventory"]["pages"]
+    assert [p["route_path"] for p in pages] == ["/suppliers", "/suppliers/rates"]
+
+
+# ---------------------------------------------------------------- import from tele2
+
+LEGACY_RATES = [
+    """CREATE TABLE supplier_rates (id VARCHAR(36) PRIMARY KEY, country_name VARCHAR(255),
+       data_per_mb_rate DOUBLE, per_sms_rate DOUBLE, voice_call_per_min_rate DOUBLE,
+       voice_mt_per_min_rate DOUBLE, supplier_id VARCHAR(36), supplier_name VARCHAR(255),
+       effective_date DATETIME, status VARCHAR(20))""",
+    f"""INSERT INTO supplier_rates VALUES
+       ('r1', 'Germany', 0.01, 0.02, 0.05, 0.01, '{OLD_ID}', 'PCCW Global',
+        '2025-01-01 00:00:00', 'active'),
+       ('r2', 'France', 0.012, 0.02, 0.06, 0.01, '{OLD_ID}', 'PCCW Global',
+        '2025-01-01 00:00:00', 'active'),
+       ('r3', 'Germany', 0.008, 0.02, 0.05, 0.01, '{OLD_ID}', 'PCCW Global',
+        '2025-06-01 00:00:00', 'active'),
+       ('r4', 'Atlantis', 0.1, 0, 0, 0, '{OLD_ID}', 'PCCW Global', '2025-06-01', 'active'),
+       ('r5', 'Spain', 0.1, 0, 0, 0, 'nobody', 'Gone Ltd', '2025-06-01', 'active'),
+       ('r6', 'Spain', 0.1, 0, 0, 0, '{OLD_ID}', 'PCCW Global', '2025-06-01', 'inactive')""",
+]
+
+
+@pytest.fixture
+def legacy_admin(tmp_path: Path, fresh_db: DatabaseConfig) -> Iterator[Session]:
+    legacy = DatabaseConfig(**{**asdict(db_config()), "database": f"{fresh_db.database}_legacy"})
+    reset_database(legacy)
+    engine = create_engine(legacy.url())
+    with engine.begin() as conn:
+        for sql in LEGACY_SCHEMA + LEGACY_RATES:
+            conn.execute(text(sql))
+    engine.dispose()
+    settings = make_settings(
+        tmp_path, legacy_db_host=legacy.host, legacy_db_port=legacy.port,
+        legacy_db_user=legacy.user, legacy_db_password=legacy.password,
+        legacy_db_name=legacy.database,
+    )  # fmt: skip
+    with TestClient(create_app(settings)) as c:
+        yield complete_first_login(c)
+
+
+def test_legacy_rates_import(legacy_admin: Session) -> None:
+    admin = legacy_admin
+    admin.post(f"{API}/legacy/import", params={"apply": "true"})  # suppliers first
+    pre = admin.post(f"{API}/rates/legacy/import").json()
+    assert pre["versions"] == ["PCCW Global 2025-01-01", "PCCW Global 2025-06-01"]
+    assert pre["lines"] == 3 and pre["suppliers_missing"] == ["Gone Ltd"]
+    assert pre["countries_unmatched"] == ["Atlantis"]
+    done = admin.post(f"{API}/rates/legacy/import", params={"apply": "true"}).json()
+    assert done["applied"] is True
+    cards = admin.get(f"{API}/{OLD_ID}/rate-cards").json()
+    assert [(c["version"], c["mode"], c["state"]) for c in cards] == [
+        (2, "partial", "current"),
+        (1, "full", "current"),
+    ]
+    now = _by_country(admin.get(f"{API}/{OLD_ID}/rates").json()["lines"])
+    assert (now["DE"]["data_per_mb"], now["FR"]["data_per_mb"]) == (0.008, 0.012)
+    card = admin.get(f"{API}/{OLD_ID}/rate-cards/{cards[1]['id']}").json()
+    assert {ln["id"] for ln in card["items"]} == {"r1", "r2"}  # old ids kept
+    again = admin.post(f"{API}/rates/legacy/import", params={"apply": "true"}).json()
+    assert again["versions"] == [] and again["skipped_existing"] == 2

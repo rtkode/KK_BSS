@@ -3709,6 +3709,817 @@
         }
       }
     },
+    "/api/v1/suppliers/rates/template": {
+      "get": {
+        "tags": [
+          "supplier rates"
+        ],
+        "summary": "Rate Template",
+        "description": "An example file with every column the import understands.",
+        "operationId": "rate_template_api_v1_suppliers_rates_template_get",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "csv",
+                "xlsx"
+              ],
+              "type": "string",
+              "default": "xlsx",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers/rates/compare": {
+      "get": {
+        "tags": [
+          "supplier rates"
+        ],
+        "summary": "Compare Suppliers",
+        "description": "The rates in force on a day at every supplier, side by side per country. Where a\nsupplier only has network lines in a country, the lowest of them is shown.",
+        "operationId": "compare_suppliers_api_v1_suppliers_rates_compare_get",
+        "parameters": [
+          {
+            "name": "on",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "On"
+            }
+          },
+          {
+            "name": "include_inactive",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Inactive"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateComparison"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers/rates/legacy/import": {
+      "post": {
+        "tags": [
+          "supplier rates"
+        ],
+        "summary": "Legacy Rates Import",
+        "description": "Read the old system's supplier_rates and show what would be added; apply=true adds it.\nImport suppliers first: rates are only taken for suppliers that exist here (same id).",
+        "operationId": "legacy_rates_import_api_v1_suppliers_rates_legacy_import_post",
+        "parameters": [
+          {
+            "name": "apply",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Apply"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegacyRatesResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers/{supplier_id}/rates": {
+      "get": {
+        "tags": [
+          "supplier rates"
+        ],
+        "summary": "Effective Rates",
+        "description": "The rates in force on a day (today by default), each with the version it comes from.",
+        "operationId": "effective_rates_api_v1_suppliers__supplier_id__rates_get",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "on",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "On"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EffectiveRates"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers/{supplier_id}/rates/export": {
+      "get": {
+        "tags": [
+          "supplier rates"
+        ],
+        "summary": "Export Effective",
+        "description": "The rates in force on a day as a file, ready to share.",
+        "operationId": "export_effective_api_v1_suppliers__supplier_id__rates_export_get",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "on",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "On"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "csv",
+                "xlsx"
+              ],
+              "type": "string",
+              "default": "xlsx",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers/{supplier_id}/rates/history": {
+      "get": {
+        "tags": [
+          "supplier rates"
+        ],
+        "summary": "Rate History",
+        "description": "Every published or scheduled version's lines for one country, newest first.",
+        "operationId": "rate_history_api_v1_suppliers__supplier_id__rates_history_get",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 2,
+              "title": "Country"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RateHistoryEntry"
+                  },
+                  "title": "Response Rate History Api V1 Suppliers  Supplier Id  Rates History Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers/{supplier_id}/rate-cards": {
+      "get": {
+        "tags": [
+          "supplier rates"
+        ],
+        "summary": "List Cards",
+        "operationId": "list_cards_api_v1_suppliers__supplier_id__rate_cards_get",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RateCardSummary"
+                  },
+                  "title": "Response List Cards Api V1 Suppliers  Supplier Id  Rate Cards Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "supplier rates"
+        ],
+        "summary": "Create Card",
+        "description": "A new draft: a copy of the rates in force on its date, a copy of a version, or empty.",
+        "operationId": "create_card_api_v1_suppliers__supplier_id__rate_cards_post",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateCardDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers/{supplier_id}/rate-cards/import": {
+      "post": {
+        "tags": [
+          "supplier rates"
+        ],
+        "summary": "Import Cards",
+        "description": "Check a CSV / Excel file and show what it would change (apply=false), or save it as\ndraft version(s) (apply=true; nothing is saved while any row has an error). An Effective\nDate column makes one version per date; otherwise effective_from is used.",
+        "operationId": "import_cards_api_v1_suppliers__supplier_id__rate_cards_import_post",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_cards_api_v1_suppliers__supplier_id__rate_cards_import_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateImportResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}": {
+      "get": {
+        "tags": [
+          "supplier rates"
+        ],
+        "summary": "Get Card",
+        "operationId": "get_card_api_v1_suppliers__supplier_id__rate_cards__card_id__get",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateCardDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "supplier rates"
+        ],
+        "summary": "Save Card",
+        "description": "Change a draft: its details and all of its lines.",
+        "operationId": "save_card_api_v1_suppliers__supplier_id__rate_cards__card_id__put",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardSave"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateCardDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "supplier rates"
+        ],
+        "summary": "Delete Card",
+        "operationId": "delete_card_api_v1_suppliers__supplier_id__rate_cards__card_id__delete",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}/publish": {
+      "post": {
+        "tags": [
+          "supplier rates"
+        ],
+        "summary": "Publish Card",
+        "description": "Publish a draft: from its date it is used. After this it can't be changed.",
+        "operationId": "publish_card_api_v1_suppliers__supplier_id__rate_cards__card_id__publish_post",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateCardDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}/withdraw": {
+      "post": {
+        "tags": [
+          "supplier rates"
+        ],
+        "summary": "Withdraw Card",
+        "description": "Take back a published version whose date hasn't come yet.",
+        "operationId": "withdraw_card_api_v1_suppliers__supplier_id__rate_cards__card_id__withdraw_post",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateCardDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}/export": {
+      "get": {
+        "tags": [
+          "supplier rates"
+        ],
+        "summary": "Export Card",
+        "operationId": "export_card_api_v1_suppliers__supplier_id__rate_cards__card_id__export_get",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Card Id"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "csv",
+                "xlsx"
+              ],
+              "type": "string",
+              "default": "xlsx",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/suppliers": {
       "get": {
         "tags": [
@@ -4814,6 +5625,81 @@
         ],
         "title": "AuthState"
       },
+      "Body_import_cards_api_v1_suppliers__supplier_id__rate_cards_import_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "full",
+              "partial"
+            ],
+            "title": "Mode",
+            "default": "full"
+          },
+          "effective_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective From"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "apply": {
+            "type": "boolean",
+            "title": "Apply",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_cards_api_v1_suppliers__supplier_id__rate_cards_import_post"
+      },
       "Body_upload_image_api_v1_branding__kind__post": {
         "properties": {
           "file": {
@@ -5181,6 +6067,127 @@
         ],
         "title": "BrandingUpdate"
       },
+      "CardCreate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "full",
+              "partial"
+            ],
+            "title": "Mode",
+            "default": "full"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective From"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "default": "USD"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "copy_from": {
+            "type": "string",
+            "title": "Copy From",
+            "default": "current"
+          }
+        },
+        "type": "object",
+        "required": [
+          "effective_from"
+        ],
+        "title": "CardCreate"
+      },
+      "CardSave": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "full",
+              "partial"
+            ],
+            "title": "Mode",
+            "default": "full"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective From"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "default": "USD"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LineForm"
+            },
+            "type": "array",
+            "maxItems": 20000,
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "effective_from"
+        ],
+        "title": "CardSave"
+      },
       "CodeForm": {
         "properties": {
           "code": {
@@ -5373,6 +6380,136 @@
           "code"
         ],
         "title": "CompanyForm"
+      },
+      "CompareCountry": {
+        "properties": {
+          "iso2": {
+            "type": "string",
+            "title": "Iso2"
+          },
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/CompareOffer"
+            },
+            "type": "array",
+            "title": "Offers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "iso2",
+          "offers"
+        ],
+        "title": "CompareCountry"
+      },
+      "CompareOffer": {
+        "properties": {
+          "data_per_mb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Per Mb"
+          },
+          "sms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sms"
+          },
+          "voice_mo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Mo"
+          },
+          "voice_mt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Mt"
+          },
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "networks": {
+            "type": "integer",
+            "title": "Networks"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective From"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier_id",
+          "currency",
+          "networks",
+          "effective_from"
+        ],
+        "title": "CompareOffer"
+      },
+      "CompareSupplier": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "currencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Currencies"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "status",
+          "currencies"
+        ],
+        "title": "CompareSupplier"
       },
       "Confirm": {
         "properties": {
@@ -6259,28 +7396,6 @@
             "type": "array",
             "title": "Region Ids"
           },
-          "official_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Official Name"
-          },
-          "capital": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Capital"
-          },
           "latitude": {
             "anyOf": [
               {
@@ -6302,6 +7417,28 @@
               }
             ],
             "title": "Longitude"
+          },
+          "official_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Name"
+          },
+          "capital": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capital"
           },
           "bbox": {
             "anyOf": [
@@ -6421,10 +7558,10 @@
           "is_popular",
           "legacy_id",
           "region_ids",
-          "official_name",
-          "capital",
           "latitude",
           "longitude",
+          "official_name",
+          "capital",
           "bbox",
           "area_km2",
           "landlocked",
@@ -6682,6 +7819,28 @@
             },
             "type": "array",
             "title": "Region Ids"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
           }
         },
         "type": "object",
@@ -6698,7 +7857,9 @@
           "is_active",
           "is_popular",
           "legacy_id",
-          "region_ids"
+          "region_ids",
+          "latitude",
+          "longitude"
         ],
         "title": "CountryOut"
       },
@@ -7263,6 +8424,163 @@
         ],
         "title": "DatabaseState"
       },
+      "EffectiveLine": {
+        "properties": {
+          "data_per_mb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Per Mb"
+          },
+          "sms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sms"
+          },
+          "voice_mo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Mo"
+          },
+          "voice_mt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Mt"
+          },
+          "country_iso2": {
+            "type": "string",
+            "title": "Country Iso2"
+          },
+          "network": {
+            "type": "string",
+            "title": "Network"
+          },
+          "mccmnc": {
+            "type": "string",
+            "title": "Mccmnc"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "card_id": {
+            "type": "string",
+            "title": "Card Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective From"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "country_iso2",
+          "network",
+          "mccmnc",
+          "notes",
+          "card_id",
+          "version",
+          "effective_from",
+          "currency"
+        ],
+        "title": "EffectiveLine"
+      },
+      "EffectiveRates": {
+        "properties": {
+          "on": {
+            "type": "string",
+            "format": "date",
+            "title": "On"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/EffectiveLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "currencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Currencies"
+          },
+          "next_change": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateCardSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coverage_missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Coverage Missing"
+          },
+          "not_in_coverage": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Not In Coverage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "on",
+          "lines",
+          "currencies",
+          "next_change",
+          "coverage_missing",
+          "not_in_coverage"
+        ],
+        "title": "EffectiveRates"
+      },
       "EmailCodeSent": {
         "properties": {
           "sent_to": {
@@ -7334,6 +8652,38 @@
           "configured"
         ],
         "title": "Health"
+      },
+      "ImportVersion": {
+        "properties": {
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective From"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "lines": {
+            "type": "integer",
+            "title": "Lines"
+          },
+          "changes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Changes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "effective_from",
+          "mode",
+          "lines",
+          "changes"
+        ],
+        "title": "ImportVersion"
       },
       "Language": {
         "properties": {
@@ -7639,6 +8989,66 @@
         ],
         "title": "LayoutOut"
       },
+      "LegacyRatesResult": {
+        "properties": {
+          "applied": {
+            "type": "boolean",
+            "title": "Applied"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "versions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Versions"
+          },
+          "lines": {
+            "type": "integer",
+            "title": "Lines"
+          },
+          "skipped_existing": {
+            "type": "integer",
+            "title": "Skipped Existing"
+          },
+          "suppliers_missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Suppliers Missing"
+          },
+          "countries_unmatched": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries Unmatched"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "applied",
+          "rows",
+          "versions",
+          "lines",
+          "skipped_existing",
+          "suppliers_missing",
+          "countries_unmatched",
+          "warnings"
+        ],
+        "title": "LegacyRatesResult"
+      },
       "LegacyResult": {
         "properties": {
           "applied": {
@@ -7756,6 +9166,89 @@
           "database"
         ],
         "title": "LegacyStatus"
+      },
+      "LineForm": {
+        "properties": {
+          "data_per_mb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Per Mb"
+          },
+          "sms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sms"
+          },
+          "voice_mo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Mo"
+          },
+          "voice_mt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Mt"
+          },
+          "country_iso2": {
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 2,
+            "title": "Country Iso2"
+          },
+          "network": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Network",
+            "default": ""
+          },
+          "mccmnc": {
+            "type": "string",
+            "maxLength": 6,
+            "title": "Mccmnc",
+            "default": ""
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "country_iso2"
+        ],
+        "title": "LineForm"
       },
       "LiveApproval": {
         "properties": {
@@ -9007,6 +10500,653 @@
         ],
         "title": "PreviewOut"
       },
+      "RateCardDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective From"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "source_file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source File"
+          },
+          "lines": {
+            "type": "integer",
+            "title": "Lines"
+          },
+          "countries": {
+            "type": "integer",
+            "title": "Countries"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "published_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published By"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RateLineOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "removed": {
+            "items": {
+              "$ref": "#/components/schemas/RateLineOut"
+            },
+            "type": "array",
+            "title": "Removed"
+          },
+          "changes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Changes"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "can_publish": {
+            "type": "boolean",
+            "title": "Can Publish"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "supplier_id",
+          "version",
+          "name",
+          "mode",
+          "status",
+          "state",
+          "currency",
+          "effective_from",
+          "notes",
+          "source",
+          "source_file",
+          "lines",
+          "countries",
+          "created_by",
+          "created_at",
+          "published_at",
+          "published_by",
+          "items",
+          "removed",
+          "changes",
+          "warnings",
+          "can_publish"
+        ],
+        "title": "RateCardDetail"
+      },
+      "RateCardSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective From"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "source_file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source File"
+          },
+          "lines": {
+            "type": "integer",
+            "title": "Lines"
+          },
+          "countries": {
+            "type": "integer",
+            "title": "Countries"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "published_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "supplier_id",
+          "version",
+          "name",
+          "mode",
+          "status",
+          "state",
+          "currency",
+          "effective_from",
+          "notes",
+          "source",
+          "source_file",
+          "lines",
+          "countries",
+          "created_by",
+          "created_at",
+          "published_at",
+          "published_by"
+        ],
+        "title": "RateCardSummary"
+      },
+      "RateComparison": {
+        "properties": {
+          "on": {
+            "type": "string",
+            "format": "date",
+            "title": "On"
+          },
+          "suppliers": {
+            "items": {
+              "$ref": "#/components/schemas/CompareSupplier"
+            },
+            "type": "array",
+            "title": "Suppliers"
+          },
+          "countries": {
+            "items": {
+              "$ref": "#/components/schemas/CompareCountry"
+            },
+            "type": "array",
+            "title": "Countries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "on",
+          "suppliers",
+          "countries"
+        ],
+        "title": "RateComparison"
+      },
+      "RateHistoryEntry": {
+        "properties": {
+          "card_id": {
+            "type": "string",
+            "title": "Card Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective From"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/RateLineOut"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "card_id",
+          "version",
+          "mode",
+          "state",
+          "effective_from",
+          "currency",
+          "lines"
+        ],
+        "title": "RateHistoryEntry"
+      },
+      "RateImportResult": {
+        "properties": {
+          "applied": {
+            "type": "boolean",
+            "title": "Applied"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/RowIssue"
+            },
+            "type": "array",
+            "title": "Errors"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/RowIssue"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/ImportVersion"
+            },
+            "type": "array",
+            "title": "Versions"
+          },
+          "preview": {
+            "items": {
+              "$ref": "#/components/schemas/RateLineOut"
+            },
+            "type": "array",
+            "title": "Preview"
+          },
+          "created": {
+            "items": {
+              "$ref": "#/components/schemas/RateCardSummary"
+            },
+            "type": "array",
+            "title": "Created"
+          }
+        },
+        "type": "object",
+        "required": [
+          "applied",
+          "rows",
+          "errors",
+          "warnings",
+          "notes",
+          "versions",
+          "preview",
+          "created"
+        ],
+        "title": "RateImportResult"
+      },
+      "RateLineOut": {
+        "properties": {
+          "data_per_mb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Per Mb"
+          },
+          "sms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sms"
+          },
+          "voice_mo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Mo"
+          },
+          "voice_mt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Mt"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "country_iso2": {
+            "type": "string",
+            "title": "Country Iso2"
+          },
+          "network": {
+            "type": "string",
+            "title": "Network"
+          },
+          "mccmnc": {
+            "type": "string",
+            "title": "Mccmnc"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateValues"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pct": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Pct"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "country_iso2",
+          "network",
+          "mccmnc"
+        ],
+        "title": "RateLineOut"
+      },
+      "RateValues": {
+        "properties": {
+          "data_per_mb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Per Mb"
+          },
+          "sms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sms"
+          },
+          "voice_mo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Mo"
+          },
+          "voice_mt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Mt"
+          }
+        },
+        "type": "object",
+        "title": "RateValues"
+      },
       "RegionForm": {
         "properties": {
           "code": {
@@ -9516,6 +11656,32 @@
         },
         "type": "object",
         "title": "RotateForm"
+      },
+      "RowIssue": {
+        "properties": {
+          "row": {
+            "type": "integer",
+            "title": "Row"
+          },
+          "country": {
+            "type": "string",
+            "title": "Country"
+          },
+          "messages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Messages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "country",
+          "messages"
+        ],
+        "title": "RowIssue"
       },
       "ScopeOption": {
         "properties": {

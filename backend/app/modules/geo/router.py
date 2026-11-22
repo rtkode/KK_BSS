@@ -90,13 +90,14 @@ class CountryOut(BaseModel):
     is_popular: bool
     legacy_id: str | None
     region_ids: list[uuid.UUID]
+    # Where to put a dot on a world map (small countries are too small to see).
+    latitude: float | None
+    longitude: float | None
 
 
 class CountryDetail(CountryOut):
     official_name: str | None
     capital: str | None
-    latitude: float | None
-    longitude: float | None
     bbox: list[float] | None
     area_km2: float | None
     landlocked: bool
@@ -302,7 +303,7 @@ def _country_out(c: GeoCountry) -> CountryOut:
         continent=c.continent, subregion=c.subregion, calling_codes=c.calling_codes or [],
         currencies=[Currency(**x) for x in c.currencies or []], timezones=c.timezones or [],
         is_active=c.is_active, is_popular=c.is_popular, legacy_id=c.legacy_id,
-        region_ids=[r.id for r in c.regions],
+        region_ids=[r.id for r in c.regions], latitude=c.latitude, longitude=c.longitude,
     )  # fmt: skip
 
 
@@ -315,8 +316,8 @@ def _country_detail(c: GeoCountry) -> CountryDetail:
     now = datetime.now(UTC)
     return CountryDetail(
         **_country_out(c).model_dump(),
-        official_name=c.official_name, capital=c.capital, latitude=c.latitude,
-        longitude=c.longitude, bbox=c.bbox, area_km2=c.area_km2, landlocked=c.landlocked,
+        official_name=c.official_name, capital=c.capital, bbox=c.bbox, area_km2=c.area_km2,
+        landlocked=c.landlocked,
         borders=c.borders or [], languages=[Language(**x) for x in c.languages or []],
         tlds=c.tlds or [], mcc_codes=c.mcc_codes or [], independent=c.independent,
         un_member=c.un_member, notes=c.notes,

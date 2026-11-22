@@ -111,6 +111,11 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef(
         "suppliers.secrets", "inventory", "Show suppliers' API keys and portal passwords in full"
     ),
+    PermissionDef(
+        "suppliers.rates",
+        "inventory",
+        "Import, edit and publish suppliers' rate cards",
+    ),
     PermissionDef("api.credentials.view", "partner_api", "View API keys"),
     PermissionDef("api.credentials.manage", "partner_api", "Create, rotate and revoke API keys"),
     PermissionDef(

@@ -1,0 +1,863 @@
+"""Suppliers & Inventory > rate cards: what each supplier charges, per country and network.
+
+Versions (see app/models/supplier_rate.py): a draft is imported from a file, copied from the
+rates in force, or started empty; it can be edited until it is published. Published versions
+never change: a scheduled one (date still ahead) can be withdrawn, otherwise a new version
+replaces it. Every change is written to the audit log.
+
+Viewing needs suppliers.view; importing, editing and publishing need suppliers.rates. Only the
+platform's own users see any of it.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import UTC, date, datetime
+from decimal import Decimal
+from typing import Annotated, Any, Literal
+
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, Response, UploadFile, status
+from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import func, select
+from starlette.concurrency import run_in_threadpool
+
+from app.core.deps import DbDep, MetaDep, SessionContext, SettingsDep, require
+from app.models import GeoCountry, Supplier, SupplierRate, SupplierRateCard
+from app.modules.suppliers.router import ViewCtx, _platform
+from app.services import audit, geo_legacy
+from app.services import supplier_rates as svc
+
+router = APIRouter(prefix="/suppliers", tags=["supplier rates"])
+
+MODES = ("full", "partial")
+CURRENCY = re.compile(r"^[A-Z]{3}$")
+MCCMNC = re.compile(r"^\d{5,6}$")
+Format = Literal["csv", "xlsx"]
+
+
+def _rates_admin(
+    ctx: Annotated[SessionContext, Depends(require("suppliers.rates"))], db: DbDep
+) -> SessionContext:
+    return _platform(db, ctx)
+
+
+RatesCtx = Annotated[SessionContext, Depends(_rates_admin)]
+
+
+# ---------------------------------------------------------------- shapes
+
+
+class RateValues(BaseModel):
+    data_per_mb: float | None = None
+    sms: float | None = None
+    voice_mo: float | None = None
+    voice_mt: float | None = None
+
+
+class RateLineOut(RateValues):
+    id: str | None = None
+    country_iso2: str
+    network: str
+    mccmnc: str
+    notes: str | None = None
+    # Against what was in force just before: new, removed, up, down, mixed, same
+    change: str | None = None
+    before: RateValues | None = None
+    pct: dict[str, float | None] = Field(default_factory=dict)
+    warnings: list[str] = Field(default_factory=list)
+
+
+class RateCardSummary(BaseModel):
+    id: str
+    supplier_id: str
+    version: int
+    name: str | None
+    mode: str
+    status: str
+    # draft, withdrawn, scheduled, current, superseded
+    state: str
+    currency: str
+    effective_from: date
+    notes: str | None
+    source: str
+    source_file: str | None
+    lines: int
+    countries: int
+    created_by: str | None
+    created_at: datetime
+    published_at: datetime | None
+    published_by: str | None
+
+
+class RateCardDetail(RateCardSummary):
+    items: list[RateLineOut]
+    removed: list[RateLineOut]
+    changes: dict[str, int]
+    warnings: list[str]
+    can_publish: bool
+
+
+class EffectiveLine(RateValues):
+    country_iso2: str
+    network: str
+    mccmnc: str
+    notes: str | None
+    card_id: str
+    version: int
+    effective_from: date
+    currency: str
+
+
+class EffectiveRates(BaseModel):
+    on: date
+    lines: list[EffectiveLine]
+    currencies: list[str]
+    next_change: RateCardSummary | None
+    # Countries the supplier serves (coverage step) with no rate, and priced ones it doesn't.
+    coverage_missing: list[str]
+    not_in_coverage: list[str]
+
+
+class RateHistoryEntry(BaseModel):
+    card_id: str
+    version: int
+    mode: str
+    state: str
+    effective_from: date
+    currency: str
+    lines: list[RateLineOut]
+
+
+class RowIssue(BaseModel):
+    row: int
+    country: str
+    messages: list[str]
+
+
+class ImportVersion(BaseModel):
+    effective_from: date
+    mode: str
+    lines: int
+    changes: dict[str, int]
+
+
+class RateImportResult(BaseModel):
+    applied: bool
+    rows: int
+    errors: list[RowIssue]
+    warnings: list[RowIssue]
+    notes: list[str]
+    versions: list[ImportVersion]
+    preview: list[RateLineOut]
+    created: list[RateCardSummary]
+
+
+class LineForm(RateValues):
+    country_iso2: str = Field(min_length=2, max_length=2)
+    network: str = Field("", max_length=80)
+    mccmnc: str = Field("", max_length=6)
+    notes: str | None = Field(None, max_length=255)
+
+    @field_validator("network", "mccmnc", mode="before")
+    @classmethod
+    def _strip(cls, v: Any) -> Any:
+        return (v or "").strip() if isinstance(v, str) or v is None else v
+
+    @field_validator("mccmnc")
+    @classmethod
+    def _mccmnc(cls, v: str) -> str:
+        if v and not MCCMNC.match(v):
+            raise ValueError("MCC-MNC codes are 5 or 6 digits.")
+        return v
+
+    @field_validator("data_per_mb", "sms", "voice_mo", "voice_mt")
+    @classmethod
+    def _rate(cls, v: float | None) -> float | None:
+        if v is not None and not 0 <= v <= float(svc.MAX_RATE):
+            raise ValueError("Rates can't be below 0.")
+        return v
+
+
+class CardHeader(BaseModel):
+    name: str | None = Field(None, max_length=120)
+    mode: Literal["full", "partial"] = "full"
+    effective_from: date
+    currency: str = Field("USD", min_length=3, max_length=3)
+    notes: str | None = Field(None, max_length=2000)
+
+    @field_validator("currency", mode="before")
+    @classmethod
+    def _currency(cls, v: Any) -> Any:
+        v = str(v or "").strip().upper()
+        if not CURRENCY.match(v):
+            raise ValueError("Currency is a 3-letter code such as USD.")
+        return v
+
+    @field_validator("name", "notes", mode="before")
+    @classmethod
+    def _blank(cls, v: Any) -> Any:
+        return (v.strip() or None) if isinstance(v, str) else v
+
+
+class CardCreate(CardHeader):
+    # "current": start from the rates in force on the date; "none": empty; or a version's id.
+    copy_from: str = "current"
+
+
+class CardSave(CardHeader):
+    lines: list[LineForm] = Field(default_factory=list, max_length=svc.MAX_ROWS)
+
+
+class CompareOffer(RateValues):
+    supplier_id: str
+    currency: str
+    networks: int
+    effective_from: date
+
+
+class CompareCountry(BaseModel):
+    iso2: str
+    offers: list[CompareOffer]
+
+
+class CompareSupplier(BaseModel):
+    id: str
+    code: str
+    name: str
+    status: str
+    currencies: list[str]
+
+
+class RateComparison(BaseModel):
+    on: date
+    suppliers: list[CompareSupplier]
+    countries: list[CompareCountry]
+
+
+class LegacyRatesResult(BaseModel):
+    applied: bool
+    rows: int
+    versions: list[str]
+    lines: int
+    skipped_existing: int
+    suppliers_missing: list[str]
+    countries_unmatched: list[str]
+    warnings: list[str]
+
+
+# ---------------------------------------------------------------- helpers
+
+
+def _today() -> date:
+    return datetime.now(UTC).date()
+
+
+def _f(v: Decimal | None) -> float | None:
+    return None if v is None else float(v)
+
+
+def _d(v: float | None) -> Decimal | None:
+    return None if v is None else Decimal(str(v)).quantize(svc.SIX)
+
+
+def _values(r: dict[str, Decimal | None]) -> RateValues:
+    return RateValues(**{k: _f(r.get(k)) for k in svc.RATES})
+
+
+def _supplier(db: DbDep, supplier_id: str) -> Supplier:
+    s = db.get(Supplier, supplier_id.strip())
+    if s is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    return s
+
+
+def _cards(db: DbDep, supplier_id: str) -> list[SupplierRateCard]:
+    return list(
+        db.scalars(
+            select(SupplierRateCard)
+            .where(SupplierRateCard.supplier_id == supplier_id)
+            .order_by(SupplierRateCard.version.desc())
+        )
+    )
+
+
+def _card(cards: list[SupplierRateCard], card_id: str) -> SupplierRateCard:
+    for c in cards:
+        if c.id == card_id:
+            return c
+    raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+
+
+def _next_version(db: DbDep, supplier_id: str) -> int:
+    top = db.scalar(select(func.max(SupplierRateCard.version)).where(
+        SupplierRateCard.supplier_id == supplier_id))  # fmt: skip
+    return (top or 0) + 1
+
+
+def _summary(c: SupplierRateCard, cards: list[SupplierRateCard], today: date) -> RateCardSummary:
+    return RateCardSummary(
+        id=c.id, supplier_id=c.supplier_id, version=c.version, name=c.name, mode=c.mode,
+        status=c.status, state=svc.card_state(c, cards, today), currency=c.currency,
+        effective_from=c.effective_from, notes=c.notes, source=c.source,
+        source_file=c.source_file, lines=len(c.lines),
+        countries=len({ln.country_iso2 for ln in c.lines}), created_by=c.created_by,
+        created_at=c.created_at, published_at=c.published_at, published_by=c.published_by,
+    )  # fmt: skip
+
+
+def _line_warnings(sup: Supplier, iso2: str, rates: dict[str, Decimal | None],
+                   change: svc.Change | None) -> list[str]:  # fmt: skip
+    out: list[str] = []
+    cov = {c.country_iso2: c for c in sup.coverage if c.is_active}
+    if iso2 and cov and iso2 not in cov:
+        out.append("not_in_coverage")
+    offered = set(sup.services or [])
+    if offered and any(rates.get(r) is not None and svc.RATE_SERVICE[r] not in offered
+                       for r in svc.RATES):  # fmt: skip
+        out.append("service_not_offered")
+    if change and any(p is not None and abs(p) >= svc.BIG_CHANGE for p in change.pct.values()):
+        out.append("big_change")
+    return out
+
+
+def _diff_lines(
+    sup: Supplier,
+    mode: str,
+    lines: list[tuple[str | None, str, str, str, dict[str, Decimal | None], str | None]],
+    prior: dict[svc.Key, svc.Effective],
+) -> tuple[list[RateLineOut], list[RateLineOut], dict[str, int]]:
+    """Lines (id, iso2, network, mccmnc, rates, notes) against what was in force before."""
+    counts = dict.fromkeys(("new", "removed", "up", "down", "mixed", "same"), 0)
+    items: list[RateLineOut] = []
+    seen: set[svc.Key] = set()
+    for lid, iso2, network, mccmnc, rates, notes in lines:
+        k = svc.key_of(iso2, mccmnc, network)
+        seen.add(k)
+        old = prior.get(k)
+        blank = all(rates.get(r) is None for r in svc.RATES)
+        if blank and mode == "partial":
+            ch = svc.compare(svc.rates_of(old.line), None) if old else svc.Change("same", None, {})
+        else:
+            ch = svc.compare(svc.rates_of(old.line) if old else None, rates)
+        counts[ch.kind] += 1
+        items.append(RateLineOut(
+            id=lid, country_iso2=iso2, network=network, mccmnc=mccmnc, notes=notes,
+            **_values(rates).model_dump(), change=ch.kind,
+            before=_values(ch.before) if ch.before else None, pct=ch.pct,
+            warnings=_line_warnings(sup, iso2, rates, ch),
+        ))  # fmt: skip
+    removed: list[RateLineOut] = []
+    if mode == "full":
+        for k, e in prior.items():
+            if k in seen:
+                continue
+            counts["removed"] += 1
+            r = svc.rates_of(e.line)
+            removed.append(RateLineOut(
+                country_iso2=e.line.country_iso2, network=e.line.network, mccmnc=e.line.mccmnc,
+                notes=e.line.notes, change="removed", before=_values(r),
+            ))  # fmt: skip
+    return items, removed, counts
+
+
+def _detail(c: SupplierRateCard, cards: list[SupplierRateCard], sup: Supplier) -> RateCardDetail:
+    today = _today()
+    prior = svc.before(cards, c)
+    items, removed, counts = _diff_lines(sup, c.mode, [
+        (ln.id, ln.country_iso2, ln.network, ln.mccmnc, svc.rates_of(ln), ln.notes)
+        for ln in c.lines], prior)  # fmt: skip
+    warnings: list[str] = []
+    if c.status == "draft":
+        if c.effective_from < today:
+            warnings.append("backdated")
+        currencies = {e.card.currency for e in prior.values()}
+        if currencies and c.currency not in currencies:
+            warnings.append("currency_differs")
+        if c.mode == "full" and counts["removed"]:
+            warnings.append("full_removes")
+        if c.mode == "full" and not c.lines:
+            warnings.append("empty")
+    return RateCardDetail(
+        **_summary(c, cards, today).model_dump(), items=items, removed=removed, changes=counts,
+        warnings=warnings, can_publish=c.status == "draft" and bool(c.lines),
+    )  # fmt: skip
+
+
+def _record(db: DbDep, meta: MetaDep, ctx: SessionContext, action: str, entity_id: str,
+            before: dict[str, Any] | None, after: dict[str, Any] | None) -> None:  # fmt: skip
+    audit.record(
+        db, action=action, meta=meta, tenant_id=ctx.user.tenant_id, actor_user_id=ctx.user.id,
+        actor_email=ctx.user.email, entity_type="supplier_rate_card", entity_id=entity_id,
+        before=before, after=after,
+    )  # fmt: skip
+
+
+def _snap(c: SupplierRateCard) -> dict[str, Any]:
+    return {
+        "supplier_id": c.supplier_id, "version": c.version, "name": c.name, "mode": c.mode,
+        "status": c.status, "currency": c.currency,
+        "effective_from": c.effective_from.isoformat(), "lines": len(c.lines),
+        "source": c.source, "source_file": c.source_file,
+    }  # fmt: skip
+
+
+def _download(data: bytes, name: str, fmt: Format) -> Response:
+    media = ("text/csv; charset=utf-8" if fmt == "csv" else
+             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")  # fmt: skip
+    safe = re.sub(r"[^A-Za-z0-9._-]+", "-", name).strip("-")
+    return Response(data, media_type=media, headers={
+        "Content-Disposition": f'attachment; filename="{safe}.{fmt}"',
+        "Cache-Control": "no-store"})  # fmt: skip
+
+
+def _names(db: DbDep) -> dict[str, str]:
+    return {c.iso2: c.name for c in db.scalars(select(GeoCountry))}
+
+
+def _write(fmt: Format, lines: list[svc.OutLine], title: str,
+           facts: list[tuple[str, str]]) -> bytes:  # fmt: skip
+    return svc.to_csv(lines) if fmt == "csv" else svc.to_xlsx(lines, title, facts)
+
+
+# ---------------------------------------------------------------- across suppliers
+# (declared before /{supplier_id} routes so "rates" is never read as a supplier id)
+
+
+@router.get("/rates/template")
+def rate_template(ctx: ViewCtx, format: Annotated[Format, Query()] = "xlsx") -> Response:
+    """An example file with every column the import understands."""
+    data = _write(format, svc.template_lines(), "Supplier rate card",
+                  [("How to use", "One row per country; add Network and MCCMNC for a rate that "
+                    "applies to one network only. Leave a rate empty when the service is not "
+                    "offered there.")])  # fmt: skip
+    return _download(data, "supplier-rate-card-template", format)
+
+
+@router.get("/rates/compare", response_model=RateComparison)
+def compare_suppliers(
+    db: DbDep,
+    ctx: ViewCtx,
+    on: Annotated[date | None, Query()] = None,
+    include_inactive: Annotated[bool, Query()] = False,
+) -> RateComparison:
+    """The rates in force on a day at every supplier, side by side per country. Where a
+    supplier only has network lines in a country, the lowest of them is shown."""
+    day = on or _today()
+    sups = [s for s in db.scalars(select(Supplier).order_by(Supplier.name))
+            if include_inactive or s.status in ("active", "draft", "suspended")]  # fmt: skip
+    countries: dict[str, list[CompareOffer]] = {}
+    out_sups: list[CompareSupplier] = []
+    for s in sups:
+        state = svc.effective(_cards(db, s.id), day)
+        if not state:
+            continue
+        per: dict[str, list[svc.Effective]] = {}
+        for e in state.values():
+            per.setdefault(e.line.country_iso2, []).append(e)
+        currencies: set[str] = set()
+        for iso2, items in per.items():
+            base = next((e for e in items if not e.line.network and not e.line.mccmnc), None)
+            nets = [e for e in items if e is not base]
+            vals: dict[str, float | None] = {}
+            for r in svc.RATES:
+                if base is not None and getattr(base.line, r) is not None:
+                    vals[r] = _f(getattr(base.line, r))
+                else:
+                    found = [getattr(e.line, r) for e in nets if getattr(e.line, r) is not None]
+                    vals[r] = _f(min(found)) if found else None
+            src = base or nets[0]
+            currencies.add(src.card.currency)
+            countries.setdefault(iso2, []).append(CompareOffer(
+                supplier_id=s.id, currency=src.card.currency, networks=len(nets),
+                effective_from=max(e.card.effective_from for e in items), **vals,
+            ))  # fmt: skip
+        out_sups.append(CompareSupplier(id=s.id, code=s.code, name=s.name, status=s.status,
+                                        currencies=sorted(currencies)))  # fmt: skip
+    return RateComparison(on=day, suppliers=out_sups, countries=[
+        CompareCountry(iso2=k, offers=v) for k, v in sorted(countries.items())])  # fmt: skip
+
+
+@router.post("/rates/legacy/import", response_model=LegacyRatesResult)
+async def legacy_rates_import(
+    db: DbDep,
+    settings: SettingsDep,
+    meta: MetaDep,
+    ctx: RatesCtx,
+    apply: Annotated[bool, Query()] = False,
+) -> LegacyRatesResult:
+    """Read the old system's supplier_rates and show what would be added; apply=true adds it.
+    Import suppliers first: rates are only taken for suppliers that exist here (same id)."""
+    cfg = geo_legacy.legacy_config(settings)
+    if cfg is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "legacy_not_configured")
+    try:
+        rows = await run_in_threadpool(svc.read_legacy, cfg)
+    except geo_legacy.LegacyUnavailable as exc:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "legacy_unavailable") from exc
+    plan = await run_in_threadpool(
+        svc.plan_legacy, db, rows, apply=apply, actor=ctx.user.email,
+        next_version=lambda sid: _next_version(db, sid),
+    )  # fmt: skip
+    result = LegacyRatesResult(applied=apply, **plan.__dict__)
+    if apply and plan.versions:
+        audit.record(
+            db, action="supplier.rates.legacy_imported", meta=meta, tenant_id=ctx.user.tenant_id,
+            actor_user_id=ctx.user.id, actor_email=ctx.user.email,
+            entity_type="supplier_rate_card", entity_id=None, before=None,
+            after={"versions": plan.versions, "lines": plan.lines},
+        )  # fmt: skip
+    return result
+
+
+# ---------------------------------------------------------------- one supplier
+
+
+@router.get("/{supplier_id}/rates", response_model=EffectiveRates)
+def effective_rates(
+    supplier_id: str, db: DbDep, ctx: ViewCtx, on: Annotated[date | None, Query()] = None
+) -> EffectiveRates:
+    """The rates in force on a day (today by default), each with the version it comes from."""
+    sup = _supplier(db, supplier_id)
+    cards = _cards(db, sup.id)
+    day = on or _today()
+    state = svc.effective(cards, day)
+    lines = sorted((EffectiveLine(
+        country_iso2=e.line.country_iso2, network=e.line.network, mccmnc=e.line.mccmnc,
+        notes=e.line.notes, card_id=e.card.id, version=e.card.version,
+        effective_from=e.card.effective_from, currency=e.card.currency,
+        **_values(svc.rates_of(e.line)).model_dump(),
+    ) for e in state.values()), key=lambda x: (x.country_iso2, x.network, x.mccmnc))  # fmt: skip
+    upcoming = [c for c in svc.ordered(cards) if c.effective_from > day]
+    priced = {ln.country_iso2 for ln in lines}
+    covered = {c.country_iso2 for c in sup.coverage if c.is_active}
+    return EffectiveRates(
+        on=day, lines=lines, currencies=sorted({ln.currency for ln in lines}),
+        next_change=_summary(upcoming[0], cards, _today()) if upcoming else None,
+        coverage_missing=sorted(covered - priced),
+        not_in_coverage=sorted(priced - covered) if covered else [],
+    )  # fmt: skip
+
+
+@router.get("/{supplier_id}/rates/export")
+def export_effective(
+    supplier_id: str,
+    db: DbDep,
+    ctx: ViewCtx,
+    on: Annotated[date | None, Query()] = None,
+    format: Annotated[Format, Query()] = "xlsx",
+) -> Response:
+    """The rates in force on a day as a file, ready to share."""
+    sup = _supplier(db, supplier_id)
+    day = on or _today()
+    names = _names(db)
+    state = svc.effective(_cards(db, sup.id), day)
+    lines = sorted((svc.OutLine(
+        names.get(e.line.country_iso2, e.line.country_iso2), e.line.country_iso2,
+        e.line.network, e.line.mccmnc, svc.rates_of(e.line), e.card.effective_from,
+        e.card.currency, e.line.notes) for e in state.values()),
+        key=lambda x: (x.country, x.network))  # fmt: skip
+    facts = [("Supplier", f"{sup.name} ({sup.code})"), ("Rates in force on", day.isoformat()),
+             ("Currency", ", ".join(sorted({x.currency for x in lines})) or "—"),
+             ("Units", "Data per MB, SMS per message, voice per minute"),
+             ("Countries", str(len({x.iso2 for x in lines})))]  # fmt: skip
+    data = _write(format, lines, f"{sup.name} rate card", facts)
+    return _download(data, f"{sup.code}-rates-{day.isoformat()}", format)
+
+
+@router.get("/{supplier_id}/rates/history", response_model=list[RateHistoryEntry])
+def rate_history(
+    supplier_id: str,
+    db: DbDep,
+    ctx: ViewCtx,
+    country: Annotated[str, Query(min_length=2, max_length=2)],
+) -> list[RateHistoryEntry]:
+    """Every published or scheduled version's lines for one country, newest first."""
+    sup = _supplier(db, supplier_id)
+    cards = _cards(db, sup.id)
+    iso2 = country.upper()
+    today = _today()
+    out: list[RateHistoryEntry] = []
+    for c in reversed(svc.ordered(cards)):
+        lines = [ln for ln in c.lines if ln.country_iso2 == iso2]
+        if not lines and c.mode == "partial":
+            continue
+        out.append(RateHistoryEntry(
+            card_id=c.id, version=c.version, mode=c.mode, state=svc.card_state(c, cards, today),
+            effective_from=c.effective_from, currency=c.currency,
+            lines=[RateLineOut(id=ln.id, country_iso2=ln.country_iso2, network=ln.network,
+                               mccmnc=ln.mccmnc, notes=ln.notes,
+                               **_values(svc.rates_of(ln)).model_dump()) for ln in lines],
+        ))  # fmt: skip
+    return out
+
+
+@router.get("/{supplier_id}/rate-cards", response_model=list[RateCardSummary])
+def list_cards(supplier_id: str, db: DbDep, ctx: ViewCtx) -> list[RateCardSummary]:
+    sup = _supplier(db, supplier_id)
+    cards = _cards(db, sup.id)
+    today = _today()
+    return [_summary(c, cards, today) for c in cards]
+
+
+@router.post("/{supplier_id}/rate-cards", response_model=RateCardDetail,
+             status_code=status.HTTP_201_CREATED)  # fmt: skip
+def create_card(
+    supplier_id: str, form: CardCreate, db: DbDep, meta: MetaDep, ctx: RatesCtx
+) -> RateCardDetail:
+    """A new draft: a copy of the rates in force on its date, a copy of a version, or empty."""
+    sup = _supplier(db, supplier_id)
+    cards = _cards(db, sup.id)
+    lines: list[SupplierRate] = []
+    if form.copy_from == "current":
+        src = [e.line for e in svc.effective(cards, form.effective_from).values()]
+    elif form.copy_from == "none":
+        src = []
+    else:
+        src = list(_card(cards, form.copy_from).lines)
+    for ln in src:
+        lines.append(SupplierRate(country_iso2=ln.country_iso2, network=ln.network,
+                                  mccmnc=ln.mccmnc, notes=ln.notes,
+                                  **{r: getattr(ln, r) for r in svc.RATES}))  # fmt: skip
+    card = SupplierRateCard(
+        supplier_id=sup.id, version=_next_version(db, sup.id), name=form.name, mode=form.mode,
+        status="draft", currency=form.currency, effective_from=form.effective_from,
+        notes=form.notes, source="copy" if src else "manual", created_by=ctx.user.email,
+        lines=lines,
+    )  # fmt: skip
+    db.add(card)
+    db.flush()
+    _record(db, meta, ctx, "supplier.rates.created", card.id, None, _snap(card))
+    return _detail(card, [card, *cards], sup)
+
+
+@router.post("/{supplier_id}/rate-cards/import", response_model=RateImportResult)
+def import_cards(
+    supplier_id: str,
+    file: UploadFile,
+    db: DbDep,
+    meta: MetaDep,
+    settings: SettingsDep,
+    ctx: RatesCtx,
+    mode: Annotated[Literal["full", "partial"], Form()] = "full",
+    effective_from: Annotated[date | None, Form()] = None,
+    currency: Annotated[str | None, Form()] = None,
+    name: Annotated[str | None, Form(max_length=120)] = None,
+    notes: Annotated[str | None, Form(max_length=2000)] = None,
+    apply: Annotated[bool, Form()] = False,
+) -> RateImportResult:
+    """Check a CSV / Excel file and show what it would change (apply=false), or save it as
+    draft version(s) (apply=true; nothing is saved while any row has an error). An Effective
+    Date column makes one version per date; otherwise effective_from is used."""
+    sup = _supplier(db, supplier_id)
+    limit = settings.max_upload_bytes * 5
+    data = file.file.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "file_too_large")
+    try:
+        raw = svc.read_table(file.filename or "", data)
+    except svc.RateFileError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, [str(exc)]) from None
+    ccy = (currency or sup.currency or "USD").strip().upper()
+    if not CURRENCY.match(ccy):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
+                            ["Currency is a 3-letter code such as USD."])  # fmt: skip
+    parsed = svc.parse_lines(db, raw)
+    notes_out: list[str] = []
+    file_ccy = {str(r.get("currency") or "").strip().upper() for _, r in raw} - {""}
+    if file_ccy and file_ccy != {ccy}:
+        notes_out.append(f"currency_in_file:{','.join(sorted(file_ccy))}")
+    for ln in parsed:
+        if ln.effective_from is None:
+            if effective_from is None:
+                ln.errors.append("No effective date: add an Effective Date column or pick one.")
+            ln.effective_from = effective_from
+        if ln.empty and mode == "full" and ln.iso2 and not ln.errors:
+            ln.errors.append("No rates on this row.")
+    seen: dict[tuple[date | None, svc.Key], int] = {}
+    for ln in parsed:
+        if not ln.iso2:
+            continue
+        k = (ln.effective_from, ln.key)
+        if k in seen:
+            ln.errors.append(f"Same country and network as row {seen[k]}.")
+        else:
+            seen[k] = ln.row
+    if not parsed:
+        notes_out.append("no_rows")
+
+    cards = _cards(db, sup.id)
+    groups: dict[date, list[svc.ParsedLine]] = {}
+    for ln in parsed:
+        if ln.effective_from and ln.iso2 and not ln.errors:
+            groups.setdefault(ln.effective_from, []).append(ln)
+    versions: list[ImportVersion] = []
+    preview: list[RateLineOut] = []
+    warn_rows: dict[int, list[str]] = {}
+    for d in sorted(groups):
+        probe = SupplierRateCard(id="probe", status="draft", mode=mode, effective_from=d,
+                                 currency=ccy, lines=[])  # fmt: skip
+        prior = svc.before(cards, probe)
+        items, removed, counts = _diff_lines(sup, mode, [
+            (None, ln.iso2 or "", ln.network, ln.mccmnc, ln.rates, ln.notes)
+            for ln in groups[d]], prior)  # fmt: skip
+        for ln, item in zip(groups[d], items, strict=True):
+            if item.warnings:
+                warn_rows[ln.row] = item.warnings
+        versions.append(ImportVersion(effective_from=d, mode=mode, lines=len(groups[d]),
+                                      changes=counts))  # fmt: skip
+        if len(preview) < 500:
+            preview += (items + removed)[: 500 - len(preview)]
+    errors = [RowIssue(row=ln.row, country=ln.country, messages=ln.errors)
+              for ln in parsed if ln.errors]  # fmt: skip
+    warnings = [RowIssue(row=ln.row, country=ln.country, messages=warn_rows[ln.row])
+                for ln in parsed if ln.row in warn_rows]  # fmt: skip
+
+    created: list[RateCardSummary] = []
+    if apply:
+        if errors or not groups:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "rate_file_has_errors")
+        new_cards: list[SupplierRateCard] = []
+        for d in sorted(groups):
+            card = SupplierRateCard(
+                supplier_id=sup.id, version=_next_version(db, sup.id), name=name, mode=mode,
+                status="draft", currency=ccy, effective_from=d, notes=notes, source="upload",
+                source_file=(file.filename or "")[:255] or None, created_by=ctx.user.email,
+                lines=[SupplierRate(country_iso2=ln.iso2, network=ln.network, mccmnc=ln.mccmnc,
+                                    notes=ln.notes, **ln.rates) for ln in groups[d]],
+            )  # fmt: skip
+            db.add(card)
+            db.flush()
+            new_cards.append(card)
+            _record(db, meta, ctx, "supplier.rates.imported", card.id, None, _snap(card))
+        all_cards = [*new_cards, *cards]
+        created = [_summary(c, all_cards, _today()) for c in new_cards]
+    return RateImportResult(
+        applied=apply, rows=len(parsed), errors=errors, warnings=warnings, notes=notes_out,
+        versions=versions, preview=preview, created=created,
+    )  # fmt: skip
+
+
+@router.get("/{supplier_id}/rate-cards/{card_id}", response_model=RateCardDetail)
+def get_card(supplier_id: str, card_id: str, db: DbDep, ctx: ViewCtx) -> RateCardDetail:
+    sup = _supplier(db, supplier_id)
+    cards = _cards(db, sup.id)
+    return _detail(_card(cards, card_id), cards, sup)
+
+
+@router.put("/{supplier_id}/rate-cards/{card_id}", response_model=RateCardDetail)
+def save_card(
+    supplier_id: str, card_id: str, form: CardSave, db: DbDep, meta: MetaDep, ctx: RatesCtx
+) -> RateCardDetail:
+    """Change a draft: its details and all of its lines."""
+    sup = _supplier(db, supplier_id)
+    cards = _cards(db, sup.id)
+    card = _card(cards, card_id)
+    if card.status != "draft":
+        raise HTTPException(status.HTTP_409_CONFLICT, "rate_card_not_draft")
+    known = set(_names(db))
+    keys: set[svc.Key] = set()
+    for ln in form.lines:
+        iso2 = ln.country_iso2.upper()
+        if iso2 not in known:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "country_not_found")
+        k = svc.key_of(iso2, ln.mccmnc, ln.network)
+        if k in keys:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "rate_line_duplicate")
+        keys.add(k)
+        if form.mode == "full" and all(getattr(ln, r) is None for r in svc.RATES):
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "rate_line_empty")
+    before = _snap(card)
+    for attr in ("name", "mode", "effective_from", "currency", "notes"):
+        setattr(card, attr, getattr(form, attr))
+    old = {svc.key_of(x.country_iso2, x.mccmnc, x.network): x for x in card.lines}
+    new_lines: list[SupplierRate] = []
+    for ln in form.lines:
+        iso2 = ln.country_iso2.upper()
+        row = old.get(svc.key_of(iso2, ln.mccmnc, ln.network)) or SupplierRate(
+            country_iso2=iso2, network=ln.network, mccmnc=ln.mccmnc
+        )
+        row.notes = ln.notes
+        for r in svc.RATES:
+            setattr(row, r, _d(getattr(ln, r)))
+        new_lines.append(row)
+    card.lines = new_lines
+    card.updated_at = datetime.now(UTC)
+    db.flush()
+    db.refresh(card)
+    after = _snap(card)
+    _record(db, meta, ctx, "supplier.rates.saved", card.id, before, after)
+    return _detail(card, cards, sup)
+
+
+@router.delete("/{supplier_id}/rate-cards/{card_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_card(supplier_id: str, card_id: str, db: DbDep, meta: MetaDep, ctx: RatesCtx) -> None:
+    sup = _supplier(db, supplier_id)
+    card = _card(_cards(db, sup.id), card_id)
+    if card.status != "draft":
+        raise HTTPException(status.HTTP_409_CONFLICT, "rate_card_not_draft")
+    before = _snap(card)
+    db.delete(card)
+    _record(db, meta, ctx, "supplier.rates.deleted", card_id, before, None)
+
+
+@router.post("/{supplier_id}/rate-cards/{card_id}/publish", response_model=RateCardDetail)
+def publish_card(
+    supplier_id: str, card_id: str, db: DbDep, meta: MetaDep, ctx: RatesCtx
+) -> RateCardDetail:
+    """Publish a draft: from its date it is used. After this it can't be changed."""
+    sup = _supplier(db, supplier_id)
+    cards = _cards(db, sup.id)
+    card = _card(cards, card_id)
+    if card.status != "draft":
+        raise HTTPException(status.HTTP_409_CONFLICT, "rate_card_not_draft")
+    if not card.lines:
+        raise HTTPException(status.HTTP_409_CONFLICT, "rate_card_empty")
+    before = _snap(card)
+    card.status = "published"
+    card.published_at = datetime.now(UTC)
+    card.published_by = ctx.user.email
+    db.flush()
+    _record(db, meta, ctx, "supplier.rates.published", card.id, before, _snap(card))
+    return _detail(card, cards, sup)
+
+
+@router.post("/{supplier_id}/rate-cards/{card_id}/withdraw", response_model=RateCardDetail)
+def withdraw_card(
+    supplier_id: str, card_id: str, db: DbDep, meta: MetaDep, ctx: RatesCtx
+) -> RateCardDetail:
+    """Take back a published version whose date hasn't come yet."""
+    sup = _supplier(db, supplier_id)
+    cards = _cards(db, sup.id)
+    card = _card(cards, card_id)
+    if card.status != "published" or card.effective_from <= _today():
+        raise HTTPException(status.HTTP_409_CONFLICT, "rate_card_not_scheduled")
+    before = _snap(card)
+    card.status = "withdrawn"
+    db.flush()
+    _record(db, meta, ctx, "supplier.rates.withdrawn", card.id, before, _snap(card))
+    return _detail(card, cards, sup)
+
+
+@router.get("/{supplier_id}/rate-cards/{card_id}/export")
+def export_card(
+    supplier_id: str,
+    card_id: str,
+    db: DbDep,
+    ctx: ViewCtx,
+    format: Annotated[Format, Query()] = "xlsx",
+) -> Response:
+    sup = _supplier(db, supplier_id)
+    card = _card(_cards(db, sup.id), card_id)
+    names = _names(db)
+    lines = sorted((svc.OutLine(
+        names.get(ln.country_iso2, ln.country_iso2), ln.country_iso2, ln.network, ln.mccmnc,
+        svc.rates_of(ln), card.effective_from, card.currency, ln.notes) for ln in card.lines),
+        key=lambda x: (x.country, x.network))  # fmt: skip
+    facts = [("Supplier", f"{sup.name} ({sup.code})"),
+             ("Version", f"{card.version}{' · ' + card.name if card.name else ''}"),
+             ("Type", "Full price list" if card.mode == "full" else "Changes only"),
+             ("Effective from", card.effective_from.isoformat()), ("Currency", card.currency),
+             ("Status", card.status),
+             ("Units", "Data per MB, SMS per message, voice per minute")]  # fmt: skip
+    data = _write(format, lines, f"{sup.name} rate card", facts)
+    return _download(data, f"{sup.code}-rate-card-v{card.version}-{card.effective_from}", format)

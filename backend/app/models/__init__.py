@@ -34,6 +34,7 @@ from app.models.supplier import (
     SupplierCountry,
     SupplierPortal,
 )
+from app.models.supplier_rate import SupplierRate, SupplierRateCard
 
 __all__ = [
     "ApiCredential",
@@ -61,6 +62,8 @@ __all__ = [
     "SupplierContact",
     "SupplierCountry",
     "SupplierPortal",
+    "SupplierRate",
+    "SupplierRateCard",
     "SystemSetting",
     "Tenant",
     "TenantModule",

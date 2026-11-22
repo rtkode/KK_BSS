@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Mail, Pencil, Phone, Trash2 } from "lucide-react";
+import { Coins, ExternalLink, Mail, Pencil, Phone, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, call } from "@/api/client";
@@ -44,17 +44,18 @@ export function SupplierPage() {
       <PageHeader
         title={s.name}
         subtitle={[s.legal_name, s.short_name].filter(Boolean).join(" · ") || undefined}
-        actions={rights.manage && (
+        actions={(
           <>
-            {s.status === "draft" && <Button onClick={() => nav(`/suppliers/${s.id}/setup?step=${setupAt}`)}>{t("suppliers.page.continueSetup")}</Button>}
-            {s.status === "draft" && s.activated_at == null && (
+            <Button variant="secondary" onClick={() => nav(`/suppliers/${s.id}/rates`)}><Coins className="h-4 w-4" /> {t("suppliers.rates.open")}</Button>
+            {rights.manage && s.status === "draft" && <Button onClick={() => nav(`/suppliers/${s.id}/setup?step=${setupAt}`)}>{t("suppliers.page.continueSetup")}</Button>}
+            {rights.manage && s.status === "draft" && s.activated_at == null && (
               confirmDelete
                 ? <Button variant="danger" busy={remove.isPending} onClick={() => remove.mutate()}>{t("suppliers.page.confirmDelete")}</Button>
                 : <Button variant="secondary" onClick={() => setConfirmDelete(true)}><Trash2 className="h-4 w-4" /> {t("suppliers.page.deleteDraft")}</Button>
             )}
-            {s.status === "active" && <Button variant="secondary" busy={setStatus.isPending} onClick={() => setStatus.mutate("suspended")}>{t("suppliers.page.suspend")}</Button>}
-            {(s.status === "suspended" || s.status === "inactive") && <Button busy={setStatus.isPending} disabled={!s.can_activate} onClick={() => setStatus.mutate("active")}>{t("suppliers.page.reactivate")}</Button>}
-            {s.status !== "inactive" && s.activated_at != null && <Button variant="danger" busy={setStatus.isPending} onClick={() => setStatus.mutate("inactive")}>{t("suppliers.page.deactivate")}</Button>}
+            {rights.manage && s.status === "active" && <Button variant="secondary" busy={setStatus.isPending} onClick={() => setStatus.mutate("suspended")}>{t("suppliers.page.suspend")}</Button>}
+            {rights.manage && (s.status === "suspended" || s.status === "inactive") && <Button busy={setStatus.isPending} disabled={!s.can_activate} onClick={() => setStatus.mutate("active")}>{t("suppliers.page.reactivate")}</Button>}
+            {rights.manage && s.status !== "inactive" && s.activated_at != null && <Button variant="danger" busy={setStatus.isPending} onClick={() => setStatus.mutate("inactive")}>{t("suppliers.page.deactivate")}</Button>}
           </>
         )}
       />

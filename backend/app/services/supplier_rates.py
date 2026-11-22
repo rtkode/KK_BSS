@@ -1,0 +1,599 @@
+"""Supplier rate cards: reading uploaded files, working out the rates in force, comparing
+versions, writing CSV / Excel files, and the read-only import from the old system (tele2).
+
+Files: CSV (comma, semicolon or tab; UTF-8) or Excel .xlsx (first sheet). The header row may
+sit below a title block (as in the Excel files this module writes), so a file downloaded here
+can be edited and uploaded again. Columns are recognised by name, in any order:
+  Country Name | Country Code (ISO2/ISO3) | Network | MCCMNC | Data/MB Rate | Per SMS Rate |
+  Voice Call Per Min Rate | Voice MT Per Min Rate | Effective Date | Notes
+Only a country (name or code) and at least one rate are needed. When an Effective Date column
+is given, each date becomes its own version.
+"""
+
+from __future__ import annotations
+
+import csv
+import difflib
+import io
+import re
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime
+from decimal import Decimal, InvalidOperation
+from typing import Any
+
+from openpyxl import Workbook, load_workbook
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
+from sqlalchemy import select
+from sqlalchemy.engine import Connection
+from sqlalchemy.orm import Session
+
+from app.core.instance import DatabaseConfig
+from app.models import GeoCountry, Supplier, SupplierRate, SupplierRateCard
+from app.services import geo_legacy
+from app.services.geo_legacy import LegacyUnavailable
+
+RATES = ("data_per_mb", "sms", "voice_mo", "voice_mt")
+RATE_SERVICE = {"data_per_mb": "data", "sms": "sms", "voice_mo": "voice", "voice_mt": "voice"}
+MAX_RATE = Decimal("100000")
+MAX_ROWS = 20000
+BIG_CHANGE = 0.5  # a rate moving by half or more is pointed out
+SIX = Decimal("0.000001")
+
+HEADERS = ("Country Name", "Country Code", "Network", "MCCMNC", "Data/MB Rate", "Per SMS Rate",
+           "Voice Call Per Min Rate", "Voice MT Per Min Rate", "Effective Date", "Currency",
+           "Notes")  # fmt: skip
+
+Key = tuple[str, str, str]  # (country ISO2, MCC-MNC, network name in lower case)
+
+
+class RateFileError(Exception):
+    """The file can't be read at all (wrong type, no header row, too big)."""
+
+
+def key_of(iso2: str, mccmnc: str, network: str) -> Key:
+    return (iso2, mccmnc or "", (network or "").strip().lower())
+
+
+# ---------------------------------------------------------------- reading files
+
+
+def _norm_header(h: Any) -> tuple[str, list[str]]:
+    s = str(h or "").strip().lower()
+    return re.sub(r"[^a-z0-9]", "", s), re.findall(r"[a-z0-9]+", s)
+
+
+def field_for(header: Any) -> str | None:
+    """Which field a column holds, from its heading."""
+    flat, words = _norm_header(header)
+    if not flat:
+        return None
+    if flat in ("countryname", "country", "destination", "countryregion", "destinationname"):
+        return "country"
+    if flat in ("countrycode", "iso", "iso2", "isocode", "countryiso", "iso31661", "iso3",
+                "countryiso2", "cc"):  # fmt: skip
+        return "code"
+    if flat in ("network", "networkname", "operator", "operatorname", "carrier", "networks"):
+        return "network"
+    if flat in ("mccmnc", "plmn", "plmnid", "mccmnccode", "hni"):
+        return "mccmnc"
+    if flat.startswith(("effective", "validfrom", "startdate", "from")) or flat == "date":
+        return "effective"
+    if flat in ("notes", "note", "comment", "comments", "remarks"):
+        return "notes"
+    if flat in ("currency", "ccy"):
+        return "currency"
+    if "data" in flat:
+        return "data_per_mb"
+    if "sms" in flat:
+        return "sms"
+    if "voice" in flat or "call" in flat or "minute" in flat:
+        if {"mt", "incoming", "terminated", "terminating", "receive", "received"} & set(words):
+            return "voice_mt"
+        return "voice_mo"
+    return None
+
+
+def read_table(filename: str, data: bytes) -> list[tuple[int, dict[str, Any]]]:
+    """The file's rows as (row number in the file, {field: raw value}), header row found."""
+    name = (filename or "").lower()
+    if name.endswith((".xlsx", ".xlsm")) or data[:2] == b"PK":
+        grid = _xlsx_rows(data)
+    elif name.endswith((".csv", ".txt", ".tsv")) or not name:
+        grid = _csv_rows(data)
+    else:
+        raise RateFileError("Upload a CSV or Excel (.xlsx) file.")
+    for i, row in enumerate(grid[:20]):
+        fields = [field_for(h) for h in row]
+        if "country" in fields or "code" in fields:
+            out: list[tuple[int, dict[str, Any]]] = []
+            for n, values in enumerate(grid[i + 1 :], start=i + 2):
+                rec: dict[str, Any] = {}
+                for f, v in zip(fields, values, strict=False):
+                    if f and f not in rec:
+                        rec[f] = v
+                if any(str(v).strip() for v in values if v is not None):
+                    out.append((n, rec))
+            if len(out) > MAX_ROWS:
+                raise RateFileError(f"A file can have at most {MAX_ROWS} rows.")
+            return out
+    raise RateFileError("No heading row with a Country Name or Country Code column was found.")
+
+
+def _csv_rows(data: bytes) -> list[list[Any]]:
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = data.decode("latin-1")
+    sample = text[:4096]
+    try:
+        dialect: Any = csv.Sniffer().sniff(sample, delimiters=",;\t|")
+    except csv.Error:
+        dialect = csv.excel
+    return [row for row in csv.reader(io.StringIO(text), dialect)]
+
+
+def _xlsx_rows(data: bytes) -> list[list[Any]]:
+    try:
+        wb = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+    except Exception as exc:
+        raise RateFileError("This Excel file can't be opened.") from exc
+    try:
+        ws = wb.worksheets[0]
+        return [list(r) for r in ws.iter_rows(values_only=True)][: MAX_ROWS + 25]
+    finally:
+        wb.close()
+
+
+def parse_rate(v: Any) -> Decimal | None:
+    """'0.0050', '$0.005', '0,005', 0.005 -> Decimal; blank -> None. Raises ValueError."""
+    if v is None:
+        return None
+    if isinstance(v, int | float | Decimal) and not isinstance(v, bool):
+        d = Decimal(str(v))
+    else:
+        s = re.sub(r"[^\d.,\-]", "", str(v).strip())
+        if not s:
+            if str(v).strip() in ("", "-", "—", "n/a", "N/A", "NA"):
+                return None
+            raise ValueError("not a number")
+        if "," in s and "." not in s:
+            s = s.replace(",", ".")
+        s = s.replace(",", "")
+        try:
+            d = Decimal(s)
+        except InvalidOperation as exc:
+            raise ValueError("not a number") from exc
+    if d < 0:
+        raise ValueError("negative")
+    if d > MAX_RATE:
+        raise ValueError("too large")
+    return d.quantize(SIX)
+
+
+MONTHS = {
+    m: i
+    for i, m in enumerate(
+        ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"), 1
+    )
+}
+
+
+def parse_date(v: Any) -> date | None:
+    """2026-01-31, 31/01/2026, 31-01-2026, 31.01.2026, 31 Jan 2026, or an Excel date."""
+    if v is None or (isinstance(v, str) and not v.strip()):
+        return None
+    if isinstance(v, datetime):
+        return v.date()
+    if isinstance(v, date):
+        return v
+    s = str(v).strip()
+    if m := re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T].*)?", s):
+        return date(int(m[1]), int(m[2]), int(m[3]))
+    if m := re.fullmatch(r"(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})", s):
+        return date(int(m[3]), int(m[2]), int(m[1]))
+    if m := re.fullmatch(r"(\d{1,2})[ \-]([A-Za-z]{3})[A-Za-z]*[ \-,]+(\d{4})", s):
+        month = MONTHS.get(m[2].lower())
+        if month:
+            return date(int(m[3]), month, int(m[1]))
+    raise ValueError("not a date")
+
+
+@dataclass
+class ParsedLine:
+    row: int
+    country: str
+    iso2: str | None = None
+    network: str = ""
+    mccmnc: str = ""
+    rates: dict[str, Decimal | None] = field(default_factory=dict)
+    effective_from: date | None = None
+    notes: str | None = None
+    errors: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+
+    @property
+    def key(self) -> Key:
+        return key_of(self.iso2 or "", self.mccmnc, self.network)
+
+    @property
+    def empty(self) -> bool:
+        return all(self.rates.get(r) is None for r in RATES)
+
+
+def parse_lines(db: Session, raw: list[tuple[int, dict[str, Any]]]) -> list[ParsedLine]:
+    match = geo_legacy.country_matcher(db)
+    names = {c.name: c.iso2 for c in db.scalars(select(GeoCountry))}
+    out: list[ParsedLine] = []
+    for n, rec in raw:
+        country = str(rec.get("country") or "").strip()
+        code = str(rec.get("code") or "").strip()
+        line = ParsedLine(row=n, country=country or code)
+        c = match({"name": country, "code": code})
+        if c is None and code and country:
+            c = match({"name": country})
+        if c is None:
+            if not (country or code):
+                line.errors.append("No country.")
+            else:
+                close = difflib.get_close_matches(country or code, list(names), n=1, cutoff=0.75)
+                line.errors.append(f"Unknown country: {country or code}."
+                                   + (f" Did you mean {close[0]}?" if close else ""))  # fmt: skip
+        else:
+            line.iso2 = c.iso2
+            line.country = c.name
+        line.network = str(rec.get("network") or "").strip()[:80]
+        mccmnc = re.sub(r"[\s\-]", "", str(rec.get("mccmnc") or ""))
+        if mccmnc.endswith(".0"):
+            mccmnc = mccmnc[:-2]
+        if mccmnc and not re.fullmatch(r"\d{5,6}", mccmnc):
+            line.errors.append(f"MCCMNC {mccmnc} should be 5 or 6 digits.")
+        line.mccmnc = mccmnc[:6]
+        for r in RATES:
+            try:
+                line.rates[r] = parse_rate(rec.get(r))
+            except ValueError as exc:
+                line.errors.append(f"{LABELS[r]}: {RATE_ERRORS[str(exc)]}")
+                line.rates[r] = None
+        try:
+            line.effective_from = parse_date(rec.get("effective"))
+        except ValueError:
+            line.errors.append(f"Effective date {rec.get('effective')} is not a date "
+                               "(use YYYY-MM-DD).")  # fmt: skip
+        except (TypeError, OverflowError):
+            line.errors.append("Effective date is not a valid date.")
+        notes = str(rec.get("notes") or "").strip()
+        line.notes = notes[:255] or None
+        out.append(line)
+    return out
+
+
+LABELS = {"data_per_mb": "Data/MB", "sms": "SMS", "voice_mo": "Voice MO", "voice_mt": "Voice MT"}
+RATE_ERRORS = {"not a number": "not a number.", "negative": "can't be below 0.",
+               "too large": "too large."}  # fmt: skip
+
+
+# ---------------------------------------------------------------- rates in force
+
+
+@dataclass
+class Effective:
+    line: SupplierRate
+    card: SupplierRateCard
+
+
+def ordered(cards: Iterable[SupplierRateCard]) -> list[SupplierRateCard]:
+    """Published versions in the order they apply."""
+    pub = [c for c in cards if c.status == "published"]
+    far = datetime.max.replace(tzinfo=UTC)
+    return sorted(pub, key=lambda c: (c.effective_from, c.published_at or far, c.version))
+
+
+def effective(
+    cards: Iterable[SupplierRateCard],
+    on: date,
+    *,
+    extra: SupplierRateCard | None = None,
+    exclude: str | None = None,
+) -> dict[Key, Effective]:
+    """The lines in force on a day. `extra` (a draft) is applied as if published last."""
+    chain = [c for c in ordered(cards) if c.effective_from <= on and c.id != exclude]
+    if extra is not None:
+        chain.append(extra)
+    return _apply(chain)
+
+
+def _apply(chain: list[SupplierRateCard]) -> dict[Key, Effective]:
+    state: dict[Key, Effective] = {}
+    for card in chain:
+        if card.mode == "full":
+            state = {}
+        for ln in card.lines:
+            k = key_of(ln.country_iso2, ln.mccmnc, ln.network)
+            if all(getattr(ln, r) is None for r in RATES):
+                state.pop(k, None)  # a blank line in an update ends that country / network
+            else:
+                state[k] = Effective(ln, card)
+    return state
+
+
+def before(cards: Iterable[SupplierRateCard], card: SupplierRateCard) -> dict[Key, Effective]:
+    """What was in force just before this version applied (a draft: as if published now)."""
+    chain = ordered(c for c in cards if c.id != card.id)
+    if card.status == "published":
+        full = ordered(cards)
+        chain = full[: full.index(card)] if card in full else chain
+    else:
+        chain = [c for c in chain if c.effective_from <= card.effective_from]
+    return _apply(chain)
+
+
+def card_state(card: SupplierRateCard, cards: list[SupplierRateCard], today: date) -> str:
+    """draft, withdrawn, scheduled, current (some of its lines are in force) or superseded."""
+    if card.status != "published":
+        return card.status
+    if card.effective_from > today:
+        return "scheduled"
+    now = effective(cards, today)
+    return "current" if any(e.card.id == card.id for e in now.values()) else "superseded"
+
+
+@dataclass
+class Change:
+    kind: str  # new, removed, up, down, mixed, same
+    before: dict[str, Decimal | None] | None
+    pct: dict[str, float | None]
+
+
+def compare(
+    before: dict[str, Decimal | None] | None, after: dict[str, Decimal | None] | None
+) -> Change:
+    if before is None and after is not None:
+        return Change("new", None, {})
+    if after is None:
+        return Change("removed", before, {})
+    assert before is not None
+    pct: dict[str, float | None] = {}
+    ups = downs = 0
+    for r in RATES:
+        b, a = before.get(r), after.get(r)
+        if b == a:
+            continue
+        if b is None or a is None:
+            pct[r] = None
+            ups += a is not None and b is None
+            downs += a is None
+            continue
+        pct[r] = float((a - b) / b) if b else None
+        ups += a > b
+        downs += a < b
+    kind = "same" if not (ups or downs) else "up" if not downs else "down" if not ups else "mixed"
+    return Change(kind, before, pct)
+
+
+def rates_of(x: SupplierRate | ParsedLine) -> dict[str, Decimal | None]:
+    if isinstance(x, ParsedLine):
+        return dict(x.rates)
+    return {r: getattr(x, r) for r in RATES}
+
+
+# ---------------------------------------------------------------- writing files
+
+
+@dataclass
+class OutLine:
+    country: str
+    iso2: str
+    network: str
+    mccmnc: str
+    rates: dict[str, Decimal | None]
+    effective_from: date
+    currency: str
+    notes: str | None
+
+
+def _num(v: Decimal | None) -> str:
+    return "" if v is None else f"{v.normalize():f}" if v != 0 else "0"
+
+
+def _float(v: Decimal | None) -> float | None:
+    return None if v is None else float(v)
+
+
+def to_csv(lines: list[OutLine]) -> bytes:
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(HEADERS)
+    for ln in lines:
+        w.writerow([ln.country, ln.iso2, ln.network, ln.mccmnc,
+                    *(_num(ln.rates.get(r)) for r in RATES),
+                    ln.effective_from.isoformat(), ln.currency, ln.notes or ""])  # fmt: skip
+    return ("﻿" + buf.getvalue()).encode("utf-8")
+
+
+def to_xlsx(lines: list[OutLine], title: str, facts: list[tuple[str, str]]) -> bytes:
+    wb = Workbook()
+    ws = wb.active
+    assert ws is not None
+    ws.title = "Rate card"
+    ws["A1"] = title
+    ws["A1"].font = Font(bold=True, size=14)
+    for i, (k, v) in enumerate(facts, start=2):
+        ws.cell(row=i, column=1, value=k).font = Font(bold=True, color="64748B")
+        ws.cell(row=i, column=2, value=v)
+    head = len(facts) + 3
+    fill = PatternFill("solid", fgColor="0F172A")
+    for col, h in enumerate(HEADERS, start=1):
+        c = ws.cell(row=head, column=col, value=h)
+        c.font = Font(bold=True, color="FFFFFF")
+        c.fill = fill
+        c.alignment = Alignment(vertical="center", wrap_text=True)
+    for n, ln in enumerate(lines, start=head + 1):
+        values: list[Any] = [ln.country, ln.iso2, ln.network or None, ln.mccmnc or None,
+                             *(_float(ln.rates.get(r)) for r in RATES),
+                             ln.effective_from, ln.currency, ln.notes]  # fmt: skip
+        for col, v in enumerate(values, start=1):
+            c = ws.cell(row=n, column=col, value=v)
+            if 5 <= col <= 8:
+                c.number_format = "0.000000"
+            elif col == 9:
+                c.number_format = "yyyy-mm-dd"
+    for col, width in enumerate((28, 13, 22, 11, 14, 14, 16, 16, 14, 10, 30), start=1):
+        ws.column_dimensions[get_column_letter(col)].width = width
+    ws.row_dimensions[head].height = 30
+    ws.freeze_panes = ws.cell(row=head + 1, column=2)
+    if lines:
+        ws.auto_filter.ref = f"A{head}:{get_column_letter(len(HEADERS))}{head + len(lines)}"
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def template_lines() -> list[OutLine]:
+    d = date.today()
+    return [
+        OutLine("United States", "US", "", "", {"data_per_mb": Decimal("0.005"),
+                "sms": Decimal("0.001"), "voice_mo": Decimal("0.02"),
+                "voice_mt": Decimal("0.015")}, d, "USD", None),
+        OutLine("United Kingdom", "GB", "", "", {"data_per_mb": Decimal("0.0045"),
+                "sms": Decimal("0.0009"), "voice_mo": Decimal("0.018"),
+                "voice_mt": Decimal("0.014")}, d, "USD", None),
+        OutLine("Germany", "DE", "Vodafone", "26202", {"data_per_mb": Decimal("0.004"),
+                "sms": None, "voice_mo": None, "voice_mt": None}, d, "USD",
+                "Network line: overrides the country line for this network"),
+    ]  # fmt: skip
+
+
+# ---------------------------------------------------------------- import from tele2
+
+
+@dataclass
+class LegacyRatesPlan:
+    rows: int = 0
+    versions: list[str] = field(default_factory=list)
+    lines: int = 0
+    skipped_existing: int = 0
+    suppliers_missing: list[str] = field(default_factory=list)
+    countries_unmatched: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+
+
+def read_legacy(cfg: DatabaseConfig) -> list[dict[str, Any]] | None:
+    engine = geo_legacy.engine(cfg)
+    try:
+        with engine.connect() as conn:
+            conn.exec_driver_sql("SET SESSION TRANSACTION READ ONLY")
+            conn.commit()
+            with conn.begin():
+                return _read(conn)
+    except Exception as exc:  # network, credentials, permissions
+        raise LegacyUnavailable(f"{type(exc).__name__}: {str(exc)[:200]}") from exc
+    finally:
+        engine.dispose()
+
+
+def _read(conn: Connection) -> list[dict[str, Any]] | None:
+    return geo_legacy.rows(
+        conn,
+        "supplier_rates",
+        [
+            "id",
+            "country_name",
+            "data_per_mb_rate",
+            "per_sms_rate",
+            "voice_call_per_min_rate",
+            "voice_mt_per_min_rate",
+            "supplier_id",
+            "supplier_name",
+            "effective_date",
+            "status",
+        ],
+    )
+
+
+def plan_legacy(
+    db: Session,
+    rows: list[dict[str, Any]] | None,
+    *,
+    apply: bool,
+    actor: str | None,
+    next_version: Callable[[str], int],
+) -> LegacyRatesPlan:
+    """Old rows become published versions, one per supplier and effective date: the oldest is a
+    full version, later ones update the countries they list. A version already imported (same
+    supplier and date, from tele2) is skipped, so the import can be run again."""
+    plan = LegacyRatesPlan()
+    if rows is None:
+        plan.warnings.append("missing_table:supplier_rates")
+        return plan
+    plan.rows = len(rows)
+    match = geo_legacy.country_matcher(db)
+    suppliers = {s.id: s for s in db.scalars(select(Supplier))}
+    have = {(c.supplier_id, c.effective_from) for c in db.scalars(
+        select(SupplierRateCard).where(SupplierRateCard.source == "legacy"))}  # fmt: skip
+    taken_ids = set(db.scalars(select(SupplierRate.id)))
+    groups: dict[tuple[str, date], list[dict[str, Any]]] = {}
+    unmatched: set[str] = set()
+    missing: set[str] = set()
+    for r in rows:
+        if str(r.get("status") or "active").lower() not in ("active", "1", "true"):
+            continue
+        sid = str(r.get("supplier_id") or "").strip()
+        if sid not in suppliers:
+            missing.add(str(r.get("supplier_name") or sid))
+            continue
+        try:
+            d = parse_date(r.get("effective_date")) or date.today()
+        except ValueError:
+            d = date.today()
+        groups.setdefault((sid, d), []).append(r)
+    plan.suppliers_missing = sorted(missing)
+    first: set[str] = {c.supplier_id for c in db.scalars(
+        select(SupplierRateCard).where(SupplierRateCard.status == "published"))}  # fmt: skip
+    for (sid, d), group in sorted(groups.items(), key=lambda g: (g[0][0], g[0][1])):
+        sup = suppliers[sid]
+        if (sid, d) in have:
+            plan.skipped_existing += 1
+            first.add(sid)
+            continue
+        lines: dict[Key, SupplierRate] = {}
+        for r in group:
+            c = match({"name": r.get("country_name")})
+            if c is None:
+                unmatched.add(str(r.get("country_name")))
+                continue
+            vals = {}
+            for ours, theirs in (("data_per_mb", "data_per_mb_rate"), ("sms", "per_sms_rate"),
+                                 ("voice_mo", "voice_call_per_min_rate"),
+                                 ("voice_mt", "voice_mt_per_min_rate")):  # fmt: skip
+                try:
+                    vals[ours] = parse_rate(r.get(theirs))
+                except ValueError:
+                    vals[ours] = None
+            rid = str(r.get("id") or "").strip()[:36]
+            lid = rid if rid and rid not in taken_ids else None
+            if lid:
+                taken_ids.add(lid)
+            lines[key_of(c.iso2, "", "")] = SupplierRate(
+                **({"id": lid} if lid else {}), country_iso2=c.iso2, network="", mccmnc="",
+                **vals,
+            )  # fmt: skip
+        if not lines:
+            continue
+        plan.versions.append(f"{sup.name} {d.isoformat()}")
+        plan.lines += len(lines)
+        if not apply:
+            first.add(sid)
+            continue
+        db.add(SupplierRateCard(
+            supplier_id=sid, version=next_version(sid), name="From tele2",
+            mode="partial" if sid in first else "full", status="published",
+            currency=sup.currency or "USD", effective_from=d, source="legacy",
+            created_by=actor, published_by=actor, published_at=datetime.now(UTC),
+            notes="Imported from the previous system (tele2).", lines=list(lines.values()),
+        ))  # fmt: skip
+        first.add(sid)
+        db.flush()
+    plan.countries_unmatched = sorted(unmatched)
+    return plan

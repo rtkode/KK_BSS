@@ -1206,6 +1206,250 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/suppliers/rates/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rate Template
+         * @description An example file with every column the import understands.
+         */
+        get: operations["rate_template_api_v1_suppliers_rates_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/rates/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare Suppliers
+         * @description The rates in force on a day at every supplier, side by side per country. Where a
+         *     supplier only has network lines in a country, the lowest of them is shown.
+         */
+        get: operations["compare_suppliers_api_v1_suppliers_rates_compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/rates/legacy/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Legacy Rates Import
+         * @description Read the old system's supplier_rates and show what would be added; apply=true adds it.
+         *     Import suppliers first: rates are only taken for suppliers that exist here (same id).
+         */
+        post: operations["legacy_rates_import_api_v1_suppliers_rates_legacy_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{supplier_id}/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Effective Rates
+         * @description The rates in force on a day (today by default), each with the version it comes from.
+         */
+        get: operations["effective_rates_api_v1_suppliers__supplier_id__rates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{supplier_id}/rates/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Effective
+         * @description The rates in force on a day as a file, ready to share.
+         */
+        get: operations["export_effective_api_v1_suppliers__supplier_id__rates_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{supplier_id}/rates/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rate History
+         * @description Every published or scheduled version's lines for one country, newest first.
+         */
+        get: operations["rate_history_api_v1_suppliers__supplier_id__rates_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{supplier_id}/rate-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Cards */
+        get: operations["list_cards_api_v1_suppliers__supplier_id__rate_cards_get"];
+        put?: never;
+        /**
+         * Create Card
+         * @description A new draft: a copy of the rates in force on its date, a copy of a version, or empty.
+         */
+        post: operations["create_card_api_v1_suppliers__supplier_id__rate_cards_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{supplier_id}/rate-cards/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Cards
+         * @description Check a CSV / Excel file and show what it would change (apply=false), or save it as
+         *     draft version(s) (apply=true; nothing is saved while any row has an error). An Effective
+         *     Date column makes one version per date; otherwise effective_from is used.
+         */
+        post: operations["import_cards_api_v1_suppliers__supplier_id__rate_cards_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Card */
+        get: operations["get_card_api_v1_suppliers__supplier_id__rate_cards__card_id__get"];
+        /**
+         * Save Card
+         * @description Change a draft: its details and all of its lines.
+         */
+        put: operations["save_card_api_v1_suppliers__supplier_id__rate_cards__card_id__put"];
+        post?: never;
+        /** Delete Card */
+        delete: operations["delete_card_api_v1_suppliers__supplier_id__rate_cards__card_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish Card
+         * @description Publish a draft: from its date it is used. After this it can't be changed.
+         */
+        post: operations["publish_card_api_v1_suppliers__supplier_id__rate_cards__card_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw Card
+         * @description Take back a published version whose date hasn't come yet.
+         */
+        post: operations["withdraw_card_api_v1_suppliers__supplier_id__rate_cards__card_id__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Card */
+        get: operations["export_card_api_v1_suppliers__supplier_id__rate_cards__card_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/suppliers": {
         parameters: {
             query?: never;
@@ -1592,6 +1836,30 @@ export interface components {
             /** Csrf Token */
             csrf_token: string;
         };
+        /** Body_import_cards_api_v1_suppliers__supplier_id__rate_cards_import_post */
+        Body_import_cards_api_v1_suppliers__supplier_id__rate_cards_import_post: {
+            /** File */
+            file: string;
+            /**
+             * Mode
+             * @default full
+             * @enum {string}
+             */
+            mode: "full" | "partial";
+            /** Effective From */
+            effective_from?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Apply
+             * @default false
+             */
+            apply: boolean;
+        };
         /** Body_upload_image_api_v1_branding__kind__post */
         Body_upload_image_api_v1_branding__kind__post: {
             /** File */
@@ -1659,6 +1927,59 @@ export interface components {
             /** Default Language */
             default_language?: string | null;
         };
+        /** CardCreate */
+        CardCreate: {
+            /** Name */
+            name?: string | null;
+            /**
+             * Mode
+             * @default full
+             * @enum {string}
+             */
+            mode: "full" | "partial";
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /**
+             * Currency
+             * @default USD
+             */
+            currency: string;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Copy From
+             * @default current
+             */
+            copy_from: string;
+        };
+        /** CardSave */
+        CardSave: {
+            /** Name */
+            name?: string | null;
+            /**
+             * Mode
+             * @default full
+             * @enum {string}
+             */
+            mode: "full" | "partial";
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /**
+             * Currency
+             * @default USD
+             */
+            currency: string;
+            /** Notes */
+            notes?: string | null;
+            /** Lines */
+            lines?: components["schemas"]["LineForm"][];
+        };
         /** CodeForm */
         CodeForm: {
             /** Code */
@@ -1701,6 +2022,48 @@ export interface components {
             tax_id?: string | null;
             /** Notes */
             notes?: string | null;
+        };
+        /** CompareCountry */
+        CompareCountry: {
+            /** Iso2 */
+            iso2: string;
+            /** Offers */
+            offers: components["schemas"]["CompareOffer"][];
+        };
+        /** CompareOffer */
+        CompareOffer: {
+            /** Data Per Mb */
+            data_per_mb?: number | null;
+            /** Sms */
+            sms?: number | null;
+            /** Voice Mo */
+            voice_mo?: number | null;
+            /** Voice Mt */
+            voice_mt?: number | null;
+            /** Supplier Id */
+            supplier_id: string;
+            /** Currency */
+            currency: string;
+            /** Networks */
+            networks: number;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+        };
+        /** CompareSupplier */
+        CompareSupplier: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Currencies */
+            currencies: string[];
         };
         /**
          * Confirm
@@ -1958,14 +2321,14 @@ export interface components {
             legacy_id: string | null;
             /** Region Ids */
             region_ids: string[];
-            /** Official Name */
-            official_name: string | null;
-            /** Capital */
-            capital: string | null;
             /** Latitude */
             latitude: number | null;
             /** Longitude */
             longitude: number | null;
+            /** Official Name */
+            official_name: string | null;
+            /** Capital */
+            capital: string | null;
             /** Bbox */
             bbox: number[] | null;
             /** Area Km2 */
@@ -2066,6 +2429,10 @@ export interface components {
             legacy_id: string | null;
             /** Region Ids */
             region_ids: string[];
+            /** Latitude */
+            latitude: number | null;
+            /** Longitude */
+            longitude: number | null;
         };
         /** CoverageForm */
         CoverageForm: {
@@ -2251,6 +2618,53 @@ export interface components {
             /** Updated At */
             updated_at: string | null;
         };
+        /** EffectiveLine */
+        EffectiveLine: {
+            /** Data Per Mb */
+            data_per_mb?: number | null;
+            /** Sms */
+            sms?: number | null;
+            /** Voice Mo */
+            voice_mo?: number | null;
+            /** Voice Mt */
+            voice_mt?: number | null;
+            /** Country Iso2 */
+            country_iso2: string;
+            /** Network */
+            network: string;
+            /** Mccmnc */
+            mccmnc: string;
+            /** Notes */
+            notes: string | null;
+            /** Card Id */
+            card_id: string;
+            /** Version */
+            version: number;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /** Currency */
+            currency: string;
+        };
+        /** EffectiveRates */
+        EffectiveRates: {
+            /**
+             * On
+             * Format: date
+             */
+            on: string;
+            /** Lines */
+            lines: components["schemas"]["EffectiveLine"][];
+            /** Currencies */
+            currencies: string[];
+            next_change: components["schemas"]["RateCardSummary"] | null;
+            /** Coverage Missing */
+            coverage_missing: string[];
+            /** Not In Coverage */
+            not_in_coverage: string[];
+        };
         /** EmailCodeSent */
         EmailCodeSent: {
             /** Sent To */
@@ -2278,6 +2692,22 @@ export interface components {
             status: string;
             /** Configured */
             configured: boolean;
+        };
+        /** ImportVersion */
+        ImportVersion: {
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /** Mode */
+            mode: string;
+            /** Lines */
+            lines: number;
+            /** Changes */
+            changes: {
+                [key: string]: number;
+            };
         };
         /** Language */
         Language: {
@@ -2420,6 +2850,25 @@ export interface components {
             /** Variables */
             variables: string[];
         };
+        /** LegacyRatesResult */
+        LegacyRatesResult: {
+            /** Applied */
+            applied: boolean;
+            /** Rows */
+            rows: number;
+            /** Versions */
+            versions: string[];
+            /** Lines */
+            lines: number;
+            /** Skipped Existing */
+            skipped_existing: number;
+            /** Suppliers Missing */
+            suppliers_missing: string[];
+            /** Countries Unmatched */
+            countries_unmatched: string[];
+            /** Warnings */
+            warnings: string[];
+        };
         /** LegacyResult */
         LegacyResult: {
             /** Applied */
@@ -2455,6 +2904,31 @@ export interface components {
             host: string | null;
             /** Database */
             database: string | null;
+        };
+        /** LineForm */
+        LineForm: {
+            /** Data Per Mb */
+            data_per_mb?: number | null;
+            /** Sms */
+            sms?: number | null;
+            /** Voice Mo */
+            voice_mo?: number | null;
+            /** Voice Mt */
+            voice_mt?: number | null;
+            /** Country Iso2 */
+            country_iso2: string;
+            /**
+             * Network
+             * @default
+             */
+            network: string;
+            /**
+             * Mccmnc
+             * @default
+             */
+            mccmnc: string;
+            /** Notes */
+            notes?: string | null;
         };
         /** LiveApproval */
         LiveApproval: {
@@ -2858,6 +3332,200 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** RateCardDetail */
+        RateCardDetail: {
+            /** Id */
+            id: string;
+            /** Supplier Id */
+            supplier_id: string;
+            /** Version */
+            version: number;
+            /** Name */
+            name: string | null;
+            /** Mode */
+            mode: string;
+            /** Status */
+            status: string;
+            /** State */
+            state: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /** Notes */
+            notes: string | null;
+            /** Source */
+            source: string;
+            /** Source File */
+            source_file: string | null;
+            /** Lines */
+            lines: number;
+            /** Countries */
+            countries: number;
+            /** Created By */
+            created_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Published At */
+            published_at: string | null;
+            /** Published By */
+            published_by: string | null;
+            /** Items */
+            items: components["schemas"]["RateLineOut"][];
+            /** Removed */
+            removed: components["schemas"]["RateLineOut"][];
+            /** Changes */
+            changes: {
+                [key: string]: number;
+            };
+            /** Warnings */
+            warnings: string[];
+            /** Can Publish */
+            can_publish: boolean;
+        };
+        /** RateCardSummary */
+        RateCardSummary: {
+            /** Id */
+            id: string;
+            /** Supplier Id */
+            supplier_id: string;
+            /** Version */
+            version: number;
+            /** Name */
+            name: string | null;
+            /** Mode */
+            mode: string;
+            /** Status */
+            status: string;
+            /** State */
+            state: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /** Notes */
+            notes: string | null;
+            /** Source */
+            source: string;
+            /** Source File */
+            source_file: string | null;
+            /** Lines */
+            lines: number;
+            /** Countries */
+            countries: number;
+            /** Created By */
+            created_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Published At */
+            published_at: string | null;
+            /** Published By */
+            published_by: string | null;
+        };
+        /** RateComparison */
+        RateComparison: {
+            /**
+             * On
+             * Format: date
+             */
+            on: string;
+            /** Suppliers */
+            suppliers: components["schemas"]["CompareSupplier"][];
+            /** Countries */
+            countries: components["schemas"]["CompareCountry"][];
+        };
+        /** RateHistoryEntry */
+        RateHistoryEntry: {
+            /** Card Id */
+            card_id: string;
+            /** Version */
+            version: number;
+            /** Mode */
+            mode: string;
+            /** State */
+            state: string;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /** Currency */
+            currency: string;
+            /** Lines */
+            lines: components["schemas"]["RateLineOut"][];
+        };
+        /** RateImportResult */
+        RateImportResult: {
+            /** Applied */
+            applied: boolean;
+            /** Rows */
+            rows: number;
+            /** Errors */
+            errors: components["schemas"]["RowIssue"][];
+            /** Warnings */
+            warnings: components["schemas"]["RowIssue"][];
+            /** Notes */
+            notes: string[];
+            /** Versions */
+            versions: components["schemas"]["ImportVersion"][];
+            /** Preview */
+            preview: components["schemas"]["RateLineOut"][];
+            /** Created */
+            created: components["schemas"]["RateCardSummary"][];
+        };
+        /** RateLineOut */
+        RateLineOut: {
+            /** Data Per Mb */
+            data_per_mb?: number | null;
+            /** Sms */
+            sms?: number | null;
+            /** Voice Mo */
+            voice_mo?: number | null;
+            /** Voice Mt */
+            voice_mt?: number | null;
+            /** Id */
+            id?: string | null;
+            /** Country Iso2 */
+            country_iso2: string;
+            /** Network */
+            network: string;
+            /** Mccmnc */
+            mccmnc: string;
+            /** Notes */
+            notes?: string | null;
+            /** Change */
+            change?: string | null;
+            before?: components["schemas"]["RateValues"] | null;
+            /** Pct */
+            pct?: {
+                [key: string]: number | null;
+            };
+            /** Warnings */
+            warnings?: string[];
+        };
+        /** RateValues */
+        RateValues: {
+            /** Data Per Mb */
+            data_per_mb?: number | null;
+            /** Sms */
+            sms?: number | null;
+            /** Voice Mo */
+            voice_mo?: number | null;
+            /** Voice Mt */
+            voice_mt?: number | null;
+        };
         /** RegionForm */
         RegionForm: {
             /** Code */
@@ -3029,6 +3697,15 @@ export interface components {
              * @default 24
              */
             grace_hours: number;
+        };
+        /** RowIssue */
+        RowIssue: {
+            /** Row */
+            row: number;
+            /** Country */
+            country: string;
+            /** Messages */
+            messages: string[];
         };
         /** ScopeOption */
         ScopeOption: {
@@ -6230,6 +6907,497 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LegacyResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rate_template_api_v1_suppliers_rates_template_get: {
+        parameters: {
+            query?: {
+                format?: "csv" | "xlsx";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_suppliers_api_v1_suppliers_rates_compare_get: {
+        parameters: {
+            query?: {
+                on?: string | null;
+                include_inactive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateComparison"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    legacy_rates_import_api_v1_suppliers_rates_legacy_import_post: {
+        parameters: {
+            query?: {
+                apply?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegacyRatesResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    effective_rates_api_v1_suppliers__supplier_id__rates_get: {
+        parameters: {
+            query?: {
+                on?: string | null;
+            };
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EffectiveRates"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_effective_api_v1_suppliers__supplier_id__rates_export_get: {
+        parameters: {
+            query?: {
+                on?: string | null;
+                format?: "csv" | "xlsx";
+            };
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rate_history_api_v1_suppliers__supplier_id__rates_history_get: {
+        parameters: {
+            query: {
+                country: string;
+            };
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateHistoryEntry"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_cards_api_v1_suppliers__supplier_id__rate_cards_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateCardSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_card_api_v1_suppliers__supplier_id__rate_cards_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateCardDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_cards_api_v1_suppliers__supplier_id__rate_cards_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_cards_api_v1_suppliers__supplier_id__rate_cards_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateImportResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_card_api_v1_suppliers__supplier_id__rate_cards__card_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateCardDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_card_api_v1_suppliers__supplier_id__rate_cards__card_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateCardDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_card_api_v1_suppliers__supplier_id__rate_cards__card_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publish_card_api_v1_suppliers__supplier_id__rate_cards__card_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateCardDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_card_api_v1_suppliers__supplier_id__rate_cards__card_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateCardDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_card_api_v1_suppliers__supplier_id__rate_cards__card_id__export_get: {
+        parameters: {
+            query?: {
+                format?: "csv" | "xlsx";
+            };
+            header?: never;
+            path: {
+                supplier_id: string;
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

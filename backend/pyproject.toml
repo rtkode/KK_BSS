@@ -17,6 +17,7 @@ dependencies = [
     "pyotp>=2.9",
     "python-multipart>=0.0.12",
     "tzdata>=2024.1",
+    "openpyxl>=3.1",
 ]
 
 [dependency-groups]
@@ -47,7 +48,7 @@ plugins = ["pydantic.mypy"]
 exclude = ["migrations/"]
 
 [[tool.mypy.overrides]]
-module = ["pyotp.*", "pymysql.*"]
+module = ["pyotp.*", "pymysql.*", "openpyxl.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
