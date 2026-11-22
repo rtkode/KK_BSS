@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import re
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -83,7 +84,8 @@ def legacy_config(settings: Settings) -> DatabaseConfig | None:
     )
 
 
-def _engine(cfg: DatabaseConfig) -> Engine:
+def engine(cfg: DatabaseConfig) -> Engine:
+    """An engine for the old database (shared with the supplier import)."""
     return create_engine(
         cfg.url(), pool_pre_ping=True, connect_args={"connect_timeout": 8, "read_timeout": 60}
     )
@@ -100,7 +102,7 @@ def _columns(conn: Connection, table: str) -> set[str]:
     return {r[0].lower() for r in rows}
 
 
-def _rows(conn: Connection, table: str, wanted: list[str]) -> list[dict[str, Any]] | None:
+def rows(conn: Connection, table: str, wanted: list[str]) -> list[dict[str, Any]] | None:
     """SELECT the wanted columns that exist (missing ones come back as None)."""
     have = _columns(conn, table)
     if not have:
@@ -131,28 +133,28 @@ def _active(row: dict[str, Any]) -> bool | None:
 
 def read_legacy(cfg: DatabaseConfig) -> dict[str, Any]:
     """Everything the import needs, in one read-only transaction."""
-    engine = _engine(cfg)
+    eng = engine(cfg)
     try:
-        with engine.connect() as conn:
+        with eng.connect() as conn:
             # The session stays read-only: the server refuses any write on this connection.
             conn.exec_driver_sql("SET SESSION TRANSACTION READ ONLY")
             conn.commit()
             with conn.begin():
                 return {
-                    "countries": _rows(conn, "countries", ["id", "name", "code", "iso_code",
+                    "countries": rows(conn, "countries", ["id", "name", "code", "iso_code",
                                        "dialling_code", "currency", "status"]),
-                    "continents": _rows(conn, "continents", ["id", "name", "code"]),
-                    "areas": _rows(conn, "areas", ["id", "name", "code", "description",
+                    "continents": rows(conn, "continents", ["id", "name", "code"]),
+                    "areas": rows(conn, "areas", ["id", "name", "code", "description",
                                    "display_order", "is_active"]),
-                    "destination_areas": _rows(conn, "destination_areas",
+                    "destination_areas": rows(conn, "destination_areas",
                                                ["destination_id", "area_id"]),
-                    "destinations": _rows(conn, "destinations_new", ["id", "country_id"]),
-                    "mcc": _rows(conn, "mcc_master", ["mcc", "country_id", "iso", "is_active"]),
+                    "destinations": rows(conn, "destinations_new", ["id", "country_id"]),
+                    "mcc": rows(conn, "mcc_master", ["mcc", "country_id", "iso", "is_active"]),
                 }  # fmt: skip
     except Exception as exc:  # network, credentials, permissions
         raise LegacyUnavailable(f"{type(exc).__name__}: {str(exc)[:200]}") from exc
     finally:
-        engine.dispose()
+        eng.dispose()
 
 
 def plan_import(db: Session, data: dict[str, Any], *, apply: bool) -> LegacyPlan:
@@ -164,21 +166,7 @@ def plan_import(db: Session, data: dict[str, Any], *, apply: bool) -> LegacyPlan
             plan.tables[key] = len(rows)
 
     ours = {c.iso2: c for c in db.scalars(select(GeoCountry))}
-    by_iso3 = {c.iso3: c for c in ours.values()}
-    by_name = {_norm(c.name): c for c in ours.values()}
-    by_name |= {_norm(c.official_name): c for c in ours.values() if c.official_name}
-
-    def match(row: dict[str, Any]) -> GeoCountry | None:
-        for v in (row.get("iso_code"), row.get("code")):
-            v = str(v or "").strip().upper()
-            if len(v) == 2 and v in ours:
-                return ours[v]
-            if len(v) == 3 and v in by_iso3:
-                return by_iso3[v]
-        name = _norm(row.get("name"))
-        if name in NAME_ALIASES:
-            return ours.get(NAME_ALIASES[name])
-        return by_name.get(name)
+    match = _matcher(ours)
 
     legacy_country: dict[str, GeoCountry] = {}
     for row in data.get("countries") or []:
@@ -268,3 +256,36 @@ def plan_import(db: Session, data: dict[str, Any], *, apply: bool) -> LegacyPlan
     if apply:
         db.flush()
     return plan
+
+
+def _matcher(ours: dict[str, GeoCountry]) -> Callable[[dict[str, Any]], GeoCountry | None]:
+    by_iso3 = {c.iso3: c for c in ours.values()}
+    by_name = {_norm(c.name): c for c in ours.values()}
+    by_name |= {_norm(c.official_name): c for c in ours.values() if c.official_name}
+
+    def match(row: dict[str, Any]) -> GeoCountry | None:
+        for v in (row.get("iso_code"), row.get("code")):
+            v = str(v or "").strip().upper()
+            if len(v) == 2 and v in ours:
+                return ours[v]
+            if len(v) == 3 and v in by_iso3:
+                return by_iso3[v]
+        name = _norm(row.get("name"))
+        if name in NAME_ALIASES:
+            return ours.get(NAME_ALIASES[name])
+        return by_name.get(name)
+
+    return match
+
+
+def match_countries(db: Session, legacy_rows: list[dict[str, Any]]) -> dict[str, GeoCountry]:
+    """Old country id -> our country: by the id a country import stored, else by code or name."""
+    ours = {c.iso2: c for c in db.scalars(select(GeoCountry))}
+    by_legacy = {c.legacy_id: c for c in ours.values() if c.legacy_id}
+    match = _matcher(ours)
+    out: dict[str, GeoCountry] = {}
+    for row in legacy_rows:
+        c = by_legacy.get(str(row["id"])) or match(row)
+        if c is not None:
+            out[str(row["id"])] = c
+    return out

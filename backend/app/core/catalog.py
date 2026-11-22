@@ -66,7 +66,13 @@ MODULES: tuple[ModuleDef, ...] = (
     ModuleDef(
         "catalogue", "Catalogue and pricing", "Destinations, bundles, price lists", False, 100
     ),
-    ModuleDef("inventory", "SIM inventory", "eSIM and pSIM stock and provisioning", False, 110),
+    ModuleDef(
+        "inventory",
+        "Suppliers and inventory",
+        "Network suppliers, eSIM and pSIM stock and provisioning",
+        False,
+        110,
+    ),
     ModuleDef("orders", "Orders", "Orders, coupons and fulfilment", False, 120),
     ModuleDef("billing", "Billing and wallets", "Payments, wallets, invoices", False, 130),
     ModuleDef("support", "Customer care", "Customers and tickets", False, 140),
@@ -95,6 +101,15 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef("masters.view", "master_data", "View master data: countries and regions"),
     PermissionDef(
         "masters.manage", "master_data", "Change master data, import it from the old system"
+    ),
+    PermissionDef("suppliers.view", "inventory", "View suppliers"),
+    PermissionDef(
+        "suppliers.manage",
+        "inventory",
+        "Set up and change suppliers, import them from the old system",
+    ),
+    PermissionDef(
+        "suppliers.secrets", "inventory", "Show suppliers' API keys and portal passwords in full"
     ),
     PermissionDef("api.credentials.view", "partner_api", "View API keys"),
     PermissionDef("api.credentials.manage", "partner_api", "Create, rotate and revoke API keys"),

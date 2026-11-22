@@ -20,6 +20,9 @@ import { AdminLayout } from "./AdminLayout";
 import { Gate } from "./Gate";
 import { CountriesPage } from "@/modules/geo/CountriesPage";
 import { RegionsPage } from "@/modules/geo/RegionsPage";
+import { SuppliersPage } from "@/modules/suppliers/SuppliersPage";
+import { SupplierPage } from "@/modules/suppliers/SupplierPage";
+import { SupplierWizard } from "@/modules/suppliers/SupplierWizard";
 
 export function App() {
   return (
@@ -47,6 +50,10 @@ export function App() {
         <Route path="settings/menu" element={<MenuPage />} />
         <Route path="master-data/countries" element={<CountriesPage />} />
         <Route path="master-data/regions" element={<RegionsPage />} />
+        <Route path="suppliers" element={<SuppliersPage />} />
+        <Route path="suppliers/new" element={<SupplierWizard />} />
+        <Route path="suppliers/:supplierId" element={<SupplierPage />} />
+        <Route path="suppliers/:supplierId/setup" element={<SupplierWizard />} />
         <Route path="*" element={<ComingSoonPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

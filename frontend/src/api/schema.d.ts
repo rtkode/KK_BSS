@@ -1206,6 +1206,247 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Suppliers */
+        get: operations["list_suppliers_api_v1_suppliers_get"];
+        put?: never;
+        /**
+         * Create Supplier
+         * @description Step 1 of a new supplier: it is saved as a draft and the setup continues from step 2.
+         */
+        post: operations["create_supplier_api_v1_suppliers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/legacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Legacy Status */
+        get: operations["legacy_status_api_v1_suppliers_legacy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/legacy/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Legacy Import
+         * @description Read the old system's suppliers and show what would change; apply=true makes the
+         *     changes. The old database is only read. Import countries first (Master data > Countries)
+         *     so old country ids are known.
+         */
+        post: operations["legacy_import_api_v1_suppliers_legacy_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{supplier_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Supplier */
+        get: operations["get_supplier_api_v1_suppliers__supplier_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Supplier
+         * @description Only a draft can be deleted; a supplier that was ever active is set inactive instead,
+         *     so the history that points at it stays intact.
+         */
+        delete: operations["delete_supplier_api_v1_suppliers__supplier_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{supplier_id}/company": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Company */
+        put: operations["save_company_api_v1_suppliers__supplier_id__company_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{supplier_id}/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Contacts */
+        put: operations["save_contacts_api_v1_suppliers__supplier_id__contacts_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{supplier_id}/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Services */
+        put: operations["save_services_api_v1_suppliers__supplier_id__services_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{supplier_id}/coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Coverage */
+        put: operations["save_coverage_api_v1_suppliers__supplier_id__coverage_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{supplier_id}/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Connections */
+        put: operations["save_connections_api_v1_suppliers__supplier_id__connections_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{supplier_id}/connections/{connection_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Connection
+         * @description SupplierCheck the address answers (DNS, network, TLS). Credentials are not sent.
+         */
+        post: operations["test_connection_api_v1_suppliers__supplier_id__connections__connection_id__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{supplier_id}/portals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Portals */
+        put: operations["save_portals_api_v1_suppliers__supplier_id__portals_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{supplier_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set Status */
+        post: operations["set_status_api_v1_suppliers__supplier_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{supplier_id}/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reveal Secret
+         * @description Show one saved secret in full. Every use is written to the audit log.
+         */
+        post: operations["reveal_secret_api_v1_suppliers__supplier_id__reveal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/partner-api/v1/ping": {
         parameters: {
             query?: never;
@@ -1423,6 +1664,44 @@ export interface components {
             /** Code */
             code: string;
         };
+        /** CompanyForm */
+        CompanyForm: {
+            /** Name */
+            name: string;
+            /** Legal Name */
+            legal_name?: string | null;
+            /** Short Name */
+            short_name?: string | null;
+            /** Code */
+            code: string;
+            /** Aliases */
+            aliases?: string[];
+            /**
+             * Kind
+             * @default mvno
+             */
+            kind: string;
+            /** Website */
+            website?: string | null;
+            /** Country Iso2 */
+            country_iso2?: string | null;
+            /** Address Line1 */
+            address_line1?: string | null;
+            /** Address Line2 */
+            address_line2?: string | null;
+            /** City */
+            city?: string | null;
+            /** State */
+            state?: string | null;
+            /** Postal Code */
+            postal_code?: string | null;
+            /** Registration Number */
+            registration_number?: string | null;
+            /** Tax Id */
+            tax_id?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
         /**
          * Confirm
          * @description Re-entered credentials: proof that the signed-in Super Admin really wants this step.
@@ -1438,6 +1717,130 @@ export interface components {
              */
             confirm: true;
         };
+        /** ConnectionForm */
+        ConnectionForm: {
+            /** Id */
+            id?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Purpose
+             * @default provisioning
+             */
+            purpose: string;
+            /**
+             * Environment
+             * @default production
+             */
+            environment: string;
+            /**
+             * Protocol
+             * @default rest
+             */
+            protocol: string;
+            /** Base Url */
+            base_url: string;
+            /** Api Version */
+            api_version?: string | null;
+            /** Docs Url */
+            docs_url?: string | null;
+            /**
+             * Auth Type
+             * @default api_key
+             */
+            auth_type: string;
+            /** Username */
+            username?: string | null;
+            /** Header Name */
+            header_name?: string | null;
+            /** Token Url */
+            token_url?: string | null;
+            /** Scope */
+            scope?: string | null;
+            /** Secret */
+            secret?: string | null;
+            /**
+             * Clear Secret
+             * @default false
+             */
+            clear_secret: boolean;
+            /** Callback Url */
+            callback_url?: string | null;
+            /** Callback Secret */
+            callback_secret?: string | null;
+            /**
+             * Clear Callback Secret
+             * @default false
+             */
+            clear_callback_secret: boolean;
+            /** Their Ips */
+            their_ips?: string[];
+            /**
+             * Timeout Seconds
+             * @default 30
+             */
+            timeout_seconds: number;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** ConnectionOut */
+        ConnectionOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose: string;
+            /** Environment */
+            environment: string;
+            /** Protocol */
+            protocol: string;
+            /** Base Url */
+            base_url: string;
+            /** Api Version */
+            api_version: string | null;
+            /** Docs Url */
+            docs_url: string | null;
+            /** Auth Type */
+            auth_type: string;
+            /** Username */
+            username: string | null;
+            /** Header Name */
+            header_name: string | null;
+            /** Token Url */
+            token_url: string | null;
+            /** Scope */
+            scope: string | null;
+            /** Secret Set */
+            secret_set: boolean;
+            /** Secret Hint */
+            secret_hint: string | null;
+            /** Callback Url */
+            callback_url: string | null;
+            /** Callback Secret Set */
+            callback_secret_set: boolean;
+            /** Callback Secret Hint */
+            callback_secret_hint: string | null;
+            /** Their Ips */
+            their_ips: string[];
+            /** Timeout Seconds */
+            timeout_seconds: number;
+            /** Is Active */
+            is_active: boolean;
+            /** Notes */
+            notes: string | null;
+            /** Last Test At */
+            last_test_at: string | null;
+            /** Last Test Ok */
+            last_test_ok: boolean | null;
+            /** Last Test Message */
+            last_test_message: string | null;
+        };
         /** ConnectionResult */
         ConnectionResult: {
             /** Ok */
@@ -1446,6 +1849,86 @@ export interface components {
             server_version?: string | null;
             /** Error */
             error?: string | null;
+        };
+        /** ConnectionTestResult */
+        ConnectionTestResult: {
+            /** Ok */
+            ok: boolean;
+            /** Message */
+            message: string;
+            /**
+             * Tested At
+             * Format: date-time
+             */
+            tested_at: string;
+        };
+        /** ConnectionsForm */
+        ConnectionsForm: {
+            /** Connections */
+            connections?: components["schemas"]["ConnectionForm"][];
+        };
+        /** ContactForm */
+        ContactForm: {
+            /** Id */
+            id?: string | null;
+            /**
+             * Role
+             * @default commercial
+             */
+            role: string;
+            /** Name */
+            name: string;
+            /** Job Title */
+            job_title?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Mobile */
+            mobile?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Is Primary
+             * @default false
+             */
+            is_primary: boolean;
+        };
+        /** ContactOut */
+        ContactOut: {
+            /** Id */
+            id: string;
+            /** Role */
+            role: string;
+            /** Name */
+            name: string;
+            /** Job Title */
+            job_title: string | null;
+            /** Email */
+            email: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Mobile */
+            mobile: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Is Primary */
+            is_primary: boolean;
+        };
+        /** ContactsForm */
+        ContactsForm: {
+            /** Email */
+            email?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Support Email */
+            support_email?: string | null;
+            /** Support Phone */
+            support_phone?: string | null;
+            /** Support Hours */
+            support_hours?: string | null;
+            /** Contacts */
+            contacts?: components["schemas"]["ContactForm"][];
         };
         /** CountryDetail */
         CountryDetail: {
@@ -1583,6 +2066,61 @@ export interface components {
             legacy_id: string | null;
             /** Region Ids */
             region_ids: string[];
+        };
+        /** CoverageForm */
+        CoverageForm: {
+            /** Country Iso2 */
+            country_iso2: string;
+            /**
+             * Data
+             * @default true
+             */
+            data: boolean;
+            /**
+             * Voice
+             * @default false
+             */
+            voice: boolean;
+            /**
+             * Sms
+             * @default false
+             */
+            sms: boolean;
+            /** Technologies */
+            technologies?: string[];
+            /** Networks */
+            networks?: components["schemas"]["SupplierNetwork"][];
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** CoverageListForm */
+        CoverageListForm: {
+            /** Countries */
+            countries?: components["schemas"]["CoverageForm"][];
+        };
+        /** CoverageOut */
+        CoverageOut: {
+            /** Country Iso2 */
+            country_iso2: string;
+            /** Data */
+            data: boolean;
+            /** Voice */
+            voice: boolean;
+            /** Sms */
+            sms: boolean;
+            /** Technologies */
+            technologies: string[];
+            /** Networks */
+            networks: components["schemas"]["SupplierNetwork"][];
+            /** Is Active */
+            is_active: boolean;
+            /** Notes */
+            notes: string | null;
         };
         /** CredentialCreate */
         CredentialCreate: {
@@ -2241,6 +2779,59 @@ export interface components {
              */
             time: string;
         };
+        /** PortalForm */
+        PortalForm: {
+            /** Id */
+            id?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Purpose
+             * @default management
+             */
+            purpose: string;
+            /** Url */
+            url: string;
+            /** Username */
+            username?: string | null;
+            /** Password */
+            password?: string | null;
+            /**
+             * Clear Password
+             * @default false
+             */
+            clear_password: boolean;
+            /** Mfa Note */
+            mfa_note?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** PortalOut */
+        PortalOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose: string;
+            /** Url */
+            url: string;
+            /** Username */
+            username: string | null;
+            /** Password Set */
+            password_set: boolean;
+            /** Password Hint */
+            password_hint: string | null;
+            /** Mfa Note */
+            mfa_note: string | null;
+            /** Notes */
+            notes: string | null;
+        };
+        /** PortalsForm */
+        PortalsForm: {
+            /** Portals */
+            portals?: components["schemas"]["PortalForm"][];
+        };
         /** PreviewForm */
         PreviewForm: {
             /**
@@ -2368,6 +2959,11 @@ export interface components {
             /** Error */
             error: string | null;
         };
+        /** RevealedSecret */
+        RevealedSecret: {
+            /** Value */
+            value: string;
+        };
         /** RoleForm */
         RoleForm: {
             /** Tenant Id */
@@ -2443,6 +3039,16 @@ export interface components {
             /** Available */
             available: boolean;
         };
+        /** SecretRevealForm */
+        SecretRevealForm: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "connection" | "callback" | "portal";
+            /** Item Id */
+            item_id: string;
+        };
         /** SecurityState */
         SecurityState: {
             /** Two Factor On */
@@ -2474,6 +3080,29 @@ export interface components {
             database: string;
             /** User */
             user: string;
+        };
+        /** ServicesForm */
+        ServicesForm: {
+            /** Services */
+            services: string[];
+            /** Sim Types */
+            sim_types: string[];
+            /** Technologies */
+            technologies?: string[];
+            /** Smdp Address */
+            smdp_address?: string | null;
+            /** Default Apn */
+            default_apn?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Billing Model */
+            billing_model?: string | null;
+            /** Payment Terms Days */
+            payment_terms_days?: number | null;
+            /** Contract Start */
+            contract_start?: string | null;
+            /** Contract End */
+            contract_end?: string | null;
         };
         /** SettingsForm */
         SettingsForm: {
@@ -2557,6 +3186,195 @@ export interface components {
          * @enum {string}
          */
         Step: "idle" | "tested" | "copied" | "done";
+        /** SupplierCheck */
+        SupplierCheck: {
+            /** Key */
+            key: string;
+            /** Ok */
+            ok: boolean;
+            /** Required */
+            required: boolean;
+        };
+        /** SupplierDetail */
+        SupplierDetail: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Legal Name */
+            legal_name: string | null;
+            /** Short Name */
+            short_name: string | null;
+            /** Aliases */
+            aliases: string[];
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+            /** Setup Step */
+            setup_step: number;
+            /** Website */
+            website: string | null;
+            /** Country Iso2 */
+            country_iso2: string | null;
+            /** Address Line1 */
+            address_line1: string | null;
+            /** Address Line2 */
+            address_line2: string | null;
+            /** City */
+            city: string | null;
+            /** State */
+            state: string | null;
+            /** Postal Code */
+            postal_code: string | null;
+            /** Registration Number */
+            registration_number: string | null;
+            /** Tax Id */
+            tax_id: string | null;
+            /** Email */
+            email: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Support Email */
+            support_email: string | null;
+            /** Support Phone */
+            support_phone: string | null;
+            /** Support Hours */
+            support_hours: string | null;
+            /** Services */
+            services: string[];
+            /** Sim Types */
+            sim_types: string[];
+            /** Technologies */
+            technologies: string[];
+            /** Smdp Address */
+            smdp_address: string | null;
+            /** Default Apn */
+            default_apn: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Billing Model */
+            billing_model: string | null;
+            /** Payment Terms Days */
+            payment_terms_days: number | null;
+            /** Contract Start */
+            contract_start: string | null;
+            /** Contract End */
+            contract_end: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Activated At */
+            activated_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Contacts */
+            contacts: components["schemas"]["ContactOut"][];
+            /** Coverage */
+            coverage: components["schemas"]["CoverageOut"][];
+            /** Connections */
+            connections: components["schemas"]["ConnectionOut"][];
+            /** Portals */
+            portals: components["schemas"]["PortalOut"][];
+            /** Checks */
+            checks: components["schemas"]["SupplierCheck"][];
+            /** Can Activate */
+            can_activate: boolean;
+        };
+        /** SupplierLegacyResult */
+        SupplierLegacyResult: {
+            /** Applied */
+            applied: boolean;
+            /** Tables */
+            tables: {
+                [key: string]: number;
+            };
+            /** Created */
+            created: string[];
+            /** Updated */
+            updated: string[];
+            /** Unchanged */
+            unchanged: string[];
+            /** Countries Added */
+            countries_added: number;
+            /** Networks Added */
+            networks_added: number;
+            /** Countries Unmatched */
+            countries_unmatched: string[];
+            /** Warnings */
+            warnings: string[];
+        };
+        /** SupplierLegacyStatus */
+        SupplierLegacyStatus: {
+            /** Configured */
+            configured: boolean;
+            /** Host */
+            host: string | null;
+            /** Database */
+            database: string | null;
+        };
+        /** SupplierNetwork */
+        SupplierNetwork: {
+            /** Name */
+            name: string;
+            /** Mccmnc */
+            mccmnc?: string | null;
+        };
+        /** SupplierStatusForm */
+        SupplierStatusForm: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "suspended" | "inactive";
+        };
+        /** SupplierSummary */
+        SupplierSummary: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Short Name */
+            short_name: string | null;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+            /** Setup Step */
+            setup_step: number;
+            /** Services */
+            services: string[];
+            /** Sim Types */
+            sim_types: string[];
+            /** Country Iso2 */
+            country_iso2: string | null;
+            /** Countries */
+            countries: number;
+            /** Connections */
+            connections: number;
+            /** Portals */
+            portals: number;
+            /** Primary Contact */
+            primary_contact: string | null;
+            /** Email */
+            email: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** SystemStatus */
         SystemStatus: {
             /** Database Version */
@@ -5412,6 +6230,482 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LegacyResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_suppliers_api_v1_suppliers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierSummary"][];
+                };
+            };
+        };
+    };
+    create_supplier_api_v1_suppliers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    legacy_status_api_v1_suppliers_legacy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierLegacyStatus"];
+                };
+            };
+        };
+    };
+    legacy_import_api_v1_suppliers_legacy_import_post: {
+        parameters: {
+            query?: {
+                apply?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierLegacyResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_supplier_api_v1_suppliers__supplier_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_supplier_api_v1_suppliers__supplier_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_company_api_v1_suppliers__supplier_id__company_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_contacts_api_v1_suppliers__supplier_id__contacts_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactsForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_services_api_v1_suppliers__supplier_id__services_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServicesForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_coverage_api_v1_suppliers__supplier_id__coverage_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoverageListForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_connections_api_v1_suppliers__supplier_id__connections_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectionsForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_connection_api_v1_suppliers__supplier_id__connections__connection_id__test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionTestResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_portals_api_v1_suppliers__supplier_id__portals_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalsForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_status_api_v1_suppliers__supplier_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierStatusForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reveal_secret_api_v1_suppliers__supplier_id__reveal_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecretRevealForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevealedSecret"];
                 };
             };
             /** @description Validation Error */

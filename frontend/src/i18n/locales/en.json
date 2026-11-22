@@ -41,7 +41,11 @@
     "region_not_found": "One of the chosen regions no longer exists.",
     "country_not_found": "One of the chosen countries isn't in the country list.",
     "legacy_not_configured": "The old system's database isn't connected.",
-    "legacy_unavailable": "Couldn't reach the old system's database. Check the LEGACY_DB_ settings and that the server allows this connection."
+    "legacy_unavailable": "Couldn't reach the old system's database. Check the LEGACY_DB_ settings and that the server allows this connection.",
+    "supplier_code_taken": "Another supplier already uses that code.",
+    "supplier_incomplete": "Some required details are missing. Complete them before activating the supplier.",
+    "supplier_not_draft": "Only a draft that was never active can be deleted. Set the supplier inactive instead.",
+    "duplicate_country": "A country is in the list twice."
   },
   "_meta": {
     "name": "English"
@@ -1127,6 +1131,359 @@
       "addAll": "Add all",
       "removeAll": "Remove all",
       "confirmDelete": "Yes, delete this region"
+    }
+  },
+  "suppliers": {
+    "status": {
+      "draft": "Draft",
+      "active": "Active",
+      "suspended": "Suspended",
+      "inactive": "Inactive"
+    },
+    "stats": {
+      "total": "Suppliers",
+      "active": "Active",
+      "draft": "Being set up",
+      "paused": "Suspended or inactive"
+    },
+    "list": {
+      "title": "Suppliers",
+      "subtitle": "The network providers behind your eSIM and pSIM services: who they are, how to reach them, where they have service and how the platform connects to them.",
+      "add": "Add supplier",
+      "search": "Search by name, code or contact",
+      "statusFilter": "Filter by status",
+      "all": "All",
+      "supplier": "Supplier",
+      "services": "Services",
+      "countries": "Countries",
+      "contact": "Main contact",
+      "updated": "Last changed",
+      "status": "Status",
+      "stepOf": "Step {step} of {total}",
+      "empty": "No suppliers yet. Add the first one, or import them from the old system.",
+      "noMatch": "No suppliers match."
+    },
+    "import": {
+      "button": "Import from old system",
+      "title": "Import suppliers from the old system",
+      "intro": "Reads suppliers, their countries, rates and networks from the old system's database. The old database is only read. Suppliers keep the same id they had there and arrive as drafts, so you can check each one and activate it. Import countries first (Master data > Countries) so old country ids are known.",
+      "notConfigured": "The old system's database isn't set up. Set LEGACY_DB_HOST, LEGACY_DB_USER, LEGACY_DB_PASSWORD and LEGACY_DB_NAME on the server.",
+      "source": "Old database: {database} on {host}",
+      "check": "Check what would change",
+      "apply": "Import now",
+      "preview": "Nothing has changed yet. This is what an import would do:",
+      "done": "Import finished.",
+      "created": "New suppliers",
+      "updated": "Suppliers that gain countries",
+      "countries_one": "{count} country to add",
+      "countries_other": "{count} countries to add",
+      "networks_one": "{count} network",
+      "networks_other": "{count} networks",
+      "unmatched": "Old countries not matched"
+    },
+    "wizard": {
+      "newTitle": "New supplier",
+      "subtitle": "Set the supplier up step by step. Each step is saved when you continue, so you can stop and finish later.",
+      "steps": "Setup steps",
+      "backToList": "Back to suppliers",
+      "toOverview": "Supplier overview",
+      "savedNote": "Each step is saved as you go. The supplier stays a draft until you activate it.",
+      "back": "Back",
+      "saveNext": "Save and continue",
+      "createDraft": "Create and continue",
+      "keepDraft": "Keep as draft",
+      "activate": "Activate supplier",
+      "fixFirst_one": "{count} required item is still missing.",
+      "fixFirst_other": "{count} required items are still missing."
+    },
+    "steps": {
+      "company": {
+        "title": "Company",
+        "hint": "Names, code, address",
+        "intro": "Who the supplier is. The code is short and unique; other modules (packages, SIM stock, reports) show it."
+      },
+      "contacts": {
+        "title": "Contacts",
+        "hint": "Email, phone, people",
+        "intro": "How to reach the supplier: their main email and phone, their support desk, and the people you deal with."
+      },
+      "services": {
+        "title": "Services",
+        "hint": "Data or full service, SIMs",
+        "intro": "What the supplier provides: data only, or full service with voice and SMS, on which SIM types and networks, and on what commercial terms."
+      },
+      "coverage": {
+        "title": "Countries",
+        "hint": "Where they have service",
+        "intro": "Countries where the supplier has service. Add whole regions or single countries, then say what works in each and on which networks."
+      },
+      "api": {
+        "title": "API connection",
+        "hint": "Servers and sign-in",
+        "intro": "The supplier's API servers the platform calls, per environment, and how it signs in. Keys and passwords are encrypted and never shown in full."
+      },
+      "portals": {
+        "title": "Portals",
+        "hint": "Web portals and sign-in",
+        "intro": "Web portals the supplier gives you, such as the management, billing or support portal, with the account to sign in."
+      },
+      "review": {
+        "title": "Review and activate",
+        "hint": "Check, then go live",
+        "intro": "Check everything below. A supplier can be activated once the required items are in place."
+      }
+    },
+    "company": {
+      "identity": "Identity",
+      "name": "Supplier name",
+      "nameHint": "The name your team uses, e.g. PCCW Global.",
+      "legalName": "Legal company name",
+      "shortName": "Short name",
+      "shortNameHint": "Shown where space is tight.",
+      "code": "Supplier code",
+      "codeHint": "2 to 20 letters, digits or _. Must be unique.",
+      "aliases": "Other names",
+      "aliasesHint": "Names that appear on invoices or usage files, separated by commas.",
+      "kind": "Supplier type",
+      "address": "Address",
+      "country": "Country",
+      "website": "Website",
+      "address1": "Address line 1",
+      "address2": "Address line 2",
+      "city": "City",
+      "state": "State or region",
+      "postalCode": "Postal code",
+      "registration": "Registration",
+      "registrationNumber": "Company registration number",
+      "taxId": "Tax or VAT number",
+      "notes": "Notes"
+    },
+    "kind": {
+      "mno": "Mobile network operator (MNO)",
+      "mvno": "Virtual operator (MVNO)",
+      "mvne": "MVNE / enabler",
+      "aggregator": "Aggregator",
+      "hub": "Roaming hub",
+      "other": "Other"
+    },
+    "contacts": {
+      "main": "Main contact details",
+      "email": "Email",
+      "phone": "Phone",
+      "support": "Support desk (NOC)",
+      "supportHint": "Where to report faults and outages.",
+      "hours": "Hours",
+      "hoursExample": "24/7",
+      "people": "People",
+      "peopleHint": "The people you deal with, by role. One is the primary contact.",
+      "role": "Role",
+      "name": "Name",
+      "jobTitle": "Job title",
+      "mobile": "Mobile",
+      "primary": "Primary contact",
+      "primaryShort": "Primary",
+      "add": "Add a person",
+      "mainEmail": "Main email",
+      "mainPhone": "Main phone",
+      "supportEmail": "Support email",
+      "supportPhone": "Support phone"
+    },
+    "role": {
+      "commercial": "Commercial / account manager",
+      "technical": "Technical / integration",
+      "support": "Support / NOC",
+      "billing": "Billing / finance",
+      "escalation": "Escalation",
+      "other": "Other"
+    },
+    "services": {
+      "what": "Service type",
+      "dataOnly": "Data only",
+      "dataOnlyText": "Mobile data, no voice or SMS.",
+      "full": "Full service",
+      "fullText": "Data, voice calls and SMS.",
+      "exact": "Or choose exactly what they provide:",
+      "sims": "SIM types",
+      "smdp": "SM-DP+ address",
+      "smdpHint": "Where eSIM profiles are downloaded from.",
+      "apn": "Default APN",
+      "tech": "Network technologies",
+      "techHint": "The technologies their networks offer. New countries start with these.",
+      "commercial": "Commercial terms",
+      "currency": "Currency",
+      "billing": "Billing",
+      "terms": "Payment terms (days)",
+      "contractStart": "Contract start",
+      "contractEnd": "Contract end",
+      "contract": "Contract",
+      "days_one": "{count} day",
+      "days_other": "{count} days"
+    },
+    "service": {
+      "data": "Data",
+      "voice": "Voice",
+      "sms": "SMS"
+    },
+    "sim": {
+      "esim": "eSIM",
+      "psim": "pSIM",
+      "esimLong": "eSIM (downloadable)",
+      "psimLong": "Physical SIM"
+    },
+    "tech": {
+      "2g": "2G",
+      "3g": "3G",
+      "4g": "4G / LTE",
+      "5g": "5G",
+      "lte_m": "LTE-M",
+      "nb_iot": "NB-IoT"
+    },
+    "billing": {
+      "prepaid": "Prepaid",
+      "postpaid": "Postpaid (invoiced)",
+      "wallet": "Wallet / balance"
+    },
+    "coverage": {
+      "add": "Add countries",
+      "addAll": "Add all",
+      "search": "Find a country",
+      "noneLeft": "Every country is added.",
+      "served_one": "{count} country with service",
+      "served_other": "{count} countries with service",
+      "filter": "Filter the list",
+      "bulk": "Change all",
+      "allVoice": "Voice on in every country",
+      "allSms": "SMS on in every country",
+      "allTech": "Supplier's technologies in every country",
+      "removeAll": "Remove every country",
+      "dataOnlyNote": "This supplier provides data only, so voice and SMS can't be switched on here. Change that in Services.",
+      "empty": "No countries yet. Add a region or pick countries on the left.",
+      "country": "Country",
+      "tech": "Network",
+      "networks": "Partner networks",
+      "networksHint": "Partner networks: names separated by commas, each optionally followed by its MCC-MNC code (e.g. Vodafone 26202).",
+      "countries": "Countries",
+      "none": "No countries yet.",
+      "networksPlaceholder": "Add networks"
+    },
+    "api": {
+      "secretNote": "Keys, passwords and secrets are encrypted before they are stored. After saving they are only shown masked; people with the right permission can show one in full, and every time they do it is recorded in the audit log.",
+      "empty": "No API connection yet. Add one for each server the platform calls (for example production and test).",
+      "defaultName": "Provisioning API",
+      "untitled": "New connection",
+      "name": "Name",
+      "purpose": "Used for",
+      "environment": "Environment",
+      "protocol": "Protocol",
+      "baseUrl": "Server address (base URL)",
+      "version": "API version",
+      "timeout": "Timeout (seconds)",
+      "docs": "Documentation",
+      "auth": "Sign-in method",
+      "header": "Header name",
+      "clientId": "Client id",
+      "keyId": "Key id",
+      "username": "Username",
+      "tokenUrl": "Token URL",
+      "scope": "Scope",
+      "mtlsNote": "Client certificates are installed on the server; record their location and expiry in the notes.",
+      "callbacks": "Callbacks and allowed addresses",
+      "callbackUrl": "Callback URL",
+      "callbackHint": "Where the supplier sends notifications to the platform.",
+      "theirIps": "Supplier's server addresses",
+      "theirIpsHint": "IP addresses or ranges they call from, separated by commas.",
+      "active": "In use",
+      "test": "Check connection",
+      "saveToTest": "Save first, then check the connection.",
+      "add": "Add a connection",
+      "none": "No API connection.",
+      "reachable": "Reachable",
+      "unreachable": "Not reachable"
+    },
+    "purpose": {
+      "provisioning": "Provisioning (orders, eSIM)",
+      "usage": "Usage and CDRs",
+      "billing": "Billing",
+      "esim": "eSIM / SM-DP+",
+      "other": "Other"
+    },
+    "env": {
+      "production": "Production",
+      "test": "Test / sandbox"
+    },
+    "protocol": {
+      "rest": "REST / JSON",
+      "soap": "SOAP / XML",
+      "graphql": "GraphQL",
+      "sftp": "SFTP (files)",
+      "other": "Other"
+    },
+    "auth": {
+      "none": "None",
+      "api_key": "API key",
+      "basic": "Username and password",
+      "bearer": "Bearer token",
+      "oauth2": "OAuth 2 (client credentials)",
+      "hmac": "HMAC signature",
+      "mtls": "Client certificate (mTLS)"
+    },
+    "secret": {
+      "label": "Secret",
+      "apiKey": "API key",
+      "password": "Password",
+      "token": "Token",
+      "clientSecret": "Client secret",
+      "signingSecret": "Signing secret",
+      "passphrase": "Key passphrase",
+      "callbackSecret": "Callback signing secret",
+      "notSet": "Not set",
+      "show": "Show",
+      "hide": "Hide",
+      "replace": "Replace",
+      "replaceHint": "Leave empty to keep the saved one.",
+      "encryptedHint": "Stored encrypted."
+    },
+    "portals": {
+      "empty": "No portals yet.",
+      "name": "Name",
+      "purpose": "Used for",
+      "url": "Address",
+      "username": "Username",
+      "mfa": "Two-step sign-in",
+      "mfaHint": "Where the second step lives, e.g. the ops phone.",
+      "add": "Add a portal",
+      "defaultName": "Partner portal",
+      "none": "No portals."
+    },
+    "portalPurpose": {
+      "management": "Management",
+      "billing": "Billing and invoices",
+      "support": "Support tickets",
+      "reporting": "Reports",
+      "other": "Other"
+    },
+    "checks": {
+      "company": "Name and code",
+      "contact": "A way to reach them",
+      "services": "Services and SIM types",
+      "coverage": "At least one country",
+      "access": "A production API or a portal",
+      "smdp": "SM-DP+ address for eSIM",
+      "technical_contact": "A technical or support contact",
+      "commercial": "Currency and billing",
+      "required": "Required to activate",
+      "recommended": "Recommended"
+    },
+    "page": {
+      "continueSetup": "Continue setup",
+      "deleteDraft": "Delete draft",
+      "confirmDelete": "Delete for good",
+      "suspend": "Suspend",
+      "reactivate": "Activate",
+      "deactivate": "Set inactive",
+      "idHint": "Supplier id (same format as the old system)",
+      "activeSince": "active since {when}",
+      "draftNote": "This supplier is still being set up (step {step} of {total}). It isn't used anywhere until it's activated."
     }
   }
 }

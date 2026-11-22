@@ -27,6 +27,13 @@ from app.models.platform import (
     UserRole,
     UserStatus,
 )
+from app.models.supplier import (
+    Supplier,
+    SupplierConnection,
+    SupplierContact,
+    SupplierCountry,
+    SupplierPortal,
+)
 
 __all__ = [
     "ApiCredential",
@@ -49,6 +56,11 @@ __all__ = [
     "Permission",
     "Role",
     "RolePermission",
+    "Supplier",
+    "SupplierConnection",
+    "SupplierContact",
+    "SupplierCountry",
+    "SupplierPortal",
     "SystemSetting",
     "Tenant",
     "TenantModule",

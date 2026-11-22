@@ -1,0 +1,1054 @@
+"""Suppliers & Inventory > Suppliers: the network providers behind eSIM and pSIM services.
+
+A supplier is set up in steps, each saved on its own so a long setup can be finished later:
+  1 company   name, short names, code, type, address, registration and tax numbers
+  2 contacts  main email / phone, support desk, people by role
+  3 services  data only or full service, SIM types, network technologies, SM-DP+, commercial
+  4 coverage  countries served, what works in each, partner networks there
+  5 api       API connections per environment, how to sign in, callbacks
+  6 portals   web portals and their sign-in
+  7 review    checks, then activate
+
+Only the platform's own users see suppliers (suppliers.view); changes need suppliers.manage.
+Secrets are write-only: responses carry whether one is set and at most its last four
+characters. Showing one in full needs suppliers.secrets and is written to the audit log.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import date, datetime
+from typing import Annotated, Any, Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
+from sqlalchemy import select
+from starlette.concurrency import run_in_threadpool
+
+from app.core.deps import DbDep, MetaDep, SessionContext, SettingsDep, require
+from app.models import (
+    GeoCountry,
+    Supplier,
+    SupplierConnection,
+    SupplierContact,
+    SupplierCountry,
+    SupplierPortal,
+    Tenant,
+    TenantType,
+)
+from app.models.base import utcnow
+from app.models.supplier import new_id
+from app.services import audit, geo_legacy
+from app.services import suppliers as svc
+
+router = APIRouter(prefix="/suppliers", tags=["suppliers"])
+
+KINDS = ("mno", "mvno", "mvne", "aggregator", "hub", "other")
+STATUSES = ("draft", "active", "suspended", "inactive")
+CONTACT_ROLES = ("commercial", "technical", "support", "billing", "escalation", "other")
+SIM_TYPES = ("esim", "psim")
+BILLING = ("prepaid", "postpaid", "wallet")
+PURPOSES = ("provisioning", "usage", "billing", "esim", "other")
+ENVIRONMENTS = ("test", "production")
+PROTOCOLS = ("rest", "soap", "graphql", "sftp", "other")
+AUTH_TYPES = ("none", "api_key", "basic", "bearer", "oauth2", "hmac", "mtls")
+PORTAL_PURPOSES = ("management", "billing", "support", "reporting", "other")
+STEPS = 7
+
+CODE = re.compile(r"^[A-Z0-9_]{2,20}$")
+CURRENCY = re.compile(r"^[A-Z]{3}$")
+PHONE = re.compile(r"^\+?[\d\s().\-/]{5,40}$")
+URL = re.compile(r"^https?://[^\s/$.?#][^\s]*$", re.IGNORECASE)
+SFTP_URL = re.compile(r"^(https?|sftp|ftps?)://[^\s/$.?#][^\s]*$", re.IGNORECASE)
+MCCMNC = re.compile(r"^\d{5,6}$")
+IP = re.compile(r"^[0-9a-fA-F:.]+(/\d{1,3})?$")
+
+
+def _platform(db: DbDep, ctx: SessionContext) -> SessionContext:
+    tenant = db.get(Tenant, ctx.user.tenant_id)
+    if tenant is None or tenant.type is not TenantType.PLATFORM:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "permission_denied")
+    return ctx
+
+
+def _viewer(
+    ctx: Annotated[SessionContext, Depends(require("suppliers.view"))], db: DbDep
+) -> SessionContext:
+    return _platform(db, ctx)
+
+
+def _manager(
+    ctx: Annotated[SessionContext, Depends(require("suppliers.manage"))], db: DbDep
+) -> SessionContext:
+    return _platform(db, ctx)
+
+
+def _secrets(
+    ctx: Annotated[SessionContext, Depends(require("suppliers.secrets"))], db: DbDep
+) -> SessionContext:
+    return _platform(db, ctx)
+
+
+ViewCtx = Annotated[SessionContext, Depends(_viewer)]
+ManageCtx = Annotated[SessionContext, Depends(_manager)]
+SecretsCtx = Annotated[SessionContext, Depends(_secrets)]
+
+
+# ---------------------------------------------------------------- shared validators
+
+
+def _blank(v: Any) -> Any:
+    return (v.strip() or None) if isinstance(v, str) else v
+
+
+def _one_of(v: str, allowed: tuple[str, ...], what: str) -> str:
+    if v not in allowed:
+        raise ValueError(f"Unknown {what}.")
+    return v
+
+
+def _subset(v: list[str], allowed: tuple[str, ...], what: str) -> list[str]:
+    if any(x not in allowed for x in v):
+        raise ValueError(f"Unknown {what}.")
+    return [x for x in allowed if x in v]
+
+
+def _phone(v: str | None) -> str | None:
+    if v is not None and not PHONE.match(v):
+        raise ValueError("Phone numbers use digits, spaces and + ( ) - only.")
+    return v
+
+
+def _url(v: str | None, pattern: re.Pattern[str] = URL) -> str | None:
+    if v is not None and not pattern.match(v):
+        raise ValueError("Addresses start with https:// (or http://).")
+    return v
+
+
+# ---------------------------------------------------------------- shapes
+
+
+class SupplierCheck(BaseModel):
+    key: str
+    ok: bool
+    required: bool
+
+
+class SupplierSummary(BaseModel):
+    id: str
+    code: str
+    name: str
+    short_name: str | None
+    kind: str
+    status: str
+    setup_step: int
+    services: list[str]
+    sim_types: list[str]
+    country_iso2: str | None
+    countries: int
+    connections: int
+    portals: int
+    primary_contact: str | None
+    email: str | None
+    updated_at: datetime
+
+
+class ContactOut(BaseModel):
+    id: str
+    role: str
+    name: str
+    job_title: str | None
+    email: str | None
+    phone: str | None
+    mobile: str | None
+    notes: str | None
+    is_primary: bool
+
+
+class SupplierNetwork(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    mccmnc: str | None = None
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def _n(cls, v: Any) -> Any:
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("mccmnc", mode="before")
+    @classmethod
+    def _m(cls, v: Any) -> Any:
+        v = _blank(v)
+        if v is not None and not MCCMNC.match(str(v)):
+            raise ValueError("MCC-MNC codes are five or six digits, like 26202.")
+        return v
+
+
+class CoverageOut(BaseModel):
+    country_iso2: str
+    data: bool
+    voice: bool
+    sms: bool
+    technologies: list[str]
+    networks: list[SupplierNetwork]
+    is_active: bool
+    notes: str | None
+
+
+class ConnectionOut(BaseModel):
+    id: str
+    name: str
+    purpose: str
+    environment: str
+    protocol: str
+    base_url: str
+    api_version: str | None
+    docs_url: str | None
+    auth_type: str
+    username: str | None
+    header_name: str | None
+    token_url: str | None
+    scope: str | None
+    secret_set: bool
+    secret_hint: str | None
+    callback_url: str | None
+    callback_secret_set: bool
+    callback_secret_hint: str | None
+    their_ips: list[str]
+    timeout_seconds: int
+    is_active: bool
+    notes: str | None
+    last_test_at: datetime | None
+    last_test_ok: bool | None
+    last_test_message: str | None
+
+
+class PortalOut(BaseModel):
+    id: str
+    name: str
+    purpose: str
+    url: str
+    username: str | None
+    password_set: bool
+    password_hint: str | None
+    mfa_note: str | None
+    notes: str | None
+
+
+class SupplierDetail(BaseModel):
+    id: str
+    code: str
+    name: str
+    legal_name: str | None
+    short_name: str | None
+    aliases: list[str]
+    kind: str
+    status: str
+    setup_step: int
+    website: str | None
+    country_iso2: str | None
+    address_line1: str | None
+    address_line2: str | None
+    city: str | None
+    state: str | None
+    postal_code: str | None
+    registration_number: str | None
+    tax_id: str | None
+    email: str | None
+    phone: str | None
+    support_email: str | None
+    support_phone: str | None
+    support_hours: str | None
+    services: list[str]
+    sim_types: list[str]
+    technologies: list[str]
+    smdp_address: str | None
+    default_apn: str | None
+    currency: str | None
+    billing_model: str | None
+    payment_terms_days: int | None
+    contract_start: date | None
+    contract_end: date | None
+    notes: str | None
+    activated_at: datetime | None
+    created_at: datetime
+    updated_at: datetime
+    contacts: list[ContactOut]
+    coverage: list[CoverageOut]
+    connections: list[ConnectionOut]
+    portals: list[PortalOut]
+    checks: list[SupplierCheck]
+    can_activate: bool
+
+
+# Step 1
+class CompanyForm(BaseModel):
+    name: str = Field(min_length=1, max_length=150)
+    legal_name: str | None = Field(default=None, max_length=200)
+    short_name: str | None = Field(default=None, max_length=40)
+    code: str = Field(min_length=1, max_length=20)
+    aliases: list[str] = Field(default_factory=list, max_length=20)
+    kind: str = "mvno"
+    website: str | None = Field(default=None, max_length=255)
+    country_iso2: str | None = None
+    address_line1: str | None = Field(default=None, max_length=200)
+    address_line2: str | None = Field(default=None, max_length=200)
+    city: str | None = Field(default=None, max_length=100)
+    state: str | None = Field(default=None, max_length=100)
+    postal_code: str | None = Field(default=None, max_length=20)
+    registration_number: str | None = Field(default=None, max_length=60)
+    tax_id: str | None = Field(default=None, max_length=60)
+    notes: str | None = Field(default=None, max_length=5000)
+
+    _b = field_validator(
+        "legal_name", "short_name", "website", "country_iso2", "address_line1",
+        "address_line2", "city", "state", "postal_code", "registration_number", "tax_id",
+        "notes", mode="before",
+    )(_blank)  # fmt: skip
+
+    @field_validator("code")
+    @classmethod
+    def _code(cls, v: str) -> str:
+        v = re.sub(r"[\s\-]+", "_", v.strip().upper())
+        if not CODE.match(v):
+            raise ValueError("Supplier codes use 2 to 20 letters, digits and _.")
+        return v
+
+    @field_validator("aliases")
+    @classmethod
+    def _aliases(cls, v: list[str]) -> list[str]:
+        out = [a.strip()[:80] for a in v if a.strip()]
+        return list(dict.fromkeys(out))
+
+    @field_validator("kind")
+    @classmethod
+    def _kind(cls, v: str) -> str:
+        return _one_of(v, KINDS, "supplier type")
+
+    @field_validator("website")
+    @classmethod
+    def _web(cls, v: str | None) -> str | None:
+        if v is not None and not v.lower().startswith(("http://", "https://")):
+            v = f"https://{v}"
+        return _url(v)
+
+    @field_validator("country_iso2")
+    @classmethod
+    def _iso(cls, v: str | None) -> str | None:
+        return v.upper() if v else None
+
+
+# Step 2
+class ContactForm(BaseModel):
+    id: str | None = None
+    role: str = "commercial"
+    name: str = Field(min_length=1, max_length=120)
+    job_title: str | None = Field(default=None, max_length=120)
+    email: EmailStr | None = None
+    phone: str | None = Field(default=None, max_length=40)
+    mobile: str | None = Field(default=None, max_length=40)
+    notes: str | None = Field(default=None, max_length=500)
+    is_primary: bool = False
+
+    _b = field_validator("job_title", "email", "phone", "mobile", "notes", mode="before")(_blank)
+
+    @field_validator("role")
+    @classmethod
+    def _role(cls, v: str) -> str:
+        return _one_of(v, CONTACT_ROLES, "contact role")
+
+    @field_validator("phone", "mobile")
+    @classmethod
+    def _ph(cls, v: str | None) -> str | None:
+        return _phone(v)
+
+
+class ContactsForm(BaseModel):
+    email: EmailStr | None = None
+    phone: str | None = Field(default=None, max_length=40)
+    support_email: EmailStr | None = None
+    support_phone: str | None = Field(default=None, max_length=40)
+    support_hours: str | None = Field(default=None, max_length=120)
+    contacts: list[ContactForm] = Field(default_factory=list, max_length=50)
+
+    _b = field_validator(
+        "email", "phone", "support_email", "support_phone", "support_hours", mode="before"
+    )(_blank)
+
+    @field_validator("phone", "support_phone")
+    @classmethod
+    def _ph(cls, v: str | None) -> str | None:
+        return _phone(v)
+
+
+# Step 3
+class ServicesForm(BaseModel):
+    services: list[str] = Field(min_length=1)
+    sim_types: list[str] = Field(min_length=1)
+    technologies: list[str] = Field(default_factory=list)
+    smdp_address: str | None = Field(default=None, max_length=255)
+    default_apn: str | None = Field(default=None, max_length=100)
+    currency: str | None = None
+    billing_model: str | None = None
+    payment_terms_days: int | None = Field(default=None, ge=0, le=365)
+    contract_start: date | None = None
+    contract_end: date | None = None
+
+    _b = field_validator("smdp_address", "default_apn", "currency", "billing_model", mode="before")(
+        _blank
+    )
+
+    @field_validator("services")
+    @classmethod
+    def _svc(cls, v: list[str]) -> list[str]:
+        v = _subset(v, svc.SERVICES, "service")
+        if "data" not in v:
+            raise ValueError("Every supplier provides data; voice and SMS come on top.")
+        return v
+
+    @field_validator("sim_types")
+    @classmethod
+    def _sims(cls, v: list[str]) -> list[str]:
+        return _subset(v, SIM_TYPES, "SIM type")
+
+    @field_validator("technologies")
+    @classmethod
+    def _tech(cls, v: list[str]) -> list[str]:
+        return _subset(v, svc.TECHNOLOGIES, "network technology")
+
+    @field_validator("currency")
+    @classmethod
+    def _cur(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        v = v.upper()
+        if not CURRENCY.match(v):
+            raise ValueError("Currency codes are three letters, like EUR.")
+        return v
+
+    @field_validator("billing_model")
+    @classmethod
+    def _bill(cls, v: str | None) -> str | None:
+        return None if v is None else _one_of(v, BILLING, "billing model")
+
+    @model_validator(mode="after")
+    def _dates(self) -> ServicesForm:
+        if self.contract_start and self.contract_end and self.contract_end < self.contract_start:
+            raise ValueError("The contract can't end before it starts.")
+        return self
+
+
+# Step 4
+class CoverageForm(BaseModel):
+    country_iso2: str = Field(min_length=2, max_length=2)
+    data: bool = True
+    voice: bool = False
+    sms: bool = False
+    technologies: list[str] = Field(default_factory=list)
+    networks: list[SupplierNetwork] = Field(default_factory=list, max_length=30)
+    is_active: bool = True
+    notes: str | None = Field(default=None, max_length=500)
+
+    _b = field_validator("notes", mode="before")(_blank)
+
+    @field_validator("country_iso2")
+    @classmethod
+    def _iso(cls, v: str) -> str:
+        return v.upper()
+
+    @field_validator("technologies")
+    @classmethod
+    def _tech(cls, v: list[str]) -> list[str]:
+        return _subset(v, svc.TECHNOLOGIES, "network technology")
+
+
+class CoverageListForm(BaseModel):
+    countries: list[CoverageForm] = Field(default_factory=list, max_length=400)
+
+
+# Step 5
+class ConnectionForm(BaseModel):
+    id: str | None = None
+    name: str = Field(min_length=1, max_length=80)
+    purpose: str = "provisioning"
+    environment: str = "production"
+    protocol: str = "rest"
+    base_url: str = Field(min_length=1, max_length=500)
+    api_version: str | None = Field(default=None, max_length=40)
+    docs_url: str | None = Field(default=None, max_length=500)
+    auth_type: str = "api_key"
+    username: str | None = Field(default=None, max_length=200)
+    header_name: str | None = Field(default=None, max_length=80)
+    token_url: str | None = Field(default=None, max_length=500)
+    scope: str | None = Field(default=None, max_length=255)
+    # None keeps the saved secret; clear_secret removes it.
+    secret: str | None = Field(default=None, max_length=4000)
+    clear_secret: bool = False
+    callback_url: str | None = Field(default=None, max_length=500)
+    callback_secret: str | None = Field(default=None, max_length=4000)
+    clear_callback_secret: bool = False
+    their_ips: list[str] = Field(default_factory=list, max_length=50)
+    timeout_seconds: int = Field(default=30, ge=1, le=300)
+    is_active: bool = True
+    notes: str | None = Field(default=None, max_length=1000)
+
+    _b = field_validator(
+        "api_version", "docs_url", "username", "header_name", "token_url", "scope",
+        "callback_url", "notes", mode="before",
+    )(_blank)  # fmt: skip
+
+    @field_validator("purpose")
+    @classmethod
+    def _p(cls, v: str) -> str:
+        return _one_of(v, PURPOSES, "purpose")
+
+    @field_validator("environment")
+    @classmethod
+    def _e(cls, v: str) -> str:
+        return _one_of(v, ENVIRONMENTS, "environment")
+
+    @field_validator("protocol")
+    @classmethod
+    def _pr(cls, v: str) -> str:
+        return _one_of(v, PROTOCOLS, "protocol")
+
+    @field_validator("auth_type")
+    @classmethod
+    def _a(cls, v: str) -> str:
+        return _one_of(v, AUTH_TYPES, "sign-in method")
+
+    @field_validator("base_url", mode="before")
+    @classmethod
+    def _base(cls, v: Any) -> Any:
+        v = v.strip() if isinstance(v, str) else v
+        return _url(v, SFTP_URL)
+
+    @field_validator("docs_url", "token_url", "callback_url")
+    @classmethod
+    def _urls(cls, v: str | None) -> str | None:
+        return _url(v)
+
+    @field_validator("their_ips")
+    @classmethod
+    def _ips(cls, v: list[str]) -> list[str]:
+        v = [x.strip() for x in v if x.strip()]
+        if any(not IP.match(x) for x in v):
+            raise ValueError("IP addresses look like 203.0.113.10 or 203.0.113.0/24.")
+        return list(dict.fromkeys(v))
+
+    @field_validator("secret", "callback_secret", mode="before")
+    @classmethod
+    def _sec(cls, v: Any) -> Any:
+        return (v.strip() or None) if isinstance(v, str) else v
+
+
+class ConnectionsForm(BaseModel):
+    connections: list[ConnectionForm] = Field(default_factory=list, max_length=20)
+
+
+# Step 6
+class PortalForm(BaseModel):
+    id: str | None = None
+    name: str = Field(min_length=1, max_length=80)
+    purpose: str = "management"
+    url: str = Field(min_length=1, max_length=500)
+    username: str | None = Field(default=None, max_length=200)
+    password: str | None = Field(default=None, max_length=1000)  # None keeps the saved one
+    clear_password: bool = False
+    mfa_note: str | None = Field(default=None, max_length=200)
+    notes: str | None = Field(default=None, max_length=1000)
+
+    _b = field_validator("username", "mfa_note", "notes", mode="before")(_blank)
+
+    @field_validator("purpose")
+    @classmethod
+    def _p(cls, v: str) -> str:
+        return _one_of(v, PORTAL_PURPOSES, "purpose")
+
+    @field_validator("url", mode="before")
+    @classmethod
+    def _u(cls, v: Any) -> Any:
+        v = v.strip() if isinstance(v, str) else v
+        if isinstance(v, str) and v and not v.lower().startswith(("http://", "https://")):
+            v = f"https://{v}"
+        return _url(v)
+
+    @field_validator("password", mode="before")
+    @classmethod
+    def _pw(cls, v: Any) -> Any:
+        return (v or None) if isinstance(v, str) else v
+
+
+class PortalsForm(BaseModel):
+    portals: list[PortalForm] = Field(default_factory=list, max_length=20)
+
+
+class SupplierStatusForm(BaseModel):
+    status: Literal["active", "suspended", "inactive"]
+
+
+class SecretRevealForm(BaseModel):
+    kind: Literal["connection", "callback", "portal"]
+    item_id: str
+
+
+class RevealedSecret(BaseModel):
+    value: str
+
+
+class ConnectionTestResult(BaseModel):
+    ok: bool
+    message: str
+    tested_at: datetime
+
+
+class SupplierLegacyStatus(BaseModel):
+    configured: bool
+    host: str | None
+    database: str | None
+
+
+class SupplierLegacyResult(BaseModel):
+    applied: bool
+    tables: dict[str, int]
+    created: list[str]
+    updated: list[str]
+    unchanged: list[str]
+    countries_added: int
+    networks_added: int
+    countries_unmatched: list[str]
+    warnings: list[str]
+
+
+# ---------------------------------------------------------------- helpers
+
+
+def _checks(s: Supplier) -> list[SupplierCheck]:
+    has_contact = bool(s.email or s.phone) or any(c.email or c.phone for c in s.contacts)
+    live_api = any(c.is_active and c.environment == "production" for c in s.connections)
+    needs_smdp = "esim" in s.sim_types
+    return [
+        SupplierCheck(key="company", ok=bool(s.name and s.code), required=True),
+        SupplierCheck(key="contact", ok=has_contact, required=True),
+        SupplierCheck(key="services", ok=bool(s.services and s.sim_types), required=True),
+        SupplierCheck(key="coverage", ok=any(c.is_active for c in s.coverage), required=True),
+        SupplierCheck(key="access", ok=live_api or bool(s.portals), required=True),
+        SupplierCheck(key="smdp", ok=not needs_smdp or bool(s.smdp_address), required=False),
+        SupplierCheck(key="technical_contact",
+              ok=any(c.role in ("technical", "support") for c in s.contacts) or bool(
+                  s.support_email or s.support_phone), required=False),
+        SupplierCheck(key="commercial", ok=bool(s.currency and s.billing_model), required=False),
+    ]  # fmt: skip
+
+
+def _summary(s: Supplier) -> SupplierSummary:
+    primary = next((c for c in s.contacts if c.is_primary), s.contacts[0] if s.contacts else None)
+    return SupplierSummary(
+        id=s.id, code=s.code, name=s.name, short_name=s.short_name, kind=s.kind,
+        status=s.status, setup_step=s.setup_step, services=s.services or [],
+        sim_types=s.sim_types or [], country_iso2=s.country_iso2,
+        countries=sum(1 for c in s.coverage if c.is_active), connections=len(s.connections),
+        portals=len(s.portals), primary_contact=primary.name if primary else None,
+        email=s.email, updated_at=s.updated_at,
+    )  # fmt: skip
+
+
+def _conn_out(c: SupplierConnection) -> ConnectionOut:
+    return ConnectionOut(
+        id=c.id, name=c.name, purpose=c.purpose, environment=c.environment,
+        protocol=c.protocol, base_url=c.base_url, api_version=c.api_version,
+        docs_url=c.docs_url, auth_type=c.auth_type, username=c.username,
+        header_name=c.header_name, token_url=c.token_url, scope=c.scope,
+        secret_set=bool(c.secret_enc), secret_hint=c.secret_hint,
+        callback_url=c.callback_url, callback_secret_set=bool(c.callback_secret_enc),
+        callback_secret_hint=c.callback_secret_hint, their_ips=c.their_ips or [],
+        timeout_seconds=c.timeout_seconds, is_active=c.is_active, notes=c.notes,
+        last_test_at=c.last_test_at, last_test_ok=c.last_test_ok,
+        last_test_message=c.last_test_message,
+    )  # fmt: skip
+
+
+def _detail(s: Supplier) -> SupplierDetail:
+    checks = _checks(s)
+    return SupplierDetail(
+        id=s.id, code=s.code, name=s.name, legal_name=s.legal_name, short_name=s.short_name,
+        aliases=s.aliases or [], kind=s.kind, status=s.status, setup_step=s.setup_step,
+        website=s.website, country_iso2=s.country_iso2, address_line1=s.address_line1,
+        address_line2=s.address_line2, city=s.city, state=s.state, postal_code=s.postal_code,
+        registration_number=s.registration_number, tax_id=s.tax_id, email=s.email,
+        phone=s.phone, support_email=s.support_email, support_phone=s.support_phone,
+        support_hours=s.support_hours, services=s.services or [], sim_types=s.sim_types or [],
+        technologies=s.technologies or [], smdp_address=s.smdp_address,
+        default_apn=s.default_apn, currency=s.currency, billing_model=s.billing_model,
+        payment_terms_days=s.payment_terms_days, contract_start=s.contract_start,
+        contract_end=s.contract_end, notes=s.notes, activated_at=s.activated_at,
+        created_at=s.created_at, updated_at=s.updated_at,
+        contacts=[ContactOut(
+            id=c.id, role=c.role, name=c.name, job_title=c.job_title, email=c.email,
+            phone=c.phone, mobile=c.mobile, notes=c.notes, is_primary=c.is_primary,
+        ) for c in s.contacts],
+        coverage=[CoverageOut(
+            country_iso2=c.country_iso2, data=c.data, voice=c.voice, sms=c.sms,
+            technologies=c.technologies or [],
+            networks=[SupplierNetwork(**n) for n in c.networks or []],
+            is_active=c.is_active, notes=c.notes,
+        ) for c in s.coverage],
+        connections=[_conn_out(c) for c in s.connections],
+        portals=[PortalOut(
+            id=p.id, name=p.name, purpose=p.purpose, url=p.url, username=p.username,
+            password_set=bool(p.password_enc), password_hint=p.password_hint,
+            mfa_note=p.mfa_note, notes=p.notes,
+        ) for p in s.portals],
+        checks=checks, can_activate=all(c.ok for c in checks if c.required),
+    )  # fmt: skip
+
+
+def _snapshot(s: Supplier) -> dict[str, Any]:
+    """For the audit log: everything except secrets (only whether they are set)."""
+    d = _detail(s).model_dump(mode="json", exclude={"checks", "can_activate", "updated_at",
+                                                    "created_at", "id"})  # fmt: skip
+    d["coverage"] = sorted(c["country_iso2"] for c in d["coverage"] if c["is_active"])
+    for c in d["connections"]:
+        c.pop("last_test_at", None), c.pop("last_test_message", None), c.pop("last_test_ok", None)
+    return d
+
+
+def _record(db: DbDep, meta: MetaDep, ctx: SessionContext, action: str, entity_id: str | None,
+            before: dict[str, Any] | None, after: dict[str, Any] | None) -> None:  # fmt: skip
+    audit.record(
+        db, action=action, meta=meta, tenant_id=ctx.user.tenant_id, actor_user_id=ctx.user.id,
+        actor_email=ctx.user.email, entity_type="supplier", entity_id=entity_id,
+        before=before, after=after,
+    )  # fmt: skip
+
+
+def _get(db: DbDep, supplier_id: str) -> Supplier:
+    s = db.get(Supplier, supplier_id.strip())
+    if s is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    return s
+
+
+def _advance(s: Supplier, step: int) -> None:
+    s.setup_step = min(STEPS, max(s.setup_step, step + 1))
+
+
+def _save(db: DbDep, meta: MetaDep, ctx: SessionContext, s: Supplier,
+          before: dict[str, Any], step: int, action: str) -> SupplierDetail:  # fmt: skip
+    _advance(s, step)
+    s.updated_at = utcnow()
+    db.flush()
+    db.refresh(s)
+    after = _snapshot(s)
+    if after != before:
+        _record(db, meta, ctx, action, s.id, before, after)
+    return _detail(s)
+
+
+def _apply_company(db: DbDep, s: Supplier, form: CompanyForm) -> None:
+    clash = db.scalar(select(Supplier).where(Supplier.code == form.code))
+    if clash is not None and clash.id != s.id:
+        raise HTTPException(status.HTTP_409_CONFLICT, "supplier_code_taken")
+    if form.country_iso2 and db.get(GeoCountry, form.country_iso2) is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "country_not_found")
+    for k in ("name", "legal_name", "short_name", "code", "aliases", "kind", "website",
+              "country_iso2", "address_line1", "address_line2", "city", "state",
+              "postal_code", "registration_number", "tax_id", "notes"):  # fmt: skip
+        setattr(s, k, getattr(form, k))
+    s.name = form.name.strip()
+
+
+# ---------------------------------------------------------------- list, create, read
+
+
+@router.get("", response_model=list[SupplierSummary])
+def list_suppliers(db: DbDep, ctx: ViewCtx) -> list[SupplierSummary]:
+    return [_summary(s) for s in db.scalars(select(Supplier).order_by(Supplier.name))]
+
+
+@router.post("", response_model=SupplierDetail, status_code=status.HTTP_201_CREATED)
+def create_supplier(form: CompanyForm, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> SupplierDetail:
+    """Step 1 of a new supplier: it is saved as a draft and the setup continues from step 2."""
+    s = Supplier(id=new_id(), status="draft", setup_step=1, services=[], sim_types=[],
+                 technologies=[], aliases=[])  # fmt: skip
+    _apply_company(db, s, form)
+    db.add(s)
+    db.flush()
+    _advance(s, 1)
+    db.flush()
+    db.refresh(s)
+    _record(db, meta, ctx, "supplier.created", s.id, None, _snapshot(s))
+    return _detail(s)
+
+
+@router.get("/legacy", response_model=SupplierLegacyStatus)
+def legacy_status(settings: SettingsDep, ctx: ManageCtx) -> SupplierLegacyStatus:
+    cfg = geo_legacy.legacy_config(settings)
+    return SupplierLegacyStatus(configured=cfg is not None, host=cfg.host if cfg else None,
+                        database=cfg.database if cfg else None)  # fmt: skip
+
+
+@router.post("/legacy/import", response_model=SupplierLegacyResult)
+async def legacy_import(
+    db: DbDep,
+    settings: SettingsDep,
+    meta: MetaDep,
+    ctx: ManageCtx,
+    apply: Annotated[bool, Query()] = False,
+) -> SupplierLegacyResult:
+    """Read the old system's suppliers and show what would change; apply=true makes the
+    changes. The old database is only read. Import countries first (Master data > Countries)
+    so old country ids are known."""
+    cfg = geo_legacy.legacy_config(settings)
+    if cfg is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "legacy_not_configured")
+    try:
+        data = await run_in_threadpool(svc.read_legacy, cfg)
+    except geo_legacy.LegacyUnavailable as exc:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "legacy_unavailable") from exc
+    plan = await run_in_threadpool(svc.plan_import, db, settings, data, apply=apply)
+    result = SupplierLegacyResult(applied=apply, **plan.__dict__)
+    if apply:
+        summary = result.model_dump(exclude={"countries_unmatched", "tables", "unchanged"})
+        _record(db, meta, ctx, "supplier.legacy_imported", None, None, summary)
+    return result
+
+
+@router.get("/{supplier_id}", response_model=SupplierDetail)
+def get_supplier(supplier_id: str, db: DbDep, ctx: ViewCtx) -> SupplierDetail:
+    return _detail(_get(db, supplier_id))
+
+
+@router.delete("/{supplier_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_supplier(supplier_id: str, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> None:
+    """Only a draft can be deleted; a supplier that was ever active is set inactive instead,
+    so the history that points at it stays intact."""
+    s = _get(db, supplier_id)
+    if s.status != "draft" or s.activated_at is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "supplier_not_draft")
+    before = _snapshot(s)
+    db.delete(s)
+    _record(db, meta, ctx, "supplier.deleted", supplier_id, before, None)
+
+
+# ---------------------------------------------------------------- the steps
+
+
+@router.put("/{supplier_id}/company", response_model=SupplierDetail)
+def save_company(
+    supplier_id: str, form: CompanyForm, db: DbDep, meta: MetaDep, ctx: ManageCtx
+) -> SupplierDetail:
+    s = _get(db, supplier_id)
+    before = _snapshot(s)
+    _apply_company(db, s, form)
+    return _save(db, meta, ctx, s, before, 1, "supplier.company_updated")
+
+
+@router.put("/{supplier_id}/contacts", response_model=SupplierDetail)
+def save_contacts(
+    supplier_id: str, form: ContactsForm, db: DbDep, meta: MetaDep, ctx: ManageCtx
+) -> SupplierDetail:
+    s = _get(db, supplier_id)
+    before = _snapshot(s)
+    s.email, s.phone = form.email, form.phone
+    s.support_email, s.support_phone = form.support_email, form.support_phone
+    s.support_hours = form.support_hours
+    existing = {c.id: c for c in s.contacts}
+    rows: list[SupplierContact] = []
+    primary_seen = False
+    for i, f in enumerate(form.contacts):
+        c = existing.get(f.id or "") or SupplierContact()
+        c.role, c.name, c.job_title = f.role, f.name.strip(), f.job_title
+        c.email, c.phone, c.mobile, c.notes = f.email, f.phone, f.mobile, f.notes
+        c.is_primary = f.is_primary and not primary_seen
+        primary_seen |= c.is_primary
+        c.sort_order = i
+        rows.append(c)
+    if rows and not primary_seen:
+        rows[0].is_primary = True
+    s.contacts = rows
+    return _save(db, meta, ctx, s, before, 2, "supplier.contacts_updated")
+
+
+@router.put("/{supplier_id}/services", response_model=SupplierDetail)
+def save_services(
+    supplier_id: str, form: ServicesForm, db: DbDep, meta: MetaDep, ctx: ManageCtx
+) -> SupplierDetail:
+    s = _get(db, supplier_id)
+    before = _snapshot(s)
+    for k in ("services", "sim_types", "technologies", "smdp_address", "default_apn",
+              "currency", "billing_model", "payment_terms_days", "contract_start",
+              "contract_end"):  # fmt: skip
+        setattr(s, k, getattr(form, k))
+    # A country can't offer a service the supplier no longer provides.
+    for c in s.coverage:
+        c.voice = c.voice and "voice" in s.services
+        c.sms = c.sms and "sms" in s.services
+    return _save(db, meta, ctx, s, before, 3, "supplier.services_updated")
+
+
+@router.put("/{supplier_id}/coverage", response_model=SupplierDetail)
+def save_coverage(
+    supplier_id: str, form: CoverageListForm, db: DbDep, meta: MetaDep, ctx: ManageCtx
+) -> SupplierDetail:
+    s = _get(db, supplier_id)
+    before = _snapshot(s)
+    codes = [f.country_iso2 for f in form.countries]
+    if len(set(codes)) != len(codes):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "duplicate_country")
+    known = (
+        set(db.scalars(select(GeoCountry.iso2).where(GeoCountry.iso2.in_(codes))))
+        if codes
+        else set()
+    )
+    if len(known) != len(codes):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "country_not_found")
+    existing = {c.country_iso2: c for c in s.coverage}
+    rows = []
+    for f in form.countries:
+        c = existing.get(f.country_iso2) or SupplierCountry(country_iso2=f.country_iso2)
+        c.data = f.data
+        c.voice = f.voice and "voice" in s.services
+        c.sms = f.sms and "sms" in s.services
+        c.technologies = f.technologies
+        c.networks = [n.model_dump() for n in f.networks]
+        c.is_active, c.notes = f.is_active, f.notes
+        rows.append(c)
+    s.coverage = rows
+    return _save(db, meta, ctx, s, before, 4, "supplier.coverage_updated")
+
+
+@router.put("/{supplier_id}/connections", response_model=SupplierDetail)
+def save_connections(
+    supplier_id: str,
+    form: ConnectionsForm,
+    db: DbDep,
+    settings: SettingsDep,
+    meta: MetaDep,
+    ctx: ManageCtx,
+) -> SupplierDetail:
+    s = _get(db, supplier_id)
+    before = _snapshot(s)
+    box = svc.crypto(settings)
+    existing = {c.id: c for c in s.connections}
+    rows = []
+    for i, f in enumerate(form.connections):
+        c = existing.get(f.id or "") or SupplierConnection()
+        old_url = c.base_url
+        for k in ("name", "purpose", "environment", "protocol", "base_url", "api_version",
+                  "docs_url", "auth_type", "username", "header_name", "token_url", "scope",
+                  "callback_url", "their_ips", "timeout_seconds", "is_active",
+                  "notes"):  # fmt: skip
+            setattr(c, k, getattr(f, k))
+        if old_url != f.base_url:
+            c.last_test_at = c.last_test_ok = c.last_test_message = None
+        if f.clear_secret or f.auth_type == "none":
+            c.secret_enc = c.secret_hint = None
+        elif f.secret:
+            c.secret_enc, c.secret_hint = box.encrypt(f.secret), svc.hint(f.secret)
+        if f.clear_callback_secret or not f.callback_url:
+            c.callback_secret_enc = c.callback_secret_hint = None
+        elif f.callback_secret:
+            c.callback_secret_enc = box.encrypt(f.callback_secret)
+            c.callback_secret_hint = svc.hint(f.callback_secret)
+        c.sort_order = i
+        rows.append(c)
+    s.connections = rows
+    return _save(db, meta, ctx, s, before, 5, "supplier.connections_updated")
+
+
+@router.post("/{supplier_id}/connections/{connection_id}/test", response_model=ConnectionTestResult)
+async def test_connection(
+    supplier_id: str, connection_id: str, db: DbDep, meta: MetaDep, ctx: ManageCtx
+) -> ConnectionTestResult:
+    """SupplierCheck the address answers (DNS, network, TLS). Credentials are not sent."""
+    s = _get(db, supplier_id)
+    c = next((x for x in s.connections if x.id == connection_id), None)
+    if c is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    if c.protocol == "sftp" or c.base_url.lower().startswith(("sftp://", "ftp")):
+        result = svc.CheckResult(False, "Only web (http/https) addresses can be checked here.")
+    else:
+        result = await run_in_threadpool(svc.check_url, c.base_url, c.timeout_seconds)
+    c.last_test_at, c.last_test_ok, c.last_test_message = utcnow(), result.ok, result.message
+    db.flush()
+    _record(db, meta, ctx, "supplier.connection_tested", s.id, None,
+            {"connection": c.name, "ok": result.ok, "message": result.message})  # fmt: skip
+    return ConnectionTestResult(ok=result.ok, message=result.message, tested_at=c.last_test_at)
+
+
+@router.put("/{supplier_id}/portals", response_model=SupplierDetail)
+def save_portals(
+    supplier_id: str,
+    form: PortalsForm,
+    db: DbDep,
+    settings: SettingsDep,
+    meta: MetaDep,
+    ctx: ManageCtx,
+) -> SupplierDetail:
+    s = _get(db, supplier_id)
+    before = _snapshot(s)
+    box = svc.crypto(settings)
+    existing = {p.id: p for p in s.portals}
+    rows = []
+    for i, f in enumerate(form.portals):
+        p = existing.get(f.id or "") or SupplierPortal()
+        p.name, p.purpose, p.url, p.username = f.name.strip(), f.purpose, f.url, f.username
+        p.mfa_note, p.notes, p.sort_order = f.mfa_note, f.notes, i
+        if f.clear_password:
+            p.password_enc = p.password_hint = None
+        elif f.password:
+            p.password_enc, p.password_hint = box.encrypt(f.password), svc.hint(f.password)
+        rows.append(p)
+    s.portals = rows
+    return _save(db, meta, ctx, s, before, 6, "supplier.portals_updated")
+
+
+@router.post("/{supplier_id}/status", response_model=SupplierDetail)
+def set_status(
+    supplier_id: str, form: SupplierStatusForm, db: DbDep, meta: MetaDep, ctx: ManageCtx
+) -> SupplierDetail:
+    s = _get(db, supplier_id)
+    if form.status == "active" and not all(c.ok for c in _checks(s) if c.required):
+        raise HTTPException(status.HTTP_409_CONFLICT, "supplier_incomplete")
+    if form.status == s.status:
+        return _detail(s)
+    before = {"status": s.status}
+    s.status = form.status
+    if form.status == "active":
+        s.activated_at = s.activated_at or utcnow()
+        s.setup_step = STEPS
+    s.updated_at = utcnow()
+    db.flush()
+    _record(db, meta, ctx, f"supplier.{form.status}", s.id, before, {"status": s.status})
+    return _detail(s)
+
+
+@router.post("/{supplier_id}/reveal", response_model=RevealedSecret)
+def reveal_secret(
+    supplier_id: str,
+    form: SecretRevealForm,
+    db: DbDep,
+    settings: SettingsDep,
+    meta: MetaDep,
+    ctx: SecretsCtx,
+) -> RevealedSecret:
+    """Show one saved secret in full. Every use is written to the audit log."""
+    s = _get(db, supplier_id)
+    enc: str | None
+    label: str
+    if form.kind == "portal":
+        p = next((x for x in s.portals if x.id == form.item_id), None)
+        enc, label = (p.password_enc, p.name) if p else (None, "")
+    else:
+        c = next((x for x in s.connections if x.id == form.item_id), None)
+        if c is None:
+            enc, label = None, ""
+        elif form.kind == "callback":
+            enc, label = c.callback_secret_enc, c.name
+        else:
+            enc, label = c.secret_enc, c.name
+    if not enc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    _record(db, meta, ctx, "supplier.secret_shown", s.id, None,
+            {"kind": form.kind, "item": label})  # fmt: skip
+    return RevealedSecret(value=svc.crypto(settings).decrypt(enc))

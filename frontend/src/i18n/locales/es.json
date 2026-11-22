@@ -41,7 +41,11 @@
     "region_not_found": "Una de las regiones elegidas ya no existe.",
     "country_not_found": "Uno de los países elegidos no está en la lista de países.",
     "legacy_not_configured": "La base de datos del sistema anterior no está conectada.",
-    "legacy_unavailable": "No se pudo conectar con la base de datos del sistema anterior. Revisa los ajustes LEGACY_DB_ y que el servidor permita esta conexión."
+    "legacy_unavailable": "No se pudo conectar con la base de datos del sistema anterior. Revisa los ajustes LEGACY_DB_ y que el servidor permita esta conexión.",
+    "supplier_code_taken": "Otro proveedor ya usa ese código.",
+    "supplier_incomplete": "Faltan datos obligatorios. Complétalos antes de activar el proveedor.",
+    "supplier_not_draft": "Solo se puede eliminar un borrador que nunca estuvo activo. Márcalo como inactivo.",
+    "duplicate_country": "Un país aparece dos veces en la lista."
   },
   "_meta": {
     "name": "Español"
@@ -1051,7 +1055,11 @@
     "Countries": "Países",
     "Country master: codes, time zones, maps": "Maestro de países: códigos, zonas horarias, mapas",
     "Regions": "Regiones",
-    "Groups of countries that packages are sold in": "Grupos de países en los que se venden paquetes"
+    "Groups of countries that packages are sold in": "Grupos de países en los que se venden paquetes",
+    "Suppliers & Inventory": "Proveedores e inventario",
+    "Network suppliers, SIM stock and provisioning": "Proveedores de red, stock de SIM y aprovisionamiento",
+    "Suppliers": "Proveedores",
+    "Network providers for eSIM and pSIM": "Proveedores de red para eSIM y pSIM"
   },
   "server": {
     "Unknown language.": "Idioma desconocido.",
@@ -1092,7 +1100,24 @@
     "Value error, Unknown region type.": "Tipo de región desconocido.",
     "Value error, Names in other languages: unknown language or too long.": "Nombres en otros idiomas: idioma desconocido o demasiado largo.",
     "Value error, Unknown icon.": "Icono desconocido.",
-    "Value error, Colours look like #1D4ED8.": "Los colores tienen la forma #1D4ED8."
+    "Value error, Colours look like #1D4ED8.": "Los colores tienen la forma #1D4ED8.",
+    "Value error, Unknown supplier type.": "Tipo de proveedor desconocido.",
+    "Value error, Supplier codes use 2 to 20 letters, digits and _.": "Los códigos de proveedor usan de 2 a 20 letras, dígitos y _.",
+    "Value error, Addresses start with https:// (or http://).": "Las direcciones empiezan por https:// (o http://).",
+    "Value error, Unknown contact role.": "Función de contacto desconocida.",
+    "Value error, Phone numbers use digits, spaces and + ( ) - only.": "Los teléfonos solo usan dígitos, espacios y + ( ) -.",
+    "Value error, Unknown service.": "Servicio desconocido.",
+    "Value error, Every supplier provides data; voice and SMS come on top.": "Todo proveedor ofrece datos; la voz y los SMS se añaden aparte.",
+    "Value error, Unknown SIM type.": "Tipo de SIM desconocido.",
+    "Value error, Unknown network technology.": "Tecnología de red desconocida.",
+    "Value error, Unknown billing model.": "Modelo de facturación desconocido.",
+    "Value error, The contract can't end before it starts.": "El contrato no puede terminar antes de empezar.",
+    "Value error, MCC-MNC codes are five or six digits, like 26202.": "Los códigos MCC-MNC tienen cinco o seis dígitos, como 26202.",
+    "Value error, Unknown purpose.": "Uso desconocido.",
+    "Value error, Unknown environment.": "Entorno desconocido.",
+    "Value error, Unknown protocol.": "Protocolo desconocido.",
+    "Value error, Unknown sign-in method.": "Método de acceso desconocido.",
+    "Value error, IP addresses look like 203.0.113.10 or 203.0.113.0/24.": "Las direcciones IP tienen la forma 203.0.113.10 o 203.0.113.0/24."
   },
   "geo": {
     "country": "País",
@@ -1208,6 +1233,359 @@
       "addAll": "Añadir todos",
       "removeAll": "Quitar todos",
       "confirmDelete": "Sí, eliminar esta región"
+    }
+  },
+  "suppliers": {
+    "status": {
+      "draft": "Borrador",
+      "active": "Activo",
+      "suspended": "Suspendido",
+      "inactive": "Inactivo"
+    },
+    "stats": {
+      "total": "Proveedores",
+      "active": "Activos",
+      "draft": "En configuración",
+      "paused": "Suspendidos o inactivos"
+    },
+    "list": {
+      "title": "Proveedores",
+      "subtitle": "Los proveedores de red detrás de tus servicios eSIM y pSIM: quiénes son, cómo contactarlos, dónde tienen servicio y cómo se conecta la plataforma con ellos.",
+      "add": "Añadir proveedor",
+      "search": "Buscar por nombre, código o contacto",
+      "statusFilter": "Filtrar por estado",
+      "all": "Todos",
+      "supplier": "Proveedor",
+      "services": "Servicios",
+      "countries": "Países",
+      "contact": "Contacto principal",
+      "updated": "Último cambio",
+      "status": "Estado",
+      "stepOf": "Paso {step} de {total}",
+      "empty": "Aún no hay proveedores. Añade el primero o impórtalos del sistema anterior.",
+      "noMatch": "Ningún proveedor coincide."
+    },
+    "import": {
+      "button": "Importar del sistema anterior",
+      "title": "Importar proveedores del sistema anterior",
+      "intro": "Lee los proveedores, sus países, tarifas y redes de la base de datos del sistema anterior. Esa base de datos solo se lee. Los proveedores conservan el mismo id que tenían allí y llegan como borradores, para que revises cada uno y lo actives. Importa primero los países (Datos maestros > Países) para que se reconozcan los ids antiguos.",
+      "notConfigured": "La base de datos del sistema anterior no está configurada. Define LEGACY_DB_HOST, LEGACY_DB_USER, LEGACY_DB_PASSWORD y LEGACY_DB_NAME en el servidor.",
+      "source": "Base de datos anterior: {database} en {host}",
+      "check": "Ver qué cambiaría",
+      "apply": "Importar ahora",
+      "preview": "Todavía no ha cambiado nada. Esto es lo que haría la importación:",
+      "done": "Importación terminada.",
+      "created": "Proveedores nuevos",
+      "updated": "Proveedores que suman países",
+      "countries_one": "{count} país por añadir",
+      "countries_other": "{count} países por añadir",
+      "networks_one": "{count} red",
+      "networks_other": "{count} redes",
+      "unmatched": "Países antiguos sin coincidencia"
+    },
+    "wizard": {
+      "newTitle": "Nuevo proveedor",
+      "subtitle": "Configura el proveedor paso a paso. Cada paso se guarda al continuar, así que puedes parar y terminar más tarde.",
+      "steps": "Pasos de la configuración",
+      "backToList": "Volver a proveedores",
+      "toOverview": "Ficha del proveedor",
+      "savedNote": "Cada paso se guarda sobre la marcha. El proveedor sigue como borrador hasta que lo actives.",
+      "back": "Atrás",
+      "saveNext": "Guardar y continuar",
+      "createDraft": "Crear y continuar",
+      "keepDraft": "Dejar como borrador",
+      "activate": "Activar proveedor",
+      "fixFirst_one": "Falta {count} dato obligatorio.",
+      "fixFirst_other": "Faltan {count} datos obligatorios."
+    },
+    "steps": {
+      "company": {
+        "title": "Empresa",
+        "hint": "Nombres, código, dirección",
+        "intro": "Quién es el proveedor. El código es corto y único; lo muestran otros módulos (paquetes, stock de SIM, informes)."
+      },
+      "contacts": {
+        "title": "Contactos",
+        "hint": "Correo, teléfono, personas",
+        "intro": "Cómo contactar al proveedor: su correo y teléfono principales, su soporte y las personas con las que tratas."
+      },
+      "services": {
+        "title": "Servicios",
+        "hint": "Datos o servicio completo, SIM",
+        "intro": "Qué ofrece el proveedor: solo datos o servicio completo con voz y SMS, en qué tipos de SIM y redes, y con qué condiciones comerciales."
+      },
+      "coverage": {
+        "title": "Países",
+        "hint": "Dónde tienen servicio",
+        "intro": "Países donde el proveedor tiene servicio. Añade regiones enteras o países sueltos y luego indica qué funciona en cada uno y con qué redes."
+      },
+      "api": {
+        "title": "Conexión API",
+        "hint": "Servidores y acceso",
+        "intro": "Los servidores API del proveedor a los que llama la plataforma, por entorno, y cómo se identifica. Las claves y contraseñas se cifran y nunca se muestran completas."
+      },
+      "portals": {
+        "title": "Portales",
+        "hint": "Portales web y acceso",
+        "intro": "Portales web que te da el proveedor, como el de gestión, facturación o soporte, con la cuenta para entrar."
+      },
+      "review": {
+        "title": "Revisar y activar",
+        "hint": "Comprobar y publicar",
+        "intro": "Revisa todo lo de abajo. Un proveedor se puede activar cuando están los datos obligatorios."
+      }
+    },
+    "company": {
+      "identity": "Identidad",
+      "name": "Nombre del proveedor",
+      "nameHint": "El nombre que usa tu equipo, p. ej. PCCW Global.",
+      "legalName": "Razón social",
+      "shortName": "Nombre corto",
+      "shortNameHint": "Se muestra donde hay poco espacio.",
+      "code": "Código de proveedor",
+      "codeHint": "De 2 a 20 letras, dígitos o _. Debe ser único.",
+      "aliases": "Otros nombres",
+      "aliasesHint": "Nombres que aparecen en facturas o ficheros de uso, separados por comas.",
+      "kind": "Tipo de proveedor",
+      "address": "Dirección",
+      "country": "País",
+      "website": "Sitio web",
+      "address1": "Dirección, línea 1",
+      "address2": "Dirección, línea 2",
+      "city": "Ciudad",
+      "state": "Estado o región",
+      "postalCode": "Código postal",
+      "registration": "Registro",
+      "registrationNumber": "Número de registro mercantil",
+      "taxId": "NIF / número de IVA",
+      "notes": "Notas"
+    },
+    "kind": {
+      "mno": "Operador de red móvil (MNO)",
+      "mvno": "Operador virtual (MVNO)",
+      "mvne": "MVNE / habilitador",
+      "aggregator": "Agregador",
+      "hub": "Hub de roaming",
+      "other": "Otro"
+    },
+    "contacts": {
+      "main": "Datos de contacto principales",
+      "email": "Correo",
+      "phone": "Teléfono",
+      "support": "Soporte (NOC)",
+      "supportHint": "Dónde avisar de averías y cortes.",
+      "hours": "Horario",
+      "hoursExample": "24/7",
+      "people": "Personas",
+      "peopleHint": "Las personas con las que tratas, por función. Una es el contacto principal.",
+      "role": "Función",
+      "name": "Nombre",
+      "jobTitle": "Cargo",
+      "mobile": "Móvil",
+      "primary": "Contacto principal",
+      "primaryShort": "Principal",
+      "add": "Añadir una persona",
+      "mainEmail": "Correo principal",
+      "mainPhone": "Teléfono principal",
+      "supportEmail": "Correo de soporte",
+      "supportPhone": "Teléfono de soporte"
+    },
+    "role": {
+      "commercial": "Comercial / gestor de cuenta",
+      "technical": "Técnico / integración",
+      "support": "Soporte / NOC",
+      "billing": "Facturación / finanzas",
+      "escalation": "Escalado",
+      "other": "Otro"
+    },
+    "services": {
+      "what": "Tipo de servicio",
+      "dataOnly": "Solo datos",
+      "dataOnlyText": "Datos móviles, sin voz ni SMS.",
+      "full": "Servicio completo",
+      "fullText": "Datos, llamadas de voz y SMS.",
+      "exact": "O elige exactamente lo que ofrecen:",
+      "sims": "Tipos de SIM",
+      "smdp": "Dirección SM-DP+",
+      "smdpHint": "Desde donde se descargan los perfiles eSIM.",
+      "apn": "APN predeterminado",
+      "tech": "Tecnologías de red",
+      "techHint": "Las tecnologías que ofrecen sus redes. Los países nuevos empiezan con estas.",
+      "commercial": "Condiciones comerciales",
+      "currency": "Moneda",
+      "billing": "Facturación",
+      "terms": "Plazo de pago (días)",
+      "contractStart": "Inicio del contrato",
+      "contractEnd": "Fin del contrato",
+      "contract": "Contrato",
+      "days_one": "{count} día",
+      "days_other": "{count} días"
+    },
+    "service": {
+      "data": "Datos",
+      "voice": "Voz",
+      "sms": "SMS"
+    },
+    "sim": {
+      "esim": "eSIM",
+      "psim": "pSIM",
+      "esimLong": "eSIM (descargable)",
+      "psimLong": "SIM física"
+    },
+    "tech": {
+      "2g": "2G",
+      "3g": "3G",
+      "4g": "4G / LTE",
+      "5g": "5G",
+      "lte_m": "LTE-M",
+      "nb_iot": "NB-IoT"
+    },
+    "billing": {
+      "prepaid": "Prepago",
+      "postpaid": "Pospago (con factura)",
+      "wallet": "Saldo / monedero"
+    },
+    "coverage": {
+      "add": "Añadir países",
+      "addAll": "Añadir todos",
+      "search": "Buscar un país",
+      "noneLeft": "Ya están todos los países.",
+      "served_one": "{count} país con servicio",
+      "served_other": "{count} países con servicio",
+      "filter": "Filtrar la lista",
+      "bulk": "Cambiar todos",
+      "allVoice": "Voz activada en todos los países",
+      "allSms": "SMS activado en todos los países",
+      "allTech": "Tecnologías del proveedor en todos los países",
+      "removeAll": "Quitar todos los países",
+      "dataOnlyNote": "Este proveedor solo ofrece datos, así que aquí no se pueden activar voz ni SMS. Cámbialo en Servicios.",
+      "empty": "Aún no hay países. Añade una región o elige países a la izquierda.",
+      "country": "País",
+      "tech": "Red",
+      "networks": "Redes asociadas",
+      "networksHint": "Redes asociadas: nombres separados por comas, cada uno seguido opcionalmente de su código MCC-MNC (p. ej. Vodafone 26202).",
+      "countries": "Países",
+      "none": "Aún no hay países.",
+      "networksPlaceholder": "Añadir redes"
+    },
+    "api": {
+      "secretNote": "Las claves, contraseñas y secretos se cifran antes de guardarse. Después solo se muestran enmascarados; quien tenga el permiso puede ver uno completo, y cada vez que lo hace queda en el registro de auditoría.",
+      "empty": "Aún no hay conexiones API. Añade una por cada servidor al que llama la plataforma (por ejemplo producción y pruebas).",
+      "defaultName": "API de aprovisionamiento",
+      "untitled": "Conexión nueva",
+      "name": "Nombre",
+      "purpose": "Se usa para",
+      "environment": "Entorno",
+      "protocol": "Protocolo",
+      "baseUrl": "Dirección del servidor (URL base)",
+      "version": "Versión de la API",
+      "timeout": "Tiempo de espera (segundos)",
+      "docs": "Documentación",
+      "auth": "Método de acceso",
+      "header": "Nombre de la cabecera",
+      "clientId": "Id de cliente",
+      "keyId": "Id de clave",
+      "username": "Usuario",
+      "tokenUrl": "URL del token",
+      "scope": "Ámbito (scope)",
+      "mtlsNote": "Los certificados de cliente se instalan en el servidor; anota dónde están y cuándo caducan en las notas.",
+      "callbacks": "Callbacks y direcciones permitidas",
+      "callbackUrl": "URL de callback",
+      "callbackHint": "Donde el proveedor envía avisos a la plataforma.",
+      "theirIps": "Direcciones del servidor del proveedor",
+      "theirIpsHint": "Direcciones IP o rangos desde los que llaman, separados por comas.",
+      "active": "En uso",
+      "test": "Comprobar conexión",
+      "saveToTest": "Guarda primero y luego comprueba la conexión.",
+      "add": "Añadir una conexión",
+      "none": "Sin conexión API.",
+      "reachable": "Accesible",
+      "unreachable": "No accesible"
+    },
+    "purpose": {
+      "provisioning": "Aprovisionamiento (pedidos, eSIM)",
+      "usage": "Consumo y CDR",
+      "billing": "Facturación",
+      "esim": "eSIM / SM-DP+",
+      "other": "Otro"
+    },
+    "env": {
+      "production": "Producción",
+      "test": "Pruebas / sandbox"
+    },
+    "protocol": {
+      "rest": "REST / JSON",
+      "soap": "SOAP / XML",
+      "graphql": "GraphQL",
+      "sftp": "SFTP (ficheros)",
+      "other": "Otro"
+    },
+    "auth": {
+      "none": "Ninguno",
+      "api_key": "Clave de API",
+      "basic": "Usuario y contraseña",
+      "bearer": "Token bearer",
+      "oauth2": "OAuth 2 (client credentials)",
+      "hmac": "Firma HMAC",
+      "mtls": "Certificado de cliente (mTLS)"
+    },
+    "secret": {
+      "label": "Secreto",
+      "apiKey": "Clave de API",
+      "password": "Contraseña",
+      "token": "Token",
+      "clientSecret": "Secreto de cliente",
+      "signingSecret": "Secreto de firma",
+      "passphrase": "Frase de la clave",
+      "callbackSecret": "Secreto de firma de callbacks",
+      "notSet": "Sin definir",
+      "show": "Mostrar",
+      "hide": "Ocultar",
+      "replace": "Sustituir",
+      "replaceHint": "Déjalo vacío para mantener el guardado.",
+      "encryptedHint": "Se guarda cifrado."
+    },
+    "portals": {
+      "empty": "Aún no hay portales.",
+      "name": "Nombre",
+      "purpose": "Se usa para",
+      "url": "Dirección",
+      "username": "Usuario",
+      "mfa": "Verificación en dos pasos",
+      "mfaHint": "Dónde está el segundo paso, p. ej. el móvil de operaciones.",
+      "add": "Añadir un portal",
+      "defaultName": "Portal de socios",
+      "none": "Sin portales."
+    },
+    "portalPurpose": {
+      "management": "Gestión",
+      "billing": "Facturación y facturas",
+      "support": "Incidencias de soporte",
+      "reporting": "Informes",
+      "other": "Otro"
+    },
+    "checks": {
+      "company": "Nombre y código",
+      "contact": "Una forma de contactarlos",
+      "services": "Servicios y tipos de SIM",
+      "coverage": "Al menos un país",
+      "access": "Una API de producción o un portal",
+      "smdp": "Dirección SM-DP+ para eSIM",
+      "technical_contact": "Un contacto técnico o de soporte",
+      "commercial": "Moneda y facturación",
+      "required": "Obligatorio para activar",
+      "recommended": "Recomendado"
+    },
+    "page": {
+      "continueSetup": "Seguir configurando",
+      "deleteDraft": "Eliminar borrador",
+      "confirmDelete": "Eliminar definitivamente",
+      "suspend": "Suspender",
+      "reactivate": "Activar",
+      "deactivate": "Marcar inactivo",
+      "idHint": "Id del proveedor (mismo formato que el sistema anterior)",
+      "activeSince": "activo desde {when}",
+      "draftNote": "Este proveedor aún se está configurando (paso {step} de {total}). No se usa en ningún sitio hasta que se active."
     }
   }
 }
