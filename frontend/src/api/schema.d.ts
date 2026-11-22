@@ -1073,6 +1073,139 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/geo/countries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Countries
+         * @description All countries (about 250), for the table and pickers; filtering happens on screen.
+         */
+        get: operations["list_countries_api_v1_geo_countries_get"];
+        put?: never;
+        /**
+         * Create Country
+         * @description A country missing from the reference list (rare: e.g. a newly recognised code).
+         */
+        post: operations["create_country_api_v1_geo_countries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/timezones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Timezones */
+        get: operations["list_timezones_api_v1_geo_timezones_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/countries/{iso2}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Country */
+        get: operations["get_country_api_v1_geo_countries__iso2__get"];
+        /** Update Country */
+        put: operations["update_country_api_v1_geo_countries__iso2__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/regions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Regions */
+        get: operations["list_regions_api_v1_geo_regions_get"];
+        put?: never;
+        /** Create Region */
+        post: operations["create_region_api_v1_geo_regions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/regions/{region_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Region */
+        put: operations["update_region_api_v1_geo_regions__region_id__put"];
+        post?: never;
+        /** Delete Region */
+        delete: operations["delete_region_api_v1_geo_regions__region_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/legacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Legacy Status */
+        get: operations["legacy_status_api_v1_geo_legacy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/legacy/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Legacy Import
+         * @description Read the old database and show what would change; with apply=true, make the changes.
+         *     The old database is only read.
+         */
+        post: operations["legacy_import_api_v1_geo_legacy_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/partner-api/v1/ping": {
         parameters: {
             query?: never;
@@ -1314,6 +1447,143 @@ export interface components {
             /** Error */
             error?: string | null;
         };
+        /** CountryDetail */
+        CountryDetail: {
+            /** Iso2 */
+            iso2: string;
+            /** Iso3 */
+            iso3: string;
+            /** Numeric Code */
+            numeric_code: string | null;
+            /** Name */
+            name: string;
+            /** Continent */
+            continent: string;
+            /** Subregion */
+            subregion: string | null;
+            /** Calling Codes */
+            calling_codes: string[];
+            /** Currencies */
+            currencies: components["schemas"]["Currency"][];
+            /** Timezones */
+            timezones: string[];
+            /** Is Active */
+            is_active: boolean;
+            /** Is Popular */
+            is_popular: boolean;
+            /** Legacy Id */
+            legacy_id: string | null;
+            /** Region Ids */
+            region_ids: string[];
+            /** Official Name */
+            official_name: string | null;
+            /** Capital */
+            capital: string | null;
+            /** Latitude */
+            latitude: number | null;
+            /** Longitude */
+            longitude: number | null;
+            /** Bbox */
+            bbox: number[] | null;
+            /** Area Km2 */
+            area_km2: number | null;
+            /** Landlocked */
+            landlocked: boolean;
+            /** Borders */
+            borders: string[];
+            /** Languages */
+            languages: components["schemas"]["Language"][];
+            /** Tlds */
+            tlds: string[];
+            /** Mcc Codes */
+            mcc_codes: string[];
+            /** Independent */
+            independent: boolean | null;
+            /** Un Member */
+            un_member: boolean;
+            /** Notes */
+            notes: string | null;
+            /** Timezone Info */
+            timezone_info: components["schemas"]["Timezone"][];
+            /** Regions */
+            regions: components["schemas"]["RegionRef"][];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * CountryForm
+         * @description Everything an admin may change. ISO codes are fixed once created.
+         */
+        CountryForm: {
+            /** Name */
+            name: string;
+            /** Official Name */
+            official_name?: string | null;
+            /** Capital */
+            capital?: string | null;
+            /** Continent */
+            continent: string;
+            /** Subregion */
+            subregion?: string | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Calling Codes */
+            calling_codes?: string[];
+            /** Currencies */
+            currencies?: components["schemas"]["Currency"][];
+            /** Timezones */
+            timezones?: string[];
+            /** Mcc Codes */
+            mcc_codes?: string[];
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /**
+             * Is Popular
+             * @default false
+             */
+            is_popular: boolean;
+            /** Notes */
+            notes?: string | null;
+            /** Region Ids */
+            region_ids?: string[] | null;
+        };
+        /** CountryOut */
+        CountryOut: {
+            /** Iso2 */
+            iso2: string;
+            /** Iso3 */
+            iso3: string;
+            /** Numeric Code */
+            numeric_code: string | null;
+            /** Name */
+            name: string;
+            /** Continent */
+            continent: string;
+            /** Subregion */
+            subregion: string | null;
+            /** Calling Codes */
+            calling_codes: string[];
+            /** Currencies */
+            currencies: components["schemas"]["Currency"][];
+            /** Timezones */
+            timezones: string[];
+            /** Is Active */
+            is_active: boolean;
+            /** Is Popular */
+            is_popular: boolean;
+            /** Legacy Id */
+            legacy_id: string | null;
+            /** Region Ids */
+            region_ids: string[];
+        };
         /** CredentialCreate */
         CredentialCreate: {
             /** Tenant Id */
@@ -1396,6 +1666,15 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** Currency */
+        Currency: {
+            /** Code */
+            code: string;
+            /** Name */
+            name?: string | null;
+            /** Symbol */
+            symbol?: string | null;
+        };
         /** DatabaseForm */
         DatabaseForm: {
             /** Host */
@@ -1461,6 +1740,13 @@ export interface components {
             status: string;
             /** Configured */
             configured: boolean;
+        };
+        /** Language */
+        Language: {
+            /** Code */
+            code: string;
+            /** Name */
+            name?: string | null;
         };
         /** LanguageForm */
         LanguageForm: {
@@ -1595,6 +1881,42 @@ export interface components {
             fonts: components["schemas"]["FontOption"][];
             /** Variables */
             variables: string[];
+        };
+        /** LegacyResult */
+        LegacyResult: {
+            /** Applied */
+            applied: boolean;
+            /** Tables */
+            tables: {
+                [key: string]: number;
+            };
+            /** Countries Matched */
+            countries_matched: number;
+            /** Countries Unmatched */
+            countries_unmatched: string[];
+            /** Countries Switched Off */
+            countries_switched_off: string[];
+            /** Calling Codes Filled */
+            calling_codes_filled: number;
+            /** Mcc Countries */
+            mcc_countries: number;
+            /** Regions Created */
+            regions_created: string[];
+            /** Regions Updated */
+            regions_updated: string[];
+            /** Region Countries Added */
+            region_countries_added: number;
+            /** Warnings */
+            warnings: string[];
+        };
+        /** LegacyStatus */
+        LegacyStatus: {
+            /** Configured */
+            configured: boolean;
+            /** Host */
+            host: string | null;
+            /** Database */
+            database: string | null;
         };
         /** LiveApproval */
         LiveApproval: {
@@ -1818,6 +2140,51 @@ export interface components {
             /** Enabled */
             enabled: boolean;
         };
+        /** NewCountryForm */
+        NewCountryForm: {
+            /** Name */
+            name: string;
+            /** Official Name */
+            official_name?: string | null;
+            /** Capital */
+            capital?: string | null;
+            /** Continent */
+            continent: string;
+            /** Subregion */
+            subregion?: string | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Calling Codes */
+            calling_codes?: string[];
+            /** Currencies */
+            currencies?: components["schemas"]["Currency"][];
+            /** Timezones */
+            timezones?: string[];
+            /** Mcc Codes */
+            mcc_codes?: string[];
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /**
+             * Is Popular
+             * @default false
+             */
+            is_popular: boolean;
+            /** Notes */
+            notes?: string | null;
+            /** Region Ids */
+            region_ids?: string[] | null;
+            /** Iso2 */
+            iso2: string;
+            /** Iso3 */
+            iso3: string;
+            /** Numeric Code */
+            numeric_code?: string | null;
+        };
         /** OrderEntry */
         OrderEntry: {
             /**
@@ -1899,6 +2266,87 @@ export interface components {
             html: string;
             /** Text */
             text: string;
+        };
+        /** RegionForm */
+        RegionForm: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Translations */
+            translations?: {
+                [key: string]: string;
+            };
+            /**
+             * Kind
+             * @default custom
+             */
+            kind: string;
+            /** Description */
+            description?: string | null;
+            /** Icon */
+            icon?: string | null;
+            /** Color */
+            color?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Sort Order */
+            sort_order?: number | null;
+            /** Countries */
+            countries?: string[];
+        };
+        /** RegionOut */
+        RegionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Translations */
+            translations: {
+                [key: string]: string;
+            };
+            /** Kind */
+            kind: string;
+            /** Description */
+            description: string | null;
+            /** Icon */
+            icon: string | null;
+            /** Color */
+            color: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Sort Order */
+            sort_order: number;
+            /** Legacy Id */
+            legacy_id: string | null;
+            /** Countries */
+            countries: string[];
+        };
+        /** RegionRef */
+        RegionRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Translations */
+            translations: {
+                [key: string]: string;
+            };
+            /** Color */
+            color: string | null;
         };
         /** RequestLogOut */
         RequestLogOut: {
@@ -2308,6 +2756,15 @@ export interface components {
             key: string;
             /** Language */
             language?: string | null;
+        };
+        /** Timezone */
+        Timezone: {
+            /** Name */
+            name: string;
+            /** Utc Offset */
+            utc_offset: string;
+            /** Dst */
+            dst: boolean;
         };
         /** TwoFactorForm */
         TwoFactorForm: {
@@ -4649,6 +5106,313 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_countries_api_v1_geo_countries_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountryOut"][];
+                };
+            };
+        };
+    };
+    create_country_api_v1_geo_countries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCountryForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountryDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_timezones_api_v1_geo_timezones_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+        };
+    };
+    get_country_api_v1_geo_countries__iso2__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                iso2: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountryDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_country_api_v1_geo_countries__iso2__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                iso2: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CountryForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountryDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_regions_api_v1_geo_regions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegionOut"][];
+                };
+            };
+        };
+    };
+    create_region_api_v1_geo_regions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegionForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_region_api_v1_geo_regions__region_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                region_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegionForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_region_api_v1_geo_regions__region_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                region_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    legacy_status_api_v1_geo_legacy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegacyStatus"];
+                };
+            };
+        };
+    };
+    legacy_import_api_v1_geo_legacy_import_post: {
+        parameters: {
+            query?: {
+                apply?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegacyResult"];
+                };
             };
             /** @description Validation Error */
             422: {

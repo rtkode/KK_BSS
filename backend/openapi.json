@@ -3310,6 +3310,405 @@
         }
       }
     },
+    "/api/v1/geo/countries": {
+      "get": {
+        "tags": [
+          "geo"
+        ],
+        "summary": "List Countries",
+        "description": "All countries (about 250), for the table and pickers; filtering happens on screen.",
+        "operationId": "list_countries_api_v1_geo_countries_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CountryOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Countries Api V1 Geo Countries Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "geo"
+        ],
+        "summary": "Create Country",
+        "description": "A country missing from the reference list (rare: e.g. a newly recognised code).",
+        "operationId": "create_country_api_v1_geo_countries_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewCountryForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountryDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/geo/timezones": {
+      "get": {
+        "tags": [
+          "geo"
+        ],
+        "summary": "List Timezones",
+        "operationId": "list_timezones_api_v1_geo_timezones_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array",
+                  "title": "Response List Timezones Api V1 Geo Timezones Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/geo/countries/{iso2}": {
+      "get": {
+        "tags": [
+          "geo"
+        ],
+        "summary": "Get Country",
+        "operationId": "get_country_api_v1_geo_countries__iso2__get",
+        "parameters": [
+          {
+            "name": "iso2",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Iso2"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountryDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "geo"
+        ],
+        "summary": "Update Country",
+        "operationId": "update_country_api_v1_geo_countries__iso2__put",
+        "parameters": [
+          {
+            "name": "iso2",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Iso2"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CountryForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountryDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/geo/regions": {
+      "get": {
+        "tags": [
+          "geo"
+        ],
+        "summary": "List Regions",
+        "operationId": "list_regions_api_v1_geo_regions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RegionOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Regions Api V1 Geo Regions Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "geo"
+        ],
+        "summary": "Create Region",
+        "operationId": "create_region_api_v1_geo_regions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegionForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/geo/regions/{region_id}": {
+      "put": {
+        "tags": [
+          "geo"
+        ],
+        "summary": "Update Region",
+        "operationId": "update_region_api_v1_geo_regions__region_id__put",
+        "parameters": [
+          {
+            "name": "region_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Region Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegionForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "geo"
+        ],
+        "summary": "Delete Region",
+        "operationId": "delete_region_api_v1_geo_regions__region_id__delete",
+        "parameters": [
+          {
+            "name": "region_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Region Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/geo/legacy": {
+      "get": {
+        "tags": [
+          "geo"
+        ],
+        "summary": "Legacy Status",
+        "operationId": "legacy_status_api_v1_geo_legacy_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegacyStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/geo/legacy/import": {
+      "post": {
+        "tags": [
+          "geo"
+        ],
+        "summary": "Legacy Import",
+        "description": "Read the old database and show what would change; with apply=true, make the changes.\nThe old database is only read.",
+        "operationId": "legacy_import_api_v1_geo_legacy_import_post",
+        "parameters": [
+          {
+            "name": "apply",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Apply"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegacyResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/partner-api/v1/ping": {
       "get": {
         "tags": [
@@ -4192,6 +4591,537 @@
         ],
         "title": "ConnectionResult"
       },
+      "CountryDetail": {
+        "properties": {
+          "iso2": {
+            "type": "string",
+            "title": "Iso2"
+          },
+          "iso3": {
+            "type": "string",
+            "title": "Iso3"
+          },
+          "numeric_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numeric Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "continent": {
+            "type": "string",
+            "title": "Continent"
+          },
+          "subregion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subregion"
+          },
+          "calling_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Calling Codes"
+          },
+          "currencies": {
+            "items": {
+              "$ref": "#/components/schemas/Currency"
+            },
+            "type": "array",
+            "title": "Currencies"
+          },
+          "timezones": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Timezones"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "is_popular": {
+            "type": "boolean",
+            "title": "Is Popular"
+          },
+          "legacy_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legacy Id"
+          },
+          "region_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Region Ids"
+          },
+          "official_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Name"
+          },
+          "capital": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capital"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "bbox": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bbox"
+          },
+          "area_km2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Km2"
+          },
+          "landlocked": {
+            "type": "boolean",
+            "title": "Landlocked"
+          },
+          "borders": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Borders"
+          },
+          "languages": {
+            "items": {
+              "$ref": "#/components/schemas/Language"
+            },
+            "type": "array",
+            "title": "Languages"
+          },
+          "tlds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tlds"
+          },
+          "mcc_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Mcc Codes"
+          },
+          "independent": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Independent"
+          },
+          "un_member": {
+            "type": "boolean",
+            "title": "Un Member"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "timezone_info": {
+            "items": {
+              "$ref": "#/components/schemas/Timezone"
+            },
+            "type": "array",
+            "title": "Timezone Info"
+          },
+          "regions": {
+            "items": {
+              "$ref": "#/components/schemas/RegionRef"
+            },
+            "type": "array",
+            "title": "Regions"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "iso2",
+          "iso3",
+          "numeric_code",
+          "name",
+          "continent",
+          "subregion",
+          "calling_codes",
+          "currencies",
+          "timezones",
+          "is_active",
+          "is_popular",
+          "legacy_id",
+          "region_ids",
+          "official_name",
+          "capital",
+          "latitude",
+          "longitude",
+          "bbox",
+          "area_km2",
+          "landlocked",
+          "borders",
+          "languages",
+          "tlds",
+          "mcc_codes",
+          "independent",
+          "un_member",
+          "notes",
+          "timezone_info",
+          "regions",
+          "updated_at"
+        ],
+        "title": "CountryDetail"
+      },
+      "CountryForm": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "official_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Name"
+          },
+          "capital": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capital"
+          },
+          "continent": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Continent"
+          },
+          "subregion": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subregion"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 90.0,
+                "minimum": -90.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "calling_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Calling Codes"
+          },
+          "currencies": {
+            "items": {
+              "$ref": "#/components/schemas/Currency"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Currencies"
+          },
+          "timezones": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Timezones"
+          },
+          "mcc_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Mcc Codes"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          },
+          "is_popular": {
+            "type": "boolean",
+            "title": "Is Popular",
+            "default": false
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "region_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "continent"
+        ],
+        "title": "CountryForm",
+        "description": "Everything an admin may change. ISO codes are fixed once created."
+      },
+      "CountryOut": {
+        "properties": {
+          "iso2": {
+            "type": "string",
+            "title": "Iso2"
+          },
+          "iso3": {
+            "type": "string",
+            "title": "Iso3"
+          },
+          "numeric_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numeric Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "continent": {
+            "type": "string",
+            "title": "Continent"
+          },
+          "subregion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subregion"
+          },
+          "calling_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Calling Codes"
+          },
+          "currencies": {
+            "items": {
+              "$ref": "#/components/schemas/Currency"
+            },
+            "type": "array",
+            "title": "Currencies"
+          },
+          "timezones": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Timezones"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "is_popular": {
+            "type": "boolean",
+            "title": "Is Popular"
+          },
+          "legacy_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legacy Id"
+          },
+          "region_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Region Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "iso2",
+          "iso3",
+          "numeric_code",
+          "name",
+          "continent",
+          "subregion",
+          "calling_codes",
+          "currencies",
+          "timezones",
+          "is_active",
+          "is_popular",
+          "legacy_id",
+          "region_ids"
+        ],
+        "title": "CountryOut"
+      },
       "CredentialCreate": {
         "properties": {
           "tenant_id": {
@@ -4438,6 +5368,41 @@
         ],
         "title": "Crumb"
       },
+      "Currency": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "Currency"
+      },
       "DatabaseForm": {
         "properties": {
           "host": {
@@ -4652,6 +5617,30 @@
           "configured"
         ],
         "title": "Health"
+      },
+      "Language": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "Language"
       },
       "LanguageForm": {
         "properties": {
@@ -4932,6 +5921,124 @@
           "variables"
         ],
         "title": "LayoutOut"
+      },
+      "LegacyResult": {
+        "properties": {
+          "applied": {
+            "type": "boolean",
+            "title": "Applied"
+          },
+          "tables": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Tables"
+          },
+          "countries_matched": {
+            "type": "integer",
+            "title": "Countries Matched"
+          },
+          "countries_unmatched": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries Unmatched"
+          },
+          "countries_switched_off": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries Switched Off"
+          },
+          "calling_codes_filled": {
+            "type": "integer",
+            "title": "Calling Codes Filled"
+          },
+          "mcc_countries": {
+            "type": "integer",
+            "title": "Mcc Countries"
+          },
+          "regions_created": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Regions Created"
+          },
+          "regions_updated": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Regions Updated"
+          },
+          "region_countries_added": {
+            "type": "integer",
+            "title": "Region Countries Added"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "applied",
+          "tables",
+          "countries_matched",
+          "countries_unmatched",
+          "countries_switched_off",
+          "calling_codes_filled",
+          "mcc_countries",
+          "regions_created",
+          "regions_updated",
+          "region_countries_added",
+          "warnings"
+        ],
+        "title": "LegacyResult"
+      },
+      "LegacyStatus": {
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host"
+          },
+          "database": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Database"
+          }
+        },
+        "type": "object",
+        "required": [
+          "configured",
+          "host",
+          "database"
+        ],
+        "title": "LegacyStatus"
       },
       "LiveApproval": {
         "properties": {
@@ -5586,6 +6693,183 @@
         ],
         "title": "ModuleSwitch"
       },
+      "NewCountryForm": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "official_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Name"
+          },
+          "capital": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capital"
+          },
+          "continent": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Continent"
+          },
+          "subregion": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subregion"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 90.0,
+                "minimum": -90.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "calling_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Calling Codes"
+          },
+          "currencies": {
+            "items": {
+              "$ref": "#/components/schemas/Currency"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Currencies"
+          },
+          "timezones": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Timezones"
+          },
+          "mcc_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Mcc Codes"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          },
+          "is_popular": {
+            "type": "boolean",
+            "title": "Is Popular",
+            "default": false
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "region_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region Ids"
+          },
+          "iso2": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{2}$",
+            "title": "Iso2"
+          },
+          "iso3": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{3}$",
+            "title": "Iso3"
+          },
+          "numeric_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{3}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numeric Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "continent",
+          "iso2",
+          "iso3"
+        ],
+        "title": "NewCountryForm"
+      },
       "OrderEntry": {
         "properties": {
           "id": {
@@ -5819,6 +7103,247 @@
           "text"
         ],
         "title": "PreviewOut"
+      },
+      "RegionForm": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "translations": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Translations"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "default": "custom"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order"
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 400,
+            "title": "Countries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "RegionForm"
+      },
+      "RegionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "translations": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Translations"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order"
+          },
+          "legacy_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legacy Id"
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "translations",
+          "kind",
+          "description",
+          "icon",
+          "color",
+          "is_active",
+          "sort_order",
+          "legacy_id",
+          "countries"
+        ],
+        "title": "RegionOut"
+      },
+      "RegionRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "translations": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Translations"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "translations",
+          "color"
+        ],
+        "title": "RegionRef"
       },
       "RequestLogOut": {
         "properties": {
@@ -7100,6 +8625,29 @@
         },
         "type": "object",
         "title": "TestSendForm"
+      },
+      "Timezone": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "utc_offset": {
+            "type": "string",
+            "title": "Utc Offset"
+          },
+          "dst": {
+            "type": "boolean",
+            "title": "Dst"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "utc_offset",
+          "dst"
+        ],
+        "title": "Timezone"
       },
       "TwoFactorForm": {
         "properties": {

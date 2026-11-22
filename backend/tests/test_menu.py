@@ -17,7 +17,9 @@ def _by_label(items: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
 
 def test_seeded_menu_follows_permissions(admin: Session) -> None:
     menu = admin.get(f"{API}/menu").json()
-    assert [m["label"] for m in menu] == ["Dashboard", "Partners", "Developers", "Settings"]
+    assert [m["label"] for m in menu] == [
+        "Dashboard", "Partners", "Master data", "Developers", "Settings"
+    ]  # fmt: skip
     settings = _by_label(menu)["Settings"]
     assert [p["route_path"] for p in settings["pages"]][:2] == ["/settings", "/settings/appearance"]
     assert "/settings/menu" in [p["route_path"] for p in settings["pages"]]

@@ -1,4 +1,5 @@
 from app.models.base import Base
+from app.models.geo import GeoCountry, GeoRegion, GeoRegionCountry
 from app.models.platform import (
     ApiCredential,
     ApiCredentialStatus,
@@ -36,6 +37,9 @@ __all__ = [
     "AuthSession",
     "Base",
     "Branding",
+    "GeoCountry",
+    "GeoRegion",
+    "GeoRegionCountry",
     "MailLayout",
     "MailLog",
     "MailSettings",

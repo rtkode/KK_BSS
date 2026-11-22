@@ -35,6 +35,14 @@ class Settings(BaseSettings):
     sandbox_db_name: str | None = None
     partner_api_rate_limit_per_minute: int = 120
 
+    # The previous system's database (tele2), read-only: countries, regions and later more are
+    # imported from it (Master data > Countries > Import). Nothing is ever written to it.
+    legacy_db_host: str | None = None
+    legacy_db_port: int = 3306
+    legacy_db_user: str | None = None
+    legacy_db_password: SecretStr | None = None
+    legacy_db_name: str | None = None
+
     # Address of the admin site, used for links in emails (e.g. https://admin.example.com).
     # An account's custom domain wins; without either, the address of the current request.
     public_base_url: str | None = None

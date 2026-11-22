@@ -49,6 +49,13 @@ MODULES: tuple[ModuleDef, ...] = (
     ModuleDef("tenants", "Partner network", "Partners, sub-partners and resellers", True, 40),
     ModuleDef("iam", "Users and roles", "Users, roles and permissions", True, 50),
     ModuleDef(
+        "master_data",
+        "Master data",
+        "Countries, regions and other reference data shared by every account",
+        True,
+        55,
+    ),
+    ModuleDef(
         "partner_api",
         "Partner API",
         "API keys for backend integration, sandbox and live",
@@ -68,7 +75,9 @@ MODULES: tuple[ModuleDef, ...] = (
 )
 
 # Modules that are built and can be switched on. The rest show as "coming later".
-AVAILABLE_MODULES = frozenset({"platform", "branding", "audit", "tenants", "iam", "partner_api"})
+AVAILABLE_MODULES = frozenset(
+    {"platform", "branding", "audit", "tenants", "iam", "master_data", "partner_api"}
+)
 
 PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef("platform.settings.view", "platform", "View system status and settings"),
@@ -83,6 +92,10 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef("users.view", "iam", "View users"),
     PermissionDef("users.manage", "iam", "Create and change users and their roles"),
     PermissionDef("roles.manage", "iam", "Create and change custom roles"),
+    PermissionDef("masters.view", "master_data", "View master data: countries and regions"),
+    PermissionDef(
+        "masters.manage", "master_data", "Change master data, import it from the old system"
+    ),
     PermissionDef("api.credentials.view", "partner_api", "View API keys"),
     PermissionDef("api.credentials.manage", "partner_api", "Create, rotate and revoke API keys"),
     PermissionDef(
@@ -95,7 +108,7 @@ SUPER_ADMIN_ROLE = "super_admin"
 _PARTNER_ADMIN = (
     "branding.view", "branding.manage", "mail.manage", "audit.view",
     "tenants.view", "tenants.manage", "modules.manage",
-    "users.view", "users.manage", "roles.manage",
+    "users.view", "users.manage", "roles.manage", "masters.view",
     "api.credentials.view", "api.credentials.manage", "api.live.approve",
 )  # fmt: skip
 
@@ -118,7 +131,14 @@ ROLES: tuple[RoleDef, ...] = (
         "partner_viewer",
         "Partner viewer",
         "Read-only access to a partner's network, users and audit log",
-        ("branding.view", "audit.view", "tenants.view", "users.view", "api.credentials.view"),
+        (
+            "branding.view",
+            "audit.view",
+            "tenants.view",
+            "users.view",
+            "masters.view",
+            "api.credentials.view",
+        ),
         ("partner",),
     ),
     RoleDef(
@@ -133,6 +153,7 @@ ROLES: tuple[RoleDef, ...] = (
             "users.view",
             "users.manage",
             "roles.manage",
+            "masters.view",
             "api.credentials.view",
             "api.credentials.manage",
         ),
