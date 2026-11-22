@@ -6,9 +6,9 @@ import { PageHeader } from "@/app/AdminLayout";
 import { keys, useMe, useTenants } from "@/app/queries";
 import { ApiKeysPanel } from "@/modules/api/ApiKeysPanel";
 import { UsersPanel } from "@/modules/iam/UsersPanel";
+import { getLanguage, useT } from "@/i18n";
+import { useCatalog } from "@/i18n/catalog";
 import { Alert, Badge, Button, Card, Field, Modal, SecretOnce, Select, Spinner, cx } from "@/ui";
-
-const TYPE_LABEL: Record<string, string> = { platform: "Platform", partner: "Partner", reseller: "Reseller" };
 
 /** Order tenants depth-first so each one sits right under its parent. */
 function asTree(list: Tenant[]): Tenant[] {
@@ -22,6 +22,8 @@ function asTree(list: Tenant[]): Tenant[] {
 }
 
 export function NetworkPage() {
+  const tr = useT();
+  const cat = useCatalog();
   const { data: me } = useMe();
   const tenants = useTenants();
   const [adding, setAdding] = useState(false);
@@ -30,8 +32,8 @@ export function NetworkPage() {
 
   return (
     <>
-      <PageHeader title="Partner network" subtitle="Your account and every partner, sub-partner and reseller below it."
-        actions={canManage ? <Button onClick={() => setAdding(true)}>Add partner or reseller</Button> : undefined} />
+      <PageHeader title={tr("network.title")} subtitle={tr("network.subtitle")}
+        actions={canManage ? <Button onClick={() => setAdding(true)}>{tr("network.add")}</Button> : undefined} />
       <Card>
         {tenants.isPending && <Spinner />}
         {tenants.error && <Alert>{tenants.error.message}</Alert>}
@@ -42,12 +44,12 @@ export function NetworkPage() {
                 <span className="flex items-center gap-2" style={{ paddingLeft: `${t.depth * 1.5}rem` }}>
                   {t.depth > 0 && <span className="text-slate-300">└</span>}
                   <span className="font-medium text-slate-800">{t.name}</span>
-                  <Badge tone={t.type === "reseller" ? "slate" : "blue"}>{TYPE_LABEL[t.type]}</Badge>
-                  {t.depth === 0 && <span className="text-xs text-slate-400">(you)</span>}
+                  <Badge tone={t.type === "reseller" ? "slate" : "blue"}>{cat.tenantType(t.type)}</Badge>
+                  {t.depth === 0 && <span className="text-xs text-slate-400">{tr("network.you")}</span>}
                 </span>
                 <span className="flex items-center gap-2">
-                  {t.live_api_approved && <Badge tone="blue">live API</Badge>}
-                  <Badge tone={t.status === "active" ? "green" : "red"}>{t.status}</Badge>
+                  {t.live_api_approved && <Badge tone="blue">{tr("network.liveApi")}</Badge>}
+                  <Badge tone={t.status === "active" ? "green" : "red"}>{tr(`network.statuses.${t.status}`)}</Badge>
                 </span>
               </Link>
             </li>
@@ -62,6 +64,7 @@ export function NetworkPage() {
 const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100);
 
 function AddTenant({ tenants, onClose }: { tenants: Tenant[]; onClose: () => void }) {
+  const tr = useT();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const parents = tenants.filter((t) => t.type !== "reseller");
@@ -85,43 +88,43 @@ function AddTenant({ tenants, onClose }: { tenants: Tenant[]; onClose: () => voi
   const parent = parents.find((p) => p.id === parentId);
 
   return (
-    <Modal title="Add partner or reseller" onClose={onClose}>
+    <Modal title={tr("network.add")} onClose={onClose}>
       {create.data ? (
         <div className="space-y-4">
-          <Alert tone="success">{create.data.tenant.name} was created.</Alert>
+          <Alert tone="success">{tr("network.created", { name: create.data.tenant.name })}</Alert>
           {create.data.admin_temporary_password && (
-            <SecretOnce label={`Temporary password for ${create.data.admin_email}`} value={create.data.admin_temporary_password}
+            <SecretOnce label={tr("network.tempPasswordFor", { email: create.data.admin_email })} value={create.data.admin_temporary_password}
               note={create.data.admin_emailed
-                ? "We also emailed it to them. It is shown only once, and they must choose a new one at first sign-in."
-                : "Share it securely. It is shown only once, and they must choose a new one at first sign-in."} />
+                ? tr("users.secretEmailed")
+                : tr("users.secretShare")} />
           )}
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={onClose}>Close</Button>
-            <Button onClick={() => navigate(`/network/${create.data.tenant.id}`)}>Open account</Button>
+            <Button variant="secondary" onClick={onClose}>{tr("common.close")}</Button>
+            <Button onClick={() => navigate(`/network/${create.data.tenant.id}`)}>{tr("network.openAccount")}</Button>
           </div>
         </div>
       ) : (
         <form className="space-y-4" onSubmit={submit}>
-          <Select label="Under" name="parent" value={parentId} onChange={(e) => setParentId(e.target.value)}
+          <Select label={tr("network.under")} name="parent" value={parentId} onChange={(e) => setParentId(e.target.value)}
             options={parents.map((p) => ({ value: p.id, label: `${"— ".repeat(p.depth)}${p.name}` }))} />
-          <Select label="Type" name="type" value={type} onChange={(e) => setType(e.target.value as "partner" | "reseller")}
+          <Select label={tr("network.type")} name="type" value={type} onChange={(e) => setType(e.target.value as "partner" | "reseller")}
             options={[
-              { value: "partner", label: parent && parent.type === "partner" ? "Sub-partner (can have its own network)" : "Partner (can have its own network)" },
-              { value: "reseller", label: "Reseller (sells to customers, no network below)" },
+              { value: "partner", label: parent && parent.type === "partner" ? tr("network.typeSubPartner") : tr("network.typePartner") },
+              { value: "reseller", label: tr("network.typeReseller") },
             ]} />
-          <Field label="Name" name="name" required minLength={2} maxLength={200} value={name}
+          <Field label={tr("roles.name")} name="name" required minLength={2} maxLength={200} value={name}
             onChange={(e) => { setName(e.target.value); if (!slugTouched) setSlug(slugify(e.target.value)); }} />
-          <Field label="Short name" name="slug" required pattern="[a-z0-9][a-z0-9\-]*[a-z0-9]" value={slug}
-            onChange={(e) => { setSlug(e.target.value); setSlugTouched(true); }} hint="Lower-case letters, digits and hyphens. Used in links and reports." />
+          <Field label={tr("network.shortName")} name="slug" required pattern="[a-z0-9][a-z0-9\-]*[a-z0-9]" value={slug}
+            onChange={(e) => { setSlug(e.target.value); setSlugTouched(true); }} hint={tr("network.shortNameHint")} />
           <div className="space-y-3 rounded-lg bg-slate-50 p-3">
-            <p className="text-sm font-medium text-slate-700">First admin (optional)</p>
-            <Field label="Email" name="admin_email" type="email" value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} />
-            <Field label="Full name" name="admin_name" maxLength={200} value={adminName} onChange={(e) => setAdminName(e.target.value)} />
+            <p className="text-sm font-medium text-slate-700">{tr("network.firstAdmin")}</p>
+            <Field label={tr("login.email")} name="admin_email" type="email" value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} />
+            <Field label={tr("users.fullName")} name="admin_name" maxLength={200} value={adminName} onChange={(e) => setAdminName(e.target.value)} />
           </div>
           {create.error && <Alert>{create.error.message}</Alert>}
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
-            <Button type="submit" busy={create.isPending}>Create</Button>
+            <Button type="button" variant="secondary" onClick={onClose}>{tr("common.cancel")}</Button>
+            <Button type="submit" busy={create.isPending}>{tr("common.create")}</Button>
           </div>
         </form>
       )}
@@ -129,13 +132,15 @@ function AddTenant({ tenants, onClose }: { tenants: Tenant[]; onClose: () => voi
   );
 }
 
-const TABS = ["Overview", "Users", "API access"] as const;
+const TABS = ["overview", "users", "api"] as const;
 
 export function TenantPage() {
+  const tr = useT();
+  const cat = useCatalog();
   const { tenantId = "" } = useParams();
   const { data: me } = useMe();
   const qc = useQueryClient();
-  const [tab, setTab] = useState<(typeof TABS)[number]>("Overview");
+  const [tab, setTab] = useState<(typeof TABS)[number]>("overview");
   const tenant = useQuery({
     queryKey: keys.tenant(tenantId),
     queryFn: () => call(api.GET("/api/v1/tenants/{tenant_id}", { params: { path: { tenant_id: tenantId } } })),
@@ -160,33 +165,35 @@ export function TenantPage() {
   return (
     <>
       <nav className="mb-2 text-sm text-slate-500">
-        <Link to="/network" className="hover:text-slate-800">Partner network</Link>
+        <Link to="/network" className="hover:text-slate-800">{tr("network.title")}</Link>
         {t.path.slice(0, -1).map((c) => <span key={c.id}> / <Link to={`/network/${c.id}`} className="hover:text-slate-800">{c.name}</Link></span>)}
       </nav>
-      <PageHeader title={t.name} subtitle={`${TYPE_LABEL[t.type]} · ${t.slug} · ${t.user_count} user${t.user_count === 1 ? "" : "s"} · ${t.api_key_count} API key${t.api_key_count === 1 ? "" : "s"}`}
+      <PageHeader title={t.name} subtitle={`${cat.tenantType(t.type)} · ${t.slug} · ${tr("roles.userCount", { count: t.user_count })} · ${tr("network.keyCount", { count: t.api_key_count })}`}
         actions={below && perms.has("tenants.manage") ? (
           t.status === "active"
-            ? <Button variant="danger" busy={setStatus.isPending} onClick={() => setStatus.mutate("suspended")}>Suspend</Button>
-            : <Button busy={setStatus.isPending} onClick={() => setStatus.mutate("active")}>Reactivate</Button>
+            ? <Button variant="danger" busy={setStatus.isPending} onClick={() => setStatus.mutate("suspended")}>{tr("network.suspend")}</Button>
+            : <Button busy={setStatus.isPending} onClick={() => setStatus.mutate("active")}>{tr("network.reactivate")}</Button>
         ) : undefined} />
-      {t.status === "suspended" && <div className="mb-4"><Alert>Suspended. Nobody in this account or below it can sign in or use the API.</Alert></div>}
+      {t.status === "suspended" && <div className="mb-4"><Alert>{tr("network.suspendedNote")}</Alert></div>}
       {setStatus.error && <div className="mb-4"><Alert>{setStatus.error.message}</Alert></div>}
       <div className="mb-4 flex gap-1 border-b border-slate-200">
         {TABS.map((name) => (
           <button key={name} type="button" onClick={() => setTab(name)}
             className={cx("-mb-px border-b-2 px-3 py-2 text-sm font-medium", tab === name ? "border-brand text-brand" : "border-transparent text-slate-500 hover:text-slate-800")}>
-            {name}
+            {tr(`network.tabs.${name}`)}
           </button>
         ))}
       </div>
-      {tab === "Overview" && <Overview t={t} canModules={below && perms.has("modules.manage")} canApprove={below && perms.has("api.live.approve")} onSaved={onSaved} />}
-      {tab === "Users" && <Card><UsersPanel tenantId={t.id} /></Card>}
-      {tab === "API access" && <ApiKeysPanel tenantId={t.id} />}
+      {tab === "overview" && <Overview t={t} canModules={below && perms.has("modules.manage")} canApprove={below && perms.has("api.live.approve")} onSaved={onSaved} />}
+      {tab === "users" && <Card><UsersPanel tenantId={t.id} /></Card>}
+      {tab === "api" && <ApiKeysPanel tenantId={t.id} />}
     </>
   );
 }
 
 function Overview({ t, canModules, canApprove, onSaved }: { t: TenantDetail; canModules: boolean; canApprove: boolean; onSaved: (t: TenantDetail) => void }) {
+  const tr = useT();
+  const cat = useCatalog();
   const path = { params: { path: { tenant_id: t.id } } };
   const toggle = useMutation({
     mutationFn: ({ key, enabled }: { key: string; enabled: boolean }) =>
@@ -201,22 +208,22 @@ function Overview({ t, canModules, canApprove, onSaved }: { t: TenantDetail; can
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
-      <Card title="Modules">
-        <p className="mb-3 text-sm text-slate-600">Switching a module off also switches it off for every account below.</p>
+      <Card title={tr("dashboard.modules")}>
+        <p className="mb-3 text-sm text-slate-600">{tr("network.modulesNote")}</p>
         <ul className="divide-y divide-slate-100">
           {t.modules.map((m) => {
-            const blocked = !m.available ? "Coming later" : !m.parent_enabled ? "Not on for the account above" : null;
+            const blocked = !m.available ? tr("network.comingLater") : !m.parent_enabled ? tr("network.notOnAbove") : null;
             return (
               <li key={m.key} className="flex items-center justify-between gap-4 py-2.5">
                 <div>
-                  <p className="text-sm font-medium text-slate-800">{m.name}</p>
-                  <p className="text-xs text-slate-500">{blocked ?? m.description}</p>
+                  <p className="text-sm font-medium text-slate-800">{cat.module(m.key, m.name)}</p>
+                  <p className="text-xs text-slate-500">{blocked ?? cat.moduleText(m.key, m.description)}</p>
                 </div>
                 <label className="inline-flex items-center gap-2 text-sm">
-                  <input type="checkbox" role="switch" aria-label={m.name} className="h-4 w-4 accent-[var(--brand-primary)]"
+                  <input type="checkbox" role="switch" aria-label={cat.module(m.key, m.name)} className="h-4 w-4 accent-[var(--brand-primary)]"
                     checked={m.enabled} disabled={!canModules || (!m.enabled && !!blocked) || toggle.isPending}
                     onChange={(e) => toggle.mutate({ key: m.key, enabled: e.target.checked })} />
-                  <span className={m.enabled ? "text-emerald-700" : "text-slate-400"}>{m.enabled ? "On" : "Off"}</span>
+                  <span className={m.enabled ? "text-emerald-700" : "text-slate-400"}>{m.enabled ? tr("dashboard.on") : tr("network.off")}</span>
                 </label>
               </li>
             );
@@ -224,18 +231,18 @@ function Overview({ t, canModules, canApprove, onSaved }: { t: TenantDetail; can
         </ul>
         {toggle.error && <div className="mt-3"><Alert>{toggle.error.message}</Alert></div>}
       </Card>
-      <Card title="Live API access">
+      <Card title={tr("network.liveAccess")}>
         <p className="text-sm text-slate-600">
           {t.live_api_approved
-            ? `Approved ${new Date(t.live_api_approved_at ?? "").toLocaleDateString()}. Live keys can place real orders.`
-            : "Not approved. This account can only use sandbox keys."}
+            ? tr("network.approvedOn", { date: new Date(t.live_api_approved_at ?? "").toLocaleDateString(getLanguage()) })
+            : tr("network.notApproved")}
         </p>
         {canApprove && (
           <div className="mt-4">
             {t.live_api_approved
-              ? <Button variant="danger" busy={approve.isPending} onClick={() => approve.mutate(false)}>Withdraw approval</Button>
-              : <Button busy={approve.isPending} disabled={!apiOn} onClick={() => approve.mutate(true)}>Approve live access</Button>}
-            {!apiOn && !t.live_api_approved && <p className="mt-2 text-xs text-slate-500">Switch on the Partner API module first.</p>}
+              ? <Button variant="danger" busy={approve.isPending} onClick={() => approve.mutate(false)}>{tr("network.withdraw")}</Button>
+              : <Button busy={approve.isPending} disabled={!apiOn} onClick={() => approve.mutate(true)}>{tr("network.approve")}</Button>}
+            {!apiOn && !t.live_api_approved && <p className="mt-2 text-xs text-slate-500">{tr("network.apiFirst")}</p>}
           </div>
         )}
         {approve.error && <div className="mt-3"><Alert>{approve.error.message}</Alert></div>}

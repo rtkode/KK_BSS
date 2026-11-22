@@ -5,10 +5,12 @@ import { PageHeader } from "@/app/AdminLayout";
 import { keys } from "@/app/queries";
 import { Alert, Badge, Button, Card, Check, Field, Spinner } from "@/ui";
 import { ConfirmCodeField } from "@/modules/auth/ConfirmCodeField";
+import { useT } from "@/i18n";
 
 const KEY = ["system-security"] as const;
 
 export function SecurityPage() {
+  const t = useT();
   const qc = useQueryClient();
   const state = useQuery({ queryKey: KEY, queryFn: () => call(api.GET("/api/v1/system/security")) });
   const [password, setPassword] = useState("");
@@ -31,31 +33,29 @@ export function SecurityPage() {
 
   return (
     <>
-      <PageHeader title="Security" subtitle="Sign-in rules for everyone on the platform." />
-      <Card title="Two-factor sign-in" actions={on ? <Badge tone="green">on</Badge> : <Badge tone="amber">off</Badge>}>
+      <PageHeader title={t("security.title")} subtitle={t("security.subtitle")} />
+      <Card title={t("security.twoFactor")} actions={on ? <Badge tone="green">{t("common.on")}</Badge> : <Badge tone="amber">{t("common.off")}</Badge>}>
         <form className="space-y-4" onSubmit={submit}>
           {on ? (
             <p className="text-sm text-slate-600">
-              Everyone who has set up two-factor sign-in (an authenticator app or a code by email) enters a code when they sign in, and Super Admins must set one up.
-              You can switch this off while developing so sign-in is just email and password.
+              {t("security.onText")}
             </p>
           ) : (
             <Alert>
-              Two-factor sign-in is off: anyone with a password can sign in, including Super Admins. Switch it back on
-              before real customers or partners use the platform. What people already set up keeps working when it's on again.
+              {t("security.offText")}
             </Alert>
           )}
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Your password" name="confirm_password" type="password" required value={password}
+            <Field label={t("security.yourPassword")} name="confirm_password" type="password" required value={password}
               onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
             <ConfirmCodeField value={code} onChange={setCode} show={on} />
           </div>
-          {on && <Check label="I understand every account can then sign in without a code." checked={agree} onChange={setAgree} />}
+          {on && <Check label={t("security.understand")} checked={agree} onChange={setAgree} />}
           {change.error && <Alert>{change.error.message}</Alert>}
-          {change.isSuccess && <Alert tone="success">{on ? "Two-factor sign-in is on again." : "Two-factor sign-in is off."}</Alert>}
+          {change.isSuccess && <Alert tone="success">{on ? t("security.onAgain") : t("security.isOff")}</Alert>}
           <div className="flex justify-end">
             <Button type="submit" variant={on ? "danger" : "primary"} busy={change.isPending} disabled={on && !agree}>
-              {on ? "Switch two-factor off" : "Switch two-factor on"}
+              {on ? t("security.switchOff") : t("security.switchOn")}
             </Button>
           </div>
         </form>

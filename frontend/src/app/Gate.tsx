@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
+import { useT } from "@/i18n";
 import { FullPageSpinner } from "@/ui";
 import { useMe, useSetupStatus } from "./queries";
 
@@ -35,11 +36,12 @@ export function Gate({ children, area }: { children: ReactNode; area: "setup" | 
 }
 
 function ServerDown() {
+  const t = useT();
   return (
     <div className="flex min-h-screen items-center justify-center p-6 text-center">
       <div>
-        <p className="text-lg font-semibold">The server isn't responding.</p>
-        <p className="mt-1 text-sm text-slate-500">Check that the API is running, then reload this page.</p>
+        <p className="text-lg font-semibold">{t("gate.serverDown")}</p>
+        <p className="mt-1 text-sm text-slate-500">{t("gate.serverDownHint")}</p>
       </div>
     </div>
   );

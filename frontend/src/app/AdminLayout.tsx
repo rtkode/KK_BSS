@@ -4,6 +4,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { createPortal } from "react-dom";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, call, setCsrfToken, type Branding } from "@/api/client";
+import { useT } from "@/i18n";
+import { LanguagePicker } from "@/i18n/LanguagePicker";
 import { cx } from "@/ui";
 import { BrandMark, useApplyBranding } from "./BrandingProvider";
 import { initials, useNav, type Nav, type NavEntry, type NavGroup, type NavItem } from "./nav";
@@ -98,6 +100,7 @@ type BarProps = { menu: NavEntry[]; branding?: Branding; me: Me; onSignOut: () =
 function SideBar({ menu, branding, me, onSignOut, onSearch, style, collapsed, onToggle, onClose, className }: BarProps & {
   style: NavStyle; collapsed: boolean; onToggle?: () => void; onClose?: () => void; className?: string;
 }) {
+  const t = useT();
   const dark = style === "sidebar-dark";
   const floating = style === "sidebar-floating";
   const { pathname } = useLocation();
@@ -124,7 +127,7 @@ function SideBar({ menu, branding, me, onSignOut, onSearch, style, collapsed, on
           {collapsed ? <BrandMarkSquare branding={branding} /> : <BrandMark branding={branding} />}
         </div>
         {onClose && (
-          <button type="button" aria-label="Close menu" onClick={onClose} className={cx("rounded-lg p-1.5", dark ? "text-white/60 hover:bg-white/10" : "text-slate-500 hover:bg-slate-900/5")}>
+          <button type="button" aria-label={t("layout.closeMenu")} onClick={onClose} className={cx("rounded-lg p-1.5", dark ? "text-white/60 hover:bg-white/10" : "text-slate-500 hover:bg-slate-900/5")}>
             <X className="h-5 w-5" />
           </button>
         )}
@@ -132,7 +135,7 @@ function SideBar({ menu, branding, me, onSignOut, onSearch, style, collapsed, on
 
       {/* Quick search */}
       <div className={cx("shrink-0 pb-3", collapsed ? "px-3" : "px-3")}>
-        <button type="button" onClick={onSearch} aria-label="Search"
+        <button type="button" onClick={onSearch} aria-label={t("layout.search")}
           className={cx(
             "flex w-full items-center gap-2.5 rounded-xl text-sm transition",
             collapsed ? "justify-center py-2" : "px-3 py-1.5",
@@ -140,12 +143,12 @@ function SideBar({ menu, branding, me, onSignOut, onSearch, style, collapsed, on
               : "bg-white/80 text-slate-400 shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-slate-200 hover:text-slate-600 hover:ring-slate-300",
           )}>
           <Search className="h-4 w-4 shrink-0" />
-          {!collapsed && <><span className="flex-1 text-left">Search…</span><Kbd dark={dark}>{isMac ? "⌘" : "Ctrl"} K</Kbd></>}
+          {!collapsed && <><span className="flex-1 text-left">{t("layout.searchDots")}</span><Kbd dark={dark}>{isMac ? "⌘" : "Ctrl"} K</Kbd></>}
         </button>
       </div>
 
       {/* Menu */}
-      <nav className="flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden px-3 pb-4" aria-label="Main">
+      <nav className="flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden px-3 pb-4" aria-label={t("layout.mainNav")}>
         {menu.map((e) =>
           e.kind === "link" ? (
             <SideLink key={e.item.to} item={e.item} collapsed={collapsed} dark={dark} />
@@ -162,13 +165,13 @@ function SideBar({ menu, branding, me, onSignOut, onSearch, style, collapsed, on
       <div className={cx("shrink-0 border-t p-3", dark ? "border-white/10" : "border-slate-200/80")}>
         <AccountMenu me={me} onSignOut={onSignOut} placement="up" compact={collapsed} dark={dark} />
         {onToggle && (
-          <button type="button" onClick={onToggle} aria-label={collapsed ? "Expand menu" : "Collapse menu"}
+          <button type="button" onClick={onToggle} aria-label={collapsed ? t("layout.expandMenu") : t("layout.collapseMenu")}
             className={cx(
               "mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition",
               collapsed && "justify-center px-0",
               dark ? "text-white/40 hover:bg-white/5 hover:text-white/80" : "text-slate-400 hover:bg-slate-900/[0.04] hover:text-slate-700",
             )}>
-            {collapsed ? <ChevronsRight className="h-4 w-4" /> : <><ChevronsLeft className="h-4 w-4" /> Collapse</>}
+            {collapsed ? <ChevronsRight className="h-4 w-4" /> : <><ChevronsLeft className="h-4 w-4" /> {t("layout.collapse")}</>}
           </button>
         )}
       </div>
@@ -328,16 +331,17 @@ function BrandMarkSquare({ branding }: { branding?: Branding }) {
 /* ───────────────────────────── Header bar ───────────────────────────── */
 
 function HeaderBar({ me, onSignOut, onSearch, onMenu }: { me: Me; onSignOut: () => void; onSearch: () => void; onMenu: () => void }) {
+  const t = useT();
   const { pathname } = useLocation();
   const here = useNav().find(pathname);
   const deeper = here && pathname !== here.item.to;
   return (
     <header className="sticky top-0 z-20 border-b border-slate-200/60 bg-paper/70 backdrop-blur-xl">
       <div className={cx(CONTAINER, "flex h-14 items-center gap-3 lg:h-16")}>
-        <button type="button" aria-label="Open menu" onClick={onMenu} className="-ml-1.5 rounded-lg p-1.5 text-slate-600 hover:bg-slate-900/5 lg:hidden">
+        <button type="button" aria-label={t("layout.openMenu")} onClick={onMenu} className="-ml-1.5 rounded-lg p-1.5 text-slate-600 hover:bg-slate-900/5 lg:hidden">
           <MenuIcon className="h-5 w-5" />
         </button>
-        <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
+        <nav aria-label={t("layout.breadcrumb")} className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
           {here?.group && (
             <>
               <span className="hidden truncate text-slate-400 sm:inline">{here.group.label}</span>
@@ -348,16 +352,16 @@ function HeaderBar({ me, onSignOut, onSearch, onMenu }: { me: Me; onSignOut: () 
             <>
               <Link to={here.item.to} className="truncate text-slate-500 hover:text-slate-900">{here.item.label}</Link>
               <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300" />
-              <span className="truncate font-medium text-slate-900">Details</span>
+              <span className="truncate font-medium text-slate-900">{t("layout.details")}</span>
             </>
           ) : (
-            <span className="truncate font-medium text-slate-900">{here?.item.label ?? "Dashboard"}</span>
+            <span className="truncate font-medium text-slate-900">{here?.item.label ?? t("layout.dashboard")}</span>
           )}
         </nav>
         <button type="button" onClick={onSearch} className="hidden items-center gap-2 rounded-full bg-white/80 py-1.5 pl-3 pr-1.5 text-sm text-slate-400 shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-slate-200 transition hover:text-slate-600 hover:ring-slate-300 md:flex">
-          <Search className="h-4 w-4" /> <span className="pr-6">Jump to…</span> <Kbd>{isMac ? "⌘" : "Ctrl"} K</Kbd>
+          <Search className="h-4 w-4" /> <span className="pr-6">{t("layout.jumpTo")}</span> <Kbd>{isMac ? "⌘" : "Ctrl"} K</Kbd>
         </button>
-        <button type="button" onClick={onSearch} aria-label="Search" className="rounded-full p-2 text-slate-500 hover:bg-slate-900/5 md:hidden">
+        <button type="button" onClick={onSearch} aria-label={t("layout.search")} className="rounded-full p-2 text-slate-500 hover:bg-slate-900/5 md:hidden">
           <Search className="h-5 w-5" />
         </button>
         <AccountMenu me={me} onSignOut={onSignOut} placement="down" compact />
@@ -369,6 +373,7 @@ function HeaderBar({ me, onSignOut, onSearch, onMenu }: { me: Me; onSignOut: () 
 /* ───────────────────────────── Top bar (Minimal theme) ───────────────────────────── */
 
 function TopBar({ menu, branding, me, onSignOut, onSearch, onMenu }: BarProps & { onMenu: () => void }) {
+  const t = useT();
   const { pathname } = useLocation();
   const pill = (active: boolean) => cx(
     "flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium transition",
@@ -377,11 +382,11 @@ function TopBar({ menu, branding, me, onSignOut, onSearch, onMenu }: BarProps & 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-paper/75 backdrop-blur-xl">
       <div className={cx(CONTAINER, "flex h-14 items-center gap-3 lg:h-16")}>
-        <button type="button" aria-label="Open menu" onClick={onMenu} className="-ml-1.5 rounded-lg p-1.5 text-slate-600 hover:bg-slate-900/5 lg:hidden">
+        <button type="button" aria-label={t("layout.openMenu")} onClick={onMenu} className="-ml-1.5 rounded-lg p-1.5 text-slate-600 hover:bg-slate-900/5 lg:hidden">
           <MenuIcon className="h-5 w-5" />
         </button>
         <div className="shrink-0 whitespace-nowrap"><BrandMark branding={branding} /></div>
-        <nav aria-label="Main" className="ml-4 hidden flex-1 items-center gap-1 lg:flex">
+        <nav aria-label={t("layout.mainNav")} className="ml-4 hidden flex-1 items-center gap-1 lg:flex">
           {menu.map((e) => {
             if (e.kind === "link") {
               const Icon = e.item.icon;
@@ -405,8 +410,8 @@ function TopBar({ menu, branding, me, onSignOut, onSearch, onMenu }: BarProps & 
           })}
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          <button type="button" onClick={onSearch} aria-label="Search" className="flex items-center gap-2 rounded-full p-2 text-slate-500 ring-1 ring-slate-200 transition hover:text-slate-800 hover:ring-slate-300 md:py-1.5 md:pl-3 md:pr-1.5">
-            <Search className="h-4 w-4" /><span className="hidden pr-4 text-sm text-slate-400 md:inline">Search</span><span className="hidden md:inline"><Kbd>{isMac ? "⌘" : "Ctrl"} K</Kbd></span>
+          <button type="button" onClick={onSearch} aria-label={t("layout.search")} className="flex items-center gap-2 rounded-full p-2 text-slate-500 ring-1 ring-slate-200 transition hover:text-slate-800 hover:ring-slate-300 md:py-1.5 md:pl-3 md:pr-1.5">
+            <Search className="h-4 w-4" /><span className="hidden pr-4 text-sm text-slate-400 md:inline">{t("layout.search")}</span><span className="hidden md:inline"><Kbd>{isMac ? "⌘" : "Ctrl"} K</Kbd></span>
           </button>
           <AccountMenu me={me} onSignOut={onSignOut} placement="down" compact />
         </div>
@@ -418,6 +423,7 @@ function TopBar({ menu, branding, me, onSignOut, onSearch, onMenu }: BarProps & 
 /* ───────────────────────────── Account menu ───────────────────────────── */
 
 function AccountMenu({ me, onSignOut, placement, compact, dark }: { me: Me; onSignOut: () => void; placement: "up" | "down"; compact?: boolean; dark?: boolean }) {
+  const t = useT();
   const canSecurity = me?.permissions.includes("platform.settings.manage");
   const canAppearance = me?.permissions.includes("branding.view");
   const avatar = (size: string) => (
@@ -435,7 +441,7 @@ function AccountMenu({ me, onSignOut, placement, compact, dark }: { me: Me; onSi
           <ChevronDown className={cx("h-4 w-4 rotate-180", dark ? "text-white/40" : "text-slate-400")} />
         </span>
       ) : (
-        <span className={cx("flex items-center justify-center rounded-full p-0.5 ring-2 ring-transparent transition hover:ring-slate-300", placement === "up" && "w-full")} aria-label="Account">
+        <span className={cx("flex items-center justify-center rounded-full p-0.5 ring-2 ring-transparent transition hover:ring-slate-300", placement === "up" && "w-full")} aria-label={t("layout.account")}>
           {avatar("h-9 w-9 text-sm")}
         </span>
       )}>
@@ -452,10 +458,14 @@ function AccountMenu({ me, onSignOut, placement, compact, dark }: { me: Me; onSi
           {me?.roles.length ? <> · {me.roles.join(", ")}</> : null}
         </div>
         <div className="my-1 h-px bg-slate-100" />
-        {canAppearance && <MenuRow to="/settings/appearance" icon={<Palette className="h-4 w-4" />}>Appearance</MenuRow>}
-        {canSecurity && <MenuRow to="/settings/security" icon={<ShieldCheck className="h-4 w-4" />}>Security</MenuRow>}
+        {canAppearance && <MenuRow to="/settings/appearance" icon={<Palette className="h-4 w-4" />}>{t("layout.appearance")}</MenuRow>}
+        {canSecurity && <MenuRow to="/settings/security" icon={<ShieldCheck className="h-4 w-4" />}>{t("layout.security")}</MenuRow>}
+        <div className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-sm text-slate-700">
+          <span>{t("language.label")}</span>
+          <LanguagePicker className="[&_select]:max-w-[9.5rem] [&_svg]:hidden" />
+        </div>
         <button type="button" onClick={onSignOut} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-slate-700 hover:bg-red-50 hover:text-red-700">
-          <LogOut className="h-4 w-4" /> Sign out
+          <LogOut className="h-4 w-4" /> {t("layout.signOut")}
         </button>
       </div>
     </Popover>
@@ -512,16 +522,17 @@ function Kbd({ children, dark }: { children: ReactNode; dark?: boolean }) {
 /* ───────────────────────────── Quick search (⌘K) ───────────────────────────── */
 
 function CommandPalette({ pages, onClose, onSignOut }: { pages: Nav["pages"]; onClose: () => void; onSignOut: () => void }) {
+  const t = useT();
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const navigate = useNavigate();
   const listRef = useRef<HTMLUListElement>(null);
   const results = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    const found = pages.filter((p) => !t || `${p.item.label} ${p.item.hint} ${p.group?.label ?? ""}`.toLowerCase().includes(t));
-    const actions = "sign out log out".includes(t) || !t ? [{ id: "signout" as const }] : [];
+    const needle = q.trim().toLowerCase();
+    const found = pages.filter((p) => !needle || `${p.item.label} ${p.item.hint} ${p.group?.label ?? ""}`.toLowerCase().includes(needle));
+    const actions = `sign out log out ${t("layout.signOut")}`.toLowerCase().includes(needle) || !needle ? [{ id: "signout" as const }] : [];
     return [...found.map((p) => ({ id: "page" as const, ...p })), ...actions];
-  }, [q, pages]);
+  }, [q, pages, t]);
   useEffect(() => setSel(0), [q]);
   useEffect(() => { listRef.current?.querySelector(`[data-i="${sel}"]`)?.scrollIntoView({ block: "nearest" }); }, [sel]);
   const run = (i: number) => {
@@ -531,12 +542,12 @@ function CommandPalette({ pages, onClose, onSignOut }: { pages: Nav["pages"]; on
     if (r.id === "page") navigate(r.item.to); else onSignOut();
   };
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center p-4 pt-[10vh]" role="dialog" aria-modal="true" aria-label="Quick search">
+    <div className="fixed inset-0 z-[60] flex items-start justify-center p-4 pt-[10vh]" role="dialog" aria-modal="true" aria-label={t("layout.quickSearch")}>
       <div className="fade-in absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={onClose} />
       <div className="pop-in relative w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_30px_80px_-20px_rgba(15,20,35,0.45)]">
         <div className="flex items-center gap-3 border-b border-slate-100 px-4">
           <Search className="h-5 w-5 text-slate-400" />
-          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search pages and actions…"
+          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("layout.searchPlaceholder")}
             className="h-14 flex-1 bg-transparent text-[0.95rem] text-slate-900 outline-none placeholder:text-slate-400"
             onKeyDown={(e) => {
               if (e.key === "ArrowDown") { e.preventDefault(); setSel((s) => Math.min(s + 1, results.length - 1)); }
@@ -547,7 +558,7 @@ function CommandPalette({ pages, onClose, onSignOut }: { pages: Nav["pages"]; on
           <Kbd>Esc</Kbd>
         </div>
         <ul ref={listRef} className="max-h-[min(60vh,480px)] overflow-y-auto p-2">
-          {results.length === 0 && <li className="px-3 py-8 text-center text-sm text-slate-500">Nothing matches “{q}”.</li>}
+          {results.length === 0 && <li className="px-3 py-8 text-center text-sm text-slate-500">{t("layout.noMatch", { q })}</li>}
           {results.map((r, i) => {
             const active = i === sel;
             const Icon = r.id === "page" ? r.item.icon : LogOut;
@@ -559,10 +570,10 @@ function CommandPalette({ pages, onClose, onSignOut }: { pages: Nav["pages"]; on
                     <Icon className="h-4 w-4" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium text-slate-900">{r.id === "page" ? r.item.label : "Sign out"}</span>
-                    <span className="block truncate text-xs text-slate-500">{r.id === "page" ? r.item.hint : "End this session"}</span>
+                    <span className="block text-sm font-medium text-slate-900">{r.id === "page" ? r.item.label : t("layout.signOut")}</span>
+                    <span className="block truncate text-xs text-slate-500">{r.id === "page" ? r.item.hint : t("layout.endSession")}</span>
                   </span>
-                  <span className="text-[0.7rem] font-medium uppercase tracking-wider text-slate-400">{r.id === "page" ? r.group?.label ?? "Overview" : "Action"}</span>
+                  <span className="text-[0.7rem] font-medium uppercase tracking-wider text-slate-400">{r.id === "page" ? r.group?.label ?? t("layout.overview") : t("layout.action")}</span>
                   {active && <CornerDownLeft className="h-4 w-4 text-slate-400" />}
                 </button>
               </li>
@@ -570,7 +581,7 @@ function CommandPalette({ pages, onClose, onSignOut }: { pages: Nav["pages"]; on
           })}
         </ul>
         <div className="flex items-center gap-4 border-t border-slate-100 bg-slate-50/70 px-4 py-2 text-xs text-slate-500">
-          <span><Kbd>↑</Kbd> <Kbd>↓</Kbd> to move</span><span><Kbd>↵</Kbd> to open</span>
+          <span><Kbd>↑</Kbd> <Kbd>↓</Kbd> {t("layout.toMove")}</span><span><Kbd>↵</Kbd> {t("layout.toOpen")}</span>
         </div>
       </div>
     </div>
@@ -580,6 +591,7 @@ function CommandPalette({ pages, onClose, onSignOut }: { pages: Nav["pages"]; on
 /* ───────────────────────────── Page header ───────────────────────────── */
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
+  const t = useT();
   const { pathname } = useLocation();
   const here = useNav().find(pathname);
   const Icon = here?.item.icon ?? LayoutDashboard;
@@ -590,7 +602,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
           <Icon className="h-6 w-6" strokeWidth={1.9} />
         </span>
         <div className="min-w-0">
-          <p className="text-brand-ink mb-1 text-[0.7rem] font-semibold uppercase tracking-[0.16em]">{here?.group?.label ?? "Overview"}</p>
+          <p className="text-brand-ink mb-1 text-[0.7rem] font-semibold uppercase tracking-[0.16em]">{here?.group?.label ?? t("layout.overview")}</p>
           <h1 className="font-display text-[1.65rem] leading-[1.1] text-slate-900 sm:text-[2rem]">{title}</h1>
           {subtitle && <p className="mt-2 max-w-3xl text-[0.92rem] leading-relaxed text-slate-500">{subtitle}</p>}
         </div>
@@ -603,13 +615,14 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 
 /** A constant reminder while two-factor sign-in is switched off for the whole platform. */
 function TwoFactorOffBanner({ me }: { me: Me | undefined }) {
+  const t = useT();
   if (!me || me.two_factor_on) return null;
   const canFix = me.permissions.includes("platform.settings.manage");
   return (
     <div role="status" className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200/80 bg-gradient-to-r from-amber-50 to-orange-50/60 px-4 py-3 text-sm text-amber-900 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
       <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-100 text-amber-700"><ShieldAlert className="h-4 w-4" /></span>
-      <span className="flex-1"><b className="font-semibold">Two-factor sign-in is off</b> for everyone. Use this only while developing.</span>
-      {canFix && <Link to="/settings/security" className="rounded-lg bg-white px-3 py-1.5 font-medium text-amber-900 shadow-sm ring-1 ring-amber-200 hover:bg-amber-50">Turn it back on</Link>}
+      <span className="flex-1"><b className="font-semibold">{t("layout.twoFactorOff")}</b> {t("layout.twoFactorOffRest")}</span>
+      {canFix && <Link to="/settings/security" className="rounded-lg bg-white px-3 py-1.5 font-medium text-amber-900 shadow-sm ring-1 ring-amber-200 hover:bg-amber-50">{t("layout.turnBackOn")}</Link>}
     </div>
   );
 }

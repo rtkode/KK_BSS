@@ -3,12 +3,14 @@ import { BrandMark } from "@/app/BrandingProvider";
 import type { Branding, Schemas } from "@/api/client";
 import { usePublicBranding } from "@/app/queries";
 import { loginLayoutFor, type LoginLayout } from "@/app/themes";
+import { useT } from "@/i18n";
+import { LanguagePicker } from "@/i18n/LanguagePicker";
 import { cx } from "@/ui";
 
 const FEATURES = [
-  { title: "Partner network", text: "Partners and resellers, each with their own branding and users.", icon: NetworkIcon },
-  { title: "Roles and access", text: "Fine-grained permissions, two-factor sign-in and a full audit trail.", icon: ShieldIcon },
-  { title: "Partner API", text: "Sandbox and live keys with scopes, IP allowlists and rotation.", icon: CodeIcon },
+  { key: "network", icon: NetworkIcon },
+  { key: "access", icon: ShieldIcon },
+  { key: "api", icon: CodeIcon },
 ];
 
 type Custom = Schemas["LoginCustom"];
@@ -32,6 +34,7 @@ export function AuthShell({ title, subtitle, children }: { title?: string; subti
 export function AuthLayout({ branding, layout, custom, title, subtitle, children, contained }: {
   branding?: Branding; layout: LoginLayout; custom: Custom | null; title?: string; subtitle?: string; children: ReactNode; contained?: boolean;
 }) {
+  const t = useT();
   const name = branding?.platform_name ?? "KK BSS";
   const H = contained ? "min-h-full" : "min-h-screen";
   const form = (
@@ -44,15 +47,18 @@ export function AuthLayout({ branding, layout, custom, title, subtitle, children
   const trust = (
     <div className="mt-8 flex items-center gap-2 border-t border-slate-200 pt-5 text-xs text-slate-500">
       <ShieldIcon className="h-4 w-4 text-slate-400" />
-      Protected by two-factor sign-in
+      {t("auth.protected")}
     </div>
   );
   const footer = (
     <footer className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
       <span>© {new Date().getFullYear()} {name}</span>
-      {branding?.support_email && (
-        <a className="hover:text-slate-600" href={`mailto:${branding.support_email}`}>{branding.support_email}</a>
-      )}
+      <span className="flex flex-wrap items-center gap-4">
+        {branding?.support_email && (
+          <a className="hover:text-slate-600" href={`mailto:${branding.support_email}`}>{branding.support_email}</a>
+        )}
+        {!contained && <LanguagePicker compact />}
+      </span>
     </footer>
   );
 
@@ -97,7 +103,7 @@ export function AuthLayout({ branding, layout, custom, title, subtitle, children
           <BrandMark branding={branding} />
           <span className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 font-mono text-[0.7rem] text-slate-400 sm:inline-flex">
             <span className="h-1.5 w-1.5 rounded-full bg-[#f26207] shadow-[0_0_8px_#f26207]" />
-            {branding?.login_subtitle ?? "Admin console"}
+            {branding?.login_subtitle ?? t("auth.adminConsole")}
           </span>
         </header>
         <main className="flex flex-1 items-center justify-center py-12">
@@ -231,6 +237,7 @@ const SKINS: Record<LoginLayout, Skin> = {
 function CustomLayout({ branding, layout, custom, name, H, form, trust, footer }: {
   branding?: Branding; layout: LoginLayout; custom: Custom; name: string; H: string; form: ReactNode; trust: ReactNode; footer: ReactNode;
 }) {
+  const t = useT();
   const skin = SKINS[layout];
   const frame = custom.frame === "style" ? skin.frame : custom.frame;
   const position = custom.position === "style" ? skin.position : custom.position;
@@ -271,7 +278,7 @@ function CustomLayout({ branding, layout, custom, name, H, form, trust, footer }
       <h2 className="font-display text-[2.4rem] leading-[1.1] tracking-tight">{branding?.login_title ?? name}</h2>
       {(branding?.login_subtitle || position !== "center") && (
         <p className={cx("mt-4 text-[1.02rem] leading-relaxed", onDark ? "text-white/70" : "text-slate-500")}>
-          {branding?.login_subtitle ?? "Partners, people, access and APIs, managed in one calm place."}
+          {branding?.login_subtitle ?? t("auth.tagline")}
         </p>
       )}
     </div>
@@ -293,6 +300,7 @@ function CustomLayout({ branding, layout, custom, name, H, form, trust, footer }
 }
 
 function Showcase({ name, title, subtitle, className }: { name: string; title?: string | null; subtitle?: string | null; className?: string }) {
+  const t = useT();
   return (
     <aside className={cx("relative hidden overflow-hidden rounded-[28px] bg-ink text-white lg:flex lg:flex-col lg:justify-between lg:p-14", className)}>
       <div aria-hidden className="pointer-events-none absolute inset-0">
@@ -311,31 +319,31 @@ function Showcase({ name, title, subtitle, className }: { name: string; title?: 
 
       <span className="relative inline-flex items-center gap-2 self-start rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-white/80 backdrop-blur">
         <span className="h-1.5 w-1.5 rounded-full bg-[#d97757]" />
-        Business support system
+        {t("auth.bss")}
       </span>
 
       <div className="relative max-w-lg">
         <h2 className="font-display text-[2.6rem] leading-[1.1] tracking-tight">{title ?? name}</h2>
         <p className="mt-4 text-[1.02rem] leading-relaxed text-white/65">
-          {subtitle ?? "Partners, people, access and APIs, managed in one calm place."}
+          {subtitle ?? t("auth.tagline")}
         </p>
 
         <ul className="mt-10 space-y-3">
-          {FEATURES.map(({ title: t, text, icon: Icon }) => (
-            <li key={t} className="flex items-start gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-sm">
+          {FEATURES.map(({ key, icon: Icon }) => (
+            <li key={key} className="flex items-start gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-sm">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white/90">
                 <Icon className="h-[18px] w-[18px]" />
               </span>
               <span>
-                <span className="block text-sm font-medium text-white">{t}</span>
-                <span className="mt-0.5 block text-[0.83rem] leading-snug text-white/55">{text}</span>
+                <span className="block text-sm font-medium text-white">{t(`auth.features.${key}.title`)}</span>
+                <span className="mt-0.5 block text-[0.83rem] leading-snug text-white/55">{t(`auth.features.${key}.text`)}</span>
               </span>
             </li>
           ))}
         </ul>
       </div>
 
-      <p className="relative text-xs text-white/40">Secure by default · Every change is audited</p>
+      <p className="relative text-xs text-white/40">{t("auth.secure")}</p>
     </aside>
   );
 }

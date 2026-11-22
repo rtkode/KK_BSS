@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { api, call, type Branding } from "@/api/client";
 import { usePublicBranding } from "@/app/queries";
 import { Alert, Button, Field } from "@/ui";
+import { useT } from "@/i18n";
 import { AuthShell } from "./AuthShell";
 import { useAuthStep } from "./useAuthStep";
 
@@ -9,8 +10,9 @@ export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const t = useT();
   const { data: branding } = usePublicBranding(true);
-  const text = loginText(branding);
+  const text = loginText(branding, t);
   const login = useAuthStep(() => call(api.POST("/api/v1/auth/login", { body: { email, password } })));
 
   const submit = (e: FormEvent) => {
@@ -20,13 +22,13 @@ export function LoginPage() {
   return (
     <AuthShell title={text.heading} subtitle={text.message}>
       <form className="space-y-5" onSubmit={submit}>
-        <Field label="Email" name="email" type="email" size="lg" placeholder="you@company.com" autoComplete="username"
+        <Field label={t("login.email")} name="email" type="email" size="lg" placeholder={t("login.emailPlaceholder")} autoComplete="username"
           required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
-        <Field label="Password" name="password" type={showPassword ? "text" : "password"} size="lg" placeholder="••••••••••••"
+        <Field label={t("login.password")} name="password" type={showPassword ? "text" : "password"} size="lg" placeholder="••••••••••••"
           autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)}
           trailing={
             <button type="button" onClick={() => setShowPassword((v) => !v)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-label={showPassword ? t("login.hidePassword") : t("login.showPassword")}
               className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-700">
               {showPassword ? <EyeOffIcon /> : <EyeIcon />}
             </button>
@@ -41,15 +43,16 @@ export function LoginPage() {
   );
 }
 
-/** The sign-in form's wording: the account's own (Settings › Appearance) or the defaults. */
-export function loginText(branding: Pick<Branding, "platform_name" | "login_custom"> | undefined) {
+/** The sign-in form's wording: the account's own (Settings › Appearance) or the defaults in
+ * the reader's language. Custom wording is shown as written, whatever the language. */
+export function loginText(branding: Pick<Branding, "platform_name" | "login_custom"> | undefined, t: (key: string) => string) {
   const name = branding?.platform_name ?? "KK BSS";
   const c = branding?.login_custom;
   const fill = (t: string) => t.replaceAll("{name}", name);
   return {
-    heading: c?.heading_hidden ? undefined : fill(c?.heading || "Welcome back"),
-    message: c?.message_hidden ? undefined : fill(c?.message || "Sign in to {name} with your work email."),
-    button: fill(c?.button || "Continue"),
+    heading: c?.heading_hidden ? undefined : fill(c?.heading || t("login.heading")),
+    message: c?.message_hidden ? undefined : fill(c?.message || t("login.message")),
+    button: fill(c?.button || t("login.button")),
   };
 }
 

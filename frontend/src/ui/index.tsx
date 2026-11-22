@@ -1,3 +1,4 @@
+import { getLanguage, useT } from "@/i18n";
 import { useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 
 export function cx(...parts: (string | false | null | undefined)[]) {
@@ -120,6 +121,7 @@ export function Badge({ tone = "slate", children }: { tone?: "slate" | "green" |
 
 /** A centred dialog. Closes on Escape or a click on the backdrop. */
 export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  const t = useT();
   return (
     <div className="fade-in fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/35 p-4 pt-16 backdrop-blur-sm"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
@@ -127,7 +129,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
       <div role="dialog" aria-modal="true" aria-label={title} className={cx("pop-in w-full rounded-2xl bg-white shadow-[0_30px_80px_-20px_rgba(15,20,35,0.45)] ring-1 ring-slate-900/5", wide ? "max-w-2xl" : "max-w-lg")}>
         <header className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
           <h2 className="text-base font-semibold">{title}</h2>
-          <button type="button" aria-label="Close dialog" className="text-slate-400 hover:text-slate-700" onClick={onClose}>✕</button>
+          <button type="button" aria-label={t("common.closeDialog")} className="text-slate-400 hover:text-slate-700" onClick={onClose}>✕</button>
         </header>
         <div className="p-6">{children}</div>
       </div>
@@ -164,13 +166,14 @@ export function Check({ label, hint, checked, onChange, disabled }: { label: Rea
 /** A secret shown exactly once (temporary password, API key), with a copy button. */
 export function SecretOnce({ label, value, note }: { label: string; value: string; note: string }) {
   const [copied, setCopied] = useState(false);
+  const t = useT();
   return (
     <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
       <p className="text-sm font-medium text-amber-900">{label}</p>
       <div className="flex items-center gap-2">
         <code data-testid="secret" className="block flex-1 break-all rounded bg-white px-2 py-1.5 font-mono text-sm ring-1 ring-amber-200">{value}</code>
         <Button type="button" variant="secondary" onClick={() => { void navigator.clipboard?.writeText(value); setCopied(true); }}>
-          {copied ? "Copied" : "Copy"}
+          {copied ? t("common.copied") : t("common.copy")}
         </Button>
       </div>
       <p className="text-xs text-amber-800">{note}</p>
@@ -182,4 +185,4 @@ export function EmptyRow({ cols, children }: { cols: number; children: ReactNode
   return <tr><td colSpan={cols} className="py-6 text-center text-sm text-slate-500">{children}</td></tr>;
 }
 
-export const fmtDate = (s: string | null | undefined) => (s ? new Date(s).toLocaleString() : "—");
+export const fmtDate = (s: string | null | undefined) => (s ? new Date(s).toLocaleString(getLanguage()) : "—");

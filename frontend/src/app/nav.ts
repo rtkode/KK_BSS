@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { LucideIcon } from "lucide-react";
 import { useMemo } from "react";
 import { api, call, type Schemas } from "@/api/client";
+import { useI18n } from "@/i18n";
 import { iconFor } from "./icons";
 import { keys } from "./queries";
 
@@ -21,16 +22,17 @@ export type NavEntry = { kind: "link"; item: NavItem } | { kind: "group"; group:
 
 type MenuModule = Schemas["MenuModule"];
 
-function toEntries(modules: MenuModule[]): NavEntry[] {
+/** Built-in labels and hints are translated; ones an admin wrote are shown as written. */
+function toEntries(modules: MenuModule[], tr: (english: string) => string, overview: string): NavEntry[] {
   return modules.map((m): NavEntry => {
     const own: NavItem | null = m.route_path
-      ? { id: m.id, to: m.route_path, label: m.label, hint: m.hint ?? "", icon: iconFor(m.icon) }
+      ? { id: m.id, to: m.route_path, label: tr(m.label), hint: tr(m.hint ?? ""), icon: iconFor(m.icon) }
       : null;
     if (!m.pages.length && own) return { kind: "link", item: own };
-    const pages = m.pages.map((p) => ({ id: p.id, to: p.route_path, label: p.label, hint: p.hint ?? "", icon: iconFor(p.icon) }));
+    const pages = m.pages.map((p) => ({ id: p.id, to: p.route_path, label: tr(p.label), hint: tr(p.hint ?? ""), icon: iconFor(p.icon) }));
     // A module with its own page and sub-pages: its page comes first, as "Overview".
-    const items = own ? [{ ...own, label: "Overview" }, ...pages] : pages;
-    return { kind: "group", group: { id: m.id, label: m.label, icon: iconFor(m.icon), items } };
+    const items = own ? [{ ...own, label: overview }, ...pages] : pages;
+    return { kind: "group", group: { id: m.id, label: tr(m.label), icon: iconFor(m.icon), items } };
   });
 }
 
@@ -47,12 +49,13 @@ const matches = (to: string, pathname: string) => (to === "/" ? pathname === "/"
 
 export function useNav(): Nav {
   const q = useQuery({ queryKey: keys.menu, queryFn: () => call(api.GET("/api/v1/menu")), staleTime: 5 * 60_000 });
+  const { tMenu, t } = useI18n();
   return useMemo(() => {
-    const menu = toEntries(q.data ?? []);
+    const menu = toEntries(q.data ?? [], tMenu, t("layout.overview"));
     const pages = menu.flatMap((e) => (e.kind === "link" ? [{ item: e.item }] : e.group.items.map((item) => ({ item, group: e.group }))));
     const byLength = [...pages].sort((a, b) => b.item.to.length - a.item.to.length);
     return { menu, pages, loading: q.isPending, find: (pathname: string) => byLength.find((p) => matches(p.item.to, pathname)) };
-  }, [q.data, q.isPending]);
+  }, [q.data, q.isPending, tMenu, t]);
 }
 
 export function initials(name: string | null | undefined): string {

@@ -4,7 +4,8 @@ import { api, call, type Branding } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { BrandMark } from "@/app/BrandingProvider";
 import { keys, useMe } from "@/app/queries";
-import { Alert, Button, Card, Field, Spinner } from "@/ui";
+import { LANGUAGES, useT } from "@/i18n";
+import { Alert, Button, Card, Field, Select, Spinner } from "@/ui";
 
 type Form = {
   platform_name: string;
@@ -14,6 +15,7 @@ type Form = {
   login_subtitle: string;
   support_email: string;
   custom_domain: string;
+  default_language: string;
 };
 
 const toForm = (b: Branding): Form => ({
@@ -24,9 +26,11 @@ const toForm = (b: Branding): Form => ({
   login_subtitle: b.login_subtitle ?? "",
   support_email: b.support_email ?? "",
   custom_domain: b.custom_domain ?? "",
+  default_language: b.default_language ?? "",
 });
 
 export function BrandingPage() {
+  const t = useT();
   const qc = useQueryClient();
   const { data: me } = useMe();
   const canEdit = !!me?.permissions.includes("branding.manage");
@@ -43,7 +47,7 @@ export function BrandingPage() {
   const save = useMutation({
     mutationFn: (f: Form) =>
       call(api.PUT("/api/v1/branding", {
-        body: { ...f, login_title: f.login_title || null, login_subtitle: f.login_subtitle || null, support_email: f.support_email || null, custom_domain: f.custom_domain || null },
+        body: { ...f, login_title: f.login_title || null, login_subtitle: f.login_subtitle || null, support_email: f.support_email || null, custom_domain: f.custom_domain || null, default_language: f.default_language || null },
       })),
     onSuccess: refresh,
   });
@@ -56,33 +60,42 @@ export function BrandingPage() {
     e.preventDefault();
     save.mutate(form);
   };
-  const preview: Branding = { ...branding.data, ...form, login_title: form.login_title || null, login_subtitle: form.login_subtitle || null, support_email: form.support_email || null, custom_domain: form.custom_domain || null };
+  const preview: Branding = { ...branding.data, ...form, login_title: form.login_title || null, login_subtitle: form.login_subtitle || null, support_email: form.support_email || null, custom_domain: form.custom_domain || null, default_language: form.default_language || null };
 
   return (
     <>
-      <PageHeader title="Branding" subtitle={`How ${me?.tenant_name ?? "your account"} looks on the sign-in page, in the menu and in authenticator apps. Accounts below you start with this look.`} />
+      <PageHeader title={t("branding.title")} subtitle={t("branding.subtitle", { account: me?.tenant_name ?? t("branding.yourAccount") })} />
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <Card title="Details">
+        <Card title={t("branding.details")}>
           <form className="space-y-4" onSubmit={submit}>
             <fieldset disabled={!canEdit} className="space-y-4">
-              <Field label="Platform name" name="platform_name" required maxLength={100} value={form.platform_name} onChange={set("platform_name")} />
+              <Field label={t("branding.platformName")} name="platform_name" required maxLength={100} value={form.platform_name} onChange={set("platform_name")} />
               <div className="grid grid-cols-2 gap-4">
-                <ColorField label="Primary colour" value={form.primary_color} onChange={(v) => setForm({ ...form, primary_color: v })} />
-                <ColorField label="Sign-in panel colour" value={form.accent_color} onChange={(v) => setForm({ ...form, accent_color: v })} />
+                <ColorField label={t("branding.primaryColour")} value={form.primary_color} onChange={(v) => setForm({ ...form, primary_color: v })} />
+                <ColorField label={t("branding.panelColour")} value={form.accent_color} onChange={(v) => setForm({ ...form, accent_color: v })} />
               </div>
-              <Field label="Sign-in headline" name="login_title" maxLength={150} value={form.login_title} onChange={set("login_title")} placeholder={form.platform_name} />
-              <Field label="Sign-in tagline" name="login_subtitle" maxLength={255} value={form.login_subtitle} onChange={set("login_subtitle")} />
-              <Field label="Support email" name="support_email" type="email" value={form.support_email} onChange={set("support_email")} hint="Shown on the sign-in page." />
-              <Field label="Custom domain" name="custom_domain" maxLength={253} value={form.custom_domain} onChange={set("custom_domain")}
-                placeholder="portal.example.com" hint="Point this domain at the platform (DNS CNAME); its sign-in page then shows this branding." />
+              <Field label={t("branding.headline")} name="login_title" maxLength={150} value={form.login_title} onChange={set("login_title")} placeholder={form.platform_name} />
+              <Field label={t("branding.tagline")} name="login_subtitle" maxLength={255} value={form.login_subtitle} onChange={set("login_subtitle")} />
+              <Field label={t("branding.supportEmail")} name="support_email" type="email" value={form.support_email} onChange={set("support_email")} hint={t("branding.supportEmailHint")} />
+              <div>
+                <Select label={t("branding.language")} name="default_language" value={form.default_language}
+                  onChange={(e) => setForm({ ...form, default_language: e.target.value })}
+                  options={[
+                    { value: "", label: t("branding.languageInherit") },
+                    ...LANGUAGES.filter((l) => l.code in (branding.data.languages ?? {})).map((l) => ({ value: l.code, label: l.name })),
+                  ]} />
+                <span className="mt-1.5 block text-xs text-slate-500">{t("branding.languageHint")}</span>
+              </div>
+              <Field label={t("branding.customDomain")} name="custom_domain" maxLength={253} value={form.custom_domain} onChange={set("custom_domain")}
+                placeholder="portal.example.com" hint={t("branding.customDomainHint")} />
             </fieldset>
             {save.error && <Alert>{save.error.message}</Alert>}
-            {save.isSuccess && <Alert tone="success">Branding saved.</Alert>}
-            {canEdit && <div className="flex justify-end"><Button type="submit" busy={save.isPending}>Save changes</Button></div>}
+            {save.isSuccess && <Alert tone="success">{t("branding.saved")}</Alert>}
+            {canEdit && <div className="flex justify-end"><Button type="submit" busy={save.isPending}>{t("common.saveChanges")}</Button></div>}
           </form>
         </Card>
         <div className="space-y-6">
-          <Card title="Preview">
+          <Card title={t("common.preview")}>
             <div className="space-y-4">
               <BrandMark branding={preview} />
               <div className="rounded-lg p-4 text-white" style={{ background: form.accent_color }}>
@@ -90,12 +103,12 @@ export function BrandingPage() {
                 {form.login_subtitle && <p className="mt-1 text-sm opacity-80">{form.login_subtitle}</p>}
               </div>
               <button type="button" className="w-full rounded-lg px-4 py-2 text-sm font-medium text-white" style={{ background: form.primary_color }}>
-                Sign in
+                {t("branding.signIn")}
               </button>
             </div>
           </Card>
-          <ImageCard kind="logo" title="Logo" hint="PNG, JPG or WebP, up to 1 MB. Wide logos work best." current={branding.data.logo_url} canEdit={canEdit} onChange={refresh} />
-          <ImageCard kind="favicon" title="Browser icon" hint="ICO or PNG, square, up to 1 MB." current={branding.data.favicon_url} canEdit={canEdit} onChange={refresh} />
+          <ImageCard kind="logo" title={t("branding.logo")} hint={t("branding.logoHint")} current={branding.data.logo_url} canEdit={canEdit} onChange={refresh} />
+          <ImageCard kind="favicon" title={t("branding.favicon")} hint={t("branding.faviconHint")} current={branding.data.favicon_url} canEdit={canEdit} onChange={refresh} />
         </div>
       </div>
     </>
@@ -103,11 +116,12 @@ export function BrandingPage() {
 }
 
 function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const t = useT();
   return (
     <label className="block">
       <span className="mb-1 block text-sm font-medium text-slate-700">{label}</span>
       <div className="flex items-center gap-2">
-        <input type="color" aria-label={`${label} picker`} value={value} onChange={(e) => onChange(e.target.value.toUpperCase())} className="h-9 w-12 cursor-pointer rounded border border-slate-300" />
+        <input type="color" aria-label={t("branding.picker", { label })} value={value} onChange={(e) => onChange(e.target.value.toUpperCase())} className="h-9 w-12 cursor-pointer rounded border border-slate-300" />
         <input value={value} onChange={(e) => onChange(e.target.value)} pattern="#[0-9A-Fa-f]{6}" required className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm" />
       </div>
     </label>
@@ -117,6 +131,7 @@ function ColorField({ label, value, onChange }: { label: string; value: string; 
 function ImageCard({ kind, title, hint, current, canEdit, onChange }: {
   kind: "logo" | "favicon"; title: string; hint: string; current: string | null; canEdit: boolean; onChange: (b: Branding) => void;
 }) {
+  const t = useT();
   const input = useRef<HTMLInputElement>(null);
   const upload = useMutation({
     mutationFn: (file: File) => {
@@ -134,14 +149,14 @@ function ImageCard({ kind, title, hint, current, canEdit, onChange }: {
     <Card title={title}>
       <div className="flex items-center gap-4">
         <div className="flex h-16 w-24 items-center justify-center rounded border border-dashed border-slate-300 bg-slate-50">
-          {current ? <img src={current} alt={title} className="max-h-14 max-w-20 object-contain" /> : <span className="text-xs text-slate-400">None</span>}
+          {current ? <img src={current} alt={title} className="max-h-14 max-w-20 object-contain" /> : <span className="text-xs text-slate-400">{t("common.none")}</span>}
         </div>
         {canEdit && (
           <div className="space-x-2">
             <input ref={input} type="file" accept={kind === "favicon" ? ".ico,image/png" : "image/png,image/jpeg,image/webp"} className="hidden"
               onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = ""; }} />
-            <Button variant="secondary" busy={upload.isPending} onClick={() => input.current?.click()}>Upload</Button>
-            {current && <Button variant="danger" busy={remove.isPending} onClick={() => remove.mutate()}>Remove</Button>}
+            <Button variant="secondary" busy={upload.isPending} onClick={() => input.current?.click()}>{t("common.upload")}</Button>
+            {current && <Button variant="danger" busy={remove.isPending} onClick={() => remove.mutate()}>{t("common.remove")}</Button>}
           </div>
         )}
       </div>

@@ -1,0 +1,713 @@
+{
+  "errors": {
+    "invalid_credentials": "That email and password don't match.",
+    "account_locked": "Too many failed attempts. The account is locked for a few minutes.",
+    "too_many_attempts": "Too many attempts. Wait a minute and try again.",
+    "invalid_code": "That code isn't right, or it has expired. Check it and try again.",
+    "email_unavailable": "Codes by email aren't available: no mail server is set up.",
+    "email_failed": "We couldn't send the email just now. Try again, or ask an admin to check the mail settings.",
+    "code_recently_sent": "A code was sent a moment ago. Wait a few seconds before asking for another.",
+    "uses_authenticator_app": "You sign in with an authenticator app, not a code by email.",
+    "mfa_already_enabled": "Two-factor sign-in is already set up.",
+    "current_password_incorrect": "Your current password is incorrect.",
+    "invalid_setup_token": "The setup token is wrong. You'll find it in the server log.",
+    "already_configured": "The database is already configured.",
+    "database_setup_failed": "The database was reachable but setting it up failed. Check the server log.",
+    "permission_denied": "You don't have permission to do that.",
+    "csrf_failed": "Your session changed in another tab. Reload the page and try again.",
+    "not_authenticated": "Please sign in.",
+    "setup_required": "The platform hasn't been set up yet.",
+    "account_suspended": "This account is suspended. Contact your provider.",
+    "not_found": "That item doesn't exist or isn't in your network.",
+    "own_account": "You can't change this for your own account. Ask the account above you.",
+    "user_outranks_you": "This user has permissions you don't have, so you can't change them.",
+    "role_outranks_you": "This role has permissions you don't have, so you can't change it.",
+    "cannot_change_own_access": "You can't change your own roles, status or two-factor settings.",
+    "use_change_password": "Use 'Change password' to change your own password.",
+    "system_role": "Built-in roles can't be changed.",
+    "maintenance_read_only": "The platform is read-only while data moves to a new database server. Try again shortly.",
+    "database_managed_by_environment": "The database is set in the server's environment, so it can't be changed here.",
+    "switch_in_progress": "A database move step is already running. Wait for it to finish.",
+    "test_connection_first": "Test the new server first.",
+    "copy_data_first": "Copy the data first.",
+    "invalid_value": "Invalid value",
+    "generic": "Something went wrong. Please try again."
+  },
+  "_meta": {
+    "name": "English"
+  },
+  "common": {
+    "closeDialog": "Close dialog",
+    "copied": "Copied",
+    "copy": "Copy",
+    "remove": "Remove",
+    "saveChanges": "Save changes",
+    "preview": "Preview",
+    "none": "None",
+    "upload": "Upload",
+    "discard": "Discard",
+    "on": "on",
+    "off": "off",
+    "edit": "Edit",
+    "cancel": "Cancel",
+    "done": "Done",
+    "saved": "Saved.",
+    "close": "Close",
+    "create": "Create",
+    "save": "Save"
+  },
+  "language": {
+    "label": "Language",
+    "accountDefault": "Account default ({name})"
+  },
+  "auth": {
+    "protected": "Protected by two-factor sign-in",
+    "adminConsole": "Admin console",
+    "tagline": "Partners, people, access and APIs, managed in one calm place.",
+    "bss": "Business support system",
+    "secure": "Secure by default · Every change is audited",
+    "features": {
+      "network": {
+        "title": "Partner network",
+        "text": "Partners and resellers, each with their own branding and users."
+      },
+      "access": {
+        "title": "Roles and access",
+        "text": "Fine-grained permissions, two-factor sign-in and a full audit trail."
+      },
+      "api": {
+        "title": "Partner API",
+        "text": "Sandbox and live keys with scopes, IP allowlists and rotation."
+      }
+    }
+  },
+  "login": {
+    "email": "Email",
+    "emailPlaceholder": "you@company.com",
+    "password": "Password",
+    "hidePassword": "Hide password",
+    "showPassword": "Show password",
+    "heading": "Welcome back",
+    "message": "Sign in to {name} with your work email.",
+    "button": "Continue"
+  },
+  "password": {
+    "title": "Choose a new password",
+    "subtitle": "This is your first sign-in, so replace the temporary password.",
+    "temporary": "Temporary password",
+    "new": "New password",
+    "rules": "At least 12 characters, mixing three of: lower case, upper case, digits, symbols.",
+    "confirm": "Confirm new password",
+    "mismatch": "The two new passwords don't match.",
+    "save": "Save password"
+  },
+  "confirmCode": {
+    "app": "Code from your authenticator app",
+    "email": "Code from your email",
+    "sentTo": "Sent to {email}",
+    "sending": "Sending…",
+    "againIn": "Again in {seconds}s",
+    "sendAgain": "Send again",
+    "emailMe": "Email me a code"
+  },
+  "mfa": {
+    "codeLabel": "{digits}-digit code",
+    "sendingCode": "Sending a code…",
+    "sentMoment": "A code was sent a moment ago. Check your inbox.",
+    "sentTo": "Sent to",
+    "noCodeYet": "No code sent yet",
+    "sendAgainIn": "Send again in {seconds}s",
+    "sendAgain": "Send again",
+    "sendCode": "Send code",
+    "setupTitle": "Set up two-factor sign-in",
+    "chooseSubtitle": "Choose how you'll confirm it's you each time you sign in.",
+    "emailChoice": "Code by email",
+    "emailChoiceText": "We email you a 4-digit code when you sign in.",
+    "appChoice": "Authenticator app",
+    "appChoiceText": "Google Authenticator, Microsoft Authenticator, 1Password.",
+    "anotherWay": "Choose another way",
+    "scanSubtitle": "Scan the code with an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password), then enter the 6-digit code it shows.",
+    "qrAlt": "QR code for your authenticator app",
+    "cantScan": "Can't scan? Enter this key instead",
+    "turnOnApp": "Turn on two-factor sign-in",
+    "emailSetupTitle": "Sign in with a code by email",
+    "emailSetupSubtitle": "We've emailed you a 4-digit code. Enter it to turn this on. From now on we'll email a new code each time you sign in.",
+    "turnOnEmail": "Turn on codes by email",
+    "verifyTitle": "Two-factor sign-in",
+    "verifyAppSubtitle": "Enter the 6-digit code from your authenticator app.",
+    "checkEmailTitle": "Check your email",
+    "checkEmailSubtitle": "We've sent you a 4-digit sign-in code. It works once and expires in 10 minutes.",
+    "verify": "Verify"
+  },
+  "gate": {
+    "serverDown": "The server isn't responding.",
+    "serverDownHint": "Check that the API is running, then reload this page."
+  },
+  "setup": {
+    "title": "Set up the platform",
+    "intro": "Connect a MySQL 8 database. The connection is tested, then saved encrypted on the server. The Super Admin account is created from the server's environment settings.",
+    "token": "Setup token",
+    "tokenHint": "Printed in the API server log on first start, or set as SETUP_TOKEN.",
+    "host": "Host",
+    "port": "Port",
+    "database": "Database name",
+    "user": "User",
+    "password": "Password",
+    "failed": "Connection failed: {error}",
+    "connected": "Connected to MySQL {version}. You can save and continue.",
+    "test": "Test connection",
+    "save": "Save and continue"
+  },
+  "layout": {
+    "closeMenu": "Close menu",
+    "search": "Search",
+    "searchDots": "Search…",
+    "mainNav": "Main",
+    "expandMenu": "Expand menu",
+    "collapseMenu": "Collapse menu",
+    "collapse": "Collapse",
+    "openMenu": "Open menu",
+    "breadcrumb": "Breadcrumb",
+    "details": "Details",
+    "dashboard": "Dashboard",
+    "jumpTo": "Jump to…",
+    "account": "Account",
+    "appearance": "Appearance",
+    "security": "Security",
+    "signOut": "Sign out",
+    "quickSearch": "Quick search",
+    "searchPlaceholder": "Search pages and actions…",
+    "noMatch": "Nothing matches “{q}”.",
+    "endSession": "End this session",
+    "overview": "Overview",
+    "action": "Action",
+    "toMove": "to move",
+    "toOpen": "to open",
+    "twoFactorOff": "Two-factor sign-in is off",
+    "twoFactorOffRest": "for everyone. Use this only while developing.",
+    "turnBackOn": "Turn it back on"
+  },
+  "customizer": {
+    "title": "Customize the sign-in page",
+    "reset": "Reset to the style",
+    "intro": "Start from the style above, then change what you don't like. The preview updates as you go.",
+    "controls": {
+      "frame": "Form",
+      "position": "Position",
+      "background": "Background",
+      "headline": "Headline",
+      "logo_position": "Logo placement",
+      "logo_size": "Logo size"
+    },
+    "option": {
+      "style": "As the style",
+      "card": "In a box",
+      "none": "No box",
+      "left": "Left",
+      "center": "Centre",
+      "right": "Right",
+      "plain": "Plain",
+      "brand": "Brand colour",
+      "image": "Your photo",
+      "show": "Show",
+      "hide": "Hide",
+      "top_left": "Top left",
+      "top_center": "Top centre",
+      "above_form": "Above form",
+      "hidden": "Hide"
+    },
+    "wording": "Wording",
+    "wordingLabel": {
+      "heading": "Heading",
+      "message": "Line under the heading",
+      "button": "Button"
+    },
+    "hiddenPlaceholder": "Hidden on the sign-in page",
+    "hide": "Hide",
+    "wordingHint": "Leave a box empty to keep the default, shown in each visitor's language. Type {token} to insert your platform name. Text you type is shown as written in every language. The button can't be hidden, it's needed to sign in.",
+    "photoUsed": "Your photo is used behind the form, slightly darkened so text stays readable.",
+    "photoHint": "Upload a wide photo (PNG, JPG or WebP, up to 4 MB). Until then the brand colour is used.",
+    "replace": "Replace",
+    "uploadPhoto": "Upload photo",
+    "previewLabel": "Sign-in page preview"
+  },
+  "branding": {
+    "title": "Branding",
+    "subtitle": "How {account} looks on the sign-in page, in the menu and in authenticator apps. Accounts below you start with this look.",
+    "yourAccount": "your account",
+    "details": "Details",
+    "platformName": "Platform name",
+    "primaryColour": "Primary colour",
+    "panelColour": "Sign-in panel colour",
+    "headline": "Sign-in headline",
+    "tagline": "Sign-in tagline",
+    "supportEmail": "Support email",
+    "supportEmailHint": "Shown on the sign-in page.",
+    "language": "Default language",
+    "languageInherit": "Same as the account above (English at the top)",
+    "languageHint": "Used on the sign-in page, for people who haven't picked a language, and for their emails. Each person can still choose their own.",
+    "customDomain": "Custom domain",
+    "customDomainHint": "Point this domain at the platform (DNS CNAME); its sign-in page then shows this branding.",
+    "saved": "Branding saved.",
+    "signIn": "Sign in",
+    "logo": "Logo",
+    "logoHint": "PNG, JPG or WebP, up to 1 MB. Wide logos work best.",
+    "favicon": "Browser icon",
+    "faviconHint": "ICO or PNG, square, up to 1 MB.",
+    "picker": "{label} picker"
+  },
+  "fonts": {
+    "inter": "Neutral and highly legible",
+    "poppins": "Geometric, friendly and bold",
+    "raleway": "Slim, stylish display sans",
+    "nunito": "Soft rounded strokes",
+    "montserrat": "Wide urban geometric",
+    "manrope": "Modern, compact, technical",
+    "plus-jakarta-sans": "Crisp product-app sans",
+    "dm-sans": "Low-contrast and clean",
+    "outfit": "Rounded geometric, airy",
+    "figtree": "Warm, clear and upbeat",
+    "urbanist": "Sleek geometric",
+    "lexend": "Designed for easy reading",
+    "space-grotesk": "Techy with character",
+    "sora": "Futuristic, wide shapes",
+    "work-sans": "Sturdy and practical",
+    "rubik": "Slightly rounded corners",
+    "quicksand": "Light rounded display",
+    "josefin-sans": "Vintage, elegant geometric",
+    "lato": "Classic humanist sans",
+    "open-sans": "Familiar and dependable",
+    "roboto": "The Android standard",
+    "noto-sans": "Covers almost every language",
+    "playfair-display": "High-contrast luxury serif",
+    "dm-serif-display": "Bold editorial headlines",
+    "fraunces": "Soft, characterful old-style",
+    "cormorant-garamond": "Refined, delicate Garamond",
+    "eb-garamond": "Timeless book serif",
+    "libre-baskerville": "Stately and formal",
+    "lora": "Balanced contemporary serif",
+    "merriweather": "Sturdy, readable serif"
+  },
+  "themes": {
+    "standard": {
+      "name": "Standard",
+      "description": "Warm paper tones with a serif headline. The default look."
+    },
+    "minimal": {
+      "name": "Minimal",
+      "description": "No sidebar: a slim top menu, plain white and a centered sign-in box."
+    },
+    "classic": {
+      "name": "Classic",
+      "description": "Cool blue-greys and a traditional serif, like a well-kept ledger."
+    },
+    "elegant": {
+      "name": "Elegant",
+      "description": "Soft ivory, taupe accents and a fine high-contrast serif."
+    },
+    "classy": {
+      "name": "Classy",
+      "description": "A deep charcoal menu with gilded details. Formal and confident."
+    },
+    "modern": {
+      "name": "Modern",
+      "description": "Crisp neutrals, bold sans-serif headings and a floating glass menu."
+    }
+  },
+  "loginLayouts": {
+    "split": {
+      "name": "Form left",
+      "description": "Sign-in form on the left, your headline panel on the right."
+    },
+    "split_reverse": {
+      "name": "Form right",
+      "description": "Headline panel on the left, sign-in form on the right."
+    },
+    "centered": {
+      "name": "Centered",
+      "description": "Just the sign-in box in the middle of the page."
+    },
+    "glass": {
+      "name": "Frosted glass",
+      "description": "A see-through card on a soft colour wash. Light and airy."
+    },
+    "paper": {
+      "name": "Warm paper",
+      "description": "Cream page, serif headline, no boxes. Calm and quiet."
+    },
+    "studio": {
+      "name": "Dark studio",
+      "description": "Dark console with a faint grid and a bright accent."
+    },
+    "aurora": {
+      "name": "Aurora",
+      "description": "Slowly drifting colour on a night sky behind a white card."
+    },
+    "horizon": {
+      "name": "Horizon",
+      "description": "A band in your brand colour with the card rising over it."
+    }
+  },
+  "appearance": {
+    "title": "Appearance",
+    "subtitle": "Choose how {account} looks for everyone who signs in. Everything you pick is tried on this screen straight away; save to keep it.",
+    "save": "Save appearance",
+    "saved": "Appearance saved. The sign-in page now uses it too.",
+    "theme": "Theme",
+    "current": "Current",
+    "fonts": "Fonts",
+    "fontsIntro": "{theme} comes with {heading} headings and {body} text. Pick any pair you like; every font is built in, so nothing loads from outside.",
+    "headings": "Headings",
+    "bodyText": "Body text",
+    "signInPage": "Sign-in page",
+    "layoutIntro": "Each theme comes with a suggested layout. Pick one to use it whatever the theme.",
+    "signInLayout": "Sign-in layout",
+    "themeDefault": "Theme default",
+    "themeUses": "{theme} uses “{layout}”.",
+    "inEffect": "In effect:",
+    "headlineFrom": "The headline and tagline come from Settings › Branding.",
+    "sampleHeading": "Grow your partner network",
+    "sampleText": "Partners, resellers and customers all sign in to the same platform, each under their own brand.",
+    "filter": {
+      "all": "All",
+      "sans": "Sans-serif",
+      "serif": "Serif"
+    },
+    "fontOf": "{label} font",
+    "themeFont": "Theme font",
+    "fromTheme": "{name} (from the theme)"
+  },
+  "catalog": {
+    "modules": {
+      "platform": {
+        "name": "Platform",
+        "description": "System settings, setup and health"
+      },
+      "branding": {
+        "name": "Branding",
+        "description": "Logos, colours and white-label settings"
+      },
+      "audit": {
+        "name": "Audit log",
+        "description": "Record of every change and sign-in"
+      },
+      "tenants": {
+        "name": "Partner network",
+        "description": "Partners, sub-partners and resellers"
+      },
+      "iam": {
+        "name": "Users and roles",
+        "description": "Users, roles and permissions"
+      },
+      "partner_api": {
+        "name": "Partner API",
+        "description": "API keys for backend integration, sandbox and live"
+      },
+      "catalogue": {
+        "name": "Catalogue and pricing",
+        "description": "Destinations, bundles, price lists"
+      },
+      "inventory": {
+        "name": "SIM inventory",
+        "description": "eSIM and pSIM stock and provisioning"
+      },
+      "orders": {
+        "name": "Orders",
+        "description": "Orders, coupons and fulfilment"
+      },
+      "billing": {
+        "name": "Billing and wallets",
+        "description": "Payments, wallets, invoices"
+      },
+      "support": {
+        "name": "Customer care",
+        "description": "Customers and tickets"
+      },
+      "notifications": {
+        "name": "Notifications",
+        "description": "Push and email campaigns"
+      },
+      "reporting": {
+        "name": "Reports and analytics",
+        "description": "Sales, usage and margin reports"
+      }
+    },
+    "permissions": {
+      "platform_settings_view": "View system status and settings",
+      "platform_settings_manage": "Change system settings",
+      "branding_view": "View branding",
+      "branding_manage": "Change branding, logos and colours",
+      "mail_manage": "Set up email sending, email design and messages",
+      "audit_view": "View the audit log",
+      "tenants_view": "View partners and resellers",
+      "tenants_manage": "Create, change and suspend partners and resellers",
+      "modules_manage": "Switch modules on or off for partners below you",
+      "users_view": "View users",
+      "users_manage": "Create and change users and their roles",
+      "roles_manage": "Create and change custom roles",
+      "api_credentials_view": "View API keys",
+      "api_credentials_manage": "Create, rotate and revoke API keys",
+      "api_live_approve": "Approve live API access for partners below you"
+    },
+    "scopes": {
+      "account_read": "Read the account and key details",
+      "catalogue_read": "Read destinations, bundles and prices",
+      "orders_read": "Read orders",
+      "orders_write": "Place and cancel orders",
+      "esim_read": "Read eSIM status, usage and QR codes",
+      "wallet_read": "Read wallet balance and transactions"
+    },
+    "roles": {
+      "super_admin": {
+        "name": "Super Admin",
+        "description": "Full control of the whole platform"
+      },
+      "partner_admin": {
+        "name": "Partner admin",
+        "description": "Runs a partner: its network, users, branding and API keys"
+      },
+      "partner_viewer": {
+        "name": "Partner viewer",
+        "description": "Read-only access to a partner's network, users and audit log"
+      },
+      "reseller_admin": {
+        "name": "Reseller admin",
+        "description": "Runs a reseller account: users, branding and API keys"
+      }
+    },
+    "tenantTypes": {
+      "platform": "Platform",
+      "partner": "Partner",
+      "reseller": "Reseller"
+    }
+  },
+  "dashboard": {
+    "morning": "Good morning, {name}",
+    "afternoon": "Good afternoon, {name}",
+    "evening": "Good evening, {name}",
+    "accounts": "Accounts",
+    "accountsNote": "Platform, partners and resellers",
+    "users": "Users",
+    "usersNote": "People who can sign in",
+    "database": "Database",
+    "databaseNote": "MySQL · connected and healthy",
+    "modules": "Modules",
+    "modulesOn": "{on} of {total} switched on",
+    "on": "On",
+    "later": "Later",
+    "jumpBack": "Jump back in",
+    "showDetails": "Show account details",
+    "backToGreeting": "Back to the greeting",
+    "signedInAs": "Signed in as",
+    "account": "Account",
+    "twoFactor": "Two-factor",
+    "offForEveryone": "Off for everyone",
+    "onForYou": "On for you",
+    "notSetUp": "Not set up",
+    "modulesOnLabel": "Modules on",
+    "yourRole": "Your role",
+    "localTime": "Local time"
+  },
+  "comingSoon": {
+    "onItsWay": "{page} is on its way",
+    "notYet": "This page doesn't exist yet",
+    "linksTo": "The menu links to",
+    "notBuilt": ", but that screen hasn't been built yet.",
+    "nothingAt": "Nothing is set up at",
+    "back": "Back to the dashboard"
+  },
+  "settings": {
+    "title": "Settings",
+    "subtitle": "Everything that controls how {account} looks, sends email and keeps data safe.",
+    "yourPlatform": "your platform"
+  },
+  "security": {
+    "title": "Security",
+    "subtitle": "Sign-in rules for everyone on the platform.",
+    "twoFactor": "Two-factor sign-in",
+    "onText": "Everyone who has set up two-factor sign-in (an authenticator app or a code by email) enters a code when they sign in, and Super Admins must set one up. You can switch this off while developing so sign-in is just email and password.",
+    "offText": "Two-factor sign-in is off: anyone with a password can sign in, including Super Admins. Switch it back on before real customers or partners use the platform. What people already set up keeps working when it's on again.",
+    "yourPassword": "Your password",
+    "understand": "I understand every account can then sign in without a code.",
+    "onAgain": "Two-factor sign-in is on again.",
+    "isOff": "Two-factor sign-in is off.",
+    "switchOff": "Switch two-factor off",
+    "switchOn": "Switch two-factor on"
+  },
+  "audit": {
+    "filter": {
+      "all": "All activity",
+      "auth": "Sign-ins and security",
+      "branding": "Branding changes",
+      "setup": "Setup"
+    },
+    "title": "Audit log",
+    "subtitle": "Every sign-in and every change, newest first. Entries can't be edited or deleted.",
+    "filterActivity": "Filter by activity",
+    "filterEmail": "Filter by email",
+    "when": "When",
+    "who": "Who",
+    "what": "What",
+    "details": "Details",
+    "system": "system",
+    "none": "No entries.",
+    "range": "{range} of {total}",
+    "newer": "Newer",
+    "older": "Older"
+  },
+  "users": {
+    "title": "Users",
+    "subtitle": "People who can sign in to your account. Manage users of accounts below you from the partner network.",
+    "add": "Add user",
+    "user": "User",
+    "roles": "Roles",
+    "status": "Status",
+    "lastSignIn": "Last sign-in",
+    "noRole": "No role",
+    "statuses": {
+      "active": "active",
+      "disabled": "disabled"
+    },
+    "locked": "locked",
+    "mfaEmail": "2FA · email",
+    "mfaApp": "2FA · app",
+    "passwordDue": "new password due",
+    "manage": "Manage",
+    "none": "No users yet.",
+    "notGrantable": "Has permissions you don't hold",
+    "noRoles": "No roles available.",
+    "canSignIn": "{name} can now sign in with",
+    "andPassword": "and this temporary password:",
+    "secretEmailed": "We also emailed it to them. It is shown only once, and they must choose a new one when they first sign in.",
+    "secretShare": "Share it securely. It is shown only once, and they must choose a new one when they first sign in.",
+    "fullName": "Full name",
+    "create": "Create user",
+    "manageTitle": "Manage {name}",
+    "saveRoles": "Save roles",
+    "access": "Access",
+    "resetPassword": "Reset password",
+    "resetMfa": "Reset 2FA",
+    "disable": "Disable user",
+    "enable": "Enable user",
+    "newTemporary": "New temporary password",
+    "signedOutEverywhere": "The user was signed out everywhere and must choose a new password at next sign-in.",
+    "alsoEmailed": "We also emailed it to them.",
+    "mfaRemoved": "Two-factor authentication removed. They can set it up again."
+  },
+  "roles": {
+    "title": "Roles",
+    "subtitle": "Built-in roles plus your own. A role can only include permissions you hold yourself.",
+    "new": "New role",
+    "builtIn": "built-in",
+    "custom": "custom",
+    "permissionCount_one": "{count} permission",
+    "permissionCount_other": "{count} permissions",
+    "userCount_one": "{count} user",
+    "userCount_other": "{count} users",
+    "editTitle": "Edit {name}",
+    "name": "Name",
+    "description": "Description",
+    "delete": "Delete role",
+    "save": "Save role"
+  },
+  "network": {
+    "title": "Partner network",
+    "subtitle": "Your account and every partner, sub-partner and reseller below it.",
+    "add": "Add partner or reseller",
+    "you": "(you)",
+    "liveApi": "live API",
+    "statuses": {
+      "active": "active",
+      "suspended": "suspended"
+    },
+    "created": "{name} was created.",
+    "tempPasswordFor": "Temporary password for {email}",
+    "openAccount": "Open account",
+    "under": "Under",
+    "type": "Type",
+    "typeSubPartner": "Sub-partner (can have its own network)",
+    "typePartner": "Partner (can have its own network)",
+    "typeReseller": "Reseller (sells to customers, no network below)",
+    "shortName": "Short name",
+    "shortNameHint": "Lower-case letters, digits and hyphens. Used in links and reports.",
+    "firstAdmin": "First admin (optional)",
+    "keyCount_one": "{count} API key",
+    "keyCount_other": "{count} API keys",
+    "suspend": "Suspend",
+    "reactivate": "Reactivate",
+    "suspendedNote": "Suspended. Nobody in this account or below it can sign in or use the API.",
+    "tabs": {
+      "overview": "Overview",
+      "users": "Users",
+      "api": "API access"
+    },
+    "modulesNote": "Switching a module off also switches it off for every account below.",
+    "comingLater": "Coming later",
+    "notOnAbove": "Not on for the account above",
+    "off": "Off",
+    "liveAccess": "Live API access",
+    "approvedOn": "Approved {date}. Live keys can place real orders.",
+    "notApproved": "Not approved. This account can only use sandbox keys.",
+    "withdraw": "Withdraw approval",
+    "approve": "Approve live access",
+    "apiFirst": "Switch on the Partner API module first."
+  },
+  "api": {
+    "title": "API access",
+    "subtitle": "Keys for partners who integrate from their own backend. Sandbox keys use test data and simulated suppliers; live keys need approval.",
+    "module": "Partner API module",
+    "switchedOn": "Switched on",
+    "switchedOff": "Switched off",
+    "sandbox": "Sandbox",
+    "available": "Available",
+    "unavailable": "Unavailable",
+    "liveAccess": "Live access",
+    "approved": "Approved",
+    "notApprovedYet": "Not approved yet",
+    "moduleOff": "The Partner API is switched off for this account. The account above it can switch it on under Partner network.",
+    "keys": "Keys",
+    "createKey": "Create key",
+    "key": "Key",
+    "environment": "Environment",
+    "lastUsed": "Last used",
+    "env": {
+      "sandbox": "sandbox",
+      "live": "live"
+    },
+    "statuses": {
+      "active": "active",
+      "revoked": "revoked",
+      "expired": "expired"
+    },
+    "none": "No keys yet. Start with a sandbox key.",
+    "tryIt": "Try it",
+    "tryItText": "Check a key from your server. The key decides whether the call uses the sandbox or live data.",
+    "createTitle": "Create API key",
+    "liveKey": "Live API key",
+    "sandboxKey": "Sandbox API key",
+    "copyNow": "Copy it now and store it in your server's secret store. It is shown only once; if lost, rotate the key.",
+    "namePlaceholder": "e.g. Booking backend",
+    "sandboxOption": "Sandbox (test data, simulated suppliers)",
+    "liveOption": "Live (real orders and money)",
+    "liveLater": "Live keys appear once live access is approved by the account above.",
+    "scopes": "Scopes",
+    "scopeOff": "{text} (module not switched on)",
+    "ipsOptional": "Allowed IP addresses (optional)",
+    "ipsHint": "Leave empty to allow any address. Separate entries with commas.",
+    "created": "Created",
+    "oldKeyUntil": "Old key works until",
+    "newKey": "New API key",
+    "newKeyNote": "Shown only once. Update your server before the old key stops working.",
+    "ips": "Allowed IP addresses",
+    "anyAddress": "Any address",
+    "grace": "Keep the old key working for",
+    "graceNone": "No time (stop at once)",
+    "grace1h": "1 hour",
+    "grace24h": "24 hours",
+    "grace7d": "7 days",
+    "rotate": "Rotate key",
+    "revoke": "Revoke key",
+    "recentCalls": "Recent calls",
+    "noCalls": "No calls yet."
+  }
+}

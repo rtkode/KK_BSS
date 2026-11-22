@@ -4,24 +4,29 @@ import { api, call, type Role } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { keys } from "@/app/queries";
 import { Alert, Badge, Button, Card, Check, Field, Modal, Spinner } from "@/ui";
+import { useT } from "@/i18n";
+import { useCatalog } from "@/i18n/catalog";
 import { UsersPanel } from "./UsersPanel";
 
 export function UsersPage() {
+  const t = useT();
   return (
     <>
-      <PageHeader title="Users" subtitle="People who can sign in to your account. Manage users of accounts below you from the partner network." />
+      <PageHeader title={t("users.title")} subtitle={t("users.subtitle")} />
       <Card><UsersPanel /></Card>
     </>
   );
 }
 
 export function RolesPage() {
+  const t = useT();
+  const cat = useCatalog();
   const roles = useQuery({ queryKey: keys.roles(), queryFn: () => call(api.GET("/api/v1/roles")) });
   const [editing, setEditing] = useState<Role | "new" | null>(null);
   return (
     <>
-      <PageHeader title="Roles" subtitle="Built-in roles plus your own. A role can only include permissions you hold yourself."
-        actions={<Button onClick={() => setEditing("new")}>New role</Button>} />
+      <PageHeader title={t("roles.title")} subtitle={t("roles.subtitle")}
+        actions={<Button onClick={() => setEditing("new")}>{t("roles.new")}</Button>} />
       <Card>
         {roles.isPending && <Spinner />}
         {roles.error && <Alert>{roles.error.message}</Alert>}
@@ -29,11 +34,11 @@ export function RolesPage() {
           {roles.data?.map((r) => (
             <li key={r.id} className="flex items-start justify-between gap-4 py-3">
               <div>
-                <p className="font-medium text-slate-800">{r.name} {r.is_system ? <Badge>built-in</Badge> : <Badge tone="blue">custom</Badge>}</p>
-                {r.description && <p className="text-sm text-slate-600">{r.description}</p>}
-                <p className="mt-1 text-xs text-slate-500">{r.permissions.length} permissions · {r.user_count} user{r.user_count === 1 ? "" : "s"}</p>
+                <p className="font-medium text-slate-800">{r.is_system ? cat.role(r.key, r.name) : r.name} {r.is_system ? <Badge>{t("roles.builtIn")}</Badge> : <Badge tone="blue">{t("roles.custom")}</Badge>}</p>
+                {r.description && <p className="text-sm text-slate-600">{r.is_system ? cat.roleText(r.key, r.description) : r.description}</p>}
+                <p className="mt-1 text-xs text-slate-500">{t("roles.permissionCount", { count: r.permissions.length })} · {t("roles.userCount", { count: r.user_count })}</p>
               </div>
-              {r.editable && <Button variant="secondary" onClick={() => setEditing(r)}>Edit</Button>}
+              {r.editable && <Button variant="secondary" onClick={() => setEditing(r)}>{t("common.edit")}</Button>}
             </li>
           ))}
         </ul>
@@ -44,6 +49,8 @@ export function RolesPage() {
 }
 
 function RoleEditor({ role, onClose }: { role: Role | null; onClose: () => void }) {
+  const t = useT();
+  const cat = useCatalog();
   const qc = useQueryClient();
   const perms = useQuery({ queryKey: keys.permissions, queryFn: () => call(api.GET("/api/v1/permissions")) });
   const [name, setName] = useState(role?.name ?? "");
@@ -68,16 +75,16 @@ function RoleEditor({ role, onClose }: { role: Role | null; onClose: () => void 
   const submit = (e: FormEvent) => { e.preventDefault(); save.mutate(); };
 
   return (
-    <Modal title={role ? `Edit ${role.name}` : "New role"} onClose={onClose} wide>
+    <Modal title={role ? t("roles.editTitle", { name: role.name }) : t("roles.new")} onClose={onClose} wide>
       <form className="space-y-4" onSubmit={submit}>
-        <Field label="Name" name="name" required minLength={2} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
-        <Field label="Description" name="description" maxLength={255} value={description} onChange={(e) => setDescription(e.target.value)} />
+        <Field label={t("roles.name")} name="name" required minLength={2} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
+        <Field label={t("roles.description")} name="description" maxLength={255} value={description} onChange={(e) => setDescription(e.target.value)} />
         <div className="grid gap-4 sm:grid-cols-2">
           {[...groups].map(([module, list]) => (
             <fieldset key={module} className="space-y-2">
-              <legend className="text-xs font-semibold uppercase tracking-wide text-slate-500">{module.replace("_", " ")}</legend>
+              <legend className="text-xs font-semibold uppercase tracking-wide text-slate-500">{cat.module(module, module.replace("_", " "))}</legend>
               {list.map((p) => (
-                <Check key={p.key} label={p.description} checked={selected.includes(p.key)}
+                <Check key={p.key} label={cat.permission(p.key, p.description)} checked={selected.includes(p.key)}
                   onChange={(on) => setSelected(on ? [...selected, p.key] : selected.filter((k) => k !== p.key))} />
               ))}
             </fieldset>
@@ -85,10 +92,10 @@ function RoleEditor({ role, onClose }: { role: Role | null; onClose: () => void 
         </div>
         {(save.error ?? remove.error) && <Alert>{(save.error ?? remove.error)?.message}</Alert>}
         <div className="flex justify-between gap-2">
-          <div>{role && <Button type="button" variant="danger" busy={remove.isPending} onClick={() => remove.mutate()}>Delete role</Button>}</div>
+          <div>{role && <Button type="button" variant="danger" busy={remove.isPending} onClick={() => remove.mutate()}>{t("roles.delete")}</Button>}</div>
           <div className="flex gap-2">
-            <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
-            <Button type="submit" busy={save.isPending} disabled={selected.length === 0}>Save role</Button>
+            <Button type="button" variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
+            <Button type="submit" busy={save.isPending} disabled={selected.length === 0}>{t("roles.save")}</Button>
           </div>
         </div>
       </form>

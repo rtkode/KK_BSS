@@ -3,17 +3,19 @@ import { Link } from "react-router-dom";
 import { PageHeader } from "@/app/AdminLayout";
 import { useNav } from "@/app/nav";
 import { useMe } from "@/app/queries";
+import { useT } from "@/i18n";
 import { Spinner } from "@/ui";
 
 /** Settings hub: every page in the Settings module (as set up in Settings > Menu). */
 export function SettingsHomePage() {
+  const t = useT();
   const { data: me } = useMe();
   const nav = useNav();
   const group = nav.find("/settings")?.group;
   const items = (group?.items ?? []).filter((i) => i.to !== "/settings");
   return (
     <>
-      <PageHeader title="Settings" subtitle={`Everything that controls how ${me?.tenant_name ?? "your platform"} looks, sends email and keeps data safe.`} />
+      <PageHeader title={t("settings.title")} subtitle={t("settings.subtitle", { account: me?.tenant_name ?? t("settings.yourPlatform") })} />
       {nav.loading ? <Spinner /> : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {items.map((i) => (
