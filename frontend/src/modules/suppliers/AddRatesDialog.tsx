@@ -1,0 +1,142 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Plus, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { api, call } from "@/api/client";
+import { useT } from "@/i18n";
+import { Alert, Button, Modal, cx } from "@/ui";
+import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
+import { RATE_FIELDS, fmtRate, rateKeys, today, type EffectiveLine, type RateField } from "./rates";
+
+type Row = { key: number; country_iso2: string; network: string; mccmnc: string } & Record<RateField, string>;
+
+const blank = (key: number, iso2 = ""): Row => ({ key, country_iso2: iso2, network: "", mccmnc: "", data_per_mb: "", sms: "", voice_mo: "", voice_mt: "" });
+const num = (s: string) => Number(s.trim().replace(",", "."));
+const invalid = (s: string) => s.trim() !== "" && !(num(s) >= 0);
+
+/**
+ * Type rates in by hand: one or more countries (optionally per network), saved as a "changes
+ * only" version so everything else stays as it is. Publish straight away or keep it as a draft.
+ * `start` prefills rows (e.g. a country's current lines, to change them).
+ */
+export function AddRatesDialog({ supplierId, supplierName, currency, current, start, onClose }: {
+  supplierId: string; supplierName: string; currency: string; current: EffectiveLine[];
+  start?: EffectiveLine[]; onClose: () => void;
+}) {
+  const t = useT();
+  const qc = useQueryClient();
+  const countries = useCountries();
+  const names = useGeoNames();
+  const [rows, setRows] = useState<Row[]>(() => start?.length
+    ? start.map((l, i) => ({ key: i + 1, country_iso2: l.country_iso2, network: l.network, mccmnc: l.mccmnc,
+        ...Object.fromEntries(RATE_FIELDS.map((f) => [f, l[f] == null ? "" : String(l[f])])) as Record<RateField, string> }))
+    : [blank(1)]);
+  const [nextKey, setNextKey] = useState(Math.max(start?.length ?? 0, 1) + 1);
+  const [head, setHead] = useState({ effective_from: today(), currency, name: "" });
+  const options = useMemo(() => (countries.data ?? []).map((c) => ({ iso2: c.iso2, name: names.country(c) })).sort((a, b) => a.name.localeCompare(b.name)), [countries.data, names]);
+  const now = (r: Row) => current.find((l) => l.country_iso2 === r.country_iso2 && l.network.toLowerCase() === r.network.trim().toLowerCase() && l.mccmnc === r.mccmnc);
+
+  const save = useMutation({
+    mutationFn: (publish: boolean) => call(api.POST("/api/v1/suppliers/{supplier_id}/rate-cards", {
+      params: { path: { supplier_id: supplierId } },
+      body: {
+        mode: "partial", copy_from: "none", publish, effective_from: head.effective_from, currency: head.currency,
+        name: head.name.trim() || null, notes: null,
+        lines: rows.filter((r) => r.country_iso2).map((r) => ({
+          country_iso2: r.country_iso2, network: r.network.trim(), mccmnc: r.mccmnc,
+          ...Object.fromEntries(RATE_FIELDS.map((f) => [f, r[f].trim() === "" ? null : num(r[f])])),
+        })),
+      },
+    })),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: rateKeys.all }); onClose(); },
+  });
+
+  // Picking a country that already has a rate fills in today's values, so a blank only ever
+  // means "not offered" on purpose, never "forgot to type it".
+  const pickCountry = (r: Row, iso2: string) => {
+    const was = current.find((l) => l.country_iso2 === iso2 && l.network.toLowerCase() === r.network.trim().toLowerCase() && l.mccmnc === r.mccmnc);
+    const empty = RATE_FIELDS.every((f) => r[f].trim() === "");
+    set(r.key, { country_iso2: iso2, ...(was && empty ? Object.fromEntries(RATE_FIELDS.map((f) => [f, was[f] == null ? "" : String(was[f])])) : {}) });
+  };
+  const set = (key: number, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  const filled = rows.filter((r) => r.country_iso2);
+  const keys = filled.map((r) => `${r.country_iso2}|${r.network.trim().toLowerCase()}|${r.mccmnc}`);
+  const dup = keys.length !== new Set(keys).size;
+  const bad = rows.some((r) => RATE_FIELDS.some((f) => invalid(r[f])) || (r.mccmnc !== "" && !/^\d{5,6}$/.test(r.mccmnc)));
+  const ready = filled.length > 0 && !bad && !dup && !!head.effective_from && /^[A-Z]{3}$/.test(head.currency);
+  const input = "w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
+
+  return (
+    <Modal title={t("suppliers.rates.add.title", { name: supplierName })} onClose={onClose} wide="xl">
+      <div className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-[11rem_7rem_1fr]">
+          <label className="text-sm"><span className="mb-1 block font-medium text-slate-700">{t("suppliers.rates.effective")}</span>
+            <input type="date" value={head.effective_from} onChange={(e) => setHead({ ...head, effective_from: e.target.value })} className={input} /></label>
+          <label className="text-sm"><span className="mb-1 block font-medium text-slate-700">{t("suppliers.rates.currency")}</span>
+            <input value={head.currency} maxLength={3} onChange={(e) => setHead({ ...head, currency: e.target.value.toUpperCase() })} className={cx(input, "font-mono uppercase")} /></label>
+          <label className="text-sm"><span className="mb-1 block font-medium text-slate-700">{t("suppliers.rates.name")}</span>
+            <input value={head.name} maxLength={120} placeholder={t("suppliers.rates.add.namePlaceholder")} onChange={(e) => setHead({ ...head, name: e.target.value })} className={input} /></label>
+        </div>
+        <p className="text-xs text-slate-500">{t("suppliers.rates.add.intro")}</p>
+
+        <div className="-mx-2 overflow-x-auto">
+          <table className="w-full min-w-[58rem] text-left text-sm">
+            <thead className="text-xs uppercase tracking-wide text-slate-500">
+              <tr>
+                <th className="px-2 py-2">{t("suppliers.rates.country")}</th>
+                <th className="w-36 px-2 py-2">{t("suppliers.rates.network")}</th>
+                <th className="w-24 px-2 py-2">MCCMNC</th>
+                {RATE_FIELDS.map((f) => <th key={f} className="w-28 px-2 py-2 text-right">{t(`suppliers.rates.field.${f}`)}</th>)}
+                <th className="w-8" />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => {
+                const was = r.country_iso2 ? now(r) : undefined;
+                return (
+                  <tr key={r.key} className="align-top">
+                    <td className="px-2 py-1.5">
+                      <div className="flex items-center gap-2">
+                        {r.country_iso2 ? <Flag iso2={r.country_iso2} className="h-3 w-4" /> : <span className="h-3 w-4" />}
+                        <select value={r.country_iso2} onChange={(e) => pickCountry(r, e.target.value)} aria-label={t("suppliers.rates.country")} className={input}>
+                          <option value="">{t("suppliers.rates.add.pickCountry")}</option>
+                          {options.map((o) => <option key={o.iso2} value={o.iso2}>{o.name}</option>)}
+                        </select>
+                      </div>
+                      {r.country_iso2 && <div className="mt-1 pl-6 text-[0.7rem] text-slate-500">{was ? t("suppliers.rates.add.changes") : t("suppliers.rates.add.isNew")}</div>}
+                    </td>
+                    <td className="px-2 py-1.5"><input value={r.network} maxLength={80} placeholder={t("suppliers.rates.allNetworks")} onChange={(e) => set(r.key, { network: e.target.value })} className={input} /></td>
+                    <td className="px-2 py-1.5"><input value={r.mccmnc} maxLength={6} inputMode="numeric" placeholder="—" onChange={(e) => set(r.key, { mccmnc: e.target.value.replace(/\D/g, "") })}
+                      className={cx(input, "font-mono", r.mccmnc !== "" && !/^\d{5,6}$/.test(r.mccmnc) && "border-red-400 bg-red-50")} /></td>
+                    {RATE_FIELDS.map((f) => (
+                      <td key={f} className="px-2 py-1.5">
+                        <input value={r[f]} inputMode="decimal" placeholder="—" aria-label={t(`suppliers.rates.field.${f}`)} aria-invalid={invalid(r[f])} onChange={(e) => set(r.key, { [f]: e.target.value })}
+                          className={cx(input, "text-right tabular-nums", invalid(r[f]) && "border-red-400 bg-red-50")} />
+                        {was && <div className="mt-1 text-right text-[0.7rem] text-slate-500">{t("suppliers.rates.add.now", { value: fmtRate(was[f], was.currency) })}</div>}
+                      </td>
+                    ))}
+                    <td className="px-1 pt-2.5">
+                      {rows.length > 1 && <button type="button" aria-label={t("suppliers.rates.removeLine")} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600" onClick={() => setRows(rows.filter((x) => x.key !== r.key))}><X className="h-4 w-4" /></button>}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <button type="button" onClick={() => { setRows([...rows, blank(nextKey)]); setNextKey(nextKey + 1); }}
+          className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium text-brand-ink hover:bg-brand/5">
+          <Plus className="h-4 w-4" /> {t("suppliers.rates.add.another")}
+        </button>
+        {dup && <Alert>{t("errors.rate_line_duplicate")}</Alert>}
+        {head.effective_from < today() && <Alert tone="info">{t("suppliers.rates.cardWarn.backdated")}</Alert>}
+        {save.error && <Alert>{save.error.message}</Alert>}
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-4">
+          <span className="mr-auto text-xs text-slate-500">{t("suppliers.rates.add.blankHint")}</span>
+          <Button variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
+          <Button variant="secondary" disabled={!ready} busy={save.isPending && save.variables === false} onClick={() => save.mutate(false)}>{t("suppliers.rates.add.saveDraft")}</Button>
+          <Button disabled={!ready} busy={save.isPending && save.variables === true} onClick={() => save.mutate(true)}>{t("suppliers.rates.add.savePublish")}</Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}

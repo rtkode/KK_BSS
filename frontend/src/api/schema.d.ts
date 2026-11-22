@@ -1340,7 +1340,8 @@ export interface paths {
         put?: never;
         /**
          * Create Card
-         * @description A new draft: a copy of the rates in force on its date, a copy of a version, or empty.
+         * @description A new version: rates typed in (`lines`, published at once with `publish`), or a draft
+         *     copied from the rates in force on its date, from another version, or empty.
          */
         post: operations["create_card_api_v1_suppliers__supplier_id__rate_cards_post"];
         delete?: never;
@@ -1954,6 +1955,13 @@ export interface components {
              * @default current
              */
             copy_from: string;
+            /** Lines */
+            lines?: components["schemas"]["LineForm"][] | null;
+            /**
+             * Publish
+             * @default false
+             */
+            publish: boolean;
         };
         /** CardSave */
         CardSave: {

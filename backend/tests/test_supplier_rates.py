@@ -299,3 +299,31 @@ def test_legacy_rates_import(legacy_admin: Session) -> None:
     assert {ln["id"] for ln in card["items"]} == {"r1", "r2"}  # old ids kept
     again = admin.post(f"{API}/rates/legacy/import", params={"apply": "true"}).json()
     assert again["versions"] == [] and again["skipped_existing"] == 2
+
+
+def test_rates_typed_in_and_published_at_once(admin: Session) -> None:
+    sid = _supplier(admin)
+    r = admin.post(f"{API}/{sid}/rate-cards", json={
+        "effective_from": TODAY.isoformat(), "currency": "USD", "mode": "partial",
+        "publish": True, "lines": [
+            {"country_iso2": "us", "data_per_mb": 0.005, "sms": 0.001, "voice_mo": 0.02,
+             "voice_mt": 0.015},
+            {"country_iso2": "DE", "network": "Vodafone", "mccmnc": "26202",
+             "data_per_mb": 0.004},
+        ]})  # fmt: skip
+    assert r.status_code == 201, r.text
+    c = r.json()
+    assert (c["status"], c["state"], c["source"], c["lines"]) == ("published", "current",
+                                                                  "manual", 2)  # fmt: skip
+    now = _by_country(admin.get(f"{API}/{sid}/rates").json()["lines"])
+    assert now["US"]["voice_mt"] == 0.015 and now["DE:Vodafone"]["data_per_mb"] == 0.004
+    # Publishing needs lines; a bad line is refused.
+    empty = admin.post(
+        f"{API}/{sid}/rate-cards", json={"effective_from": TODAY.isoformat(), "publish": True}
+    )
+    assert empty.json()["detail"] == "rate_card_empty"
+    bad = admin.post(
+        f"{API}/{sid}/rate-cards",
+        json={"effective_from": TODAY.isoformat(), "lines": [{"country_iso2": "XX", "sms": 1}]},
+    )
+    assert bad.json()["detail"] == "country_not_found"

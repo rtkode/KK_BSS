@@ -202,6 +202,10 @@ class CardHeader(BaseModel):
 class CardCreate(CardHeader):
     # "current": start from the rates in force on the date; "none": empty; or a version's id.
     copy_from: str = "current"
+    # Rates typed in by hand: used instead of copy_from.
+    lines: list[LineForm] | None = Field(None, max_length=svc.MAX_ROWS)
+    # Publish straight away (only with lines).
+    publish: bool = False
 
 
 class CardSave(CardHeader):
@@ -381,6 +385,21 @@ def _detail(c: SupplierRateCard, cards: list[SupplierRateCard], sup: Supplier) -
         **_summary(c, cards, today).model_dump(), items=items, removed=removed, changes=counts,
         warnings=warnings, can_publish=c.status == "draft" and bool(c.lines),
     )  # fmt: skip
+
+
+def _check_lines(db: DbDep, mode: str, lines: list[LineForm]) -> None:
+    known = set(_names(db))
+    keys: set[svc.Key] = set()
+    for ln in lines:
+        iso2 = ln.country_iso2.upper()
+        if iso2 not in known:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "country_not_found")
+        k = svc.key_of(iso2, ln.mccmnc, ln.network)
+        if k in keys:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "rate_line_duplicate")
+        keys.add(k)
+        if mode == "full" and all(getattr(ln, r) is None for r in svc.RATES):
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "rate_line_empty")
 
 
 def _record(db: DbDep, meta: MetaDep, ctx: SessionContext, action: str, entity_id: str,
@@ -604,11 +623,23 @@ def list_cards(supplier_id: str, db: DbDep, ctx: ViewCtx) -> list[RateCardSummar
 def create_card(
     supplier_id: str, form: CardCreate, db: DbDep, meta: MetaDep, ctx: RatesCtx
 ) -> RateCardDetail:
-    """A new draft: a copy of the rates in force on its date, a copy of a version, or empty."""
+    """A new version: rates typed in (`lines`, published at once with `publish`), or a draft
+    copied from the rates in force on its date, from another version, or empty."""
     sup = _supplier(db, supplier_id)
     cards = _cards(db, sup.id)
     lines: list[SupplierRate] = []
-    if form.copy_from == "current":
+    if form.lines is not None:
+        if not form.lines:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "rate_card_empty")
+        _check_lines(db, form.mode, form.lines)
+        src = []
+        lines = [SupplierRate(country_iso2=ln.country_iso2.upper(), network=ln.network,
+                              mccmnc=ln.mccmnc, notes=ln.notes,
+                              **{r: _d(getattr(ln, r)) for r in svc.RATES})
+                 for ln in form.lines]  # fmt: skip
+    elif form.publish:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "rate_card_empty")
+    elif form.copy_from == "current":
         src = [e.line for e in svc.effective(cards, form.effective_from).values()]
     elif form.copy_from == "none":
         src = []
@@ -627,6 +658,13 @@ def create_card(
     db.add(card)
     db.flush()
     _record(db, meta, ctx, "supplier.rates.created", card.id, None, _snap(card))
+    if form.publish:
+        before = _snap(card)
+        card.status = "published"
+        card.published_at = datetime.now(UTC)
+        card.published_by = ctx.user.email
+        db.flush()
+        _record(db, meta, ctx, "supplier.rates.published", card.id, before, _snap(card))
     return _detail(card, [card, *cards], sup)
 
 
@@ -754,18 +792,7 @@ def save_card(
     card = _card(cards, card_id)
     if card.status != "draft":
         raise HTTPException(status.HTTP_409_CONFLICT, "rate_card_not_draft")
-    known = set(_names(db))
-    keys: set[svc.Key] = set()
-    for ln in form.lines:
-        iso2 = ln.country_iso2.upper()
-        if iso2 not in known:
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "country_not_found")
-        k = svc.key_of(iso2, ln.mccmnc, ln.network)
-        if k in keys:
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "rate_line_duplicate")
-        keys.add(k)
-        if form.mode == "full" and all(getattr(ln, r) is None for r in svc.RATES):
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "rate_line_empty")
+    _check_lines(db, form.mode, form.lines)
     before = _snap(card)
     for attr in ("name", "mode", "effective_from", "currency", "notes"):
         setattr(card, attr, getattr(form, attr))

@@ -1790,7 +1790,22 @@
       "linesTitle_other": "{count} líneas",
       "addCountry": "Añadir un país…",
       "partialBlank": "En una versión de solo cambios, una línea con todas las tarifas vacías termina ese país o red.",
-      "removeLine": "Quitar línea"
+      "removeLine": "Quitar línea",
+      "add": {
+        "button": "Añadir tarifas",
+        "title": "Añadir tarifas de {name}",
+        "namePlaceholder": "p. ej. nueva tarifa de Japón (opcional)",
+        "intro": "Escribe las tarifas por país. Añade una red o un MCCMNC solo si la tarifa es para una red concreta. Solo cambian estos países: el resto de tarifas se queda igual.",
+        "pickCountry": "Elige un país…",
+        "changes": "Sustituye la tarifa actual",
+        "isNew": "Tarifa nueva (aún no hay ninguna vigente)",
+        "now": "ahora {value}",
+        "another": "Añadir otro país",
+        "blankHint": "Una tarifa vacía significa que el servicio no se ofrece allí.",
+        "saveDraft": "Guardar como borrador",
+        "savePublish": "Guardar y publicar",
+        "changeCountry": "Cambiar tarifas"
+      }
     },
     "compare": {
       "title": "Comparativa de tarifas",

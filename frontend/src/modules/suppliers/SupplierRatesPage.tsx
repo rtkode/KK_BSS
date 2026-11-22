@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CalendarClock, FilePlus2, Globe2, Search, Table2, Upload } from "lucide-react";
+import { ArrowLeft, CalendarClock, FilePlus2, Globe2, Pencil, Plus, Search, Table2, Upload } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, call } from "@/api/client";
@@ -7,6 +7,7 @@ import { PageHeader } from "@/app/AdminLayout";
 import { useT } from "@/i18n";
 import { Alert, Button, Card, Modal, Select, Spinner, cx } from "@/ui";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
+import { AddRatesDialog } from "./AddRatesDialog";
 import { ImportRatesDialog } from "./ImportRatesDialog";
 import { RateMap } from "./RateMap";
 import {
@@ -34,6 +35,7 @@ export function SupplierRatesPage() {
   const [metric, setMetric] = useState<RateField>("data_per_mb");
   const [importing, setImporting] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [adding, setAdding] = useState<EffectiveLine[] | null>(null);
   const [country, setCountry] = useState<string | null>(null);
 
   const nameOf = (iso2: string) => {
@@ -92,7 +94,8 @@ export function SupplierRatesPage() {
           <>
             <DownloadMenu href={exportUrl(s.id, on)} />
             {rights.manage && <Button variant="secondary" onClick={() => setCreating(true)}><FilePlus2 className="h-4 w-4" /> {t("suppliers.rates.newVersion")}</Button>}
-            {rights.manage && <Button onClick={() => setImporting(true)}><Upload className="h-4 w-4" /> {t("suppliers.rates.import")}</Button>}
+            {rights.manage && <Button variant="secondary" onClick={() => setImporting(true)}><Upload className="h-4 w-4" /> {t("suppliers.rates.import")}</Button>}
+            {rights.manage && <Button onClick={() => setAdding([])}><Plus className="h-4 w-4" /> {t("suppliers.rates.add.button")}</Button>}
           </>
         )}
       />
@@ -149,7 +152,12 @@ export function SupplierRatesPage() {
           <div className="rounded-xl border border-dashed border-slate-300 px-6 py-10 text-center">
             <p className="font-medium text-slate-800">{t("suppliers.rates.empty")}</p>
             <p className="mt-1 text-sm text-slate-500">{t("suppliers.rates.emptyHint")}</p>
-            {rights.manage && <Button className="mt-4" onClick={() => setImporting(true)}><Upload className="h-4 w-4" /> {t("suppliers.rates.import")}</Button>}
+            {rights.manage && (
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                <Button onClick={() => setAdding([])}><Plus className="h-4 w-4" /> {t("suppliers.rates.add.button")}</Button>
+                <Button variant="secondary" onClick={() => setImporting(true)}><Upload className="h-4 w-4" /> {t("suppliers.rates.import")}</Button>
+              </div>
+            )}
           </div>
         )}
         {eff.data && lines.length > 0 && view === "table" && (
@@ -255,7 +263,13 @@ export function SupplierRatesPage() {
 
       {importing && <ImportRatesDialog supplier={s} onClose={() => setImporting(false)} />}
       {creating && <NewVersionDialog supplierId={s.id} currency={currency} on={on} onClose={() => setCreating(false)} />}
-      {country && <CountryHistory supplierId={s.id} iso2={country} name={nameOf(country)} onClose={() => setCountry(null)} />}
+      {country && <CountryHistory supplierId={s.id} iso2={country} name={nameOf(country)} onClose={() => setCountry(null)}
+        onChange={rights.manage ? () => {
+          const ls = perCountry[country];
+          setAdding(ls?.length ? ls : [{ country_iso2: country, network: "", mccmnc: "", notes: null, card_id: "", version: 0, effective_from: on, currency }]);
+          setCountry(null);
+        } : undefined} />}
+      {adding && <AddRatesDialog supplierId={s.id} supplierName={s.name} currency={currency} current={lines} start={adding} onClose={() => setAdding(null)} />}
     </>
   );
 }
@@ -266,7 +280,7 @@ function NewVersionDialog({ supplierId, currency, on, onClose }: { supplierId: s
   const qc = useQueryClient();
   const [form, setForm] = useState({ name: "", mode: "full" as "full" | "partial", effective_from: on > today() ? on : today(), currency, copy_from: "current" });
   const create = useMutation({
-    mutationFn: () => call(api.POST("/api/v1/suppliers/{supplier_id}/rate-cards", { params: { path: { supplier_id: supplierId } }, body: { ...form, copy_from: form.mode === "partial" ? "none" : form.copy_from } })),
+    mutationFn: () => call(api.POST("/api/v1/suppliers/{supplier_id}/rate-cards", { params: { path: { supplier_id: supplierId } }, body: { ...form, publish: false, copy_from: form.mode === "partial" ? "none" : form.copy_from } })),
     onSuccess: (c) => {
       void qc.invalidateQueries({ queryKey: rateKeys.all });
       nav(`/suppliers/${supplierId}/rates/${c.id}`);
@@ -299,7 +313,7 @@ function NewVersionDialog({ supplierId, currency, on, onClose }: { supplierId: s
 }
 
 /** Every version's rates for one country, newest first. */
-function CountryHistory({ supplierId, iso2, name, onClose }: { supplierId: string; iso2: string; name: string; onClose: () => void }) {
+function CountryHistory({ supplierId, iso2, name, onClose, onChange }: { supplierId: string; iso2: string; name: string; onClose: () => void; onChange?: () => void }) {
   const t = useT();
   const h = useQuery({
     queryKey: rateKeys.history(supplierId, iso2),
@@ -307,6 +321,7 @@ function CountryHistory({ supplierId, iso2, name, onClose }: { supplierId: strin
   });
   return (
     <Modal title={t("suppliers.rates.historyTitle", { country: name })} onClose={onClose} wide>
+      {onChange && <div className="mb-4 flex justify-end"><Button onClick={onChange}><Pencil className="h-4 w-4" /> {t("suppliers.rates.add.changeCountry")}</Button></div>}
       {h.isPending && <Spinner />}
       {h.error && <Alert>{h.error.message}</Alert>}
       {h.data?.length === 0 && <p className="text-sm text-slate-500">{t("suppliers.rates.noHistory")}</p>}

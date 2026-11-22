@@ -4100,7 +4100,7 @@
           "supplier rates"
         ],
         "summary": "Create Card",
-        "description": "A new draft: a copy of the rates in force on its date, a copy of a version, or empty.",
+        "description": "A new version: rates typed in (`lines`, published at once with `publish`), or a draft\ncopied from the rates in force on its date, from another version, or empty.",
         "operationId": "create_card_api_v1_suppliers__supplier_id__rate_cards_post",
         "parameters": [
           {
@@ -6118,6 +6118,26 @@
             "type": "string",
             "title": "Copy From",
             "default": "current"
+          },
+          "lines": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/LineForm"
+                },
+                "type": "array",
+                "maxItems": 20000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lines"
+          },
+          "publish": {
+            "type": "boolean",
+            "title": "Publish",
+            "default": false
           }
         },
         "type": "object",
