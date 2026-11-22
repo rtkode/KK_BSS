@@ -88,6 +88,9 @@ class LoginCustom(BaseModel):
     heading: str | None = Field(default=None, max_length=80)
     message: str | None = Field(default=None, max_length=160)
     button: str | None = Field(default=None, max_length=30)
+    # Leave the heading or the line under it off the sign-in form altogether.
+    heading_hidden: bool = False
+    message_hidden: bool = False
 
     @field_validator("heading", "message", "button", mode="before")
     @classmethod
@@ -97,7 +100,7 @@ class LoginCustom(BaseModel):
         return v
 
     def is_default(self) -> bool:
-        return all(v in ("style", None) for v in self.model_dump().values())
+        return all(v in ("style", None, False) for v in self.model_dump().values())
 
 
 class BrandingOut(BaseModel):

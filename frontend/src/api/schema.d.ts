@@ -1628,6 +1628,16 @@ export interface components {
             message?: string | null;
             /** Button */
             button?: string | null;
+            /**
+             * Heading Hidden
+             * @default false
+             */
+            heading_hidden: boolean;
+            /**
+             * Message Hidden
+             * @default false
+             */
+            message_hidden: boolean;
         };
         /** LoginForm */
         LoginForm: {

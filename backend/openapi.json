@@ -4946,6 +4946,16 @@
               }
             ],
             "title": "Button"
+          },
+          "heading_hidden": {
+            "type": "boolean",
+            "title": "Heading Hidden",
+            "default": false
+          },
+          "message_hidden": {
+            "type": "boolean",
+            "title": "Message Hidden",
+            "default": false
           }
         },
         "type": "object",

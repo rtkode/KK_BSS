@@ -10,7 +10,7 @@ import { Alert, Button, Card, Field, cx } from "@/ui";
 export type LoginCustom = Schemas["LoginCustom"];
 export const NO_CUSTOM: LoginCustom = {
   frame: "style", position: "style", background: "style", headline: "style", logo_position: "style", logo_size: "style",
-  heading: null, message: null, button: null,
+  heading: null, message: null, button: null, heading_hidden: false, message_hidden: false,
 };
 type Choice = "frame" | "position" | "background" | "headline" | "logo_position" | "logo_size";
 type Wording = "heading" | "message" | "button";
@@ -25,9 +25,9 @@ const CONTROLS: { [K in Choice]: { label: string; options: Option<K>[] } } = {
   logo_size: { label: "Logo size", options: [{ value: "style", label: "As the style" }, { value: "small", label: "S" }, { value: "medium", label: "M" }, { value: "large", label: "L" }, { value: "xlarge", label: "XL" }] },
 };
 
-const WORDING: { key: Wording; label: string; placeholder: string; max: number }[] = [
-  { key: "heading", label: "Heading", placeholder: "Welcome back", max: 80 },
-  { key: "message", label: "Line under the heading", placeholder: "Sign in to {name} with your work email.", max: 160 },
+const WORDING: { key: Wording; label: string; placeholder: string; max: number; hide?: "heading_hidden" | "message_hidden" }[] = [
+  { key: "heading", label: "Heading", placeholder: "Welcome back", max: 80, hide: "heading_hidden" },
+  { key: "message", label: "Line under the heading", placeholder: "Sign in to {name} with your work email.", max: 160, hide: "message_hidden" },
   { key: "button", label: "Button", placeholder: "Continue", max: 30 },
 ];
 
@@ -35,7 +35,7 @@ const WORDING: { key: Wording; label: string; placeholder: string; max: number }
 export function LoginCustomizer({ branding, layout, custom, onChange, onBranding, canEdit }: {
   branding: Branding; layout: LoginLayout; custom: LoginCustom; onChange: (c: LoginCustom) => void; onBranding: (b: Branding) => void; canEdit: boolean;
 }) {
-  const changed = Object.values(custom).some((v) => v !== "style" && v !== null && v !== "" && v !== undefined);
+  const changed = Object.values(custom).some((v) => v !== "style" && v !== null && v !== "" && v !== undefined && v !== false);
   const text = loginText({ platform_name: branding.platform_name, login_custom: custom });
   return (
     <Card title="Customize the sign-in page" actions={changed && canEdit ? (
@@ -50,11 +50,21 @@ export function LoginCustomizer({ branding, layout, custom, onChange, onBranding
           ))}
           <div className="space-y-3 rounded-xl border border-slate-200 p-3">
             <p className="text-sm font-medium text-slate-700">Wording</p>
-            {WORDING.map((w) => (
-              <Field key={w.key} label={w.label} name={`login_${w.key}`} maxLength={w.max} placeholder={w.placeholder} disabled={!canEdit}
-                value={custom[w.key] ?? ""} onChange={(e) => onChange({ ...custom, [w.key]: e.target.value || null })} />
-            ))}
-            <p className="text-xs text-slate-500">Leave a box empty to keep the default. Type {"{name}"} to insert your platform name.</p>
+            {WORDING.map((w) => {
+              const hidden = w.hide ? !!custom[w.hide] : false;
+              return (
+                <Field key={w.key} label={w.label} name={`login_${w.key}`} maxLength={w.max} placeholder={hidden ? "Hidden on the sign-in page" : w.placeholder}
+                  disabled={!canEdit || hidden} value={hidden ? "" : custom[w.key] ?? ""} onChange={(e) => onChange({ ...custom, [w.key]: e.target.value || null })}
+                  aside={w.hide && (
+                    <label className="flex cursor-pointer items-center gap-1.5 text-xs text-slate-500">
+                      <input type="checkbox" name={w.hide} className="h-3.5 w-3.5" checked={hidden} disabled={!canEdit}
+                        onChange={(e) => onChange({ ...custom, [w.hide!]: e.target.checked })} />
+                      Hide
+                    </label>
+                  )} />
+              );
+            })}
+            <p className="text-xs text-slate-500">Leave a box empty to keep the default. Type {"{name}"} to insert your platform name. The button can't be hidden, it's needed to sign in.</p>
           </div>
           {custom.background === "image" && <BackgroundImage branding={branding} canEdit={canEdit} onBranding={onBranding} />}
         </div>

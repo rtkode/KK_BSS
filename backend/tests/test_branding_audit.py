@@ -147,6 +147,8 @@ def test_sign_in_page_customization(admin: Session) -> None:
         "heading": "Hello again",
         "message": "Use your {name} account.",
         "button": "Sign in",
+        "heading_hidden": False,
+        "message_hidden": True,
     }
     r = admin.put(
         "/api/v1/branding/appearance",
@@ -174,6 +176,7 @@ def test_sign_in_page_customization(admin: Session) -> None:
     )
     assert r.status_code == 422
     plain = {**dict.fromkeys(custom, "style"), "heading": " ", "message": None, "button": ""}
+    plain |= {"heading_hidden": False, "message_hidden": False}
     admin.put("/api/v1/branding/appearance", json={"theme": "standard", "login_custom": plain})
     assert admin.client.get("/api/v1/branding/public").json()["login_custom"] is None
     assert admin.delete("/api/v1/branding/login-background").status_code == 200

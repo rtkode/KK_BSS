@@ -47,8 +47,8 @@ export function loginText(branding: Pick<Branding, "platform_name" | "login_cust
   const c = branding?.login_custom;
   const fill = (t: string) => t.replaceAll("{name}", name);
   return {
-    heading: fill(c?.heading || "Welcome back"),
-    message: fill(c?.message || "Sign in to {name} with your work email."),
+    heading: c?.heading_hidden ? undefined : fill(c?.heading || "Welcome back"),
+    message: c?.message_hidden ? undefined : fill(c?.message || "Sign in to {name} with your work email."),
     button: fill(c?.button || "Continue"),
   };
 }

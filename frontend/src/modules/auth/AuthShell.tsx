@@ -18,7 +18,7 @@ type Custom = Schemas["LoginCustom"];
  * form beside a showcase panel, a centered box, or one of the styled pages (glass, paper,
  * studio, aurora, horizon), and can change the frame, position, background and headline.
  */
-export function AuthShell({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
+export function AuthShell({ title, subtitle, children }: { title?: string; subtitle?: string; children: ReactNode }) {
   const { data: branding } = usePublicBranding(true);
   return (
     <AuthLayout branding={branding} layout={loginLayoutFor(branding?.theme, branding?.login_layout)} custom={branding?.login_custom ?? null}
@@ -30,15 +30,15 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
 
 /** The sign-in page itself; `contained` fits it in a box (the Appearance preview). */
 export function AuthLayout({ branding, layout, custom, title, subtitle, children, contained }: {
-  branding?: Branding; layout: LoginLayout; custom: Custom | null; title: string; subtitle?: string; children: ReactNode; contained?: boolean;
+  branding?: Branding; layout: LoginLayout; custom: Custom | null; title?: string; subtitle?: string; children: ReactNode; contained?: boolean;
 }) {
   const name = branding?.platform_name ?? "KK BSS";
   const H = contained ? "min-h-full" : "min-h-screen";
   const form = (
     <>
-      <h1 className="font-display text-[2rem] leading-tight tracking-tight text-slate-900">{title}</h1>
-      {subtitle && <p className="mt-2 text-[0.94rem] leading-relaxed text-slate-500">{subtitle}</p>}
-      <div className="mt-8">{children}</div>
+      {title && <h1 className="font-display text-[2rem] leading-tight tracking-tight text-slate-900">{title}</h1>}
+      {subtitle && <p className={cx("text-[0.94rem] leading-relaxed text-slate-500", title && "mt-2")}>{subtitle}</p>}
+      <div className={title || subtitle ? "mt-8" : undefined}>{children}</div>
     </>
   );
   const trust = (
