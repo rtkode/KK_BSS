@@ -201,6 +201,8 @@ type Skin = {
   frame: "card" | "none"; // what the style does
   position: "left" | "center" | "right";
   headline: boolean;
+  logo: "top_left" | "top_center" | "above_form";
+  logoSize: "small" | "medium" | "large" | "xlarge";
   decor?: ReactNode;
 };
 
@@ -215,14 +217,14 @@ const BRAND_GRADIENT = "linear-gradient(135deg, color-mix(in srgb, var(--brand-p
 const WHITE_CARD = "rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(0,0,0,0.12)]";
 
 const SKINS: Record<LoginLayout, Skin> = {
-  split: { page: "bg-paper", card: WHITE_CARD, darkPage: false, frame: "none", position: "left", headline: true },
-  split_reverse: { page: "bg-paper", card: WHITE_CARD, darkPage: false, frame: "none", position: "right", headline: true },
-  centered: { page: "bg-slate-50", card: WHITE_CARD, darkPage: false, frame: "card", position: "center", headline: false },
-  glass: { page: "auth-glass", card: "glass-card rounded-[2rem]", darkPage: false, frame: "card", position: "center", headline: false },
-  paper: { page: "auth-paper", card: "rounded-2xl border border-[#ddd5c7] bg-[#fbf8f2]", darkPage: false, frame: "none", position: "center", headline: false },
-  studio: { page: "auth-studio", card: "rounded-2xl border border-white/10 bg-[#111a2e]/90 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)]", darkPage: true, darkCard: true, frame: "card", position: "center", headline: false },
-  aurora: { page: "auth-aurora", card: "rounded-3xl bg-white/95 shadow-[0_40px_120px_-30px_rgba(0,0,0,0.7)]", darkPage: true, frame: "card", position: "center", headline: true, decor: AURORA_DECOR },
-  horizon: { page: "bg-slate-50", card: WHITE_CARD, darkPage: false, frame: "card", position: "center", headline: false,
+  split: { logo: "top_left", logoSize: "large", page: "bg-paper", card: WHITE_CARD, darkPage: false, frame: "none", position: "left", headline: true },
+  split_reverse: { logo: "top_left", logoSize: "large", page: "bg-paper", card: WHITE_CARD, darkPage: false, frame: "none", position: "right", headline: true },
+  centered: { logo: "above_form", logoSize: "large", page: "bg-slate-50", card: WHITE_CARD, darkPage: false, frame: "card", position: "center", headline: false },
+  glass: { logo: "above_form", logoSize: "large", page: "auth-glass", card: "glass-card rounded-[2rem]", darkPage: false, frame: "card", position: "center", headline: false },
+  paper: { logo: "top_center", logoSize: "medium", page: "auth-paper", card: "rounded-2xl border border-[#ddd5c7] bg-[#fbf8f2]", darkPage: false, frame: "none", position: "center", headline: false },
+  studio: { logo: "top_left", logoSize: "medium", page: "auth-studio", card: "rounded-2xl border border-white/10 bg-[#111a2e]/90 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)]", darkPage: true, darkCard: true, frame: "card", position: "center", headline: false },
+  aurora: { logo: "above_form", logoSize: "medium", page: "auth-aurora", card: "rounded-3xl bg-white/95 shadow-[0_40px_120px_-30px_rgba(0,0,0,0.7)]", darkPage: true, frame: "card", position: "center", headline: true, decor: AURORA_DECOR },
+  horizon: { logo: "above_form", logoSize: "medium", page: "bg-slate-50", card: WHITE_CARD, darkPage: false, frame: "card", position: "center", headline: false,
     decor: <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[38%]" style={{ background: BRAND_GRADIENT }} /> },
 };
 
@@ -233,6 +235,9 @@ function CustomLayout({ branding, layout, custom, name, H, form, trust, footer }
   const frame = custom.frame === "style" ? skin.frame : custom.frame;
   const position = custom.position === "style" ? skin.position : custom.position;
   const headline = custom.headline === "style" ? skin.headline : custom.headline === "show";
+  const logoAt = custom.logo_position === "style" ? skin.logo : custom.logo_position;
+  const markSize = ({ small: "sm", medium: "md", large: "lg", xlarge: "xl" } as const)[custom.logo_size === "style" ? skin.logoSize : custom.logo_size];
+  const mark = <BrandMark branding={branding} size={markSize} />;
   const image = custom.background === "image" ? branding?.login_bg_url : null;
   const background = custom.background === "image" && !image ? "brand" : custom.background;
 
@@ -256,6 +261,7 @@ function CustomLayout({ branding, layout, custom, name, H, form, trust, footer }
 
   const box = (
     <div className={cx("w-full max-w-[420px]", frame === "card" && "p-8 sm:p-10", cardClass, formDark && "auth-dark", formDark && frame === "none" && background !== "style" && "auth-on-color")}>
+      {logoAt === "above_form" && <div className={cx("mb-7 flex", position === "center" && frame === "card" ? "justify-center" : "")}>{mark}</div>}
       {form}
       {frame === "card" && trust}
     </div>
@@ -273,7 +279,9 @@ function CustomLayout({ branding, layout, custom, name, H, form, trust, footer }
   return (
     <div className={cx("relative flex flex-col overflow-hidden", H, pageClass, fontClass, accent)} style={style}>
       {decor}
-      <header className={cx("relative z-10 px-6 pt-7 sm:px-10", onDark && "auth-dark")}><BrandMark branding={branding} /></header>
+      <header className={cx("relative z-10 flex min-h-[3.5rem] px-6 pt-7 sm:px-10", logoAt === "top_center" && "justify-center", onDark && "auth-dark")}>
+        {(logoAt === "top_left" || logoAt === "top_center") && mark}
+      </header>
       <main className={cx("relative z-10 flex flex-1 items-center px-4 py-10 sm:px-10 lg:px-16",
         position === "center" ? "flex-col justify-center" : "justify-between gap-12",
         position === "right" && "flex-row-reverse")}>

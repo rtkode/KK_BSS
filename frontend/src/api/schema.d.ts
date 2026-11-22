@@ -1610,6 +1610,18 @@ export interface components {
              * @enum {string}
              */
             headline: "style" | "show" | "hide";
+            /**
+             * Logo Position
+             * @default style
+             * @enum {string}
+             */
+            logo_position: "style" | "top_left" | "top_center" | "above_form" | "hidden";
+            /**
+             * Logo Size
+             * @default style
+             * @enum {string}
+             */
+            logo_size: "style" | "small" | "medium" | "large" | "xlarge";
         };
         /** LoginForm */
         LoginForm: {

@@ -137,7 +137,14 @@ def test_appearance_fonts(admin: Session) -> None:
 
 def test_sign_in_page_customization(admin: Session) -> None:
     assert admin.client.get("/api/v1/branding/public").json()["login_custom"] is None
-    custom = {"frame": "none", "position": "left", "background": "image", "headline": "show"}
+    custom = {
+        "frame": "none",
+        "position": "left",
+        "background": "image",
+        "headline": "show",
+        "logo_position": "top_center",
+        "logo_size": "xlarge",
+    }
     r = admin.put(
         "/api/v1/branding/appearance",
         json={"theme": "standard", "login_layout": "paper", "login_custom": custom},

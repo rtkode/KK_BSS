@@ -7,7 +7,7 @@ import { AuthLayout } from "@/modules/auth/AuthShell";
 import { Alert, Button, Card, cx } from "@/ui";
 
 export type LoginCustom = Schemas["LoginCustom"];
-export const NO_CUSTOM: LoginCustom = { frame: "style", position: "style", background: "style", headline: "style" };
+export const NO_CUSTOM: LoginCustom = { frame: "style", position: "style", background: "style", headline: "style", logo_position: "style", logo_size: "style" };
 
 type Option<K extends keyof LoginCustom> = { value: LoginCustom[K]; label: string };
 const CONTROLS: { [K in keyof LoginCustom]: { label: string; options: Option<K>[] } } = {
@@ -15,6 +15,8 @@ const CONTROLS: { [K in keyof LoginCustom]: { label: string; options: Option<K>[
   position: { label: "Position", options: [{ value: "style", label: "As the style" }, { value: "left", label: "Left" }, { value: "center", label: "Centre" }, { value: "right", label: "Right" }] },
   background: { label: "Background", options: [{ value: "style", label: "As the style" }, { value: "plain", label: "Plain" }, { value: "brand", label: "Brand colour" }, { value: "image", label: "Your photo" }] },
   headline: { label: "Headline", options: [{ value: "style", label: "As the style" }, { value: "show", label: "Show" }, { value: "hide", label: "Hide" }] },
+  logo_position: { label: "Logo placement", options: [{ value: "style", label: "As the style" }, { value: "top_left", label: "Top left" }, { value: "top_center", label: "Top centre" }, { value: "above_form", label: "Above form" }, { value: "hidden", label: "Hide" }] },
+  logo_size: { label: "Logo size", options: [{ value: "style", label: "As the style" }, { value: "small", label: "S" }, { value: "medium", label: "M" }, { value: "large", label: "L" }, { value: "xlarge", label: "XL" }] },
 };
 
 /** Settings > Appearance: adjust the chosen sign-in style, with a live preview. */

@@ -4886,6 +4886,30 @@
             ],
             "title": "Headline",
             "default": "style"
+          },
+          "logo_position": {
+            "type": "string",
+            "enum": [
+              "style",
+              "top_left",
+              "top_center",
+              "above_form",
+              "hidden"
+            ],
+            "title": "Logo Position",
+            "default": "style"
+          },
+          "logo_size": {
+            "type": "string",
+            "enum": [
+              "style",
+              "small",
+              "medium",
+              "large",
+              "xlarge"
+            ],
+            "title": "Logo Size",
+            "default": "style"
           }
         },
         "type": "object",

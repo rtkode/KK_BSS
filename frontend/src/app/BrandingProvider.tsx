@@ -41,18 +41,25 @@ export function useApplyBranding(b: Branding | undefined, override?: AppearanceP
   }, [b]);
 }
 
-export function BrandMark({ branding, size = "md" }: { branding?: Branding; size?: "md" | "lg" }) {
+const MARK_SIZES = {
+  sm: { h: "h-7", w: "max-w-[140px]", text: "text-sm", tile: "text-xs" },
+  md: { h: "h-8", w: "max-w-[200px]", text: "text-base", tile: "text-sm" },
+  lg: { h: "h-12", w: "max-w-[260px]", text: "text-lg", tile: "text-base" },
+  xl: { h: "h-16", w: "max-w-[320px]", text: "text-2xl", tile: "text-xl" },
+} as const;
+
+export function BrandMark({ branding, size = "md" }: { branding?: Branding; size?: keyof typeof MARK_SIZES }) {
   const name = branding?.platform_name ?? DEFAULT_NAME;
-  const h = size === "lg" ? "h-12" : "h-8";
+  const s = MARK_SIZES[size];
   if (branding?.logo_url) {
-    return <img src={branding.logo_url} alt={name} className={`${h} w-auto max-w-[200px] object-contain`} />;
+    return <img src={branding.logo_url} alt={name} className={`${s.h} ${s.w} w-auto object-contain`} />;
   }
   return (
     <div className="flex items-center gap-2">
-      <div className={`${h} flex aspect-square items-center justify-center rounded-lg bg-brand text-sm font-bold text-white`}>
+      <div className={`${s.h} ${s.tile} flex aspect-square items-center justify-center rounded-lg bg-brand font-bold text-white`}>
         {name.slice(0, 2).toUpperCase()}
       </div>
-      <span className="font-semibold text-slate-900">{name}</span>
+      <span className={`${s.text} font-semibold text-slate-900`}>{name}</span>
     </div>
   );
 }

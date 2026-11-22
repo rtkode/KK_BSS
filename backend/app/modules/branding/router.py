@@ -82,6 +82,8 @@ class LoginCustom(BaseModel):
     position: Literal["style", "left", "center", "right"] = "style"
     background: Literal["style", "plain", "brand", "image"] = "style"
     headline: Literal["style", "show", "hide"] = "style"
+    logo_position: Literal["style", "top_left", "top_center", "above_form", "hidden"] = "style"
+    logo_size: Literal["style", "small", "medium", "large", "xlarge"] = "style"
 
     def is_default(self) -> bool:
         return all(v == "style" for v in self.model_dump().values())
