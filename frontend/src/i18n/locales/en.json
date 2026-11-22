@@ -63,7 +63,7 @@
   },
   "language": {
     "label": "Language",
-    "accountDefault": "Account default ({name})"
+    "accountDefault": "Default ({name})"
   },
   "auth": {
     "protected": "Protected by two-factor sign-in",

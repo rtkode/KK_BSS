@@ -63,7 +63,7 @@
   },
   "language": {
     "label": "Idioma",
-    "accountDefault": "Predeterminado de la cuenta ({name})"
+    "accountDefault": "Predeterminado ({name})"
   },
   "auth": {
     "protected": "Protegido con inicio de sesión en dos pasos",
