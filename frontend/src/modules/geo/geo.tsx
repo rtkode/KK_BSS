@@ -65,8 +65,7 @@ export function Flag({ iso2, className, square }: { iso2: string; className?: st
   return (
     <span
       aria-hidden
-      className={cx("fi inline-block shrink-0 rounded-[3px] bg-slate-100 shadow-[0_0_0_1px_rgba(15,23,42,0.08)]", square && "fis", `fi-${iso2.toLowerCase()}`, className)}
-      style={{ backgroundSize: "cover" }}
+      className={cx("inline-block shrink-0 rounded-[3px] bg-slate-100 bg-cover bg-center bg-no-repeat shadow-[0_0_0_1px_rgba(15,23,42,0.08)]", square && "fis", `fi-${iso2.toLowerCase()}`, className)}
     />
   );
 }

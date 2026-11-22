@@ -35,7 +35,13 @@
     "page_needs_route": "Una página necesita una ruta para que el menú sepa qué pantalla abrir.",
     "menu_too_deep": "Las páginas solo pueden estar dentro de un módulo, no dentro de otra página.",
     "module_has_pages": "Este módulo tiene páginas. Muévelas o elimínalas antes de ponerlo dentro de otro módulo.",
-    "built_in_menu_item": "Los elementos integrados no se pueden eliminar, porque sus pantallas forman parte de la aplicación. Ocúltalos en su lugar."
+    "built_in_menu_item": "Los elementos integrados no se pueden eliminar, porque sus pantallas forman parte de la aplicación. Ocúltalos en su lugar.",
+    "country_exists": "Ya existe un país con ese código ISO.",
+    "region_code_taken": "Otra región ya usa ese código.",
+    "region_not_found": "Una de las regiones elegidas ya no existe.",
+    "country_not_found": "Uno de los países elegidos no está en la lista de países.",
+    "legacy_not_configured": "La base de datos del sistema anterior no está conectada.",
+    "legacy_unavailable": "No se pudo conectar con la base de datos del sistema anterior. Revisa los ajustes LEGACY_DB_ y que el servidor permita esta conexión."
   },
   "_meta": {
     "name": "Español"
@@ -435,6 +441,10 @@
       "reporting": {
         "name": "Informes y análisis",
         "description": "Informes de ventas, uso y margen"
+      },
+      "master_data": {
+        "name": "Datos maestros",
+        "description": "Países, regiones y otros datos de referencia compartidos por todas las cuentas"
       }
     },
     "permissions": {
@@ -452,7 +462,9 @@
       "roles_manage": "Crear y cambiar roles personalizados",
       "api_credentials_view": "Ver claves de API",
       "api_credentials_manage": "Crear, rotar y revocar claves de API",
-      "api_live_approve": "Aprobar el acceso a la API de producción para los socios por debajo de ti"
+      "api_live_approve": "Aprobar el acceso a la API de producción para los socios por debajo de ti",
+      "masters_view": "Ver datos maestros: países y regiones",
+      "masters_manage": "Cambiar datos maestros e importarlos del sistema anterior"
     },
     "scopes": {
       "account_read": "Leer los datos de la cuenta y de la clave",
@@ -1033,7 +1045,13 @@
     "Database server": "Servidor de base de datos",
     "Where the platform keeps its data": "Dónde guarda la plataforma sus datos",
     "Menu": "Menú",
-    "Modules, pages and their order in this menu": "Módulos, páginas y su orden en este menú"
+    "Modules, pages and their order in this menu": "Módulos, páginas y su orden en este menú",
+    "Master data": "Datos maestros",
+    "Reference data every account starts with": "Datos de referencia con los que empieza cada cuenta",
+    "Countries": "Países",
+    "Country master: codes, time zones, maps": "Maestro de países: códigos, zonas horarias, mapas",
+    "Regions": "Regiones",
+    "Groups of countries that packages are sold in": "Grupos de países en los que se venden paquetes"
   },
   "server": {
     "Unknown language.": "Idioma desconocido.",
@@ -1065,6 +1083,131 @@
     "Switch this module on for the parent first.": "Activa primero este módulo en la cuenta superior.",
     "The platform cannot be suspended.": "La plataforma no se puede suspender.",
     "Database names may contain only letters, digits and underscores.": "Los nombres de base de datos solo pueden tener letras, números y guiones bajos.",
-    "Invalid value": "Valor no válido"
+    "Invalid value": "Valor no válido",
+    "Value error, Calling codes look like +44 or +1 268.": "Los prefijos tienen la forma +44 o +1 268.",
+    "Value error, Currency codes are three letters, like EUR.": "Los códigos de moneda tienen tres letras, como EUR.",
+    "Value error, Unknown time zone.": "Zona horaria desconocida.",
+    "Value error, Mobile country codes (MCC) are three digits.": "Los códigos de país móvil (MCC) tienen tres dígitos.",
+    "Value error, Region codes use letters, digits and _.": "Los códigos de región usan letras, dígitos y _.",
+    "Value error, Unknown region type.": "Tipo de región desconocido.",
+    "Value error, Names in other languages: unknown language or too long.": "Nombres en otros idiomas: idioma desconocido o demasiado largo.",
+    "Value error, Unknown icon.": "Icono desconocido.",
+    "Value error, Colours look like #1D4ED8.": "Los colores tienen la forma #1D4ED8."
+  },
+  "geo": {
+    "country": "País",
+    "region": "Región",
+    "regions": "Regiones",
+    "status": "Estado",
+    "continent": "Continente",
+    "callingCode": "Prefijo telefónico",
+    "currency": "Moneda",
+    "timezone": "Zona horaria",
+    "timezones": "Zonas horarias",
+    "capital": "Capital",
+    "codes": "Códigos ISO",
+    "languages": "Idiomas",
+    "area": "Superficie",
+    "mcc": "Códigos de país móvil (MCC)",
+    "tld": "Dominio web",
+    "legacyId": "Id en el sistema anterior",
+    "borders": "Países vecinos",
+    "noRegions": "Todavía no está en ninguna región.",
+    "forSale": "A la venta",
+    "notForSale": "No a la venta",
+    "popular": "Popular",
+    "mapOf": "Mapa de {name}",
+    "updated": "Último cambio: {when}",
+    "continents": {
+      "Africa": "África",
+      "Asia": "Asia",
+      "Europe": "Europa",
+      "NorthAmerica": "América del Norte",
+      "SouthAmerica": "América del Sur",
+      "Oceania": "Oceanía",
+      "Antarctica": "Antártida"
+    },
+    "kinds": {
+      "global": "Mundial",
+      "continent": "Continente",
+      "custom": "Grupo propio"
+    },
+    "stats": {
+      "countries": "Países",
+      "forSale": "A la venta",
+      "popular": "Populares",
+      "regions": "Regiones"
+    },
+    "filter": {
+      "allContinents": "Todos los continentes",
+      "allRegions": "Todas las regiones",
+      "anyStatus": "Cualquier estado"
+    },
+    "countries": {
+      "title": "Países",
+      "subtitle": "El maestro de países con el que empieza cada cuenta: códigos, zonas horarias, monedas, mapas y las regiones a las que pertenece cada país.",
+      "add": "Añadir país",
+      "search": "Busca por nombre, código, +prefijo o moneda",
+      "none": "Ningún país coincide.",
+      "showing": "Mostrando {shown} de {total}"
+    },
+    "editor": {
+      "editTitle": "Editar {name}",
+      "iso2": "Código ISO (2 letras)",
+      "iso3": "Código ISO (3 letras)",
+      "numeric": "Código numérico",
+      "name": "Nombre",
+      "officialName": "Nombre oficial",
+      "subregion": "Subregión",
+      "latitude": "Latitud",
+      "longitude": "Longitud",
+      "listHint": "Separa con comas, p. ej. {example}",
+      "zoneHint": "Nombres IANA separados por comas, el principal primero, p. ej. Europe/Madrid",
+      "forSaleHint": "Se pueden ofrecer paquetes para este país.",
+      "popularHint": "Aparece primero en selectores y tiendas.",
+      "notes": "Notas internas"
+    },
+    "import": {
+      "button": "Importar del sistema anterior",
+      "title": "Importar del sistema anterior",
+      "intro": "Lee países, áreas (como regiones) y códigos MCC de la base de datos del sistema anterior y los empareja con esta lista. La base de datos anterior solo se lee, nunca se cambia. Verás lo que cambiaría antes de guardar nada.",
+      "notConfigured": "La base de datos anterior aún no está conectada. Añade estas líneas a backend/.env en el servidor y reinicia la API:",
+      "source": "Origen: base de datos {database} en {host}",
+      "preview": "Ver qué cambiaría",
+      "apply": "Importar estos cambios",
+      "previewNote": "Todavía no se ha guardado nada. Revisa las cifras y luego importa.",
+      "done": "Importado. Si lo vuelves a ejecutar, solo se añade lo nuevo.",
+      "matched": "Países emparejados",
+      "switchedOff": "Desactivados (no a la venta en el sistema anterior)",
+      "mcc": "Países que reciben códigos MCC",
+      "callingCodes": "Prefijos completados",
+      "regionsNew": "Regiones nuevas a partir de áreas",
+      "regionsUpdated": "Regiones existentes emparejadas",
+      "membersAdded": "Países añadidos a regiones",
+      "unmatched": "Países anteriores sin emparejar",
+      "missingTables": "Estas tablas no están en la base de datos anterior y se han omitido: {tables}"
+    },
+    "regionsPage": {
+      "title": "Regiones",
+      "subtitle": "Grupos de países en los que se venden paquetes eSIM, como Europa o Global. Un país puede estar en varias regiones.",
+      "add": "Añadir región",
+      "hidden": "Oculta",
+      "name": "Nombre (inglés)",
+      "nameIn": "Nombre en {language}",
+      "code": "Código",
+      "codeHint": "Corto y permanente, p. ej. EUROPE",
+      "kind": "Tipo",
+      "description": "Descripción",
+      "icon": "Icono",
+      "color": "Color",
+      "active": "En uso",
+      "activeHint": "Las regiones ocultas no se pueden elegir para paquetes nuevos.",
+      "countriesPicked_one": "{count} país",
+      "countriesPicked_other": "{count} países",
+      "onlyPicked": "Solo elegidos",
+      "addAll": "Añadir todos",
+      "removeAll": "Quitar todos",
+      "confirmDelete": "Sí, eliminar esta región"
+    }
   }
 }

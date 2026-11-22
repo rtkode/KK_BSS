@@ -35,7 +35,13 @@
     "page_needs_route": "A page needs a route path, so the menu knows which screen to open.",
     "menu_too_deep": "Pages can only sit inside a module, not inside another page.",
     "module_has_pages": "This module has pages. Move or remove them before putting it inside another module.",
-    "built_in_menu_item": "Built-in items can't be deleted, because their screens are part of the app. Hide them instead."
+    "built_in_menu_item": "Built-in items can't be deleted, because their screens are part of the app. Hide them instead.",
+    "country_exists": "A country with that ISO code already exists.",
+    "region_code_taken": "Another region already uses that code.",
+    "region_not_found": "One of the chosen regions no longer exists.",
+    "country_not_found": "One of the chosen countries isn't in the country list.",
+    "legacy_not_configured": "The old system's database isn't connected.",
+    "legacy_unavailable": "Couldn't reach the old system's database. Check the LEGACY_DB_ settings and that the server allows this connection."
   },
   "_meta": {
     "name": "English"
@@ -435,6 +441,10 @@
       "reporting": {
         "name": "Reports and analytics",
         "description": "Sales, usage and margin reports"
+      },
+      "master_data": {
+        "name": "Master data",
+        "description": "Countries, regions and other reference data shared by every account"
       }
     },
     "permissions": {
@@ -452,7 +462,9 @@
       "roles_manage": "Create and change custom roles",
       "api_credentials_view": "View API keys",
       "api_credentials_manage": "Create, rotate and revoke API keys",
-      "api_live_approve": "Approve live API access for partners below you"
+      "api_live_approve": "Approve live API access for partners below you",
+      "masters_view": "View master data: countries and regions",
+      "masters_manage": "Change master data, import it from the old system"
     },
     "scopes": {
       "account_read": "Read the account and key details",
@@ -999,6 +1011,122 @@
         "name": "Test message",
         "description": "Sent from the mail settings to check that sending works."
       }
+    }
+  },
+  "geo": {
+    "country": "Country",
+    "region": "Region",
+    "regions": "Regions",
+    "status": "Status",
+    "continent": "Continent",
+    "callingCode": "Calling code",
+    "currency": "Currency",
+    "timezone": "Time zone",
+    "timezones": "Time zones",
+    "capital": "Capital",
+    "codes": "ISO codes",
+    "languages": "Languages",
+    "area": "Area",
+    "mcc": "Mobile country codes (MCC)",
+    "tld": "Web domain",
+    "legacyId": "Id in the old system",
+    "borders": "Neighbouring countries",
+    "noRegions": "Not in any region yet.",
+    "forSale": "For sale",
+    "notForSale": "Not for sale",
+    "popular": "Popular",
+    "mapOf": "Map of {name}",
+    "updated": "Last changed {when}",
+    "continents": {
+      "Africa": "Africa",
+      "Asia": "Asia",
+      "Europe": "Europe",
+      "NorthAmerica": "North America",
+      "SouthAmerica": "South America",
+      "Oceania": "Oceania",
+      "Antarctica": "Antarctica"
+    },
+    "kinds": {
+      "global": "Worldwide",
+      "continent": "Continent",
+      "custom": "Custom group"
+    },
+    "stats": {
+      "countries": "Countries",
+      "forSale": "For sale",
+      "popular": "Popular",
+      "regions": "Regions"
+    },
+    "filter": {
+      "allContinents": "All continents",
+      "allRegions": "All regions",
+      "anyStatus": "Any status"
+    },
+    "countries": {
+      "title": "Countries",
+      "subtitle": "The country master every account starts with: codes, time zones, currencies, maps and the regions each country belongs to.",
+      "add": "Add country",
+      "search": "Search by name, code, +calling code or currency",
+      "none": "No countries match.",
+      "showing": "Showing {shown} of {total}"
+    },
+    "editor": {
+      "editTitle": "Edit {name}",
+      "iso2": "ISO code (2 letters)",
+      "iso3": "ISO code (3 letters)",
+      "numeric": "Numeric code",
+      "name": "Name",
+      "officialName": "Official name",
+      "subregion": "Subregion",
+      "latitude": "Latitude",
+      "longitude": "Longitude",
+      "listHint": "Separate with commas, e.g. {example}",
+      "zoneHint": "IANA names separated by commas, the main one first, e.g. Europe/London",
+      "forSaleHint": "Packages can be offered for this country.",
+      "popularHint": "Listed first in pickers and shop pages.",
+      "notes": "Internal notes"
+    },
+    "import": {
+      "button": "Import from old system",
+      "title": "Import from the old system",
+      "intro": "Reads countries, areas (as regions) and MCC codes from the old system's database and matches them to this list. The old database is only read, never changed. You see what would change before anything is saved.",
+      "notConfigured": "The old database isn't connected yet. Add these lines to backend/.env on the server, then restart the API:",
+      "source": "Source: database {database} on {host}",
+      "preview": "Check what would change",
+      "apply": "Import these changes",
+      "previewNote": "Nothing has been saved yet. Check the numbers, then import.",
+      "done": "Imported. Running it again later only adds what's new.",
+      "matched": "Countries matched",
+      "switchedOff": "Switched off (not for sale in the old system)",
+      "mcc": "Countries getting MCC codes",
+      "callingCodes": "Calling codes filled in",
+      "regionsNew": "New regions from old areas",
+      "regionsUpdated": "Existing regions matched",
+      "membersAdded": "Countries added to regions",
+      "unmatched": "Old countries not matched",
+      "missingTables": "These tables weren't found in the old database, so they were skipped: {tables}"
+    },
+    "regionsPage": {
+      "title": "Regions",
+      "subtitle": "Groups of countries that eSIM packages are sold in, like Europe or Global. A country can be in many regions.",
+      "add": "Add region",
+      "hidden": "Hidden",
+      "name": "Name (English)",
+      "nameIn": "Name in {language}",
+      "code": "Code",
+      "codeHint": "Short and permanent, e.g. EUROPE",
+      "kind": "Type",
+      "description": "Description",
+      "icon": "Icon",
+      "color": "Colour",
+      "active": "In use",
+      "activeHint": "Hidden regions can't be picked for new packages.",
+      "countriesPicked_one": "{count} country",
+      "countriesPicked_other": "{count} countries",
+      "onlyPicked": "Only picked",
+      "addAll": "Add all",
+      "removeAll": "Remove all",
+      "confirmDelete": "Yes, delete this region"
     }
   }
 }

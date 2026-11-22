@@ -18,6 +18,8 @@ import { ComingSoonPage } from "@/modules/system/ComingSoonPage";
 import { MailPage } from "@/modules/mail/MailPage";
 import { AdminLayout } from "./AdminLayout";
 import { Gate } from "./Gate";
+import { CountriesPage } from "@/modules/geo/CountriesPage";
+import { RegionsPage } from "@/modules/geo/RegionsPage";
 
 export function App() {
   return (
@@ -43,6 +45,8 @@ export function App() {
         <Route path="settings/security" element={<SecurityPage />} />
         <Route path="settings/mail" element={<MailPage />} />
         <Route path="settings/menu" element={<MenuPage />} />
+        <Route path="master-data/countries" element={<CountriesPage />} />
+        <Route path="master-data/regions" element={<RegionsPage />} />
         <Route path="*" element={<ComingSoonPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

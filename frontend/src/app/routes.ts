@@ -4,6 +4,8 @@ export const KNOWN_ROUTES: { path: string; label: string }[] = [
   { path: "/network", label: "Partner network" },
   { path: "/users", label: "Users" },
   { path: "/roles", label: "Roles" },
+  { path: "/master-data/countries", label: "Countries" },
+  { path: "/master-data/regions", label: "Regions" },
   { path: "/api-keys", label: "API access" },
   { path: "/audit", label: "Audit log" },
   { path: "/settings", label: "All settings" },
