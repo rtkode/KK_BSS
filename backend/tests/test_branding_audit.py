@@ -133,3 +133,33 @@ def test_appearance_fonts(admin: Session) -> None:
     admin.put("/api/v1/branding/appearance", json={"theme": "modern"})
     public = admin.client.get("/api/v1/branding/public").json()
     assert (public["font_body"], public["font_heading"]) == (None, None)
+
+
+def test_sign_in_page_customization(admin: Session) -> None:
+    assert admin.client.get("/api/v1/branding/public").json()["login_custom"] is None
+    custom = {"frame": "none", "position": "left", "background": "image", "headline": "show"}
+    r = admin.put(
+        "/api/v1/branding/appearance",
+        json={"theme": "standard", "login_layout": "paper", "login_custom": custom},
+    )
+    assert r.status_code == 200, r.text
+    public = admin.client.get("/api/v1/branding/public").json()
+    assert public["login_custom"] == custom and public["login_layout"] == "paper"
+
+    r = admin.post(
+        "/api/v1/branding/login-background", files={"file": ("bg.png", PNG, "image/png")}
+    )
+    assert r.status_code == 200, r.text
+    url = admin.client.get("/api/v1/branding/public").json()["login_bg_url"]
+    assert url and admin.client.get(url).content == PNG
+
+    bad = {**custom, "frame": "wobbly"}
+    r = admin.put("/api/v1/branding/appearance", json={"theme": "standard", "login_custom": bad})
+    assert r.status_code == 422
+
+    # Everything back to the style's own choice is stored as no customization.
+    plain = dict.fromkeys(custom, "style")
+    admin.put("/api/v1/branding/appearance", json={"theme": "standard", "login_custom": plain})
+    assert admin.client.get("/api/v1/branding/public").json()["login_custom"] is None
+    assert admin.delete("/api/v1/branding/login-background").status_code == 200
+    assert admin.client.get("/api/v1/branding/public").json()["login_bg_url"] is None

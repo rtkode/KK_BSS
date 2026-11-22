@@ -3475,6 +3475,16 @@
               }
             ],
             "title": "Font Heading"
+          },
+          "login_custom": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LoginCustom"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -3848,6 +3858,27 @@
               }
             ],
             "title": "Font Heading"
+          },
+          "login_custom": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LoginCustom"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "login_bg_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Login Bg Url"
           }
         },
         "type": "object",
@@ -3864,7 +3895,9 @@
           "theme",
           "login_layout",
           "font_body",
-          "font_heading"
+          "font_heading",
+          "login_custom",
+          "login_bg_url"
         ],
         "title": "BrandingOut"
       },
@@ -4809,6 +4842,55 @@
           "error"
         ],
         "title": "LogEntry"
+      },
+      "LoginCustom": {
+        "properties": {
+          "frame": {
+            "type": "string",
+            "enum": [
+              "style",
+              "card",
+              "none"
+            ],
+            "title": "Frame",
+            "default": "style"
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "style",
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Position",
+            "default": "style"
+          },
+          "background": {
+            "type": "string",
+            "enum": [
+              "style",
+              "plain",
+              "brand",
+              "image"
+            ],
+            "title": "Background",
+            "default": "style"
+          },
+          "headline": {
+            "type": "string",
+            "enum": [
+              "style",
+              "show",
+              "hide"
+            ],
+            "title": "Headline",
+            "default": "style"
+          }
+        },
+        "type": "object",
+        "title": "LoginCustom",
+        "description": "Changes on top of the chosen sign-in style. \"style\" keeps what the style does."
       },
       "LoginForm": {
         "properties": {

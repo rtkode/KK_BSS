@@ -344,3 +344,19 @@ main table tbody tr:hover { background-color: color-mix(in srgb, var(--color-sla
 .auth-dark .bg-red-50 { background-color: rgba(239, 68, 68, 0.12); }
 .auth-dark .border-red-200 { border-color: rgba(239, 68, 68, 0.35); }
 .auth-dark .text-red-800 { color: #fca5a5; }
+
+/* Customized sign-in page: a style's fonts and accent without its background. */
+.auth-glass-font {
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+  --font-display-weight: 600;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+}
+.auth-paper-font { --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Charter, Georgia, serif; --font-display-weight: 500; }
+.auth-studio-font { --font-display: var(--font-sans); --font-display-weight: 700; }
+.auth-studio-accent .btn-primary { background: #f26207; box-shadow: 0 8px 22px -10px rgba(242, 98, 7, 0.8); }
+/* Form sitting straight on a coloured background or photo. */
+.auth-on-color input { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.32); color: #fff; }
+.auth-on-color input::placeholder { color: rgba(255, 255, 255, 0.55); }
+.auth-on-color .text-slate-500, .auth-on-color .text-slate-400 { color: rgba(255, 255, 255, 0.7); }
+.auth-on-color .bg-white, .auth-on-color .bg-slate-50 { background-color: rgba(255, 255, 255, 0.1); }
+.auth-on-color .border-slate-200, .auth-on-color .border-slate-300 { border-color: rgba(255, 255, 255, 0.25); }

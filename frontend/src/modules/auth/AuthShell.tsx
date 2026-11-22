@@ -1,7 +1,8 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { BrandMark } from "@/app/BrandingProvider";
+import type { Branding, Schemas } from "@/api/client";
 import { usePublicBranding } from "@/app/queries";
-import { loginLayoutFor } from "@/app/themes";
+import { loginLayoutFor, type LoginLayout } from "@/app/themes";
 import { cx } from "@/ui";
 
 const FEATURES = [
@@ -10,16 +11,29 @@ const FEATURES = [
   { title: "Partner API", text: "Sandbox and live keys with scopes, IP allowlists and rotation.", icon: CodeIcon },
 ];
 
+type Custom = Schemas["LoginCustom"];
+
 /**
  * Shared layout for every sign-in step. The account picks the style in Settings > Appearance:
  * form beside a showcase panel, a centered box, or one of the styled pages (glass, paper,
- * studio, aurora, horizon).
+ * studio, aurora, horizon), and can change the frame, position, background and headline.
  */
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   const { data: branding } = usePublicBranding(true);
-  const name = branding?.platform_name ?? "KK BSS";
-  const layout = loginLayoutFor(branding?.theme, branding?.login_layout);
+  return (
+    <AuthLayout branding={branding} layout={loginLayoutFor(branding?.theme, branding?.login_layout)} custom={branding?.login_custom ?? null}
+      title={title} subtitle={subtitle}>
+      {children}
+    </AuthLayout>
+  );
+}
 
+/** The sign-in page itself; `contained` fits it in a box (the Appearance preview). */
+export function AuthLayout({ branding, layout, custom, title, subtitle, children, contained }: {
+  branding?: Branding; layout: LoginLayout; custom: Custom | null; title: string; subtitle?: string; children: ReactNode; contained?: boolean;
+}) {
+  const name = branding?.platform_name ?? "KK BSS";
+  const H = contained ? "min-h-full" : "min-h-screen";
   const form = (
     <>
       <h1 className="font-display text-[2rem] leading-tight tracking-tight text-slate-900">{title}</h1>
@@ -42,9 +56,13 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
     </footer>
   );
 
+  if (custom) {
+    return <CustomLayout {...{ branding, layout, custom, name, H, form, trust, footer }} />;
+  }
+
   if (layout === "glass") {
     return (
-      <div className="auth-glass flex min-h-screen flex-col items-center px-4 py-10 sm:px-6">
+      <div className={`auth-glass flex ${H} flex-col items-center px-4 py-10 sm:px-6`}>
         <main className="flex w-full flex-1 flex-col items-center justify-center">
           <div className="glass-card w-full max-w-[440px] rounded-[2rem] p-8 sm:p-11">
             <div className="mb-8 flex justify-center"><BrandMark branding={branding} size="lg" /></div>
@@ -59,7 +77,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
 
   if (layout === "paper") {
     return (
-      <div className="auth-paper flex min-h-screen flex-col px-6 py-8 sm:px-10">
+      <div className={`auth-paper flex ${H} flex-col px-6 py-8 sm:px-10`}>
         <header className="flex justify-center"><BrandMark branding={branding} /></header>
         <main className="flex flex-1 items-center justify-center py-12">
           <div className="w-full max-w-[400px]">
@@ -74,7 +92,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
 
   if (layout === "studio") {
     return (
-      <div className="auth-studio auth-dark flex min-h-screen flex-col px-5 py-8 sm:px-10">
+      <div className={`auth-studio auth-dark flex ${H} flex-col px-5 py-8 sm:px-10`}>
         <header className="flex items-center justify-between">
           <BrandMark branding={branding} />
           <span className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 font-mono text-[0.7rem] text-slate-400 sm:inline-flex">
@@ -94,7 +112,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
 
   if (layout === "aurora") {
     return (
-      <div className="auth-aurora relative flex min-h-screen flex-col items-center overflow-hidden px-4 py-10 sm:px-6">
+      <div className={`auth-aurora relative flex ${H} flex-col items-center overflow-hidden px-4 py-10 sm:px-6`}>
         <div aria-hidden className="pointer-events-none absolute inset-0">
           <div className="aurora-blob -left-[10%] top-[5%] h-[55vh] w-[55vh]" style={{ background: "#3b82f6" }} />
           <div className="aurora-blob right-[-5%] top-[20%] h-[50vh] w-[50vh] [animation-delay:-7s]" style={{ background: "#a855f7" }} />
@@ -114,7 +132,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
 
   if (layout === "horizon") {
     return (
-      <div className="flex min-h-screen flex-col bg-slate-50">
+      <div className={`flex ${H} flex-col bg-slate-50`}>
         <div className="relative h-[38vh] min-h-[220px] overflow-hidden" style={{ background: "linear-gradient(135deg, color-mix(in srgb, var(--brand-primary) 80%, white), var(--brand-primary) 55%, color-mix(in srgb, var(--brand-primary) 70%, black))" }}>
           <div aria-hidden className="absolute inset-0 opacity-25" style={{ backgroundImage: "radial-gradient(rgba(255,255,255,0.7) 1px, transparent 1px)", backgroundSize: "18px 18px" }} />
           <div aria-hidden className="absolute -bottom-24 left-1/2 h-48 w-[140%] -translate-x-1/2 rounded-[100%] bg-slate-50" />
@@ -137,7 +155,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
 
   if (layout === "centered") {
     return (
-      <div className="flex min-h-screen flex-col items-center bg-slate-50 px-4 py-10 sm:px-6">
+      <div className={`flex ${H} flex-col items-center bg-slate-50 px-4 py-10 sm:px-6`}>
         <main className="flex w-full flex-1 flex-col items-center justify-center">
           <div className="mb-8 flex justify-center"><BrandMark branding={branding} size="lg" /></div>
           <div className="w-full max-w-[420px] rounded-2xl border border-slate-200 bg-white p-8 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(0,0,0,0.12)] sm:p-10">
@@ -154,11 +172,11 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
   const reverse = layout === "split_reverse";
   return (
     <div className={cx(
-      "min-h-screen bg-paper lg:grid lg:h-screen lg:p-3",
+      cx(H, "bg-paper lg:grid lg:p-3", contained ? "lg:h-full" : "lg:h-screen"),
       reverse ? "lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]" : "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]",
     )}>
       {/* Form column */}
-      <div className={cx("flex min-h-screen flex-col px-6 py-8 sm:px-10 lg:min-h-0 lg:overflow-y-auto lg:px-14", reverse && "lg:order-2")}>
+      <div className={cx("flex flex-col px-6 py-8 sm:px-10 lg:min-h-0", H, " lg:overflow-y-auto lg:px-14", reverse && "lg:order-2")}>
         <header><BrandMark branding={branding} size="lg" /></header>
         <main className="flex flex-1 items-center justify-center py-12">
           <div className="w-full max-w-[380px]">
@@ -169,6 +187,99 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
         {footer}
       </div>
       <Showcase name={name} title={branding?.login_title} subtitle={branding?.login_subtitle} className={reverse ? "lg:order-1" : undefined} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- customized sign-in page
+
+type Skin = {
+  page: string; // page class when the background follows the style
+  card: string; // the box around the form
+  darkPage: boolean;
+  darkCard?: boolean;
+  frame: "card" | "none"; // what the style does
+  position: "left" | "center" | "right";
+  headline: boolean;
+  decor?: ReactNode;
+};
+
+const AURORA_DECOR = (
+  <div aria-hidden className="pointer-events-none absolute inset-0">
+    <div className="aurora-blob -left-[10%] top-[5%] h-[55vh] w-[55vh]" style={{ background: "#3b82f6" }} />
+    <div className="aurora-blob right-[-5%] top-[20%] h-[50vh] w-[50vh] [animation-delay:-7s]" style={{ background: "#a855f7" }} />
+    <div className="aurora-blob bottom-[-15%] left-[30%] h-[55vh] w-[55vh] [animation-delay:-14s]" style={{ background: "#14b8a6" }} />
+  </div>
+);
+const BRAND_GRADIENT = "linear-gradient(135deg, color-mix(in srgb, var(--brand-primary) 80%, white), var(--brand-primary) 55%, color-mix(in srgb, var(--brand-primary) 65%, black))";
+const WHITE_CARD = "rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(0,0,0,0.12)]";
+
+const SKINS: Record<LoginLayout, Skin> = {
+  split: { page: "bg-paper", card: WHITE_CARD, darkPage: false, frame: "none", position: "left", headline: true },
+  split_reverse: { page: "bg-paper", card: WHITE_CARD, darkPage: false, frame: "none", position: "right", headline: true },
+  centered: { page: "bg-slate-50", card: WHITE_CARD, darkPage: false, frame: "card", position: "center", headline: false },
+  glass: { page: "auth-glass", card: "glass-card rounded-[2rem]", darkPage: false, frame: "card", position: "center", headline: false },
+  paper: { page: "auth-paper", card: "rounded-2xl border border-[#ddd5c7] bg-[#fbf8f2]", darkPage: false, frame: "none", position: "center", headline: false },
+  studio: { page: "auth-studio", card: "rounded-2xl border border-white/10 bg-[#111a2e]/90 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)]", darkPage: true, darkCard: true, frame: "card", position: "center", headline: false },
+  aurora: { page: "auth-aurora", card: "rounded-3xl bg-white/95 shadow-[0_40px_120px_-30px_rgba(0,0,0,0.7)]", darkPage: true, frame: "card", position: "center", headline: true, decor: AURORA_DECOR },
+  horizon: { page: "bg-slate-50", card: WHITE_CARD, darkPage: false, frame: "card", position: "center", headline: false,
+    decor: <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[38%]" style={{ background: BRAND_GRADIENT }} /> },
+};
+
+function CustomLayout({ branding, layout, custom, name, H, form, trust, footer }: {
+  branding?: Branding; layout: LoginLayout; custom: Custom; name: string; H: string; form: ReactNode; trust: ReactNode; footer: ReactNode;
+}) {
+  const skin = SKINS[layout];
+  const frame = custom.frame === "style" ? skin.frame : custom.frame;
+  const position = custom.position === "style" ? skin.position : custom.position;
+  const headline = custom.headline === "style" ? skin.headline : custom.headline === "show";
+  const image = custom.background === "image" ? branding?.login_bg_url : null;
+  const background = custom.background === "image" && !image ? "brand" : custom.background;
+
+  let pageClass = skin.page, decor = skin.decor, onDark = skin.darkPage;
+  let style: CSSProperties | undefined;
+  if (background === "plain") {
+    pageClass = skin.darkPage ? "bg-[#0e1525]" : skin.page.includes("paper") ? "auth-paper" : "bg-paper";
+    decor = undefined;
+  } else if (background === "brand") {
+    pageClass = ""; decor = undefined; onDark = true; style = { background: BRAND_GRADIENT };
+  } else if (image) {
+    pageClass = "bg-slate-900"; onDark = true;
+    style = { backgroundImage: `linear-gradient(rgba(5,8,15,.45), rgba(5,8,15,.55)), url(${image})`, backgroundSize: "cover", backgroundPosition: "center" };
+    decor = undefined;
+  }
+  // Keep the style's fonts and form look, but not its background, when the background changes.
+  const fontClass = background === "style" ? "" : ({ glass: "auth-glass-font", paper: "auth-paper-font", studio: "auth-studio-font" } as Record<string, string>)[layout] ?? "";
+  const formDark = frame === "none" ? onDark : !!skin.darkCard;
+  const cardClass = frame === "card" ? cx(skin.card, onDark && !skin.darkCard && !skin.card.includes("bg-white") && "bg-white/90") : "";
+  const accent = layout === "studio" ? "auth-studio-accent" : "";
+
+  const box = (
+    <div className={cx("w-full max-w-[420px]", frame === "card" && "p-8 sm:p-10", cardClass, formDark && "auth-dark", formDark && frame === "none" && background !== "style" && "auth-on-color")}>
+      {form}
+      {frame === "card" && trust}
+    </div>
+  );
+  const head = headline && (
+    <div className={cx("max-w-lg", onDark ? "text-white" : "text-slate-900", position === "center" ? "mb-8 text-center" : "hidden lg:block")}>
+      <h2 className="font-display text-[2.4rem] leading-[1.1] tracking-tight">{branding?.login_title ?? name}</h2>
+      {(branding?.login_subtitle || position !== "center") && (
+        <p className={cx("mt-4 text-[1.02rem] leading-relaxed", onDark ? "text-white/70" : "text-slate-500")}>
+          {branding?.login_subtitle ?? "Partners, people, access and APIs, managed in one calm place."}
+        </p>
+      )}
+    </div>
+  );
+  return (
+    <div className={cx("relative flex flex-col overflow-hidden", H, pageClass, fontClass, accent)} style={style}>
+      {decor}
+      <header className={cx("relative z-10 px-6 pt-7 sm:px-10", onDark && "auth-dark")}><BrandMark branding={branding} /></header>
+      <main className={cx("relative z-10 flex flex-1 items-center px-4 py-10 sm:px-10 lg:px-16",
+        position === "center" ? "flex-col justify-center" : "justify-between gap-12",
+        position === "right" && "flex-row-reverse")}>
+        {position === "center" ? <>{head}{box}</> : <>{box}{head}</>}
+      </main>
+      <div className={cx("relative z-10 px-6 pb-7 sm:px-10", onDark && "[&_*]:text-white/60")}>{footer}</div>
     </div>
   );
 }

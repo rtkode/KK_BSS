@@ -62,6 +62,8 @@ def create_child(
             login_layout=parent_branding.login_layout if parent_branding else None,
             font_body=parent_branding.font_body if parent_branding else None,
             font_heading=parent_branding.font_heading if parent_branding else None,
+            login_custom=parent_branding.login_custom if parent_branding else None,
+            login_bg_file=parent_branding.login_bg_file if parent_branding else None,
         )
     )
     parent_on = enabled_modules(db, parent.id)

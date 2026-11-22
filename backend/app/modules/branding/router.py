@@ -33,6 +33,8 @@ router = APIRouter(prefix="/branding", tags=["branding"])
 HEX = r"^#[0-9A-Fa-f]{6}$"
 _DOMAIN_RE = re.compile(r"^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
 TenantQuery = Annotated[uuid.UUID | None, Query()]
+# Uploadable images and the column each is kept in.
+IMAGE_KINDS = {"logo": "logo_file", "favicon": "favicon_file", "login-background": "login_bg_file"}
 
 Theme = Literal["standard", "minimal", "classic", "elegant", "classy", "modern"]
 LoginLayout = Literal[
@@ -73,6 +75,18 @@ Font = Literal[
 ]
 
 
+class LoginCustom(BaseModel):
+    """Changes on top of the chosen sign-in style. "style" keeps what the style does."""
+
+    frame: Literal["style", "card", "none"] = "style"
+    position: Literal["style", "left", "center", "right"] = "style"
+    background: Literal["style", "plain", "brand", "image"] = "style"
+    headline: Literal["style", "show", "hide"] = "style"
+
+    def is_default(self) -> bool:
+        return all(v == "style" for v in self.model_dump().values())
+
+
 class BrandingOut(BaseModel):
     platform_name: str
     logo_url: str | None
@@ -87,6 +101,8 @@ class BrandingOut(BaseModel):
     login_layout: LoginLayout | None
     font_body: Font | None
     font_heading: Font | None
+    login_custom: LoginCustom | None
+    login_bg_url: str | None
 
 
 class AppearanceUpdate(BaseModel):
@@ -94,6 +110,7 @@ class AppearanceUpdate(BaseModel):
     login_layout: LoginLayout | None = None
     font_body: Font | None = None
     font_heading: Font | None = None
+    login_custom: LoginCustom | None = None
 
 
 class BrandingUpdate(BaseModel):
@@ -127,7 +144,18 @@ def _out(b: Branding) -> BrandingOut:
         else None,
         font_body=cast(Font, b.font_body) if b.font_body in get_args(Font) else None,
         font_heading=cast(Font, b.font_heading) if b.font_heading in get_args(Font) else None,
+        login_custom=_custom(b.login_custom),
+        login_bg_url=_media_url(b.login_bg_file),
     )
+
+
+def _custom(raw: object) -> LoginCustom | None:
+    if not isinstance(raw, dict):
+        return None
+    try:
+        return LoginCustom.model_validate(raw)
+    except ValueError:
+        return None
 
 
 def _snapshot(b: Branding) -> dict[str, Any]:
@@ -143,6 +171,8 @@ def _snapshot(b: Branding) -> dict[str, Any]:
         "custom_domain": b.custom_domain,
         "theme": b.theme,
         "login_layout": b.login_layout,
+        "login_custom": b.login_custom,
+        "login_bg_file": b.login_bg_file,
         "font_body": b.font_body,
         "font_heading": b.font_heading,
     }
@@ -170,6 +200,8 @@ def _branding(db: DbDep, ctx: SessionContext, tenant_id: uuid.UUID | None) -> Br
             login_layout=base.login_layout,
             font_body=base.font_body,
             font_heading=base.font_heading,
+            login_custom=base.login_custom,
+            login_bg_file=base.login_bg_file,
         )
         db.add(branding)
         db.flush()
@@ -259,6 +291,8 @@ def update_appearance(
     b.login_layout = form.login_layout
     b.font_body = form.font_body
     b.font_heading = form.font_heading
+    custom = form.login_custom
+    b.login_custom = None if custom is None or custom.is_default() else custom.model_dump()
     b.updated_by = ctx.user.id
     _audit(db, meta, ctx, b, before)
     return _out(b)
@@ -274,19 +308,18 @@ def upload_image(
     ctx: Annotated[SessionContext, Depends(require("branding.manage"))],
     tenant_id: TenantQuery = None,
 ) -> BrandingOut:
-    if kind not in ("logo", "favicon"):
+    if kind not in IMAGE_KINDS:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
-    data = file.file.read(settings.max_upload_bytes + 1)
+    # A full-page photo needs more room than a logo.
+    limit = settings.max_upload_bytes * (4 if kind == "login-background" else 1)
+    data = file.file.read(limit + 1)
     try:
-        name = save_image(settings, data, allow_ico=(kind == "favicon"))
+        name = save_image(settings, data, allow_ico=(kind == "favicon"), max_bytes=limit)
     except MediaError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, [str(exc)]) from None
     b = _branding(db, ctx, tenant_id)
     before = _snapshot(b)
-    if kind == "logo":
-        b.logo_file = name
-    else:
-        b.favicon_file = name
+    setattr(b, IMAGE_KINDS[kind], name)
     b.updated_by = ctx.user.id
     _audit(db, meta, ctx, b, before)
     return _out(b)
@@ -300,14 +333,11 @@ def remove_image(
     ctx: Annotated[SessionContext, Depends(require("branding.manage"))],
     tenant_id: TenantQuery = None,
 ) -> BrandingOut:
-    if kind not in ("logo", "favicon"):
+    if kind not in IMAGE_KINDS:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
     b = _branding(db, ctx, tenant_id)
     before = _snapshot(b)
-    if kind == "logo":
-        b.logo_file = None
-    else:
-        b.favicon_file = None
+    setattr(b, IMAGE_KINDS[kind], None)
     b.updated_by = ctx.user.id
     _audit(db, meta, ctx, b, before)
     return _out(b)

@@ -41,11 +41,14 @@ def detect_type(data: bytes) -> str | None:
     return None
 
 
-def save_image(settings: Settings, data: bytes, *, allow_ico: bool) -> str:
+def save_image(
+    settings: Settings, data: bytes, *, allow_ico: bool, max_bytes: int | None = None
+) -> str:
+    limit = max_bytes or settings.max_upload_bytes
     if not data:
         raise MediaError("The file is empty.")
-    if len(data) > settings.max_upload_bytes:
-        raise MediaError(f"The file is larger than {settings.max_upload_bytes // 1024} KB.")
+    if len(data) > limit:
+        raise MediaError(f"The file is larger than {limit // 1024} KB.")
     kind = detect_type(data)
     if kind is None or (kind == "ico" and not allow_ico):
         allowed = "PNG, JPG, WebP" + (" or ICO" if allow_ico else "")

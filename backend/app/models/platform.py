@@ -217,6 +217,9 @@ class Branding(Base):
     # Web fonts for body text and headings (None = the theme's own fonts).
     font_body: Mapped[str | None] = mapped_column(String(40), nullable=True)
     font_heading: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    # Changes on top of the sign-in style (frame, position, background, headline).
+    login_custom: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    login_bg_file: Mapped[str | None] = mapped_column(String(100), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         UTCDateTime, default=utcnow, onupdate=utcnow, nullable=False
     )

@@ -1144,6 +1144,7 @@ export interface components {
             font_body?: ("inter" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
             /** Font Heading */
             font_heading?: ("inter" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
+            login_custom?: components["schemas"]["LoginCustom"] | null;
         };
         /** AuditEntry */
         AuditEntry: {
@@ -1230,6 +1231,9 @@ export interface components {
             font_body: ("inter" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
             /** Font Heading */
             font_heading: ("inter" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
+            login_custom: components["schemas"]["LoginCustom"] | null;
+            /** Login Bg Url */
+            login_bg_url: string | null;
         };
         /** BrandingUpdate */
         BrandingUpdate: {
@@ -1576,6 +1580,36 @@ export interface components {
             status: string;
             /** Error */
             error: string | null;
+        };
+        /**
+         * LoginCustom
+         * @description Changes on top of the chosen sign-in style. "style" keeps what the style does.
+         */
+        LoginCustom: {
+            /**
+             * Frame
+             * @default style
+             * @enum {string}
+             */
+            frame: "style" | "card" | "none";
+            /**
+             * Position
+             * @default style
+             * @enum {string}
+             */
+            position: "style" | "left" | "center" | "right";
+            /**
+             * Background
+             * @default style
+             * @enum {string}
+             */
+            background: "style" | "plain" | "brand" | "image";
+            /**
+             * Headline
+             * @default style
+             * @enum {string}
+             */
+            headline: "style" | "show" | "hide";
         };
         /** LoginForm */
         LoginForm: {
