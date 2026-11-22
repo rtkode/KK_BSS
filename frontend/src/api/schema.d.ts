@@ -109,6 +109,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/me/language": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Language
+         * @description The signed-in user's own language for the app and their emails.
+         */
+        put: operations["set_language_api_v1_auth_me_language_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/password": {
         parameters: {
             query?: never;
@@ -867,7 +887,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Templates */
+        /**
+         * List Templates
+         * @description Every message's wording in one language (English when not given).
+         */
         get: operations["list_templates_api_v1_mail_templates_get"];
         put?: never;
         post?: never;
@@ -1234,6 +1257,14 @@ export interface components {
             login_custom: components["schemas"]["LoginCustom"] | null;
             /** Login Bg Url */
             login_bg_url: string | null;
+            /** Default Language */
+            default_language: string | null;
+            /** Language */
+            language: string;
+            /** Languages */
+            languages: {
+                [key: string]: string;
+            };
         };
         /** BrandingUpdate */
         BrandingUpdate: {
@@ -1251,6 +1282,8 @@ export interface components {
             support_email?: string | null;
             /** Custom Domain */
             custom_domain?: string | null;
+            /** Default Language */
+            default_language?: string | null;
         };
         /** CodeForm */
         CodeForm: {
@@ -1428,6 +1461,11 @@ export interface components {
             status: string;
             /** Configured */
             configured: boolean;
+        };
+        /** LanguageForm */
+        LanguageForm: {
+            /** Language */
+            language?: string | null;
         };
         /**
          * Layout
@@ -1672,6 +1710,12 @@ export interface components {
             email_code_available: boolean;
             /** Two Factor On */
             two_factor_on: boolean;
+            /** Language */
+            language: string;
+            /** Language Choice */
+            language_choice: string | null;
+            /** Account Language */
+            account_language: string;
             /**
              * Status
              * @enum {string}
@@ -1837,6 +1881,8 @@ export interface components {
              * @default welcome_user
              */
             key: string;
+            /** Language */
+            language?: string | null;
             layout?: components["schemas"]["Layout"] | null;
             /** Subject */
             subject?: string | null;
@@ -2103,6 +2149,8 @@ export interface components {
         TemplateOut: {
             /** Key */
             key: string;
+            /** Language */
+            language: string;
             /** Name */
             name: string;
             /** Description */
@@ -2258,6 +2306,8 @@ export interface components {
              * @default test
              */
             key: string;
+            /** Language */
+            language?: string | null;
         };
         /** TwoFactorForm */
         TwoFactorForm: {
@@ -2560,6 +2610,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    set_language_api_v1_auth_me_language_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LanguageForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -4188,6 +4271,7 @@ export interface operations {
         parameters: {
             query?: {
                 tenant_id?: string | null;
+                language?: string | null;
             };
             header?: never;
             path?: never;
@@ -4219,6 +4303,7 @@ export interface operations {
         parameters: {
             query?: {
                 tenant_id?: string | null;
+                language?: string | null;
             };
             header?: never;
             path: {
@@ -4256,6 +4341,7 @@ export interface operations {
         parameters: {
             query?: {
                 tenant_id?: string | null;
+                language?: string | null;
             };
             header?: never;
             path: {

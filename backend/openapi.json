@@ -221,6 +221,48 @@
         }
       }
     },
+    "/api/v1/auth/me/language": {
+      "put": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Set Language",
+        "description": "The signed-in user's own language for the app and their emails.",
+        "operationId": "set_language_api_v1_auth_me_language_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LanguageForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/password": {
       "post": {
         "tags": [
@@ -2628,6 +2670,7 @@
           "mail"
         ],
         "summary": "List Templates",
+        "description": "Every message's wording in one language (English when not given).",
         "operationId": "list_templates_api_v1_mail_templates_get",
         "parameters": [
           {
@@ -2645,6 +2688,23 @@
                 }
               ],
               "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 10
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
             }
           }
         ],
@@ -2708,6 +2768,23 @@
                 }
               ],
               "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 10
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
             }
           }
         ],
@@ -2775,6 +2852,23 @@
                 }
               ],
               "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 10
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
             }
           }
         ],
@@ -3879,6 +3973,28 @@
               }
             ],
             "title": "Login Bg Url"
+          },
+          "default_language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Language"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "languages": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Languages"
           }
         },
         "type": "object",
@@ -3897,7 +4013,10 @@
           "font_body",
           "font_heading",
           "login_custom",
-          "login_bg_url"
+          "login_bg_url",
+          "default_language",
+          "language",
+          "languages"
         ],
         "title": "BrandingOut"
       },
@@ -3966,6 +4085,18 @@
               }
             ],
             "title": "Custom Domain"
+          },
+          "default_language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Language"
           }
         },
         "type": "object",
@@ -4522,6 +4653,24 @@
         ],
         "title": "Health"
       },
+      "LanguageForm": {
+        "properties": {
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          }
+        },
+        "type": "object",
+        "title": "LanguageForm"
+      },
       "Layout": {
         "properties": {
           "show_logo": {
@@ -5051,6 +5200,25 @@
             "type": "boolean",
             "title": "Two Factor On"
           },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "language_choice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language Choice"
+          },
+          "account_language": {
+            "type": "string",
+            "title": "Account Language"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -5080,6 +5248,9 @@
           "mfa_method",
           "email_code_available",
           "two_factor_on",
+          "language",
+          "language_choice",
+          "account_language",
           "status",
           "csrf_token"
         ],
@@ -5564,6 +5735,17 @@
             "type": "string",
             "title": "Key",
             "default": "welcome_user"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
           },
           "layout": {
             "anyOf": [
@@ -6437,6 +6619,10 @@
             "type": "string",
             "title": "Key"
           },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -6517,6 +6703,7 @@
         "type": "object",
         "required": [
           "key",
+          "language",
           "name",
           "description",
           "variables",
@@ -6898,6 +7085,17 @@
             "type": "string",
             "title": "Key",
             "default": "test"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
           }
         },
         "type": "object",

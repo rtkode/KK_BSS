@@ -78,6 +78,9 @@ class Layout(BaseModel):
     )
 
 
+# Layout texts that read in the recipient's language while left at their default.
+LOCALIZED_LAYOUT_FIELDS = ("footer_text", "below_footer_text")
+
 LAYOUT_VARIABLES = ("platform_name", "account_name", "support_email", "year", "login_url")
 
 

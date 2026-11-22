@@ -4,6 +4,8 @@ Resolution for an email to someone in account A:
 - mail server: A's own settings if switched on, otherwise the nearest account above A with
   settings switched on (usually the platform's);
 - design and wording: A's own if customised, otherwise the nearest above, otherwise defaults;
+- language: the recipient's own language, else their account's default (see core/i18n). Each
+  language has its own wording; switching a message off applies to every language;
 - branding (name, logo, colours, support email): always A's own, so white-label partners'
   customers see the partner, even when the mail goes out through the platform's server.
 """
@@ -28,6 +30,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.core.crypto import Encryptor
 from app.core.database import Database
+from app.core.i18n import DEFAULT_LANGUAGE, account_language, section, user_language
 from app.models import (
     Branding,
     MailLayout,
@@ -44,6 +47,7 @@ from app.models import (
 )
 from app.models.base import utcnow
 from app.services.mail_render import (
+    LOCALIZED_LAYOUT_FIELDS,
     TEMPLATE_BY_KEY,
     BrandInfo,
     Layout,
@@ -97,13 +101,51 @@ class Wording:
     owner: uuid.UUID | None  # account whose custom wording this is; None = default
 
 
-def wording_for(db: Session, tenant_id: uuid.UUID, key: str) -> Wording:
+def default_wording(key: str, language: str = DEFAULT_LANGUAGE) -> tuple[str, str, str | None]:
+    """Built-in subject, body and button label in a language (English where it has none)."""
     spec = TEMPLATE_BY_KEY[key]
+    tr = section(language, "mail", "templates", key)
+    button = tr.get("button_label", spec.button_label) if spec.button_label else None
+    return tr.get("subject", spec.subject), tr.get("body", spec.body), button
+
+
+def wording_for(
+    db: Session, tenant_id: uuid.UUID, key: str, language: str = DEFAULT_LANGUAGE
+) -> Wording:
+    """The nearest account with wording for this message decides whether it is on; its text in
+    this language is used if it has one, otherwise the built-in text in this language."""
     for tid in chain(db, tenant_id):
-        row = db.get(MailTemplate, (tid, key))
+        rows = {
+            r.language: r
+            for r in db.scalars(
+                select(MailTemplate).where(MailTemplate.tenant_id == tid, MailTemplate.key == key)
+            )
+        }
+        if not rows:
+            continue
+        enabled = all(r.enabled for r in rows.values())
+        row = rows.get(language)
         if row is not None:
-            return Wording(row.enabled, row.subject, row.body, row.button_label, tid)
-    return Wording(True, spec.subject, spec.body, spec.button_label, None)
+            return Wording(enabled, row.subject, row.body, row.button_label, tid)
+        return Wording(enabled, *default_wording(key, language), None)
+    return Wording(True, *default_wording(key, language), None)
+
+
+def localize_layout(layout: Layout, language: str) -> Layout:
+    """Footer texts still at their English default read in the recipient's language."""
+    tr = section(language, "mail", "layout")
+    defaults = Layout()
+    changes = {
+        f: tr[f]
+        for f in LOCALIZED_LAYOUT_FIELDS
+        if f in tr and getattr(layout, f) == getattr(defaults, f)
+    }
+    return layout.model_copy(update=changes) if changes else layout
+
+
+def recipient_language(db: Session, tenant_id: uuid.UUID, email: str) -> str:
+    user = db.scalar(select(User).where(User.email == email))
+    return user_language(db, user) if user is not None else account_language(db, tenant_id)
 
 
 def brand_for(db: Session, tenant_id: uuid.UUID, *, logo_src: str | None) -> BrandInfo:
@@ -161,11 +203,12 @@ def render_for(
     logo_url: str | None = None,
     layout: Layout | None = None,
     wording: Wording | None = None,
+    language: str = DEFAULT_LANGUAGE,
 ) -> Rendered:
     """Render one message for an account. logo_url: for previews; otherwise an inline image."""
     spec: TemplateDef = TEMPLATE_BY_KEY[key]
-    layout = layout or layout_for(db, tenant_id)[0]
-    wording = wording or wording_for(db, tenant_id, key)
+    layout = localize_layout(layout or layout_for(db, tenant_id)[0], language)
+    wording = wording or wording_for(db, tenant_id, key, language)
     b = db.get(Branding, tenant_id)
     logo: tuple[bytes, str] | None = None
     logo_src = logo_url
@@ -333,12 +376,16 @@ def prepare(
     to: str,
     values: dict[str, str],
     fallback_url: str,
+    language: str | None = None,
 ) -> Outgoing:
-    wording = wording_for(db, tenant_id, key)
+    """language: None picks the recipient's (or, for an unknown address, the account's)."""
+    language = language or recipient_language(db, tenant_id, to)
+    wording = wording_for(db, tenant_id, key, language)
     all_values = {**common_values(db, settings, tenant_id, fallback_url), **values, "email": to}
     rendered = render_for(
-        db, settings, tenant_id=tenant_id, key=key, values=all_values, wording=wording
-    )
+        db, settings, tenant_id=tenant_id, key=key, values=all_values, wording=wording,
+        language=language,
+    )  # fmt: skip
     sender = sender_for(db, tenant_id)
     if not wording.enabled:
         return Outgoing(tenant_id, None, key, to, rendered.subject, None, None, "message is off")

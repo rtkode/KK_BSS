@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
+from app.core import i18n
 from app.core.config import Settings
 from app.core.crypto import Encryptor
 from app.core.deps import (
@@ -63,8 +64,16 @@ class Me(BaseModel):
     mfa_method: Literal["app", "email"] | None
     email_code_available: bool  # a mail server is set up, so codes by email are possible
     two_factor_on: bool  # False: the platform switched two-factor sign-in off
+    language: str  # the language to show: the user's choice, else the account's default
+    language_choice: str | None  # the user's own choice (None: follow the account)
+    account_language: str  # the account's default language
     status: AuthStep
     csrf_token: str
+
+
+class LanguageForm(BaseModel):
+    # None: follow the account's default language.
+    language: str | None = Field(default=None, max_length=10)
 
 
 class PasswordChangeForm(BaseModel):
@@ -231,9 +240,38 @@ def me(ctx: SessionDep, db: DbDep, settings: SettingsDep) -> Me:
         mfa_method=u.mfa_method,
         email_code_available=email_code.available(db, u),
         two_factor_on=ctx.two_factor_on,
+        language=i18n.user_language(db, u),
+        language_choice=u.language if i18n.supported(u.language) else None,
+        account_language=i18n.account_language(db, u.tenant_id),
         status=ctx.pending_step(settings) or "ok",
         csrf_token=ctx.session.csrf_token,
     )
+
+
+@router.put("/me/language", response_model=Me)
+def set_language(
+    form: LanguageForm, ctx: SessionDep, db: DbDep, settings: SettingsDep, meta: MetaDep
+) -> Me:
+    """The signed-in user's own language for the app and their emails."""
+    code = (form.language or "").strip() or None
+    if code is not None and not i18n.supported(code):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, ["Unknown language."])
+    if ctx.user.language != code:
+        audit.record(
+            db,
+            action="user.language_changed",
+            meta=meta,
+            tenant_id=ctx.user.tenant_id,
+            actor_user_id=ctx.user.id,
+            actor_email=ctx.user.email,
+            entity_type="user",
+            entity_id=str(ctx.user.id),
+            before={"language": ctx.user.language},
+            after={"language": code},
+        )
+        ctx.user.language = code
+        db.flush()
+    return me(ctx, db, settings)
 
 
 @router.post("/password", response_model=AuthState)

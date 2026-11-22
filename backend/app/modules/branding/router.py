@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFil
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import func, select
 
+from app.core import i18n
 from app.core.deps import (
     CurrentDep,
     DbDep,
@@ -119,6 +120,10 @@ class BrandingOut(BaseModel):
     font_heading: Font | None
     login_custom: LoginCustom | None
     login_bg_url: str | None
+    # This account's own default language (None: the account above decides) and the result.
+    default_language: str | None
+    language: str
+    languages: dict[str, str]  # every language the server has, code -> its own name
 
 
 class AppearanceUpdate(BaseModel):
@@ -137,13 +142,15 @@ class BrandingUpdate(BaseModel):
     login_subtitle: str | None = Field(default=None, max_length=255)
     support_email: EmailStr | None = None
     custom_domain: str | None = Field(default=None, max_length=253)
+    # Left out: unchanged. None/blank: follow the account above.
+    default_language: str | None = Field(default=None, max_length=10)
 
 
 def _media_url(name: str | None) -> str | None:
     return f"/api/v1/media/{name}" if name else None
 
 
-def _out(b: Branding) -> BrandingOut:
+def _out(b: Branding, db: DbDep) -> BrandingOut:
     return BrandingOut(
         platform_name=b.platform_name,
         logo_url=_media_url(b.logo_file),
@@ -162,6 +169,9 @@ def _out(b: Branding) -> BrandingOut:
         font_heading=cast(Font, b.font_heading) if b.font_heading in get_args(Font) else None,
         login_custom=_custom(b.login_custom),
         login_bg_url=_media_url(b.login_bg_file),
+        default_language=b.default_language if i18n.supported(b.default_language) else None,
+        language=i18n.account_language(db, b.tenant_id),
+        languages=i18n.languages(),
     )
 
 
@@ -191,6 +201,7 @@ def _snapshot(b: Branding) -> dict[str, Any]:
         "login_bg_file": b.login_bg_file,
         "font_body": b.font_body,
         "font_heading": b.font_heading,
+        "default_language": b.default_language,
     }
 
 
@@ -235,14 +246,14 @@ def public_branding(request: Request, db: DbDep) -> BrandingOut:
     if host:
         match = db.scalar(select(Branding).where(Branding.custom_domain == host))
         if match is not None:
-            return _out(match)
-    return _out(_platform_branding(db))
+            return _out(match, db)
+    return _out(_platform_branding(db), db)
 
 
 @router.get("/current", response_model=BrandingOut)
 def current_branding(db: DbDep, ctx: CurrentDep) -> BrandingOut:
     """The signed-in user's own account branding (any signed-in user)."""
-    return _out(_branding(db, ctx, None))
+    return _out(_branding(db, ctx, None), db)
 
 
 @router.get("", response_model=BrandingOut)
@@ -251,7 +262,7 @@ def get_branding(
     ctx: Annotated[SessionContext, Depends(require("branding.view"))],
     tenant_id: TenantQuery = None,
 ) -> BrandingOut:
-    return _out(_branding(db, ctx, tenant_id))
+    return _out(_branding(db, ctx, tenant_id), db)
 
 
 @router.put("", response_model=BrandingOut)
@@ -287,9 +298,14 @@ def update_branding(
     b.login_subtitle = (form.login_subtitle or "").strip() or None
     b.support_email = str(form.support_email) if form.support_email else None
     b.custom_domain = domain
+    if "default_language" in form.model_fields_set:
+        code = (form.default_language or "").strip() or None
+        if code is not None and not i18n.supported(code):
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, ["Unknown language."])
+        b.default_language = code
     b.updated_by = ctx.user.id
     _audit(db, meta, ctx, b, before)
-    return _out(b)
+    return _out(b, db)
 
 
 @router.put("/appearance", response_model=BrandingOut)
@@ -311,7 +327,7 @@ def update_appearance(
     b.login_custom = None if custom is None or custom.is_default() else custom.model_dump()
     b.updated_by = ctx.user.id
     _audit(db, meta, ctx, b, before)
-    return _out(b)
+    return _out(b, db)
 
 
 @router.post("/{kind}", response_model=BrandingOut)
@@ -338,7 +354,7 @@ def upload_image(
     setattr(b, IMAGE_KINDS[kind], name)
     b.updated_by = ctx.user.id
     _audit(db, meta, ctx, b, before)
-    return _out(b)
+    return _out(b, db)
 
 
 @router.delete("/{kind}", response_model=BrandingOut)
@@ -356,7 +372,7 @@ def remove_image(
     setattr(b, IMAGE_KINDS[kind], None)
     b.updated_by = ctx.user.id
     _audit(db, meta, ctx, b, before)
-    return _out(b)
+    return _out(b, db)
 
 
 def _audit(

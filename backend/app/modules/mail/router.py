@@ -11,7 +11,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
 
+from app.core import i18n
 from app.core.deps import DbDep, MetaDep, SessionContext, SettingsDep, require, tenant_in_scope
+from app.core.i18n import DEFAULT_LANGUAGE
 from app.models import Branding, MailLayout, MailLog, MailSettings, MailTemplate, Tenant
 from app.models.base import utcnow
 from app.services import audit, mail
@@ -218,6 +220,7 @@ def test_settings(
 class TestSendForm(BaseModel):
     to: EmailStr | None = None  # default: the signed-in user
     key: str = "test"  # any message, filled with sample values
+    language: str | None = None  # default: the recipient's language
 
 
 @router.post("/test-send", response_model=TestResult)
@@ -234,7 +237,7 @@ def test_send(
         values = {**SAMPLE_VALUES, **values, "account_name": tenant.name}
     out = mail.prepare(
         db, settings, tenant_id=tenant.id, key=form.key, to=to, values=values,
-        fallback_url=str(request.base_url),
+        fallback_url=str(request.base_url), language=_language(form.language, required=False),
     )  # fmt: skip
     if out.skip_reason == "message is off":
         return TestResult(ok=False, error="This message is switched off. Switch it on to test it.")
@@ -326,6 +329,7 @@ def reset_layout(db: DbDep, meta: MetaDep, ctx: Ctx, tenant_id: TenantQuery = No
 
 class TemplateOut(BaseModel):
     key: str
+    language: str
     name: str
     description: str
     variables: list[str]
@@ -348,11 +352,25 @@ class TemplateForm(BaseModel):
     button_label: str | None = Field(default=None, max_length=60)
 
 
-def _template_out(db: DbDep, tenant: Tenant, key: str) -> TemplateOut:
+def _language(code: str | None, *, required: bool = True) -> str | None:
+    """A supported language code; None/blank gives English (or None when not required)."""
+    if not code:
+        return DEFAULT_LANGUAGE if required else None
+    if not i18n.supported(code):
+        raise _bad(f"Unknown language: {code}.")
+    return code
+
+
+LanguageQuery = Annotated[str | None, Query(max_length=10)]
+
+
+def _template_out(db: DbDep, tenant: Tenant, key: str, language: str) -> TemplateOut:
     spec = TEMPLATE_BY_KEY[key]
-    w = mail.wording_for(db, tenant.id, key)
+    w = mail.wording_for(db, tenant.id, key, language)
+    default_subject, default_body, default_button = mail.default_wording(key, language)
     return TemplateOut(
         key=key,
+        language=language,
         name=spec.name,
         description=spec.description,
         variables=list(spec.variables),
@@ -363,9 +381,9 @@ def _template_out(db: DbDep, tenant: Tenant, key: str) -> TemplateOut:
         has_button=spec.button_url is not None,
         customized=w.owner == tenant.id,
         inherited_from=_owner_name(db, w.owner) if w.owner and w.owner != tenant.id else None,
-        default_subject=spec.subject,
-        default_body=spec.body,
-        default_button_label=spec.button_label,
+        default_subject=default_subject,
+        default_body=default_body,
+        default_button_label=default_button,
     )
 
 
@@ -375,47 +393,61 @@ def _spec(key: str) -> None:
 
 
 @router.get("/templates", response_model=list[TemplateOut])
-def list_templates(db: DbDep, ctx: Ctx, tenant_id: TenantQuery = None) -> list[TemplateOut]:
+def list_templates(
+    db: DbDep, ctx: Ctx, tenant_id: TenantQuery = None, language: LanguageQuery = None
+) -> list[TemplateOut]:
+    """Every message's wording in one language (English when not given)."""
     tenant = tenant_in_scope(db, ctx, tenant_id)
-    return [_template_out(db, tenant, t.key) for t in TEMPLATES]
+    lang = _language(language) or DEFAULT_LANGUAGE
+    return [_template_out(db, tenant, t.key, lang) for t in TEMPLATES]
 
 
 @router.put("/templates/{key}", response_model=TemplateOut)
 def save_template(
     key: str, form: TemplateForm, db: DbDep, meta: MetaDep, ctx: Ctx,
-    tenant_id: TenantQuery = None,
+    tenant_id: TenantQuery = None, language: LanguageQuery = None,
 ) -> TemplateOut:  # fmt: skip
     _spec(key)
     spec = TEMPLATE_BY_KEY[key]
+    lang = _language(language) or DEFAULT_LANGUAGE
     tenant = tenant_in_scope(db, ctx, tenant_id)
     for text in (form.subject, form.body, form.button_label or ""):
         if bad := unknown_variables(text, spec.variables):
             raise _bad(f"Unknown variables: {', '.join(bad)}. Use: {', '.join(spec.variables)}.")
-    row = db.get(MailTemplate, (tenant.id, key))
+    row = db.get(MailTemplate, (tenant.id, key, lang))
     if row is None:
-        row = MailTemplate(tenant_id=tenant.id, key=key, subject="", body="")
+        row = MailTemplate(tenant_id=tenant.id, key=key, language=lang, subject="", body="")
         db.add(row)
-    row.enabled = form.enabled or key == "test"
+    enabled = form.enabled or key == "test"
     row.subject, row.body = form.subject.strip(), form.body.strip()
     row.button_label = (form.button_label or "").strip() or None
     row.updated_by = ctx.user.id
+    # On or off is one switch for the message, whatever the language.
+    for other in db.scalars(
+        select(MailTemplate).where(MailTemplate.tenant_id == tenant.id, MailTemplate.key == key)
+    ):
+        other.enabled = enabled
+    row.enabled = enabled
     db.flush()
-    _audit(db, meta, ctx, tenant, "mail.template_saved", template=key, enabled=row.enabled)
-    return _template_out(db, tenant, key)
+    _audit(db, meta, ctx, tenant, "mail.template_saved", template=key, language=lang,
+           enabled=row.enabled)  # fmt: skip
+    return _template_out(db, tenant, key, lang)
 
 
 @router.delete("/templates/{key}", response_model=TemplateOut)
 def reset_template(
-    key: str, db: DbDep, meta: MetaDep, ctx: Ctx, tenant_id: TenantQuery = None
-) -> TemplateOut:
+    key: str, db: DbDep, meta: MetaDep, ctx: Ctx, tenant_id: TenantQuery = None,
+    language: LanguageQuery = None,
+) -> TemplateOut:  # fmt: skip
     _spec(key)
+    lang = _language(language) or DEFAULT_LANGUAGE
     tenant = tenant_in_scope(db, ctx, tenant_id)
-    row = db.get(MailTemplate, (tenant.id, key))
+    row = db.get(MailTemplate, (tenant.id, key, lang))
     if row is not None:
         db.delete(row)
         db.flush()
-        _audit(db, meta, ctx, tenant, "mail.template_reset", template=key)
-    return _template_out(db, tenant, key)
+        _audit(db, meta, ctx, tenant, "mail.template_reset", template=key, language=lang)
+    return _template_out(db, tenant, key, lang)
 
 
 # ---------------------------------------------------------------- preview and log
@@ -423,6 +455,7 @@ def reset_template(
 
 class PreviewForm(BaseModel):
     key: str = "welcome_user"
+    language: str | None = None  # default: English
     layout: Layout | None = None  # unsaved design to preview
     subject: str | None = Field(default=None, max_length=200)
     body: str | None = Field(default=None, max_length=10_000)
@@ -443,7 +476,8 @@ def preview(
     """Render a message with sample values (and optionally unsaved design or wording)."""
     _spec(form.key)
     tenant = tenant_in_scope(db, ctx, tenant_id)
-    saved = mail.wording_for(db, tenant.id, form.key)
+    lang = _language(form.language) or DEFAULT_LANGUAGE
+    saved = mail.wording_for(db, tenant.id, form.key, lang)
     wording = mail.Wording(
         True,
         form.subject if form.subject is not None else saved.subject,
@@ -462,7 +496,7 @@ def preview(
     rendered = mail.render_for(
         db, settings, tenant_id=tenant.id, key=form.key, values=values,
         logo_url=f"/api/v1/media/{b.logo_file}" if b and b.logo_file else "",
-        layout=form.layout, wording=wording,
+        layout=form.layout, wording=wording, language=lang,
     )  # fmt: skip
     return PreviewOut(subject=rendered.subject, html=rendered.html, text=rendered.text)
 

@@ -1,0 +1,53 @@
+{
+  "name": "Español",
+  "mail": {
+    "layout": {
+      "below_footer_text": "Recibió este correo porque tiene una cuenta en {{platform_name}}."
+    },
+    "templates": {
+      "welcome_user": {
+        "subject": "Su cuenta de {{platform_name}} está lista",
+        "body": "# Bienvenido, {{name}}\n\nSe ha creado una cuenta para usted en {{platform_name}} ({{account_name}}).\n\n- Correo electrónico: **{{email}}**\n- Contraseña temporal: `{{temporary_password}}`\n\nSe le pedirá que elija su propia contraseña la primera vez que inicie sesión.\n\n{{button}}\n\nSi no esperaba este mensaje, puede ignorarlo.",
+        "button_label": "Iniciar sesión"
+      },
+      "password_reset": {
+        "subject": "Se restableció su contraseña de {{platform_name}}",
+        "body": "# Contraseña restablecida\n\nHola {{name}}, un administrador restableció su contraseña.\n\nContraseña temporal: `{{temporary_password}}`\n\nElija una contraseña nueva al iniciar sesión. Se cerró su sesión en todos los dispositivos.\n\n{{button}}",
+        "button_label": "Iniciar sesión"
+      },
+      "mfa_reset": {
+        "subject": "Se restableció la verificación en dos pasos",
+        "body": "# Verificación en dos pasos restablecida\n\nHola {{name}}, un administrador quitó la verificación en dos pasos de su cuenta. Se le pedirá que la configure de nuevo la próxima vez que inicie sesión.\n\nSi no lo solicitó, comuníquese de inmediato con {{support_email}}.\n\n{{button}}",
+        "button_label": "Iniciar sesión"
+      },
+      "sign_in_code": {
+        "subject": "{{code}} es su código de acceso a {{platform_name}}",
+        "body": "# Su código de acceso\n\nHola {{name}}, use este código para terminar de iniciar sesión en {{platform_name}}:\n\n**`{{code}}`**\n\nSolo funciona una vez y vence en {{minutes}} minutos.\n\nSi no acaba de intentar iniciar sesión, cambie su contraseña y comuníquese con {{support_email}}."
+      },
+      "account_suspended": {
+        "subject": "{{account_name}} ha sido suspendida",
+        "body": "# Cuenta suspendida\n\nHola {{name}}, la cuenta **{{account_name}}** en {{platform_name}} ha sido suspendida. El inicio de sesión y el acceso a la API están en pausa.\n\n¿Preguntas? Comuníquese con {{support_email}}."
+      },
+      "account_reactivated": {
+        "subject": "{{account_name}} está activa de nuevo",
+        "body": "# Bienvenido de nuevo\n\nHola {{name}}, la cuenta **{{account_name}}** está activa de nuevo. Puede iniciar sesión como siempre.\n\n{{button}}",
+        "button_label": "Iniciar sesión"
+      },
+      "live_api_approved": {
+        "subject": "Acceso a la API en producción aprobado para {{account_name}}",
+        "body": "# Acceso a la API en producción aprobado\n\nHola {{name}}, **{{account_name}}** ya puede crear claves de API de producción. Las claves de producción generan pedidos reales, así que guárdelas en el almacén de secretos de su servidor.\n\n{{button}}",
+        "button_label": "Abrir acceso a la API"
+      },
+      "api_key_created": {
+        "subject": "Se creó una clave de API de producción",
+        "body": "# Nueva clave de API de producción\n\nHola {{name}}, {{created_by}} creó una clave de API de producción llamada **{{key_name}}** para {{account_name}}.\n\nSi no lo esperaba, revóquela ahora.\n\n{{button}}",
+        "button_label": "Revisar claves de API"
+      },
+      "test": {
+        "subject": "Correo de prueba de {{platform_name}}",
+        "body": "# Funciona\n\nHola {{name}}, este es un correo de prueba de {{platform_name}}. Si puede leerlo, el envío de correo está bien configurado.\n\n{{button}}",
+        "button_label": "Abrir {{platform_name}}"
+      }
+    }
+  }
+}

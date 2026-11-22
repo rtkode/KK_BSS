@@ -107,6 +107,8 @@ class User(TimestampMixin, Base):
     locked_until: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     last_login_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     password_changed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    # The language this person reads the app and their emails in (None: the account's default).
+    language: Mapped[str | None] = mapped_column(String(10), nullable=True)
 
     tenant: Mapped[Tenant] = relationship(lazy="joined")
 
@@ -220,6 +222,8 @@ class Branding(Base):
     # Changes on top of the sign-in style (frame, position, background, headline).
     login_custom: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     login_bg_file: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    # Language for the sign-in page, new users and emails (None: the account above decides).
+    default_language: Mapped[str | None] = mapped_column(String(10), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         UTCDateTime, default=utcnow, onupdate=utcnow, nullable=False
     )
@@ -382,7 +386,8 @@ class MailLayout(TimestampMixin, Base):
 
 
 class MailTemplate(TimestampMixin, Base):
-    """An account's wording for one automated message (defaults live in code)."""
+    """An account's wording for one automated message in one language (defaults live in code
+    and app/locales)."""
 
     __tablename__ = "mail_templates"
 
@@ -390,6 +395,8 @@ class MailTemplate(TimestampMixin, Base):
         UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), primary_key=True
     )
     key: Mapped[str] = mapped_column(String(50), primary_key=True)
+    # Each language has its own wording; a language without any uses the built-in text.
+    language: Mapped[str] = mapped_column(String(10), primary_key=True, default="en")
     enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     subject: Mapped[str] = mapped_column(String(200), nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)
