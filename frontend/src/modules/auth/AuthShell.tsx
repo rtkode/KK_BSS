@@ -11,8 +11,9 @@ const FEATURES = [
 ];
 
 /**
- * Shared layout for every sign-in step. The account picks the arrangement in
- * Settings > Appearance: form left or right of a showcase panel, or a centered box on its own.
+ * Shared layout for every sign-in step. The account picks the style in Settings > Appearance:
+ * form beside a showcase panel, a centered box, or one of the styled pages (glass, paper,
+ * studio, aurora, horizon).
  */
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   const { data: branding } = usePublicBranding(true);
@@ -40,6 +41,99 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
       )}
     </footer>
   );
+
+  if (layout === "glass") {
+    return (
+      <div className="auth-glass flex min-h-screen flex-col items-center px-4 py-10 sm:px-6">
+        <main className="flex w-full flex-1 flex-col items-center justify-center">
+          <div className="glass-card w-full max-w-[440px] rounded-[2rem] p-8 sm:p-11">
+            <div className="mb-8 flex justify-center"><BrandMark branding={branding} size="lg" /></div>
+            <div className="text-center [&_form]:text-left">{form}</div>
+          </div>
+          {branding?.login_subtitle && <p className="mt-6 max-w-sm text-center text-sm text-slate-500">{branding.login_subtitle}</p>}
+        </main>
+        <div className="w-full max-w-[440px] pt-8">{footer}</div>
+      </div>
+    );
+  }
+
+  if (layout === "paper") {
+    return (
+      <div className="auth-paper flex min-h-screen flex-col px-6 py-8 sm:px-10">
+        <header className="flex justify-center"><BrandMark branding={branding} /></header>
+        <main className="flex flex-1 items-center justify-center py-12">
+          <div className="w-full max-w-[400px]">
+            <Spark className="mx-auto mb-6 h-9 w-9 text-[#d97757]" />
+            <div className="text-center [&_form]:text-left [&_h1]:text-[2.4rem]">{form}</div>
+          </div>
+        </main>
+        <div className="mx-auto w-full max-w-[400px] border-t border-[#ddd5c7] pt-5">{footer}</div>
+      </div>
+    );
+  }
+
+  if (layout === "studio") {
+    return (
+      <div className="auth-studio auth-dark flex min-h-screen flex-col px-5 py-8 sm:px-10">
+        <header className="flex items-center justify-between">
+          <BrandMark branding={branding} />
+          <span className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 font-mono text-[0.7rem] text-slate-400 sm:inline-flex">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#f26207] shadow-[0_0_8px_#f26207]" />
+            {branding?.login_subtitle ?? "Admin console"}
+          </span>
+        </header>
+        <main className="flex flex-1 items-center justify-center py-12">
+          <div className="w-full max-w-[420px] rounded-2xl border border-white/10 bg-[#111a2e]/90 p-8 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)] sm:p-10">
+            {form}
+          </div>
+        </main>
+        {footer}
+      </div>
+    );
+  }
+
+  if (layout === "aurora") {
+    return (
+      <div className="auth-aurora relative flex min-h-screen flex-col items-center overflow-hidden px-4 py-10 sm:px-6">
+        <div aria-hidden className="pointer-events-none absolute inset-0">
+          <div className="aurora-blob -left-[10%] top-[5%] h-[55vh] w-[55vh]" style={{ background: "#3b82f6" }} />
+          <div className="aurora-blob right-[-5%] top-[20%] h-[50vh] w-[50vh] [animation-delay:-7s]" style={{ background: "#a855f7" }} />
+          <div className="aurora-blob bottom-[-15%] left-[30%] h-[55vh] w-[55vh] [animation-delay:-14s]" style={{ background: "#14b8a6" }} />
+        </div>
+        <main className="relative flex w-full flex-1 flex-col items-center justify-center">
+          <p className="font-display mb-8 text-center text-[2.2rem] leading-tight text-white">{branding?.login_title ?? name}</p>
+          <div className="w-full max-w-[420px] rounded-3xl bg-white/95 p-8 shadow-[0_40px_120px_-30px_rgba(0,0,0,0.7)] sm:p-10">
+            <div className="mb-6"><BrandMark branding={branding} /></div>
+            {form}
+          </div>
+        </main>
+        <div className="relative w-full max-w-[420px] pt-8 [&_*]:text-white/50">{footer}</div>
+      </div>
+    );
+  }
+
+  if (layout === "horizon") {
+    return (
+      <div className="flex min-h-screen flex-col bg-slate-50">
+        <div className="relative h-[38vh] min-h-[220px] overflow-hidden" style={{ background: "linear-gradient(135deg, color-mix(in srgb, var(--brand-primary) 80%, white), var(--brand-primary) 55%, color-mix(in srgb, var(--brand-primary) 70%, black))" }}>
+          <div aria-hidden className="absolute inset-0 opacity-25" style={{ backgroundImage: "radial-gradient(rgba(255,255,255,0.7) 1px, transparent 1px)", backgroundSize: "18px 18px" }} />
+          <div aria-hidden className="absolute -bottom-24 left-1/2 h-48 w-[140%] -translate-x-1/2 rounded-[100%] bg-slate-50" />
+          <div className="relative mx-auto flex max-w-5xl items-start justify-between px-6 pt-8 text-white sm:px-10">
+            <span className="font-display text-xl">{name}</span>
+            <span className="hidden text-sm text-white/75 sm:block">{branding?.login_subtitle}</span>
+          </div>
+        </div>
+        <main className="relative -mt-[16vh] flex flex-1 justify-center px-4 pb-10 sm:px-6">
+          <div className="h-fit w-full max-w-[440px] rounded-2xl border border-slate-200 bg-white p-8 shadow-[0_20px_60px_-25px_rgba(15,23,42,0.35)] sm:p-10">
+            <div className="mb-6"><BrandMark branding={branding} /></div>
+            {form}
+            {trust}
+          </div>
+        </main>
+        <div className="mx-auto w-full max-w-[440px] px-4 pb-8">{footer}</div>
+      </div>
+    );
+  }
 
   if (layout === "centered") {
     return (
@@ -129,6 +223,16 @@ function Showcase({ name, title, subtitle, className }: { name: string; title?: 
 
 type IconProps = { className?: string };
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+
+function Spark({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden fill="currentColor">
+      {[0, 30, 60, 90, 120, 150].map((a) => (
+        <rect key={a} x="11.1" y="2" width="1.8" height="20" rx="0.9" transform={`rotate(${a} 12 12)`} />
+      ))}
+    </svg>
+  );
+}
 
 function ShieldIcon({ className }: IconProps) {
   return (

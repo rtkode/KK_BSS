@@ -260,22 +260,56 @@ function ThemeThumb({ t }: { t: ThemeDef }) {
 }
 
 function LayoutThumb({ layout }: { layout: LoginLayout }) {
-  const formCol = (
+  const lines = (dark = false, accent = "bg-brand") => (
     <div className="flex flex-1 flex-col justify-center gap-1 px-2">
-      <div className="h-1.5 w-8 rounded-sm bg-slate-700" />
-      <div className="h-2.5 w-full rounded-sm border border-slate-300 bg-white" />
-      <div className="h-2.5 w-full rounded-sm border border-slate-300 bg-white" />
-      <div className="h-2.5 w-full rounded-sm bg-brand" />
+      <div className={cx("h-1.5 w-8 rounded-sm", dark ? "bg-slate-200" : "bg-slate-700")} />
+      <div className={cx("h-2.5 w-full rounded-sm border", dark ? "border-slate-600 bg-slate-800" : "border-slate-300 bg-white")} />
+      <div className={cx("h-2.5 w-full rounded-sm border", dark ? "border-slate-600 bg-slate-800" : "border-slate-300 bg-white")} />
+      <div className={cx("h-2.5 w-full rounded-sm", accent)} />
     </div>
   );
+  const box = (cls: string, inner = lines()) => <div className={cx("w-16 py-2", cls)}>{inner}</div>;
   const panel = <div className="m-1 flex-1 rounded-md bg-ink" />;
-  return (
-    <div aria-hidden className="flex h-20 overflow-hidden rounded-lg border border-slate-200 bg-paper">
-      {layout === "centered" ? (
-        <div className="flex flex-1 items-center justify-center bg-slate-50">
-          <div className="w-16 rounded-md border border-slate-200 bg-white py-2 shadow-sm">{formCol}</div>
+  const base = "relative flex h-20 overflow-hidden rounded-lg border border-slate-200";
+  const frame = `${base} items-center justify-center`;
+  switch (layout) {
+    case "split": return <div aria-hidden className={cx(base, "bg-paper")}>{lines()}{panel}</div>;
+    case "split_reverse": return <div aria-hidden className={cx(base, "bg-paper")}>{panel}{lines()}</div>;
+    case "centered": return <div aria-hidden className={cx(frame, "bg-slate-50")}>{box("rounded-md border border-slate-200 bg-white shadow-sm")}</div>;
+    case "glass":
+      return (
+        <div aria-hidden className={frame} style={{ background: "radial-gradient(circle at 20% 20%, #c7d2fe, transparent 60%), radial-gradient(circle at 85% 80%, #fbcfe8, transparent 55%), #f5f5f7" }}>
+          {box("rounded-xl border border-white/80 bg-white/60 shadow-md backdrop-blur")}
         </div>
-      ) : layout === "split" ? <>{formCol}{panel}</> : <>{panel}{formCol}</>}
-    </div>
-  );
+      );
+    case "paper":
+      return (
+        <div aria-hidden className={cx(frame, "flex-col gap-1")} style={{ background: "#f4f0e8" }}>
+          <span className="h-2 w-2 rotate-45 rounded-[1px] bg-[#d97757]" />
+          <div className="w-16">{lines(false, "bg-[#2b2722]")}</div>
+        </div>
+      );
+    case "studio":
+      return (
+        <div aria-hidden className={frame} style={{ backgroundColor: "#0e1525", backgroundImage: "linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px)", backgroundSize: "8px 8px" }}>
+          {box("rounded-md border border-white/10 bg-[#111a2e]", lines(true, "bg-[#f26207]"))}
+        </div>
+      );
+    case "aurora":
+      return (
+        <div aria-hidden className={cx(frame, "bg-[#070a14]")}>
+          <span className="absolute -left-3 top-0 h-12 w-12 rounded-full bg-blue-500/60 blur-lg" />
+          <span className="absolute -right-2 top-4 h-12 w-12 rounded-full bg-purple-500/60 blur-lg" />
+          <span className="absolute bottom-[-20px] left-8 h-12 w-12 rounded-full bg-teal-500/60 blur-lg" />
+          <div className="relative">{box("rounded-lg bg-white shadow-lg")}</div>
+        </div>
+      );
+    case "horizon":
+      return (
+        <div aria-hidden className={cx(base, "items-end justify-center bg-slate-50")}>
+          <div className="absolute inset-x-0 top-0 h-9 bg-brand" />
+          <div className="relative mb-1">{box("rounded-md border border-slate-200 bg-white shadow-sm")}</div>
+        </div>
+      );
+  }
 }

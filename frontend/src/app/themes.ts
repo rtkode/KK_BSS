@@ -6,7 +6,7 @@ import { createContext, useContext } from "react";
  * menu is laid out, and suggests a sign-in page layout that the account can override.
  */
 export type ThemeId = "standard" | "minimal" | "classic" | "elegant" | "classy" | "modern";
-export type LoginLayout = "split" | "split_reverse" | "centered";
+export type LoginLayout = "split" | "split_reverse" | "centered" | "glass" | "paper" | "studio" | "aurora" | "horizon";
 export type NavStyle = "sidebar" | "sidebar-dark" | "sidebar-floating" | "topbar";
 
 export type ThemeDef = {
@@ -82,6 +82,11 @@ export const LOGIN_LAYOUTS: { id: LoginLayout; name: string; description: string
   { id: "split", name: "Form left", description: "Sign-in form on the left, your headline panel on the right." },
   { id: "split_reverse", name: "Form right", description: "Headline panel on the left, sign-in form on the right." },
   { id: "centered", name: "Centered", description: "Just the sign-in box in the middle of the page." },
+  { id: "glass", name: "Frosted glass", description: "A see-through card on a soft colour wash. Light and airy." },
+  { id: "paper", name: "Warm paper", description: "Cream page, serif headline, no boxes. Calm and quiet." },
+  { id: "studio", name: "Dark studio", description: "Dark console with a faint grid and a bright accent." },
+  { id: "aurora", name: "Aurora", description: "Slowly drifting colour on a night sky behind a white card." },
+  { id: "horizon", name: "Horizon", description: "A band in your brand colour with the card rising over it." },
 ];
 
 export function themeDef(id: string | null | undefined): ThemeDef {

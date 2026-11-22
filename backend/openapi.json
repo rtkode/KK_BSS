@@ -3376,7 +3376,12 @@
                 "enum": [
                   "split",
                   "split_reverse",
-                  "centered"
+                  "centered",
+                  "glass",
+                  "paper",
+                  "studio",
+                  "aurora",
+                  "horizon"
                 ]
               },
               {
@@ -3744,7 +3749,12 @@
                 "enum": [
                   "split",
                   "split_reverse",
-                  "centered"
+                  "centered",
+                  "glass",
+                  "paper",
+                  "studio",
+                  "aurora",
+                  "horizon"
                 ]
               },
               {

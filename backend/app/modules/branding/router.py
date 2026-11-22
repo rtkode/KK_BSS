@@ -35,7 +35,9 @@ _DOMAIN_RE = re.compile(r"^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)
 TenantQuery = Annotated[uuid.UUID | None, Query()]
 
 Theme = Literal["standard", "minimal", "classic", "elegant", "classy", "modern"]
-LoginLayout = Literal["split", "split_reverse", "centered"]
+LoginLayout = Literal[
+    "split", "split_reverse", "centered", "glass", "paper", "studio", "aurora", "horizon"
+]
 # Web fonts the app ships with (frontend/src/app/fonts.ts keeps the same list).
 Font = Literal[
     "inter",
