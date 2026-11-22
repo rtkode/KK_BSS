@@ -82,7 +82,7 @@ uv run pytest
 uv run ruff check . && uv run mypy app
 
 cd frontend
-npm run build
+npm run check:i18n && npm run build
 ```
 
 CI runs all of this on every pull request against MySQL 8.4.
@@ -97,6 +97,24 @@ CI runs all of this on every pull request against MySQL 8.4.
 | Switch two-factor sign-in off/on for everyone (development) | `uv run python -m app.cli two-factor off` (or Settings > Security) |
 | Clear a sign-in lockout | `uv run python -m app.cli unlock user@example.com` |
 | Refresh the web client after API changes | `uv run python -m app.cli openapi openapi.json`, then `npm run gen:api` in `frontend/` |
+
+## Languages
+
+The app ships in English and Spanish. Each person picks a language from the account menu
+(or on the sign-in page); people who haven't picked one get the account's default language
+from Settings > Branding, and English when nothing is set. Emails go out in the recipient's
+language, and each message's wording can be edited per language under Settings > Email.
+
+To add a language, for example French (`fr`):
+
+1. Copy `frontend/src/i18n/locales/es.json` to `fr.json`, set `_meta.name` to `Français` and
+   translate the values. Keep `{placeholders}` as they are. `menu` and `server` translate
+   built-in menu names and server messages by their English text.
+2. Copy `backend/app/locales/es.json` to `fr.json` and translate it (the language name and the
+   built-in email wording). Anything left out falls back to English.
+3. Run `npm run check:i18n` in `frontend/`: it lists missing keys and placeholder mismatches.
+
+Nothing else changes: the language pickers list every file they find.
 
 ## Adding a module
 

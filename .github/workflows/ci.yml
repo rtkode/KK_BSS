@@ -69,5 +69,7 @@ jobs:
       - run: npm ci
       - name: Generated API client is up to date
         run: npm run gen:api && git diff --exit-code src/api/schema.d.ts
+      - name: Translation files are complete
+        run: npm run check:i18n
       - name: Type check and build
         run: npm run build

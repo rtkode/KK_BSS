@@ -25,8 +25,7 @@ def upgrade() -> None:
         sa.Column("language", sa.String(length=10), nullable=False, server_default="en"),
     )
     op.execute(
-        "ALTER TABLE mail_templates DROP PRIMARY KEY, "
-        "ADD PRIMARY KEY (tenant_id, `key`, language)"
+        "ALTER TABLE mail_templates DROP PRIMARY KEY, ADD PRIMARY KEY (tenant_id, `key`, language)"
     )
 
 
