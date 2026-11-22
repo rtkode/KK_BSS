@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { api, call } from "@/api/client";
+import { api, call, type Branding } from "@/api/client";
 import { usePublicBranding } from "@/app/queries";
 import { Alert, Button, Field } from "@/ui";
 import { AuthShell } from "./AuthShell";
@@ -10,6 +10,7 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const { data: branding } = usePublicBranding(true);
+  const text = loginText(branding);
   const login = useAuthStep(() => call(api.POST("/api/v1/auth/login", { body: { email, password } })));
 
   const submit = (e: FormEvent) => {
@@ -17,7 +18,7 @@ export function LoginPage() {
     login.mutate(undefined);
   };
   return (
-    <AuthShell title="Welcome back" subtitle={`Sign in to ${branding?.platform_name ?? "KK BSS"} with your work email.`}>
+    <AuthShell title={text.heading} subtitle={text.message}>
       <form className="space-y-5" onSubmit={submit}>
         <Field label="Email" name="email" type="email" size="lg" placeholder="you@company.com" autoComplete="username"
           required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -32,12 +33,24 @@ export function LoginPage() {
           } />
         {login.error && <Alert>{login.error.message}</Alert>}
         <Button type="submit" className="group h-11 w-full text-[0.95rem]" busy={login.isPending}>
-          Continue
+          {text.button}
           {!login.isPending && <span aria-hidden className="transition group-hover:translate-x-0.5">→</span>}
         </Button>
       </form>
     </AuthShell>
   );
+}
+
+/** The sign-in form's wording: the account's own (Settings › Appearance) or the defaults. */
+export function loginText(branding: Pick<Branding, "platform_name" | "login_custom"> | undefined) {
+  const name = branding?.platform_name ?? "KK BSS";
+  const c = branding?.login_custom;
+  const fill = (t: string) => t.replaceAll("{name}", name);
+  return {
+    heading: fill(c?.heading || "Welcome back"),
+    message: fill(c?.message || "Sign in to {name} with your work email."),
+    button: fill(c?.button || "Continue"),
+  };
 }
 
 const iconProps = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;

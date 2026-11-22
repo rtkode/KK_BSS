@@ -4,13 +4,19 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, call, type Branding, type Schemas } from "@/api/client";
 import type { LoginLayout } from "@/app/themes";
 import { AuthLayout } from "@/modules/auth/AuthShell";
-import { Alert, Button, Card, cx } from "@/ui";
+import { loginText } from "@/modules/auth/LoginPage";
+import { Alert, Button, Card, Field, cx } from "@/ui";
 
 export type LoginCustom = Schemas["LoginCustom"];
-export const NO_CUSTOM: LoginCustom = { frame: "style", position: "style", background: "style", headline: "style", logo_position: "style", logo_size: "style" };
+export const NO_CUSTOM: LoginCustom = {
+  frame: "style", position: "style", background: "style", headline: "style", logo_position: "style", logo_size: "style",
+  heading: null, message: null, button: null,
+};
+type Choice = "frame" | "position" | "background" | "headline" | "logo_position" | "logo_size";
+type Wording = "heading" | "message" | "button";
 
-type Option<K extends keyof LoginCustom> = { value: LoginCustom[K]; label: string };
-const CONTROLS: { [K in keyof LoginCustom]: { label: string; options: Option<K>[] } } = {
+type Option<K extends Choice> = { value: NonNullable<LoginCustom[K]>; label: string };
+const CONTROLS: { [K in Choice]: { label: string; options: Option<K>[] } } = {
   frame: { label: "Form", options: [{ value: "style", label: "As the style" }, { value: "card", label: "In a box" }, { value: "none", label: "No box" }] },
   position: { label: "Position", options: [{ value: "style", label: "As the style" }, { value: "left", label: "Left" }, { value: "center", label: "Centre" }, { value: "right", label: "Right" }] },
   background: { label: "Background", options: [{ value: "style", label: "As the style" }, { value: "plain", label: "Plain" }, { value: "brand", label: "Brand colour" }, { value: "image", label: "Your photo" }] },
@@ -19,11 +25,18 @@ const CONTROLS: { [K in keyof LoginCustom]: { label: string; options: Option<K>[
   logo_size: { label: "Logo size", options: [{ value: "style", label: "As the style" }, { value: "small", label: "S" }, { value: "medium", label: "M" }, { value: "large", label: "L" }, { value: "xlarge", label: "XL" }] },
 };
 
+const WORDING: { key: Wording; label: string; placeholder: string; max: number }[] = [
+  { key: "heading", label: "Heading", placeholder: "Welcome back", max: 80 },
+  { key: "message", label: "Line under the heading", placeholder: "Sign in to {name} with your work email.", max: 160 },
+  { key: "button", label: "Button", placeholder: "Continue", max: 30 },
+];
+
 /** Settings > Appearance: adjust the chosen sign-in style, with a live preview. */
 export function LoginCustomizer({ branding, layout, custom, onChange, onBranding, canEdit }: {
   branding: Branding; layout: LoginLayout; custom: LoginCustom; onChange: (c: LoginCustom) => void; onBranding: (b: Branding) => void; canEdit: boolean;
 }) {
-  const changed = Object.values(custom).some((v) => v !== "style");
+  const changed = Object.values(custom).some((v) => v !== "style" && v !== null && v !== "" && v !== undefined);
+  const text = loginText({ platform_name: branding.platform_name, login_custom: custom });
   return (
     <Card title="Customize the sign-in page" actions={changed && canEdit ? (
       <button type="button" onClick={() => onChange(NO_CUSTOM)} className="text-xs font-medium text-slate-500 hover:text-slate-800">Reset to the style</button>
@@ -31,15 +44,23 @@ export function LoginCustomizer({ branding, layout, custom, onChange, onBranding
       <p className="-mt-1 mb-5 text-sm text-slate-500">Start from the style above, then change what you don't like. The preview updates as you go.</p>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
         <div className="space-y-5">
-          {(Object.keys(CONTROLS) as (keyof LoginCustom)[]).map((key) => (
-            <Segmented key={key} label={CONTROLS[key].label} options={CONTROLS[key].options as Option<typeof key>[]} value={custom[key]} disabled={!canEdit}
+          {(Object.keys(CONTROLS) as Choice[]).map((key) => (
+            <Segmented key={key} label={CONTROLS[key].label} options={CONTROLS[key].options as Option<typeof key>[]} value={custom[key] ?? "style"} disabled={!canEdit}
               onChange={(v) => onChange({ ...custom, [key]: v })} />
           ))}
+          <div className="space-y-3 rounded-xl border border-slate-200 p-3">
+            <p className="text-sm font-medium text-slate-700">Wording</p>
+            {WORDING.map((w) => (
+              <Field key={w.key} label={w.label} name={`login_${w.key}`} maxLength={w.max} placeholder={w.placeholder} disabled={!canEdit}
+                value={custom[w.key] ?? ""} onChange={(e) => onChange({ ...custom, [w.key]: e.target.value || null })} />
+            ))}
+            <p className="text-xs text-slate-500">Leave a box empty to keep the default. Type {"{name}"} to insert your platform name.</p>
+          </div>
           {custom.background === "image" && <BackgroundImage branding={branding} canEdit={canEdit} onBranding={onBranding} />}
         </div>
         <Preview>
-          <AuthLayout contained branding={branding} layout={layout} custom={changed ? custom : null} title="Welcome back" subtitle={`Sign in to ${branding.platform_name}.`}>
-            <SampleForm />
+          <AuthLayout contained branding={branding} layout={layout} custom={changed ? custom : null} title={text.heading} subtitle={text.message}>
+            <SampleForm button={text.button} />
           </AuthLayout>
         </Preview>
       </div>
@@ -128,7 +149,7 @@ function Preview({ children }: { children: ReactNode }) {
   );
 }
 
-function SampleForm() {
+function SampleForm({ button }: { button: string }) {
   return (
     <div className="space-y-4">
       {["Email", "Password"].map((l) => (
@@ -137,7 +158,7 @@ function SampleForm() {
           <input readOnly tabIndex={-1} className="block h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-slate-900" placeholder={l === "Email" ? "you@company.com" : "••••••••••••"} />
         </div>
       ))}
-      <div className="btn-primary flex h-11 items-center justify-center rounded-xl text-sm font-medium text-white">Continue</div>
+      <div className="btn-primary flex h-11 items-center justify-center rounded-xl text-sm font-medium text-white">{button}</div>
     </div>
   );
 }

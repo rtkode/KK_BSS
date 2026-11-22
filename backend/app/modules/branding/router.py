@@ -11,7 +11,7 @@ import uuid
 from typing import Annotated, Any, Literal, cast, get_args
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile, status
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import func, select
 
 from app.core.deps import (
@@ -84,9 +84,20 @@ class LoginCustom(BaseModel):
     headline: Literal["style", "show", "hide"] = "style"
     logo_position: Literal["style", "top_left", "top_center", "above_form", "hidden"] = "style"
     logo_size: Literal["style", "small", "medium", "large", "xlarge"] = "style"
+    # Wording on the sign-in form; None keeps the default. "{name}" becomes the platform name.
+    heading: str | None = Field(default=None, max_length=80)
+    message: str | None = Field(default=None, max_length=160)
+    button: str | None = Field(default=None, max_length=30)
+
+    @field_validator("heading", "message", "button", mode="before")
+    @classmethod
+    def _blank_is_none(cls, v: object) -> object:
+        if isinstance(v, str):
+            return v.strip() or None
+        return v
 
     def is_default(self) -> bool:
-        return all(v == "style" for v in self.model_dump().values())
+        return all(v in ("style", None) for v in self.model_dump().values())
 
 
 class BrandingOut(BaseModel):

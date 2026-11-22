@@ -1622,6 +1622,12 @@ export interface components {
              * @enum {string}
              */
             logo_size: "style" | "small" | "medium" | "large" | "xlarge";
+            /** Heading */
+            heading?: string | null;
+            /** Message */
+            message?: string | null;
+            /** Button */
+            button?: string | null;
         };
         /** LoginForm */
         LoginForm: {

@@ -144,6 +144,9 @@ def test_sign_in_page_customization(admin: Session) -> None:
         "headline": "show",
         "logo_position": "top_center",
         "logo_size": "xlarge",
+        "heading": "Hello again",
+        "message": "Use your {name} account.",
+        "button": "Sign in",
     }
     r = admin.put(
         "/api/v1/branding/appearance",
@@ -165,7 +168,12 @@ def test_sign_in_page_customization(admin: Session) -> None:
     assert r.status_code == 422
 
     # Everything back to the style's own choice is stored as no customization.
-    plain = dict.fromkeys(custom, "style")
+    too_long = {**custom, "button": "x" * 31}
+    r = admin.put(
+        "/api/v1/branding/appearance", json={"theme": "standard", "login_custom": too_long}
+    )
+    assert r.status_code == 422
+    plain = {**dict.fromkeys(custom, "style"), "heading": " ", "message": None, "button": ""}
     admin.put("/api/v1/branding/appearance", json={"theme": "standard", "login_custom": plain})
     assert admin.client.get("/api/v1/branding/public").json()["login_custom"] is None
     assert admin.delete("/api/v1/branding/login-background").status_code == 200
