@@ -1963,7 +1963,54 @@
       "button": "Add SIM",
       "title": "Add a SIM",
       "save": "Add SIM",
-      "codesHint": "Stored encrypted. Only people allowed to see codes can show them."
+      "codesHint": "Stored encrypted. Only people allowed to see codes can show them.",
+      "steps": {
+        "sim": "SIM",
+        "numbers": "Numbers",
+        "codes": "Codes",
+        "stock": "Stock",
+        "review": "Check"
+      },
+      "heads": {
+        "sim": "Which SIM is it?",
+        "numbers": "Its phone numbers",
+        "codes": "Activation code, PIN and PUK",
+        "stock": "Stock details",
+        "review": "Check and save"
+      },
+      "hints": {
+        "sim": "The ICCID is printed on the card or in the supplier's list.",
+        "numbers": "All optional. You can add them later.",
+        "codes": "All optional. Paste the eSIM's LPA code and the SM-DP+ address fills itself.",
+        "stock": "Where the SIM stands in stock and what it cost.",
+        "review": "Look it over. Click Edit on any part to change it."
+      },
+      "formHint": {
+        "esim": "Downloaded with a QR code",
+        "psim": "Plastic card"
+      },
+      "iccidHint": "18 to 22 digits, usually starting with 89.",
+      "iccidDigits": "Use digits only.",
+      "iccidLength": "{count} digits so far. An ICCID has 18 to 22.",
+      "iccidChecking": "Checking stock…",
+      "iccidTaken": "Already in stock with {supplier}.",
+      "open": "Open it",
+      "iccid89": "Doesn't start with 89, as SIM numbers do. Check it's right.",
+      "iccidLuhn": "The check digit doesn't match. Check for a typo.",
+      "iccidOk": "Looks right: {count} digits, not in stock yet.",
+      "moreNumbers": "Add a second or third number",
+      "morePins": "Add PIN2 and PUK2",
+      "lpaHint": "Looks like LPA:1$address$code.",
+      "startAs": "Status",
+      "willSave": "Will be saved, hidden",
+      "willRemove": "Will be removed",
+      "nothing": "Nothing filled in.",
+      "back": "Back",
+      "next": "Next",
+      "skip": "Skip",
+      "stepOf": "Step {n} of {total}",
+      "saveAnother": "Add and start another",
+      "addedSoFar": "Added {count}. Last one: {last}. The supplier and stock details are kept for the next SIM."
     },
     "edit": {
       "title": "Change SIM",

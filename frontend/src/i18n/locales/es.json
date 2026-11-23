@@ -2079,7 +2079,54 @@
       "button": "Añadir SIM",
       "title": "Añadir una SIM",
       "save": "Añadir SIM",
-      "codesHint": "Se guardan cifrados. Solo quien tenga permiso puede verlos."
+      "codesHint": "Se guardan cifrados. Solo quien tenga permiso puede verlos.",
+      "steps": {
+        "sim": "SIM",
+        "numbers": "Números",
+        "codes": "Códigos",
+        "stock": "Stock",
+        "review": "Revisar"
+      },
+      "heads": {
+        "sim": "¿Qué SIM es?",
+        "numbers": "Sus números",
+        "codes": "Código de activación, PIN y PUK",
+        "stock": "Datos de stock",
+        "review": "Revisar y guardar"
+      },
+      "hints": {
+        "sim": "El ICCID está impreso en la tarjeta o en la lista del proveedor.",
+        "numbers": "Todo opcional. Puede añadirlos después.",
+        "codes": "Todo opcional. Pegue el código LPA de la eSIM y la dirección SM-DP+ se rellena sola.",
+        "stock": "En qué estado está la SIM y cuánto costó.",
+        "review": "Revíselo. Pulse Editar en cualquier parte para cambiarla."
+      },
+      "formHint": {
+        "esim": "Se descarga con un código QR",
+        "psim": "Tarjeta de plástico"
+      },
+      "iccidHint": "De 18 a 22 dígitos, normalmente empieza por 89.",
+      "iccidDigits": "Use solo dígitos.",
+      "iccidLength": "{count} dígitos por ahora. Un ICCID tiene de 18 a 22.",
+      "iccidChecking": "Comprobando el stock…",
+      "iccidTaken": "Ya está en stock con {supplier}.",
+      "open": "Abrirla",
+      "iccid89": "No empieza por 89, como los números de SIM. Compruebe que es correcto.",
+      "iccidLuhn": "El dígito de control no coincide. Revise si hay un error.",
+      "iccidOk": "Parece correcto: {count} dígitos, aún no está en stock.",
+      "moreNumbers": "Añadir un segundo o tercer número",
+      "morePins": "Añadir PIN2 y PUK2",
+      "lpaHint": "Tiene la forma LPA:1$dirección$código.",
+      "startAs": "Estado",
+      "willSave": "Se guardará, oculto",
+      "willRemove": "Se eliminará",
+      "nothing": "Nada rellenado.",
+      "back": "Atrás",
+      "next": "Siguiente",
+      "skip": "Omitir",
+      "stepOf": "Paso {n} de {total}",
+      "saveAnother": "Añadir y empezar otra",
+      "addedSoFar": "Añadidas: {count}. La última: {last}. El proveedor y los datos de stock se mantienen para la siguiente SIM."
     },
     "edit": {
       "title": "Cambiar SIM",

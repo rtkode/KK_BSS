@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { DatabaseZap } from "lucide-react";
+import { CardSim, Check, ChevronLeft, ChevronRight, ClipboardCheck, DatabaseZap, Hash, KeyRound, Lock, Package, Plus, QrCode } from "lucide-react";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { useT } from "@/i18n";
 import { Alert, Button, Modal, cx } from "@/ui";
@@ -38,135 +38,432 @@ function fromSim(s?: SimDetail): SimForm {
   };
 }
 
-/** Add one SIM by hand, or change one. Codes are only sent when typed (empty keeps them). */
+const luhnOk = (d: string) => {
+  let sum = 0;
+  for (let i = 0; i < d.length; i++) {
+    let n = Number(d[d.length - 1 - i]);
+    if (i % 2) { n *= 2; if (n > 9) n -= 9; }
+    sum += n;
+  }
+  return sum % 10 === 0;
+};
+const cleanIccid = (s: string) => s.replace(/[\s-]/g, "").replace(/F$/i, "");
+const smdpFrom = (code: string) => { const p = code.trim().split("$"); return p.length >= 3 && /^LPA:/i.test(p[0] ?? "") ? (p[1] ?? "") : ""; };
+const LAST_KEY = "inv.addSim.last";
+function loadLast(): Partial<SimForm> {
+  try { return JSON.parse(localStorage.getItem(LAST_KEY) ?? "{}") as Partial<SimForm>; } catch { return {}; }
+}
+function saveLast(f: SimForm) {
+  try { localStorage.setItem(LAST_KEY, JSON.stringify({ supplier_id: f.supplier_id, form_factor: f.form_factor, service_type: f.service_type })); } catch { /* not kept */ }
+}
+const STEPS = [
+  { key: "sim", icon: CardSim },
+  { key: "numbers", icon: Hash },
+  { key: "codes", icon: KeyRound },
+  { key: "stock", icon: Package },
+  { key: "review", icon: ClipboardCheck },
+] as const;
+const HOLDER_STATUSES: SimStatus[] = ["reserved", "assigned", "active"];
+
+/** Add one SIM by hand, or change one, one short step at a time. Codes are only sent when typed (empty keeps them). */
 function SimEditor({ sim, onClose }: { sim?: SimDetail; onClose: () => void }) {
   const t = useT();
   const nav = useNavigate();
   const qc = useQueryClient();
   const options = useOptions();
   const serviceName = useServiceName();
-  const [f, setF] = useState<SimForm>(() => fromSim(sim));
+  const [f, setF] = useState<SimForm>(() => (sim ? fromSim(sim) : { ...fromSim(), ...loadLast() }));
   const [clear, setClear] = useState<Set<string>>(new Set());
-  const set = <K extends keyof SimForm>(k: K, v: SimForm[K]) => setF({ ...f, [k]: v });
+  const [step, setStep] = useState(0);
+  const [seen, setSeen] = useState(sim ? STEPS.length - 1 : 0);
+  const [more, setMore] = useState({ numbers: !!(sim?.msisdn2 || sim?.imsi2 || sim?.msisdn3 || sim?.imsi3), pin2: !!(sim?.secret_fields.includes("pin2") || sim?.secret_fields.includes("puk2")) });
+  const [added, setAdded] = useState<string[]>([]);
+  const set = <K extends keyof SimForm>(k: K, v: SimForm[K]) => setF((p) => ({ ...p, [k]: v }));
+  const supplier = options.data?.suppliers.find((s) => s.id === f.supplier_id);
+  const currency = f.currency || supplier?.currency || "";
+
+  // ICCID checks as you type, and whether it is already in stock.
+  const iccid = cleanIccid(f.iccid);
+  const iccidShape = /^\d{18,22}$/.test(iccid);
+  const iccidLuhn = iccidShape && [19, 20].includes(iccid.length) ? luhnOk(iccid) : null;
+  const existing = useQuery({
+    queryKey: [...invKeys.all, "by-iccid", iccid],
+    enabled: !sim && iccidShape,
+    retry: false,
+    staleTime: 10_000,
+    queryFn: async () => {
+      const r = await api.GET("/api/v1/inventory/sims/by-iccid/{iccid}", { params: { path: { iccid } } });
+      return r.response.status === 404 ? null : (r.data ?? null);
+    },
+  });
+  const duplicate = existing.data ?? null;
+
   const save = useMutation({
     mutationFn: () => {
       const secrets: Record<string, string> = {};
       for (const k of SECRET_KEYS) { if (f[k].trim()) secrets[k] = f[k].trim(); else if (clear.has(k)) secrets[k] = ""; }
+      const holder = sim || HOLDER_STATUSES.includes(f.status);
       const body = {
         form_factor: f.form_factor, service_type: f.service_type, msisdn: nul(f.msisdn), msisdn2: nul(f.msisdn2), msisdn3: nul(f.msisdn3),
-        imsi: nul(f.imsi), imsi2: nul(f.imsi2), imsi3: nul(f.imsi3), subscription_id: nul(f.subscription_id), smdp_address: nul(f.smdp_address),
-        eid: nul(f.eid), lot: nul(f.lot), unit_cost: nul(f.unit_cost.replace(",", ".")), currency: nul(f.currency),
-        expires_on: nul(f.expires_on), assigned_to: nul(f.assigned_to), tenant_id: nul(f.tenant_id), subscriber_id: nul(f.subscriber_id),
-        order_ref: nul(f.order_ref), notes: nul(f.notes), secrets: Object.keys(secrets).length ? secrets : null,
+        imsi: nul(f.imsi), imsi2: nul(f.imsi2), imsi3: nul(f.imsi3), subscription_id: nul(f.subscription_id),
+        smdp_address: f.form_factor === "esim" ? nul(f.smdp_address) : null, eid: f.form_factor === "esim" ? nul(f.eid) : null,
+        lot: nul(f.lot), unit_cost: nul(f.unit_cost.replace(",", ".")), currency: nul(currency),
+        expires_on: nul(f.expires_on), assigned_to: holder ? nul(f.assigned_to) : null, tenant_id: holder ? nul(f.tenant_id) : null,
+        subscriber_id: holder ? nul(f.subscriber_id) : null, order_ref: holder ? nul(f.order_ref) : null, notes: nul(f.notes),
+        secrets: Object.keys(secrets).length ? secrets : null,
       };
       if (sim) {
         return call(api.PUT("/api/v1/inventory/sims/{sim_id}", { params: { path: { sim_id: sim.id } }, body: { ...body, received_on: f.received_on } as never }));
       }
-      return call(api.POST("/api/v1/inventory/sims", { body: { ...body, iccid: f.iccid, supplier_id: f.supplier_id, status: f.status, received_on: f.received_on || null } as never }));
-    },
-    onSuccess: (s) => {
-      void qc.invalidateQueries({ queryKey: invKeys.all });
-      onClose();
-      if (!sim) nav(`/inventory/sims/${s.id}`);
+      return call(api.POST("/api/v1/inventory/sims", { body: { ...body, iccid, supplier_id: f.supplier_id, status: f.status, received_on: f.received_on || null } as never }));
     },
   });
-  const ready = (sim || (/^\d{18,22}F?$/.test(f.iccid.replace(/\s/g, "")) && f.supplier_id)) && f.received_on;
-  const has = (k: string) => sim?.secret_fields.includes(k);
+
+  const stepOk = [
+    !!sim || (iccidShape && !!f.supplier_id && !duplicate && !existing.isFetching),
+    true, true,
+    !!f.received_on,
+    true,
+  ];
+  const canSave = stepOk.every(Boolean);
+  const last = STEPS.length - 1;
+  const stepKey = STEPS[step]?.key ?? "sim";
+  const go = (n: number) => { if (n <= seen || sim) setStep(n); };
+  const next = () => {
+    if (!stepOk[step]) return;
+    const n = Math.min(step + 1, last);
+    setStep(n);
+    setSeen((s) => Math.max(s, n));
+  };
+  const finish = (another: boolean) => {
+    if (!canSave) return;
+    save.mutate(undefined, {
+      onSuccess: (s) => {
+        void qc.invalidateQueries({ queryKey: invKeys.all });
+        if (sim) { onClose(); return; }
+        saveLast(f);
+        if (another) {
+          // Keep the supplier, types and stock details, start the next SIM.
+          setAdded((a) => [s.iccid, ...a]);
+          setF((p) => ({ ...fromSim(), supplier_id: p.supplier_id, form_factor: p.form_factor, service_type: p.service_type, status: p.status,
+            lot: p.lot, unit_cost: p.unit_cost, currency: p.currency, received_on: p.received_on, expires_on: p.expires_on, tenant_id: p.tenant_id }));
+          setMore({ numbers: false, pin2: false });
+          setStep(0);
+          setSeen(0);
+          save.reset();
+          return;
+        }
+        onClose();
+        nav(`/inventory/sims/${s.id}`);
+      },
+    });
+  };
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (step === last) finish(false); else next();
+  };
+
+  const field = (k: keyof SimForm, label: string, extra: React.InputHTMLAttributes<HTMLInputElement> & { mono?: boolean } = {}) => {
+    const { mono, className, ...rest } = extra;
+    return <Lbl label={label} className={className}><input value={f[k]} onChange={(e) => set(k, e.target.value as never)} className={cx(input, mono && "font-mono")} {...rest} /></Lbl>;
+  };
+  const secret = (k: (typeof SECRET_KEYS)[number], label: string, placeholder?: string, className?: string) => (
+    <Lbl label={label} className={className}><SecretInput k={k} f={f} set={set} has={(x) => sim?.secret_fields.includes(x)} clear={clear} setClear={setClear} placeholder={placeholder} /></Lbl>
+  );
+  const typeOffered = !supplier || supplier.sim_types.length === 0 || supplier.sim_types.includes(f.form_factor);
 
   return (
     <Modal title={sim ? t("inventory.edit.title") : t("inventory.add.title")} onClose={onClose} wide>
-      <div className="space-y-5">
-        {!sim && (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Lbl label="ICCID *"><input value={f.iccid} autoFocus inputMode="numeric" maxLength={26} onChange={(e) => set("iccid", e.target.value)} className={cx(input, "font-mono")} placeholder="8901260123456789020" /></Lbl>
-            <Lbl label={`${t("inventory.import.supplier")} *`}>
-              <select value={f.supplier_id} onChange={(e) => set("supplier_id", e.target.value)} className={input}>
-                <option value="">{t("inventory.import.pickSupplier")}</option>
-                {options.data?.suppliers.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}
-              </select>
-            </Lbl>
+      <form onSubmit={onSubmit} noValidate>
+        {/* Steps */}
+        <ol className="-mt-1 mb-5 flex items-center gap-1">
+          {STEPS.map((s, i) => {
+            const Icon = s.icon;
+            const done = i < step || (i <= seen && i !== step);
+            const reachable = !!sim || i <= seen;
+            return (
+              <li key={s.key} className="flex min-w-0 flex-1 items-center gap-1">
+                <button type="button" disabled={!reachable} onClick={() => go(i)} aria-current={i === step ? "step" : undefined}
+                  className={cx("flex min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 text-left transition", reachable && i !== step && "hover:bg-slate-50")}>
+                  <span className={cx("grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold ring-1 transition",
+                    i === step ? "bg-brand text-white ring-brand" : done ? "bg-brand/10 text-brand ring-brand/30" : "bg-white text-slate-400 ring-slate-200")}>
+                    {done && i !== step ? <Check className="size-3.5" /> : <Icon className="size-3.5" />}
+                  </span>
+                  <span className={cx("hidden truncate text-xs font-medium sm:block", i === step ? "text-slate-900" : "text-slate-500")}>{t(`inventory.add.steps.${s.key}`)}</span>
+                </button>
+                {i < last && <span className={cx("h-px flex-1", i < seen ? "bg-brand/40" : "bg-slate-200")} />}
+              </li>
+            );
+          })}
+        </ol>
+
+        <div className="mb-4">
+          <h3 className="text-sm font-semibold text-slate-900">{t(`inventory.add.heads.${stepKey}`)}</h3>
+          <p className="mt-0.5 text-xs text-slate-500">{t(`inventory.add.hints.${stepKey}`)}</p>
+        </div>
+
+        {added.length > 0 && step === 0 && (
+          <div className="mb-4 flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800 ring-1 ring-emerald-200">
+            <Check className="size-3.5" />{t("inventory.add.addedSoFar", { count: added.length, last: added[0] })}
           </div>
         )}
-        <div className="flex flex-wrap items-end gap-4">
-          <Segmented label={t("inventory.import.simType")} value={f.form_factor} onChange={(v) => set("form_factor", v)}
-            options={[{ value: "esim", label: t("inventory.form.esim") }, { value: "psim", label: t("inventory.form.psim") }]} />
-          <Segmented label={t("inventory.import.service")} value={f.service_type} onChange={(v) => set("service_type", v)}
-            options={[{ value: "F", label: serviceName("F") }, { value: "D", label: serviceName("D") }]} />
-          {!sim && (
-            <Lbl label={t("inventory.sims.status")}>
-              <select value={f.status} onChange={(e) => set("status", e.target.value as SimStatus)} className={input}>
-                {["available", "reserved", "assigned", "active"].map((s) => <option key={s} value={s}>{t(`inventory.status.${s}`)}</option>)}
-              </select>
-            </Lbl>
+
+        <div className="-mx-1 max-h-[calc(100vh-21rem)] min-h-[220px] overflow-y-auto px-1 pb-1">
+          {step === 0 && (
+            <div className="space-y-4">
+              {!sim ? (
+                <>
+                  <Lbl label="ICCID *">
+                    <input value={f.iccid} autoFocus inputMode="numeric" maxLength={30} onChange={(e) => set("iccid", e.target.value)}
+                      className={cx(input, "py-2.5 font-mono text-base tracking-wide")} placeholder="8901260123456789020" />
+                    <IccidHint iccid={iccid} shape={iccidShape} luhn={iccidLuhn} checking={existing.isFetching} duplicate={duplicate} />
+                  </Lbl>
+                  <Lbl label={`${t("inventory.import.supplier")} *`}>
+                    <select value={f.supplier_id} onChange={(e) => set("supplier_id", e.target.value)} className={input}>
+                      <option value="">{t("inventory.import.pickSupplier")}</option>
+                      {options.data?.suppliers.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}
+                    </select>
+                  </Lbl>
+                </>
+              ) : (
+                <div className="rounded-xl bg-slate-50 px-4 py-3 text-sm">
+                  <div className="text-xs text-slate-500">ICCID</div>
+                  <div className="font-mono text-base">{sim.iccid}</div>
+                </div>
+              )}
+              <div>
+                <span className="mb-1.5 block text-xs font-medium text-slate-600">{t("inventory.import.simType")}</span>
+                <div className="grid grid-cols-2 gap-3">
+                  {(["esim", "psim"] as const).map((ff) => (
+                    <button key={ff} type="button" aria-pressed={f.form_factor === ff} onClick={() => set("form_factor", ff)}
+                      className={cx("flex items-center gap-3 rounded-xl border px-4 py-3 text-left transition",
+                        f.form_factor === ff ? "border-brand bg-brand/5 ring-2 ring-brand/20" : "border-slate-200 hover:border-slate-300")}>
+                      {ff === "esim" ? <QrCode className="size-5 text-brand" /> : <CardSim className="size-5 text-brand" />}
+                      <span>
+                        <span className="block text-sm font-semibold">{t(`inventory.form.${ff}`)}</span>
+                        <span className="block text-xs text-slate-500">{t(`inventory.add.formHint.${ff}`)}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                {!typeOffered && supplier && <p className="mt-1.5 text-xs text-amber-700">{t("inventory.import.typeNotOffered", { name: supplier.name })}</p>}
+              </div>
+              <div>
+                <span className="mb-1.5 block text-xs font-medium text-slate-600">{t("inventory.import.service")}</span>
+                <Segmented label={t("inventory.import.service")} value={f.service_type} onChange={(v) => set("service_type", v)}
+                  options={[{ value: "D", label: serviceName("D") }, { value: "F", label: serviceName("F") }]} />
+              </div>
+            </div>
+          )}
+
+          {step === 1 && (
+            <div className="space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                {field("msisdn", "MSISDN", { mono: true, autoFocus: true, inputMode: "tel", placeholder: "+447700900123" })}
+                {field("subscription_id", t("inventory.sims.subscription"), { mono: true })}
+                {field("imsi", "IMSI", { mono: true, inputMode: "numeric", maxLength: 15 })}
+                {f.form_factor === "esim" && field("eid", "EID", { mono: true, inputMode: "numeric", maxLength: 32 })}
+              </div>
+              {more.numbers ? (
+                <div className="grid gap-3 rounded-xl bg-slate-50 p-3 sm:grid-cols-2">
+                  {field("msisdn2", "MSISDN2", { mono: true, inputMode: "tel", autoFocus: true })}
+                  {field("imsi2", "IMSI2", { mono: true, inputMode: "numeric", maxLength: 15 })}
+                  {field("msisdn3", "MSISDN3", { mono: true, inputMode: "tel" })}
+                  {field("imsi3", "IMSI3", { mono: true, inputMode: "numeric", maxLength: 15 })}
+                </div>
+              ) : (
+                <MoreButton onClick={() => setMore({ ...more, numbers: true })}>{t("inventory.add.moreNumbers")}</MoreButton>
+              )}
+            </div>
+          )}
+
+          {step === 2 && (
+            <div className="space-y-4">
+              <div className="flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                <Lock className="mt-0.5 size-3.5 shrink-0 text-slate-400" />{sim ? t("inventory.edit.codesHint") : t("inventory.add.codesHint")}
+              </div>
+              {f.form_factor === "esim" && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Lbl label={t("inventory.fields.activation_code")} className="sm:col-span-2">
+                    <SecretInput k="activation_code" f={f} set={(k, v) => {
+                      set(k, v);
+                      const host = smdpFrom(String(v));
+                      if (host && (!f.smdp_address || f.smdp_address === smdpFrom(f.activation_code))) set("smdp_address", host);
+                    }} has={(x) => sim?.secret_fields.includes(x)} clear={clear} setClear={setClear} placeholder="LPA:1$smdp.example.com$K2-4F7H2" autoFocus />
+                    <span className="mt-1 block text-xs text-slate-500">{t("inventory.add.lpaHint")}</span>
+                  </Lbl>
+                  {field("smdp_address", t("inventory.fields.smdp_address"), { placeholder: "smdp.example.com" })}
+                  {secret("confirmation_code", t("inventory.fields.confirmation_code"))}
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-3">
+                {secret("pin1", "PIN1", "0000")}
+                {secret("puk1", "PUK1", "12345678")}
+                {more.pin2 && secret("pin2", "PIN2")}
+                {more.pin2 && secret("puk2", "PUK2")}
+              </div>
+              {!more.pin2 && <MoreButton onClick={() => setMore({ ...more, pin2: true })}>{t("inventory.add.morePins")}</MoreButton>}
+            </div>
+          )}
+
+          {step === 3 && (
+            <div className="space-y-4">
+              {!sim && (
+                <div>
+                  <span className="mb-1.5 block text-xs font-medium text-slate-600">{t("inventory.add.startAs")}</span>
+                  <div className="flex flex-wrap gap-2">
+                    {(["available", "reserved", "assigned", "active"] as SimStatus[]).map((s) => (
+                      <button key={s} type="button" aria-pressed={f.status === s} onClick={() => set("status", s)}
+                        className={cx("rounded-full px-3 py-1.5 text-sm ring-1 transition", f.status === s ? "bg-brand text-white ring-brand" : "bg-white text-slate-700 ring-slate-200 hover:ring-slate-300")}>
+                        {t(`inventory.status.${s}`)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div className="grid gap-3 sm:grid-cols-3">
+                {field("received_on", `${t("inventory.import.received")} *`, { type: "date" })}
+                {field("expires_on", t("inventory.import.expires"), { type: "date" })}
+                <Lbl label={t("inventory.fields.unit_cost")}>
+                  <div className="flex">
+                    <input value={f.unit_cost} inputMode="decimal" placeholder="0.00" onChange={(e) => set("unit_cost", e.target.value)} className={cx(input, "min-w-0 rounded-r-none")} />
+                    <input value={f.currency} maxLength={3} aria-label={t("inventory.fields.currency")} placeholder={supplier?.currency ?? "USD"}
+                      onChange={(e) => set("currency", e.target.value.toUpperCase())} className={cx(input, "rounded-l-none border-l-0 px-2 font-mono uppercase")} style={{ width: "4.25rem", flex: "none" }} />
+                  </div>
+                </Lbl>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-[1fr_2fr]">
+                {field("lot", t("inventory.fields.lot"))}
+                {field("notes", t("inventory.fields.notes"), { maxLength: 2000 })}
+              </div>
+              {(sim || HOLDER_STATUSES.includes(f.status)) && (
+                <div className="rounded-xl bg-slate-50 p-3">
+                  <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("inventory.detail.holder")}</div>
+                  <AssignFields f={f} set={set} />
+                </div>
+              )}
+            </div>
+          )}
+
+          {step === 4 && (
+            <div className="space-y-3">
+              <Review title={t("inventory.add.steps.sim")} onEdit={() => go(0)} rows={[
+                ["ICCID", sim?.iccid ?? iccid, true],
+                [t("inventory.import.supplier"), sim?.supplier_name ?? (supplier ? `${supplier.name} (${supplier.code})` : "")],
+                [t("inventory.import.simType"), t(`inventory.form.${f.form_factor}`)],
+                [t("inventory.import.service"), serviceName(f.service_type)],
+              ]} />
+              <Review title={t("inventory.add.steps.numbers")} onEdit={() => go(1)} rows={[
+                ["MSISDN", f.msisdn, true], [t("inventory.sims.subscription"), f.subscription_id, true], ["IMSI", f.imsi, true],
+                ["EID", f.form_factor === "esim" ? f.eid : "", true], ["MSISDN2", f.msisdn2, true], ["IMSI2", f.imsi2, true],
+                ["MSISDN3", f.msisdn3, true], ["IMSI3", f.imsi3, true],
+              ]} />
+              <Review title={t("inventory.add.steps.codes")} onEdit={() => go(2)} rows={[
+                ...SECRET_KEYS.filter((k) => f[k].trim() || (sim?.secret_fields.includes(k) && !clear.has(k)) || clear.has(k))
+                  .map((k) => [t(`inventory.fields.${k}`), f[k].trim() ? t("inventory.add.willSave") : clear.has(k) ? t("inventory.add.willRemove") : t("inventory.edit.stored")] as [string, string]),
+                [t("inventory.fields.smdp_address"), f.form_factor === "esim" ? f.smdp_address : ""],
+              ]} />
+              <Review title={t("inventory.add.steps.stock")} onEdit={() => go(3)} rows={[
+                [t("inventory.fields.status"), sim ? "" : t(`inventory.status.${f.status}`)],
+                [t("inventory.import.received"), f.received_on], [t("inventory.import.expires"), f.expires_on], [t("inventory.fields.lot"), f.lot],
+                [t("inventory.fields.unit_cost"), f.unit_cost ? `${f.unit_cost} ${currency}` : ""],
+                [t("inventory.fields.tenant"), options.data?.tenants.find((x) => x.id === f.tenant_id)?.name ?? ""],
+                [t("inventory.sims.assignedTo"), f.assigned_to], [t("inventory.fields.notes"), f.notes],
+              ]} />
+            </div>
           )}
         </div>
 
-        <fieldset>
-          <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("inventory.detail.numbers")}</legend>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Lbl label="MSISDN"><input value={f.msisdn} onChange={(e) => set("msisdn", e.target.value)} className={cx(input, "font-mono")} placeholder="+447700900123" /></Lbl>
-            <Lbl label="IMSI"><input value={f.imsi} onChange={(e) => set("imsi", e.target.value)} className={cx(input, "font-mono")} /></Lbl>
-            <Lbl label={t("inventory.sims.subscription")}><input value={f.subscription_id} onChange={(e) => set("subscription_id", e.target.value)} className={cx(input, "font-mono")} /></Lbl>
-            <Lbl label="MSISDN2"><input value={f.msisdn2} onChange={(e) => set("msisdn2", e.target.value)} className={cx(input, "font-mono")} /></Lbl>
-            <Lbl label="IMSI2"><input value={f.imsi2} onChange={(e) => set("imsi2", e.target.value)} className={cx(input, "font-mono")} /></Lbl>
-            <Lbl label="EID"><input value={f.eid} maxLength={32} onChange={(e) => set("eid", e.target.value)} className={cx(input, "font-mono")} /></Lbl>
-          </div>
-        </fieldset>
-
-        <fieldset>
-          <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("inventory.detail.codes")}</legend>
-          <p className="-mt-1 mb-2 text-xs text-slate-500">{sim ? t("inventory.edit.codesHint") : t("inventory.add.codesHint")}</p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {f.form_factor === "esim" && (
-              <>
-                <Lbl label={t("inventory.fields.activation_code")} className="sm:col-span-2"><SecretInput k="activation_code" f={f} set={set} has={has} clear={clear} setClear={setClear} placeholder="LPA:1$smdp.example.com$K2-4F7H2" /></Lbl>
-                <Lbl label="SM-DP+"><input value={f.smdp_address} onChange={(e) => set("smdp_address", e.target.value)} className={input} /></Lbl>
-                <Lbl label={t("inventory.fields.confirmation_code")}><SecretInput k="confirmation_code" f={f} set={set} has={has} clear={clear} setClear={setClear} /></Lbl>
-              </>
+        {save.error && <div className="mt-4"><Alert>{save.error.message}</Alert></div>}
+        <div className="mt-5 flex items-center gap-2 border-t border-slate-100 pt-4">
+          {step > 0 ? (
+            <Button type="button" variant="secondary" onClick={() => setStep(step - 1)}><ChevronLeft className="size-4" />{t("inventory.add.back")}</Button>
+          ) : (
+            <Button type="button" variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
+          )}
+          <span className="ml-1 hidden text-xs text-slate-400 sm:inline">{t("inventory.add.stepOf", { n: step + 1, total: STEPS.length })}</span>
+          <div className="ml-auto flex gap-2">
+            {(step === 1 || step === 2) && (
+              <button type="button" onClick={next} className="rounded-xl px-3 py-2 text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800">{t("inventory.add.skip")}</button>
             )}
-            <Lbl label="PIN1"><SecretInput k="pin1" f={f} set={set} has={has} clear={clear} setClear={setClear} /></Lbl>
-            <Lbl label="PUK1"><SecretInput k="puk1" f={f} set={set} has={has} clear={clear} setClear={setClear} /></Lbl>
-            <Lbl label="PIN2"><SecretInput k="pin2" f={f} set={set} has={has} clear={clear} setClear={setClear} /></Lbl>
-            <Lbl label="PUK2"><SecretInput k="puk2" f={f} set={set} has={has} clear={clear} setClear={setClear} /></Lbl>
+            {sim && step !== last && <Button type="button" variant="secondary" disabled={!canSave} busy={save.isPending} onClick={() => finish(false)}>{t("common.save")}</Button>}
+            {step === last ? (
+              <>
+                {!sim && <Button type="button" variant="secondary" disabled={!canSave} busy={save.isPending} onClick={() => finish(true)}><Plus className="size-4" />{t("inventory.add.saveAnother")}</Button>}
+                <Button type="submit" disabled={!canSave} busy={save.isPending}>{sim ? t("common.save") : t("inventory.add.save")}</Button>
+              </>
+            ) : (
+              <Button type="submit" disabled={!stepOk[step]}>{t("inventory.add.next")}<ChevronRight className="size-4" /></Button>
+            )}
           </div>
-        </fieldset>
-
-        <fieldset>
-          <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("inventory.detail.stock")}</legend>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Lbl label={t("inventory.fields.lot")}><input value={f.lot} onChange={(e) => set("lot", e.target.value)} className={input} /></Lbl>
-            <Lbl label={t("inventory.import.received")}><input type="date" value={f.received_on} onChange={(e) => set("received_on", e.target.value)} className={input} /></Lbl>
-            <Lbl label={t("inventory.import.expires")}><input type="date" value={f.expires_on} onChange={(e) => set("expires_on", e.target.value)} className={input} /></Lbl>
-            <Lbl label={t("inventory.fields.unit_cost")}><input value={f.unit_cost} inputMode="decimal" onChange={(e) => set("unit_cost", e.target.value)} className={input} /></Lbl>
-            <Lbl label={t("inventory.fields.currency")}><input value={f.currency} maxLength={3} onChange={(e) => set("currency", e.target.value.toUpperCase())} className={cx(input, "font-mono uppercase")} placeholder="USD" /></Lbl>
-          </div>
-        </fieldset>
-
-        <fieldset>
-          <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("inventory.detail.holder")}</legend>
-          <AssignFields f={f} set={set} />
-          <Lbl label={t("inventory.fields.notes")} className="mt-3"><textarea rows={2} value={f.notes} maxLength={2000} onChange={(e) => set("notes", e.target.value)} className={input} /></Lbl>
-        </fieldset>
-
-        {save.error && <Alert>{save.error.message}</Alert>}
-        <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
-          <Button variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
-          <Button disabled={!ready} busy={save.isPending} onClick={() => save.mutate()}>{sim ? t("common.save") : t("inventory.add.save")}</Button>
         </div>
-      </div>
+      </form>
     </Modal>
   );
 }
 
-function SecretInput({ k, f, set, has, clear, setClear, placeholder }: {
+function IccidHint({ iccid, shape, luhn, checking, duplicate }: { iccid: string; shape: boolean; luhn: boolean | null; checking: boolean; duplicate: SimDetail | null }) {
+  const t = useT();
+  if (!iccid) return <span className="mt-1 block text-xs text-slate-500">{t("inventory.add.iccidHint")}</span>;
+  if (!/^\d+$/.test(iccid)) return <span className="mt-1 block text-xs text-red-600">{t("inventory.add.iccidDigits")}</span>;
+  if (!shape) return <span className="mt-1 block text-xs text-slate-500">{t("inventory.add.iccidLength", { count: iccid.length })}</span>;
+  if (checking) return <span className="mt-1 block text-xs text-slate-500">{t("inventory.add.iccidChecking")}</span>;
+  if (duplicate) {
+    return (
+      <span className="mt-1 block text-xs text-red-600">
+        {t("inventory.add.iccidTaken", { supplier: duplicate.supplier_name ?? "" })}{" "}
+        <Link to={`/inventory/sims/${duplicate.id}`} className="font-medium underline">{t("inventory.add.open")}</Link>
+      </span>
+    );
+  }
+  const warn = !iccid.startsWith("89") ? t("inventory.add.iccid89") : luhn === false ? t("inventory.add.iccidLuhn") : "";
+  return warn
+    ? <span className="mt-1 block text-xs text-amber-700">{warn}</span>
+    : <span className="mt-1 flex items-center gap-1 text-xs text-emerald-700"><Check className="size-3.5" />{t("inventory.add.iccidOk", { count: iccid.length })}</span>;
+}
+
+function MoreButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className="inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline">
+      <Plus className="size-4" />{children}
+    </button>
+  );
+}
+
+function Review({ title, rows, onEdit }: { title: string; rows: [string, string, boolean?][]; onEdit: () => void }) {
+  const t = useT();
+  const filled = rows.filter(([, v]) => v);
+  return (
+    <section className="rounded-xl ring-1 ring-slate-200">
+      <header className="flex items-center justify-between px-4 pt-3">
+        <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</h4>
+        <button type="button" onClick={onEdit} className="text-xs font-medium text-brand hover:underline">{t("common.edit")}</button>
+      </header>
+      {filled.length ? (
+        <dl className="grid gap-x-6 gap-y-1.5 px-4 pb-3 pt-2 text-sm sm:grid-cols-2">
+          {filled.map(([k, v, mono]) => (
+            <div key={k} className="flex min-w-0 justify-between gap-3">
+              <dt className="shrink-0 text-slate-500">{k}</dt>
+              <dd className={cx("truncate text-right text-slate-900", mono && "font-mono")}>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="px-4 pb-3 pt-2 text-sm text-slate-400">{t("inventory.add.nothing")}</p>
+      )}
+    </section>
+  );
+}
+
+function SecretInput({ k, f, set, has, clear, setClear, placeholder, autoFocus }: {
   k: (typeof SECRET_KEYS)[number]; f: SimForm; set: <K extends keyof SimForm>(k: K, v: SimForm[K]) => void; has: (k: string) => boolean | undefined;
-  clear: Set<string>; setClear: (s: Set<string>) => void; placeholder?: string;
+  clear: Set<string>; setClear: (s: Set<string>) => void; placeholder?: string; autoFocus?: boolean;
 }) {
   const t = useT();
   const stored = has(k) && !clear.has(k);
   return (
     <div className="flex gap-1.5">
-      <input value={f[k]} autoComplete="off" spellCheck={false} onChange={(e) => set(k, e.target.value)} className={cx(input, "font-mono")}
+      <input value={f[k]} autoFocus={autoFocus} autoComplete="off" spellCheck={false} onChange={(e) => set(k, e.target.value)} className={cx(input, "font-mono")}
         placeholder={stored ? t("inventory.edit.stored") : placeholder ?? ""} />
       {stored && (
         <button type="button" className="whitespace-nowrap rounded-lg px-2 text-xs text-slate-500 hover:bg-slate-100" onClick={() => { const n = new Set(clear); n.add(k); setClear(n); set(k, ""); }}>
