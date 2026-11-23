@@ -1,0 +1,737 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  ArrowLeft, ArrowRight, Building2, Check as CheckIcon, CircleAlert, CircleCheck, Lock, Plus, Rocket, Search, ShieldCheck, Store, Trash2, X,
+} from "lucide-react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { api, call, type Schemas } from "@/api/client";
+import { PageHeader } from "@/app/AdminLayout";
+import { useCatalog } from "@/i18n/catalog";
+import { LANGUAGES, useT } from "@/i18n";
+import { Alert, Button, Card, Field, SecretOnce, Select, Spinner, cx } from "@/ui";
+import { Flag, useCountries, useGeoNames, type Country } from "@/modules/geo/geo";
+import {
+  BILLING, CONTACT_ROLES, LevelPicker, SEGMENTS, STEPS, nul, partnerKeys, usePartner, usePartnerOptions, v,
+  type Level, type Partner, type StepKey,
+} from "./partners";
+
+/**
+ * New partner, one step at a time (/network/new, /network/:tenantId/setup?step=).
+ * The account exists from step 1 in "onboarding" status: nobody can sign in to it until the
+ * last step activates it. Every step is saved on "Save and continue".
+ */
+export function PartnerWizard() {
+  const t = useT();
+  const { tenantId } = useParams();
+  const [params, setParams] = useSearchParams();
+  const q = usePartner(tenantId);
+  const p = q.data;
+  const reached = p ? (p.status === "onboarding" ? p.profile.setup_step : STEPS.length) : 1;
+  const wanted = (params.get("step") as StepKey | null) ?? (p ? STEPS[Math.max(0, reached - 1)]! : "basics");
+  const step: StepKey = STEPS.includes(wanted) && STEPS.indexOf(wanted) < reached ? wanted : STEPS[Math.max(0, reached - 1)]!;
+  const index = STEPS.indexOf(step);
+  const go = (k: StepKey) => setParams({ step: k });
+
+  if (tenantId && q.isPending) return <Spinner />;
+  if (q.error) return <Alert>{q.error.message}</Alert>;
+  const missing = new Set((p?.checklist ?? []).filter((c) => !c.ok).map((c) => c.step));
+
+  return (
+    <>
+      <PageHeader title={p ? p.name : t("partners.wizard.newTitle")} subtitle={t("partners.wizard.subtitle")}
+        actions={<Link to={p && p.status !== "onboarding" ? `/network/${p.id}` : "/network"} className="text-sm font-medium text-slate-600 hover:text-slate-900">
+          {p && p.status !== "onboarding" ? t("partners.wizard.toOverview") : t("partners.wizard.backToList")}</Link>} />
+      {p?.status === "onboarding" && (
+        <div className="mb-5 flex items-start gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+          <Lock className="mt-0.5 size-4 shrink-0" />
+          <span>{t("partners.wizard.lockedNote")}</span>
+        </div>
+      )}
+      <div className="grid gap-6 lg:grid-cols-[15.5rem_minmax(0,1fr)]">
+        <nav aria-label={t("partners.wizard.steps")}>
+          <ol className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible">
+            {STEPS.map((k, i) => {
+              const open = i < reached;
+              const current = k === step;
+              const done = open && !current && i < reached - 1 && !missing.has(k);
+              const warn = open && !current && missing.has(k) && i < reached - 1;
+              return (
+                <li key={k} className="shrink-0">
+                  <button type="button" disabled={!open} onClick={() => go(k)} aria-current={current ? "step" : undefined}
+                    className={cx("flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition",
+                      current ? "bg-white shadow-card ring-1 ring-slate-200" : open ? "hover:bg-white/70" : "cursor-not-allowed opacity-50")}>
+                    <span className={cx("flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+                      current ? "btn-primary text-white" : warn ? "bg-amber-100 text-amber-700" : done ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500")}>
+                      {done ? <CheckIcon className="size-3.5" /> : warn ? "!" : i + 1}
+                    </span>
+                    <span className="min-w-0">
+                      <span className={cx("block font-medium", current ? "text-slate-900" : "text-slate-700")}>{t(`partners.steps.${k}.title`)}</span>
+                      <span className="hidden text-xs text-slate-500 lg:block">{t(`partners.steps.${k}.hint`)}</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          {p && <p className="mt-4 hidden px-3 text-xs text-slate-500 lg:block">{t("partners.wizard.savedNote")}</p>}
+        </nav>
+        <div className="min-w-0">
+          <StepBody key={`${step}-${p?.id ?? "new"}`} step={step} p={p} index={index}
+            onNext={() => go(STEPS[Math.min(STEPS.length - 1, index + 1)]!)} onBack={() => index > 0 && go(STEPS[index - 1]!)} goTo={go} />
+        </div>
+      </div>
+    </>
+  );
+}
+
+type StepProps = { p: Partner; index: number; onNext: () => void; onBack: () => void; goTo: (k: StepKey) => void };
+
+function StepBody({ step, p, ...rest }: { step: StepKey; p: Partner | undefined; index: number; onNext: () => void; onBack: () => void; goTo: (k: StepKey) => void }) {
+  if (step === "basics" || !p) return <BasicsStep p={p} {...rest} />;
+  const props = { p, ...rest };
+  switch (step) {
+    case "market": return <MarketStep {...props} />;
+    case "company": return <CompanyStep {...props} />;
+    case "commercial": return <CommercialStep {...props} />;
+    case "contacts": return <ContactsStep {...props} />;
+    case "access": return <AccessStep {...props} />;
+    case "suppliers": return <SuppliersStep {...props} />;
+    default: return <ReviewStep {...props} />;
+  }
+}
+
+function useSave(p: Partner | undefined, run: () => Promise<Partner>, onNext: () => void) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: run,
+    onSuccess: (saved) => {
+      qc.setQueryData(partnerKeys.one(saved.id), saved);
+      void qc.invalidateQueries({ queryKey: partnerKeys.list });
+      if (p) onNext();
+    },
+  });
+}
+
+function StepCard({ title, intro, children, onSubmit, footer }: { title: string; intro: string; children: ReactNode; onSubmit: () => void; footer: ReactNode }) {
+  return (
+    <form onSubmit={(e: FormEvent) => { e.preventDefault(); onSubmit(); }}>
+      <Card title={title}>
+        <p className="-mt-1 mb-5 text-sm text-slate-500">{intro}</p>
+        <div className="space-y-6">{children}</div>
+      </Card>
+      <div className="sticky bottom-0 z-10 mt-4 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur">
+        {footer}
+      </div>
+    </form>
+  );
+}
+
+function Footer({ index, busy, error, onBack, label }: { index: number; busy: boolean; error: Error | null; onBack: () => void; label?: string }) {
+  const t = useT();
+  return (
+    <>
+      {error && <div className="mr-auto max-w-xl"><Alert>{error.message}</Alert></div>}
+      {index > 0 && <Button type="button" variant="secondary" onClick={onBack}><ArrowLeft className="size-4" />{t("partners.wizard.back")}</Button>}
+      <Button type="submit" busy={busy}>{label ?? t("partners.wizard.saveNext")}<ArrowRight className="size-4" /></Button>
+    </>
+  );
+}
+
+function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return (
+    <fieldset className="space-y-3 border-t border-slate-100 pt-5 first:border-t-0 first:pt-0">
+      <legend className="sr-only">{title}</legend>
+      <div>
+        <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+        {hint && <p className="text-xs text-slate-500">{hint}</p>}
+      </div>
+      {children}
+    </fieldset>
+  );
+}
+
+function ChoiceCard({ on, onClick, icon, title, text, disabled }: { on: boolean; onClick: () => void; icon?: ReactNode; title: string; text?: string; disabled?: boolean }) {
+  return (
+    <button type="button" aria-pressed={on} onClick={onClick} disabled={disabled}
+      className={cx("flex items-start gap-3 rounded-xl border px-4 py-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50",
+        on ? "border-brand bg-brand/5 ring-2 ring-brand/20" : "border-slate-200 bg-white hover:border-slate-300")}>
+      {icon && <span className={cx("mt-0.5", on ? "text-brand" : "text-slate-400")}>{icon}</span>}
+      <span className="min-w-0">
+        <span className="block text-sm font-semibold text-slate-900">{title}</span>
+        {text && <span className="mt-0.5 block text-xs text-slate-500">{text}</span>}
+      </span>
+    </button>
+  );
+}
+
+function useSortedCountries() {
+  const countries = useCountries();
+  const names = useGeoNames();
+  return useMemo(() => {
+    const list = [...(countries.data ?? [])].sort((a, b) => names.country(a).localeCompare(names.country(b)));
+    return { list, name: (c: Country) => names.country(c), byIso: new Map(list.map((c) => [c.iso2, c])) };
+  }, [countries.data, names]);
+}
+
+// ---------------------------------------------------------------- 1 basics
+
+function BasicsStep({ p, index, onNext, onBack }: { p: Partner | undefined; index: number; onNext: () => void; onBack: () => void }) {
+  const t = useT();
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const options = usePartnerOptions();
+  const parents = options.data?.parents ?? [];
+  const [search] = useSearchParams();
+  const [parentId, setParentId] = useState(p?.parent_id ?? search.get("parent") ?? "");
+  const [type, setType] = useState<"partner" | "reseller">(p?.type === "reseller" ? "reseller" : "partner");
+  const [f, setF] = useState({ name: v(p?.name), code: v(p?.profile.code), legal_name: v(p?.profile.legal_name), segment: p?.profile.segment ?? "mvno" });
+  const [codeTouched, setCodeTouched] = useState(!!p);
+  const set = <K extends keyof typeof f>(k: K, val: (typeof f)[K]) => setF((x) => ({ ...x, [k]: val }));
+  const suggest = (name: string) => name.toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 20);
+  const parent = parents.find((x) => x.id === (parentId || parents[0]?.id));
+  const save = useMutation({
+    mutationFn: () => {
+      const body: Schemas["BasicsIn"] = { ...f, segment: f.segment as Schemas["BasicsIn"]["segment"], legal_name: nul(f.legal_name), type, parent_id: parentId || parents[0]?.id || null };
+      return p
+        ? call(api.PUT("/api/v1/partners/{tenant_id}/basics", { params: { path: { tenant_id: p.id } }, body }))
+        : call(api.POST("/api/v1/partners", { body }));
+    },
+    onSuccess: (saved) => {
+      qc.setQueryData(partnerKeys.one(saved.id), saved);
+      void qc.invalidateQueries({ queryKey: partnerKeys.list });
+      if (p) onNext();
+      else nav(`/network/${saved.id}/setup?step=market`, { replace: true });
+    },
+  });
+
+  return (
+    <StepCard title={t("partners.steps.basics.title")} intro={t("partners.steps.basics.intro")} onSubmit={() => save.mutate()}
+      footer={<Footer index={index} busy={save.isPending} error={save.error} onBack={onBack} label={p ? undefined : t("partners.wizard.start")} />}>
+      <Section title={t("partners.basics.place")} hint={t("partners.basics.placeHint")}>
+        {p ? (
+          <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">{t("partners.basics.under", { name: p.parent_name ?? "—" })} · {t(`partners.tier.${p.type === "reseller" ? "reseller" : "partner"}`)}</p>
+        ) : (
+          <>
+            <Select label={t("partners.basics.parent")} value={parentId || parents[0]?.id || ""} onChange={(e) => setParentId(e.target.value)}
+              options={parents.map((x) => ({ value: x.id, label: `${" ".repeat(x.depth)}${x.name}` }))} />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <ChoiceCard on={type === "partner"} onClick={() => setType("partner")} icon={<Building2 className="size-5" />}
+                title={parent && parent.type === "partner" ? t("partners.tier.sub_partner") : t("partners.tier.partner")} text={t("partners.basics.partnerText")} />
+              <ChoiceCard on={type === "reseller"} onClick={() => { setType("reseller"); if (f.segment === "mvno" || f.segment === "mvne") set("segment", "retail"); }}
+                icon={<Store className="size-5" />} title={t("partners.tier.reseller")} text={t("partners.basics.resellerText")} />
+            </div>
+          </>
+        )}
+      </Section>
+      <Section title={t("partners.basics.business")} hint={t("partners.basics.businessHint")}>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {SEGMENTS.map((s) => (
+            <button key={s} type="button" aria-pressed={f.segment === s} onClick={() => set("segment", s)}
+              className={cx("rounded-xl border px-3 py-2 text-left transition", f.segment === s ? "border-brand bg-brand/5 ring-2 ring-brand/20" : "border-slate-200 hover:border-slate-300")}>
+              <span className="block text-sm font-semibold text-slate-900">{t(`partners.segment.${s}`)}</span>
+              <span className="block text-[11px] leading-snug text-slate-500">{t(`partners.segmentHint.${s}`)}</span>
+            </button>
+          ))}
+        </div>
+      </Section>
+      <Section title={t("partners.basics.identity")}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={`${t("partners.basics.name")} *`} hint={t("partners.basics.nameHint")} value={f.name} required minLength={2} autoFocus
+            onChange={(e) => { set("name", e.target.value); if (!codeTouched) set("code", suggest(e.target.value)); }} />
+          <Field label={`${t("partners.basics.code")} *`} hint={t("partners.basics.codeHint")} value={f.code} required maxLength={20} className="[&_input]:font-mono"
+            onChange={(e) => { setCodeTouched(true); set("code", e.target.value.toUpperCase().replace(/\s/g, "_")); }} />
+          <Field label={t("partners.basics.legalName")} hint={t("partners.basics.legalHint")} value={f.legal_name} onChange={(e) => set("legal_name", e.target.value)} className="sm:col-span-2" />
+        </div>
+      </Section>
+    </StepCard>
+  );
+}
+
+// ---------------------------------------------------------------- 2 market
+
+function MarketStep({ p, index, onNext, onBack }: StepProps) {
+  const t = useT();
+  const { list, name, byIso } = useSortedCountries();
+  const [f, setF] = useState({ country_iso2: v(p.profile.country_iso2), currency: v(p.profile.currency), timezone: v(p.profile.timezone), language: v(p.profile.language) });
+  const [markets, setMarkets] = useState<string[]>(p.profile.markets);
+  const [find, setFind] = useState("");
+  const set = <K extends keyof typeof f>(k: K, val: (typeof f)[K]) => setF((x) => ({ ...x, [k]: val }));
+  const home = byIso.get(f.country_iso2);
+  const currencies = useMemo(() => {
+    const out = new Map<string, string>();
+    for (const c of home?.currencies ?? []) out.set(c.code, `${c.code}${c.name ? ` · ${c.name}` : ""}`);
+    for (const c of ["USD", "EUR", "GBP", "AED", "INR", "SGD"]) if (!out.has(c)) out.set(c, c);
+    if (f.currency && !out.has(f.currency)) out.set(f.currency, f.currency);
+    return [...out.entries()];
+  }, [home, f.currency]);
+  const pickCountry = (iso: string) => {
+    const c = byIso.get(iso);
+    setF((x) => ({
+      ...x, country_iso2: iso,
+      currency: c?.currencies[0]?.code ?? x.currency,
+      timezone: c?.timezones.includes(x.timezone) ? x.timezone : (c?.timezones[0] ?? ""),
+    }));
+    if (iso && !markets.includes(iso)) setMarkets((m) => [iso, ...m]);
+  };
+  const matches = find.trim() ? list.filter((c) => !markets.includes(c.iso2) && (name(c).toLowerCase().includes(find.toLowerCase()) || c.iso2 === find.toUpperCase())).slice(0, 8) : [];
+  const save = useSave(p, () => call(api.PUT("/api/v1/partners/{tenant_id}/market", {
+    params: { path: { tenant_id: p.id } },
+    body: { country_iso2: f.country_iso2, currency: f.currency, timezone: nul(f.timezone), language: nul(f.language), markets },
+  })), onNext);
+
+  return (
+    <StepCard title={t("partners.steps.market.title")} intro={t("partners.steps.market.intro")} onSubmit={() => save.mutate()}
+      footer={<Footer index={index} busy={save.isPending} error={save.error} onBack={onBack} />}>
+      <Section title={t("partners.market.home")} hint={t("partners.market.homeHint")}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-slate-700">{t("partners.market.country")} *</span>
+            <div className="flex items-center gap-2">
+              {f.country_iso2 && <Flag iso2={f.country_iso2} className="h-5 w-7 shrink-0 rounded-sm" />}
+              <select required value={f.country_iso2} onChange={(e) => pickCountry(e.target.value)}
+                className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/30">
+                <option value="">{t("partners.market.pick")}</option>
+                {list.map((c) => <option key={c.iso2} value={c.iso2}>{name(c)}</option>)}
+              </select>
+            </div>
+          </label>
+          <Select label={`${t("partners.market.currency")} *`} value={f.currency} onChange={(e) => set("currency", e.target.value)}
+            options={[{ value: "", label: "—" }, ...currencies.map(([value, label]) => ({ value, label }))]} />
+          <Select label={t("partners.market.timezone")} value={f.timezone} onChange={(e) => set("timezone", e.target.value)}
+            options={[{ value: "", label: "—" }, ...[...new Set([...(home?.timezones ?? []), ...(f.timezone ? [f.timezone] : [])])].map((z) => ({ value: z, label: z }))]} />
+          <Select label={t("partners.market.language")} value={f.language} onChange={(e) => set("language", e.target.value)}
+            options={[{ value: "", label: t("partners.market.languageDefault") }, ...LANGUAGES.map((l) => ({ value: l.code, label: l.name }))]} />
+        </div>
+      </Section>
+      <Section title={t("partners.market.markets")} hint={t("partners.market.marketsHint")}>
+        <div className="flex flex-wrap gap-2">
+          {markets.map((iso) => {
+            const c = byIso.get(iso);
+            return (
+              <span key={iso} className="inline-flex items-center gap-1.5 rounded-full bg-white py-1 pl-1.5 pr-1 text-sm ring-1 ring-slate-200">
+                <Flag iso2={iso} className="h-3.5 w-5 rounded-[2px]" />{c ? name(c) : iso}
+                <button type="button" aria-label={t("common.remove")} onClick={() => setMarkets((m) => m.filter((x) => x !== iso))}
+                  className="grid size-5 place-items-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"><X className="size-3" /></button>
+              </span>
+            );
+          })}
+          {markets.length === 0 && <span className="text-sm text-slate-400">{t("partners.market.noMarkets")}</span>}
+        </div>
+        <div className="relative max-w-sm">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+          <input value={find} onChange={(e) => setFind(e.target.value)} placeholder={t("partners.market.addCountry")}
+            onKeyDown={(e) => { if (e.key === "Enter" && matches[0]) { e.preventDefault(); setMarkets((m) => [...m, matches[0]!.iso2]); setFind(""); } }}
+            className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/30" />
+          {matches.length > 0 && (
+            <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg bg-white shadow-lg ring-1 ring-slate-200">
+              {matches.map((c) => (
+                <li key={c.iso2}>
+                  <button type="button" onClick={() => { setMarkets((m) => [...m, c.iso2]); setFind(""); }}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-slate-50">
+                    <Flag iso2={c.iso2} className="h-3.5 w-5 rounded-[2px]" />{name(c)}<span className="ml-auto text-xs text-slate-400">{c.continent}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </Section>
+    </StepCard>
+  );
+}
+
+// ---------------------------------------------------------------- 3 company
+
+function CompanyStep({ p, index, onNext, onBack }: StepProps) {
+  const t = useT();
+  const pr = p.profile;
+  const [f, setF] = useState({
+    legal_name: v(pr.legal_name) || p.name, registration_number: v(pr.registration_number), tax_id: v(pr.tax_id), address_line1: v(pr.address_line1),
+    address_line2: v(pr.address_line2), city: v(pr.city), state: v(pr.state), postal_code: v(pr.postal_code), website: v(pr.website),
+    email: v(pr.email), phone: v(pr.phone), support_email: v(pr.support_email), support_phone: v(pr.support_phone),
+  });
+  const set = <K extends keyof typeof f>(k: K, val: string) => setF((x) => ({ ...x, [k]: val }));
+  const save = useSave(p, () => call(api.PUT("/api/v1/partners/{tenant_id}/company", {
+    params: { path: { tenant_id: p.id } },
+    body: Object.fromEntries(Object.entries(f).map(([k, x]) => [k, k === "legal_name" || k === "email" ? x.trim() : nul(x)])) as Schemas["CompanyIn"],
+  })), onNext);
+  const F = (k: keyof typeof f, label: string, extra: Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> & { hint?: string; className?: string } = {}) =>
+    <Field label={label} value={f[k]} onChange={(e) => set(k, e.target.value)} {...extra} />;
+
+  return (
+    <StepCard title={t("partners.steps.company.title")} intro={t("partners.steps.company.intro")} onSubmit={() => save.mutate()}
+      footer={<Footer index={index} busy={save.isPending} error={save.error} onBack={onBack} />}>
+      <Section title={t("partners.company.legal")}>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {F("legal_name", `${t("partners.basics.legalName")} *`, { required: true, autoFocus: true, className: "sm:col-span-3" })}
+          {F("registration_number", t("partners.company.registration"))}
+          {F("tax_id", t("partners.company.taxId"), { hint: t("partners.company.taxHint") })}
+          {F("website", t("partners.company.website"), { placeholder: "https://" })}
+        </div>
+      </Section>
+      <Section title={t("partners.company.address")}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {F("address_line1", t("partners.company.address1"))}
+          {F("address_line2", t("partners.company.address2"))}
+          {F("city", t("partners.company.city"))}
+          <div className="grid grid-cols-2 gap-3">
+            {F("state", t("partners.company.state"))}
+            {F("postal_code", t("partners.company.postalCode"))}
+          </div>
+        </div>
+      </Section>
+      <Section title={t("partners.company.reach")} hint={t("partners.company.reachHint")}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {F("email", `${t("partners.company.email")} *`, { type: "email", required: true })}
+          {F("phone", t("partners.company.phone"), { type: "tel" })}
+          {F("support_email", t("partners.company.supportEmail"), { type: "email" })}
+          {F("support_phone", t("partners.company.supportPhone"), { type: "tel" })}
+        </div>
+      </Section>
+    </StepCard>
+  );
+}
+
+// ---------------------------------------------------------------- 4 commercial
+
+function CommercialStep({ p, index, onNext, onBack }: StepProps) {
+  const t = useT();
+  const pr = p.profile;
+  const [f, setF] = useState({
+    billing_model: pr.billing_model as (typeof BILLING)[number], billing_email: v(pr.billing_email), credit_limit: v(pr.credit_limit),
+    payment_terms_days: v(pr.payment_terms_days), commission_pct: v(pr.commission_pct), contract_start: v(pr.contract_start),
+    contract_end: v(pr.contract_end), notes: v(pr.notes),
+  });
+  const set = <K extends keyof typeof f>(k: K, val: (typeof f)[K]) => setF((x) => ({ ...x, [k]: val }));
+  const save = useSave(p, () => call(api.PUT("/api/v1/partners/{tenant_id}/commercial", {
+    params: { path: { tenant_id: p.id } },
+    body: {
+      billing_model: f.billing_model, billing_email: nul(f.billing_email), credit_limit: nul(f.credit_limit.replace(",", ".")),
+      payment_terms_days: f.payment_terms_days ? Number(f.payment_terms_days) : null, commission_pct: nul(f.commission_pct.replace(",", ".")),
+      contract_start: nul(f.contract_start), contract_end: nul(f.contract_end), notes: nul(f.notes),
+    } as Schemas["CommercialIn"],
+  })), onNext);
+  const cur = pr.currency ?? "";
+
+  return (
+    <StepCard title={t("partners.steps.commercial.title")} intro={t("partners.steps.commercial.intro")} onSubmit={() => save.mutate()}
+      footer={<Footer index={index} busy={save.isPending} error={save.error} onBack={onBack} />}>
+      <Section title={t("partners.commercial.billing")}>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {BILLING.map((b) => (
+            <ChoiceCard key={b} on={f.billing_model === b} onClick={() => set("billing_model", b)} title={t(`partners.billing.${b}`)} text={t(`partners.billingHint.${b}`)} />
+          ))}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label={t("partners.commercial.creditLimit")} hint={cur ? t("partners.commercial.inCurrency", { currency: cur }) : undefined} inputMode="decimal"
+            value={f.credit_limit} onChange={(e) => set("credit_limit", e.target.value)} placeholder="0.00" />
+          <div>
+            <Field label={`${t("partners.commercial.terms")}${f.billing_model === "postpaid" ? " *" : ""}`} inputMode="numeric" value={f.payment_terms_days}
+              required={f.billing_model === "postpaid"} onChange={(e) => set("payment_terms_days", e.target.value.replace(/\D/g, ""))} />
+            <div className="mt-1.5 flex gap-1">
+              {[7, 15, 30, 45, 60].map((d) => (
+                <button key={d} type="button" onClick={() => set("payment_terms_days", String(d))}
+                  className={cx("rounded-md px-2 py-0.5 text-xs ring-1", f.payment_terms_days === String(d) ? "bg-brand text-white ring-brand" : "text-slate-600 ring-slate-200 hover:ring-slate-300")}>
+                  {d}
+                </button>
+              ))}
+            </div>
+          </div>
+          <Field label={t("partners.commercial.billingEmail")} type="email" value={f.billing_email} onChange={(e) => set("billing_email", e.target.value)} />
+        </div>
+      </Section>
+      <Section title={t("partners.commercial.deal")} hint={t("partners.commercial.dealHint")}>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label={t("partners.commercial.commission")} inputMode="decimal" value={f.commission_pct} onChange={(e) => set("commission_pct", e.target.value)} placeholder="0" />
+          <Field label={t("partners.commercial.start")} type="date" value={f.contract_start} onChange={(e) => set("contract_start", e.target.value)} />
+          <Field label={t("partners.commercial.end")} type="date" value={f.contract_end} onChange={(e) => set("contract_end", e.target.value)} />
+        </div>
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-medium text-slate-700">{t("partners.commercial.notes")}</span>
+          <textarea rows={2} value={f.notes} onChange={(e) => set("notes", e.target.value)}
+            className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/30" />
+        </label>
+      </Section>
+    </StepCard>
+  );
+}
+
+// ---------------------------------------------------------------- 5 contacts
+
+type Row = { key: string; role: (typeof CONTACT_ROLES)[number]; name: string; job_title: string; email: string; phone: string };
+
+function ContactsStep({ p, index, onNext, onBack }: StepProps) {
+  const t = useT();
+  const pr = p.profile;
+  const [admin, setAdmin] = useState({ email: v(pr.admin_email), name: v(pr.admin_name) });
+  const [rows, setRows] = useState<Row[]>(() => pr.contacts.length
+    ? pr.contacts.map((c, i) => ({ key: `c${i}`, role: c.role, name: c.name, job_title: v(c.job_title), email: v(c.email), phone: v(c.phone) }))
+    : [{ key: "c0", role: "commercial", name: "", job_title: "", email: "", phone: "" }]);
+  const setRow = (i: number, patch: Partial<Row>) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const save = useSave(p, () => call(api.PUT("/api/v1/partners/{tenant_id}/contacts", {
+    params: { path: { tenant_id: p.id } },
+    body: {
+      admin_email: admin.email.trim(), admin_name: admin.name.trim(),
+      contacts: rows.filter((r) => r.name.trim()).map(({ key: _k, ...r }) => ({ ...r, job_title: nul(r.job_title), email: nul(r.email), phone: nul(r.phone) })),
+    },
+  })), onNext);
+  const input = "w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/30";
+
+  return (
+    <StepCard title={t("partners.steps.contacts.title")} intro={t("partners.steps.contacts.intro")} onSubmit={() => save.mutate()}
+      footer={<Footer index={index} busy={save.isPending} error={save.error} onBack={onBack} />}>
+      <Section title={t("partners.contacts.admin")} hint={t("partners.contacts.adminHint")}>
+        <div className="grid gap-3 rounded-xl bg-brand/5 p-4 ring-1 ring-brand/15 sm:grid-cols-2">
+          <Field label={`${t("partners.contacts.adminName")} *`} value={admin.name} required autoFocus onChange={(e) => setAdmin({ ...admin, name: e.target.value })} />
+          <Field label={`${t("partners.contacts.adminEmail")} *`} type="email" value={admin.email} required onChange={(e) => setAdmin({ ...admin, email: e.target.value })} />
+          <p className="flex items-center gap-1.5 text-xs text-slate-600 sm:col-span-2"><ShieldCheck className="size-3.5 text-brand" />{t("partners.contacts.adminNote")}</p>
+        </div>
+      </Section>
+      <Section title={t("partners.contacts.others")} hint={t("partners.contacts.othersHint")}>
+        <div className="space-y-2">
+          {rows.map((r, i) => (
+            <div key={r.key} className="grid items-end gap-2 rounded-xl bg-slate-50 p-3 sm:grid-cols-[9rem_1fr_1fr_1fr_8rem_auto]">
+              <label className="block text-xs text-slate-600">{t("partners.contacts.role")}
+                <select value={r.role} onChange={(e) => setRow(i, { role: e.target.value as Row["role"] })} className={cx(input, "mt-1 bg-white")}>
+                  {CONTACT_ROLES.map((x) => <option key={x} value={x}>{t(`partners.contactRole.${x}`)}</option>)}
+                </select>
+              </label>
+              <label className="block text-xs text-slate-600">{t("partners.contacts.name")}<input value={r.name} onChange={(e) => setRow(i, { name: e.target.value })} className={cx(input, "mt-1")} /></label>
+              <label className="block text-xs text-slate-600">{t("partners.contacts.title")}<input value={r.job_title} onChange={(e) => setRow(i, { job_title: e.target.value })} className={cx(input, "mt-1")} /></label>
+              <label className="block text-xs text-slate-600">{t("partners.contacts.email")}<input type="email" value={r.email} onChange={(e) => setRow(i, { email: e.target.value })} className={cx(input, "mt-1")} /></label>
+              <label className="block text-xs text-slate-600">{t("partners.contacts.phone")}<input type="tel" value={r.phone} onChange={(e) => setRow(i, { phone: e.target.value })} className={cx(input, "mt-1")} /></label>
+              <button type="button" aria-label={t("common.remove")} onClick={() => setRows((x) => x.filter((_, j) => j !== i))}
+                className="grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-white hover:text-red-600"><Trash2 className="size-4" /></button>
+            </div>
+          ))}
+        </div>
+        <button type="button" onClick={() => setRows((x) => [...x, { key: `n${Date.now()}`, role: "billing", name: "", job_title: "", email: "", phone: "" }])}
+          className="inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline"><Plus className="size-4" />{t("partners.contacts.add")}</button>
+      </Section>
+    </StepCard>
+  );
+}
+
+// ---------------------------------------------------------------- 6 access
+
+export function AccessEditor({ p, value, onChange, disabled }: { p: Partner; value: Record<string, Level>; onChange: (v: Record<string, Level>) => void; disabled?: boolean }) {
+  const t = useT();
+  const cat = useCatalog();
+  const core = p.modules.filter((m) => m.is_core);
+  const business = p.modules.filter((m) => !m.is_core);
+  const preset = (kind: "max" | "view" | "min") => {
+    const out: Record<string, Level> = {};
+    for (const m of p.modules) {
+      if (!m.available) { out[m.key] = "off"; continue; }
+      out[m.key] = kind === "max" ? m.ceiling : kind === "view" ? (m.ceiling === "off" ? "off" : "view") : m.is_core ? (m.ceiling === "off" ? "off" : "view") : "off";
+      if (m.key === "iam" && m.ceiling === "full") out[m.key] = "full";
+    }
+    onChange(out);
+  };
+  const group = (title: string, hint: string, list: typeof p.modules) => (
+    <div>
+      <div className="mb-2 flex items-baseline justify-between">
+        <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</h4>
+        <span className="text-xs text-slate-400">{hint}</span>
+      </div>
+      <ul className="divide-y divide-slate-100 rounded-xl ring-1 ring-slate-200">
+        {list.map((m) => {
+          const level = value[m.key] ?? m.level;
+          const note = !m.available ? t("partners.access.later") : m.ceiling === "off" ? t("partners.access.notAbove") : m.ceiling === "view" ? t("partners.access.viewAbove") : null;
+          return (
+            <li key={m.key} className={cx("flex flex-wrap items-center justify-between gap-3 px-4 py-2.5", !m.available && "opacity-60")}>
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-slate-800">{cat.module(m.key, m.name)}</p>
+                <p className="text-xs text-slate-500">{note ?? cat.moduleText(m.key, m.description)}</p>
+              </div>
+              <LevelPicker value={level} ceiling={m.available ? m.ceiling : "off"} disabled={disabled}
+                locked={m.is_core && !(m.key === "tenants" && p.type === "reseller") ? ["off"] : undefined}
+                onChange={(l) => onChange({ ...value, [m.key]: l })} />
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+  return (
+    <div className="space-y-5">
+      {!disabled && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-slate-500">{t("partners.access.presets")}</span>
+          {(["max", "view", "min"] as const).map((k) => (
+            <button key={k} type="button" onClick={() => preset(k)} className="rounded-full px-3 py-1 text-xs font-medium ring-1 ring-slate-200 hover:bg-slate-50">
+              {t(`partners.access.preset.${k}`)}
+            </button>
+          ))}
+        </div>
+      )}
+      {group(t("partners.access.core"), t("partners.access.coreHint"), core)}
+      {group(t("partners.access.business"), t("partners.access.businessHint"), business)}
+    </div>
+  );
+}
+
+function AccessStep({ p, index, onNext, onBack }: StepProps) {
+  const t = useT();
+  const [value, setValue] = useState<Record<string, Level>>(() => Object.fromEntries(p.modules.map((m) => [m.key, m.level as Level])));
+  const save = useSave(p, () => call(api.PUT("/api/v1/partners/{tenant_id}/access", { params: { path: { tenant_id: p.id } }, body: { modules: value } })), onNext);
+  return (
+    <StepCard title={t("partners.steps.access.title")} intro={t("partners.steps.access.intro")} onSubmit={() => save.mutate()}
+      footer={<Footer index={index} busy={save.isPending} error={save.error} onBack={onBack} />}>
+      <div className="grid gap-2 text-xs text-slate-600 sm:grid-cols-3">
+        {(["off", "view", "full"] as const).map((l) => (
+          <div key={l} className="rounded-lg bg-slate-50 px-3 py-2"><span className="font-semibold text-slate-800">{t(`partners.level.${l}`)}</span> · {t(`partners.levelHint.${l}`)}</div>
+        ))}
+      </div>
+      <AccessEditor p={p} value={value} onChange={setValue} />
+    </StepCard>
+  );
+}
+
+// ---------------------------------------------------------------- 7 suppliers
+
+export function SupplierPicker({ p, value, onChange, disabled }: { p: Partner; value: Set<string>; onChange: (s: Set<string>) => void; disabled?: boolean }) {
+  const t = useT();
+  if (p.suppliers.length === 0) return <p className="rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">{t("partners.suppliers.none")}</p>;
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {p.suppliers.map((s) => {
+        const on = value.has(s.id);
+        return (
+          <button key={s.id} type="button" aria-pressed={on} disabled={disabled}
+            onClick={() => { const n = new Set(value); if (on) n.delete(s.id); else n.add(s.id); onChange(n); }}
+            className={cx("flex items-start gap-3 rounded-xl border px-4 py-3 text-left transition disabled:cursor-default",
+              on ? "border-brand bg-brand/5 ring-2 ring-brand/20" : "border-slate-200 bg-white hover:border-slate-300")}>
+            <span className={cx("mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border", on ? "border-brand bg-brand text-white" : "border-slate-300")}>
+              {on && <CheckIcon className="size-3.5" />}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-2">
+                <span className="truncate text-sm font-semibold text-slate-900">{s.name}</span>
+                {s.country_iso2 && <Flag iso2={s.country_iso2} className="h-3 w-4 shrink-0 rounded-[2px]" />}
+              </span>
+              <span className="block font-mono text-xs text-slate-500">{s.code}</span>
+              <span className="mt-1 flex flex-wrap gap-1">
+                {s.sim_types.map((x) => <span key={x} className="rounded bg-slate-100 px-1.5 py-px text-[11px] text-slate-600">{t(`inventory.form.${x}`)}</span>)}
+                {s.status !== "active" && <span className="rounded bg-amber-50 px-1.5 py-px text-[11px] text-amber-700">{t(`suppliers.status.${s.status}`)}</span>}
+              </span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function SuppliersStep({ p, index, onNext, onBack }: StepProps) {
+  const t = useT();
+  const [value, setValue] = useState<Set<string>>(() => new Set(p.suppliers.filter((s) => s.assigned).map((s) => s.id)));
+  const save = useSave(p, () => call(api.PUT("/api/v1/partners/{tenant_id}/suppliers", { params: { path: { tenant_id: p.id } }, body: { supplier_ids: [...value] } })), onNext);
+  const inventory = p.modules.find((m) => m.key === "inventory")?.level !== "off";
+  return (
+    <StepCard title={t("partners.steps.suppliers.title")} intro={t("partners.steps.suppliers.intro")} onSubmit={() => save.mutate()}
+      footer={<Footer index={index} busy={save.isPending} error={save.error} onBack={onBack} />}>
+      {!inventory && <Alert tone="info">{t("partners.suppliers.inventoryOff")}</Alert>}
+      <SupplierPicker p={p} value={value} onChange={setValue} />
+      <p className="text-xs text-slate-500">{t("partners.suppliers.stockLater")}</p>
+    </StepCard>
+  );
+}
+
+// ---------------------------------------------------------------- 8 review
+
+function ReviewStep({ p, index, onBack, goTo }: StepProps) {
+  const t = useT();
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const cat = useCatalog();
+  const { byIso, name } = useSortedCountries();
+  const activate = useMutation({
+    mutationFn: () => call(api.POST("/api/v1/partners/{tenant_id}/activate", { params: { path: { tenant_id: p.id } } })),
+    onSuccess: (r) => { qc.setQueryData(partnerKeys.one(p.id), r.partner); void qc.invalidateQueries({ queryKey: partnerKeys.list }); },
+  });
+  const pr = p.profile;
+  const ready = p.checklist.every((c) => c.ok);
+  const country = pr.country_iso2 ? byIso.get(pr.country_iso2) : undefined;
+  const on = p.modules.filter((m) => m.level !== "off");
+  const done = activate.data;
+
+  if (done) {
+    return (
+      <Card>
+        <div className="flex flex-col items-center px-4 py-6 text-center">
+          <span className="grid size-14 place-items-center rounded-full bg-emerald-100 text-emerald-600"><CircleCheck className="size-8" /></span>
+          <h2 className="mt-4 text-lg font-semibold text-slate-900">{t("partners.review.liveTitle", { name: p.name })}</h2>
+          <p className="mt-1 max-w-md text-sm text-slate-600">{t("partners.review.liveText")}</p>
+          {done.admin_temporary_password && (
+            <div className="mt-5 w-full max-w-md text-left">
+              <SecretOnce label={t("partners.review.tempPassword", { email: done.admin_email ?? "" })} value={done.admin_temporary_password}
+                note={done.admin_emailed ? t("users.secretEmailed") : t("users.secretShare")} />
+            </div>
+          )}
+          <div className="mt-6 flex gap-2">
+            <Button variant="secondary" onClick={() => nav("/network")}>{t("partners.wizard.backToList")}</Button>
+            <Button onClick={() => nav(`/network/${p.id}`)}>{t("partners.review.open")}</Button>
+          </div>
+        </div>
+      </Card>
+    );
+  }
+
+  const block = (step: StepKey, rows: [string, ReactNode][]) => (
+    <section className="rounded-xl ring-1 ring-slate-200">
+      <header className="flex items-center justify-between px-4 pt-3">
+        <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t(`partners.steps.${step}.title`)}</h4>
+        {p.status === "onboarding" && <button type="button" onClick={() => goTo(step)} className="text-xs font-medium text-brand hover:underline">{t("common.edit")}</button>}
+      </header>
+      <dl className="grid gap-x-6 gap-y-1.5 px-4 pb-3 pt-2 text-sm sm:grid-cols-2">
+        {rows.filter(([, x]) => x !== null && x !== "" && x !== undefined).map(([k, x]) => (
+          <div key={k} className="flex min-w-0 justify-between gap-3"><dt className="shrink-0 text-slate-500">{k}</dt><dd className="truncate text-right text-slate-900">{x}</dd></div>
+        ))}
+      </dl>
+    </section>
+  );
+
+  return (
+    <div className="space-y-4">
+      <Card title={t("partners.steps.review.title")}>
+        <p className="-mt-1 mb-4 text-sm text-slate-500">{t("partners.steps.review.intro")}</p>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {p.checklist.map((c) => (
+            <li key={c.key} className={cx("flex items-center gap-2 rounded-lg px-3 py-2 text-sm", c.ok ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900")}>
+              {c.ok ? <CircleCheck className="size-4 shrink-0" /> : <CircleAlert className="size-4 shrink-0" />}
+              <span className="flex-1">{t(`partners.check.${c.key}`)}</span>
+              {!c.ok && <button type="button" onClick={() => goTo(c.step as StepKey)} className="text-xs font-medium underline">{t("partners.review.fix")}</button>}
+            </li>
+          ))}
+        </ul>
+      </Card>
+      {block("basics", [[t("partners.basics.name"), p.name], [t("partners.basics.code"), <span className="font-mono">{pr.code}</span>],
+        [t("partners.review.tier"), t(`partners.tier.${p.type === "reseller" ? "reseller" : "partner"}`)], [t("partners.review.segment"), pr.segment ? t(`partners.segment.${pr.segment}`) : ""],
+        [t("partners.basics.parent"), p.parent_name ?? ""]])}
+      {block("market", [[t("partners.market.country"), country ? <span className="inline-flex items-center gap-1.5"><Flag iso2={country.iso2} className="h-3 w-4 rounded-[2px]" />{name(country)}</span> : ""],
+        [t("partners.market.currency"), pr.currency ?? ""], [t("partners.market.timezone"), pr.timezone ?? ""],
+        [t("partners.market.markets"), pr.markets.length ? t("partners.review.countries", { count: pr.markets.length }) : ""]])}
+      {block("company", [[t("partners.basics.legalName"), pr.legal_name ?? ""], [t("partners.company.taxId"), pr.tax_id ?? ""],
+        [t("partners.company.email"), pr.email ?? ""], [t("partners.company.city"), pr.city ?? ""]])}
+      {block("commercial", [[t("partners.commercial.billing"), t(`partners.billing.${pr.billing_model}`)],
+        [t("partners.commercial.creditLimit"), pr.credit_limit != null ? `${pr.credit_limit.toLocaleString()} ${pr.currency ?? ""}` : ""],
+        [t("partners.commercial.terms"), pr.payment_terms_days != null ? t("partners.review.days", { count: pr.payment_terms_days }) : ""],
+        [t("partners.commercial.commission"), pr.commission_pct != null ? `${pr.commission_pct}%` : ""]])}
+      {block("contacts", [[t("partners.contacts.admin"), pr.admin_email ? `${pr.admin_name ?? ""} · ${pr.admin_email}` : ""],
+        [t("partners.contacts.others"), pr.contacts.length ? String(pr.contacts.length) : ""]])}
+      {block("access", [[t("partners.review.modules"), on.map((m) => `${cat.module(m.key, m.name)}${m.level === "view" ? ` (${t("partners.level.view")})` : ""}`).join(", ")]])}
+      {block("suppliers", [[t("partners.review.suppliers"), p.suppliers.filter((s) => s.assigned).map((s) => s.name).join(", ") || t("common.none")]])}
+
+      <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur">
+        {activate.error && <div className="mr-auto max-w-xl"><Alert>{activate.error.message}</Alert></div>}
+        {!ready && <span className="mr-auto text-sm text-amber-700">{t("partners.review.notReady")}</span>}
+        {index > 0 && <Button type="button" variant="secondary" onClick={onBack}><ArrowLeft className="size-4" />{t("partners.wizard.back")}</Button>}
+        {p.status === "onboarding" && <Button type="button" variant="secondary" onClick={() => nav("/network")}>{t("partners.review.keepDraft")}</Button>}
+        {p.status === "onboarding" && p.rights.manage && (
+          <Button type="button" disabled={!ready} busy={activate.isPending} onClick={() => activate.mutate()}><Rocket className="size-4" />{t("partners.review.activate")}</Button>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -9,9 +9,20 @@ from datetime import timedelta
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.core import catalog
 from app.core.config import Settings
 from app.core.crypto import new_token, sha256_hex
-from app.models import AuthSession, Role, RolePermission, User, UserRole, UserStatus
+from app.models import (
+    AuthSession,
+    Role,
+    RolePermission,
+    Tenant,
+    TenantModule,
+    TenantType,
+    User,
+    UserRole,
+    UserStatus,
+)
 from app.models.base import utcnow
 from app.services.tenancy import is_active_chain
 
@@ -103,14 +114,61 @@ def rotate_session(db: Session, row: AuthSession) -> str:
     return token
 
 
+_PERMISSION_MODULE = {p.key: p.module_key for p in catalog.PERMISSIONS}
+
+
+def module_access(db: Session, tenant_id: uuid.UUID) -> dict[str, str]:
+    """Modules switched on for an account: {module_key: "full" | "view"}."""
+    return {
+        k: a
+        for k, a in db.execute(
+            select(TenantModule.module_key, TenantModule.access).where(
+                TenantModule.tenant_id == tenant_id, TenantModule.enabled.is_(True)
+            )
+        ).tuples()
+    }
+
+
+def allowed_by_modules(perms: set[str], access: dict[str, str]) -> set[str]:
+    """Keep only permissions whose module is on; a view-only module keeps only *.view ones."""
+    out = set()
+    for p in perms:
+        level = access.get(_PERMISSION_MODULE.get(p, ""))
+        if level == "full" or (level == "view" and p.endswith(".view")):
+            out.add(p)
+    return out
+
+
+def inert_permissions(db: Session, user: User) -> set[str]:
+    """Permissions that do nothing in the user's account because the module is off (or view-only).
+
+    A child account never gets more module access than its parent, so the same permissions are
+    inert below too: holding them in a role you give out grants nothing. Granting checks add
+    them to what the granter holds, so a partner admin can still give its partners the standard
+    admin role even when, say, the Partner API is off for the partner.
+    """
+    tenant = db.get(Tenant, user.tenant_id)
+    if tenant is None or tenant.type is TenantType.PLATFORM:
+        return set()
+    access = module_access(db, user.tenant_id)
+    every = set(_PERMISSION_MODULE)
+    return every - allowed_by_modules(every, access)
+
+
 def user_permissions(db: Session, user: User) -> set[str]:
-    rows = db.scalars(
-        select(RolePermission.permission_key)
-        .join(Role, Role.id == RolePermission.role_id)
-        .join(UserRole, UserRole.role_id == Role.id)
-        .where(UserRole.user_id == user.id)
+    """What the user's roles allow, limited to the modules their account has access to."""
+    rows = set(
+        db.scalars(
+            select(RolePermission.permission_key)
+            .join(Role, Role.id == RolePermission.role_id)
+            .join(UserRole, UserRole.role_id == Role.id)
+            .where(UserRole.user_id == user.id)
+        )
     )
-    return set(rows)
+    tenant = db.get(Tenant, user.tenant_id)
+    if tenant is None or tenant.type is TenantType.PLATFORM:
+        return rows
+    return allowed_by_modules(rows, module_access(db, user.tenant_id))
 
 
 def user_role_keys(db: Session, user: User) -> list[str]:

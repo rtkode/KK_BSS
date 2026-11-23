@@ -8,7 +8,9 @@ import { AppearancePage } from "@/modules/branding/AppearancePage";
 import { BrandingPage } from "@/modules/branding/BrandingPage";
 import { DashboardPage } from "@/modules/dashboard/DashboardPage";
 import { RolesPage, UsersPage } from "@/modules/iam/RolesPage";
-import { NetworkPage, TenantPage } from "@/modules/network/NetworkPage";
+import { NetworkPage } from "@/modules/network/NetworkPage";
+import { PartnerPage } from "@/modules/network/PartnerPage";
+import { PartnerWizard } from "@/modules/network/PartnerWizard";
 import { SetupPage } from "@/modules/setup/SetupPage";
 import { DatabasePage } from "@/modules/system/DatabasePage";
 import { SecurityPage } from "@/modules/system/SecurityPage";
@@ -45,7 +47,9 @@ export function App() {
         <Route path="settings/branding" element={<BrandingPage />} />
         <Route path="audit" element={<AuditPage />} />
         <Route path="network" element={<NetworkPage />} />
-        <Route path="network/:tenantId" element={<TenantPage />} />
+        <Route path="network/new" element={<PartnerWizard />} />
+        <Route path="network/:tenantId" element={<PartnerPage />} />
+        <Route path="network/:tenantId/setup" element={<PartnerWizard />} />
         <Route path="users" element={<UsersPage />} />
         <Route path="roles" element={<RolesPage />} />
         <Route path="api-keys" element={<ApiKeysPage />} />

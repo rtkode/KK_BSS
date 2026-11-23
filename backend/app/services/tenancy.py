@@ -104,11 +104,11 @@ def platform_tenant(db: Session) -> Tenant | None:
 
 
 def is_active_chain(db: Session, tenant_id: uuid.UUID) -> bool:
-    """False if the tenant or any tenant above it is suspended."""
+    """False if the tenant or any tenant above it is suspended or still being onboarded."""
     suspended = db.scalar(
         select(Tenant.id)
         .join(TenantTree, TenantTree.ancestor_id == Tenant.id)
-        .where(TenantTree.descendant_id == tenant_id, Tenant.status == TenantStatus.SUSPENDED)
+        .where(TenantTree.descendant_id == tenant_id, Tenant.status != TenantStatus.ACTIVE)
         .limit(1)
     )
     return suspended is None

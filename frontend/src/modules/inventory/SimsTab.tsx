@@ -11,7 +11,7 @@ import {
 } from "./inventory";
 
 const SIZE = 50;
-const FILTER_KEYS = ["q", "supplier_id", "status", "form_factor", "service_type", "batch_id", "tenant_id", "expiring", "lot"] as const;
+const FILTER_KEYS = ["q", "supplier_id", "status", "form_factor", "service_type", "batch_id", "tenant_id", "expiring", "lot", "partner_id"] as const;
 
 /** Every SIM, with search, filters, selection for bulk changes, and downloads. */
 export function SimsTab() {
@@ -26,6 +26,7 @@ export function SimsTab() {
     status: params.getAll("status") as SimStatus[], form_factor: (params.get("form_factor") as Form) || undefined,
     service_type: (params.get("service_type") as "F" | "D") || undefined, batch_id: params.get("batch_id") ?? undefined,
     tenant_id: params.get("tenant_id") ?? undefined, expiring: params.get("expiring") === "1", lot: params.get("lot") ?? undefined,
+    partner_id: params.get("partner_id") ?? undefined,
   }), [params]);
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState("received");
@@ -109,7 +110,8 @@ export function SimsTab() {
           <span key={k} className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2.5 py-1 text-xs font-medium text-brand-ink">
             {k === "supplier_id" ? supplierName(params.get(k)!) : k === "batch_id" ? t("inventory.sims.oneLoad") :
              k === "form_factor" ? t(`inventory.form.${params.get(k)}`) : k === "service_type" ? serviceName(params.get(k)!) :
-             k === "expiring" ? t("inventory.sims.expiring") : `${t(`inventory.sims.filter.${k}`)}: ${params.get(k)}`}
+             k === "expiring" ? t("inventory.sims.expiring") :
+             k === "partner_id" ? `${t("inventory.sims.filter.partner_id")}: ${list.data?.items[0]?.partner_name ?? "…"}` : `${t(`inventory.sims.filter.${k}`)}: ${params.get(k)}`}
             <button type="button" aria-label={t("inventory.sims.clearFilter")} onClick={() => set({ [k]: null })}><X className="h-3 w-3" /></button>
           </span>
         ))}
@@ -166,6 +168,7 @@ export function SimsTab() {
                     <td className="hidden max-w-[14rem] px-2 py-2 md:table-cell">
                       <div className="truncate text-slate-800">{s.tenant_name ?? s.assigned_to ?? "—"}</div>
                       {s.tenant_name && s.assigned_to && <div className="truncate text-xs text-slate-500">{s.assigned_to}</div>}
+                      {s.partner_name && !s.tenant_name && <div className="truncate text-xs text-slate-500">{t("inventory.sims.stockOf", { name: s.partner_name })}</div>}
                     </td>
                     <td className="hidden whitespace-nowrap px-2 py-2 text-xs text-slate-500 xl:table-cell">
                       {fmtDay(s.received_on)}

@@ -30,7 +30,7 @@ export const invKeys = {
 
 export type SimFilters = {
   q?: string; supplier_id?: string; status?: SimStatus[]; form_factor?: Form; service_type?: "F" | "D";
-  batch_id?: string; tenant_id?: string; expiring?: boolean; lot?: string;
+  batch_id?: string; tenant_id?: string; expiring?: boolean; lot?: string; partner_id?: string;
 };
 
 export function useInventoryRights() {

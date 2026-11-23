@@ -101,6 +101,8 @@ class SimOut(BaseModel):
     assigned_to: str | None
     tenant_id: uuid.UUID | None
     tenant_name: str | None
+    partner_id: uuid.UUID | None
+    partner_name: str | None
     subscriber_id: str | None
     lot: str | None
     batch_id: str | None
@@ -490,6 +492,7 @@ def _out(s: SimCard, sup: Supplier, tenants: dict[uuid.UUID, str]) -> SimOut:
         status=s.status, msisdn=s.msisdn, imsi=s.imsi, subscription_id=s.subscription_id,
         assigned_to=s.assigned_to, tenant_id=s.tenant_id,
         tenant_name=tenants.get(s.tenant_id) if s.tenant_id else None,
+        partner_id=s.partner_id, partner_name=tenants.get(s.partner_id) if s.partner_id else None,
         subscriber_id=s.subscriber_id, lot=s.lot, batch_id=s.batch_id, received_on=s.received_on,
         expires_on=s.expires_on, secret_fields=list(s.secret_fields or []),
         status_changed_at=s.status_changed_at, updated_at=s.updated_at,
@@ -571,6 +574,7 @@ def _filtered(
     tenant_id: uuid.UUID | None,
     expiring: bool,
     lot: str | None,
+    partner_id: uuid.UUID | None = None,
 ) -> Select[tuple[SimCard]]:
     stmt = select(SimCard)
     if supplier_id:
@@ -587,6 +591,8 @@ def _filtered(
         stmt = stmt.where(SimCard.tenant_id == tenant_id)
     if lot:
         stmt = stmt.where(SimCard.lot == lot)
+    if partner_id:
+        stmt = stmt.where(SimCard.partner_id == partner_id)
     if expiring:
         stmt = stmt.where(SimCard.expires_on.is_not(None),
                           SimCard.expires_on <= date.today() + timedelta(days=WINDOW_DAYS),
@@ -626,15 +632,25 @@ class Filters:
         tenant_id: uuid.UUID | None = None,
         expiring: bool = False,
         lot: Annotated[str | None, Query(max_length=100)] = None,
+        partner_id: uuid.UUID | None = None,
     ) -> None:
         statuses = [str(x) for x in status or []]
         self.args = (q, supplier_id, statuses, form_factor, service_type, batch_id,
-                     tenant_id, expiring, lot)  # fmt: skip
+                     tenant_id, expiring, lot, partner_id)  # fmt: skip
 
     def stmt(self, *, with_status: bool = True) -> Select[tuple[SimCard]]:
-        q, sup, st, form, service, batch, tenant, expiring, lot = self.args
+        q, sup, st, form, service, batch, tenant, expiring, lot, partner = self.args
         return _filtered(
-            q, sup, st if with_status else [], form, service, batch, tenant, expiring, lot
+            q,
+            sup,
+            st if with_status else [],
+            form,
+            service,
+            batch,
+            tenant,
+            expiring,
+            lot,
+            partner,
         )
 
 
@@ -862,7 +878,7 @@ def list_sims(
     counts = {st: n for st, n in db.execute(
         select(sub.c.status, func.count()).group_by(sub.c.status))}  # fmt: skip
     sups = _suppliers(db)
-    tenants = _tenant_names(db, {s.tenant_id for s in sims if s.tenant_id})
+    tenants = _tenant_names(db, {x for s in sims for x in (s.tenant_id, s.partner_id) if x})
     return SimPage(items=[_out(s, sups[s.supplier_id], tenants) for s in sims], total=total,
                    page=page, size=size, counts=counts)  # fmt: skip
 
@@ -892,7 +908,7 @@ def export_sims(
     sims = db.scalars(filters.stmt().order_by(SimCard.supplier_id, SimCard.iccid)
                       .limit(200_000)).all()  # fmt: skip
     sups = _suppliers(db)
-    tenants = _tenant_names(db, {s.tenant_id for s in sims if s.tenant_id})
+    tenants = _tenant_names(db, {x for s in sims for x in (s.tenant_id, s.partner_id) if x})
     box = svc.crypto(settings) if include_secrets else None
     heads = EXPORT_HEADS + (SECRET_HEADS if include_secrets else [])
     form_label = {"esim": "eSIM", "psim": "pSIM"}
@@ -942,7 +958,7 @@ def _sim(db: Session, sim_id: str) -> SimCard:
 def _detail(db: Session, s: SimCard) -> SimDetail:
     sup = db.get(Supplier, s.supplier_id)
     assert sup is not None
-    tenants = _tenant_names(db, {s.tenant_id} if s.tenant_id else set())
+    tenants = _tenant_names(db, {x for x in (s.tenant_id, s.partner_id) if x})
     events = db.scalars(select(SimEvent).where(SimEvent.sim_id == s.id)
                         .order_by(SimEvent.at.desc()).limit(200)).all()  # fmt: skip
     base = _out(s, sup, tenants).model_dump()

@@ -62,6 +62,13 @@ class SessionContext:
     permissions: set[str]
     roles: list[str]
     two_factor_on: bool = True  # platform switch (Settings > Security)
+    # Permissions that are inert in the caller's account (module off or view-only): see
+    # sessions.inert_permissions. Used only when checking what the caller may grant.
+    inert: frozenset[str] = frozenset()
+
+    @property
+    def grantable(self) -> set[str]:
+        return self.permissions | self.inert
 
     @property
     def is_super_admin(self) -> bool:
@@ -98,6 +105,7 @@ def get_session_context(request: Request, db: DbDep, settings: SettingsDep) -> S
         permissions=sessions.user_permissions(db, active.user),
         roles=sessions.user_role_keys(db, active.user),
         two_factor_on=security.two_factor_enabled(db),
+        inert=frozenset(sessions.inert_permissions(db, active.user)),
     )
 
 

@@ -1849,7 +1849,8 @@
       "filter": {
         "tenant_id": "Partner",
         "lot": "Lot",
-        "batch_id": "Load"
+        "batch_id": "Load",
+        "partner_id": "Partner"
       },
       "subscription": "Subscription ID",
       "assignedTo": "Assigned to",
@@ -1858,7 +1859,8 @@
       "none": "No SIMs match.",
       "showing": "{from}–{to} of {total}",
       "prev": "Previous page",
-      "next": "Next page"
+      "next": "Next page",
+      "stockOf": "Stock of {name}"
     },
     "bulk": {
       "paste": "Paste ICCIDs",
@@ -2141,6 +2143,362 @@
       "codeOnPsim": "Activation code on a pSIM row: is this an eSIM?",
       "codeForm": "Activation code isn't in the usual LPA:1$address$code form.",
       "excelNumber": "Excel turned this ICCID into a number and dropped its last digits. Format the column as Text and paste the ICCIDs again."
+    }
+  },
+  "partners": {
+    "title": "Partner network",
+    "subtitle": "Every partner, sub-partner and reseller below you, where they operate and what they can use.",
+    "add": "Add partner",
+    "you": "you",
+    "all": "All",
+    "allTiers": "All levels",
+    "allCountries": "All countries",
+    "tierLabel": "Level",
+    "countryLabel": "Country",
+    "search": "Search by name or code",
+    "noMatch": "No accounts match these filters.",
+    "expand": "Show accounts below",
+    "collapse": "Hide accounts below",
+    "setupProgress": "Setup steps done",
+    "legendScope": "Each account sees only itself and what is below it, never the accounts above or beside it.",
+    "legendAccess": "An account below never gets more access than the one above it.",
+    "legendStock": "SIM stock is given out from the suppliers assigned to each partner.",
+    "kpi": {
+      "partners": "Partners",
+      "sub_partners": "Sub-partners",
+      "resellers": "Resellers",
+      "onboarding": "Being set up",
+      "suspended": "Suspended",
+      "countries": "Countries",
+      "sims": "SIMs given out"
+    },
+    "col": {
+      "account": "Account",
+      "market": "Operates from",
+      "status": "Status",
+      "below": "Below",
+      "users": "Users",
+      "sims": "SIMs",
+      "modules": "Modules"
+    },
+    "status": {
+      "active": "Active",
+      "onboarding": "Being set up",
+      "suspended": "Suspended"
+    },
+    "tier": {
+      "platform": "Platform",
+      "partner": "Partner",
+      "sub_partner": "Sub-partner",
+      "reseller": "Reseller"
+    },
+    "segment": {
+      "mvno": "MVNO",
+      "mvne": "MVNE",
+      "wholesale": "Wholesale",
+      "distributor": "Distributor",
+      "retail": "Retail",
+      "travel": "Travel",
+      "enterprise": "Enterprise",
+      "affiliate": "Affiliate"
+    },
+    "segmentHint": {
+      "mvno": "Own brand, sells mobile service",
+      "mvne": "Runs the platform for MVNOs",
+      "wholesale": "Sells capacity to other operators",
+      "distributor": "Moves stock to many resellers",
+      "retail": "Shops and online stores",
+      "travel": "Travel agents, airlines, OTAs",
+      "enterprise": "Company fleets and IoT",
+      "affiliate": "Refers customers for a commission"
+    },
+    "level": {
+      "off": "Off",
+      "view": "View only",
+      "full": "Full"
+    },
+    "levelHint": {
+      "off": "the module is hidden",
+      "view": "can look, can't change anything",
+      "full": "can use and change everything their roles allow"
+    },
+    "billing": {
+      "prepaid": "Prepaid",
+      "postpaid": "Postpaid",
+      "wallet": "Wallet"
+    },
+    "billingHint": {
+      "prepaid": "Pays before using",
+      "postpaid": "Invoiced after, on payment terms",
+      "wallet": "Draws down a topped-up balance"
+    },
+    "contactRole": {
+      "commercial": "Commercial",
+      "billing": "Billing",
+      "technical": "Technical",
+      "support": "Support",
+      "escalation": "Escalation"
+    },
+    "check": {
+      "basics": "Name and partner code",
+      "country": "Country it operates from",
+      "currency": "Trading currency",
+      "legal": "Legal company name",
+      "email": "Company email",
+      "terms": "Payment terms for postpaid",
+      "admin": "First admin to sign in",
+      "suppliers": "At least one supplier (SIM inventory is on)"
+    },
+    "steps": {
+      "basics": {
+        "title": "Basics",
+        "hint": "Where it sits, what it does",
+        "intro": "Choose where the new account sits in your network and what kind of business it is. It is created now as a draft: nobody can sign in until you activate it at the end."
+      },
+      "market": {
+        "title": "Country and currency",
+        "hint": "Home country, markets",
+        "intro": "Where the partner operates from, the currency it trades in, and the countries it sells in."
+      },
+      "company": {
+        "title": "Company",
+        "hint": "Legal and address",
+        "intro": "The partner's legal details, as they appear on contracts and invoices."
+      },
+      "commercial": {
+        "title": "Commercial terms",
+        "hint": "Billing, credit, commission",
+        "intro": "How the partner pays and what it earns."
+      },
+      "contacts": {
+        "title": "People",
+        "hint": "First admin, contacts",
+        "intro": "Who gets the first sign-in, and who to talk to about money, technical issues and support."
+      },
+      "access": {
+        "title": "Access",
+        "hint": "Modules it can use",
+        "intro": "Choose which modules the partner can use and how much. You can change this at any time; it also limits everything below the partner."
+      },
+      "suppliers": {
+        "title": "Suppliers",
+        "hint": "Who it can sell from",
+        "intro": "The network suppliers this partner can sell and receive SIM stock from."
+      },
+      "review": {
+        "title": "Check and activate",
+        "hint": "Open access",
+        "intro": "Everything needed to activate the partner. Activating creates its first admin, emails them a temporary password and opens access."
+      }
+    },
+    "wizard": {
+      "newTitle": "New partner",
+      "subtitle": "Set up a partner or reseller step by step.",
+      "steps": "Setup steps",
+      "savedNote": "Each step is saved as you go. You can leave and finish later.",
+      "lockedNote": "Being set up: nobody in this account can sign in or use the API until it is activated.",
+      "back": "Back",
+      "saveNext": "Save and continue",
+      "start": "Create draft and continue",
+      "backToList": "Back to the network",
+      "toOverview": "Partner overview"
+    },
+    "basics": {
+      "place": "Place in the network",
+      "placeHint": "The account above it decides what it can have: modules, suppliers and stock.",
+      "parent": "Under",
+      "under": "Under {name}",
+      "partnerText": "Can have its own sub-partners and resellers below it.",
+      "resellerText": "Sells to customers. Can't have accounts below it.",
+      "business": "Business type",
+      "businessHint": "What the partner does. Used in reports and to suggest sensible defaults.",
+      "identity": "Name and code",
+      "name": "Trading name",
+      "nameHint": "The name people know it by.",
+      "code": "Partner code",
+      "codeHint": "Short and unique, e.g. NOVA_IN. Used on reports, invoices and the API.",
+      "legalName": "Legal name",
+      "legalHint": "Optional now; needed before activation."
+    },
+    "market": {
+      "home": "Home country",
+      "homeHint": "Picking the country fills in its currency and time zone. You can change them.",
+      "country": "Operates from",
+      "pick": "Choose a country…",
+      "currency": "Trading currency",
+      "timezone": "Time zone",
+      "language": "Language",
+      "languageDefault": "Platform default",
+      "markets": "Markets served",
+      "marketsHint": "Countries where the partner sells. The home country is added for you.",
+      "noMarkets": "No markets yet.",
+      "addCountry": "Add a country…"
+    },
+    "company": {
+      "legal": "Legal details",
+      "registration": "Company registration no.",
+      "taxId": "Tax id / VAT / GSTIN",
+      "taxHint": "Shown on invoices.",
+      "website": "Website",
+      "address": "Registered address",
+      "address1": "Address line 1",
+      "address2": "Address line 2",
+      "city": "City",
+      "state": "State / region",
+      "postalCode": "Postal code",
+      "reach": "How to reach them",
+      "reachHint": "The company email gets account notices.",
+      "email": "Company email",
+      "phone": "Phone",
+      "supportEmail": "Customer support email",
+      "supportPhone": "Customer support phone"
+    },
+    "commercial": {
+      "billing": "Billing model",
+      "creditLimit": "Credit limit",
+      "inCurrency": "In {currency}",
+      "terms": "Payment terms (days)",
+      "billingEmail": "Invoices go to",
+      "deal": "Deal",
+      "dealHint": "Commission and contract dates. Used later by billing and reports.",
+      "commission": "Commission %",
+      "start": "Contract starts",
+      "end": "Contract ends",
+      "notes": "Notes"
+    },
+    "contacts": {
+      "admin": "First admin",
+      "adminHint": "This person signs in first and can then add their own team.",
+      "adminName": "Full name",
+      "adminEmail": "Email",
+      "adminNote": "Their account is created only when you activate the partner. They get a temporary password by email.",
+      "others": "Other contacts",
+      "othersHint": "Optional. Not users: just who to call.",
+      "role": "Role",
+      "name": "Name",
+      "title": "Job title",
+      "email": "Email",
+      "phone": "Phone",
+      "add": "Add a contact"
+    },
+    "access": {
+      "presets": "Quick set:",
+      "preset": {
+        "max": "Everything I can give",
+        "view": "View only",
+        "min": "Minimum"
+      },
+      "core": "Core",
+      "coreHint": "Always there; can be limited to view only.",
+      "business": "Business modules",
+      "businessHint": "Switch on what the partner needs.",
+      "later": "Coming later",
+      "notAbove": "Not available to the account above",
+      "viewAbove": "The account above has view only",
+      "tabIntro": "Lowering a module here lowers it for every account below this partner too.",
+      "readOnly": "What this account can use. Only the account above it can change this."
+    },
+    "suppliers": {
+      "none": "No suppliers available to give. Assign suppliers to the account above first.",
+      "inventoryOff": "SIM inventory is off for this partner, so suppliers are optional. Switch it on in the Access step to give it SIM stock.",
+      "stockLater": "SIM stock from these suppliers is given out on the partner's page, once it is set up.",
+      "tabIntro": "Suppliers this partner can sell and receive SIM stock from. Its own partners can only be given suppliers from this list.",
+      "removeNote": "Removing a supplier also removes it from every account below this partner."
+    },
+    "review": {
+      "fix": "Fix",
+      "tier": "Level",
+      "segment": "Business type",
+      "countries_one": "{count} country",
+      "countries_other": "{count} countries",
+      "days_one": "{count} day",
+      "days_other": "{count} days",
+      "modules": "Modules on",
+      "suppliers": "Suppliers",
+      "notReady": "Some steps still need something.",
+      "keepDraft": "Keep as draft",
+      "activate": "Activate partner",
+      "liveTitle": "{name} is live",
+      "liveText": "Access is open. The first admin can sign in with the temporary password and must choose their own.",
+      "tempPassword": "Temporary password for {email}",
+      "open": "Open partner"
+    },
+    "tabs": {
+      "overview": "Overview",
+      "access": "Access",
+      "suppliers": "Suppliers",
+      "stock": "SIM stock",
+      "network": "Accounts below",
+      "users": "Users",
+      "api": "API access"
+    },
+    "page": {
+      "continue": "Continue setup",
+      "discard": "Discard",
+      "discardTitle": "Discard {name}?",
+      "discardText": "The draft and everything entered so far are deleted. This can't be undone.",
+      "edit": "Edit details",
+      "suspend": "Suspend",
+      "suspendTitle": "Suspend {name}?",
+      "suspendText": "Nobody in this account or any account below it can sign in or use the API until you reactivate it.",
+      "reactivate": "Reactivate",
+      "liveSince": "Live since {date}",
+      "liveApproved": "Approved. Live API keys can place real orders.",
+      "tiles": {
+        "users": "Users",
+        "below": "Accounts below",
+        "modules": "Modules on",
+        "sims": "SIMs in stock / given"
+      },
+      "business": "Business",
+      "market": "Country and markets",
+      "commercial": "Commercial terms",
+      "contacts": "Contacts",
+      "contract": "Contract",
+      "created": "Created {date}",
+      "addBelow": "Add below",
+      "noChildren": "No accounts below this one yet."
+    },
+    "stock": {
+      "title": "SIM stock",
+      "intro": "SIMs given to this partner, by supplier and type. In stock = not yet with a customer.",
+      "noSuppliers": "Assign a supplier first (Suppliers tab), then give the partner stock from it.",
+      "empty": "No SIMs given to this partner yet.",
+      "allocate": "Give stock",
+      "release": "Take back",
+      "supplier": "Supplier",
+      "type": "Type",
+      "inStock": "In stock",
+      "inUse": "In use",
+      "gone": "Faulty / ended",
+      "total": "Total",
+      "pool": "Free at supplier",
+      "seeSims_one": "See the {count} SIM in the inventory",
+      "seeSims_other": "See the {count} SIMs in the inventory",
+      "allocateTitle": "Give SIM stock to {name}",
+      "releaseTitle": "Take SIM stock back from {name}",
+      "allocateIntro": "SIMs come from the supplier's free stock (not given to anyone yet).",
+      "releaseIntro": "Only SIMs still in the partner's stock come back. SIMs with customers stay.",
+      "anySupplier": "Any supplier",
+      "anyType": "Any type",
+      "anyService": "Any service",
+      "by": {
+        "count": "By quantity",
+        "list": "By ICCID list"
+      },
+      "quantity": "How many",
+      "fifo": "Those expiring first, then the oldest, go first.",
+      "lifo": "The most recently given come back first.",
+      "iccids": "ICCIDs, one per line",
+      "check": "Check",
+      "willAllocate_one": "{count} SIM will be given. {pool} free at the supplier.",
+      "willAllocate_other": "{count} SIMs will be given. {pool} free at the supplier.",
+      "willRelease_one": "{count} SIM will come back. The partner has {pool} in stock.",
+      "willRelease_other": "{count} SIMs will come back. The partner has {pool} in stock.",
+      "confirmAllocate_one": "Give {count} SIM",
+      "confirmAllocate_other": "Give {count} SIMs",
+      "confirmRelease_one": "Take back {count} SIM",
+      "confirmRelease_other": "Take back {count} SIMs"
     }
   }
 }

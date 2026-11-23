@@ -4520,6 +4520,690 @@
         }
       }
     },
+    "/api/v1/partners/options": {
+      "get": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "Options",
+        "operationId": "options_api_v1_partners_options_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerOptions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partners": {
+      "get": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "List Partners",
+        "description": "The caller's own account and everything below it, in tree order, with KPIs.",
+        "operationId": "list_partners_api_v1_partners_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerList"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "Start Partner",
+        "description": "Step 1: create the account in onboarding status. Nobody can sign in to it yet.",
+        "operationId": "start_partner_api_v1_partners_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BasicsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partners/{tenant_id}": {
+      "get": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "Get Partner",
+        "operationId": "get_partner_api_v1_partners__tenant_id__get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "Discard",
+        "description": "Throw away a partner that is still being onboarded (nothing below it, no users, no SIMs).",
+        "operationId": "discard_api_v1_partners__tenant_id__delete",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partners/{tenant_id}/basics": {
+      "put": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "Save Basics",
+        "operationId": "save_basics_api_v1_partners__tenant_id__basics_put",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BasicsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partners/{tenant_id}/market": {
+      "put": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "Save Market",
+        "operationId": "save_market_api_v1_partners__tenant_id__market_put",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partners/{tenant_id}/company": {
+      "put": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "Save Company",
+        "operationId": "save_company_api_v1_partners__tenant_id__company_put",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompanyIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partners/{tenant_id}/commercial": {
+      "put": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "Save Commercial",
+        "operationId": "save_commercial_api_v1_partners__tenant_id__commercial_put",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommercialIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partners/{tenant_id}/contacts": {
+      "put": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "Save Contacts",
+        "operationId": "save_contacts_api_v1_partners__tenant_id__contacts_put",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partners/{tenant_id}/access": {
+      "put": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "Save Access",
+        "operationId": "save_access_api_v1_partners__tenant_id__access_put",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partners/{tenant_id}/suppliers": {
+      "put": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "Save Suppliers",
+        "operationId": "save_suppliers_api_v1_partners__tenant_id__suppliers_put",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuppliersIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partners/{tenant_id}/activate": {
+      "post": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "Activate",
+        "description": "Finish onboarding: check every step, create and email the first admin, open access.",
+        "operationId": "activate_api_v1_partners__tenant_id__activate_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Activated"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partners/{tenant_id}/stock/allocate": {
+      "post": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "Allocate",
+        "description": "Give a partner SIMs from a supplier's free stock (apply=false only counts).",
+        "operationId": "allocate_api_v1_partners__tenant_id__stock_allocate_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AllocateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partners/{tenant_id}/stock/release": {
+      "post": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "Release",
+        "description": "Take SIMs back from a partner while they are still in stock (apply=false only counts).",
+        "operationId": "release_api_v1_partners__tenant_id__stock_release_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/suppliers": {
       "get": {
         "tags": [
@@ -5514,6 +6198,23 @@
               ],
               "title": "Lot"
             }
+          },
+          {
+            "name": "partner_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Partner Id"
+            }
           }
         ],
         "responses": {
@@ -5771,6 +6472,23 @@
                 }
               ],
               "title": "Lot"
+            }
+          },
+          {
+            "name": "partner_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Partner Id"
             }
           }
         ],
@@ -6421,6 +7139,27 @@
   },
   "components": {
     "schemas": {
+      "AccessIn": {
+        "properties": {
+          "modules": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "off",
+                "view",
+                "full"
+              ]
+            },
+            "type": "object",
+            "title": "Modules"
+          }
+        },
+        "type": "object",
+        "required": [
+          "modules"
+        ],
+        "title": "AccessIn"
+      },
       "Account": {
         "properties": {
           "id": {
@@ -6461,6 +7200,47 @@
           "rate_limit_per_minute"
         ],
         "title": "Account"
+      },
+      "Activated": {
+        "properties": {
+          "partner": {
+            "$ref": "#/components/schemas/PartnerDetail"
+          },
+          "admin_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Email"
+          },
+          "admin_temporary_password": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Temporary Password"
+          },
+          "admin_emailed": {
+            "type": "boolean",
+            "title": "Admin Emailed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "partner",
+          "admin_email",
+          "admin_temporary_password",
+          "admin_emailed"
+        ],
+        "title": "Activated"
       },
       "Alert": {
         "properties": {
@@ -6504,6 +7284,76 @@
           "state"
         ],
         "title": "Alert"
+      },
+      "AllocateIn": {
+        "properties": {
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id"
+          },
+          "form_factor": {
+            "type": "string",
+            "enum": [
+              "esim",
+              "psim"
+            ],
+            "title": "Form Factor"
+          },
+          "service_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "F",
+                  "D"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Type"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "iccids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 20000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iccids"
+          },
+          "apply": {
+            "type": "boolean",
+            "title": "Apply",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier_id",
+          "form_factor"
+        ],
+        "title": "AllocateIn"
       },
       "ApiCredentialStatus": {
         "type": "string",
@@ -6847,6 +7697,76 @@
           "csrf_token"
         ],
         "title": "AuthState"
+      },
+      "BasicsIn": {
+        "properties": {
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "partner",
+              "reseller"
+            ],
+            "title": "Type",
+            "default": "partner"
+          },
+          "segment": {
+            "type": "string",
+            "enum": [
+              "mvno",
+              "mvne",
+              "wholesale",
+              "distributor",
+              "retail",
+              "travel",
+              "enterprise",
+              "affiliate"
+            ],
+            "title": "Segment"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 2,
+            "title": "Code"
+          },
+          "legal_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "segment",
+          "name",
+          "code"
+        ],
+        "title": "BasicsIn"
       },
       "BatchOut": {
         "properties": {
@@ -7878,6 +8798,68 @@
         ],
         "title": "CardSave"
       },
+      "CheckOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "step": {
+            "type": "string",
+            "title": "Step"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "step",
+          "ok"
+        ],
+        "title": "CheckOut"
+      },
+      "ChildOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "$ref": "#/components/schemas/TenantType"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TenantStatus"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "type",
+          "status",
+          "code"
+        ],
+        "title": "ChildOut"
+      },
       "CodeForm": {
         "properties": {
           "code": {
@@ -7917,6 +8899,116 @@
           "field"
         ],
         "title": "ColumnMap"
+      },
+      "CommercialIn": {
+        "properties": {
+          "billing_model": {
+            "type": "string",
+            "enum": [
+              "prepaid",
+              "postpaid",
+              "wallet"
+            ],
+            "title": "Billing Model"
+          },
+          "billing_email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing Email"
+          },
+          "credit_limit": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credit Limit"
+          },
+          "payment_terms_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 365.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Terms Days"
+          },
+          "commission_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commission Pct"
+          },
+          "contract_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract Start"
+          },
+          "contract_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract End"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "billing_model"
+        ],
+        "title": "CommercialIn"
       },
       "CompanyForm": {
         "properties": {
@@ -8095,6 +9187,159 @@
           "code"
         ],
         "title": "CompanyForm"
+      },
+      "CompanyIn": {
+        "properties": {
+          "legal_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Legal Name"
+          },
+          "registration_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Number"
+          },
+          "tax_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Id"
+          },
+          "address_line1": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address Line1"
+          },
+          "address_line2": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address Line2"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "postal_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Postal Code"
+          },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "support_email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Support Email"
+          },
+          "support_phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Support Phone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "legal_name",
+          "email"
+        ],
+        "title": "CompanyIn"
       },
       "CompareCountry": {
         "properties": {
@@ -9022,6 +10267,35 @@
         },
         "type": "object",
         "title": "ContactsForm"
+      },
+      "ContactsIn": {
+        "properties": {
+          "admin_email": {
+            "type": "string",
+            "format": "email",
+            "title": "Admin Email"
+          },
+          "admin_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Admin Name"
+          },
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/PartnerContact"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Contacts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "admin_email",
+          "admin_name"
+        ],
+        "title": "ContactsIn"
       },
       "CountryDetail": {
         "properties": {
@@ -11378,6 +12652,61 @@
         ],
         "title": "LoginForm"
       },
+      "MarketIn": {
+        "properties": {
+          "country_iso2": {
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 2,
+            "title": "Country Iso2"
+          },
+          "markets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 300,
+            "title": "Markets"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "pattern": "^[A-Za-z]{3}$",
+            "title": "Currency"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          }
+        },
+        "type": "object",
+        "required": [
+          "country_iso2",
+          "currency"
+        ],
+        "title": "MarketIn"
+      },
       "Me": {
         "properties": {
           "id": {
@@ -11818,6 +13147,59 @@
         ],
         "title": "MfaEnrollment"
       },
+      "ModuleAccess": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "is_core": {
+            "type": "boolean",
+            "title": "Is Core"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "off",
+              "view",
+              "full"
+            ],
+            "title": "Level"
+          },
+          "ceiling": {
+            "type": "string",
+            "enum": [
+              "off",
+              "view",
+              "full"
+            ],
+            "title": "Ceiling"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "description",
+          "is_core",
+          "available",
+          "level",
+          "ceiling"
+        ],
+        "title": "ModuleAccess"
+      },
       "ModuleSwitch": {
         "properties": {
           "enabled": {
@@ -12139,6 +13521,967 @@
           "items"
         ],
         "title": "OrderForm"
+      },
+      "ParentChoice": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "$ref": "#/components/schemas/TenantType"
+          },
+          "depth": {
+            "type": "integer",
+            "title": "Depth"
+          },
+          "country_iso2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Iso2"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "type",
+          "depth",
+          "country_iso2",
+          "currency"
+        ],
+        "title": "ParentChoice"
+      },
+      "PartnerContact": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "commercial",
+              "billing",
+              "technical",
+              "support",
+              "escalation"
+            ],
+            "title": "Role"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "job_title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Title"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "name"
+        ],
+        "title": "PartnerContact"
+      },
+      "PartnerCrumb": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "PartnerCrumb"
+      },
+      "PartnerDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "parent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Name"
+          },
+          "depth": {
+            "type": "integer",
+            "title": "Depth"
+          },
+          "type": {
+            "$ref": "#/components/schemas/TenantType"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TenantStatus"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "path": {
+            "items": {
+              "$ref": "#/components/schemas/PartnerCrumb"
+            },
+            "type": "array",
+            "title": "Path"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/PartnerProfile"
+          },
+          "modules": {
+            "items": {
+              "$ref": "#/components/schemas/ModuleAccess"
+            },
+            "type": "array",
+            "title": "Modules"
+          },
+          "suppliers": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierChoice"
+            },
+            "type": "array",
+            "title": "Suppliers"
+          },
+          "checklist": {
+            "items": {
+              "$ref": "#/components/schemas/CheckOut"
+            },
+            "type": "array",
+            "title": "Checklist"
+          },
+          "stock": {
+            "items": {
+              "$ref": "#/components/schemas/PartnerStockRow"
+            },
+            "type": "array",
+            "title": "Stock"
+          },
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/ChildOut"
+            },
+            "type": "array",
+            "title": "Children"
+          },
+          "user_count": {
+            "type": "integer",
+            "title": "User Count"
+          },
+          "api_key_count": {
+            "type": "integer",
+            "title": "Api Key Count"
+          },
+          "live_api_approved": {
+            "type": "boolean",
+            "title": "Live Api Approved"
+          },
+          "rights": {
+            "$ref": "#/components/schemas/PartnerRights"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "parent_id",
+          "parent_name",
+          "depth",
+          "type",
+          "name",
+          "slug",
+          "status",
+          "created_at",
+          "path",
+          "profile",
+          "modules",
+          "suppliers",
+          "checklist",
+          "stock",
+          "children",
+          "user_count",
+          "api_key_count",
+          "live_api_approved",
+          "rights"
+        ],
+        "title": "PartnerDetail"
+      },
+      "PartnerKpis": {
+        "properties": {
+          "partners": {
+            "type": "integer",
+            "title": "Partners"
+          },
+          "sub_partners": {
+            "type": "integer",
+            "title": "Sub Partners"
+          },
+          "resellers": {
+            "type": "integer",
+            "title": "Resellers"
+          },
+          "onboarding": {
+            "type": "integer",
+            "title": "Onboarding"
+          },
+          "suspended": {
+            "type": "integer",
+            "title": "Suspended"
+          },
+          "countries": {
+            "type": "integer",
+            "title": "Countries"
+          },
+          "sims": {
+            "type": "integer",
+            "title": "Sims"
+          }
+        },
+        "type": "object",
+        "required": [
+          "partners",
+          "sub_partners",
+          "resellers",
+          "onboarding",
+          "suspended",
+          "countries",
+          "sims"
+        ],
+        "title": "PartnerKpis"
+      },
+      "PartnerList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PartnerRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "kpis": {
+            "$ref": "#/components/schemas/PartnerKpis"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "kpis"
+        ],
+        "title": "PartnerList"
+      },
+      "PartnerOptions": {
+        "properties": {
+          "parents": {
+            "items": {
+              "$ref": "#/components/schemas/ParentChoice"
+            },
+            "type": "array",
+            "title": "Parents"
+          },
+          "segments": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Segments"
+          },
+          "billing_models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Billing Models"
+          },
+          "contact_roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Contact Roles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "parents",
+          "segments",
+          "billing_models",
+          "contact_roles"
+        ],
+        "title": "PartnerOptions"
+      },
+      "PartnerProfile": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "legal_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Name"
+          },
+          "segment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segment"
+          },
+          "country_iso2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Iso2"
+          },
+          "markets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Markets"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "registration_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Number"
+          },
+          "tax_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Id"
+          },
+          "address_line1": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address Line1"
+          },
+          "address_line2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address Line2"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "postal_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Postal Code"
+          },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "support_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Support Email"
+          },
+          "support_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Support Phone"
+          },
+          "billing_model": {
+            "type": "string",
+            "title": "Billing Model"
+          },
+          "billing_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing Email"
+          },
+          "credit_limit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credit Limit"
+          },
+          "payment_terms_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Terms Days"
+          },
+          "commission_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commission Pct"
+          },
+          "contract_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract Start"
+          },
+          "contract_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract End"
+          },
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/PartnerContact"
+            },
+            "type": "array",
+            "title": "Contacts"
+          },
+          "admin_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Email"
+          },
+          "admin_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Name"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "setup_step": {
+            "type": "integer",
+            "title": "Setup Step"
+          },
+          "activated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "legal_name",
+          "segment",
+          "country_iso2",
+          "markets",
+          "currency",
+          "timezone",
+          "language",
+          "registration_number",
+          "tax_id",
+          "address_line1",
+          "address_line2",
+          "city",
+          "state",
+          "postal_code",
+          "website",
+          "email",
+          "phone",
+          "support_email",
+          "support_phone",
+          "billing_model",
+          "billing_email",
+          "credit_limit",
+          "payment_terms_days",
+          "commission_pct",
+          "contract_start",
+          "contract_end",
+          "contacts",
+          "admin_email",
+          "admin_name",
+          "notes",
+          "setup_step",
+          "activated_at"
+        ],
+        "title": "PartnerProfile"
+      },
+      "PartnerRights": {
+        "properties": {
+          "manage": {
+            "type": "boolean",
+            "title": "Manage"
+          },
+          "modules": {
+            "type": "boolean",
+            "title": "Modules"
+          },
+          "allocate": {
+            "type": "boolean",
+            "title": "Allocate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "manage",
+          "modules",
+          "allocate"
+        ],
+        "title": "PartnerRights"
+      },
+      "PartnerRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "depth": {
+            "type": "integer",
+            "title": "Depth"
+          },
+          "type": {
+            "$ref": "#/components/schemas/TenantType"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "segment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segment"
+          },
+          "country_iso2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Iso2"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TenantStatus"
+          },
+          "setup_step": {
+            "type": "integer",
+            "title": "Setup Step"
+          },
+          "children": {
+            "type": "integer",
+            "title": "Children"
+          },
+          "users": {
+            "type": "integer",
+            "title": "Users"
+          },
+          "sims": {
+            "type": "integer",
+            "title": "Sims"
+          },
+          "modules_on": {
+            "type": "integer",
+            "title": "Modules On"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "parent_id",
+          "depth",
+          "type",
+          "name",
+          "code",
+          "segment",
+          "country_iso2",
+          "currency",
+          "status",
+          "setup_step",
+          "children",
+          "users",
+          "sims",
+          "modules_on",
+          "created_at"
+        ],
+        "title": "PartnerRow"
+      },
+      "PartnerStockRow": {
+        "properties": {
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id"
+          },
+          "supplier_name": {
+            "type": "string",
+            "title": "Supplier Name"
+          },
+          "form_factor": {
+            "type": "string",
+            "title": "Form Factor"
+          },
+          "service_type": {
+            "type": "string",
+            "title": "Service Type"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "available": {
+            "type": "integer",
+            "title": "Available"
+          },
+          "in_use": {
+            "type": "integer",
+            "title": "In Use"
+          },
+          "gone": {
+            "type": "integer",
+            "title": "Gone"
+          },
+          "free_pool": {
+            "type": "integer",
+            "title": "Free Pool"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier_id",
+          "supplier_name",
+          "form_factor",
+          "service_type",
+          "total",
+          "available",
+          "in_use",
+          "gone",
+          "free_pool"
+        ],
+        "title": "PartnerStockRow"
       },
       "PasswordChangeForm": {
         "properties": {
@@ -13478,6 +15821,71 @@
         ],
         "title": "RegionRef"
       },
+      "ReleaseIn": {
+        "properties": {
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
+          "form_factor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "esim",
+                  "psim"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form Factor"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "iccids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 20000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iccids"
+          },
+          "apply": {
+            "type": "boolean",
+            "title": "Apply",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "ReleaseIn"
+      },
       "RequestLogOut": {
         "properties": {
           "created_at": {
@@ -14787,6 +17195,29 @@
             ],
             "title": "Tenant Name"
           },
+          "partner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Id"
+          },
+          "partner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Name"
+          },
           "subscriber_id": {
             "anyOf": [
               {
@@ -15069,6 +17500,8 @@
           "assigned_to",
           "tenant_id",
           "tenant_name",
+          "partner_id",
+          "partner_name",
           "subscriber_id",
           "lot",
           "batch_id",
@@ -15278,6 +17711,29 @@
             ],
             "title": "Tenant Name"
           },
+          "partner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Id"
+          },
+          "partner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Name"
+          },
           "subscriber_id": {
             "anyOf": [
               {
@@ -15369,6 +17825,8 @@
           "assigned_to",
           "tenant_id",
           "tenant_name",
+          "partner_id",
+          "partner_name",
           "subscriber_id",
           "lot",
           "batch_id",
@@ -15845,6 +18303,47 @@
         ],
         "title": "Step"
       },
+      "StockResult": {
+        "properties": {
+          "matched": {
+            "type": "integer",
+            "title": "Matched"
+          },
+          "pool": {
+            "type": "integer",
+            "title": "Pool"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems"
+          },
+          "applied": {
+            "type": "boolean",
+            "title": "Applied"
+          },
+          "partner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PartnerDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "matched",
+          "pool",
+          "problems",
+          "applied"
+        ],
+        "title": "StockResult"
+      },
       "StockRow": {
         "properties": {
           "supplier_id": {
@@ -16050,6 +18549,59 @@
           "required"
         ],
         "title": "SupplierCheck"
+      },
+      "SupplierChoice": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "country_iso2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Iso2"
+          },
+          "sim_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sim Types"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "assigned": {
+            "type": "boolean",
+            "title": "Assigned"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "country_iso2",
+          "sim_types",
+          "status",
+          "assigned"
+        ],
+        "title": "SupplierChoice"
       },
       "SupplierDetail": {
         "properties": {
@@ -16756,6 +19308,20 @@
         ],
         "title": "SupplierSummary"
       },
+      "SuppliersIn": {
+        "properties": {
+          "supplier_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Supplier Ids"
+          }
+        },
+        "type": "object",
+        "title": "SuppliersIn"
+      },
       "SystemStatus": {
         "properties": {
           "database_version": {
@@ -17242,7 +19808,8 @@
         "type": "string",
         "enum": [
           "active",
-          "suspended"
+          "suspended",
+          "onboarding"
         ],
         "title": "TenantStatus"
       },

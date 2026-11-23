@@ -1,0 +1,384 @@
+"""Partner onboarding, module access levels, suppliers per partner and SIM stock allocation.
+
+Rules:
+- A child never has more than its parent: a module it gets must be on for the parent, at the
+  same or a lower level (view-only below a view-only parent). Lowering or switching off a
+  module for an account does the same for every account below it.
+- A child can only be given suppliers its parent has (the platform has every active supplier).
+  Taking a supplier away from an account takes it away from everything below it too.
+- SIM stock is allocated to a partner from its suppliers' unallocated stock, oldest first, and
+  can be taken back while still in stock.
+"""
+
+from __future__ import annotations
+
+import uuid
+from dataclasses import dataclass
+from datetime import UTC, datetime
+
+from sqlalchemy import delete, func, insert, select, update
+from sqlalchemy.orm import Session
+
+from app.core import catalog
+from app.models import (
+    Module,
+    SimCard,
+    SimEvent,
+    Supplier,
+    Tenant,
+    TenantModule,
+    TenantProfile,
+    TenantStatus,
+    TenantSupplier,
+    TenantTree,
+    TenantType,
+)
+from app.models.supplier import new_id
+
+LEVELS = ("off", "view", "full")
+RANK = {"off": 0, "view": 1, "full": 2}
+STEPS = ("basics", "market", "company", "commercial", "contacts", "access", "suppliers", "review")
+CHUNK = 1000
+
+
+class PartnerRuleError(ValueError):
+    pass
+
+
+def descendants(db: Session, tenant_id: uuid.UUID, *, include_self: bool = True) -> list[uuid.UUID]:
+    stmt = select(TenantTree.descendant_id).where(TenantTree.ancestor_id == tenant_id)
+    if not include_self:
+        stmt = stmt.where(TenantTree.depth > 0)
+    return list(db.scalars(stmt))
+
+
+def levels(db: Session, tenant_id: uuid.UUID) -> dict[str, str]:
+    """{module_key: off | view | full} for every module."""
+    out = {m: "off" for m in db.scalars(select(Module.key))}
+    for row in db.scalars(select(TenantModule).where(TenantModule.tenant_id == tenant_id)):
+        out[row.module_key] = (row.access or "full") if row.enabled else "off"
+    return out
+
+
+def ceiling(db: Session, tenant: Tenant) -> dict[str, str]:
+    """The most each module can be for this account: its parent's level (platform: full)."""
+    if tenant.parent_id is None:
+        return {m.key: "full" for m in catalog.MODULES}
+    parent = db.get(Tenant, tenant.parent_id)
+    if parent is not None and parent.type is TenantType.PLATFORM:
+        return {
+            m.key: ("full" if m.key in catalog.AVAILABLE_MODULES else "off")
+            for m in catalog.MODULES
+        }
+    return levels(db, tenant.parent_id)
+
+
+def set_levels(db: Session, tenant: Tenant, wanted: dict[str, str]) -> dict[str, tuple[str, str]]:
+    """Apply module levels to an account (and cap everything below it). Returns what changed."""
+    if tenant.type is TenantType.PLATFORM:
+        raise PartnerRuleError("The platform always has every module.")
+    known = {m.key: m for m in catalog.MODULES}
+    current = levels(db, tenant.id)
+    cap = ceiling(db, tenant)
+    changed: dict[str, tuple[str, str]] = {}
+    for key, level in wanted.items():
+        if key not in known:
+            raise PartnerRuleError(f"Unknown module: {key}.")
+        if level not in LEVELS:
+            raise PartnerRuleError(f"Unknown access level: {level}.")
+        m = known[key]
+        if (
+            m.is_core
+            and level == "off"
+            and not (key == "tenants" and tenant.type is TenantType.RESELLER)
+        ):
+            level = "view" if key != "iam" else "full"  # core modules can be limited, not removed
+        if key == "tenants" and tenant.type is TenantType.RESELLER:
+            level = "off"  # resellers have nobody below them
+        if level != "off" and key not in catalog.AVAILABLE_MODULES:
+            raise PartnerRuleError(f"{m.name} is not available yet.")
+        if RANK[level] > RANK[cap.get(key, "off")]:
+            raise PartnerRuleError(
+                f"{m.name}: the account above only has {cap.get(key, 'off')} access."
+            )
+        if current.get(key) != level:
+            changed[key] = (current.get(key, "off"), level)
+    for key, (_old, level) in changed.items():
+        _write(db, tenant.id, key, level)
+        # Cap the whole branch below.
+        below = descendants(db, tenant.id, include_self=False)
+        if below:
+            if level == "off":
+                db.execute(
+                    update(TenantModule)
+                    .where(TenantModule.tenant_id.in_(below), TenantModule.module_key == key)
+                    .values(enabled=False)
+                )
+            elif level == "view":
+                db.execute(
+                    update(TenantModule)
+                    .where(TenantModule.tenant_id.in_(below), TenantModule.module_key == key)
+                    .values(access="view")
+                )
+    db.flush()
+    return changed
+
+
+def _write(db: Session, tenant_id: uuid.UUID, key: str, level: str) -> None:
+    row = db.get(TenantModule, (tenant_id, key))
+    if row is None:
+        row = TenantModule(tenant_id=tenant_id, module_key=key)
+        db.add(row)
+    row.enabled = level != "off"
+    row.access = "view" if level == "view" else "full"
+
+
+# --- suppliers -------------------------------------------------------------------------------
+
+
+def available_suppliers(db: Session, parent: Tenant) -> list[Supplier]:
+    """Suppliers an account under `parent` can be given.
+
+    Under the platform: every supplier that is active or still being set up (stock can already
+    be loaded from one being set up); suspended and inactive suppliers can't be given out.
+    """
+    if parent.type is TenantType.PLATFORM:
+        return list(
+            db.scalars(
+                select(Supplier)
+                .where(Supplier.status.in_(("active", "draft")))
+                .order_by(Supplier.name)
+            )
+        )
+    return list(
+        db.scalars(
+            select(Supplier)
+            .join(TenantSupplier, TenantSupplier.supplier_id == Supplier.id)
+            .where(TenantSupplier.tenant_id == parent.id)
+            .order_by(Supplier.name)
+        )
+    )
+
+
+def assigned_supplier_ids(db: Session, tenant_id: uuid.UUID) -> set[str]:
+    return set(
+        db.scalars(select(TenantSupplier.supplier_id).where(TenantSupplier.tenant_id == tenant_id))
+    )
+
+
+def set_suppliers(
+    db: Session, tenant: Tenant, supplier_ids: list[str], actor: uuid.UUID | None
+) -> tuple[set[str], set[str]]:
+    """Replace an account's suppliers. Returns (added, removed)."""
+    parent = db.get(Tenant, tenant.parent_id) if tenant.parent_id else None
+    if parent is None:
+        raise PartnerRuleError("The platform has every supplier.")
+    allowed = {s.id for s in available_suppliers(db, parent)}
+    wanted = set(supplier_ids)
+    if bad := wanted - allowed:
+        raise PartnerRuleError(f"Not available to the account above: {len(bad)} supplier(s).")
+    have = assigned_supplier_ids(db, tenant.id)
+    added, removed = wanted - have, have - wanted
+    for sid in added:
+        db.add(TenantSupplier(tenant_id=tenant.id, supplier_id=sid, created_by=actor))
+    if removed:
+        below = descendants(db, tenant.id)
+        db.execute(
+            delete(TenantSupplier).where(
+                TenantSupplier.tenant_id.in_(below), TenantSupplier.supplier_id.in_(removed)
+            )
+        )
+    db.flush()
+    return added, removed
+
+
+# --- onboarding checklist --------------------------------------------------------------------
+
+
+@dataclass
+class CheckItem:
+    key: str
+    step: str
+    ok: bool
+
+
+def checklist(db: Session, tenant: Tenant, p: TenantProfile | None) -> list[CheckItem]:
+    lv = levels(db, tenant.id)
+    inventory_on = lv.get("inventory", "off") != "off"
+    has_suppliers = bool(assigned_supplier_ids(db, tenant.id))
+    return [
+        CheckItem("basics", "basics", bool(p and p.code and tenant.name)),
+        CheckItem("country", "market", bool(p and p.country_iso2)),
+        CheckItem("currency", "market", bool(p and p.currency)),
+        CheckItem("legal", "company", bool(p and p.legal_name)),
+        CheckItem("email", "company", bool(p and p.email)),
+        CheckItem(
+            "terms",
+            "commercial",
+            bool(p and (p.billing_model != "postpaid" or p.payment_terms_days)),
+        ),
+        CheckItem("admin", "contacts", bool(p and p.admin_email)),
+        CheckItem("suppliers", "suppliers", has_suppliers or not inventory_on),
+    ]
+
+
+# --- SIM stock -------------------------------------------------------------------------------
+
+
+def _now() -> datetime:
+    return datetime.now(UTC).replace(tzinfo=None)
+
+
+def _log(db: Session, ids: list[str], action: str, status: str, note: str, actor: str) -> None:
+    at = _now()
+    for i in range(0, len(ids), CHUNK):
+        db.execute(
+            insert(SimEvent),
+            [
+                {
+                    "id": new_id(),
+                    "sim_id": sid,
+                    "at": at,
+                    "action": action,
+                    "from_status": status,
+                    "to_status": status,
+                    "changes": {},
+                    "note": note,
+                    "actor": actor,
+                }
+                for sid in ids[i : i + CHUNK]
+            ],
+        )
+
+
+def pool_query(supplier_id: str, form_factor: str, service_type: str | None):  # type: ignore[no-untyped-def]
+    stmt = select(SimCard.id).where(
+        SimCard.supplier_id == supplier_id,
+        SimCard.form_factor == form_factor,
+        SimCard.status == "available",
+        SimCard.partner_id.is_(None),
+        SimCard.tenant_id.is_(None),
+    )
+    if service_type:
+        stmt = stmt.where(SimCard.service_type == service_type)
+    return stmt
+
+
+def allocate(
+    db: Session,
+    partner: Tenant,
+    *,
+    supplier_id: str,
+    form_factor: str,
+    service_type: str | None,
+    quantity: int | None,
+    iccids: list[str] | None,
+    apply: bool,
+    actor: str,
+) -> tuple[int, int, list[str]]:
+    """Give a partner SIMs from a supplier's free stock. Returns (matched, available, problems)."""
+    if partner.status is TenantStatus.SUSPENDED:
+        raise PartnerRuleError("The partner is suspended.")
+    if supplier_id not in assigned_supplier_ids(db, partner.id):
+        raise PartnerRuleError("Assign this supplier to the partner first.")
+    pool = pool_query(supplier_id, form_factor, service_type)
+    available = db.scalar(select(func.count()).select_from(pool.subquery())) or 0
+    problems: list[str] = []
+    if iccids:
+        wanted = list(dict.fromkeys(iccids))
+        found = {s.iccid: s for s in db.scalars(select(SimCard).where(SimCard.iccid.in_(wanted)))}
+        ids = []
+        for ic in wanted:
+            s = found.get(ic)
+            if s is None:
+                problems.append(f"{ic}: not in stock.")
+            elif s.supplier_id != supplier_id:
+                problems.append(f"{ic}: from another supplier.")
+            elif s.partner_id == partner.id:
+                problems.append(f"{ic}: already with this partner.")
+            elif s.partner_id is not None or s.tenant_id is not None or s.status != "available":
+                problems.append(f"{ic}: not free (already given out).")
+            else:
+                ids.append(s.id)
+    else:
+        if not quantity or quantity < 1:
+            raise PartnerRuleError("Say how many SIMs to allocate.")
+        ids = list(
+            db.scalars(
+                pool.order_by(
+                    SimCard.expires_on.is_(None),
+                    SimCard.expires_on,
+                    SimCard.received_on,
+                    SimCard.iccid,
+                ).limit(quantity)
+            )
+        )
+        if len(ids) < quantity:
+            problems.append(f"Only {len(ids)} free SIMs match.")
+    if apply and ids:
+        at = _now()
+        for i in range(0, len(ids), CHUNK):
+            db.execute(
+                update(SimCard)
+                .where(SimCard.id.in_(ids[i : i + CHUNK]))
+                .values(partner_id=partner.id, allocated_at=at)
+            )
+        _log(db, ids, "allocated", "available", f"Allocated to {partner.name}", actor)
+        db.flush()
+    return len(ids), available, problems
+
+
+def release(
+    db: Session,
+    partner: Tenant,
+    *,
+    supplier_id: str | None,
+    form_factor: str | None,
+    quantity: int | None,
+    iccids: list[str] | None,
+    apply: bool,
+    actor: str,
+) -> tuple[int, int, list[str]]:
+    """Take back SIMs a partner still has in stock. Returns (matched, held, problems)."""
+    held_q = select(SimCard.id).where(
+        SimCard.partner_id == partner.id, SimCard.status == "available", SimCard.tenant_id.is_(None)
+    )
+    if supplier_id:
+        held_q = held_q.where(SimCard.supplier_id == supplier_id)
+    if form_factor:
+        held_q = held_q.where(SimCard.form_factor == form_factor)
+    held = db.scalar(select(func.count()).select_from(held_q.subquery())) or 0
+    problems: list[str] = []
+    if iccids:
+        wanted = list(dict.fromkeys(iccids))
+        found = {s.iccid: s for s in db.scalars(select(SimCard).where(SimCard.iccid.in_(wanted)))}
+        ids = []
+        for ic in wanted:
+            s = found.get(ic)
+            if s is None or s.partner_id != partner.id:
+                problems.append(f"{ic}: not with this partner.")
+            elif s.status != "available" or s.tenant_id is not None:
+                problems.append(f"{ic}: in use, can't be taken back.")
+            else:
+                ids.append(s.id)
+    else:
+        if not quantity or quantity < 1:
+            raise PartnerRuleError("Say how many SIMs to take back.")
+        # Newest allocations go back first.
+        ids = list(
+            db.scalars(
+                held_q.order_by(SimCard.allocated_at.desc(), SimCard.iccid.desc()).limit(quantity)
+            )
+        )
+        if len(ids) < quantity:
+            problems.append(f"The partner only has {len(ids)} matching SIMs in stock.")
+    if apply and ids:
+        for i in range(0, len(ids), CHUNK):
+            db.execute(
+                update(SimCard)
+                .where(SimCard.id.in_(ids[i : i + CHUNK]))
+                .values(partner_id=None, allocated_at=None)
+            )
+        _log(db, ids, "released", "available", f"Taken back from {partner.name}", actor)
+        db.flush()
+    return len(ids), held, problems

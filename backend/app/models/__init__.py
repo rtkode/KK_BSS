@@ -1,5 +1,6 @@
 from app.models.base import Base
 from app.models.geo import GeoCountry, GeoRegion, GeoRegionCountry
+from app.models.partner import TenantProfile, TenantSupplier
 from app.models.platform import (
     ApiCredential,
     ApiCredentialStatus,
@@ -72,7 +73,9 @@ __all__ = [
     "SystemSetting",
     "Tenant",
     "TenantModule",
+    "TenantProfile",
     "TenantStatus",
+    "TenantSupplier",
     "TenantTree",
     "TenantType",
     "User",

@@ -32,8 +32,9 @@ def new_key(s: Session, **body: Any) -> dict[str, Any]:
 
 def test_keys_need_the_module(admin: Session) -> None:
     _, acme = partner_with_admin(admin)
+    # Without the Partner API module the account's API-key permissions don't apply at all.
     r = acme.post(f"{API}/api-credentials", json={"name": "Backend"})
-    assert r.status_code == 422
+    assert r.status_code == 403
 
 
 def test_sandbox_key_works_and_live_needs_approval(admin: Session) -> None:
@@ -127,7 +128,9 @@ def test_ip_allowlist_and_suspension(admin: Session) -> None:
 
 def test_keys_are_scoped_to_the_network(admin: Session) -> None:
     acme_id, acme = setup_partner(admin)
-    _, globex = partner_with_admin(admin, "Globex")
+    globex_id, globex = partner_with_admin(admin, "Globex")
+    r = admin.put(f"{API}/tenants/{globex_id}/modules/partner_api", json={"enabled": True})
+    assert r.status_code == 200
     cred = new_key(acme)["credential"]
     assert globex.get(f"{API}/api-credentials/{cred['id']}/requests").status_code == 404
     assert globex.post(f"{API}/api-credentials/{cred['id']}/revoke").status_code == 404

@@ -82,7 +82,7 @@ MODULES: tuple[ModuleDef, ...] = (
 
 # Modules that are built and can be switched on. The rest show as "coming later".
 AVAILABLE_MODULES = frozenset(
-    {"platform", "branding", "audit", "tenants", "iam", "master_data", "partner_api"}
+    {"platform", "branding", "audit", "tenants", "iam", "master_data", "partner_api", "inventory"}
 )
 
 PERMISSIONS: tuple[PermissionDef, ...] = (

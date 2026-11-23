@@ -1,4 +1,5 @@
 import { getLanguage, useT } from "@/i18n";
+import { createPortal } from "react-dom";
 import { useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 
 export function cx(...parts: (string | false | null | undefined)[]) {
@@ -122,7 +123,8 @@ export function Badge({ tone = "slate", children }: { tone?: "slate" | "green" |
 /** A centred dialog. Closes on Escape or a click on the backdrop. */
 export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean | "xl" }) {
   const t = useT();
-  return (
+  // Portalled to <body> so a card's transform or overflow never clips it.
+  return createPortal(
     <div className="fade-in fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/35 p-4 pt-16 backdrop-blur-sm"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
       onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
@@ -133,7 +135,8 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
         </header>
         <div className="p-6">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

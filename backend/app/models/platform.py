@@ -34,6 +34,8 @@ class TenantType(enum.StrEnum):
 class TenantStatus(enum.StrEnum):
     ACTIVE = "active"
     SUSPENDED = "suspended"
+    # Being set up: nobody in it can sign in or use the API until it is activated.
+    ONBOARDING = "onboarding"
 
 
 class UserStatus(enum.StrEnum):
@@ -193,6 +195,8 @@ class TenantModule(Base):
         String(50), ForeignKey("modules.key", ondelete="CASCADE"), primary_key=True
     )
     enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # "full" or "view" (view-only: only the module's *.view permissions take effect).
+    access: Mapped[str] = mapped_column(String(10), nullable=False, default="full")
 
 
 class Branding(Base):

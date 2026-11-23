@@ -1,0 +1,469 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ArrowDownToLine, ArrowUpFromLine, Ban, Boxes, CardSim, Lock, Pencil, Plus, Rocket, RotateCcw, Trash2, Users } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { api, call } from "@/api/client";
+import { PageHeader } from "@/app/AdminLayout";
+import { keys } from "@/app/queries";
+import { ApiKeysPanel } from "@/modules/api/ApiKeysPanel";
+import { UsersPanel } from "@/modules/iam/UsersPanel";
+import { getLanguage, useT } from "@/i18n";
+import { useCatalog } from "@/i18n/catalog";
+import { Alert, Button, Card, Modal, Spinner, cx, fmtDate } from "@/ui";
+import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
+import { useServiceName } from "@/modules/inventory/inventory";
+import { AccessEditor, SupplierPicker } from "./PartnerWizard";
+import { PartnerStatus, TierIcon, partnerKeys, tierOf, usePartner, type Level, type Partner } from "./partners";
+
+const TABS = ["overview", "access", "suppliers", "stock", "network", "users", "api"] as const;
+type Tab = (typeof TABS)[number];
+
+export function PartnerPage() {
+  const t = useT();
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const { tenantId = "" } = useParams();
+  const [params, setParams] = useSearchParams();
+  const q = usePartner(tenantId);
+  const p = q.data;
+  const onSaved = (x: Partner) => { qc.setQueryData(partnerKeys.one(x.id), x); void qc.invalidateQueries({ queryKey: partnerKeys.list }); void qc.invalidateQueries({ queryKey: keys.tenants }); };
+  const setStatus = useMutation({
+    mutationFn: (status: "active" | "suspended") => call(api.PATCH("/api/v1/tenants/{tenant_id}", { params: { path: { tenant_id: tenantId } }, body: { status } })),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: partnerKeys.all }); },
+  });
+  const discard = useMutation({
+    mutationFn: () => call(api.DELETE("/api/v1/partners/{tenant_id}", { params: { path: { tenant_id: tenantId } } })),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: partnerKeys.all }); nav("/network"); },
+  });
+  const [confirm, setConfirm] = useState<null | "suspend" | "discard">(null);
+
+  if (q.isPending) return <Spinner />;
+  if (q.error) return <Alert>{q.error.message}</Alert>;
+  if (!p) return null;
+  const parentType = p.path.length > 1 ? undefined : null;
+  const tier = p.type === "platform" ? "platform" : tierOf(p.type, p.parent_name && parentType === undefined ? guessParentType(p) : null);
+  const tabs = TABS.filter((x) => (x !== "stock" || p.rights.allocate || p.stock.length > 0) && (x !== "network" || p.type !== "reseller") && (x !== "access" && x !== "suppliers" ? true : p.type !== "platform"));
+  const tab: Tab = (tabs as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "overview";
+  const pr = p.profile;
+
+  return (
+    <>
+      <nav className="mb-2 text-sm text-slate-500">
+        <Link to="/network" className="hover:text-slate-800">{t("partners.title")}</Link>
+        {p.path.slice(0, -1).map((c) => <span key={c.id}> / <Link to={`/network/${c.id}`} className="hover:text-slate-800">{c.name}</Link></span>)}
+      </nav>
+      <PageHeader title={p.name}
+        subtitle={[t(`partners.tier.${tier}`), pr.code, pr.segment ? t(`partners.segment.${pr.segment}`) : null].filter(Boolean).join(" · ")}
+        actions={p.rights.manage ? (
+          <div className="flex flex-wrap gap-2">
+            {p.status === "onboarding" ? (
+              <>
+                <Button variant="danger" onClick={() => setConfirm("discard")}><Trash2 className="size-4" />{t("partners.page.discard")}</Button>
+                <Button onClick={() => nav(`/network/${p.id}/setup`)}><Rocket className="size-4" />{t("partners.page.continue")}</Button>
+              </>
+            ) : (
+              <>
+                <Button variant="secondary" onClick={() => nav(`/network/${p.id}/setup?step=basics`)}><Pencil className="size-4" />{t("partners.page.edit")}</Button>
+                {p.status === "active"
+                  ? <Button variant="danger" onClick={() => setConfirm("suspend")}><Ban className="size-4" />{t("partners.page.suspend")}</Button>
+                  : <Button busy={setStatus.isPending} onClick={() => setStatus.mutate("active")}><RotateCcw className="size-4" />{t("partners.page.reactivate")}</Button>}
+              </>
+            )}
+          </div>
+        ) : undefined} />
+
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        <PartnerStatus status={p.status} />
+        {pr.country_iso2 && <span className="inline-flex items-center gap-1.5 text-sm text-slate-600"><Flag iso2={pr.country_iso2} className="h-3.5 w-5 rounded-[2px]" /><CountryName iso={pr.country_iso2} /></span>}
+        {pr.currency && <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-600">{pr.currency}</span>}
+        {p.live_api_approved && <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700 ring-1 ring-sky-200">{t("network.liveApi")}</span>}
+        {pr.activated_at && <span className="text-xs text-slate-500">{t("partners.page.liveSince", { date: new Date(pr.activated_at).toLocaleDateString(getLanguage()) })}</span>}
+      </div>
+      {p.status === "onboarding" && (
+        <div className="mb-5 flex items-start gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
+          <Lock className="mt-0.5 size-4 shrink-0" /><span className="flex-1">{t("partners.wizard.lockedNote")}</span>
+        </div>
+      )}
+      {p.status === "suspended" && <div className="mb-5"><Alert>{t("network.suspendedNote")}</Alert></div>}
+      {(setStatus.error || discard.error) && <div className="mb-4"><Alert>{(setStatus.error ?? discard.error)!.message}</Alert></div>}
+
+      <div className="mb-5 flex gap-1 overflow-x-auto border-b border-slate-200">
+        {tabs.map((name) => (
+          <button key={name} type="button" onClick={() => setParams({ tab: name }, { replace: true })}
+            className={cx("-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium", tab === name ? "border-brand text-brand" : "border-transparent text-slate-500 hover:text-slate-800")}>
+            {t(`partners.tabs.${name}`)}
+          </button>
+        ))}
+      </div>
+
+      {tab === "overview" && <Overview p={p} onSaved={onSaved} goTab={(x) => setParams({ tab: x })} />}
+      {tab === "access" && <AccessTab p={p} onSaved={onSaved} />}
+      {tab === "suppliers" && <SuppliersTab p={p} onSaved={onSaved} />}
+      {tab === "stock" && <StockTab p={p} onSaved={onSaved} />}
+      {tab === "network" && <NetworkTab p={p} />}
+      {tab === "users" && <Card><UsersPanel tenantId={p.id} /></Card>}
+      {tab === "api" && <ApiKeysPanel tenantId={p.id} />}
+
+      {confirm && (
+        <Modal title={confirm === "suspend" ? t("partners.page.suspendTitle", { name: p.name }) : t("partners.page.discardTitle", { name: p.name })} onClose={() => setConfirm(null)}>
+          <p className="text-sm text-slate-600">{confirm === "suspend" ? t("partners.page.suspendText") : t("partners.page.discardText")}</p>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setConfirm(null)}>{t("common.cancel")}</Button>
+            <Button variant="danger" busy={setStatus.isPending || discard.isPending}
+              onClick={() => { if (confirm === "suspend") setStatus.mutate("suspended", { onSuccess: () => setConfirm(null) }); else discard.mutate(); }}>
+              {confirm === "suspend" ? t("partners.page.suspend") : t("partners.page.discard")}
+            </Button>
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}
+
+// The page only needs to tell a partner from a sub-partner; the crumbs say whether the parent is
+// a partner (anything above that isn't the platform root).
+function guessParentType(p: Partner): string | null {
+  return p.path.length >= 3 || (p.path.length === 2 && p.depth > 1) ? "partner" : null;
+}
+
+function CountryName({ iso }: { iso: string }) {
+  const countries = useCountries();
+  const names = useGeoNames();
+  const c = countries.data?.find((x) => x.iso2 === iso);
+  return <>{c ? names.country(c) : iso}</>;
+}
+
+function Facts({ rows }: { rows: [string, ReactNode][] }) {
+  const shown = rows.filter(([, v]) => v !== null && v !== undefined && v !== "");
+  if (!shown.length) return <p className="text-sm text-slate-400">—</p>;
+  return (
+    <dl className="space-y-2 text-sm">
+      {shown.map(([k, v]) => (
+        <div key={k} className="grid grid-cols-[9rem_1fr] gap-3">
+          <dt className="text-slate-500">{k}</dt><dd className="min-w-0 break-words text-slate-900">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Overview({ p, onSaved, goTab }: { p: Partner; onSaved: (p: Partner) => void; goTab: (t: Tab) => void }) {
+  const t = useT();
+  const qc = useQueryClient();
+  const pr = p.profile;
+  const sims = p.stock.reduce((a, r) => a + r.total, 0);
+  const free = p.stock.reduce((a, r) => a + r.available, 0);
+  const approve = useMutation({
+    mutationFn: (approved: boolean) => call(api.PUT("/api/v1/tenants/{tenant_id}/live-api", { params: { path: { tenant_id: p.id } }, body: { approved } })),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: partnerKeys.one(p.id) }); },
+  });
+  const apiOn = p.modules.find((m) => m.key === "partner_api")?.level !== "off";
+  const modulesOn = p.modules.filter((m) => m.level !== "off");
+  const tiles: { label: string; value: string; tab?: Tab; icon: ReactNode }[] = [
+    { label: t("partners.page.tiles.users"), value: String(p.user_count), tab: "users", icon: <Users className="size-4" /> },
+    { label: t("partners.page.tiles.below"), value: String(p.children.length), tab: p.type !== "reseller" ? "network" : undefined, icon: <Boxes className="size-4" /> },
+    { label: t("partners.page.tiles.modules"), value: `${modulesOn.length}`, tab: "access", icon: <Lock className="size-4" /> },
+    { label: t("partners.page.tiles.sims"), value: sims ? `${free.toLocaleString()} / ${sims.toLocaleString()}` : "0", tab: p.stock.length || p.rights.allocate ? "stock" : undefined, icon: <CardSim className="size-4" /> },
+  ];
+  void onSaved;
+
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {tiles.map((x) => (
+          <button key={x.label} type="button" disabled={!x.tab} onClick={() => x.tab && goTab(x.tab)}
+            className="rounded-2xl bg-white px-4 py-3 text-left shadow-card ring-1 ring-slate-200/70 transition hover:ring-slate-300 disabled:hover:ring-slate-200/70">
+            <div className="flex items-center gap-2 text-xs font-medium text-slate-500">{x.icon}{x.label}</div>
+            <div className="mt-1 text-xl font-semibold tabular-nums text-slate-900">{x.value}</div>
+          </button>
+        ))}
+      </div>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card title={t("partners.page.business")}>
+          <Facts rows={[
+            [t("partners.basics.legalName"), pr.legal_name], [t("partners.basics.code"), pr.code ? <span className="font-mono">{pr.code}</span> : null],
+            [t("partners.review.segment"), pr.segment ? t(`partners.segment.${pr.segment}`) : null], [t("partners.basics.parent"), p.parent_name],
+            [t("partners.company.registration"), pr.registration_number], [t("partners.company.taxId"), pr.tax_id],
+            [t("partners.company.address"), [pr.address_line1, pr.address_line2, [pr.postal_code, pr.city].filter(Boolean).join(" "), pr.state].filter(Boolean).join(", ")],
+            [t("partners.company.website"), pr.website ? <a href={pr.website} target="_blank" rel="noreferrer" className="text-brand hover:underline">{pr.website}</a> : null],
+          ]} />
+        </Card>
+        <Card title={t("partners.page.market")}>
+          <Facts rows={[
+            [t("partners.market.country"), pr.country_iso2 ? <span className="inline-flex items-center gap-1.5"><Flag iso2={pr.country_iso2} className="h-3 w-4 rounded-[2px]" /><CountryName iso={pr.country_iso2} /></span> : null],
+            [t("partners.market.currency"), pr.currency], [t("partners.market.timezone"), pr.timezone], [t("partners.market.language"), pr.language],
+            [t("partners.market.markets"), pr.markets.length ? (
+              <span className="flex flex-wrap gap-1">{pr.markets.map((m) => <span key={m} title={m} className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs"><Flag iso2={m} className="h-2.5 w-3.5 rounded-[1px]" />{m}</span>)}</span>
+            ) : null],
+          ]} />
+        </Card>
+        <Card title={t("partners.page.commercial")}>
+          <Facts rows={[
+            [t("partners.commercial.billing"), t(`partners.billing.${pr.billing_model}`)],
+            [t("partners.commercial.creditLimit"), pr.credit_limit != null ? `${pr.credit_limit.toLocaleString(getLanguage())} ${pr.currency ?? ""}` : null],
+            [t("partners.commercial.terms"), pr.payment_terms_days != null ? t("partners.review.days", { count: pr.payment_terms_days }) : null],
+            [t("partners.commercial.commission"), pr.commission_pct != null ? `${pr.commission_pct}%` : null],
+            [t("partners.page.contract"), pr.contract_start || pr.contract_end ? `${pr.contract_start ?? "…"} → ${pr.contract_end ?? "…"}` : null],
+            [t("partners.commercial.billingEmail"), pr.billing_email],
+          ]} />
+        </Card>
+        <Card title={t("partners.page.contacts")}>
+          <Facts rows={[
+            [t("partners.company.email"), pr.email], [t("partners.company.phone"), pr.phone],
+            [t("partners.company.supportEmail"), pr.support_email], [t("partners.contacts.admin"), pr.admin_email ? `${pr.admin_name ?? ""} · ${pr.admin_email}` : null],
+            ...pr.contacts.map((c) => [t(`partners.contactRole.${c.role}`), [c.name, c.job_title, c.email, c.phone].filter(Boolean).join(" · ")] as [string, string]),
+          ]} />
+        </Card>
+      </div>
+      {p.type !== "platform" && (
+        <Card title={t("network.liveAccess")}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-slate-600">
+              {p.live_api_approved ? t("partners.page.liveApproved") : t("network.notApproved")}
+            </p>
+            {p.rights.manage && p.status === "active" && (
+              p.live_api_approved
+                ? <Button variant="danger" busy={approve.isPending} onClick={() => approve.mutate(false)}>{t("network.withdraw")}</Button>
+                : <Button busy={approve.isPending} disabled={!apiOn} onClick={() => approve.mutate(true)}>{t("network.approve")}</Button>
+            )}
+          </div>
+          {!apiOn && !p.live_api_approved && <p className="mt-2 text-xs text-slate-500">{t("network.apiFirst")}</p>}
+          {approve.error && <div className="mt-3"><Alert>{approve.error.message}</Alert></div>}
+        </Card>
+      )}
+      <p className="text-xs text-slate-400">{t("partners.page.created", { date: fmtDate(p.created_at) })}</p>
+    </div>
+  );
+}
+
+function AccessTab({ p, onSaved }: { p: Partner; onSaved: (p: Partner) => void }) {
+  const t = useT();
+  const initial = () => Object.fromEntries(p.modules.map((m) => [m.key, m.level as Level]));
+  const [value, setValue] = useState<Record<string, Level>>(initial);
+  const save = useMutation({
+    mutationFn: () => call(api.PUT("/api/v1/partners/{tenant_id}/access", { params: { path: { tenant_id: p.id } }, body: { modules: value } })),
+    onSuccess: (x) => { onSaved(x); setValue(Object.fromEntries(x.modules.map((m) => [m.key, m.level as Level]))); },
+  });
+  const dirty = p.modules.some((m) => (value[m.key] ?? m.level) !== m.level);
+  return (
+    <Card title={t("partners.tabs.access")}>
+      <p className="-mt-1 mb-4 text-sm text-slate-500">{p.rights.modules ? t("partners.access.tabIntro") : t("partners.access.readOnly")}</p>
+      <AccessEditor p={p} value={value} onChange={setValue} disabled={!p.rights.modules} />
+      {p.rights.modules && (
+        <div className="mt-5 flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+          {save.error && <div className="mr-auto"><Alert>{save.error.message}</Alert></div>}
+          {save.isSuccess && !dirty && <span className="mr-auto text-sm text-emerald-700">{t("common.saved")}</span>}
+          <Button variant="secondary" disabled={!dirty} onClick={() => setValue(initial())}>{t("common.discard")}</Button>
+          <Button disabled={!dirty} busy={save.isPending} onClick={() => save.mutate()}>{t("common.saveChanges")}</Button>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function SuppliersTab({ p, onSaved }: { p: Partner; onSaved: (p: Partner) => void }) {
+  const t = useT();
+  const initial = () => new Set(p.suppliers.filter((s) => s.assigned).map((s) => s.id));
+  const [value, setValue] = useState<Set<string>>(initial);
+  const save = useMutation({
+    mutationFn: () => call(api.PUT("/api/v1/partners/{tenant_id}/suppliers", { params: { path: { tenant_id: p.id } }, body: { supplier_ids: [...value] } })),
+    onSuccess: onSaved,
+  });
+  const had = initial();
+  const dirty = had.size !== value.size || [...value].some((x) => !had.has(x));
+  return (
+    <Card title={t("partners.tabs.suppliers")}>
+      <p className="-mt-1 mb-4 text-sm text-slate-500">{t("partners.suppliers.tabIntro")}</p>
+      <SupplierPicker p={p} value={value} onChange={setValue} disabled={!p.rights.manage} />
+      {p.rights.manage && (
+        <div className="mt-5 flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+          {save.error && <div className="mr-auto"><Alert>{save.error.message}</Alert></div>}
+          {[...had].some((x) => !value.has(x)) && <span className="mr-auto text-xs text-amber-700">{t("partners.suppliers.removeNote")}</span>}
+          <Button variant="secondary" disabled={!dirty} onClick={() => setValue(initial())}>{t("common.discard")}</Button>
+          <Button disabled={!dirty} busy={save.isPending} onClick={() => save.mutate()}>{t("common.saveChanges")}</Button>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function StockTab({ p, onSaved }: { p: Partner; onSaved: (p: Partner) => void }) {
+  const t = useT();
+  const serviceName = useServiceName();
+  const [dialog, setDialog] = useState<null | "allocate" | "release">(null);
+  const assigned = p.suppliers.filter((s) => s.assigned);
+  const total = p.stock.reduce((a, r) => a + r.total, 0);
+  return (
+    <Card title={t("partners.stock.title")}
+      actions={p.rights.allocate ? (
+        <div className="flex gap-2">
+          <Button variant="secondary" disabled={!total} onClick={() => setDialog("release")}><ArrowUpFromLine className="size-4" />{t("partners.stock.release")}</Button>
+          <Button disabled={!assigned.length} onClick={() => setDialog("allocate")}><ArrowDownToLine className="size-4" />{t("partners.stock.allocate")}</Button>
+        </div>
+      ) : undefined}>
+      <p className="-mt-1 mb-4 text-sm text-slate-500">{assigned.length ? t("partners.stock.intro") : t("partners.stock.noSuppliers")}</p>
+      {p.stock.length > 0 ? (
+        <div className="-mx-6 overflow-x-auto">
+          <table className="w-full min-w-[640px] text-sm">
+            <thead>
+              <tr className="border-y border-slate-100 bg-slate-50/60 text-left text-xs font-medium uppercase tracking-wide text-slate-500">
+                <th className="py-2 pl-6 pr-3">{t("partners.stock.supplier")}</th>
+                <th className="px-3 py-2">{t("partners.stock.type")}</th>
+                <th className="px-3 py-2 text-right">{t("partners.stock.inStock")}</th>
+                <th className="px-3 py-2 text-right">{t("partners.stock.inUse")}</th>
+                <th className="px-3 py-2 text-right">{t("partners.stock.gone")}</th>
+                <th className="px-3 py-2 text-right">{t("partners.stock.total")}</th>
+                <th className="px-3 py-2 pr-6 text-right">{t("partners.stock.pool")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {p.stock.map((r) => (
+                <tr key={`${r.supplier_id}-${r.form_factor}-${r.service_type}`} className="border-b border-slate-100 last:border-0">
+                  <td className="py-2.5 pl-6 pr-3 font-medium text-slate-900">{r.supplier_name}</td>
+                  <td className="px-3 py-2.5 text-slate-600">{t(`inventory.form.${r.form_factor}`)} · {serviceName(r.service_type)}</td>
+                  <td className="px-3 py-2.5 text-right tabular-nums font-semibold text-emerald-700">{r.available.toLocaleString()}</td>
+                  <td className="px-3 py-2.5 text-right tabular-nums text-slate-700">{r.in_use.toLocaleString()}</td>
+                  <td className="px-3 py-2.5 text-right tabular-nums text-slate-400">{r.gone.toLocaleString()}</td>
+                  <td className="px-3 py-2.5 text-right tabular-nums text-slate-900">{r.total.toLocaleString()}</td>
+                  <td className="px-3 py-2.5 pr-6 text-right tabular-nums text-slate-500">{r.free_pool.toLocaleString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : <p className="rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">{t("partners.stock.empty")}</p>}
+      {total > 0 && (
+        <p className="mt-4 text-sm"><Link to={`/inventory?tab=sims&partner_id=${p.id}`} className="font-medium text-brand hover:underline">{t("partners.stock.seeSims", { count: total })}</Link></p>
+      )}
+      {dialog && <StockDialog p={p} mode={dialog} onClose={() => setDialog(null)} onDone={(x) => { onSaved(x); setDialog(null); }} />}
+    </Card>
+  );
+}
+
+function StockDialog({ p, mode, onClose, onDone }: { p: Partner; mode: "allocate" | "release"; onClose: () => void; onDone: (p: Partner) => void }) {
+  const t = useT();
+  const serviceName = useServiceName();
+  const assigned = p.suppliers.filter((s) => s.assigned);
+  const held = [...new Map(p.stock.filter((r) => r.available > 0).map((r) => [r.supplier_id, r.supplier_name])).entries()];
+  const [how, setHow] = useState<"count" | "list">("count");
+  const [f, setF] = useState({
+    supplier_id: mode === "allocate" ? (assigned[0]?.id ?? "") : "", form_factor: mode === "allocate" ? (assigned[0]?.sim_types[0] ?? "esim") : "",
+    service_type: "", quantity: "", iccids: "",
+  });
+  const set = (k: keyof typeof f, val: string) => setF((x) => ({ ...x, [k]: val }));
+  const body = (apply: boolean) => ({
+    supplier_id: f.supplier_id || null, form_factor: (f.form_factor || null) as "esim" | "psim" | null,
+    ...(mode === "allocate" ? { service_type: (f.service_type || null) as "F" | "D" | null } : {}),
+    quantity: how === "count" && f.quantity ? Number(f.quantity) : null,
+    iccids: how === "list" ? f.iccids.split(/[\s,;]+/).filter(Boolean) : null, apply,
+  });
+  const run = useMutation({
+    mutationFn: (apply: boolean) => mode === "allocate"
+      ? call(api.POST("/api/v1/partners/{tenant_id}/stock/allocate", { params: { path: { tenant_id: p.id } }, body: body(apply) as never }))
+      : call(api.POST("/api/v1/partners/{tenant_id}/stock/release", { params: { path: { tenant_id: p.id } }, body: body(apply) as never })),
+    onSuccess: (r) => { if (r.applied && r.partner) onDone(r.partner); },
+  });
+  const check = run.data && !run.data.applied ? run.data : null;
+  const ready = (how === "count" ? Number(f.quantity) > 0 : f.iccids.trim().length > 0) && (mode === "release" || !!f.supplier_id);
+  const input = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/30";
+
+  return (
+    <Modal title={mode === "allocate" ? t("partners.stock.allocateTitle", { name: p.name }) : t("partners.stock.releaseTitle", { name: p.name })} onClose={onClose} wide>
+      <div className="space-y-4">
+        <p className="text-sm text-slate-500">{mode === "allocate" ? t("partners.stock.allocateIntro") : t("partners.stock.releaseIntro")}</p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className="block text-xs font-medium text-slate-600">{t("partners.stock.supplier")}
+            <select value={f.supplier_id} onChange={(e) => { set("supplier_id", e.target.value); run.reset(); }} className={cx(input, "mt-1")}>
+              {mode === "release" && <option value="">{t("partners.stock.anySupplier")}</option>}
+              {(mode === "allocate" ? assigned.map((s) => [s.id, s.name] as const) : held).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          </label>
+          <label className="block text-xs font-medium text-slate-600">{t("inventory.import.simType")}
+            <select value={f.form_factor} onChange={(e) => { set("form_factor", e.target.value); run.reset(); }} className={cx(input, "mt-1")}>
+              {mode === "release" && <option value="">{t("partners.stock.anyType")}</option>}
+              <option value="esim">{t("inventory.form.esim")}</option><option value="psim">{t("inventory.form.psim")}</option>
+            </select>
+          </label>
+          {mode === "allocate" && (
+            <label className="block text-xs font-medium text-slate-600">{t("inventory.import.service")}
+              <select value={f.service_type} onChange={(e) => { set("service_type", e.target.value); run.reset(); }} className={cx(input, "mt-1")}>
+                <option value="">{t("partners.stock.anyService")}</option>
+                <option value="D">{serviceName("D")}</option><option value="F">{serviceName("F")}</option>
+              </select>
+            </label>
+          )}
+        </div>
+        <div className="inline-flex rounded-lg bg-slate-100 p-0.5">
+          {(["count", "list"] as const).map((x) => (
+            <button key={x} type="button" onClick={() => { setHow(x); run.reset(); }}
+              className={cx("rounded-md px-3 py-1.5 text-xs font-medium", how === x ? "bg-white text-slate-900 shadow-sm" : "text-slate-500")}>
+              {t(`partners.stock.by.${x}`)}
+            </button>
+          ))}
+        </div>
+        {how === "count" ? (
+          <label className="block max-w-xs text-xs font-medium text-slate-600">{t("partners.stock.quantity")}
+            <input value={f.quantity} inputMode="numeric" autoFocus onChange={(e) => { set("quantity", e.target.value.replace(/\D/g, "")); run.reset(); }}
+              className={cx(input, "mt-1 text-lg tabular-nums")} placeholder="100" />
+            <span className="mt-1 block font-normal text-slate-500">{mode === "allocate" ? t("partners.stock.fifo") : t("partners.stock.lifo")}</span>
+          </label>
+        ) : (
+          <label className="block text-xs font-medium text-slate-600">{t("partners.stock.iccids")}
+            <textarea rows={5} value={f.iccids} onChange={(e) => { set("iccids", e.target.value); run.reset(); }} className={cx(input, "mt-1 font-mono")}
+              placeholder={"8901260123456789012\n8901260123456789020"} />
+          </label>
+        )}
+        {check && (
+          <div className={cx("rounded-xl px-4 py-3 text-sm ring-1", check.matched ? "bg-emerald-50 text-emerald-900 ring-emerald-200" : "bg-amber-50 text-amber-900 ring-amber-200")}>
+            <p className="font-medium">{mode === "allocate" ? t("partners.stock.willAllocate", { count: check.matched, pool: check.pool }) : t("partners.stock.willRelease", { count: check.matched, pool: check.pool })}</p>
+            {check.problems.length > 0 && <ul className="mt-1 list-disc pl-5 text-xs">{check.problems.slice(0, 8).map((x) => <li key={x}>{x}</li>)}</ul>}
+          </div>
+        )}
+        {run.error && <Alert>{run.error.message}</Alert>}
+        <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+          <Button variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
+          {!check ? (
+            <Button disabled={!ready} busy={run.isPending} onClick={() => run.mutate(false)}>{t("partners.stock.check")}</Button>
+          ) : (
+            <Button disabled={!check.matched} busy={run.isPending} onClick={() => run.mutate(true)}>
+              {mode === "allocate" ? t("partners.stock.confirmAllocate", { count: check.matched }) : t("partners.stock.confirmRelease", { count: check.matched })}
+            </Button>
+          )}
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+function NetworkTab({ p }: { p: Partner }) {
+  const t = useT();
+  const nav = useNavigate();
+  const cat = useCatalog();
+  void cat;
+  return (
+    <Card title={t("partners.tabs.network")}
+      actions={p.rights.manage || p.depth === 0 ? <Button onClick={() => nav(`/network/new?parent=${p.id}`)}><Plus className="size-4" />{t("partners.page.addBelow")}</Button> : undefined}>
+      {p.children.length === 0 ? (
+        <p className="rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">{t("partners.page.noChildren")}</p>
+      ) : (
+        <ul className="divide-y divide-slate-100">
+          {p.children.map((c) => {
+            const tier = c.type === "reseller" ? "reseller" : p.type === "partner" ? "sub_partner" : "partner";
+            return (
+              <li key={c.id}>
+                <Link to={c.status === "onboarding" ? `/network/${c.id}/setup` : `/network/${c.id}`} className="flex items-center gap-3 py-2.5 hover:bg-slate-50">
+                  <TierIcon tier={tier} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium text-slate-900">{c.name}</span>
+                    <span className="block text-xs text-slate-500">{t(`partners.tier.${tier}`)}{c.code && <> · <span className="font-mono">{c.code}</span></>}</span>
+                  </span>
+                  <PartnerStatus status={c.status} />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Card>
+  );
+}

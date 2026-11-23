@@ -1148,7 +1148,25 @@
     "Value error, MCC-MNC codes are 5 or 6 digits.": "Los códigos MCC-MNC tienen 5 o 6 dígitos.",
     "Value error, Rates can't be below 0.": "Las tarifas no pueden ser menores que 0.",
     "No heading row with an ICCID column was found in the first 20 rows.": "No se encontró una fila de encabezados con una columna ICCID en las primeras 20 filas.",
-    "A file can have at most 50,000 SIMs.": "Un archivo puede tener como máximo 50.000 SIM."
+    "A file can have at most 50,000 SIMs.": "Un archivo puede tener como máximo 50.000 SIM.",
+    "Code: 2 to 20 capital letters, digits, - or _.": "Código: de 2 a 20 mayúsculas, dígitos, - o _.",
+    "That partner code is already used.": "Ese código de partner ya está en uso.",
+    "The account above is suspended.": "La cuenta de arriba está suspendida.",
+    "Unknown country.": "País desconocido.",
+    "The contract can't end before it starts.": "El contrato no puede terminar antes de empezar.",
+    "Postpaid partners need payment terms (days).": "Los partners de pospago necesitan un plazo de pago (días).",
+    "A user with this email already exists.": "Ya existe un usuario con este correo.",
+    "This partner is already active.": "Este partner ya está activo.",
+    "Only a partner still being set up can be discarded. Suspend it instead.": "Solo se puede descartar un partner que aún está en alta. Suspéndalo en su lugar.",
+    "It has accounts below it.": "Tiene cuentas por debajo.",
+    "It already has users.": "Ya tiene usuarios.",
+    "Take its SIM stock back first.": "Recupere antes su stock de SIM.",
+    "The platform always has every module.": "La plataforma siempre tiene todos los módulos.",
+    "The platform has every supplier.": "La plataforma tiene todos los proveedores.",
+    "Assign this supplier to the partner first.": "Asigne antes este proveedor al partner.",
+    "The partner is suspended.": "El partner está suspendido.",
+    "Say how many SIMs to allocate.": "Indique cuántas SIM entregar.",
+    "Say how many SIMs to take back.": "Indique cuántas SIM recuperar."
   },
   "geo": {
     "country": "País",
@@ -1965,7 +1983,8 @@
       "filter": {
         "tenant_id": "Socio",
         "lot": "Lote",
-        "batch_id": "Carga"
+        "batch_id": "Carga",
+        "partner_id": "Partner"
       },
       "subscription": "ID de suscripción",
       "assignedTo": "Asignada a",
@@ -1974,7 +1993,8 @@
       "none": "Ninguna SIM coincide.",
       "showing": "{from}–{to} de {total}",
       "prev": "Página anterior",
-      "next": "Página siguiente"
+      "next": "Página siguiente",
+      "stockOf": "Stock de {name}"
     },
     "bulk": {
       "paste": "Pegar ICCID",
@@ -2257,6 +2277,362 @@
       "codeOnPsim": "Código de activación en una fila pSIM: ¿es una eSIM?",
       "codeForm": "El código de activación no tiene la forma habitual LPA:1$dirección$código.",
       "excelNumber": "Excel convirtió este ICCID en número y perdió los últimos dígitos. Pon la columna en formato Texto y vuelve a pegar los ICCID."
+    }
+  },
+  "partners": {
+    "title": "Red de partners",
+    "subtitle": "Todos los partners, sub-partners y revendedores por debajo de usted, dónde operan y qué pueden usar.",
+    "add": "Añadir partner",
+    "you": "usted",
+    "all": "Todos",
+    "allTiers": "Todos los niveles",
+    "allCountries": "Todos los países",
+    "tierLabel": "Nivel",
+    "countryLabel": "País",
+    "search": "Buscar por nombre o código",
+    "noMatch": "Ninguna cuenta coincide con estos filtros.",
+    "expand": "Mostrar cuentas por debajo",
+    "collapse": "Ocultar cuentas por debajo",
+    "setupProgress": "Pasos de alta completados",
+    "legendScope": "Cada cuenta solo ve la suya y lo que está por debajo, nunca las cuentas de arriba ni las de al lado.",
+    "legendAccess": "Una cuenta de abajo nunca tiene más acceso que la de arriba.",
+    "legendStock": "El stock de SIM se entrega desde los proveedores asignados a cada partner.",
+    "kpi": {
+      "partners": "Partners",
+      "sub_partners": "Sub-partners",
+      "resellers": "Revendedores",
+      "onboarding": "En alta",
+      "suspended": "Suspendidos",
+      "countries": "Países",
+      "sims": "SIM entregadas"
+    },
+    "col": {
+      "account": "Cuenta",
+      "market": "Opera desde",
+      "status": "Estado",
+      "below": "Debajo",
+      "users": "Usuarios",
+      "sims": "SIM",
+      "modules": "Módulos"
+    },
+    "status": {
+      "active": "Activo",
+      "onboarding": "En alta",
+      "suspended": "Suspendido"
+    },
+    "tier": {
+      "platform": "Plataforma",
+      "partner": "Partner",
+      "sub_partner": "Sub-partner",
+      "reseller": "Revendedor"
+    },
+    "segment": {
+      "mvno": "OMV",
+      "mvne": "MVNE",
+      "wholesale": "Mayorista",
+      "distributor": "Distribuidor",
+      "retail": "Minorista",
+      "travel": "Viajes",
+      "enterprise": "Empresa",
+      "affiliate": "Afiliado"
+    },
+    "segmentHint": {
+      "mvno": "Marca propia, vende servicio móvil",
+      "mvne": "Opera la plataforma para OMV",
+      "wholesale": "Vende capacidad a otros operadores",
+      "distributor": "Lleva stock a muchos revendedores",
+      "retail": "Tiendas y comercio en línea",
+      "travel": "Agencias, aerolíneas, OTA",
+      "enterprise": "Flotas de empresa e IoT",
+      "affiliate": "Trae clientes a cambio de comisión"
+    },
+    "level": {
+      "off": "Apagado",
+      "view": "Solo ver",
+      "full": "Completo"
+    },
+    "levelHint": {
+      "off": "el módulo no se ve",
+      "view": "puede mirar, no puede cambiar nada",
+      "full": "puede usar y cambiar todo lo que sus roles permitan"
+    },
+    "billing": {
+      "prepaid": "Prepago",
+      "postpaid": "Pospago",
+      "wallet": "Monedero"
+    },
+    "billingHint": {
+      "prepaid": "Paga antes de usar",
+      "postpaid": "Se factura después, con plazo de pago",
+      "wallet": "Consume un saldo recargado"
+    },
+    "contactRole": {
+      "commercial": "Comercial",
+      "billing": "Facturación",
+      "technical": "Técnico",
+      "support": "Soporte",
+      "escalation": "Escalado"
+    },
+    "check": {
+      "basics": "Nombre y código de partner",
+      "country": "País desde el que opera",
+      "currency": "Moneda comercial",
+      "legal": "Razón social",
+      "email": "Correo de la empresa",
+      "terms": "Plazo de pago para pospago",
+      "admin": "Primer administrador",
+      "suppliers": "Al menos un proveedor (inventario de SIM activado)"
+    },
+    "steps": {
+      "basics": {
+        "title": "Datos básicos",
+        "hint": "Dónde va, a qué se dedica",
+        "intro": "Elija dónde va la nueva cuenta en su red y qué tipo de negocio es. Se crea ahora como borrador: nadie puede entrar hasta que la active al final."
+      },
+      "market": {
+        "title": "País y moneda",
+        "hint": "País base, mercados",
+        "intro": "Desde dónde opera el partner, en qué moneda trabaja y en qué países vende."
+      },
+      "company": {
+        "title": "Empresa",
+        "hint": "Datos legales y dirección",
+        "intro": "Los datos legales del partner, tal como aparecen en contratos y facturas."
+      },
+      "commercial": {
+        "title": "Condiciones comerciales",
+        "hint": "Facturación, crédito, comisión",
+        "intro": "Cómo paga el partner y qué gana."
+      },
+      "contacts": {
+        "title": "Personas",
+        "hint": "Primer administrador, contactos",
+        "intro": "Quién recibe el primer acceso y con quién hablar de pagos, temas técnicos y soporte."
+      },
+      "access": {
+        "title": "Acceso",
+        "hint": "Módulos que puede usar",
+        "intro": "Elija qué módulos puede usar el partner y en qué medida. Puede cambiarlo cuando quiera; también limita todo lo que está por debajo del partner."
+      },
+      "suppliers": {
+        "title": "Proveedores",
+        "hint": "De quién puede vender",
+        "intro": "Los proveedores de red de los que este partner puede vender y recibir stock de SIM."
+      },
+      "review": {
+        "title": "Revisar y activar",
+        "hint": "Abrir el acceso",
+        "intro": "Todo lo necesario para activar el partner. Al activarlo se crea su primer administrador, se le envía una contraseña temporal y se abre el acceso."
+      }
+    },
+    "wizard": {
+      "newTitle": "Nuevo partner",
+      "subtitle": "Dé de alta un partner o revendedor paso a paso.",
+      "steps": "Pasos del alta",
+      "savedNote": "Cada paso se guarda al avanzar. Puede salir y terminar más tarde.",
+      "lockedNote": "En alta: nadie de esta cuenta puede entrar ni usar la API hasta que se active.",
+      "back": "Atrás",
+      "saveNext": "Guardar y seguir",
+      "start": "Crear borrador y seguir",
+      "backToList": "Volver a la red",
+      "toOverview": "Resumen del partner"
+    },
+    "basics": {
+      "place": "Lugar en la red",
+      "placeHint": "La cuenta de arriba decide lo que puede tener: módulos, proveedores y stock.",
+      "parent": "Debajo de",
+      "under": "Debajo de {name}",
+      "partnerText": "Puede tener sus propios sub-partners y revendedores.",
+      "resellerText": "Vende a clientes. No puede tener cuentas por debajo.",
+      "business": "Tipo de negocio",
+      "businessHint": "A qué se dedica el partner. Se usa en informes y para proponer valores por defecto.",
+      "identity": "Nombre y código",
+      "name": "Nombre comercial",
+      "nameHint": "El nombre por el que se le conoce.",
+      "code": "Código de partner",
+      "codeHint": "Corto y único, p. ej. NOVA_IN. Se usa en informes, facturas y la API.",
+      "legalName": "Razón social",
+      "legalHint": "Opcional ahora; necesaria antes de activar."
+    },
+    "market": {
+      "home": "País base",
+      "homeHint": "Al elegir el país se rellenan su moneda y zona horaria. Puede cambiarlas.",
+      "country": "Opera desde",
+      "pick": "Elija un país…",
+      "currency": "Moneda comercial",
+      "timezone": "Zona horaria",
+      "language": "Idioma",
+      "languageDefault": "El de la plataforma",
+      "markets": "Mercados",
+      "marketsHint": "Países donde vende el partner. El país base se añade solo.",
+      "noMarkets": "Aún no hay mercados.",
+      "addCountry": "Añadir un país…"
+    },
+    "company": {
+      "legal": "Datos legales",
+      "registration": "N.º de registro mercantil",
+      "taxId": "NIF / IVA / GSTIN",
+      "taxHint": "Aparece en las facturas.",
+      "website": "Sitio web",
+      "address": "Domicilio social",
+      "address1": "Dirección, línea 1",
+      "address2": "Dirección, línea 2",
+      "city": "Ciudad",
+      "state": "Provincia / región",
+      "postalCode": "Código postal",
+      "reach": "Cómo contactar",
+      "reachHint": "El correo de la empresa recibe los avisos de la cuenta.",
+      "email": "Correo de la empresa",
+      "phone": "Teléfono",
+      "supportEmail": "Correo de atención al cliente",
+      "supportPhone": "Teléfono de atención al cliente"
+    },
+    "commercial": {
+      "billing": "Modelo de facturación",
+      "creditLimit": "Límite de crédito",
+      "inCurrency": "En {currency}",
+      "terms": "Plazo de pago (días)",
+      "billingEmail": "Las facturas van a",
+      "deal": "Acuerdo",
+      "dealHint": "Comisión y fechas del contrato. Lo usarán después facturación e informes.",
+      "commission": "Comisión %",
+      "start": "Inicio del contrato",
+      "end": "Fin del contrato",
+      "notes": "Notas"
+    },
+    "contacts": {
+      "admin": "Primer administrador",
+      "adminHint": "Esta persona entra primero y luego puede añadir a su equipo.",
+      "adminName": "Nombre completo",
+      "adminEmail": "Correo",
+      "adminNote": "Su cuenta se crea solo al activar el partner. Recibe una contraseña temporal por correo.",
+      "others": "Otros contactos",
+      "othersHint": "Opcional. No son usuarios: solo a quién llamar.",
+      "role": "Función",
+      "name": "Nombre",
+      "title": "Cargo",
+      "email": "Correo",
+      "phone": "Teléfono",
+      "add": "Añadir un contacto"
+    },
+    "access": {
+      "presets": "Ajuste rápido:",
+      "preset": {
+        "max": "Todo lo que puedo dar",
+        "view": "Solo ver",
+        "min": "Mínimo"
+      },
+      "core": "Básicos",
+      "coreHint": "Siempre presentes; se pueden limitar a solo ver.",
+      "business": "Módulos de negocio",
+      "businessHint": "Active lo que necesite el partner.",
+      "later": "Disponible más adelante",
+      "notAbove": "No disponible para la cuenta de arriba",
+      "viewAbove": "La cuenta de arriba solo puede ver",
+      "tabIntro": "Bajar un módulo aquí también lo baja para todas las cuentas por debajo de este partner.",
+      "readOnly": "Lo que esta cuenta puede usar. Solo la cuenta de arriba puede cambiarlo."
+    },
+    "suppliers": {
+      "none": "No hay proveedores para asignar. Asigne antes proveedores a la cuenta de arriba.",
+      "inventoryOff": "El inventario de SIM está apagado para este partner, así que los proveedores son opcionales. Actívelo en el paso Acceso para darle stock de SIM.",
+      "stockLater": "El stock de SIM de estos proveedores se entrega en la página del partner, una vez dado de alta.",
+      "tabIntro": "Proveedores de los que este partner puede vender y recibir stock de SIM. Sus propios partners solo pueden recibir proveedores de esta lista.",
+      "removeNote": "Quitar un proveedor también lo quita de todas las cuentas por debajo de este partner."
+    },
+    "review": {
+      "fix": "Corregir",
+      "tier": "Nivel",
+      "segment": "Tipo de negocio",
+      "countries_one": "{count} país",
+      "countries_other": "{count} países",
+      "days_one": "{count} día",
+      "days_other": "{count} días",
+      "modules": "Módulos activos",
+      "suppliers": "Proveedores",
+      "notReady": "Aún falta algo en algunos pasos.",
+      "keepDraft": "Dejar como borrador",
+      "activate": "Activar partner",
+      "liveTitle": "{name} ya está activo",
+      "liveText": "El acceso está abierto. El primer administrador puede entrar con la contraseña temporal y debe elegir la suya.",
+      "tempPassword": "Contraseña temporal para {email}",
+      "open": "Abrir partner"
+    },
+    "tabs": {
+      "overview": "Resumen",
+      "access": "Acceso",
+      "suppliers": "Proveedores",
+      "stock": "Stock de SIM",
+      "network": "Cuentas por debajo",
+      "users": "Usuarios",
+      "api": "Acceso a la API"
+    },
+    "page": {
+      "continue": "Seguir con el alta",
+      "discard": "Descartar",
+      "discardTitle": "¿Descartar {name}?",
+      "discardText": "Se borran el borrador y todo lo introducido. No se puede deshacer.",
+      "edit": "Editar datos",
+      "suspend": "Suspender",
+      "suspendTitle": "¿Suspender {name}?",
+      "suspendText": "Nadie de esta cuenta ni de las de debajo podrá entrar ni usar la API hasta que la reactive.",
+      "reactivate": "Reactivar",
+      "liveSince": "Activo desde el {date}",
+      "liveApproved": "Aprobado. Las claves de API reales pueden hacer pedidos de verdad.",
+      "tiles": {
+        "users": "Usuarios",
+        "below": "Cuentas por debajo",
+        "modules": "Módulos activos",
+        "sims": "SIM en stock / entregadas"
+      },
+      "business": "Negocio",
+      "market": "País y mercados",
+      "commercial": "Condiciones comerciales",
+      "contacts": "Contactos",
+      "contract": "Contrato",
+      "created": "Creado el {date}",
+      "addBelow": "Añadir debajo",
+      "noChildren": "Aún no hay cuentas por debajo de esta."
+    },
+    "stock": {
+      "title": "Stock de SIM",
+      "intro": "SIM entregadas a este partner, por proveedor y tipo. En stock = aún no las tiene un cliente.",
+      "noSuppliers": "Asigne primero un proveedor (pestaña Proveedores) y después entregue stock de ese proveedor.",
+      "empty": "Aún no se han entregado SIM a este partner.",
+      "allocate": "Entregar stock",
+      "release": "Recuperar",
+      "supplier": "Proveedor",
+      "type": "Tipo",
+      "inStock": "En stock",
+      "inUse": "En uso",
+      "gone": "Averiadas / dadas de baja",
+      "total": "Total",
+      "pool": "Libres en el proveedor",
+      "seeSims_one": "Ver la {count} SIM en el inventario",
+      "seeSims_other": "Ver las {count} SIM en el inventario",
+      "allocateTitle": "Entregar stock de SIM a {name}",
+      "releaseTitle": "Recuperar stock de SIM de {name}",
+      "allocateIntro": "Las SIM salen del stock libre del proveedor (aún no entregado a nadie).",
+      "releaseIntro": "Solo vuelven las SIM que siguen en el stock del partner. Las que tienen cliente se quedan.",
+      "anySupplier": "Cualquier proveedor",
+      "anyType": "Cualquier tipo",
+      "anyService": "Cualquier servicio",
+      "by": {
+        "count": "Por cantidad",
+        "list": "Por lista de ICCID"
+      },
+      "quantity": "Cuántas",
+      "fifo": "Salen primero las que caducan antes y después las más antiguas.",
+      "lifo": "Vuelven primero las entregadas más recientemente.",
+      "iccids": "ICCID, uno por línea",
+      "check": "Comprobar",
+      "willAllocate_one": "Se entregará {count} SIM. Hay {pool} libres en el proveedor.",
+      "willAllocate_other": "Se entregarán {count} SIM. Hay {pool} libres en el proveedor.",
+      "willRelease_one": "Volverá {count} SIM. El partner tiene {pool} en stock.",
+      "willRelease_other": "Volverán {count} SIM. El partner tiene {pool} en stock.",
+      "confirmAllocate_one": "Entregar {count} SIM",
+      "confirmAllocate_other": "Entregar {count} SIM",
+      "confirmRelease_one": "Recuperar {count} SIM",
+      "confirmRelease_other": "Recuperar {count} SIM"
     }
   }
 }

@@ -1,0 +1,225 @@
+"""Partner onboarding: profile steps, no access until activated, module access levels flowing
+down, suppliers per partner, SIM stock allocation, and a partner never seeing above itself."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from tests.conftest import Session, sign_in_new_user
+from tests.test_inventory import _supplier, _their_file, _upload
+from tests.test_network import partner_with_admin
+
+API = "/api/v1/partners"
+
+
+def _start(
+    s: Session, name: str = "Nova Mobile", code: str = "NOVA", **extra: Any
+) -> dict[str, Any]:
+    body = {"segment": "mvno", "name": name, "code": code, **extra}
+    r = s.post(API, json=body)
+    assert r.status_code == 201, r.text
+    return dict(r.json())
+
+
+def _onboard(s: Session, pid: str, admin_email: str, **access: str) -> dict[str, Any]:
+    steps: list[tuple[str, dict[str, Any]]] = [
+        (
+            "market",
+            {
+                "country_iso2": "IN",
+                "markets": ["IN", "AE"],
+                "currency": "inr",
+                "timezone": "Asia/Kolkata",
+            },
+        ),
+        (
+            "company",
+            {
+                "legal_name": "Nova Mobile Pvt Ltd",
+                "email": "hello@nova.example.com",
+                "address_line1": "1 MG Road",
+                "city": "Bengaluru",
+                "tax_id": "GSTIN1",
+            },
+        ),
+        (
+            "commercial",
+            {
+                "billing_model": "postpaid",
+                "payment_terms_days": 30,
+                "credit_limit": "50000",
+                "commission_pct": "12.5",
+            },
+        ),
+        (
+            "contacts",
+            {
+                "admin_email": admin_email,
+                "admin_name": "Nova Boss",
+                "contacts": [
+                    {"role": "billing", "name": "Asha", "email": "bills@nova.example.com"}
+                ],
+            },
+        ),
+    ]
+    out: dict[str, Any] = {}
+    for step, body in steps:
+        r = s.put(f"{API}/{pid}/{step}", json=body)
+        assert r.status_code == 200, (step, r.text)
+        out = r.json()
+    if access:
+        r = s.put(f"{API}/{pid}/access", json={"modules": access})
+        assert r.status_code == 200, r.text
+        out = r.json()
+    return out
+
+
+def test_onboarding_steps_then_activation(admin: Session) -> None:
+    p = _start(admin)
+    pid = p["id"]
+    assert p["status"] == "onboarding" and p["profile"]["code"] == "NOVA"
+    assert p["profile"]["setup_step"] == 2
+    assert {c["key"] for c in p["checklist"] if not c["ok"]} >= {"country", "legal", "admin"}
+
+    # Not ready: activation refused and says what is missing.
+    r = admin.post(f"{API}/{pid}/activate")
+    assert r.status_code == 422 and "country" in r.text
+
+    # Postpaid needs payment terms.
+    r = admin.put(f"{API}/{pid}/commercial", json={"billing_model": "postpaid"})
+    assert r.status_code == 422
+
+    d = _onboard(admin, pid, "boss@nova.example.com")
+    prof = d["profile"]
+    assert (prof["country_iso2"], prof["currency"], prof["markets"]) == ("IN", "INR", ["IN", "AE"])
+    assert prof["payment_terms_days"] == 30 and prof["commission_pct"] == 12.5
+    assert prof["contacts"][0]["role"] == "billing"
+    assert all(c["ok"] for c in d["checklist"])
+    assert d["user_count"] == 0  # the admin is only created at activation
+
+    rows = {i["name"]: i for i in admin.get(API).json()["items"]}
+    assert rows["Nova Mobile"]["status"] == "onboarding" and rows["Nova Mobile"]["code"] == "NOVA"
+    assert admin.get(API).json()["kpis"]["onboarding"] == 1
+
+    done = admin.post(f"{API}/{pid}/activate").json()
+    assert done["partner"]["status"] == "active" and done["admin_temporary_password"]
+    assert done["partner"]["user_count"] == 1
+    assert admin.post(f"{API}/{pid}/activate").status_code == 409
+
+    nova = sign_in_new_user(admin.client, "boss@nova.example.com", done["admin_temporary_password"])
+    me = nova.get("/api/v1/auth/me").json()
+    assert "partner_admin" in me["roles"]
+    # The partner sees itself at the top, never the platform above it.
+    items = nova.get(API).json()["items"]
+    assert [i["name"] for i in items] == ["Nova Mobile"] and items[0]["depth"] == 0
+
+
+def test_nobody_signs_in_while_onboarding(admin: Session) -> None:
+    acme_id, acme = partner_with_admin(admin, "Acme")
+    # Acme (active) starts a reseller; its admin exists only after activation.
+    shop = _start(acme, "Shop One", "SHOP1", type="reseller", segment="retail")
+    assert shop["parent_id"] == acme_id and shop["status"] == "onboarding"
+    _onboard(acme, shop["id"], "owner@shop.example.com")
+    done = acme.post(f"{API}/{shop['id']}/activate").json()
+    owner = sign_in_new_user(
+        admin.client, "owner@shop.example.com", done["admin_temporary_password"]
+    )
+    assert owner.get("/api/v1/auth/me").status_code == 200
+
+    # Putting the partner above back into a non-active state cuts off the whole branch.
+    draft = _start(admin, "Late Co", "LATE")
+    assert draft["status"] == "onboarding"
+    assert (
+        admin.patch(f"/api/v1/tenants/{acme_id}", json={"status": "suspended"}).status_code == 200
+    )
+    assert owner.get("/api/v1/auth/me").status_code == 401
+
+    # Only an onboarding partner can be discarded.
+    assert admin.delete(f"{API}/{acme_id}").status_code == 409
+    assert admin.delete(f"{API}/{draft['id']}").status_code == 204
+    assert admin.get(f"{API}/{draft['id']}").status_code == 404
+
+
+def test_module_access_levels_limit_permissions_and_flow_down(admin: Session) -> None:
+    p = _start(admin, "Orbit", "ORBIT")
+    _onboard(admin, p["id"], "boss@orbit.example.com", partner_api="full", audit="view")
+    done = admin.post(f"{API}/{p['id']}/activate").json()
+    orbit = sign_in_new_user(
+        admin.client, "boss@orbit.example.com", done["admin_temporary_password"]
+    )
+    perms = set(orbit.get("/api/v1/auth/me").json()["permissions"])
+    assert {"api.credentials.manage", "audit.view", "tenants.manage"} <= perms
+
+    # Down to view-only: the manage permissions stop working, view ones stay.
+    r = admin.put(f"{API}/{p['id']}/access", json={"modules": {"partner_api": "view"}})
+    assert r.status_code == 200
+    lv = {m["key"]: m["level"] for m in r.json()["modules"]}
+    assert lv["partner_api"] == "view"
+    perms = set(orbit.get("/api/v1/auth/me").json()["permissions"])
+    assert "api.credentials.view" in perms and "api.credentials.manage" not in perms
+
+    # Orbit can't give its own partner more than it has.
+    sub = _start(orbit, "Orbit Kids", "ORBITK")
+    r = orbit.put(f"{API}/{sub['id']}/access", json={"modules": {"partner_api": "full"}})
+    assert r.status_code == 422
+    r = orbit.put(f"{API}/{sub['id']}/access", json={"modules": {"partner_api": "view"}})
+    assert r.status_code == 200
+    # Switching it off above switches it off below.
+    admin.put(f"{API}/{p['id']}/access", json={"modules": {"partner_api": "off"}})
+    lv = {m["key"]: m["level"] for m in admin.get(f"{API}/{sub['id']}").json()["modules"]}
+    assert lv["partner_api"] == "off"
+    # Orbit can't see or change its own access, nor anything above.
+    assert (
+        orbit.put(f"{API}/{p['id']}/access", json={"modules": {"audit": "full"}}).status_code == 403
+    )
+
+
+def test_suppliers_and_sim_stock_allocation(admin: Session) -> None:
+    sid = _supplier(admin)
+    assert _upload(admin, sid, _their_file(1, 10), apply=True).status_code == 200
+    p = _start(admin, "Roamly", "ROAMLY")
+    pid = p["id"]
+    choices = {s["id"]: s for s in p["suppliers"]}
+    assert sid in choices and not choices[sid]["assigned"]
+
+    # Stock can't come from a supplier the partner doesn't have.
+    body = {"supplier_id": sid, "form_factor": "esim", "quantity": 4}
+    assert admin.post(f"{API}/{pid}/stock/allocate", json=body).status_code == 422
+    d = admin.put(f"{API}/{pid}/suppliers", json={"supplier_ids": [sid]}).json()
+    assert [s["id"] for s in d["suppliers"] if s["assigned"]] == [sid]
+
+    pre = admin.post(f"{API}/{pid}/stock/allocate", json=body).json()
+    assert (pre["matched"], pre["pool"], pre["applied"]) == (4, 10, False)
+    done = admin.post(f"{API}/{pid}/stock/allocate", json=body | {"apply": True}).json()
+    assert done["applied"] and done["partner"]["stock"][0]["available"] == 4
+    assert done["partner"]["stock"][0]["free_pool"] == 6
+
+    sims = admin.get("/api/v1/inventory/sims", params={"partner_id": pid}).json()
+    assert sims["total"] == 4 and sims["items"][0]["partner_name"] == "Roamly"
+
+    # Asking for more than is free says so.
+    big = admin.post(f"{API}/{pid}/stock/allocate", json=body | {"quantity": 50}).json()
+    assert big["matched"] == 6 and big["problems"]
+
+    # Take 3 back; one given to a customer can't come back.
+    first = sims["items"][0]
+    admin.post(f"/api/v1/inventory/sims/{first['id']}/status", json={"status": "assigned"})
+    r = admin.post(
+        f"{API}/{pid}/stock/release", json={"iccids": [first["iccid"]], "apply": True}
+    ).json()
+    assert r["matched"] == 0 and r["problems"]
+    r = admin.post(f"{API}/{pid}/stock/release", json={"quantity": 3, "apply": True}).json()
+    assert r["matched"] == 3
+    row = r["partner"]["stock"][0]
+    assert (row["total"], row["available"], row["in_use"]) == (1, 0, 1)
+
+    # Taking a supplier away from a partner takes it from everything below too.
+    acme_id, acme = partner_with_admin(admin, "Acme")
+    admin.put(f"{API}/{acme_id}/suppliers", json={"supplier_ids": [sid]})
+    kid = _start(acme, "Acme Kid", "ACMEK")
+    assert acme.put(f"{API}/{kid['id']}/suppliers", json={"supplier_ids": [sid]}).status_code == 200
+    admin.put(f"{API}/{acme_id}/suppliers", json={"supplier_ids": []})
+    k = admin.get(f"{API}/{kid['id']}").json()
+    assert not any(s["assigned"] for s in k["suppliers"])
+    # Partners can't allocate platform stock.
+    assert acme.post(f"{API}/{kid['id']}/stock/allocate", json=body).status_code == 403

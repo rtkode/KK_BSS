@@ -1451,6 +1451,247 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/partners/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Options */
+        get: operations["options_api_v1_partners_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Partners
+         * @description The caller's own account and everything below it, in tree order, with KPIs.
+         */
+        get: operations["list_partners_api_v1_partners_get"];
+        put?: never;
+        /**
+         * Start Partner
+         * @description Step 1: create the account in onboarding status. Nobody can sign in to it yet.
+         */
+        post: operations["start_partner_api_v1_partners_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partners/{tenant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Partner */
+        get: operations["get_partner_api_v1_partners__tenant_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Discard
+         * @description Throw away a partner that is still being onboarded (nothing below it, no users, no SIMs).
+         */
+        delete: operations["discard_api_v1_partners__tenant_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partners/{tenant_id}/basics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Basics */
+        put: operations["save_basics_api_v1_partners__tenant_id__basics_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partners/{tenant_id}/market": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Market */
+        put: operations["save_market_api_v1_partners__tenant_id__market_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partners/{tenant_id}/company": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Company */
+        put: operations["save_company_api_v1_partners__tenant_id__company_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partners/{tenant_id}/commercial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Commercial */
+        put: operations["save_commercial_api_v1_partners__tenant_id__commercial_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partners/{tenant_id}/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Contacts */
+        put: operations["save_contacts_api_v1_partners__tenant_id__contacts_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partners/{tenant_id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Access */
+        put: operations["save_access_api_v1_partners__tenant_id__access_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partners/{tenant_id}/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Suppliers */
+        put: operations["save_suppliers_api_v1_partners__tenant_id__suppliers_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partners/{tenant_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activate
+         * @description Finish onboarding: check every step, create and email the first admin, open access.
+         */
+        post: operations["activate_api_v1_partners__tenant_id__activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partners/{tenant_id}/stock/allocate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Allocate
+         * @description Give a partner SIMs from a supplier's free stock (apply=false only counts).
+         */
+        post: operations["allocate_api_v1_partners__tenant_id__stock_allocate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partners/{tenant_id}/stock/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Release
+         * @description Take SIMs back from a partner while they are still in stock (apply=false only counts).
+         */
+        post: operations["release_api_v1_partners__tenant_id__stock_release_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/suppliers": {
         parameters: {
             query?: never;
@@ -2025,6 +2266,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccessIn */
+        AccessIn: {
+            /** Modules */
+            modules: {
+                [key: string]: "off" | "view" | "full";
+            };
+        };
         /** Account */
         Account: {
             /**
@@ -2042,6 +2290,16 @@ export interface components {
             /** Rate Limit Per Minute */
             rate_limit_per_minute: number;
         };
+        /** Activated */
+        Activated: {
+            partner: components["schemas"]["PartnerDetail"];
+            /** Admin Email */
+            admin_email: string | null;
+            /** Admin Temporary Password */
+            admin_temporary_password: string | null;
+            /** Admin Emailed */
+            admin_emailed: boolean;
+        };
         /** Alert */
         Alert: {
             /** Supplier Id */
@@ -2058,6 +2316,27 @@ export interface components {
             min_available: number;
             /** State */
             state: string;
+        };
+        /** AllocateIn */
+        AllocateIn: {
+            /** Supplier Id */
+            supplier_id: string;
+            /**
+             * Form Factor
+             * @enum {string}
+             */
+            form_factor: "esim" | "psim";
+            /** Service Type */
+            service_type?: ("F" | "D") | null;
+            /** Quantity */
+            quantity?: number | null;
+            /** Iccids */
+            iccids?: string[] | null;
+            /**
+             * Apply
+             * @default false
+             */
+            apply: boolean;
         };
         /**
          * ApiCredentialStatus
@@ -2145,6 +2424,28 @@ export interface components {
             status: "ok" | "password_change_required" | "mfa_enrollment_required" | "mfa_required";
             /** Csrf Token */
             csrf_token: string;
+        };
+        /** BasicsIn */
+        BasicsIn: {
+            /** Parent Id */
+            parent_id?: string | null;
+            /**
+             * Type
+             * @default partner
+             * @enum {string}
+             */
+            type: "partner" | "reseller";
+            /**
+             * Segment
+             * @enum {string}
+             */
+            segment: "mvno" | "mvne" | "wholesale" | "distributor" | "retail" | "travel" | "enterprise" | "affiliate";
+            /** Name */
+            name: string;
+            /** Code */
+            code: string;
+            /** Legal Name */
+            legal_name?: string | null;
         };
         /** BatchOut */
         BatchOut: {
@@ -2429,6 +2730,29 @@ export interface components {
             /** Lines */
             lines?: components["schemas"]["LineForm"][];
         };
+        /** CheckOut */
+        CheckOut: {
+            /** Key */
+            key: string;
+            /** Step */
+            step: string;
+            /** Ok */
+            ok: boolean;
+        };
+        /** ChildOut */
+        ChildOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            type: components["schemas"]["TenantType"];
+            status: components["schemas"]["TenantStatus"];
+            /** Code */
+            code: string | null;
+        };
         /** CodeForm */
         CodeForm: {
             /** Code */
@@ -2440,6 +2764,28 @@ export interface components {
             heading: string;
             /** Field */
             field: string | null;
+        };
+        /** CommercialIn */
+        CommercialIn: {
+            /**
+             * Billing Model
+             * @enum {string}
+             */
+            billing_model: "prepaid" | "postpaid" | "wallet";
+            /** Billing Email */
+            billing_email?: string | null;
+            /** Credit Limit */
+            credit_limit?: number | string | null;
+            /** Payment Terms Days */
+            payment_terms_days?: number | null;
+            /** Commission Pct */
+            commission_pct?: number | string | null;
+            /** Contract Start */
+            contract_start?: string | null;
+            /** Contract End */
+            contract_end?: string | null;
+            /** Notes */
+            notes?: string | null;
         };
         /** CompanyForm */
         CompanyForm: {
@@ -2478,6 +2824,38 @@ export interface components {
             tax_id?: string | null;
             /** Notes */
             notes?: string | null;
+        };
+        /** CompanyIn */
+        CompanyIn: {
+            /** Legal Name */
+            legal_name: string;
+            /** Registration Number */
+            registration_number?: string | null;
+            /** Tax Id */
+            tax_id?: string | null;
+            /** Address Line1 */
+            address_line1?: string | null;
+            /** Address Line2 */
+            address_line2?: string | null;
+            /** City */
+            city?: string | null;
+            /** State */
+            state?: string | null;
+            /** Postal Code */
+            postal_code?: string | null;
+            /** Website */
+            website?: string | null;
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Phone */
+            phone?: string | null;
+            /** Support Email */
+            support_email?: string | null;
+            /** Support Phone */
+            support_phone?: string | null;
         };
         /** CompareCountry */
         CompareCountry: {
@@ -2748,6 +3126,18 @@ export interface components {
             support_hours?: string | null;
             /** Contacts */
             contacts?: components["schemas"]["ContactForm"][];
+        };
+        /** ContactsIn */
+        ContactsIn: {
+            /**
+             * Admin Email
+             * Format: email
+             */
+            admin_email: string;
+            /** Admin Name */
+            admin_name: string;
+            /** Contacts */
+            contacts?: components["schemas"]["PartnerContact"][];
         };
         /** CountryDetail */
         CountryDetail: {
@@ -3552,6 +3942,19 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** MarketIn */
+        MarketIn: {
+            /** Country Iso2 */
+            country_iso2: string;
+            /** Markets */
+            markets?: string[];
+            /** Currency */
+            currency: string;
+            /** Timezone */
+            timezone?: string | null;
+            /** Language */
+            language?: string | null;
+        };
         /** Me */
         Me: {
             /** Id */
@@ -3681,6 +4084,29 @@ export interface components {
             /** Otpauth Uri */
             otpauth_uri: string;
         };
+        /** ModuleAccess */
+        ModuleAccess: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Is Core */
+            is_core: boolean;
+            /** Available */
+            available: boolean;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "off" | "view" | "full";
+            /**
+             * Ceiling
+             * @enum {string}
+             */
+            ceiling: "off" | "view" | "full";
+        };
         /** ModuleSwitch */
         ModuleSwitch: {
             /** Enabled */
@@ -3776,6 +4202,266 @@ export interface components {
         OrderForm: {
             /** Items */
             items: components["schemas"]["OrderEntry"][];
+        };
+        /** ParentChoice */
+        ParentChoice: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            type: components["schemas"]["TenantType"];
+            /** Depth */
+            depth: number;
+            /** Country Iso2 */
+            country_iso2: string | null;
+            /** Currency */
+            currency: string | null;
+        };
+        /** PartnerContact */
+        PartnerContact: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "commercial" | "billing" | "technical" | "support" | "escalation";
+            /** Name */
+            name: string;
+            /** Job Title */
+            job_title?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Phone */
+            phone?: string | null;
+        };
+        /** PartnerCrumb */
+        PartnerCrumb: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** PartnerDetail */
+        PartnerDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Parent Id */
+            parent_id: string | null;
+            /** Parent Name */
+            parent_name: string | null;
+            /** Depth */
+            depth: number;
+            type: components["schemas"]["TenantType"];
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+            status: components["schemas"]["TenantStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Path */
+            path: components["schemas"]["PartnerCrumb"][];
+            profile: components["schemas"]["PartnerProfile"];
+            /** Modules */
+            modules: components["schemas"]["ModuleAccess"][];
+            /** Suppliers */
+            suppliers: components["schemas"]["SupplierChoice"][];
+            /** Checklist */
+            checklist: components["schemas"]["CheckOut"][];
+            /** Stock */
+            stock: components["schemas"]["PartnerStockRow"][];
+            /** Children */
+            children: components["schemas"]["ChildOut"][];
+            /** User Count */
+            user_count: number;
+            /** Api Key Count */
+            api_key_count: number;
+            /** Live Api Approved */
+            live_api_approved: boolean;
+            rights: components["schemas"]["PartnerRights"];
+        };
+        /** PartnerKpis */
+        PartnerKpis: {
+            /** Partners */
+            partners: number;
+            /** Sub Partners */
+            sub_partners: number;
+            /** Resellers */
+            resellers: number;
+            /** Onboarding */
+            onboarding: number;
+            /** Suspended */
+            suspended: number;
+            /** Countries */
+            countries: number;
+            /** Sims */
+            sims: number;
+        };
+        /** PartnerList */
+        PartnerList: {
+            /** Items */
+            items: components["schemas"]["PartnerRow"][];
+            kpis: components["schemas"]["PartnerKpis"];
+        };
+        /** PartnerOptions */
+        PartnerOptions: {
+            /** Parents */
+            parents: components["schemas"]["ParentChoice"][];
+            /** Segments */
+            segments: string[];
+            /** Billing Models */
+            billing_models: string[];
+            /** Contact Roles */
+            contact_roles: string[];
+        };
+        /** PartnerProfile */
+        PartnerProfile: {
+            /** Code */
+            code: string | null;
+            /** Legal Name */
+            legal_name: string | null;
+            /** Segment */
+            segment: string | null;
+            /** Country Iso2 */
+            country_iso2: string | null;
+            /** Markets */
+            markets: string[];
+            /** Currency */
+            currency: string | null;
+            /** Timezone */
+            timezone: string | null;
+            /** Language */
+            language: string | null;
+            /** Registration Number */
+            registration_number: string | null;
+            /** Tax Id */
+            tax_id: string | null;
+            /** Address Line1 */
+            address_line1: string | null;
+            /** Address Line2 */
+            address_line2: string | null;
+            /** City */
+            city: string | null;
+            /** State */
+            state: string | null;
+            /** Postal Code */
+            postal_code: string | null;
+            /** Website */
+            website: string | null;
+            /** Email */
+            email: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Support Email */
+            support_email: string | null;
+            /** Support Phone */
+            support_phone: string | null;
+            /** Billing Model */
+            billing_model: string;
+            /** Billing Email */
+            billing_email: string | null;
+            /** Credit Limit */
+            credit_limit: number | null;
+            /** Payment Terms Days */
+            payment_terms_days: number | null;
+            /** Commission Pct */
+            commission_pct: number | null;
+            /** Contract Start */
+            contract_start: string | null;
+            /** Contract End */
+            contract_end: string | null;
+            /** Contacts */
+            contacts: components["schemas"]["PartnerContact"][];
+            /** Admin Email */
+            admin_email: string | null;
+            /** Admin Name */
+            admin_name: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Setup Step */
+            setup_step: number;
+            /** Activated At */
+            activated_at: string | null;
+        };
+        /** PartnerRights */
+        PartnerRights: {
+            /** Manage */
+            manage: boolean;
+            /** Modules */
+            modules: boolean;
+            /** Allocate */
+            allocate: boolean;
+        };
+        /** PartnerRow */
+        PartnerRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Parent Id */
+            parent_id: string | null;
+            /** Depth */
+            depth: number;
+            type: components["schemas"]["TenantType"];
+            /** Name */
+            name: string;
+            /** Code */
+            code: string | null;
+            /** Segment */
+            segment: string | null;
+            /** Country Iso2 */
+            country_iso2: string | null;
+            /** Currency */
+            currency: string | null;
+            status: components["schemas"]["TenantStatus"];
+            /** Setup Step */
+            setup_step: number;
+            /** Children */
+            children: number;
+            /** Users */
+            users: number;
+            /** Sims */
+            sims: number;
+            /** Modules On */
+            modules_on: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** PartnerStockRow */
+        PartnerStockRow: {
+            /** Supplier Id */
+            supplier_id: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Form Factor */
+            form_factor: string;
+            /** Service Type */
+            service_type: string;
+            /** Total */
+            total: number;
+            /** Available */
+            available: number;
+            /** In Use */
+            in_use: number;
+            /** Gone */
+            gone: number;
+            /** Free Pool */
+            free_pool: number;
         };
         /** PasswordChangeForm */
         PasswordChangeForm: {
@@ -4193,6 +4879,22 @@ export interface components {
             /** Color */
             color: string | null;
         };
+        /** ReleaseIn */
+        ReleaseIn: {
+            /** Supplier Id */
+            supplier_id?: string | null;
+            /** Form Factor */
+            form_factor?: ("esim" | "psim") | null;
+            /** Quantity */
+            quantity?: number | null;
+            /** Iccids */
+            iccids?: string[] | null;
+            /**
+             * Apply
+             * @default false
+             */
+            apply: boolean;
+        };
         /** RequestLogOut */
         RequestLogOut: {
             /**
@@ -4546,6 +5248,10 @@ export interface components {
             tenant_id: string | null;
             /** Tenant Name */
             tenant_name: string | null;
+            /** Partner Id */
+            partner_id: string | null;
+            /** Partner Name */
+            partner_name: string | null;
             /** Subscriber Id */
             subscriber_id: string | null;
             /** Lot */
@@ -4665,6 +5371,10 @@ export interface components {
             tenant_id: string | null;
             /** Tenant Name */
             tenant_name: string | null;
+            /** Partner Id */
+            partner_id: string | null;
+            /** Partner Name */
+            partner_name: string | null;
             /** Subscriber Id */
             subscriber_id: string | null;
             /** Lot */
@@ -4797,6 +5507,18 @@ export interface components {
          * @enum {string}
          */
         Step: "idle" | "tested" | "copied" | "done";
+        /** StockResult */
+        StockResult: {
+            /** Matched */
+            matched: number;
+            /** Pool */
+            pool: number;
+            /** Problems */
+            problems: string[];
+            /** Applied */
+            applied: boolean;
+            partner?: components["schemas"]["PartnerDetail"] | null;
+        };
         /** StockRow */
         StockRow: {
             /** Supplier Id */
@@ -4871,6 +5593,23 @@ export interface components {
             ok: boolean;
             /** Required */
             required: boolean;
+        };
+        /** SupplierChoice */
+        SupplierChoice: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Country Iso2 */
+            country_iso2: string | null;
+            /** Sim Types */
+            sim_types: string[];
+            /** Status */
+            status: string;
+            /** Assigned */
+            assigned: boolean;
         };
         /** SupplierDetail */
         SupplierDetail: {
@@ -5052,6 +5791,11 @@ export interface components {
              */
             updated_at: string;
         };
+        /** SuppliersIn */
+        SuppliersIn: {
+            /** Supplier Ids */
+            supplier_ids?: string[];
+        };
         /** SystemStatus */
         SystemStatus: {
             /** Database Version */
@@ -5221,7 +5965,7 @@ export interface components {
          * TenantStatus
          * @enum {string}
          */
-        TenantStatus: "active" | "suspended";
+        TenantStatus: "active" | "suspended" | "onboarding";
         /**
          * TenantType
          * @enum {string}
@@ -8485,6 +9229,485 @@ export interface operations {
             };
         };
     };
+    options_api_v1_partners_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerOptions"];
+                };
+            };
+        };
+    };
+    list_partners_api_v1_partners_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerList"];
+                };
+            };
+        };
+    };
+    start_partner_api_v1_partners_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BasicsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_partner_api_v1_partners__tenant_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discard_api_v1_partners__tenant_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_basics_api_v1_partners__tenant_id__basics_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BasicsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_market_api_v1_partners__tenant_id__market_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_company_api_v1_partners__tenant_id__company_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_commercial_api_v1_partners__tenant_id__commercial_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommercialIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_contacts_api_v1_partners__tenant_id__contacts_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_access_api_v1_partners__tenant_id__access_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_suppliers_api_v1_partners__tenant_id__suppliers_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuppliersIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activate_api_v1_partners__tenant_id__activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Activated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    allocate_api_v1_partners__tenant_id__stock_allocate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllocateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    release_api_v1_partners__tenant_id__stock_release_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_suppliers_api_v1_suppliers_get: {
         parameters: {
             query?: never;
@@ -9069,6 +10292,7 @@ export interface operations {
                 tenant_id?: string | null;
                 expiring?: boolean;
                 lot?: string | null;
+                partner_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -9143,6 +10367,7 @@ export interface operations {
                 tenant_id?: string | null;
                 expiring?: boolean;
                 lot?: string | null;
+                partner_id?: string | null;
             };
             header?: never;
             path?: never;

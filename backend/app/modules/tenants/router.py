@@ -207,7 +207,7 @@ def create_tenant(
                 email=str(form.admin_email),
                 full_name=(form.admin_name or "").strip() or str(form.admin_email).split("@")[0],
                 role_ids=[role.id] if role else [],
-                granter_permissions=ctx.permissions,
+                granter_permissions=ctx.grantable,
             )
             admin_email, admin_name = user.email, user.full_name
     except (TenantRuleError, tenants.ModuleRuleError, iam.IamRuleError) as exc:

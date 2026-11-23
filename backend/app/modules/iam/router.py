@@ -145,7 +145,7 @@ def _user_in_scope(db: DbDep, ctx: SessionContext, user_id: uuid.UUID) -> User:
 
 def _guard_peer(db: DbDep, ctx: SessionContext, user: User) -> None:
     """You may manage a user only if you hold every permission they hold."""
-    if sessions.user_permissions(db, user) - ctx.permissions:
+    if sessions.user_permissions(db, user) - ctx.grantable:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "user_outranks_you")
 
 
@@ -182,7 +182,7 @@ def create_user(
             email=str(form.email),
             full_name=form.full_name,
             role_ids=form.role_ids,
-            granter_permissions=ctx.permissions,
+            granter_permissions=ctx.grantable,
         )
     except iam.IamRuleError as exc:
         raise _bad(exc) from None
@@ -231,7 +231,7 @@ def update_user(
             sessions.end_other_sessions(db, user.id, None)
     if form.role_ids is not None:
         try:
-            iam.set_user_roles(db, user, user.tenant, form.role_ids, ctx.permissions)
+            iam.set_user_roles(db, user, user.tenant, form.role_ids, ctx.grantable)
         except iam.IamRuleError as exc:
             raise _bad(exc) from None
     db.flush()
@@ -353,7 +353,7 @@ def _role_out(db: DbDep, ctx: SessionContext, role: Role) -> RoleOut:
         is_system=role.is_system,
         owner_tenant_id=role.tenant_id,
         permissions=perms,
-        grantable=set(perms) <= ctx.permissions,
+        grantable=set(perms) <= ctx.grantable,
         editable=editable,
         user_count=db.scalar(select(func.count()).where(UserRole.role_id == role.id)) or 0,
     )
@@ -385,7 +385,7 @@ def _custom_role(db: DbDep, ctx: SessionContext, role_id: uuid.UUID) -> Role:
 def create_role(form: RoleForm, db: DbDep, meta: MetaDep, ctx: RolesManage) -> RoleOut:
     tenant: Tenant = tenant_in_scope(db, ctx, form.tenant_id)
     try:
-        perms = iam.validate_permissions(form.permissions, ctx.permissions, db)
+        perms = iam.validate_permissions(form.permissions, ctx.grantable, db)
     except iam.IamRuleError as exc:
         raise _bad(exc) from None
     role = Role(
@@ -419,10 +419,10 @@ def update_role(
 ) -> RoleOut:
     role = _custom_role(db, ctx, role_id)
     current = iam.role_permissions(db, role.id)
-    if current - ctx.permissions:
+    if current - ctx.grantable:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "role_outranks_you")
     try:
-        perms = iam.validate_permissions(form.permissions, ctx.permissions, db)
+        perms = iam.validate_permissions(form.permissions, ctx.grantable, db)
     except iam.IamRuleError as exc:
         raise _bad(exc) from None
     before = {"name": role.name, "description": role.description, "permissions": sorted(current)}
@@ -455,7 +455,7 @@ def delete_role(role_id: uuid.UUID, db: DbDep, meta: MetaDep, ctx: RolesManage) 
     role = _custom_role(db, ctx, role_id)
     if db.scalar(select(func.count()).where(UserRole.role_id == role.id)):
         raise HTTPException(status.HTTP_409_CONFLICT, ["Remove this role from its users first."])
-    if iam.role_permissions(db, role.id) - ctx.permissions:
+    if iam.role_permissions(db, role.id) - ctx.grantable:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "role_outranks_you")
     audit.record(
         db,

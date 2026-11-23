@@ -127,6 +127,11 @@ class SimCard(TimestampMixin, Base):
     # profile can be shown here once they are.
     subscriber_id: Mapped[str | None] = mapped_column(String(50), nullable=True, index=True)
     order_ref: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    # Partner whose stock this SIM is allocated to (it stays theirs while back in stock).
+    partner_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    allocated_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     assigned_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     activated_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     terminated_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)

@@ -94,6 +94,10 @@ def ensure_platform(db: Session, settings: Settings) -> None:
                     enabled=m.key in catalog.AVAILABLE_MODULES,
                 )
             )
+    # The platform always has every module that is built, at full access.
+    for tm in db.scalars(select(TenantModule).where(TenantModule.tenant_id == platform.id)):
+        if tm.module_key in catalog.AVAILABLE_MODULES:
+            tm.enabled, tm.access = True, "full"
     db.flush()
 
 
