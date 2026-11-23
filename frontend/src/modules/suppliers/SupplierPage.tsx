@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Coins, ExternalLink, Mail, Pencil, Phone, Trash2 } from "lucide-react";
+import { CardSim, Coins, ExternalLink, Mail, Pencil, Phone, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, call } from "@/api/client";
@@ -46,6 +46,7 @@ export function SupplierPage() {
         subtitle={[s.legal_name, s.short_name].filter(Boolean).join(" · ") || undefined}
         actions={(
           <>
+            <Button variant="secondary" onClick={() => nav(`/inventory?tab=sims&supplier_id=${s.id}`)}><CardSim className="h-4 w-4" /> {t("inventory.simStock")}</Button>
             <Button variant="secondary" onClick={() => nav(`/suppliers/${s.id}/rates`)}><Coins className="h-4 w-4" /> {t("suppliers.rates.open")}</Button>
             {rights.manage && s.status === "draft" && <Button onClick={() => nav(`/suppliers/${s.id}/setup?step=${setupAt}`)}>{t("suppliers.page.continueSetup")}</Button>}
             {rights.manage && s.status === "draft" && s.activated_at == null && (

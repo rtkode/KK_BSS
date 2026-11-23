@@ -238,7 +238,7 @@ def test_partners_never_see_rates(admin: Session) -> None:
 def test_menu_has_rate_comparison(admin: Session) -> None:
     menu = {m["label"]: m for m in admin.get("/api/v1/menu").json()}
     pages = menu["Suppliers & Inventory"]["pages"]
-    assert [p["route_path"] for p in pages] == ["/suppliers", "/suppliers/rates"]
+    assert [p["route_path"] for p in pages] == ["/suppliers", "/inventory", "/suppliers/rates"]
 
 
 # ---------------------------------------------------------------- import from tele2

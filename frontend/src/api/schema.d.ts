@@ -1692,6 +1692,298 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventory/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Options */
+        get: operations["options_api_v1_inventory_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summary */
+        get: operations["summary_api_v1_inventory_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/levels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Levels */
+        get: operations["list_levels_api_v1_inventory_levels_get"];
+        /**
+         * Set Level
+         * @description Set (or with min_available null, remove) the low-stock level for one kind of SIM.
+         */
+        put: operations["set_level_api_v1_inventory_levels_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/sims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sims */
+        get: operations["list_sims_api_v1_inventory_sims_get"];
+        put?: never;
+        /** Create Sim */
+        post: operations["create_sim_api_v1_inventory_sims_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/sims/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Sims
+         * @description The SIMs matching the filters. Activation codes, PIN and PUK only with include_secrets
+         *     (needs inventory.secrets; written to the audit log).
+         */
+        get: operations["export_sims_api_v1_inventory_sims_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/sims/{sim_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Sim */
+        get: operations["get_sim_api_v1_inventory_sims__sim_id__get"];
+        /** Update Sim */
+        put: operations["update_sim_api_v1_inventory_sims__sim_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/sims/by-iccid/{iccid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Sim By Iccid */
+        get: operations["get_sim_by_iccid_api_v1_inventory_sims_by_iccid__iccid__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/sims/{sim_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change Status */
+        post: operations["change_status_api_v1_inventory_sims__sim_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/sims/{sim_id}/secrets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reveal
+         * @description The activation code, PIN and PUK in full. Written to the SIM's history and the audit log.
+         */
+        post: operations["reveal_api_v1_inventory_sims__sim_id__secrets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/sims/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk
+         * @description Change the status (and who has them) of many SIMs, picked by id or by pasted ICCIDs.
+         *     apply=false only says what would happen.
+         */
+        post: operations["bulk_api_v1_inventory_sims_bulk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Template
+         * @description A file to fill in, with every column the upload understands (only ICCID is required).
+         */
+        get: operations["template_api_v1_inventory_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Imports */
+        get: operations["list_imports_api_v1_inventory_imports_get"];
+        put?: never;
+        /**
+         * Import File
+         * @description Check a supplier's file (apply=false: nothing is saved) or load it (apply=true).
+         *
+         *     Every row is checked: ICCID format and check digit, numbers, PIN / PUK, service type,
+         *     repeats in the file, and SIMs already in stock (skipped, or updated with on_duplicate=update
+         *     when they are still untouched in stock from the same supplier). Rows with errors stop the
+         *     load unless skip_errors is set, in which case only the good rows are loaded.
+         */
+        post: operations["import_file_api_v1_inventory_imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/imports/{batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Import */
+        get: operations["get_import_api_v1_inventory_imports__batch_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/imports/{batch_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo Import
+         * @description Take a load's SIMs back out, as long as they are still untouched in stock. SIMs that
+         *     have been given out or changed since stay (and are counted as kept).
+         */
+        post: operations["undo_import_api_v1_inventory_imports__batch_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/legacy/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Legacy Import
+         * @description Bring over the old system's SIMs (simcardinventory and esim_inventory). ICCIDs already
+         *     here are left alone. apply=false only shows what would happen.
+         */
+        post: operations["legacy_import_api_v1_inventory_legacy_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/partner-api/v1/ping": {
         parameters: {
             query?: never;
@@ -1749,6 +2041,23 @@ export interface components {
             scopes: string[];
             /** Rate Limit Per Minute */
             rate_limit_per_minute: number;
+        };
+        /** Alert */
+        Alert: {
+            /** Supplier Id */
+            supplier_id: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Form Factor */
+            form_factor: string;
+            /** Service Type */
+            service_type: string;
+            /** Available */
+            available: number;
+            /** Min Available */
+            min_available: number;
+            /** State */
+            state: string;
         };
         /**
          * ApiCredentialStatus
@@ -1837,6 +2146,52 @@ export interface components {
             /** Csrf Token */
             csrf_token: string;
         };
+        /** BatchOut */
+        BatchOut: {
+            /** Id */
+            id: string;
+            /** Supplier Id */
+            supplier_id: string;
+            /** Supplier Code */
+            supplier_code: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Source */
+            source: string;
+            /** Filename */
+            filename: string | null;
+            /** Form Factor */
+            form_factor: string;
+            /** Service Type */
+            service_type: string | null;
+            /** Reference */
+            reference: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Rows */
+            rows: number;
+            /** Loaded */
+            loaded: number;
+            /** Updated */
+            updated: number;
+            /** Skipped */
+            skipped: number;
+            /** Status */
+            status: string;
+            /** In Stock */
+            in_stock: number;
+            /** Created By */
+            created_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Undone At */
+            undone_at: string | null;
+            /** Undone By */
+            undone_by: string | null;
+        };
         /** Body_import_cards_api_v1_suppliers__supplier_id__rate_cards_import_post */
         Body_import_cards_api_v1_suppliers__supplier_id__rate_cards_import_post: {
             /** File */
@@ -1855,6 +2210,48 @@ export interface components {
             name?: string | null;
             /** Notes */
             notes?: string | null;
+            /**
+             * Apply
+             * @default false
+             */
+            apply: boolean;
+        };
+        /** Body_import_file_api_v1_inventory_imports_post */
+        Body_import_file_api_v1_inventory_imports_post: {
+            /** File */
+            file: string;
+            /** Supplier Id */
+            supplier_id: string;
+            /**
+             * Form Factor
+             * @enum {string}
+             */
+            form_factor: "esim" | "psim";
+            /** Service Type */
+            service_type?: ("F" | "D") | null;
+            /** Reference */
+            reference?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Received On */
+            received_on?: string | null;
+            /** Expires On */
+            expires_on?: string | null;
+            /** Unit Cost */
+            unit_cost?: number | string | null;
+            /** Currency */
+            currency?: string | null;
+            /**
+             * On Duplicate
+             * @default skip
+             * @enum {string}
+             */
+            on_duplicate: "skip" | "update";
+            /**
+             * Skip Errors
+             * @default false
+             */
+            skip_errors: boolean;
             /**
              * Apply
              * @default false
@@ -1928,6 +2325,50 @@ export interface components {
             /** Default Language */
             default_language?: string | null;
         };
+        /** BulkAction */
+        BulkAction: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "reserved" | "assigned" | "active" | "suspended" | "faulty" | "terminated";
+            /** Note */
+            note?: string | null;
+            /** Assigned To */
+            assigned_to?: string | null;
+            /** Tenant Id */
+            tenant_id?: string | null;
+            /** Subscriber Id */
+            subscriber_id?: string | null;
+            /** Order Ref */
+            order_ref?: string | null;
+            /** Ids */
+            ids?: string[];
+            /** Iccids */
+            iccids?: string[];
+            /**
+             * Apply
+             * @default false
+             */
+            apply: boolean;
+        };
+        /** BulkResult */
+        BulkResult: {
+            /** Applied */
+            applied: boolean;
+            /** Matched */
+            matched: number;
+            /** Changed */
+            changed: number;
+            /** Not Found */
+            not_found: string[];
+            /** Not Allowed */
+            not_allowed: {
+                [key: string]: string;
+            }[];
+            /** Same */
+            same: number;
+        };
         /** CardCreate */
         CardCreate: {
             /** Name */
@@ -1992,6 +2433,13 @@ export interface components {
         CodeForm: {
             /** Code */
             code: string;
+        };
+        /** ColumnMap */
+        ColumnMap: {
+            /** Heading */
+            heading: string;
+            /** Field */
+            field: string | null;
         };
         /** CompanyForm */
         CompanyForm: {
@@ -2626,6 +3074,18 @@ export interface components {
             /** Updated At */
             updated_at: string | null;
         };
+        /** DayPoint */
+        DayPoint: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Added */
+            added: number;
+            /** Out */
+            out: number;
+        };
         /** EffectiveLine */
         EffectiveLine: {
             /** Data Per Mb */
@@ -2701,6 +3161,36 @@ export interface components {
             /** Configured */
             configured: boolean;
         };
+        /** ImportCheck */
+        ImportCheck: {
+            /** Applied */
+            applied: boolean;
+            /** Rows */
+            rows: number;
+            /** New */
+            new: number;
+            /** Update */
+            update: number;
+            /** Skip */
+            skip: number;
+            /** Error Rows */
+            error_rows: number;
+            /** Warning Rows */
+            warning_rows: number;
+            /** Errors */
+            errors: components["schemas"]["app__modules__inventory__router__RowIssue"][];
+            /** Warnings */
+            warnings: components["schemas"]["app__modules__inventory__router__RowIssue"][];
+            /** Columns */
+            columns: components["schemas"]["ColumnMap"][];
+            /** By Kind */
+            by_kind: {
+                [key: string]: number;
+            };
+            /** Preview */
+            preview: components["schemas"]["PreviewRow"][];
+            batch: components["schemas"]["BatchOut"] | null;
+        };
         /** ImportVersion */
         ImportVersion: {
             /**
@@ -2716,6 +3206,17 @@ export interface components {
             changes: {
                 [key: string]: number;
             };
+        };
+        /** InventoryOptions */
+        InventoryOptions: {
+            /** Suppliers */
+            suppliers: components["schemas"]["OptionSupplier"][];
+            /** Tenants */
+            tenants: components["schemas"]["OptionTenant"][];
+            /** Can Manage */
+            can_manage: boolean;
+            /** Can See Secrets */
+            can_see_secrets: boolean;
         };
         /** Language */
         Language: {
@@ -2858,6 +3359,27 @@ export interface components {
             /** Variables */
             variables: string[];
         };
+        /** LegacyIn */
+        LegacyIn: {
+            /**
+             * Apply
+             * @default false
+             */
+            apply: boolean;
+            /** Default Supplier Id */
+            default_supplier_id?: string | null;
+        };
+        /** LegacyProvider */
+        LegacyProvider: {
+            /** Provider */
+            provider: string;
+            /** Rows */
+            rows: number;
+            /** Supplier Id */
+            supplier_id: string | null;
+            /** Supplier Name */
+            supplier_name: string | null;
+        };
         /** LegacyRatesResult */
         LegacyRatesResult: {
             /** Applied */
@@ -2877,33 +3399,6 @@ export interface components {
             /** Warnings */
             warnings: string[];
         };
-        /** LegacyResult */
-        LegacyResult: {
-            /** Applied */
-            applied: boolean;
-            /** Tables */
-            tables: {
-                [key: string]: number;
-            };
-            /** Countries Matched */
-            countries_matched: number;
-            /** Countries Unmatched */
-            countries_unmatched: string[];
-            /** Countries Switched Off */
-            countries_switched_off: string[];
-            /** Calling Codes Filled */
-            calling_codes_filled: number;
-            /** Mcc Countries */
-            mcc_countries: number;
-            /** Regions Created */
-            regions_created: string[];
-            /** Regions Updated */
-            regions_updated: string[];
-            /** Region Countries Added */
-            region_countries_added: number;
-            /** Warnings */
-            warnings: string[];
-        };
         /** LegacyStatus */
         LegacyStatus: {
             /** Configured */
@@ -2912,6 +3407,37 @@ export interface components {
             host: string | null;
             /** Database */
             database: string | null;
+        };
+        /** LevelIn */
+        LevelIn: {
+            /** Supplier Id */
+            supplier_id: string;
+            /**
+             * Form Factor
+             * @enum {string}
+             */
+            form_factor: "esim" | "psim";
+            /**
+             * Service Type
+             * @default
+             * @enum {string}
+             */
+            service_type: "" | "F" | "D";
+            /** Min Available */
+            min_available?: number | null;
+        };
+        /** LevelOut */
+        LevelOut: {
+            /** Id */
+            id: string;
+            /** Supplier Id */
+            supplier_id: string;
+            /** Form Factor */
+            form_factor: string;
+            /** Service Type */
+            service_type: string;
+            /** Min Available */
+            min_available: number;
         };
         /** LineForm */
         LineForm: {
@@ -3205,6 +3731,35 @@ export interface components {
             /** Numeric Code */
             numeric_code?: string | null;
         };
+        /** OptionSupplier */
+        OptionSupplier: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Sim Types */
+            sim_types: string[];
+            /** Services */
+            services: string[];
+            /** Currency */
+            currency: string | null;
+        };
+        /** OptionTenant */
+        OptionTenant: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+        };
         /** OrderEntry */
         OrderEntry: {
             /**
@@ -3339,6 +3894,29 @@ export interface components {
             html: string;
             /** Text */
             text: string;
+        };
+        /** PreviewRow */
+        PreviewRow: {
+            /** Row */
+            row: number;
+            /** Iccid */
+            iccid: string;
+            /** Msisdn */
+            msisdn: string | null;
+            /** Imsi */
+            imsi: string | null;
+            /** Subscription Id */
+            subscription_id: string | null;
+            /** Service Type */
+            service_type: string;
+            /** Form Factor */
+            form_factor: string;
+            /** Status */
+            status: string;
+            /** Secrets */
+            secrets: string[];
+            /** Action */
+            action: string;
         };
         /** RateCardDetail */
         RateCardDetail: {
@@ -3481,9 +4059,9 @@ export interface components {
             /** Rows */
             rows: number;
             /** Errors */
-            errors: components["schemas"]["RowIssue"][];
+            errors: components["schemas"]["app__modules__suppliers__rates__RowIssue"][];
             /** Warnings */
-            warnings: components["schemas"]["RowIssue"][];
+            warnings: components["schemas"]["app__modules__suppliers__rates__RowIssue"][];
             /** Notes */
             notes: string[];
             /** Versions */
@@ -3706,15 +4284,6 @@ export interface components {
              */
             grace_hours: number;
         };
-        /** RowIssue */
-        RowIssue: {
-            /** Row */
-            row: number;
-            /** Country */
-            country: string;
-            /** Messages */
-            messages: string[];
-        };
         /** ScopeOption */
         ScopeOption: {
             /** Key */
@@ -3723,6 +4292,24 @@ export interface components {
             description: string;
             /** Available */
             available: boolean;
+        };
+        /**
+         * SecretFields
+         * @description Leave a field out to keep it; send "" to clear it.
+         */
+        SecretFields: {
+            /** Activation Code */
+            activation_code?: string | null;
+            /** Confirmation Code */
+            confirmation_code?: string | null;
+            /** Pin1 */
+            pin1?: string | null;
+            /** Puk1 */
+            puk1?: string | null;
+            /** Pin2 */
+            pin2?: string | null;
+            /** Puk2 */
+            puk2?: string | null;
         };
         /** SecretRevealForm */
         SecretRevealForm: {
@@ -3866,11 +4453,416 @@ export interface components {
             /** Super Admin Configured */
             super_admin_configured: boolean;
         };
+        /** SimCreate */
+        SimCreate: {
+            /** Msisdn */
+            msisdn?: string | null;
+            /** Msisdn2 */
+            msisdn2?: string | null;
+            /** Msisdn3 */
+            msisdn3?: string | null;
+            /** Imsi */
+            imsi?: string | null;
+            /** Imsi2 */
+            imsi2?: string | null;
+            /** Imsi3 */
+            imsi3?: string | null;
+            /** Subscription Id */
+            subscription_id?: string | null;
+            /**
+             * Service Type
+             * @default D
+             * @enum {string}
+             */
+            service_type: "F" | "D";
+            /** Smdp Address */
+            smdp_address?: string | null;
+            /** Eid */
+            eid?: string | null;
+            /** Lot */
+            lot?: string | null;
+            /** Unit Cost */
+            unit_cost?: number | string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Expires On */
+            expires_on?: string | null;
+            /** Assigned To */
+            assigned_to?: string | null;
+            /** Tenant Id */
+            tenant_id?: string | null;
+            /** Subscriber Id */
+            subscriber_id?: string | null;
+            /** Order Ref */
+            order_ref?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Iccid */
+            iccid: string;
+            /** Supplier Id */
+            supplier_id: string;
+            /**
+             * Form Factor
+             * @enum {string}
+             */
+            form_factor: "esim" | "psim";
+            /**
+             * Status
+             * @default available
+             * @enum {string}
+             */
+            status: "available" | "reserved" | "assigned" | "active" | "suspended" | "faulty" | "terminated";
+            /** Received On */
+            received_on?: string | null;
+            secrets?: components["schemas"]["SecretFields"] | null;
+        };
+        /** SimDetail */
+        SimDetail: {
+            /** Id */
+            id: string;
+            /** Iccid */
+            iccid: string;
+            /** Supplier Id */
+            supplier_id: string;
+            /** Supplier Code */
+            supplier_code: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Form Factor */
+            form_factor: string;
+            /** Service Type */
+            service_type: string;
+            /** Status */
+            status: string;
+            /** Msisdn */
+            msisdn: string | null;
+            /** Imsi */
+            imsi: string | null;
+            /** Subscription Id */
+            subscription_id: string | null;
+            /** Assigned To */
+            assigned_to: string | null;
+            /** Tenant Id */
+            tenant_id: string | null;
+            /** Tenant Name */
+            tenant_name: string | null;
+            /** Subscriber Id */
+            subscriber_id: string | null;
+            /** Lot */
+            lot: string | null;
+            /** Batch Id */
+            batch_id: string | null;
+            /**
+             * Received On
+             * Format: date
+             */
+            received_on: string;
+            /** Expires On */
+            expires_on: string | null;
+            /** Secret Fields */
+            secret_fields: string[];
+            /** Status Changed At */
+            status_changed_at: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Msisdn2 */
+            msisdn2: string | null;
+            /** Msisdn3 */
+            msisdn3: string | null;
+            /** Imsi2 */
+            imsi2: string | null;
+            /** Imsi3 */
+            imsi3: string | null;
+            /** Smdp Address */
+            smdp_address: string | null;
+            /** Eid */
+            eid: string | null;
+            /** Unit Cost */
+            unit_cost: number | null;
+            /** Currency */
+            currency: string | null;
+            /** Order Ref */
+            order_ref: string | null;
+            /** Assigned At */
+            assigned_at: string | null;
+            /** Activated At */
+            activated_at: string | null;
+            /** Terminated At */
+            terminated_at: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Extra */
+            extra: {
+                [key: string]: unknown;
+            };
+            /** Legacy Id */
+            legacy_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            batch: components["schemas"]["BatchOut"] | null;
+            /** Events */
+            events: components["schemas"]["SimEventOut"][];
+            /** Moves */
+            moves: string[];
+        };
+        /** SimEventOut */
+        SimEventOut: {
+            /** Id */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Action */
+            action: string;
+            /** From Status */
+            from_status: string | null;
+            /** To Status */
+            to_status: string | null;
+            /** Changes */
+            changes: {
+                [key: string]: unknown;
+            };
+            /** Note */
+            note: string | null;
+            /** Actor */
+            actor: string | null;
+        };
+        /** SimOut */
+        SimOut: {
+            /** Id */
+            id: string;
+            /** Iccid */
+            iccid: string;
+            /** Supplier Id */
+            supplier_id: string;
+            /** Supplier Code */
+            supplier_code: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Form Factor */
+            form_factor: string;
+            /** Service Type */
+            service_type: string;
+            /** Status */
+            status: string;
+            /** Msisdn */
+            msisdn: string | null;
+            /** Imsi */
+            imsi: string | null;
+            /** Subscription Id */
+            subscription_id: string | null;
+            /** Assigned To */
+            assigned_to: string | null;
+            /** Tenant Id */
+            tenant_id: string | null;
+            /** Tenant Name */
+            tenant_name: string | null;
+            /** Subscriber Id */
+            subscriber_id: string | null;
+            /** Lot */
+            lot: string | null;
+            /** Batch Id */
+            batch_id: string | null;
+            /**
+             * Received On
+             * Format: date
+             */
+            received_on: string;
+            /** Expires On */
+            expires_on: string | null;
+            /** Secret Fields */
+            secret_fields: string[];
+            /** Status Changed At */
+            status_changed_at: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** SimPage */
+        SimPage: {
+            /** Items */
+            items: components["schemas"]["SimOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Size */
+            size: number;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+        };
+        /** SimSecrets */
+        SimSecrets: {
+            /** Activation Code */
+            activation_code?: string | null;
+            /** Confirmation Code */
+            confirmation_code?: string | null;
+            /** Pin1 */
+            pin1?: string | null;
+            /** Puk1 */
+            puk1?: string | null;
+            /** Pin2 */
+            pin2?: string | null;
+            /** Puk2 */
+            puk2?: string | null;
+        };
+        /** SimUpdate */
+        SimUpdate: {
+            /** Msisdn */
+            msisdn?: string | null;
+            /** Msisdn2 */
+            msisdn2?: string | null;
+            /** Msisdn3 */
+            msisdn3?: string | null;
+            /** Imsi */
+            imsi?: string | null;
+            /** Imsi2 */
+            imsi2?: string | null;
+            /** Imsi3 */
+            imsi3?: string | null;
+            /** Subscription Id */
+            subscription_id?: string | null;
+            /**
+             * Service Type
+             * @default D
+             * @enum {string}
+             */
+            service_type: "F" | "D";
+            /** Smdp Address */
+            smdp_address?: string | null;
+            /** Eid */
+            eid?: string | null;
+            /** Lot */
+            lot?: string | null;
+            /** Unit Cost */
+            unit_cost?: number | string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Expires On */
+            expires_on?: string | null;
+            /** Assigned To */
+            assigned_to?: string | null;
+            /** Tenant Id */
+            tenant_id?: string | null;
+            /** Subscriber Id */
+            subscriber_id?: string | null;
+            /** Order Ref */
+            order_ref?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Form Factor
+             * @enum {string}
+             */
+            form_factor: "esim" | "psim";
+            /**
+             * Received On
+             * Format: date
+             */
+            received_on: string;
+            secrets?: components["schemas"]["SecretFields"] | null;
+        };
+        /** StatusChange */
+        StatusChange: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "reserved" | "assigned" | "active" | "suspended" | "faulty" | "terminated";
+            /** Note */
+            note?: string | null;
+            /** Assigned To */
+            assigned_to?: string | null;
+            /** Tenant Id */
+            tenant_id?: string | null;
+            /** Subscriber Id */
+            subscriber_id?: string | null;
+            /** Order Ref */
+            order_ref?: string | null;
+        };
         /**
          * Step
          * @enum {string}
          */
         Step: "idle" | "tested" | "copied" | "done";
+        /** StockRow */
+        StockRow: {
+            /** Supplier Id */
+            supplier_id: string;
+            /** Supplier Code */
+            supplier_code: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Supplier Status */
+            supplier_status: string;
+            /** Form Factor */
+            form_factor: string;
+            /** Total */
+            total: number;
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+            /** By Service */
+            by_service: {
+                [key: string]: number;
+            };
+            /** Out 30D */
+            out_30d: number;
+            /** Per Day */
+            per_day: number;
+            /** Days Left */
+            days_left: number | null;
+            /** Expiring */
+            expiring: number;
+            /** Min Available */
+            min_available: number | null;
+            /** State */
+            state: string;
+        };
+        /** StockSummary */
+        StockSummary: {
+            /** Total */
+            total: number;
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+            /** By Form */
+            by_form: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** In Stock Value */
+            in_stock_value: {
+                [key: string]: number;
+            };
+            /** Rows */
+            rows: components["schemas"]["StockRow"][];
+            /** Alerts */
+            alerts: components["schemas"]["Alert"][];
+            /** Expiring */
+            expiring: number;
+            /** Trend */
+            trend: components["schemas"]["DayPoint"][];
+            /** Recent */
+            recent: components["schemas"]["BatchOut"][];
+            /** Levels */
+            levels: components["schemas"]["LevelOut"][];
+        };
         /** SupplierCheck */
         SupplierCheck: {
             /** Key */
@@ -4283,6 +5275,14 @@ export interface components {
             /** Enabled */
             enabled: boolean;
         };
+        /** UndoResult */
+        UndoResult: {
+            batch: components["schemas"]["BatchOut"];
+            /** Removed */
+            removed: number;
+            /** Kept */
+            kept: number;
+        };
         /** UserCreate */
         UserCreate: {
             /** Tenant Id */
@@ -4373,6 +5373,72 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** LegacyResult */
+        app__modules__geo__router__LegacyResult: {
+            /** Applied */
+            applied: boolean;
+            /** Tables */
+            tables: {
+                [key: string]: number;
+            };
+            /** Countries Matched */
+            countries_matched: number;
+            /** Countries Unmatched */
+            countries_unmatched: string[];
+            /** Countries Switched Off */
+            countries_switched_off: string[];
+            /** Calling Codes Filled */
+            calling_codes_filled: number;
+            /** Mcc Countries */
+            mcc_countries: number;
+            /** Regions Created */
+            regions_created: string[];
+            /** Regions Updated */
+            regions_updated: string[];
+            /** Region Countries Added */
+            region_countries_added: number;
+            /** Warnings */
+            warnings: string[];
+        };
+        /** LegacyResult */
+        app__modules__inventory__router__LegacyResult: {
+            /** Applied */
+            applied: boolean;
+            /** Rows */
+            rows: number;
+            /** New */
+            new: number;
+            /** Existing */
+            existing: number;
+            /** Errors */
+            errors: number;
+            /** No Supplier */
+            no_supplier: number;
+            /** Providers */
+            providers: components["schemas"]["LegacyProvider"][];
+            /** Sample Errors */
+            sample_errors: components["schemas"]["app__modules__inventory__router__RowIssue"][];
+            /** Batches */
+            batches: components["schemas"]["BatchOut"][];
+        };
+        /** RowIssue */
+        app__modules__inventory__router__RowIssue: {
+            /** Row */
+            row: number;
+            /** Iccid */
+            iccid: string | null;
+            /** Messages */
+            messages: string[];
+        };
+        /** RowIssue */
+        app__modules__suppliers__rates__RowIssue: {
+            /** Row */
+            row: number;
+            /** Country */
+            country: string;
+            /** Messages */
+            messages: string[];
         };
         /** ModuleState */
         app__modules__system__router__ModuleState: {
@@ -6914,7 +7980,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LegacyResult"];
+                    "application/json": components["schemas"]["app__modules__geo__router__LegacyResult"];
                 };
             };
             /** @description Validation Error */
@@ -7882,6 +8948,604 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RevealedSecret"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    options_api_v1_inventory_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryOptions"];
+                };
+            };
+        };
+    };
+    summary_api_v1_inventory_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockSummary"];
+                };
+            };
+        };
+    };
+    list_levels_api_v1_inventory_levels_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LevelOut"][];
+                };
+            };
+        };
+    };
+    set_level_api_v1_inventory_levels_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LevelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LevelOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sims_api_v1_inventory_sims_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+                sort?: "received" | "iccid" | "status" | "updated" | "expires";
+                q?: string | null;
+                supplier_id?: string | null;
+                status?: ("available" | "reserved" | "assigned" | "active" | "suspended" | "faulty" | "terminated")[] | null;
+                form_factor?: ("esim" | "psim") | null;
+                service_type?: ("F" | "D") | null;
+                batch_id?: string | null;
+                tenant_id?: string | null;
+                expiring?: boolean;
+                lot?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_sim_api_v1_inventory_sims_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_sims_api_v1_inventory_sims_export_get: {
+        parameters: {
+            query?: {
+                format?: "csv" | "xlsx";
+                include_secrets?: boolean;
+                q?: string | null;
+                supplier_id?: string | null;
+                status?: ("available" | "reserved" | "assigned" | "active" | "suspended" | "faulty" | "terminated")[] | null;
+                form_factor?: ("esim" | "psim") | null;
+                service_type?: ("F" | "D") | null;
+                batch_id?: string | null;
+                tenant_id?: string | null;
+                expiring?: boolean;
+                lot?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sim_api_v1_inventory_sims__sim_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sim_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_sim_api_v1_inventory_sims__sim_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sim_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sim_by_iccid_api_v1_inventory_sims_by_iccid__iccid__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                iccid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_status_api_v1_inventory_sims__sim_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sim_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reveal_api_v1_inventory_sims__sim_id__secrets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sim_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimSecrets"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_api_v1_inventory_sims_bulk_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    template_api_v1_inventory_template_get: {
+        parameters: {
+            query?: {
+                format?: "csv" | "xlsx";
+                supplier_id?: string | null;
+                form_factor?: "esim" | "psim";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_imports_api_v1_inventory_imports_get: {
+        parameters: {
+            query?: {
+                supplier_id?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_file_api_v1_inventory_imports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_file_api_v1_inventory_imports_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_import_api_v1_inventory_imports__batch_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_import_api_v1_inventory_imports__batch_id__undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UndoResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    legacy_import_api_v1_inventory_legacy_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LegacyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__modules__inventory__router__LegacyResult"];
                 };
             };
             /** @description Validation Error */

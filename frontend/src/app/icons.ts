@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, LayoutGrid, Network, Users, UserCog, UserPlus, ShieldCheck, Lock, KeyRound, Code, ScrollText, Settings, Palette, Brush, Mail, Database, ListTree, Package, Boxes, Tag, Tags, Percent, ShoppingCart, Receipt, CreditCard, Wallet, Banknote, Coins, FileText, Files, Folder, BarChart3, LineChart, PieChart, TrendingUp, Activity, Bell, Megaphone, MessageSquare, Headphones, LifeBuoy, Ticket, Smartphone, Cpu, Wifi, Signal, Globe, Map, MapPin, Plane, Building2, Store, Briefcase, Handshake, Truck, Calendar, Clock, Cloud, Server, Plug, Webhook, Link, Bot, Sparkles, Star, Heart, Gift, Award, Zap, Layers, Workflow, Search, Filter, Download, Upload, Image, Shield, CircleHelp, Book, GraduationCap, Home, Flag, Inbox, Send, Phone, QrCode, Barcode, Calculator, ClipboardList, CheckSquare, Gauge, Box, Archive, Trash2, Wrench, SlidersHorizontal, Target, Rocket, Circle,
+  LayoutDashboard, LayoutGrid, Network, Users, UserCog, UserPlus, ShieldCheck, Lock, KeyRound, Code, ScrollText, Settings, Palette, Brush, Mail, Database, ListTree, Package, Boxes, Tag, Tags, Percent, ShoppingCart, Receipt, CreditCard, Wallet, Banknote, Coins, FileText, Files, Folder, BarChart3, LineChart, PieChart, TrendingUp, Activity, Bell, Megaphone, MessageSquare, Headphones, LifeBuoy, Ticket, Smartphone, Cpu, Wifi, Signal, Globe, Map, MapPin, Plane, Building2, Store, Briefcase, Handshake, Truck, Calendar, Clock, Cloud, Server, Plug, Webhook, Link, Bot, Sparkles, Star, Heart, Gift, Award, Zap, Layers, Workflow, Search, Filter, Download, Upload, Image, Shield, CircleHelp, Book, GraduationCap, Home, Flag, Inbox, Send, Phone, QrCode, Barcode, Calculator, ClipboardList, CheckSquare, Gauge, Box, Archive, Trash2, Wrench, SlidersHorizontal, Target, Rocket, Circle, CardSim,
   type LucideIcon,
 } from "lucide-react";
 
@@ -48,6 +48,7 @@ export const ICONS: Record<string, LucideIcon> = {
   "life-buoy": LifeBuoy,
   "ticket": Ticket,
   "smartphone": Smartphone,
+  "card-sim": CardSim,
   "cpu": Cpu,
   "wifi": Wifi,
   "signal": Signal,

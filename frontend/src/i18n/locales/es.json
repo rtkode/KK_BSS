@@ -52,7 +52,17 @@
     "rate_card_not_scheduled": "Solo se puede retirar una versión cuya fecha aún no ha llegado.",
     "rate_line_duplicate": "El mismo país y red aparecen dos veces.",
     "rate_line_empty": "Cada línea necesita al menos una tarifa.",
-    "file_too_large": "El archivo es demasiado grande."
+    "file_too_large": "El archivo es demasiado grande.",
+    "sim_not_found": "Esta SIM no está en el inventario.",
+    "sim_exists": "Ya hay una SIM con este ICCID en stock.",
+    "sim_terminated": "Una SIM dada de baja no se puede cambiar.",
+    "status_not_allowed": "La SIM no puede pasar a ese estado desde el actual.",
+    "sim_file_has_errors": "Algunas filas tienen errores. Corrígelas o elige dejarlas fuera.",
+    "sim_file_nothing_to_load": "No hay nada nuevo que cargar en este archivo.",
+    "batch_not_found": "No se encontró esta carga.",
+    "batch_already_undone": "Esta carga ya se deshizo.",
+    "tenant_not_found": "No se encontró ese socio.",
+    "legacy_inventory_missing": "El sistema anterior no tiene tablas de inventario de SIM."
   },
   "_meta": {
     "name": "Español"
@@ -1068,7 +1078,9 @@
     "Suppliers": "Proveedores",
     "Network providers for eSIM and pSIM": "Proveedores de red para eSIM y pSIM",
     "Rate comparison": "Comparativa de tarifas",
-    "Supplier rates side by side, per country": "Tarifas de proveedores lado a lado, por país"
+    "Supplier rates side by side, per country": "Tarifas de proveedores lado a lado, por país",
+    "SIM inventory": "Inventario de SIM",
+    "eSIM and pSIM stock from suppliers": "Stock de eSIM y pSIM de los proveedores"
   },
   "server": {
     "Unknown language.": "Idioma desconocido.",
@@ -1134,7 +1146,9 @@
     "Currency is a 3-letter code such as USD.": "La moneda es un código de 3 letras, como USD.",
     "Value error, Currency is a 3-letter code such as USD.": "La moneda es un código de 3 letras, como USD.",
     "Value error, MCC-MNC codes are 5 or 6 digits.": "Los códigos MCC-MNC tienen 5 o 6 dígitos.",
-    "Value error, Rates can't be below 0.": "Las tarifas no pueden ser menores que 0."
+    "Value error, Rates can't be below 0.": "Las tarifas no pueden ser menores que 0.",
+    "No heading row with an ICCID column was found in the first 20 rows.": "No se encontró una fila de encabezados con una columna ICCID en las primeras 20 filas.",
+    "A file can have at most 50,000 SIMs.": "Un archivo puede tener como máximo 50.000 SIM."
   },
   "geo": {
     "country": "País",
@@ -1825,6 +1839,377 @@
       "networkNote": "La más baja de las tarifas por red de este proveedor allí",
       "currencyNote": "Se muestran las tarifas en {currency}. Las de otras monedas se comparan por separado.",
       "empty": "Ningún proveedor tiene tarifas vigentes ese día."
+    }
+  },
+  "inventory": {
+    "title": "Inventario de SIM",
+    "subtitle": "Stock de eSIM y pSIM de tus proveedores, por ICCID: qué hay en stock, a qué ritmo sale y quién tiene cada SIM.",
+    "simStock": "Stock de SIM",
+    "template": "Plantilla",
+    "value": "Valor del stock",
+    "tabs": {
+      "overview": "Resumen",
+      "sims": "SIM",
+      "loads": "Cargas"
+    },
+    "status": {
+      "available": "Disponible",
+      "reserved": "Reservada",
+      "assigned": "Asignada",
+      "active": "Activa",
+      "suspended": "Suspendida",
+      "faulty": "Defectuosa",
+      "terminated": "Dada de baja"
+    },
+    "statusHint": {
+      "available": "En stock, lista para entregar",
+      "reserved": "Apartada para un pedido o socio",
+      "assigned": "Entregada, aún sin uso",
+      "active": "En uso en un dispositivo",
+      "suspended": "Servicio en pausa",
+      "faulty": "No se puede usar por ahora",
+      "terminated": "Retirada definitivamente"
+    },
+    "form": {
+      "esim": "eSIM",
+      "psim": "pSIM"
+    },
+    "service": {
+      "F": "Servicio completo",
+      "D": "Solo datos"
+    },
+    "source": {
+      "upload": "Archivo",
+      "manual": "Añadida a mano",
+      "legacy": "Sistema anterior"
+    },
+    "state": {
+      "ok": "Bien",
+      "low": "Bajo",
+      "out": "Sin stock",
+      "none": "Nada aún"
+    },
+    "empty": {
+      "title": "Aún no hay SIM en stock",
+      "text": "Carga el archivo de SIM de un proveedor (CSV o Excel) para empezar. Cada fila se revisa antes de guardar nada."
+    },
+    "tiles": {
+      "total": "Todas las SIM",
+      "kinds": "{esim} eSIM · {psim} pSIM",
+      "available": "Disponibles",
+      "reserved": "más {count} reservadas",
+      "readyToUse": "listas para entregar",
+      "inUse": "Con clientes",
+      "inUseHint": "{active} activas · {assigned} asignadas",
+      "alerts": "Stock bajo",
+      "alertsHint": "por debajo del nivel fijado",
+      "allGood": "todos los niveles se cumplen",
+      "expiring": "Caducan pronto",
+      "expiringHint": "en stock, caducan en 30 días"
+    },
+    "alerts": {
+      "title": "El stock se está agotando",
+      "out": "Sin stock",
+      "low": "Quedan {have} (mínimo {min})"
+    },
+    "stock": {
+      "title": "Stock por proveedor",
+      "window": "Salidas: últimos 30 días",
+      "supplier": "Proveedor",
+      "split": "Por estado",
+      "available": "Disponibles",
+      "perDay": "Salidas por día",
+      "daysLeft": "Dura",
+      "level": "Mínimo",
+      "state": "Stock",
+      "noLevel": "Fijar",
+      "days_one": "{count} día",
+      "days_other": "{count} días",
+      "expiring_one": "{count} caduca pronto",
+      "expiring_other": "{count} caducan pronto",
+      "total": "{count} en total",
+      "out30": "{count} salidas en 30 días"
+    },
+    "trend": {
+      "title": "Últimos 30 días",
+      "added": "Entradas",
+      "out": "Entregadas",
+      "none": "No entró ni salió nada en los últimos 30 días.",
+      "max": "Día más alto: {count}"
+    },
+    "recent": {
+      "title": "Últimas cargas",
+      "all": "Todas las cargas",
+      "none": "Aún no se ha cargado ningún archivo."
+    },
+    "sims": {
+      "search": "ICCID, MSISDN, IMSI, id de suscripción, cliente…",
+      "supplier": "Proveedor",
+      "allSuppliers": "Todos los proveedores",
+      "type": "Tipo de SIM",
+      "allTypes": "eSIM y pSIM",
+      "service": "Servicio",
+      "allServices": "Cualquier servicio",
+      "sort": "Orden",
+      "sortBy": {
+        "received": "Más recientes",
+        "iccid": "ICCID",
+        "status": "Estado",
+        "updated": "Cambiadas hace poco",
+        "expires": "Caducan antes"
+      },
+      "status": "Estado",
+      "expiring": "Caducan en 30 días",
+      "oneLoad": "Una carga",
+      "clearFilter": "Quitar filtro",
+      "filter": {
+        "tenant_id": "Socio",
+        "lot": "Lote",
+        "batch_id": "Carga"
+      },
+      "subscription": "ID de suscripción",
+      "assignedTo": "Asignada a",
+      "received": "Recibida",
+      "expires": "caduca el {date}",
+      "none": "Ninguna SIM coincide.",
+      "showing": "{from}–{to} de {total}",
+      "prev": "Página anterior",
+      "next": "Página siguiente"
+    },
+    "bulk": {
+      "paste": "Pegar ICCID",
+      "selected_one": "{count} SIM seleccionada",
+      "selected_other": "{count} SIM seleccionadas",
+      "change": "Cambiar estado",
+      "clear": "Quitar selección",
+      "all": "Seleccionar toda la página",
+      "title": "Cambiar varias SIM",
+      "pasteLabel": "ICCID, uno por línea (o separados por comas)",
+      "pasteCount": "{count} ICCID",
+      "check": "Comprobar",
+      "apply": "Cambiar {count} SIM",
+      "preview": "Cambiarán {change} de las {matched} SIM encontradas.",
+      "notFound_one": "{count} ICCID no encontrado",
+      "notFound_other": "{count} ICCID no encontrados",
+      "notAllowed_one": "{count} no puede pasar a este estado",
+      "notAllowed_other": "{count} no pueden pasar a este estado",
+      "same_one": "{count} ya tiene este estado",
+      "same_other": "{count} ya tienen este estado",
+      "done": "{count} SIM ahora están: {status}."
+    },
+    "import": {
+      "button": "Cargar archivo de SIM",
+      "title": "Cargar el archivo de SIM de un proveedor",
+      "supplier": "Proveedor",
+      "pickSupplier": "Elige el proveedor…",
+      "simType": "Tipo de SIM",
+      "typeNotOffered": "{name} no está configurado con este tipo de SIM.",
+      "drop": "Suelta el archivo aquí o haz clic para elegirlo",
+      "types": "CSV o Excel (.xlsx), hasta 50.000 SIM",
+      "templateHint": "Plantilla para este proveedor:",
+      "forAll": "Para todo el archivo",
+      "service": "Tipo de servicio",
+      "serviceFromFile": "De la columna Service Type del archivo",
+      "reference": "Referencia de pedido / lote del proveedor",
+      "received": "Recibidas el",
+      "expires": "Usar antes del",
+      "unitCost": "Coste por SIM ({currency})",
+      "duplicates": "SIM que ya están en stock",
+      "dupSkip": "Dejarlas como están",
+      "dupUpdate": "Actualizarlas (solo si siguen en stock)",
+      "intro": "Elige el proveedor y el archivo y pulsa Comprobar. Se revisa cada fila y no se guarda nada hasta que cargues.",
+      "rule1": "Solo el ICCID es obligatorio. Puedes omitir las columnas que no uses.",
+      "rule2": "Los códigos de activación, PIN y PUK se guardan cifrados.",
+      "rule3": "Las columnas que no conocemos se guardan con cada SIM como campos extra.",
+      "checkOk": "Se pueden cargar las {rows} filas.",
+      "checkBad": "{count} de {rows} filas tienen problemas.",
+      "count": {
+        "new": "Nuevas",
+        "update": "Actualizadas",
+        "skip": "Omitidas",
+        "errors": "Errores",
+        "warnings": "Avisos"
+      },
+      "action": {
+        "new": "nueva",
+        "update": "actualizar",
+        "skip": "omitir"
+      },
+      "columns": "Columnas encontradas",
+      "keptExtra": "Columna no conocida: se guarda con cada SIM",
+      "extra": "extra",
+      "errors": "Filas con errores",
+      "warnings": "Avisos",
+      "row": "Fila {row}",
+      "more": "y {count} más",
+      "preview": "Primeras {count} SIM",
+      "codes": "Códigos",
+      "skipErrors": "Dejar fuera las filas con errores y cargar las otras {count}",
+      "needSupplier": "Elige primero el proveedor.",
+      "check": "Comprobar archivo",
+      "checkAgain": "Comprobar de nuevo",
+      "load": "Cargar {count} SIM",
+      "loaded": "{count} SIM cargadas",
+      "loadedHint": "De {supplier}. Actualizadas: {updated}. Omitidas: {skipped}.",
+      "seeSims": "Ver las SIM"
+    },
+    "loads": {
+      "when": "Cuándo",
+      "supplier": "Proveedor",
+      "file": "Archivo",
+      "rows": "Filas",
+      "loaded": "Cargadas",
+      "inStock": "Aún en stock",
+      "status": "Estado",
+      "updatedN_one": "{count} actualizada",
+      "updatedN_other": "{count} actualizadas",
+      "skippedN_one": "{count} omitida",
+      "skippedN_other": "{count} omitidas",
+      "state": {
+        "loaded": "Cargada",
+        "undone": "Deshecha",
+        "partly_undone": "Deshecha en parte"
+      },
+      "undo": "Deshacer",
+      "undoTitle": "¿Deshacer esta carga?",
+      "undoText": "Se quitan las SIM de «{file}» que siguen intactas en stock ({count}). Las que ya se entregaron o cambiaron se quedan.",
+      "undone": "{removed} SIM quitadas, {kept} se quedan."
+    },
+    "add": {
+      "button": "Añadir SIM",
+      "title": "Añadir una SIM",
+      "save": "Añadir SIM",
+      "codesHint": "Se guardan cifrados. Solo quien tenga permiso puede verlos."
+    },
+    "edit": {
+      "title": "Cambiar SIM",
+      "codesHint": "Deja un código vacío para no cambiarlo.",
+      "stored": "Guardado, oculto",
+      "clear": "Quitar"
+    },
+    "move": {
+      "title": "Cambiar estado",
+      "now": "Ahora",
+      "to": "Nuevo estado",
+      "note": "Nota (opcional)",
+      "save": "Cambiar estado",
+      "clears": "Al volver al stock se quitan el socio, el cliente y el pedido de esta SIM.",
+      "final": "Una SIM dada de baja no se puede volver a usar."
+    },
+    "level": {
+      "title": "Nivel mínimo: {name}",
+      "intro": "Cuando el stock disponible baja de este número, el resumen te avisa.",
+      "any": "Cualquier servicio",
+      "min": "Mantener al menos estas {type} disponibles",
+      "remove": "Quitar nivel"
+    },
+    "legacy": {
+      "button": "Importar del sistema anterior",
+      "title": "Importar SIM del sistema anterior",
+      "intro": "Trae las SIM del sistema anterior (su inventario de eSIM y de tarjetas SIM). Las SIM que ya están aquí no se tocan. Comprueba primero: no se guarda nada hasta que importes.",
+      "notConfigured": "La base de datos del sistema anterior no está configurada en este servidor.",
+      "fallback": "Proveedor para las SIM sin proveedor",
+      "noFallback": "Dejarlas fuera",
+      "check": "Comprobar",
+      "load": "Importar {count} SIM",
+      "done": "{count} SIM importadas.",
+      "provider": "Proveedor en el sistema anterior",
+      "unmatched": "Sin proveedor coincidente",
+      "count": {
+        "new": "Para importar",
+        "existing": "Ya están",
+        "noSupplier": "Sin proveedor",
+        "errors": "No se pueden leer"
+      }
+    },
+    "detail": {
+      "back": "Inventario de SIM",
+      "edit": "Cambiar",
+      "changeStatus": "Cambiar estado",
+      "since": "desde {date}",
+      "numbers": "Números",
+      "codes": "Código de activación, PIN y PUK",
+      "show": "Mostrar",
+      "hide": "Ocultar",
+      "copy": "Copiar",
+      "qr": "Código QR de la eSIM",
+      "codesLogged": "Ver los códigos queda registrado en el historial de la SIM y en el registro de auditoría.",
+      "codesNoRight": "No puedes ver estos códigos. Pide el permiso a un administrador.",
+      "stock": "Stock",
+      "load": "Cargada desde",
+      "extra": "Campos extra del archivo del proveedor",
+      "legacy": "Registro del sistema anterior: {id}",
+      "holder": "Quién la tiene",
+      "inStock": "En stock: nadie la tiene aún.",
+      "nobody": "Nadie.",
+      "assignedAt": "Entregada",
+      "activatedAt": "Activada",
+      "profile": "Perfil del cliente",
+      "noSubscriber": "Aún no hay cliente vinculado.",
+      "profileSoon": "Cuando los clientes estén configurados, aquí se verá el perfil de quien usa esta SIM.",
+      "history": "Historial"
+    },
+    "event": {
+      "status": "Estado",
+      "edited": "Datos cambiados",
+      "assigned": "Titular cambiado",
+      "secrets_viewed": "Códigos mostrados",
+      "added": "Añadida",
+      "codes": "códigos",
+      "loaded": "Cargada desde {file}",
+      "created": "Añadida"
+    },
+    "fields": {
+      "msisdn": "MSISDN",
+      "msisdn2": "MSISDN2",
+      "msisdn3": "MSISDN3",
+      "imsi": "IMSI",
+      "imsi2": "IMSI2",
+      "imsi3": "IMSI3",
+      "eid": "EID",
+      "subscription_id": "ID de suscripción",
+      "service_type": "Tipo de servicio",
+      "form_factor": "Tipo de SIM",
+      "smdp_address": "Dirección SM-DP+",
+      "activation_code": "Código de activación",
+      "confirmation_code": "Código de confirmación",
+      "pin1": "PIN1",
+      "puk1": "PUK1",
+      "pin2": "PIN2",
+      "puk2": "PUK2",
+      "lot": "Lote / ref. de pedido",
+      "received_on": "Recibida",
+      "expires_on": "Caduca",
+      "unit_cost": "Coste por SIM",
+      "currency": "Moneda",
+      "status": "Estado",
+      "assigned_to": "Asignada a",
+      "notes": "Notas",
+      "tenant": "Socio",
+      "tenant_id": "Socio",
+      "noTenant": "Sin socio",
+      "assignedHint": "Cliente, pedido o nota",
+      "subscriber": "ID de cliente (suscriptor)",
+      "subscriber_id": "ID de cliente",
+      "order": "Pedido",
+      "order_ref": "Pedido"
+    },
+    "rowMsg": {
+      "repeat": "Mismo ICCID que la fila {row}.",
+      "otherSupplier": "Ya está en stock de {name}.",
+      "iccidLength": "El ICCID tiene {count} dígitos; debe tener de 18 a 22.",
+      "provider": "El archivo dice «{found}», no {name}.",
+      "keptAs": "Ya está en stock y {status}: se deja como está.",
+      "skipped": "Ya está en stock: se omite.",
+      "iccidMissing": "Falta el ICCID.",
+      "iccidDigits": "El ICCID solo puede tener dígitos.",
+      "noService": "Sin tipo de servicio: añade la columna o elige uno para todo el archivo.",
+      "checkDigit": "El dígito de control del ICCID no coincide: revisa si hay erratas.",
+      "prefix89": "El ICCID no empieza por 89, como los números de SIM.",
+      "terminated": "Se carga dada de baja: no se puede usar.",
+      "codeOnPsim": "Código de activación en una fila pSIM: ¿es una eSIM?",
+      "codeForm": "El código de activación no tiene la forma habitual LPA:1$dirección$código.",
+      "excelNumber": "Excel convirtió este ICCID en número y perdió los últimos dígitos. Pon la columna en formato Texto y vuelve a pegar los ICCID."
     }
   }
 }

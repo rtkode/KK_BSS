@@ -25,6 +25,8 @@ import { SupplierPage } from "@/modules/suppliers/SupplierPage";
 import { SupplierWizard } from "@/modules/suppliers/SupplierWizard";
 import { SupplierRatesPage } from "@/modules/suppliers/SupplierRatesPage";
 import { RateCardPage } from "@/modules/suppliers/RateCardPage";
+import { InventoryPage } from "@/modules/inventory/InventoryPage";
+import { SimPage } from "@/modules/inventory/SimPage";
 import { RateComparisonPage } from "@/modules/suppliers/RateComparisonPage";
 
 export function App() {
@@ -60,6 +62,8 @@ export function App() {
         <Route path="suppliers/rates" element={<RateComparisonPage />} />
         <Route path="suppliers/:supplierId/rates" element={<SupplierRatesPage />} />
         <Route path="suppliers/:supplierId/rates/:cardId" element={<RateCardPage />} />
+        <Route path="inventory" element={<InventoryPage />} />
+        <Route path="inventory/sims/:simId" element={<SimPage />} />
         <Route path="*" element={<ComingSoonPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

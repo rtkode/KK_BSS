@@ -116,6 +116,15 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "inventory",
         "Import, edit and publish suppliers' rate cards",
     ),
+    PermissionDef("inventory.view", "inventory", "View SIM stock"),
+    PermissionDef(
+        "inventory.manage",
+        "inventory",
+        "Load suppliers' SIM files, add and change SIMs, set low-stock levels",
+    ),
+    PermissionDef(
+        "inventory.secrets", "inventory", "Show SIM activation codes, PIN and PUK in full"
+    ),
     PermissionDef("api.credentials.view", "partner_api", "View API keys"),
     PermissionDef("api.credentials.manage", "partner_api", "Create, rotate and revoke API keys"),
     PermissionDef(

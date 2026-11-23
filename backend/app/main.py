@@ -25,6 +25,7 @@ from app.modules.auth.router import router as auth_router
 from app.modules.branding.router import router as branding_router
 from app.modules.geo.router import router as geo_router
 from app.modules.iam.router import router as iam_router
+from app.modules.inventory.router import router as inventory_router
 from app.modules.mail.router import router as mail_router
 from app.modules.partner_api.router import (
     PARTNER_API_PREFIX,
@@ -198,6 +199,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         geo_router,
         supplier_rates_router,
         suppliers_router,
+        inventory_router,
     )
     for router in admin_routers:
         app.include_router(router, prefix=API_PREFIX)

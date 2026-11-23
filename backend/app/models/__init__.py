@@ -27,6 +27,7 @@ from app.models.platform import (
     UserRole,
     UserStatus,
 )
+from app.models.sim_inventory import SimCard, SimEvent, SimImportBatch, SimStockLevel
 from app.models.supplier import (
     Supplier,
     SupplierConnection,
@@ -57,6 +58,10 @@ __all__ = [
     "Permission",
     "Role",
     "RolePermission",
+    "SimCard",
+    "SimEvent",
+    "SimImportBatch",
+    "SimStockLevel",
     "Supplier",
     "SupplierConnection",
     "SupplierContact",
