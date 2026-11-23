@@ -799,6 +799,321 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/system/database/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Health */
+        get: operations["health_api_v1_system_database_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/database/queries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Queries */
+        get: operations["queries_api_v1_system_database_queries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/database/queries/kill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kill Query */
+        post: operations["kill_query_api_v1_system_database_queries_kill_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/database/queries/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset Stats */
+        post: operations["reset_stats_api_v1_system_database_queries_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/database/tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tables */
+        get: operations["list_tables_api_v1_system_database_tables_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/database/tables/{name}/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Table Action */
+        post: operations["table_action_api_v1_system_database_tables__name___action__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/database/variables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Variables */
+        get: operations["list_variables_api_v1_system_database_variables_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/database/variables/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Variable */
+        put: operations["set_variable_api_v1_system_database_variables__name__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/database/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Current Job
+         * @description Whether a backup or restore is running. Open to anyone and touches no table, so the
+         *     screen can follow a restore while every other request is paused.
+         */
+        get: operations["current_job_api_v1_system_database_job_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/database/backups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Backups */
+        get: operations["list_backups_api_v1_system_database_backups_get"];
+        put?: never;
+        /** Run Backup */
+        post: operations["run_backup_api_v1_system_database_backups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/database/backups/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Schedule */
+        put: operations["save_schedule_api_v1_system_database_backups_schedule_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/database/backups/{backup_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Backup */
+        get: operations["download_backup_api_v1_system_database_backups__backup_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/database/backups/{backup_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Backup */
+        delete: operations["delete_backup_api_v1_system_database_backups__backup_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/database/backups/{backup_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Backup
+         * @description Load a backup over the live database. A fresh backup is taken first, so this can be
+         *     undone by restoring that one. Needs the password (and code) again.
+         */
+        post: operations["restore_backup_api_v1_system_database_backups__backup_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/database/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Alerts */
+        get: operations["list_alerts_api_v1_system_database_alerts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/database/alerts/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Rules */
+        put: operations["save_rules_api_v1_system_database_alerts_rules_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/database/alerts/{alert_id}/ack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Acknowledge */
+        post: operations["acknowledge_api_v1_system_database_alerts__alert_id__ack_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/database/alerts/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Now */
+        post: operations["check_now_api_v1_system_database_alerts_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mail/settings": {
         parameters: {
             query?: never;
@@ -2317,6 +2632,52 @@ export interface components {
             /** State */
             state: string;
         };
+        /** AlertBrief */
+        AlertBrief: {
+            /** Open */
+            open: number;
+            /** Critical */
+            critical: number;
+            /** Unacknowledged */
+            unacknowledged: number;
+        };
+        /** AlertOut */
+        AlertOut: {
+            /** Id */
+            id: string;
+            /** Rule */
+            rule: string;
+            /** Severity */
+            severity: string;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Acknowledged At */
+            acknowledged_at: string | null;
+            /** Acknowledged By */
+            acknowledged_by: string | null;
+            /** Value */
+            value: number | null;
+            /** Peak */
+            peak: number | null;
+            /** Threshold */
+            threshold: number | null;
+            /** Notified */
+            notified: boolean;
+        };
+        /** AlertsOut */
+        AlertsOut: {
+            /** Rules */
+            rules: components["schemas"]["RuleOut"][];
+            /** Email */
+            email: boolean;
+            /** Items */
+            items: components["schemas"]["AlertOut"][];
+        };
         /** AllocateIn */
         AllocateIn: {
             /** Supplier Id */
@@ -2424,6 +2785,64 @@ export interface components {
             status: "ok" | "password_change_required" | "mfa_enrollment_required" | "mfa_required";
             /** Csrf Token */
             csrf_token: string;
+        };
+        /** BackupBrief */
+        BackupBrief: {
+            /** Last Ok At */
+            last_ok_at: string | null;
+            /** Last Status */
+            last_status: string | null;
+            /** Next At */
+            next_at: string | null;
+            /** Count */
+            count: number;
+            /** Total Bytes */
+            total_bytes: number;
+        };
+        /** BackupOut */
+        BackupOut: {
+            /** Id */
+            id: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Status */
+            status: string;
+            /** Trigger */
+            trigger: string;
+            /** File Name */
+            file_name: string | null;
+            /** Size Bytes */
+            size_bytes: number | null;
+            /** Tables */
+            tables: number | null;
+            /** Error */
+            error: string | null;
+            /** Created By */
+            created_by: string | null;
+            /** Note */
+            note: string | null;
+            /** File Present */
+            file_present: boolean;
+        };
+        /** BackupsOut */
+        BackupsOut: {
+            schedule: components["schemas"]["ScheduleIO"];
+            /** Next At */
+            next_at: string | null;
+            /** Items */
+            items: components["schemas"]["BackupOut"][];
+            job: components["schemas"]["JobOut"] | null;
+            /** Directory */
+            directory: string;
+            /** Tools Ok */
+            tools_ok: boolean;
+            /** Free Disk Bytes */
+            free_disk_bytes: number | null;
         };
         /** BasicsIn */
         BasicsIn: {
@@ -3476,6 +3895,39 @@ export interface components {
             /** Out */
             out: number;
         };
+        /** DbCheckOut */
+        DbCheckOut: {
+            /** Key */
+            key: string;
+            /** Level */
+            level: string;
+            /** Value */
+            value?: number | null;
+            /** Threshold */
+            threshold?: number | null;
+            /**
+             * Items
+             * @default []
+             */
+            items: string[];
+        };
+        /** DbJobStarted */
+        DbJobStarted: {
+            /** Id */
+            id: string;
+        };
+        /** DbPoint */
+        DbPoint: {
+            /**
+             * T
+             * Format: date-time
+             */
+            t: string;
+            /** V */
+            v: number | null;
+            /** Flag */
+            flag: boolean;
+        };
         /** EffectiveLine */
         EffectiveLine: {
             /** Data Per Mb */
@@ -3551,6 +4003,32 @@ export interface components {
             /** Configured */
             configured: boolean;
         };
+        /** HealthOut */
+        HealthOut: {
+            /** Score */
+            score: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "healthy" | "degraded" | "critical";
+            now: components["schemas"]["NowOut"];
+            server: components["schemas"]["ServerOut"];
+            /** Checks */
+            checks: components["schemas"]["DbCheckOut"][];
+            /** Series */
+            series: components["schemas"]["SeriesOut"][];
+            /** Spikes */
+            spikes: components["schemas"]["SpikeOut"][];
+            /** Growth Bytes Per Day */
+            growth_bytes_per_day: number | null;
+            /** History From */
+            history_from: string | null;
+            backup: components["schemas"]["BackupBrief"];
+            alerts: components["schemas"]["AlertBrief"];
+            /** Monitor Running */
+            monitor_running: boolean;
+        };
         /** ImportCheck */
         ImportCheck: {
             /** Applied */
@@ -3607,6 +4085,30 @@ export interface components {
             can_manage: boolean;
             /** Can See Secrets */
             can_see_secrets: boolean;
+        };
+        /** JobOut */
+        JobOut: {
+            /** Kind */
+            kind: string;
+            /** Backup Id */
+            backup_id: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Progress Bytes */
+            progress_bytes: number;
+        };
+        /** KillIn */
+        KillIn: {
+            /** Pid */
+            pid: number;
+            /**
+             * Connection
+             * @default false
+             */
+            connection: boolean;
         };
         /** Language */
         Language: {
@@ -3858,6 +4360,23 @@ export interface components {
         LiveApproval: {
             /** Approved */
             approved: boolean;
+        };
+        /** LockWaitOut */
+        LockWaitOut: {
+            /** Wait Age Secs */
+            wait_age_secs: number | null;
+            /** Locked Table */
+            locked_table: string | null;
+            /** Locked Type */
+            locked_type: string | null;
+            /** Waiting Pid */
+            waiting_pid: number | null;
+            /** Waiting Query */
+            waiting_query: string | null;
+            /** Blocking Pid */
+            blocking_pid: number | null;
+            /** Blocking Query */
+            blocking_query: string | null;
         };
         /** LogEntry */
         LogEntry: {
@@ -4156,6 +4675,32 @@ export interface components {
             iso3: string;
             /** Numeric Code */
             numeric_code?: string | null;
+        };
+        /** NowOut */
+        NowOut: {
+            /**
+             * Taken At
+             * Format: date-time
+             */
+            taken_at: string;
+            /** Qps */
+            qps: number;
+            /** Connections */
+            connections: number;
+            /** Max Connections */
+            max_connections: number;
+            /** Running */
+            running: number;
+            /** Avg Latency Ms */
+            avg_latency_ms: number | null;
+            /** Buffer Hit Pct */
+            buffer_hit_pct: number | null;
+            /** Slow Per Min */
+            slow_per_min: number;
+            /** Lock Waits */
+            lock_waits: number;
+            /** Size Bytes */
+            size_bytes: number;
         };
         /** OptionSupplier */
         OptionSupplier: {
@@ -4604,6 +5149,15 @@ export interface components {
             /** Action */
             action: string;
         };
+        /** QueriesOut */
+        QueriesOut: {
+            /** Statements */
+            statements: components["schemas"]["StatementOut"][] | null;
+            /** Running */
+            running: components["schemas"]["RunningOut"][] | null;
+            /** Lock Waits */
+            lock_waits: components["schemas"]["LockWaitOut"][] | null;
+        };
         /** RateCardDetail */
         RateCardDetail: {
             /** Id */
@@ -4915,6 +5469,18 @@ export interface components {
             /** Error */
             error: string | null;
         };
+        /** RestoreIn */
+        RestoreIn: {
+            /** Password */
+            password: string;
+            /** Code */
+            code?: string | null;
+            /**
+             * Confirm
+             * @constant
+             */
+            confirm: true;
+        };
         /** RevealedSecret */
         RevealedSecret: {
             /** Value */
@@ -4986,6 +5552,80 @@ export interface components {
              */
             grace_hours: number;
         };
+        /** RuleIO */
+        RuleIO: {
+            /** Enabled */
+            enabled: boolean;
+            /** Warning */
+            warning: number;
+            /** Critical */
+            critical: number;
+        };
+        /** RuleOut */
+        RuleOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Warning */
+            warning: number;
+            /** Critical */
+            critical: number;
+            /** Key */
+            key: string;
+            /** Dir */
+            dir: string;
+            /** Current */
+            current: number | null;
+            /** Level */
+            level: string | null;
+        };
+        /** RulesIn */
+        RulesIn: {
+            /** Rules */
+            rules: {
+                [key: string]: components["schemas"]["RuleIO"];
+            };
+            /** Email */
+            email: boolean;
+        };
+        /** RunningOut */
+        RunningOut: {
+            /** Id */
+            id: number;
+            /** User */
+            user: string | null;
+            /** Host */
+            host: string | null;
+            /** Db */
+            db: string | null;
+            /** Command */
+            command: string | null;
+            /** Time */
+            time: number;
+            /** State */
+            state: string | null;
+            /** Info */
+            info: string | null;
+        };
+        /** ScheduleIO */
+        ScheduleIO: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Every
+             * @enum {string}
+             */
+            every: "6h" | "12h" | "daily" | "weekly";
+            /** Time */
+            time: string;
+            /** Weekday */
+            weekday: number;
+            /** Timezone */
+            timezone: string;
+            /** Keep Days */
+            keep_days: number;
+            /** Keep Count */
+            keep_count: number;
+        };
         /** ScopeOption */
         ScopeOption: {
             /** Key */
@@ -5028,6 +5668,19 @@ export interface components {
             /** Two Factor On */
             two_factor_on: boolean;
         };
+        /** SeriesOut */
+        SeriesOut: {
+            /** Metric */
+            metric: string;
+            /** Baseline */
+            baseline: number | null;
+            /** Points */
+            points: components["schemas"]["DbPoint"][];
+            /** Warning */
+            warning: number | null;
+            /** Critical */
+            critical: number | null;
+        };
         /** ServerForm */
         ServerForm: {
             /** Host */
@@ -5054,6 +5707,43 @@ export interface components {
             database: string;
             /** User */
             user: string;
+        };
+        /** ServerOut */
+        ServerOut: {
+            /** Version */
+            version: string | null;
+            /** Flavour */
+            flavour: string | null;
+            /** Hostname */
+            hostname: string | null;
+            /** Uptime S */
+            uptime_s: number;
+            /** Max Connections */
+            max_connections: number;
+            /** Max Used Connections */
+            max_used_connections: number;
+            /** Buffer Pool Bytes */
+            buffer_pool_bytes: number;
+            /** Tables */
+            tables: number;
+            /** Rows */
+            rows: number;
+            /** Data Bytes */
+            data_bytes: number;
+            /** Index Bytes */
+            index_bytes: number;
+            /** Free Bytes */
+            free_bytes: number;
+            /** Aborted Connects */
+            aborted_connects: number;
+            /** Bytes In */
+            bytes_in: number;
+            /** Bytes Out */
+            bytes_out: number;
+            /** Mix */
+            mix: {
+                [key: string]: number;
+            };
         };
         /** ServicesForm */
         ServicesForm: {
@@ -5484,6 +6174,60 @@ export interface components {
             received_on: string;
             secrets?: components["schemas"]["SecretFields"] | null;
         };
+        /** SpikeOut */
+        SpikeOut: {
+            /** Metric */
+            metric: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Peak */
+            peak: number;
+            /** Baseline */
+            baseline: number;
+            /** Kind */
+            kind: string;
+        };
+        /** StatementOut */
+        StatementOut: {
+            /** Digest */
+            digest: string;
+            /** Text */
+            text: string;
+            /** Count */
+            count: number;
+            /** Total Ms */
+            total_ms: number;
+            /** Avg Ms */
+            avg_ms: number;
+            /** Max Ms */
+            max_ms: number;
+            /** Rows Examined */
+            rows_examined: number;
+            /** Rows Sent */
+            rows_sent: number;
+            /** No Index */
+            no_index: number;
+            /** Tmp Disk */
+            tmp_disk: number;
+            /** Errors */
+            errors: number;
+            /** First Seen */
+            first_seen: string | null;
+            /** Last Seen */
+            last_seen: string | null;
+            /** Share Pct */
+            share_pct: number;
+            /** Hints */
+            hints: string[];
+        };
         /** StatusChange */
         StatusChange: {
             /**
@@ -5807,6 +6551,15 @@ export interface components {
             /** Modules */
             modules: components["schemas"]["app__modules__system__router__ModuleState"][];
         };
+        /** TableActionOut */
+        TableActionOut: {
+            /** Table */
+            table: string;
+            /** Action */
+            action: string;
+            /** Messages */
+            messages: string[];
+        };
         /** TableCountOut */
         TableCountOut: {
             /** Table */
@@ -5817,6 +6570,39 @@ export interface components {
             target: number;
             /** Matches */
             matches: boolean;
+        };
+        /** TableOut */
+        TableOut: {
+            /** Name */
+            name: string;
+            /** Engine */
+            engine: string | null;
+            /** Est Rows */
+            est_rows: number | null;
+            /** Data Bytes */
+            data_bytes: number | null;
+            /** Index Bytes */
+            index_bytes: number | null;
+            /** Free Bytes */
+            free_bytes: number | null;
+            /** Frag Pct */
+            frag_pct: number;
+            /** Collation */
+            collation: string | null;
+            /** Create Time */
+            create_time: string | null;
+            /** Update Time */
+            update_time: string | null;
+            /** Auto Increment */
+            auto_increment: number | null;
+            /** Has Pk */
+            has_pk: boolean;
+            /** Indexes */
+            indexes: number;
+            /** Full Scan Rows */
+            full_scan_rows: number;
+            /** Unused Indexes */
+            unused_indexes: string[];
         };
         /** TemplateForm */
         TemplateForm: {
@@ -6117,6 +6903,26 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VariableIn */
+        VariableIn: {
+            /** Value */
+            value: string;
+        };
+        /** VariableOut */
+        VariableOut: {
+            /** Name */
+            name: string;
+            /** Group */
+            group: string;
+            /** Value */
+            value: string | null;
+            /** Editable */
+            editable: boolean;
+            /** Advice */
+            advice: string | null;
+            /** Level */
+            level: string;
         };
         /** LegacyResult */
         app__modules__geo__router__LegacyResult: {
@@ -7769,6 +8575,527 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DatabaseState"];
+                };
+            };
+        };
+    };
+    health_api_v1_system_database_health_get: {
+        parameters: {
+            query?: {
+                range?: "1h" | "6h" | "24h" | "7d";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    queries_api_v1_system_database_queries_get: {
+        parameters: {
+            query?: {
+                order?: "total" | "avg" | "count" | "rows";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueriesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kill_query_api_v1_system_database_queries_kill_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KillIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_stats_api_v1_system_database_queries_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_tables_api_v1_system_database_tables_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableOut"][];
+                };
+            };
+        };
+    };
+    table_action_api_v1_system_database_tables__name___action__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                action: "analyze" | "optimize" | "check";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableActionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_variables_api_v1_system_database_variables_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariableOut"][];
+                };
+            };
+        };
+    };
+    set_variable_api_v1_system_database_variables__name__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VariableIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariableOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    current_job_api_v1_system_database_job_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"] | null;
+                };
+            };
+        };
+    };
+    list_backups_api_v1_system_database_backups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupsOut"];
+                };
+            };
+        };
+    };
+    run_backup_api_v1_system_database_backups_post: {
+        parameters: {
+            query?: {
+                wait?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DbJobStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_schedule_api_v1_system_database_backups_schedule_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleIO"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleIO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_backup_api_v1_system_database_backups__backup_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                backup_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_backup_api_v1_system_database_backups__backup_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                backup_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_backup_api_v1_system_database_backups__backup_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                backup_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DbJobStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_alerts_api_v1_system_database_alerts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertsOut"];
+                };
+            };
+        };
+    };
+    save_rules_api_v1_system_database_alerts_rules_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RulesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    acknowledge_api_v1_system_database_alerts__alert_id__ack_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_now_api_v1_system_database_alerts_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertsOut"];
                 };
             };
         };

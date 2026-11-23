@@ -52,6 +52,10 @@ class Settings(BaseSettings):
 
     instance_dir: Path = Path("instance")
     media_dir: Path = Path("media")
+    # Database backups made from Settings > Database server.
+    backup_dir: Path = Path("backups")
+    # Sample the database once a minute for the control panel (off in tests).
+    db_monitor: bool = True
 
     # Setup wizard protection. If unset, a random token is generated and logged at startup.
     setup_token: SecretStr | None = None
@@ -74,7 +78,7 @@ class Settings(BaseSettings):
     max_upload_bytes: int = 1_048_576
     cors_origins: list[str] = []
 
-    @field_validator("instance_dir", "media_dir")
+    @field_validator("instance_dir", "media_dir", "backup_dir")
     @classmethod
     def _absolute(cls, v: Path) -> Path:
         return v.resolve()

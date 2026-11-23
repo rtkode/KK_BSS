@@ -2229,6 +2229,700 @@
         }
       }
     },
+    "/api/v1/system/database/health": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Health",
+        "operationId": "health_api_v1_system_database_health_get",
+        "parameters": [
+          {
+            "name": "range",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "1h",
+                "6h",
+                "24h",
+                "7d"
+              ],
+              "type": "string",
+              "default": "6h",
+              "title": "Range"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/database/queries": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Queries",
+        "operationId": "queries_api_v1_system_database_queries_get",
+        "parameters": [
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "total",
+                "avg",
+                "count",
+                "rows"
+              ],
+              "type": "string",
+              "default": "total",
+              "title": "Order"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueriesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/database/queries/kill": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Kill Query",
+        "operationId": "kill_query_api_v1_system_database_queries_kill_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KillIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/database/queries/reset": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Reset Stats",
+        "operationId": "reset_stats_api_v1_system_database_queries_reset_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/v1/system/database/tables": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "List Tables",
+        "operationId": "list_tables_api_v1_system_database_tables_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TableOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Tables Api V1 System Database Tables Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/database/tables/{name}/{action}": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Table Action",
+        "operationId": "table_action_api_v1_system_database_tables__name___action__post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "analyze",
+                "optimize",
+                "check"
+              ],
+              "type": "string",
+              "title": "Action"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableActionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/database/variables": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "List Variables",
+        "operationId": "list_variables_api_v1_system_database_variables_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VariableOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Variables Api V1 System Database Variables Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/database/variables/{name}": {
+      "put": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Set Variable",
+        "operationId": "set_variable_api_v1_system_database_variables__name__put",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VariableIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VariableOut"
+                  },
+                  "title": "Response Set Variable Api V1 System Database Variables  Name  Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/database/job": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Current Job",
+        "description": "Whether a backup or restore is running. Open to anyone and touches no table, so the\nscreen can follow a restore while every other request is paused.",
+        "operationId": "current_job_api_v1_system_database_job_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/JobOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Current Job Api V1 System Database Job Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/database/backups": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "List Backups",
+        "operationId": "list_backups_api_v1_system_database_backups_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupsOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Run Backup",
+        "operationId": "run_backup_api_v1_system_database_backups_post",
+        "parameters": [
+          {
+            "name": "wait",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Wait"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DbJobStarted"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/database/backups/schedule": {
+      "put": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Save Schedule",
+        "operationId": "save_schedule_api_v1_system_database_backups_schedule_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleIO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleIO"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/database/backups/{backup_id}/download": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Download Backup",
+        "operationId": "download_backup_api_v1_system_database_backups__backup_id__download_get",
+        "parameters": [
+          {
+            "name": "backup_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Backup Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/database/backups/{backup_id}": {
+      "delete": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Delete Backup",
+        "operationId": "delete_backup_api_v1_system_database_backups__backup_id__delete",
+        "parameters": [
+          {
+            "name": "backup_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Backup Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/database/backups/{backup_id}/restore": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Restore Backup",
+        "description": "Load a backup over the live database. A fresh backup is taken first, so this can be\nundone by restoring that one. Needs the password (and code) again.",
+        "operationId": "restore_backup_api_v1_system_database_backups__backup_id__restore_post",
+        "parameters": [
+          {
+            "name": "backup_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Backup Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DbJobStarted"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/database/alerts": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "List Alerts",
+        "operationId": "list_alerts_api_v1_system_database_alerts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertsOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/database/alerts/rules": {
+      "put": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Save Rules",
+        "operationId": "save_rules_api_v1_system_database_alerts_rules_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RulesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/database/alerts/{alert_id}/ack": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Acknowledge",
+        "operationId": "acknowledge_api_v1_system_database_alerts__alert_id__ack_post",
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Alert Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/database/alerts/check": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Check Now",
+        "operationId": "check_now_api_v1_system_database_alerts_check_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertsOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/mail/settings": {
       "get": {
         "tags": [
@@ -7285,6 +7979,166 @@
         ],
         "title": "Alert"
       },
+      "AlertBrief": {
+        "properties": {
+          "open": {
+            "type": "integer",
+            "title": "Open"
+          },
+          "critical": {
+            "type": "integer",
+            "title": "Critical"
+          },
+          "unacknowledged": {
+            "type": "integer",
+            "title": "Unacknowledged"
+          }
+        },
+        "type": "object",
+        "required": [
+          "open",
+          "critical",
+          "unacknowledged"
+        ],
+        "title": "AlertBrief"
+      },
+      "AlertOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "rule": {
+            "type": "string",
+            "title": "Rule"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opened At"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "acknowledged_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acknowledged At"
+          },
+          "acknowledged_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acknowledged By"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "peak": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          },
+          "notified": {
+            "type": "boolean",
+            "title": "Notified"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "rule",
+          "severity",
+          "opened_at",
+          "resolved_at",
+          "acknowledged_at",
+          "acknowledged_by",
+          "value",
+          "peak",
+          "threshold",
+          "notified"
+        ],
+        "title": "AlertOut"
+      },
+      "AlertsOut": {
+        "properties": {
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/RuleOut"
+            },
+            "type": "array",
+            "title": "Rules"
+          },
+          "email": {
+            "type": "boolean",
+            "title": "Email"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AlertOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rules",
+          "email",
+          "items"
+        ],
+        "title": "AlertsOut"
+      },
       "AllocateIn": {
         "properties": {
           "supplier_id": {
@@ -7697,6 +8551,247 @@
           "csrf_token"
         ],
         "title": "AuthState"
+      },
+      "BackupBrief": {
+        "properties": {
+          "last_ok_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Ok At"
+          },
+          "last_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Status"
+          },
+          "next_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next At"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "total_bytes": {
+            "type": "integer",
+            "title": "Total Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "last_ok_at",
+          "last_status",
+          "next_at",
+          "count",
+          "total_bytes"
+        ],
+        "title": "BackupBrief"
+      },
+      "BackupOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "trigger": {
+            "type": "string",
+            "title": "Trigger"
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          },
+          "tables": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tables"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "file_present": {
+            "type": "boolean",
+            "title": "File Present"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "started_at",
+          "finished_at",
+          "status",
+          "trigger",
+          "file_name",
+          "size_bytes",
+          "tables",
+          "error",
+          "created_by",
+          "note",
+          "file_present"
+        ],
+        "title": "BackupOut"
+      },
+      "BackupsOut": {
+        "properties": {
+          "schedule": {
+            "$ref": "#/components/schemas/ScheduleIO"
+          },
+          "next_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next At"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BackupOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "directory": {
+            "type": "string",
+            "title": "Directory"
+          },
+          "tools_ok": {
+            "type": "boolean",
+            "title": "Tools Ok"
+          },
+          "free_disk_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Disk Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "schedule",
+          "next_at",
+          "items",
+          "job",
+          "directory",
+          "tools_ok",
+          "free_disk_bytes"
+        ],
+        "title": "BackupsOut"
       },
       "BasicsIn": {
         "properties": {
@@ -11437,6 +12532,98 @@
         ],
         "title": "DayPoint"
       },
+      "DbCheckOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "level": {
+            "type": "string",
+            "title": "Level"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          },
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Items",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "level"
+        ],
+        "title": "DbCheckOut"
+      },
+      "DbJobStarted": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "DbJobStarted"
+      },
+      "DbPoint": {
+        "properties": {
+          "t": {
+            "type": "string",
+            "format": "date-time",
+            "title": "T"
+          },
+          "v": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "V"
+          },
+          "flag": {
+            "type": "boolean",
+            "title": "Flag"
+          }
+        },
+        "type": "object",
+        "required": [
+          "t",
+          "v",
+          "flag"
+        ],
+        "title": "DbPoint"
+      },
       "EffectiveLine": {
         "properties": {
           "data_per_mb": {
@@ -11666,6 +12853,99 @@
         ],
         "title": "Health"
       },
+      "HealthOut": {
+        "properties": {
+          "score": {
+            "type": "integer",
+            "title": "Score"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "healthy",
+              "degraded",
+              "critical"
+            ],
+            "title": "Status"
+          },
+          "now": {
+            "$ref": "#/components/schemas/NowOut"
+          },
+          "server": {
+            "$ref": "#/components/schemas/ServerOut"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/DbCheckOut"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesOut"
+            },
+            "type": "array",
+            "title": "Series"
+          },
+          "spikes": {
+            "items": {
+              "$ref": "#/components/schemas/SpikeOut"
+            },
+            "type": "array",
+            "title": "Spikes"
+          },
+          "growth_bytes_per_day": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Growth Bytes Per Day"
+          },
+          "history_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History From"
+          },
+          "backup": {
+            "$ref": "#/components/schemas/BackupBrief"
+          },
+          "alerts": {
+            "$ref": "#/components/schemas/AlertBrief"
+          },
+          "monitor_running": {
+            "type": "boolean",
+            "title": "Monitor Running"
+          }
+        },
+        "type": "object",
+        "required": [
+          "score",
+          "status",
+          "now",
+          "server",
+          "checks",
+          "series",
+          "spikes",
+          "growth_bytes_per_day",
+          "history_from",
+          "backup",
+          "alerts",
+          "monitor_running"
+        ],
+        "title": "HealthOut"
+      },
       "ImportCheck": {
         "properties": {
           "applied": {
@@ -11825,6 +13105,54 @@
           "can_see_secrets"
         ],
         "title": "InventoryOptions"
+      },
+      "JobOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "backup_id": {
+            "type": "string",
+            "title": "Backup Id"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "progress_bytes": {
+            "type": "integer",
+            "title": "Progress Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "backup_id",
+          "started_at",
+          "progress_bytes"
+        ],
+        "title": "JobOut"
+      },
+      "KillIn": {
+        "properties": {
+          "pid": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Pid"
+          },
+          "connection": {
+            "type": "boolean",
+            "title": "Connection",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "pid"
+        ],
+        "title": "KillIn"
       },
       "Language": {
         "properties": {
@@ -12464,6 +13792,98 @@
           "approved"
         ],
         "title": "LiveApproval"
+      },
+      "LockWaitOut": {
+        "properties": {
+          "wait_age_secs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wait Age Secs"
+          },
+          "locked_table": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Table"
+          },
+          "locked_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Type"
+          },
+          "waiting_pid": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting Pid"
+          },
+          "waiting_query": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting Query"
+          },
+          "blocking_pid": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocking Pid"
+          },
+          "blocking_query": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocking Query"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wait_age_secs",
+          "locked_table",
+          "locked_type",
+          "waiting_pid",
+          "waiting_query",
+          "blocking_pid",
+          "blocking_query"
+        ],
+        "title": "LockWaitOut"
       },
       "LogEntry": {
         "properties": {
@@ -13389,6 +14809,79 @@
           "iso3"
         ],
         "title": "NewCountryForm"
+      },
+      "NowOut": {
+        "properties": {
+          "taken_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Taken At"
+          },
+          "qps": {
+            "type": "number",
+            "title": "Qps"
+          },
+          "connections": {
+            "type": "integer",
+            "title": "Connections"
+          },
+          "max_connections": {
+            "type": "integer",
+            "title": "Max Connections"
+          },
+          "running": {
+            "type": "integer",
+            "title": "Running"
+          },
+          "avg_latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Latency Ms"
+          },
+          "buffer_hit_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buffer Hit Pct"
+          },
+          "slow_per_min": {
+            "type": "number",
+            "title": "Slow Per Min"
+          },
+          "lock_waits": {
+            "type": "number",
+            "title": "Lock Waits"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "taken_at",
+          "qps",
+          "connections",
+          "max_connections",
+          "running",
+          "avg_latency_ms",
+          "buffer_hit_pct",
+          "slow_per_min",
+          "lock_waits",
+          "size_bytes"
+        ],
+        "title": "NowOut"
       },
       "OptionSupplier": {
         "properties": {
@@ -14933,6 +16426,59 @@
         ],
         "title": "PreviewRow"
       },
+      "QueriesOut": {
+        "properties": {
+          "statements": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/StatementOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statements"
+          },
+          "running": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RunningOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Running"
+          },
+          "lock_waits": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/LockWaitOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lock Waits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "statements",
+          "running",
+          "lock_waits"
+        ],
+        "title": "QueriesOut"
+      },
       "RateCardDetail": {
         "properties": {
           "id": {
@@ -15944,6 +17490,40 @@
         ],
         "title": "RequestLogOut"
       },
+      "RestoreIn": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 8,
+                "minLength": 6
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "confirm": {
+            "type": "boolean",
+            "const": true,
+            "title": "Confirm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password",
+          "confirm"
+        ],
+        "title": "RestoreIn"
+      },
       "RevealedSecret": {
         "properties": {
           "value": {
@@ -16155,6 +17735,255 @@
         "type": "object",
         "title": "RotateForm"
       },
+      "RuleIO": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "warning": {
+            "type": "number",
+            "title": "Warning"
+          },
+          "critical": {
+            "type": "number",
+            "title": "Critical"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "warning",
+          "critical"
+        ],
+        "title": "RuleIO"
+      },
+      "RuleOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "warning": {
+            "type": "number",
+            "title": "Warning"
+          },
+          "critical": {
+            "type": "number",
+            "title": "Critical"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "dir": {
+            "type": "string",
+            "title": "Dir"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "warning",
+          "critical",
+          "key",
+          "dir",
+          "current",
+          "level"
+        ],
+        "title": "RuleOut"
+      },
+      "RulesIn": {
+        "properties": {
+          "rules": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/RuleIO"
+            },
+            "type": "object",
+            "title": "Rules"
+          },
+          "email": {
+            "type": "boolean",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rules",
+          "email"
+        ],
+        "title": "RulesIn"
+      },
+      "RunningOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "user": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User"
+          },
+          "host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host"
+          },
+          "db": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Db"
+          },
+          "command": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Command"
+          },
+          "time": {
+            "type": "integer",
+            "title": "Time"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "info": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Info"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "user",
+          "host",
+          "db",
+          "command",
+          "time",
+          "state",
+          "info"
+        ],
+        "title": "RunningOut"
+      },
+      "ScheduleIO": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "every": {
+            "type": "string",
+            "enum": [
+              "6h",
+              "12h",
+              "daily",
+              "weekly"
+            ],
+            "title": "Every"
+          },
+          "time": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Time"
+          },
+          "weekday": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Weekday"
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Timezone"
+          },
+          "keep_days": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 1.0,
+            "title": "Keep Days"
+          },
+          "keep_count": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Keep Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "every",
+          "time",
+          "weekday",
+          "timezone",
+          "keep_days",
+          "keep_count"
+        ],
+        "title": "ScheduleIO"
+      },
       "ScopeOption": {
         "properties": {
           "key": {
@@ -16293,6 +18122,63 @@
         ],
         "title": "SecurityState"
       },
+      "SeriesOut": {
+        "properties": {
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/DbPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning"
+          },
+          "critical": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Critical"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric",
+          "baseline",
+          "points",
+          "warning",
+          "critical"
+        ],
+        "title": "SeriesOut"
+      },
       "ServerForm": {
         "properties": {
           "host": {
@@ -16364,6 +18250,118 @@
           "user"
         ],
         "title": "ServerInfo"
+      },
+      "ServerOut": {
+        "properties": {
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "flavour": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flavour"
+          },
+          "hostname": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hostname"
+          },
+          "uptime_s": {
+            "type": "integer",
+            "title": "Uptime S"
+          },
+          "max_connections": {
+            "type": "integer",
+            "title": "Max Connections"
+          },
+          "max_used_connections": {
+            "type": "integer",
+            "title": "Max Used Connections"
+          },
+          "buffer_pool_bytes": {
+            "type": "integer",
+            "title": "Buffer Pool Bytes"
+          },
+          "tables": {
+            "type": "integer",
+            "title": "Tables"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "data_bytes": {
+            "type": "integer",
+            "title": "Data Bytes"
+          },
+          "index_bytes": {
+            "type": "integer",
+            "title": "Index Bytes"
+          },
+          "free_bytes": {
+            "type": "integer",
+            "title": "Free Bytes"
+          },
+          "aborted_connects": {
+            "type": "integer",
+            "title": "Aborted Connects"
+          },
+          "bytes_in": {
+            "type": "integer",
+            "title": "Bytes In"
+          },
+          "bytes_out": {
+            "type": "integer",
+            "title": "Bytes Out"
+          },
+          "mix": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Mix"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "flavour",
+          "hostname",
+          "uptime_s",
+          "max_connections",
+          "max_used_connections",
+          "buffer_pool_bytes",
+          "tables",
+          "rows",
+          "data_bytes",
+          "index_bytes",
+          "free_bytes",
+          "aborted_connects",
+          "bytes_in",
+          "bytes_out",
+          "mix"
+        ],
+        "title": "ServerOut"
       },
       "ServicesForm": {
         "properties": {
@@ -18211,6 +20209,148 @@
         ],
         "title": "SimUpdate"
       },
+      "SpikeOut": {
+        "properties": {
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          },
+          "peak": {
+            "type": "number",
+            "title": "Peak"
+          },
+          "baseline": {
+            "type": "number",
+            "title": "Baseline"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric",
+          "start",
+          "end",
+          "peak",
+          "baseline",
+          "kind"
+        ],
+        "title": "SpikeOut"
+      },
+      "StatementOut": {
+        "properties": {
+          "digest": {
+            "type": "string",
+            "title": "Digest"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "total_ms": {
+            "type": "number",
+            "title": "Total Ms"
+          },
+          "avg_ms": {
+            "type": "number",
+            "title": "Avg Ms"
+          },
+          "max_ms": {
+            "type": "number",
+            "title": "Max Ms"
+          },
+          "rows_examined": {
+            "type": "number",
+            "title": "Rows Examined"
+          },
+          "rows_sent": {
+            "type": "number",
+            "title": "Rows Sent"
+          },
+          "no_index": {
+            "type": "integer",
+            "title": "No Index"
+          },
+          "tmp_disk": {
+            "type": "integer",
+            "title": "Tmp Disk"
+          },
+          "errors": {
+            "type": "integer",
+            "title": "Errors"
+          },
+          "first_seen": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Seen"
+          },
+          "last_seen": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen"
+          },
+          "share_pct": {
+            "type": "number",
+            "title": "Share Pct"
+          },
+          "hints": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hints"
+          }
+        },
+        "type": "object",
+        "required": [
+          "digest",
+          "text",
+          "count",
+          "total_ms",
+          "avg_ms",
+          "max_ms",
+          "rows_examined",
+          "rows_sent",
+          "no_index",
+          "tmp_disk",
+          "errors",
+          "first_seen",
+          "last_seen",
+          "share_pct",
+          "hints"
+        ],
+        "title": "StatementOut"
+      },
       "StatusChange": {
         "properties": {
           "status": {
@@ -19353,6 +21493,32 @@
         ],
         "title": "SystemStatus"
       },
+      "TableActionOut": {
+        "properties": {
+          "table": {
+            "type": "string",
+            "title": "Table"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "messages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Messages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "table",
+          "action",
+          "messages"
+        ],
+        "title": "TableActionOut"
+      },
       "TableCountOut": {
         "properties": {
           "table": {
@@ -19380,6 +21546,157 @@
           "matches"
         ],
         "title": "TableCountOut"
+      },
+      "TableOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "engine": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine"
+          },
+          "est_rows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Est Rows"
+          },
+          "data_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Bytes"
+          },
+          "index_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index Bytes"
+          },
+          "free_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Bytes"
+          },
+          "frag_pct": {
+            "type": "number",
+            "title": "Frag Pct"
+          },
+          "collation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collation"
+          },
+          "create_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Create Time"
+          },
+          "update_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Update Time"
+          },
+          "auto_increment": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Increment"
+          },
+          "has_pk": {
+            "type": "boolean",
+            "title": "Has Pk"
+          },
+          "indexes": {
+            "type": "integer",
+            "title": "Indexes"
+          },
+          "full_scan_rows": {
+            "type": "integer",
+            "title": "Full Scan Rows"
+          },
+          "unused_indexes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unused Indexes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "engine",
+          "est_rows",
+          "data_bytes",
+          "index_bytes",
+          "free_bytes",
+          "frag_pct",
+          "collation",
+          "create_time",
+          "update_time",
+          "auto_increment",
+          "has_pk",
+          "indexes",
+          "full_scan_rows",
+          "unused_indexes"
+        ],
+        "title": "TableOut"
       },
       "TemplateForm": {
         "properties": {
@@ -20245,6 +22562,73 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VariableIn": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value"
+        ],
+        "title": "VariableIn"
+      },
+      "VariableOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "editable": {
+            "type": "boolean",
+            "title": "Editable"
+          },
+          "advice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Advice"
+          },
+          "level": {
+            "type": "string",
+            "title": "Level"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "group",
+          "value",
+          "editable",
+          "advice",
+          "level"
+        ],
+        "title": "VariableOut"
       },
       "app__modules__geo__router__LegacyResult": {
         "properties": {

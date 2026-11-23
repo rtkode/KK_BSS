@@ -62,7 +62,21 @@
     "batch_not_found": "This load wasn't found.",
     "batch_already_undone": "This load was already undone.",
     "tenant_not_found": "That partner wasn't found.",
-    "legacy_inventory_missing": "The old system has no SIM inventory tables."
+    "legacy_inventory_missing": "The old system has no SIM inventory tables.",
+    "database_restoring": "The database is being restored. Everything is paused for a moment; try again shortly.",
+    "backup_busy": "A backup or restore is already running. Wait for it to finish.",
+    "mysqldump_missing": "mysqldump isn't installed on the API server.",
+    "mysql_missing": "The mysql client isn't installed on the API server.",
+    "file_missing": "The backup file is missing on the server.",
+    "kill_failed": "That query or connection couldn't be stopped. It may have finished already.",
+    "reset_failed": "The statistics couldn't be reset (the database user may lack the right).",
+    "set_failed": "The server refused the change (the database user may lack the right).",
+    "not_editable": "That setting can't be changed here.",
+    "bad_value": "That value isn't valid for this setting.",
+    "bad_schedule": "That schedule isn't valid.",
+    "unknown_table": "There's no such table.",
+    "own_connection": "That's this panel's own connection.",
+    "limits_out_of_order": "The critical limit must be beyond the warning limit."
   },
   "_meta": {
     "name": "English"
@@ -1027,6 +1041,10 @@
       "api_key_created": {
         "name": "Live API key created",
         "description": "Security notice to an account's API managers when a live API key is created."
+      },
+      "db_alert": {
+        "name": "Database alert",
+        "description": "Sent to the platform's admins when the database breaks an alert rule."
       },
       "test": {
         "name": "Test message",
@@ -2520,6 +2538,384 @@
       "inGroup_other": "{count} countries",
       "count_one": "{count} of {total} countries",
       "count_other": "{count} of {total} countries"
+    }
+  },
+  "dbp": {
+    "subtitle": "Health, speed, storage, backups and alerts for the platform's MySQL database, in one place.",
+    "saved": "Saved.",
+    "tabs": {
+      "overview": "Health",
+      "queries": "What's slow",
+      "tables": "Tables",
+      "backups": "Backups",
+      "alerts": "Alerts",
+      "settings": "Server settings",
+      "move": "Move server"
+    },
+    "status": {
+      "healthy": "Healthy",
+      "healthyText": "Everything is within its limits.",
+      "degraded": "Needs a look",
+      "degradedText": "Something is over a warning limit. See the list on the right.",
+      "critical": "In trouble",
+      "criticalText": "Something is over a critical limit. Act on the list on the right."
+    },
+    "range": {
+      "1h": "1 hour",
+      "6h": "6 hours",
+      "24h": "24 hours",
+      "7d": "7 days"
+    },
+    "units": {
+      "perSecond": "per second",
+      "perQuery": "per query, on average",
+      "ofMax": "of {max} allowed",
+      "fromMemory": "of reads served from memory",
+      "perMinute": "per minute",
+      "growth": "{size} a day",
+      "onDisk": "on disk"
+    },
+    "metrics": {
+      "qps": "Queries per second",
+      "avg_latency_ms": "Average query time",
+      "connections": "Open connections",
+      "running": "Queries running at once",
+      "slow_per_min": "Slow queries per minute",
+      "buffer_hit_pct": "Memory cache hit rate",
+      "lock_waits": "Lock waits per minute",
+      "rows_read_ps": "Rows read per second",
+      "size_bytes": "Database size"
+    },
+    "legend": {
+      "value": "Value",
+      "normal": "Normal level",
+      "limit": "Alert limit",
+      "unusual": "Unusual"
+    },
+    "overview": {
+      "attention": "Needs attention",
+      "allGood": "Nothing needs attention right now.",
+      "look": "Look",
+      "trends": "Trends",
+      "trendsHint": "Red bands mark stretches that were unusual for this database, or over an alert limit.",
+      "collecting": "Collecting history: a new point is added every minute, so the graphs fill in over the next few minutes.",
+      "notRunning": "Background sampling is off on this server, so points are only added while this page is open.",
+      "spikes_one": "{count} fluctuation in this period",
+      "spikes_other": "{count} fluctuations in this period",
+      "overLimit": "reached {peak}, over its limit (normally {normal})",
+      "unusual": "jumped to {peak} (normally {normal})",
+      "normal": "Normal",
+      "limit": "Limit",
+      "fluctuation": "Fluctuation",
+      "unusualPoint": "Unusual",
+      "storage": "Storage",
+      "data": "Data",
+      "indexes": "Indexes",
+      "free": "Reclaimable",
+      "tables": "Tables",
+      "rows": "Rows",
+      "workload": "Workload since start",
+      "mix": {
+        "select": "Reads",
+        "insert": "Inserts",
+        "update": "Updates",
+        "delete": "Deletes"
+      },
+      "traffic": "Traffic",
+      "protection": "Backups and alerts",
+      "lastBackup": "Last backup",
+      "nextBackup": "Next backup",
+      "never": "Never",
+      "notScheduled": "Not scheduled",
+      "kept": "Backups kept",
+      "openAlerts": "Open alerts",
+      "peakConnections": "Busiest moment",
+      "failedLogins": "Failed connection attempts",
+      "toBackups": "Backups",
+      "toAlerts": "Alerts",
+      "checked": "Checked {when}",
+      "server": "Server",
+      "version": "Version",
+      "uptime": "Running for",
+      "memory": "Memory cache"
+    },
+    "checks": {
+      "connections_pct": {
+        "title": "Running out of connections",
+        "text": "{value} of the allowed connections are in use (limit {limit})."
+      },
+      "running": {
+        "title": "Many queries at once",
+        "text": "{value} queries are running at the same moment (limit {limit})."
+      },
+      "avg_latency_ms": {
+        "title": "Queries are slow",
+        "text": "Queries take {value} on average (limit {limit}). See what's slow."
+      },
+      "slow_per_min": {
+        "title": "Slow queries",
+        "text": "{value} slow queries a minute (limit {limit})."
+      },
+      "buffer_hit_pct": {
+        "title": "Memory cache too small",
+        "text": "Only {value} of reads come from memory (limit {limit}); the rest go to disk."
+      },
+      "long_query_s": {
+        "title": "A query has been running a long time",
+        "text": "The longest has run for {value} (limit {limit})."
+      },
+      "lock_waits": {
+        "title": "Queries waiting on locks",
+        "text": "{value} queries are waiting for another to let go of a row (limit {limit})."
+      },
+      "backup_age_h": {
+        "title": "Backup overdue",
+        "text": "The last good backup is {value} old (limit {limit})."
+      },
+      "size_gb": {
+        "title": "Database is large",
+        "text": "The database is {value} (limit {limit})."
+      },
+      "no_primary_key": {
+        "title": "Tables without a primary key",
+        "text": "{count} tables have no primary key, which slows updates and replication."
+      },
+      "fragmented": {
+        "title": "Space to reclaim",
+        "text": "{count} tables have a lot of empty space; Optimize gives it back."
+      },
+      "full_scans": {
+        "title": "Queries that read whole tables",
+        "text": "{count} slow query shapes don't use an index."
+      },
+      "ps_off": {
+        "title": "Query statistics are off",
+        "text": "performance_schema is off, so slow queries can't be explained."
+      }
+    },
+    "rules": {
+      "connections_pct": "Connections in use",
+      "running": "Queries running at once",
+      "avg_latency_ms": "Average query time",
+      "slow_per_min": "Slow queries per minute",
+      "buffer_hit_pct": "Memory cache hit rate",
+      "long_query_s": "Longest running query",
+      "lock_waits": "Queries waiting on locks",
+      "backup_age_h": "Time since last backup",
+      "size_gb": "Database size (GB)"
+    },
+    "queries": {
+      "running": "Running now",
+      "live": "Live",
+      "idle": "No queries running right now.",
+      "noAccess": "The database user can't see this (it needs the PROCESS privilege).",
+      "locks": "Waiting on locks",
+      "noLocks": "No query is waiting on a lock.",
+      "idleTx": "(idle, holding a transaction open)",
+      "endBlocker": "End connection",
+      "stop": "Stop",
+      "top": "Where the time goes",
+      "topHint": "Query shapes grouped together (values replaced by ?), heaviest first. Click one for advice.",
+      "order": {
+        "total": "Total time",
+        "avg": "Slowest on average",
+        "count": "Most calls",
+        "rows": "Most rows read"
+      },
+      "reset": "Reset statistics",
+      "noPs": "Query statistics aren't available (performance_schema is off or not readable).",
+      "none": "No queries recorded yet.",
+      "seen": "First seen {first}, last {last}",
+      "total": "{time} in total",
+      "errors_one": "{count} error",
+      "errors_other": "{count} errors",
+      "col": {
+        "time": "Running for",
+        "query": "Query",
+        "state": "Doing",
+        "who": "User",
+        "waiting": "Waiting",
+        "table": "Table",
+        "waitingQuery": "Waiting query",
+        "blocker": "Blocked by",
+        "share": "Share of time",
+        "calls": "Calls",
+        "avg": "Average",
+        "max": "Slowest",
+        "rows": "Rows read → sent"
+      },
+      "stopTitle": "Stop this query?",
+      "stopText": "Query #{pid} is stopped and its change rolled back. The connection stays open.",
+      "endTitle": "End this connection?",
+      "endText": "Connection #{pid} is closed and any open transaction rolled back. The waiting queries can then go on."
+    },
+    "hints": {
+      "no_index": "No index",
+      "reads_many": "Reads many rows",
+      "tmp_disk": "Temp table on disk",
+      "slow": "Slow"
+    },
+    "hintsFix": {
+      "no_index": "the query reads the whole table. An index on the columns in its WHERE or JOIN would let it jump to the rows.",
+      "reads_many": "it reads far more rows than it returns. A better index, or a tighter filter, cuts the work.",
+      "tmp_disk": "sorting or grouping spilled to disk. An index matching the ORDER BY / GROUP BY, or a larger tmp_table_size, helps.",
+      "slow": "it takes over half a second on average. Start with the advice above."
+    },
+    "tables": {
+      "count": "Tables",
+      "reclaimable": "Reclaimable",
+      "find": "Find a table…",
+      "noPk": "No primary key",
+      "unused_one": "{count} unused index",
+      "unused_other": "{count} unused indexes",
+      "updated": "changed {when}",
+      "col": {
+        "table": "Table",
+        "size": "Size",
+        "rows": "Rows",
+        "indexes": "Indexes",
+        "free": "Empty space",
+        "scans": "Rows read by full scans"
+      },
+      "actions": {
+        "analyze": "Analyze",
+        "check": "Check",
+        "optimize": "Optimize"
+      },
+      "done": "{action} finished on {table}.",
+      "legend": "Analyze refreshes the statistics the planner uses. Check looks for damage. Optimize rebuilds the table and gives back empty space.",
+      "optimizeTitle": "Optimize {table}?",
+      "optimizeText": "The table is rebuilt. On a large table this takes a while and uses extra disk space while it runs; reads and writes keep working on MySQL 8."
+    },
+    "backups": {
+      "noTools": "mysqldump and mysql aren't installed on the API server, so backups can't run. Install the MySQL client tools there.",
+      "now": "Back up",
+      "freeDisk": "Free disk space",
+      "run": "Back up now",
+      "where": "Saved to {dir}",
+      "running": "Backing up… {size} written so far.",
+      "restoring": "Restoring… a safety backup is taken first.",
+      "schedule": "Schedule",
+      "auto": "Back up automatically",
+      "autoHint": "Runs on the API server; old backups are removed by the rules below.",
+      "every": "How often",
+      "everyOpt": {
+        "6h": "Every 6 hours",
+        "12h": "Every 12 hours",
+        "daily": "Every day",
+        "weekly": "Every week"
+      },
+      "day": "Day",
+      "at": "At",
+      "startAt": "Starting at",
+      "zone": "Time zone",
+      "keepDays": "Keep for (days)",
+      "keepCount": "Keep at most",
+      "keepHint": "A backup is removed when it is older than the days above or past the count. The newest good backup is always kept.",
+      "list": "Backups",
+      "empty": "No backups yet.",
+      "bySchedule": "By schedule",
+      "tables_one": "{count} table",
+      "tables_other": "{count} tables",
+      "trigger": {
+        "manual": "Manual",
+        "scheduled": "Scheduled",
+        "restore": "Safety"
+      },
+      "status": {
+        "ok": "Ready",
+        "running": "Running",
+        "failed": "Failed"
+      },
+      "fileGone": "File missing on the server",
+      "download": "Download",
+      "restore": "Restore",
+      "col": {
+        "when": "Taken",
+        "kind": "Type",
+        "size": "Size",
+        "status": "Status"
+      },
+      "restoreTitle": "Restore the backup from {when}?",
+      "restoreText": "Every table is put back as it was at that moment. A fresh backup of the database as it is now is taken first, so you can undo this by restoring that one. Backups and alert history are kept.",
+      "restoreAgree": "I understand changes made since this backup are replaced",
+      "restoreGo": "Restore",
+      "deleteTitle": "Delete this backup?",
+      "deleteText": "The backup from {when} and its file are deleted."
+    },
+    "alerts": {
+      "open": "Open alerts",
+      "noneOpen": "No open alerts.",
+      "limit": "limit",
+      "since": "since {when}",
+      "worst": "worst {value}",
+      "emailed": "emailed",
+      "acked": "Seen by {who}",
+      "ack": "Mark as seen",
+      "rulesTitle": "Alert rules",
+      "rulesHint": "An alert opens when a value passes the warning or critical limit, and closes on its own when it's back. Checked every minute.",
+      "highIsBad": "Alert when higher",
+      "lowIsBad": "Alert when lower",
+      "col": {
+        "rule": "Rule",
+        "now": "Now",
+        "warning": "Warning",
+        "critical": "Critical",
+        "when": "Opened",
+        "lasted": "Lasted",
+        "worst": "Worst"
+      },
+      "email": "Email the platform admins when an alert opens",
+      "history": "Past alerts",
+      "noHistory": "No past alerts."
+    },
+    "settings": {
+      "note": "Changes here apply to the running server at once and last until it restarts. To keep them, also put them in the server's my.cnf.",
+      "groups": {
+        "server": "Server",
+        "connections": "Connections",
+        "memory": "Memory",
+        "durability": "Safety of data",
+        "diagnostics": "Diagnostics"
+      },
+      "vars": {
+        "version": "Version",
+        "version_comment": "Edition",
+        "hostname": "Host name",
+        "datadir": "Data folder",
+        "time_zone": "Time zone",
+        "character_set_server": "Character set",
+        "collation_server": "Collation",
+        "sql_mode": "SQL mode",
+        "max_connections": "Connections allowed",
+        "wait_timeout": "Idle connection timeout (s)",
+        "max_allowed_packet": "Largest single message",
+        "innodb_buffer_pool_size": "Memory cache size",
+        "tmp_table_size": "Temp table size in memory",
+        "max_heap_table_size": "Memory table size",
+        "sort_buffer_size": "Sort buffer per query",
+        "innodb_flush_log_at_trx_commit": "Write to disk on every commit",
+        "sync_binlog": "Sync binary log",
+        "log_bin": "Binary log",
+        "binlog_expire_logs_seconds": "Binary log kept for (s)",
+        "innodb_redo_log_capacity": "Redo log size",
+        "slow_query_log": "Slow query log",
+        "long_query_time": "Slow means longer than (s)",
+        "log_queries_not_using_indexes": "Log queries without an index",
+        "performance_schema": "Query statistics (performance_schema)"
+      },
+      "advice": {
+        "buffer_small": "Smaller than the data. More of it fits in memory if this is raised towards the database size.",
+        "connections_near": "The busiest moment came close to this limit. Raise it, or check for connection leaks.",
+        "slow_log_off": "Off. Switch it on to keep a log of slow queries on the server.",
+        "ps_off": "Off, so 'What's slow' can't show anything. Switch it on in my.cnf and restart.",
+        "binlog_off": "Off. Point-in-time recovery and replicas need it.",
+        "not_durable": "Not 1, so the last second of changes can be lost if the server crashes."
+      }
+    },
+    "restore": {
+      "title": "Restoring the database",
+      "text": "Every table is being put back from the backup. The platform is paused until it finishes, which usually takes a minute or two. This page carries on by itself."
     }
   }
 }

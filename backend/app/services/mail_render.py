@@ -198,6 +198,18 @@ TEMPLATES: tuple[TemplateDef, ...] = (
         (*_COMMON, "api_url", "key_name", "created_by"),
     ),
     TemplateDef(
+        "db_alert",
+        "Database alert",
+        "Sent to the platform's admins when the database breaks an alert rule.",
+        "Database alert ({{severity}}): {{alert}}",
+        "# Database alert\n\nHello {{name}}, the {{platform_name}} database needs a look:\n\n"
+        "**{{alert}}**\n\nSeverity: {{severity}}. The control panel shows what is behind it.\n\n"
+        "{{button}}",
+        "Open the database panel",
+        "panel_url",
+        (*_COMMON, "alert", "severity", "panel_url"),
+    ),
+    TemplateDef(
         "test",
         "Test message",
         "Sent from the mail settings to check that sending works.",

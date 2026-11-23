@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { api, call, type Schemas } from "@/api/client";
-import { PageHeader } from "@/app/AdminLayout";
 import { Alert, Badge, Button, Card, Check, Field, Spinner, cx } from "@/ui";
 import { ConfirmCodeField } from "@/modules/auth/ConfirmCodeField";
 import { useT } from "@/i18n";
@@ -12,7 +11,8 @@ const STEPS = ["new", "copy", "check", "done"];
 
 const stepIndex = (s: State["step"]) => ({ idle: 0, tested: 1, copied: 2, done: 3 })[s];
 
-export function DatabasePage() {
+/** Move the platform to another MySQL server: the "Move server" tab of the database panel. */
+export function MoveServerPanel() {
   const t = useT();
   const qc = useQueryClient();
   const state = useQuery({ queryKey: KEY, queryFn: () => call(api.GET("/api/v1/system/database")) });
@@ -27,7 +27,6 @@ export function DatabasePage() {
 
   return (
     <>
-      <PageHeader title={t("db.title")} subtitle={t("db.subtitle")} />
       <Card title={t("db.current")} className="mb-6">
         <ServerLine info={s.current} version={s.current_version} />
         {s.managed_by_environment && (
@@ -116,7 +115,7 @@ function TestStep({ onDone }: { onDone: (s: State) => void }) {
   );
 }
 
-function Reauth({ label, warning, busy, error, onSubmit }: {
+export function Reauth({ label, warning, busy, error, onSubmit }: {
   label: string; warning: string; busy: boolean; error: Error | null; onSubmit: (b: { password: string; code: string | null; confirm: true }) => void;
 }) {
   const t = useT();

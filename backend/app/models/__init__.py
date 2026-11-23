@@ -1,4 +1,5 @@
 from app.models.base import Base
+from app.models.db_monitor import DbAlert, DbBackup, DbMetricSample
 from app.models.geo import GeoCountry, GeoRegion, GeoRegionCountry
 from app.models.partner import TenantProfile, TenantSupplier
 from app.models.platform import (
@@ -47,6 +48,9 @@ __all__ = [
     "AuthSession",
     "Base",
     "Branding",
+    "DbAlert",
+    "DbBackup",
+    "DbMetricSample",
     "GeoCountry",
     "GeoRegion",
     "GeoRegionCountry",

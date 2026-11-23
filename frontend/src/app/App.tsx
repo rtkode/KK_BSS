@@ -12,7 +12,7 @@ import { NetworkPage } from "@/modules/network/NetworkPage";
 import { PartnerPage } from "@/modules/network/PartnerPage";
 import { PartnerWizard } from "@/modules/network/PartnerWizard";
 import { SetupPage } from "@/modules/setup/SetupPage";
-import { DatabasePage } from "@/modules/system/DatabasePage";
+import { DatabasePage } from "@/modules/system/database/DatabasePage";
 import { SecurityPage } from "@/modules/system/SecurityPage";
 import { SettingsHomePage } from "@/modules/system/SettingsHomePage";
 import { MenuPage } from "@/modules/system/MenuPage";

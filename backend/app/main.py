@@ -38,11 +38,12 @@ from app.modules.setup.router import router as setup_router
 from app.modules.suppliers.rates import router as supplier_rates_router
 from app.modules.suppliers.router import router as suppliers_router
 from app.modules.system.database_router import router as database_router
+from app.modules.system.db_admin_router import router as db_admin_router
 from app.modules.system.menu_router import router as menu_router
 from app.modules.system.router import router as system_router
 from app.modules.system.security_router import router as security_router
 from app.modules.tenants.router import router as tenants_router
-from app.services import sessions
+from app.services import db_monitor, db_worker, sessions
 from app.services.bootstrap import bootstrap, start_sandbox
 from app.services.db_switch import SwitchState
 
@@ -107,13 +108,22 @@ def _log_partner_call(
         db.commit()
 
 
+RESTORE_WATCH = f"{API_PREFIX}/system/database/job"
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         _start_database(app, settings)
+        worker = None
+        if settings.db_monitor and settings.app_env != "test" and app.state.db_config is not None:
+            worker = db_worker.Worker(app.state, settings)
+            worker.start()
         yield
+        if worker is not None:
+            worker.shutdown()
         app.state.database.dispose()
         app.state.sandbox_database.dispose()
 
@@ -156,8 +166,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             path.startswith(PARTNER_API_PREFIX)
             or (request.method not in SAFE_METHODS and not path.startswith(READ_ONLY_ALLOWED))
         )
+        job = db_monitor.busy()
+        restoring = job is not None and job.kind == "restore"
         if not app.state.database.configured and not path.startswith(SETUP_OPEN_PATHS):
             response: Response = JSONResponse({"detail": "setup_required"}, status_code=503)
+        elif (
+            restoring
+            and path.startswith((API_PREFIX, PARTNER_API_PREFIX))
+            and path != RESTORE_WATCH
+        ):
+            # Tables are being reloaded: answer nothing until they're whole again.
+            response = JSONResponse(
+                {"detail": "database_restoring"}, status_code=503, headers={"Retry-After": "30"}
+            )
         elif read_only:
             response = JSONResponse(
                 {"detail": "maintenance_read_only"}, status_code=503, headers={"Retry-After": "300"}
@@ -166,7 +187,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             response = await call_next(request)
         if path.startswith(PARTNER_API_PREFIX):
             response.headers["X-Request-Id"] = uuid.uuid4().hex
-            if app.state.database.configured:
+            if app.state.database.configured and not restoring:
                 try:
                     await run_in_threadpool(
                         _log_partner_call,
@@ -194,6 +215,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         iam_router,
         api_access_router,
         database_router,
+        db_admin_router,
         mail_router,
         security_router,
         menu_router,

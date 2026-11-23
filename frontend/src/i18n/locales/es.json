@@ -62,7 +62,21 @@
     "batch_not_found": "No se encontró esta carga.",
     "batch_already_undone": "Esta carga ya se deshizo.",
     "tenant_not_found": "No se encontró ese socio.",
-    "legacy_inventory_missing": "El sistema anterior no tiene tablas de inventario de SIM."
+    "legacy_inventory_missing": "El sistema anterior no tiene tablas de inventario de SIM.",
+    "database_restoring": "Se está restaurando la base de datos. Todo está en pausa un momento; inténtalo de nuevo en breve.",
+    "backup_busy": "Ya hay una copia o restauración en curso. Espera a que termine.",
+    "mysqldump_missing": "mysqldump no está instalado en el servidor de la API.",
+    "mysql_missing": "El cliente mysql no está instalado en el servidor de la API.",
+    "file_missing": "Falta el archivo de la copia en el servidor.",
+    "kill_failed": "No se pudo detener esa consulta o conexión. Puede que ya haya terminado.",
+    "reset_failed": "No se pudieron reiniciar las estadísticas (puede que el usuario de la base de datos no tenga permiso).",
+    "set_failed": "El servidor rechazó el cambio (puede que el usuario de la base de datos no tenga permiso).",
+    "not_editable": "Ese ajuste no se puede cambiar aquí.",
+    "bad_value": "Ese valor no es válido para este ajuste.",
+    "bad_schedule": "Esa programación no es válida.",
+    "unknown_table": "No existe esa tabla.",
+    "own_connection": "Es la propia conexión de este panel.",
+    "limits_out_of_order": "El límite crítico debe ir más allá del límite de aviso."
   },
   "_meta": {
     "name": "Español"
@@ -1027,6 +1041,10 @@
       "api_key_created": {
         "name": "Clave de API de producción creada",
         "description": "Aviso de seguridad para los responsables de API de una cuenta cuando se crea una clave de API de producción."
+      },
+      "db_alert": {
+        "name": "Alerta de base de datos",
+        "description": "Se envía a los administradores de la plataforma cuando la base de datos incumple una regla de alerta."
       },
       "test": {
         "name": "Mensaje de prueba",
@@ -2654,6 +2672,384 @@
       "inGroup_other": "{count} países",
       "count_one": "{count} de {total} países",
       "count_other": "{count} de {total} países"
+    }
+  },
+  "dbp": {
+    "subtitle": "Salud, velocidad, almacenamiento, copias de seguridad y alertas de la base de datos MySQL de la plataforma, en un solo lugar.",
+    "saved": "Guardado.",
+    "tabs": {
+      "overview": "Salud",
+      "queries": "Qué va lento",
+      "tables": "Tablas",
+      "backups": "Copias",
+      "alerts": "Alertas",
+      "settings": "Ajustes del servidor",
+      "move": "Cambiar de servidor"
+    },
+    "status": {
+      "healthy": "Saludable",
+      "healthyText": "Todo está dentro de sus límites.",
+      "degraded": "Requiere revisión",
+      "degradedText": "Algo supera un límite de aviso. Mira la lista de la derecha.",
+      "critical": "Con problemas",
+      "criticalText": "Algo supera un límite crítico. Actúa sobre la lista de la derecha."
+    },
+    "range": {
+      "1h": "1 hora",
+      "6h": "6 horas",
+      "24h": "24 horas",
+      "7d": "7 días"
+    },
+    "units": {
+      "perSecond": "por segundo",
+      "perQuery": "por consulta, de media",
+      "ofMax": "de {max} permitidas",
+      "fromMemory": "de lecturas servidas desde memoria",
+      "perMinute": "por minuto",
+      "growth": "{size} al día",
+      "onDisk": "en disco"
+    },
+    "metrics": {
+      "qps": "Consultas por segundo",
+      "avg_latency_ms": "Tiempo medio de consulta",
+      "connections": "Conexiones abiertas",
+      "running": "Consultas a la vez",
+      "slow_per_min": "Consultas lentas por minuto",
+      "buffer_hit_pct": "Aciertos de la caché en memoria",
+      "lock_waits": "Esperas de bloqueo por minuto",
+      "rows_read_ps": "Filas leídas por segundo",
+      "size_bytes": "Tamaño de la base de datos"
+    },
+    "legend": {
+      "value": "Valor",
+      "normal": "Nivel normal",
+      "limit": "Límite de alerta",
+      "unusual": "Inusual"
+    },
+    "overview": {
+      "attention": "Requiere atención",
+      "allGood": "Nada requiere atención ahora mismo.",
+      "look": "Ver",
+      "trends": "Tendencias",
+      "trendsHint": "Las bandas rojas marcan tramos inusuales para esta base de datos o por encima de un límite de alerta.",
+      "collecting": "Recopilando historial: se añade un punto cada minuto, así que las gráficas se completan en los próximos minutos.",
+      "notRunning": "El muestreo en segundo plano está desactivado en este servidor, así que solo se añaden puntos mientras esta página está abierta.",
+      "spikes_one": "{count} fluctuación en este periodo",
+      "spikes_other": "{count} fluctuaciones en este periodo",
+      "overLimit": "llegó a {peak}, por encima de su límite (normalmente {normal})",
+      "unusual": "subió a {peak} (normalmente {normal})",
+      "normal": "Normal",
+      "limit": "Límite",
+      "fluctuation": "Fluctuación",
+      "unusualPoint": "Inusual",
+      "storage": "Almacenamiento",
+      "data": "Datos",
+      "indexes": "Índices",
+      "free": "Recuperable",
+      "tables": "Tablas",
+      "rows": "Filas",
+      "workload": "Carga desde el arranque",
+      "mix": {
+        "select": "Lecturas",
+        "insert": "Altas",
+        "update": "Cambios",
+        "delete": "Borrados"
+      },
+      "traffic": "Tráfico",
+      "protection": "Copias y alertas",
+      "lastBackup": "Última copia",
+      "nextBackup": "Próxima copia",
+      "never": "Nunca",
+      "notScheduled": "Sin programar",
+      "kept": "Copias guardadas",
+      "openAlerts": "Alertas abiertas",
+      "peakConnections": "Momento de más carga",
+      "failedLogins": "Intentos de conexión fallidos",
+      "toBackups": "Copias",
+      "toAlerts": "Alertas",
+      "checked": "Comprobado {when}",
+      "server": "Servidor",
+      "version": "Versión",
+      "uptime": "En marcha desde hace",
+      "memory": "Caché en memoria"
+    },
+    "checks": {
+      "connections_pct": {
+        "title": "Se agotan las conexiones",
+        "text": "Se usa el {value} de las conexiones permitidas (límite {limit})."
+      },
+      "running": {
+        "title": "Muchas consultas a la vez",
+        "text": "Hay {value} consultas en marcha al mismo tiempo (límite {limit})."
+      },
+      "avg_latency_ms": {
+        "title": "Las consultas van lentas",
+        "text": "Las consultas tardan {value} de media (límite {limit}). Mira qué va lento."
+      },
+      "slow_per_min": {
+        "title": "Consultas lentas",
+        "text": "{value} consultas lentas por minuto (límite {limit})."
+      },
+      "buffer_hit_pct": {
+        "title": "Caché en memoria pequeña",
+        "text": "Solo el {value} de las lecturas sale de memoria (límite {limit}); el resto va a disco."
+      },
+      "long_query_s": {
+        "title": "Una consulta lleva mucho tiempo",
+        "text": "La más larga lleva {value} (límite {limit})."
+      },
+      "lock_waits": {
+        "title": "Consultas esperando bloqueos",
+        "text": "{value} consultas esperan a que otra suelte una fila (límite {limit})."
+      },
+      "backup_age_h": {
+        "title": "Copia atrasada",
+        "text": "La última copia correcta tiene {value} (límite {limit})."
+      },
+      "size_gb": {
+        "title": "Base de datos grande",
+        "text": "La base de datos ocupa {value} (límite {limit})."
+      },
+      "no_primary_key": {
+        "title": "Tablas sin clave primaria",
+        "text": "{count} tablas no tienen clave primaria, lo que ralentiza cambios y réplicas."
+      },
+      "fragmented": {
+        "title": "Espacio por recuperar",
+        "text": "{count} tablas tienen mucho espacio vacío; Optimizar lo devuelve."
+      },
+      "full_scans": {
+        "title": "Consultas que leen tablas enteras",
+        "text": "{count} tipos de consulta lenta no usan un índice."
+      },
+      "ps_off": {
+        "title": "Estadísticas de consultas desactivadas",
+        "text": "performance_schema está desactivado, así que no se pueden explicar las consultas lentas."
+      }
+    },
+    "rules": {
+      "connections_pct": "Conexiones en uso",
+      "running": "Consultas a la vez",
+      "avg_latency_ms": "Tiempo medio de consulta",
+      "slow_per_min": "Consultas lentas por minuto",
+      "buffer_hit_pct": "Aciertos de la caché en memoria",
+      "long_query_s": "Consulta más larga en curso",
+      "lock_waits": "Consultas esperando bloqueos",
+      "backup_age_h": "Tiempo desde la última copia",
+      "size_gb": "Tamaño de la base de datos (GB)"
+    },
+    "queries": {
+      "running": "En marcha ahora",
+      "live": "En directo",
+      "idle": "No hay consultas en marcha ahora mismo.",
+      "noAccess": "El usuario de la base de datos no puede verlo (necesita el privilegio PROCESS).",
+      "locks": "Esperando bloqueos",
+      "noLocks": "Ninguna consulta espera un bloqueo.",
+      "idleTx": "(inactiva, con una transacción abierta)",
+      "endBlocker": "Cerrar conexión",
+      "stop": "Detener",
+      "top": "En qué se va el tiempo",
+      "topHint": "Tipos de consulta agrupados (los valores se sustituyen por ?), de más a menos pesados. Haz clic en uno para ver consejos.",
+      "order": {
+        "total": "Tiempo total",
+        "avg": "Más lentas de media",
+        "count": "Más llamadas",
+        "rows": "Más filas leídas"
+      },
+      "reset": "Reiniciar estadísticas",
+      "noPs": "Las estadísticas de consultas no están disponibles (performance_schema desactivado o sin acceso).",
+      "none": "Aún no hay consultas registradas.",
+      "seen": "Vista por primera vez {first}, la última {last}",
+      "total": "{time} en total",
+      "errors_one": "{count} error",
+      "errors_other": "{count} errores",
+      "col": {
+        "time": "En marcha",
+        "query": "Consulta",
+        "state": "Haciendo",
+        "who": "Usuario",
+        "waiting": "Esperando",
+        "table": "Tabla",
+        "waitingQuery": "Consulta en espera",
+        "blocker": "Bloqueada por",
+        "share": "Parte del tiempo",
+        "calls": "Llamadas",
+        "avg": "Media",
+        "max": "Más lenta",
+        "rows": "Filas leídas → enviadas"
+      },
+      "stopTitle": "¿Detener esta consulta?",
+      "stopText": "La consulta #{pid} se detiene y su cambio se deshace. La conexión sigue abierta.",
+      "endTitle": "¿Cerrar esta conexión?",
+      "endText": "La conexión #{pid} se cierra y se deshace cualquier transacción abierta. Las consultas en espera pueden seguir."
+    },
+    "hints": {
+      "no_index": "Sin índice",
+      "reads_many": "Lee muchas filas",
+      "tmp_disk": "Tabla temporal en disco",
+      "slow": "Lenta"
+    },
+    "hintsFix": {
+      "no_index": "la consulta lee la tabla entera. Un índice sobre las columnas de su WHERE o JOIN le permitiría ir directa a las filas.",
+      "reads_many": "lee muchas más filas de las que devuelve. Un índice mejor, o un filtro más estricto, reduce el trabajo.",
+      "tmp_disk": "la ordenación o agrupación pasó a disco. Un índice que coincida con el ORDER BY / GROUP BY, o un tmp_table_size mayor, ayuda.",
+      "slow": "tarda más de medio segundo de media. Empieza por los consejos de arriba."
+    },
+    "tables": {
+      "count": "Tablas",
+      "reclaimable": "Recuperable",
+      "find": "Buscar una tabla…",
+      "noPk": "Sin clave primaria",
+      "unused_one": "{count} índice sin usar",
+      "unused_other": "{count} índices sin usar",
+      "updated": "cambiada {when}",
+      "col": {
+        "table": "Tabla",
+        "size": "Tamaño",
+        "rows": "Filas",
+        "indexes": "Índices",
+        "free": "Espacio vacío",
+        "scans": "Filas leídas en recorridos completos"
+      },
+      "actions": {
+        "analyze": "Analizar",
+        "check": "Comprobar",
+        "optimize": "Optimizar"
+      },
+      "done": "{action} terminado en {table}.",
+      "legend": "Analizar actualiza las estadísticas que usa el planificador. Comprobar busca daños. Optimizar reconstruye la tabla y devuelve el espacio vacío.",
+      "optimizeTitle": "¿Optimizar {table}?",
+      "optimizeText": "La tabla se reconstruye. En una tabla grande tarda un rato y usa espacio extra en disco mientras dura; en MySQL 8 se puede seguir leyendo y escribiendo."
+    },
+    "backups": {
+      "noTools": "mysqldump y mysql no están instalados en el servidor de la API, así que las copias no pueden hacerse. Instala allí las herramientas cliente de MySQL.",
+      "now": "Hacer copia",
+      "freeDisk": "Espacio libre en disco",
+      "run": "Hacer copia ahora",
+      "where": "Se guarda en {dir}",
+      "running": "Haciendo copia… {size} escritos hasta ahora.",
+      "restoring": "Restaurando… primero se hace una copia de seguridad.",
+      "schedule": "Programación",
+      "auto": "Hacer copias automáticamente",
+      "autoHint": "Se hacen en el servidor de la API; las copias antiguas se borran según las reglas de abajo.",
+      "every": "Con qué frecuencia",
+      "everyOpt": {
+        "6h": "Cada 6 horas",
+        "12h": "Cada 12 horas",
+        "daily": "Cada día",
+        "weekly": "Cada semana"
+      },
+      "day": "Día",
+      "at": "A las",
+      "startAt": "Empezando a las",
+      "zone": "Zona horaria",
+      "keepDays": "Guardar durante (días)",
+      "keepCount": "Guardar como máximo",
+      "keepHint": "Una copia se borra cuando supera los días indicados o el número máximo. La copia correcta más reciente siempre se guarda.",
+      "list": "Copias",
+      "empty": "Aún no hay copias.",
+      "bySchedule": "Programada",
+      "tables_one": "{count} tabla",
+      "tables_other": "{count} tablas",
+      "trigger": {
+        "manual": "Manual",
+        "scheduled": "Programada",
+        "restore": "Seguridad"
+      },
+      "status": {
+        "ok": "Lista",
+        "running": "En curso",
+        "failed": "Fallida"
+      },
+      "fileGone": "Falta el archivo en el servidor",
+      "download": "Descargar",
+      "restore": "Restaurar",
+      "col": {
+        "when": "Hecha",
+        "kind": "Tipo",
+        "size": "Tamaño",
+        "status": "Estado"
+      },
+      "restoreTitle": "¿Restaurar la copia de {when}?",
+      "restoreText": "Todas las tablas vuelven a como estaban en ese momento. Antes se hace una copia de la base de datos tal como está ahora, así que puedes deshacerlo restaurando esa. Las copias y el historial de alertas se mantienen.",
+      "restoreAgree": "Entiendo que los cambios hechos desde esta copia se sustituyen",
+      "restoreGo": "Restaurar",
+      "deleteTitle": "¿Borrar esta copia?",
+      "deleteText": "Se borran la copia de {when} y su archivo."
+    },
+    "alerts": {
+      "open": "Alertas abiertas",
+      "noneOpen": "No hay alertas abiertas.",
+      "limit": "límite",
+      "since": "desde {when}",
+      "worst": "peor {value}",
+      "emailed": "enviada por correo",
+      "acked": "Vista por {who}",
+      "ack": "Marcar como vista",
+      "rulesTitle": "Reglas de alerta",
+      "rulesHint": "Una alerta se abre cuando un valor pasa el límite de aviso o crítico, y se cierra sola cuando vuelve. Se comprueba cada minuto.",
+      "highIsBad": "Alerta si sube",
+      "lowIsBad": "Alerta si baja",
+      "col": {
+        "rule": "Regla",
+        "now": "Ahora",
+        "warning": "Aviso",
+        "critical": "Crítico",
+        "when": "Abierta",
+        "lasted": "Duró",
+        "worst": "Peor"
+      },
+      "email": "Enviar un correo a los administradores de la plataforma cuando se abra una alerta",
+      "history": "Alertas pasadas",
+      "noHistory": "No hay alertas pasadas."
+    },
+    "settings": {
+      "note": "Los cambios se aplican al servidor en marcha al instante y duran hasta que se reinicie. Para conservarlos, ponlos también en el my.cnf del servidor.",
+      "groups": {
+        "server": "Servidor",
+        "connections": "Conexiones",
+        "memory": "Memoria",
+        "durability": "Seguridad de los datos",
+        "diagnostics": "Diagnóstico"
+      },
+      "vars": {
+        "version": "Versión",
+        "version_comment": "Edición",
+        "hostname": "Nombre del equipo",
+        "datadir": "Carpeta de datos",
+        "time_zone": "Zona horaria",
+        "character_set_server": "Juego de caracteres",
+        "collation_server": "Intercalación",
+        "sql_mode": "Modo SQL",
+        "max_connections": "Conexiones permitidas",
+        "wait_timeout": "Cierre de conexiones inactivas (s)",
+        "max_allowed_packet": "Mensaje más grande",
+        "innodb_buffer_pool_size": "Tamaño de la caché en memoria",
+        "tmp_table_size": "Tamaño de tablas temporales en memoria",
+        "max_heap_table_size": "Tamaño de tablas en memoria",
+        "sort_buffer_size": "Búfer de ordenación por consulta",
+        "innodb_flush_log_at_trx_commit": "Escribir en disco en cada confirmación",
+        "sync_binlog": "Sincronizar el registro binario",
+        "log_bin": "Registro binario",
+        "binlog_expire_logs_seconds": "Registro binario guardado durante (s)",
+        "innodb_redo_log_capacity": "Tamaño del registro de rehacer",
+        "slow_query_log": "Registro de consultas lentas",
+        "long_query_time": "Lenta significa más de (s)",
+        "log_queries_not_using_indexes": "Registrar consultas sin índice",
+        "performance_schema": "Estadísticas de consultas (performance_schema)"
+      },
+      "advice": {
+        "buffer_small": "Menor que los datos. Cabría más en memoria si se sube hacia el tamaño de la base de datos.",
+        "connections_near": "El momento de más carga se acercó a este límite. Súbelo o revisa si hay fugas de conexiones.",
+        "slow_log_off": "Desactivado. Actívalo para guardar en el servidor un registro de consultas lentas.",
+        "ps_off": "Desactivado, así que «Qué va lento» no puede mostrar nada. Actívalo en my.cnf y reinicia.",
+        "binlog_off": "Desactivado. La recuperación a un momento concreto y las réplicas lo necesitan.",
+        "not_durable": "No es 1, así que el último segundo de cambios puede perderse si el servidor se cae."
+      }
+    },
+    "restore": {
+      "title": "Restaurando la base de datos",
+      "text": "Se están recuperando todas las tablas desde la copia. La plataforma está en pausa hasta que termine, normalmente uno o dos minutos. Esta página continuará sola."
     }
   }
 }
