@@ -21,7 +21,11 @@ def test_seeded_menu_follows_permissions(admin: Session) -> None:
         "Dashboard", "Partners", "Master data", "Suppliers & Inventory", "Developers", "Settings"
     ]  # fmt: skip
     settings = _by_label(menu)["Settings"]
-    assert [p["route_path"] for p in settings["pages"]][:2] == ["/settings", "/settings/appearance"]
+    assert [p["route_path"] for p in settings["pages"]][:4] == [
+        "/settings", "/users", "/roles", "/settings/appearance"
+    ]  # fmt: skip
+    partners = [p["route_path"] for p in _by_label(menu)["Partners"]["pages"]]
+    assert partners == ["/network"]
     assert "/settings/menu" in [p["route_path"] for p in settings["pages"]]
 
     # A partner admin has no platform settings: no Security, Database or Menu pages.
