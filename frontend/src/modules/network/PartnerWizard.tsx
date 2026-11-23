@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowLeft, ArrowRight, Building2, Check as CheckIcon, CircleAlert, CircleCheck, Lock, Plus, Rocket, Search, ShieldCheck, Store, Trash2, X,
+  ArrowLeft, ArrowRight, Building2, Check as CheckIcon, CircleAlert, CircleCheck, Lock, Plus, Rocket, ShieldCheck, Store, Trash2,
 } from "lucide-react";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -9,6 +9,7 @@ import { PageHeader } from "@/app/AdminLayout";
 import { useCatalog } from "@/i18n/catalog";
 import { LANGUAGES, useT } from "@/i18n";
 import { Alert, Button, Card, Field, SecretOnce, Select, Spinner, cx } from "@/ui";
+import { MarketsPicker, marketsSummary } from "./MarketsPicker";
 import { Flag, useCountries, useGeoNames, type Country } from "@/modules/geo/geo";
 import {
   BILLING, CONTACT_ROLES, LevelPicker, SEGMENTS, STEPS, nul, partnerKeys, usePartner, usePartnerOptions, v,
@@ -254,7 +255,6 @@ function MarketStep({ p, index, onNext, onBack }: StepProps) {
   const { list, name, byIso } = useSortedCountries();
   const [f, setF] = useState({ country_iso2: v(p.profile.country_iso2), currency: v(p.profile.currency), timezone: v(p.profile.timezone), language: v(p.profile.language) });
   const [markets, setMarkets] = useState<string[]>(p.profile.markets);
-  const [find, setFind] = useState("");
   const set = <K extends keyof typeof f>(k: K, val: (typeof f)[K]) => setF((x) => ({ ...x, [k]: val }));
   const home = byIso.get(f.country_iso2);
   const currencies = useMemo(() => {
@@ -273,7 +273,6 @@ function MarketStep({ p, index, onNext, onBack }: StepProps) {
     }));
     if (iso && !markets.includes(iso)) setMarkets((m) => [iso, ...m]);
   };
-  const matches = find.trim() ? list.filter((c) => !markets.includes(c.iso2) && (name(c).toLowerCase().includes(find.toLowerCase()) || c.iso2 === find.toUpperCase())).slice(0, 8) : [];
   const save = useSave(p, () => call(api.PUT("/api/v1/partners/{tenant_id}/market", {
     params: { path: { tenant_id: p.id } },
     body: { country_iso2: f.country_iso2, currency: f.currency, timezone: nul(f.timezone), language: nul(f.language), markets },
@@ -304,37 +303,7 @@ function MarketStep({ p, index, onNext, onBack }: StepProps) {
         </div>
       </Section>
       <Section title={t("partners.market.markets")} hint={t("partners.market.marketsHint")}>
-        <div className="flex flex-wrap gap-2">
-          {markets.map((iso) => {
-            const c = byIso.get(iso);
-            return (
-              <span key={iso} className="inline-flex items-center gap-1.5 rounded-full bg-white py-1 pl-1.5 pr-1 text-sm ring-1 ring-slate-200">
-                <Flag iso2={iso} className="h-3.5 w-5 rounded-[2px]" />{c ? name(c) : iso}
-                <button type="button" aria-label={t("common.remove")} onClick={() => setMarkets((m) => m.filter((x) => x !== iso))}
-                  className="grid size-5 place-items-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"><X className="size-3" /></button>
-              </span>
-            );
-          })}
-          {markets.length === 0 && <span className="text-sm text-slate-400">{t("partners.market.noMarkets")}</span>}
-        </div>
-        <div className="relative max-w-sm">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-          <input value={find} onChange={(e) => setFind(e.target.value)} placeholder={t("partners.market.addCountry")}
-            onKeyDown={(e) => { if (e.key === "Enter" && matches[0]) { e.preventDefault(); setMarkets((m) => [...m, matches[0]!.iso2]); setFind(""); } }}
-            className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/30" />
-          {matches.length > 0 && (
-            <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg bg-white shadow-lg ring-1 ring-slate-200">
-              {matches.map((c) => (
-                <li key={c.iso2}>
-                  <button type="button" onClick={() => { setMarkets((m) => [...m, c.iso2]); setFind(""); }}
-                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-slate-50">
-                    <Flag iso2={c.iso2} className="h-3.5 w-5 rounded-[2px]" />{name(c)}<span className="ml-auto text-xs text-slate-400">{c.continent}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        <MarketsPicker countries={list} value={markets} onChange={setMarkets} home={f.country_iso2 || undefined} />
       </Section>
     </StepCard>
   );
@@ -645,7 +614,7 @@ function ReviewStep({ p, index, onBack, goTo }: StepProps) {
   const nav = useNavigate();
   const qc = useQueryClient();
   const cat = useCatalog();
-  const { byIso, name } = useSortedCountries();
+  const { byIso, name, list } = useSortedCountries();
   const activate = useMutation({
     mutationFn: () => call(api.POST("/api/v1/partners/{tenant_id}/activate", { params: { path: { tenant_id: p.id } } })),
     onSuccess: (r) => { qc.setQueryData(partnerKeys.one(p.id), r.partner); void qc.invalidateQueries({ queryKey: partnerKeys.list }); },
@@ -711,7 +680,7 @@ function ReviewStep({ p, index, onBack, goTo }: StepProps) {
         [t("partners.basics.parent"), p.parent_name ?? ""]])}
       {block("market", [[t("partners.market.country"), country ? <span className="inline-flex items-center gap-1.5"><Flag iso2={country.iso2} className="h-3 w-4 rounded-[2px]" />{name(country)}</span> : ""],
         [t("partners.market.currency"), pr.currency ?? ""], [t("partners.market.timezone"), pr.timezone ?? ""],
-        [t("partners.market.markets"), pr.markets.length ? t("partners.review.countries", { count: pr.markets.length }) : ""]])}
+        [t("partners.market.markets"), pr.markets.length ? marketsSummary(t, pr.markets, list.length) : ""]])}
       {block("company", [[t("partners.basics.legalName"), pr.legal_name ?? ""], [t("partners.company.taxId"), pr.tax_id ?? ""],
         [t("partners.company.email"), pr.email ?? ""], [t("partners.company.city"), pr.city ?? ""]])}
       {block("commercial", [[t("partners.commercial.billing"), t(`partners.billing.${pr.billing_model}`)],

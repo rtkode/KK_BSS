@@ -2330,9 +2330,7 @@
       "language": "Language",
       "languageDefault": "Platform default",
       "markets": "Markets served",
-      "marketsHint": "Countries where the partner sells. The home country is added for you.",
-      "noMarkets": "No markets yet.",
-      "addCountry": "Add a country…"
+      "marketsHint": "Countries where the partner sells. Pick the whole world or a region in one click, or click countries on the map. The home country is always included."
     },
     "company": {
       "legal": "Legal details",
@@ -2499,6 +2497,29 @@
       "confirmAllocate_other": "Give {count} SIMs",
       "confirmRelease_one": "Take back {count} SIM",
       "confirmRelease_other": "Take back {count} SIMs"
+    },
+    "markets": {
+      "global": "Global",
+      "find": "Find a country or region…",
+      "addAll": "Add all {count}",
+      "removeAll": "Remove all {count}",
+      "added": "Added",
+      "isGlobal": "Global: every country",
+      "clear": "Clear",
+      "map": "World map of markets",
+      "loadingMap": "Loading the map…",
+      "mapHint": "Click a country to add or remove it",
+      "homeTag": "Home country",
+      "clickAdd": "Click to add",
+      "clickRemove": "Click to remove",
+      "legendOn": "Selling here",
+      "legendOff": "Not selling",
+      "more": "+{count} more",
+      "less": "Show less",
+      "inGroup_one": "{count} country",
+      "inGroup_other": "{count} countries",
+      "count_one": "{count} of {total} countries",
+      "count_other": "{count} of {total} countries"
     }
   }
 }

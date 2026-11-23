@@ -2464,9 +2464,7 @@
       "language": "Idioma",
       "languageDefault": "El de la plataforma",
       "markets": "Mercados",
-      "marketsHint": "Países donde vende el partner. El país base se añade solo.",
-      "noMarkets": "Aún no hay mercados.",
-      "addCountry": "Añadir un país…"
+      "marketsHint": "Países donde vende el socio. Elige todo el mundo o una región con un clic, o haz clic en los países del mapa. El país de origen siempre se incluye."
     },
     "company": {
       "legal": "Datos legales",
@@ -2633,6 +2631,29 @@
       "confirmAllocate_other": "Entregar {count} SIM",
       "confirmRelease_one": "Recuperar {count} SIM",
       "confirmRelease_other": "Recuperar {count} SIM"
+    },
+    "markets": {
+      "global": "Global",
+      "find": "Buscar un país o región…",
+      "addAll": "Añadir los {count}",
+      "removeAll": "Quitar los {count}",
+      "added": "Añadido",
+      "isGlobal": "Global: todos los países",
+      "clear": "Borrar",
+      "map": "Mapa mundial de mercados",
+      "loadingMap": "Cargando el mapa…",
+      "mapHint": "Haz clic en un país para añadirlo o quitarlo",
+      "homeTag": "País de origen",
+      "clickAdd": "Clic para añadir",
+      "clickRemove": "Clic para quitar",
+      "legendOn": "Vende aquí",
+      "legendOff": "No vende",
+      "more": "+{count} más",
+      "less": "Ver menos",
+      "inGroup_one": "{count} país",
+      "inGroup_other": "{count} países",
+      "count_one": "{count} de {total} países",
+      "count_other": "{count} de {total} países"
     }
   }
 }

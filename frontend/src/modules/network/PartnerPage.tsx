@@ -10,6 +10,7 @@ import { UsersPanel } from "@/modules/iam/UsersPanel";
 import { getLanguage, useT } from "@/i18n";
 import { useCatalog } from "@/i18n/catalog";
 import { Alert, Button, Card, Modal, Spinner, cx, fmtDate } from "@/ui";
+import { MarketsLine } from "./MarketsPicker";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
 import { useServiceName } from "@/modules/inventory/inventory";
 import { AccessEditor, SupplierPicker } from "./PartnerWizard";
@@ -192,9 +193,7 @@ function Overview({ p, onSaved, goTab }: { p: Partner; onSaved: (p: Partner) => 
           <Facts rows={[
             [t("partners.market.country"), pr.country_iso2 ? <span className="inline-flex items-center gap-1.5"><Flag iso2={pr.country_iso2} className="h-3 w-4 rounded-[2px]" /><CountryName iso={pr.country_iso2} /></span> : null],
             [t("partners.market.currency"), pr.currency], [t("partners.market.timezone"), pr.timezone], [t("partners.market.language"), pr.language],
-            [t("partners.market.markets"), pr.markets.length ? (
-              <span className="flex flex-wrap gap-1">{pr.markets.map((m) => <span key={m} title={m} className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs"><Flag iso2={m} className="h-2.5 w-3.5 rounded-[1px]" />{m}</span>)}</span>
-            ) : null],
+            [t("partners.market.markets"), pr.markets.length ? <MarketsLine markets={pr.markets} /> : null],
           ]} />
         </Card>
         <Card title={t("partners.page.commercial")}>
