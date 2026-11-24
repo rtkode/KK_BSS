@@ -1,4 +1,4 @@
-import { RadioTower, RefreshCw, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, RefreshCw, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getLanguage, useT } from "@/i18n";
 import { cx } from "@/ui";
@@ -8,111 +8,132 @@ export type Light = { key: string; icon: LucideIcon; tone: Tone; text: string; t
 export type Stat = { label: string; value: string };
 export type Quick = { key: string; to: string; icon: LucideIcon };
 
-const GLOW: Record<Tone, string> = { ok: "#34d399", warn: "#fbbf24", bad: "#f87171", off: "#64748b" };
+// Muted, jewel-like status colours that sit well on ink and gold.
+const JEWEL: Record<Tone, string> = { ok: "#9fd3b1", warn: "#e2c07a", bad: "#e59a8c", off: "#7c808c" };
 
-// The five systems sit on a pentagon around the core (percent of the map area).
+// The five systems sit on the outer orbit around the core (percent of the map area).
 const SPOTS = [0, 1, 2, 3, 4].map((i) => {
   const a = ((-90 + i * 72) * Math.PI) / 180;
-  return { x: 50 + 39 * Math.cos(a), y: 52 + 38 * Math.sin(a) };
+  return { x: 50 + 28 * Math.cos(a), y: 53 + 33 * Math.sin(a), right: Math.cos(a) > 0.2, left: Math.cos(a) < -0.2 };
 });
 
 /**
- * The dashboard's opening panel, styled as a network operations console: the platform core in
- * the middle with each system (database, partner API, supplier links, stock, email) as a node on
- * its orbit. Links carry moving packets when healthy, slow amber ones on a warning, red when
- * down, and go quiet and dashed when switched off.
+ * The dashboard's opening panel: an ink-and-champagne "operations salon". The platform sits at
+ * the centre of a hairline orbit with each system as a small jewel on it; a soft light travels
+ * along every healthy link. Typography is serif and spacious, and motion is slow and quiet.
  */
 export function NocHero({ name, overall, lights, stats, quick, updated, fetching, onRefresh }: {
   name: string; overall: Tone; lights: Light[]; stats: Stat[]; quick: Quick[]; updated: string; fetching: boolean; onRefresh: () => void;
 }) {
   const t = useT();
   const up = lights.filter((l) => l.tone === "ok").length;
-  const bars = Math.max(1, Math.round((up / Math.max(1, lights.length)) * 5) - (overall === "bad" ? 1 : 0));
   const h = new Date().getHours();
   const hello = h < 12 ? "dashboard.morning" : h < 18 ? "dashboard.afternoon" : "dashboard.evening";
 
   return (
-    <section className="noc relative overflow-hidden rounded-3xl text-white">
-      <div aria-hidden className="noc-dots absolute inset-0" />
-      <div aria-hidden className="noc-scan absolute inset-0" />
-      <div className="relative grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-        {/* Left: who, state, numbers, actions */}
-        <div className="flex flex-col gap-5 p-5 sm:p-7">
-          <div className="flex items-center gap-2 font-mono text-[0.68rem] uppercase tracking-[0.22em] text-cyan-200/70">
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_8px_#67e8f9]" />
-            {t("dashboard.ops.title")} · {new Date().toLocaleDateString(getLanguage(), { weekday: "short", day: "numeric", month: "short" })}
+    <section className="salon relative overflow-hidden rounded-[28px] text-[#f4efe4]">
+      <div aria-hidden className="salon-grain absolute inset-0" />
+      <div aria-hidden className="pointer-events-none absolute inset-[10px] rounded-[20px] ring-1 ring-[#c9a96e]/20" />
+      <div className="relative grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+        {/* Left: greeting, state, figures, actions */}
+        <div className="flex flex-col p-7 sm:p-10">
+          <p className="flex items-center gap-3 text-[0.68rem] font-medium uppercase tracking-[0.32em] text-[#c9a96e]">
+            <span className="h-px w-8 bg-gradient-to-r from-transparent to-[#c9a96e]" />
+            {t("dashboard.ops.title")}
+          </p>
+          <h1 className="font-display mt-4 text-[2.35rem] font-normal leading-[1.08] tracking-[-0.01em] text-[#f8f4ea]">
+            {t(hello, { name })}
+          </h1>
+          <p className="mt-2 text-sm text-[#f4efe4]/55">
+            {new Date().toLocaleDateString(getLanguage(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+          </p>
+
+          <div className="mt-6 inline-flex w-fit items-center gap-3 rounded-full border border-[#c9a96e]/25 bg-white/[0.03] py-1.5 pl-2 pr-4">
+            <span className="relative flex h-5 w-5 items-center justify-center">
+              <span className="salon-breathe absolute inset-0 rounded-full" style={{ background: JEWEL[overall] }} />
+              <span className="relative h-2 w-2 rounded-full" style={{ background: JEWEL[overall] }} />
+            </span>
+            <span className="whitespace-nowrap text-sm text-[#f8f4ea]">{t(`dashboard.ops.overall.${overall}`)}</span>
+            <span className="hidden h-3.5 w-px bg-[#c9a96e]/30 sm:inline" />
+            <span className="hidden text-xs text-[#f4efe4]/55 sm:inline">{t("dashboard.ops.nodesUp", { up, total: lights.length })}</span>
           </div>
-          <div>
-            <h1 className="font-display text-[1.9rem] leading-tight">{t(hello, { name })}</h1>
-            <div className="mt-3 flex items-center gap-3">
-              <SignalBars on={bars} tone={overall} />
-              <div>
-                <p className="text-sm font-medium" style={{ color: GLOW[overall] }}>{t(`dashboard.ops.overall.${overall}`)}</p>
-                <p className="font-mono text-[0.7rem] text-white/50">{t("dashboard.ops.nodesUp", { up, total: lights.length })}</p>
-              </div>
-            </div>
-          </div>
-          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-white/10 ring-1 ring-white/10 sm:grid-cols-4">
-            {stats.map((s) => (
-              <div key={s.label} className="bg-[#0b1224]/70 px-3 py-2.5">
-                <dd className="font-mono text-xl font-semibold tabular-nums text-white">{s.value}</dd>
-                <dt className="text-[0.66rem] uppercase leading-tight tracking-wider text-white/50">{s.label}</dt>
+
+          <dl className="mt-8 grid grid-cols-2 gap-y-6 sm:grid-cols-4">
+            {stats.map((s, i) => (
+              <div key={s.label} className={cx("pr-4", i > 0 && "sm:border-l sm:border-[#c9a96e]/20 sm:pl-5", i % 2 === 1 && "border-l border-[#c9a96e]/20 pl-5")}>
+                <dd className="font-display text-[2rem] font-normal leading-none tabular-nums text-[#f8f4ea]">{s.value}</dd>
+                <dt className="mt-2 text-[0.64rem] font-medium uppercase leading-snug tracking-[0.18em] text-[#f4efe4]/50">{s.label}</dt>
               </div>
             ))}
           </dl>
-          <div className="mt-auto flex flex-wrap items-center gap-2">
-            {quick.map((a) => (
-              <Link key={a.to} to={a.to} className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1.5 text-sm font-medium ring-1 ring-white/15 backdrop-blur transition hover:bg-white/20 hover:ring-cyan-300/40">
-                <a.icon className="h-4 w-4 text-cyan-200" /> {t(`dashboard.ops.quick.${a.key}`)}
+
+          <div className="mt-9 flex flex-wrap items-center gap-2.5">
+            {quick.map((a, i) => (
+              <Link key={a.to} to={a.to}
+                className={cx("group inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm transition",
+                  i === 0 ? "salon-gold font-medium text-[#1a1610] hover:brightness-110" : "border border-[#c9a96e]/35 text-[#f4efe4]/90 hover:border-[#c9a96e]/70 hover:bg-[#c9a96e]/10")}>
+                <a.icon className={cx("h-4 w-4", i === 0 ? "text-[#1a1610]/80" : "text-[#c9a96e]")} strokeWidth={1.6} />
+                {t(`dashboard.ops.quick.${a.key}`)}
               </Link>
             ))}
-            <button type="button" onClick={onRefresh} className="ml-auto inline-flex items-center gap-1.5 font-mono text-[0.7rem] text-white/50 hover:text-white">
-              <RefreshCw className={cx("h-3.5 w-3.5", fetching && "animate-spin")} /> {t("dashboard.ops.updated", { time: updated })}
+            <button type="button" onClick={onRefresh} className="ml-auto inline-flex items-center gap-1.5 text-xs text-[#f4efe4]/45 transition hover:text-[#f4efe4]/80">
+              <RefreshCw className={cx("h-3.5 w-3.5", fetching && "animate-spin")} strokeWidth={1.6} /> {t("dashboard.ops.updated", { time: updated })}
             </button>
           </div>
         </div>
 
-        {/* Right: the live topology (from md up) */}
-        <div className="relative hidden h-[300px] md:block lg:h-auto lg:min-h-[320px]">
-          <div aria-hidden className="noc-sweep absolute left-1/2 top-[52%] h-[260px] w-[260px] -translate-x-1/2 -translate-y-1/2 rounded-full" />
+        {/* Right: the orbit (from md up) */}
+        <div className="relative hidden min-h-[380px] md:block">
+          <div aria-hidden className="salon-halo absolute left-1/2 top-[53%] h-[340px] w-[340px] -translate-x-1/2 -translate-y-1/2 rounded-full" />
           <svg aria-hidden className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-            <ellipse cx="50" cy="52" rx="39" ry="38" fill="none" stroke="rgba(148,163,184,.18)" strokeWidth="1" vectorEffect="non-scaling-stroke" strokeDasharray="2 5" />
-            <ellipse cx="50" cy="52" rx="22" ry="21" fill="none" stroke="rgba(148,163,184,.12)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+            <defs>
+              <linearGradient id="salon-line" x1="0" x2="1">
+                <stop offset="0" stopColor="#c9a96e" stopOpacity="0.05" />
+                <stop offset="0.5" stopColor="#c9a96e" stopOpacity="0.45" />
+                <stop offset="1" stopColor="#c9a96e" stopOpacity="0.05" />
+              </linearGradient>
+            </defs>
+            {[28, 18, 9].map((r, i) => (
+              <ellipse key={r} cx="50" cy="53" rx={r} ry={r * 1.18} fill="none" stroke="#c9a96e" strokeOpacity={[0.28, 0.16, 0.12][i]} strokeWidth="1"
+                vectorEffect="non-scaling-stroke" strokeDasharray={i === 1 ? "1 4" : undefined} />
+            ))}
             {lights.map((l, i) => {
               const p = SPOTS[i]!;
-              const d = `M50 52 Q ${(50 + p.x) / 2 + (p.y - 52) * 0.15} ${(52 + p.y) / 2 - (p.x - 50) * 0.15} ${p.x} ${p.y}`;
+              const d = `M50 53 L ${p.x} ${p.y}`;
               return (
                 <g key={l.key}>
-                  <path d={d} fill="none" stroke={GLOW[l.tone]} strokeOpacity={0.22} strokeWidth="2" vectorEffect="non-scaling-stroke" />
-                  <path d={d} fill="none" stroke={GLOW[l.tone]} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinecap="round"
-                    className={cx(l.tone === "off" ? "noc-idle" : "noc-flow", l.tone === "warn" && "noc-slow", l.tone === "bad" && "noc-fast")} />
+                  <path d={d} stroke="url(#salon-line)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+                  {l.tone !== "off" && (
+                    <path d={d} stroke={JEWEL[l.tone]} strokeWidth="1.6" strokeLinecap="round" vectorEffect="non-scaling-stroke"
+                      pathLength={100} className={cx("salon-pulse", l.tone === "bad" && "salon-pulse-fast")} style={{ animationDelay: `${i * 0.7}s` }} />
+                  )}
                 </g>
               );
             })}
           </svg>
 
-          {/* Core */}
-          <div className="absolute left-1/2 top-[52%] -translate-x-1/2 -translate-y-1/2">
-            <span aria-hidden className="noc-ripple absolute inset-0 rounded-full" />
-            <span aria-hidden className="noc-ripple noc-ripple-2 absolute inset-0 rounded-full" />
-            <div className="noc-core relative flex h-20 w-20 flex-col items-center justify-center rounded-full">
-              <RadioTower className="h-6 w-6 text-white" />
-              <span className="mt-0.5 font-mono text-[0.6rem] uppercase tracking-widest text-white/80">{t("dashboard.ops.core")}</span>
+          {/* Core emblem */}
+          <div className="absolute left-1/2 top-[53%] -translate-x-1/2 -translate-y-1/2">
+            <div className="salon-core flex h-[88px] w-[88px] flex-col items-center justify-center rounded-full">
+              <span className="font-display text-[1.6rem] leading-none text-[#f8f4ea]">{up}<span className="text-base text-[#c9a96e]">/{lights.length}</span></span>
+              <span className="mt-1 text-[0.55rem] font-medium uppercase tracking-[0.28em] text-[#c9a96e]">{t("dashboard.ops.core")}</span>
             </div>
           </div>
 
-          {/* Nodes */}
+          {/* Systems */}
           {lights.map((l, i) => {
             const p = SPOTS[i]!;
             return (
               <Link key={l.key} to={l.to} style={{ left: `${p.x}%`, top: `${p.y}%` }}
-                className="group absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-2xl bg-[#0b1224]/85 py-1.5 pl-1.5 pr-3 ring-1 ring-white/10 backdrop-blur transition hover:ring-white/30">
-                <span className="relative flex h-8 w-8 items-center justify-center rounded-xl bg-white/5" style={{ boxShadow: `0 0 0 1.5px ${GLOW[l.tone]}, 0 0 16px -2px ${GLOW[l.tone]}` }}>
-                  <l.icon className="h-4 w-4 text-white/90" />
+                className={cx("group absolute flex -translate-y-1/2 items-center gap-3",
+                  p.right ? "-translate-x-[18px]" : p.left ? "-translate-x-[calc(100%-18px)] flex-row-reverse text-right" : "-translate-x-1/2 flex-col-reverse !gap-1.5 text-center")}>
+                <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#c9a96e]/40 bg-[#111217] transition group-hover:border-[#c9a96e]">
+                  <l.icon className="h-4 w-4 text-[#e8dcc0]" strokeWidth={1.5} />
+                  <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[#111217]" style={{ background: JEWEL[l.tone] }} />
                 </span>
                 <span className="min-w-0">
-                  <span className="block whitespace-nowrap text-[0.62rem] uppercase tracking-wider text-white/55">{t(`dashboard.ops.light.${l.key}`)}</span>
-                  <span className="block max-w-[9.5rem] truncate text-[0.8rem] font-medium" style={{ color: l.tone === "off" ? "#cbd5e1" : GLOW[l.tone] }}>{l.text}</span>
+                  <span className="block whitespace-nowrap text-[0.6rem] font-medium uppercase tracking-[0.22em] text-[#f4efe4]/50">{t(`dashboard.ops.light.${l.key}`)}</span>
+                  <span className="font-display block whitespace-nowrap text-[0.95rem] italic" style={{ color: l.tone === "off" ? "#a8abb3" : JEWEL[l.tone] }}>{l.text}</span>
                 </span>
               </Link>
             );
@@ -120,28 +141,19 @@ export function NocHero({ name, overall, lights, stats, quick, updated, fetching
         </div>
 
         {/* Below md: the same systems as a list */}
-        <ul className="grid grid-cols-1 gap-1.5 px-5 pb-5 sm:grid-cols-2 md:hidden">
+        <ul className="divide-y divide-[#c9a96e]/15 border-t border-[#c9a96e]/15 px-7 md:hidden">
           {lights.map((l) => (
             <li key={l.key}>
-              <Link to={l.to} className="flex items-center gap-2.5 rounded-xl bg-white/5 px-3 py-2 ring-1 ring-white/10">
-                <l.icon className="h-4 w-4 text-white/70" />
-                <span className="min-w-0 flex-1 truncate text-sm">{t(`dashboard.ops.light.${l.key}`)}</span>
-                <span className="truncate text-xs" style={{ color: GLOW[l.tone] }}>{l.text}</span>
+              <Link to={l.to} className="flex items-center gap-3 py-3">
+                <l.icon className="h-4 w-4 text-[#c9a96e]" strokeWidth={1.5} />
+                <span className="min-w-0 flex-1 truncate text-sm text-[#f4efe4]/85">{t(`dashboard.ops.light.${l.key}`)}</span>
+                <span className="font-display truncate text-sm italic" style={{ color: JEWEL[l.tone] }}>{l.text}</span>
+                <ArrowUpRight className="h-3.5 w-3.5 text-[#f4efe4]/30" />
               </Link>
             </li>
           ))}
         </ul>
       </div>
     </section>
-  );
-}
-
-function SignalBars({ on, tone }: { on: number; tone: Tone }) {
-  return (
-    <span aria-hidden className="flex h-7 items-end gap-[3px]">
-      {[1, 2, 3, 4, 5].map((i) => (
-        <span key={i} className="w-[5px] rounded-sm" style={{ height: `${i * 20}%`, background: i <= on ? GLOW[tone] : "rgba(255,255,255,.15)", boxShadow: i <= on ? `0 0 8px ${GLOW[tone]}` : undefined }} />
-      ))}
-    </span>
   );
 }
