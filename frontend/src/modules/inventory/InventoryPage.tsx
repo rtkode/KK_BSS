@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowRight, CalendarClock, DatabaseZap, Gauge, PackageCheck, Pencil, Plus, Upload } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarClock, DatabaseZap, Gauge, Layers, PackageCheck, Pencil, Plus, Upload } from "lucide-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/app/AdminLayout";
@@ -105,8 +105,30 @@ function Overview({ data, onImport, go }: { data: StockSummary; onImport: () => 
     { label: t("inventory.tiles.expiring"), value: fmtNum(data.expiring), hint: t("inventory.tiles.expiringHint"), tone: data.expiring ? "text-amber-700" : undefined, click: data.expiring ? () => go("sims", { expiring: "1" }) : undefined },
   ];
 
+  const src = (k: string) => data.by_source?.[k] ?? {};
+  const split = (["direct", "s2p"] as const).map((k) => ({ key: k, total: sum(src(k)), available: src(k).available ?? 0 }));
+  const both = split.every((x) => x.total > 0);
+
   return (
     <div className="space-y-6">
+      {split[1]!.total > 0 && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {split.map((x) => (
+            <button key={x.key} type="button" onClick={() => go("sims", { source: x.key })}
+              className={cx("flex items-center gap-4 rounded-2xl border bg-white px-4 py-3 text-left transition hover:shadow-sm",
+                x.key === "s2p" ? "border-violet-200 hover:border-violet-300" : "border-slate-200 hover:border-slate-300")}>
+              <span className={cx("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", x.key === "s2p" ? "bg-violet-100 text-violet-700" : "bg-slate-100 text-slate-600")}>
+                {x.key === "s2p" ? <Layers className="h-5 w-5" /> : <PackageCheck className="h-5 w-5" />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-xs font-medium uppercase tracking-wide text-slate-500">{t(`inventory.s2p.sources.${x.key}`)}</span>
+                <span className="block text-2xl font-semibold tabular-nums text-slate-900">{fmtNum(x.total)}</span>
+                <span className="block text-xs text-slate-500">{t("inventory.s2p.availableOf", { n: fmtNum(x.available) })}{both && data.total ? ` · ${Math.round((100 * x.total) / data.total)}%` : ""}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {tiles.map((x) => (
           <button key={x.label} type="button" disabled={!x.click} onClick={x.click}

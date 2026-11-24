@@ -16,6 +16,15 @@ const FIELD_LABEL: Record<string, string> = {
 /** Load a supplier's SIM file: pick the supplier, check every row (nothing saved), then load. */
 export function ImportSimsDialog({ onClose, onLoaded, supplierId }: { onClose: () => void; onLoaded?: (b: Batch) => void; supplierId?: string }) {
   const t = useT();
+  // What a column holds: ICCID2 is a supplier's ICCID, slotimsi_2_01 the 1st IMSI from the 2nd.
+  const columnLabel = (f: string) => {
+    const slotName = (n: number) => supplier?.slots[n - 1] ?? `#${n}`;
+    const imsi = /^slotimsi_(\d)_(\d+)$/.exec(f);
+    if (imsi) return `IMSI${Number(imsi[2])} · ${slotName(Number(imsi[1]))}`;
+    const iccid = /^iccid(\d)$/.exec(f);
+    if (iccid) return `ICCID${iccid[1]} · ${slotName(Number(iccid[1]))}`;
+    return FIELD_LABEL[f] ?? t(`inventory.fields.${f}`);
+  };
   const qc = useQueryClient();
   const options = useOptions();
   const serviceName = useServiceName();
@@ -85,7 +94,7 @@ export function ImportSimsDialog({ onClose, onLoaded, supplierId }: { onClose: (
           {supplier && supplier.slots.length > 1 && (
             <div className="-mt-2 rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900 ring-1 ring-sky-200">
               <p className="font-medium">{t("inventory.import.s2pTitle", { count: supplier.slots.length })}</p>
-              <ul className="mt-1 space-y-0.5">{supplier.slots.map((n, i) => <li key={n}><span className="font-mono">ICCID{i + 1}</span> · {n}</li>)}</ul>
+              <ul className="mt-1 space-y-0.5">{supplier.slots.map((n, i) => <li key={n}><span className="font-mono">ICCID{i + 1}</span> <span className="text-sky-700">(ICCID_S{i + 1})</span> · {n}</li>)}</ul>
               <p className="mt-1 text-sky-800">{t("inventory.import.s2pHint")}</p>
             </div>
           )}
@@ -103,7 +112,7 @@ export function ImportSimsDialog({ onClose, onLoaded, supplierId }: { onClose: (
             {file ? <FileSpreadsheet className="h-8 w-8 text-emerald-600" /> : <UploadCloud className="h-8 w-8 text-slate-400" />}
             <span className="font-medium text-slate-800">{file ? file.name : t("inventory.import.drop")}</span>
             <span className="text-xs text-slate-500">{file ? `${fmtNum(Math.max(1, Math.round(file.size / 1024)))} KB` : t("inventory.import.types")}</span>
-            <input ref={input} type="file" accept=".csv,.txt,.tsv,.xlsx,.xlsm" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+            <input ref={input} type="file" accept=".csv,.txt,.tsv,.out,.xlsx,.xlsm" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
           </div>
           <p className="text-xs text-slate-500">
             {t("inventory.import.templateHint")}{" "}
@@ -177,7 +186,7 @@ export function ImportSimsDialog({ onClose, onLoaded, supplierId }: { onClose: (
                   {r.columns.map((c) => (
                     <span key={c.heading} title={c.field ? undefined : t("inventory.import.keptExtra")}
                       className={cx("rounded-md px-2 py-0.5 text-xs ring-1 ring-inset", c.field ? "bg-emerald-50 text-emerald-800 ring-emerald-600/20" : "bg-slate-50 text-slate-500 ring-slate-300")}>
-                      {c.heading}{c.field && c.field !== c.heading.toLowerCase() ? ` → ${FIELD_LABEL[c.field] ?? t(`inventory.fields.${c.field}`)}` : ""}
+                      {c.heading}{c.field && c.field !== c.heading.toLowerCase() ? ` → ${columnLabel(c.field)}` : ""}
                       {!c.field && ` · ${t("inventory.import.extra")}`}
                       {c.field && ["activation_code", "confirmation_code", "pin1", "puk1", "pin2", "puk2"].includes(c.field) && <KeyRound className="ml-1 inline h-3 w-3" />}
                     </span>

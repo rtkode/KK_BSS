@@ -1816,6 +1816,22 @@
     }
   },
   "inventory": {
+    "s2p": {
+      "mark": "SIM service provider SIM: {name}",
+      "more_one": "{count} ICCID on this SIM",
+      "more_other": "{count} ICCIDs on this SIM",
+      "imsis_one": "{count} IMSI",
+      "imsis_other": "{count} IMSIs",
+      "source": "Whose SIMs",
+      "sources": {
+        "all": "All SIMs",
+        "direct": "Supplier SIMs",
+        "s2p": "SIM service provider SIMs"
+      },
+      "suppliers_one": "{count} supplier",
+      "suppliers_other": "{count} suppliers",
+      "availableOf": "{n} available"
+    },
     "title": "SIM inventory",
     "subtitle": "eSIM and pSIM stock from your suppliers, kept by ICCID: what's in stock, how fast it goes out, and who has each SIM.",
     "simStock": "SIM stock",
@@ -1981,7 +1997,7 @@
       "simType": "SIM type",
       "typeNotOffered": "{name} isn't set up as offering this SIM type.",
       "drop": "Drop the file here or click to choose",
-      "types": "CSV or Excel (.xlsx), up to 50,000 SIMs",
+      "types": "CSV, Excel (.xlsx) or a generated .out file, up to 50,000 SIMs",
       "templateHint": "Template for this supplier:",
       "forAll": "For the whole file",
       "service": "Service type",

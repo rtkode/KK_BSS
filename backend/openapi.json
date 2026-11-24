@@ -7771,6 +7771,26 @@
               ],
               "title": "Partner Id"
             }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "s2p",
+                    "direct"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source"
+            }
           }
         ],
         "responses": {
@@ -8045,6 +8065,26 @@
                 }
               ],
               "title": "Partner Id"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "s2p",
+                    "direct"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source"
             }
           }
         ],
@@ -13840,6 +13880,14 @@
               }
             ],
             "title": "Imsi"
+          },
+          "imsis": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Imsis",
+            "default": []
           },
           "msisdn": {
             "anyOf": [
@@ -21091,6 +21139,17 @@
             "format": "date-time",
             "title": "Updated At"
           },
+          "s2p_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "S2P Name"
+          },
           "iccids": {
             "items": {
               "$ref": "#/components/schemas/IccidOut"
@@ -21614,6 +21673,25 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "s2p_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "S2P Name"
+          },
+          "iccids": {
+            "items": {
+              "$ref": "#/components/schemas/IccidOut"
+            },
+            "type": "array",
+            "title": "Iccids",
+            "default": []
           }
         },
         "type": "object",
@@ -22432,6 +22510,17 @@
             },
             "type": "object",
             "title": "By Form"
+          },
+          "by_source": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "By Source",
+            "default": {}
           },
           "in_stock_value": {
             "additionalProperties": {

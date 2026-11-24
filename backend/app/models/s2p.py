@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import JSON, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, UTCDateTime, utcnow
@@ -80,4 +80,7 @@ class SimIccid(Base):
     )
     iccid: Mapped[str] = mapped_column(String(22), nullable=False, unique=True)
     imsi: Mapped[str | None] = mapped_column(String(15), nullable=True)
+    # Every IMSI of this supplier's profile (a supplier file can list several); `imsi` is the
+    # first.
+    imsis: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     msisdn: Mapped[str | None] = mapped_column(String(16), nullable=True)

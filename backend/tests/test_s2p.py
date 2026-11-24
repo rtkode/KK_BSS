@@ -176,3 +176,40 @@ def test_profile_rates_only_for_its_countries(admin: Session) -> None:
     )
     pre = r.json()
     assert [e["country"] for e in pre["errors"]] == ["France"]
+
+
+def test_generated_file_with_iccids_and_imsis_per_supplier(admin: Session) -> None:
+    _, pid, a, b = _setup(admin)
+    head = "var_out:ICCID_S1/ICCID_S2/IMSI1_S2/IMSI2_S2/IMSI3_S1/IMSI4_S1/IMSI5_S1\n"
+    rows = [
+        f"{iccid(i)} {iccid(i, '89610123456789')} 45400636176{i:04d} 42503301052{i:04d} "
+        f"26003661560{i:04d} 26006602038{i:04d} 31084013273{i:04d}"
+        for i in range(1, 4)
+    ]
+    text = head + "\n".join(rows) + "\n"
+    pre = _upload(admin, pid, text, filename="MergedData_P2_10K.out", service_type="D").json()
+    assert (pre["new"], pre["error_rows"]) == (3, 0), pre["errors"]
+    r = _upload(admin, pid, text, filename="MergedData_P2_10K.out", service_type="D", apply=True)
+    assert r.status_code == 200, r.text
+
+    sim = admin.get(f"{INV}/sims/by-iccid/{iccid(2)}").json()
+    assert sim["imsi"] == "260036615600002" and sim["imsi3"] == "310840132730002"
+    assert sim["s2p_name"] == "Roam Freely"
+    assert [(x["slot"], x["supplier_id"], x["imsis"]) for x in sim["iccids"]] == [
+        (1, a, ["260036615600002", "260066020380002", "310840132730002"]),
+        (2, b, ["454006361760002", "425033010520002"])]  # fmt: skip
+
+    # The list marks S2P SIMs, carries every ICCID, and can show them apart from the rest.
+    page = admin.get(f"{INV}/sims", params={"source": "s2p"}).json()
+    assert page["total"] == 3 and len(page["items"][0]["iccids"]) == 2
+    assert admin.get(f"{INV}/sims", params={"source": "direct"}).json()["total"] == 0
+    assert admin.get(f"{INV}/summary").json()["by_source"]["s2p"] == {"available": 3}
+
+    # A file with a 3rd supplier's ICCID doesn't fit a two-supplier profile.
+    bad = (
+        head.replace("IMSI5_S1", "ICCID_S3")
+        + rows[0].rsplit(" ", 1)[0]
+        + f" {iccid(9, '89440123456789')}\n"
+    )
+    err = _upload(admin, pid, bad, service_type="D").json()
+    assert "this profile has 2 suppliers" in str(err["errors"])

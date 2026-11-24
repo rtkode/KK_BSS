@@ -4305,6 +4305,11 @@ export interface components {
             iccid: string;
             /** Imsi */
             imsi: string | null;
+            /**
+             * Imsis
+             * @default []
+             */
+            imsis: string[];
             /** Msisdn */
             msisdn: string | null;
         };
@@ -6481,6 +6486,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** S2P Name */
+            s2p_name?: string | null;
             /**
              * Iccids
              * @default []
@@ -6609,6 +6616,13 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** S2P Name */
+            s2p_name?: string | null;
+            /**
+             * Iccids
+             * @default []
+             */
+            iccids: components["schemas"]["IccidOut"][];
         };
         /** SimPage */
         SimPage: {
@@ -6838,6 +6852,15 @@ export interface components {
             };
             /** By Form */
             by_form: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /**
+             * By Source
+             * @default {}
+             */
+            by_source: {
                 [key: string]: {
                     [key: string]: number;
                 };
@@ -12874,6 +12897,7 @@ export interface operations {
                 expiring?: boolean;
                 lot?: string | null;
                 partner_id?: string | null;
+                source?: ("s2p" | "direct") | null;
             };
             header?: never;
             path?: never;
@@ -12949,6 +12973,7 @@ export interface operations {
                 expiring?: boolean;
                 lot?: string | null;
                 partner_id?: string | null;
+                source?: ("s2p" | "direct") | null;
             };
             header?: never;
             path?: never;

@@ -89,6 +89,17 @@ def _now() -> datetime:
 # ---------------------------------------------------------------- shapes
 
 
+class IccidOut(BaseModel):
+    slot: int
+    supplier_id: str
+    supplier_code: str
+    supplier_name: str
+    iccid: str
+    imsi: str | None
+    imsis: list[str] = []
+    msisdn: str | None
+
+
 class SimOut(BaseModel):
     id: str
     iccid: str
@@ -114,6 +125,10 @@ class SimOut(BaseModel):
     secret_fields: list[str]
     status_changed_at: datetime | None
     updated_at: datetime
+    # A SIM of an S2P profile: the provider's name, and one ICCID per supplier of the profile
+    # (slot 1 is `iccid`). None / empty for a supplier's own SIM.
+    s2p_name: str | None = None
+    iccids: list[IccidOut] = []
 
 
 class SimEventOut(BaseModel):
@@ -150,19 +165,7 @@ class BatchOut(BaseModel):
     undone_by: str | None
 
 
-class IccidOut(BaseModel):
-    slot: int
-    supplier_id: str
-    supplier_code: str
-    supplier_name: str
-    iccid: str
-    imsi: str | None
-    msisdn: str | None
-
-
 class SimDetail(SimOut):
-    # An S2P SIM: one ICCID per supplier of its profile (slot 1 is `iccid`). Empty otherwise.
-    iccids: list[IccidOut] = []
     msisdn2: str | None
     msisdn3: str | None
     imsi2: str | None
@@ -432,6 +435,8 @@ class StockSummary(BaseModel):
     total: int
     by_status: dict[str, int]
     by_form: dict[str, dict[str, int]]
+    # "direct" (suppliers' own SIMs) and "s2p" (SIMs of S2P profiles), by status.
+    by_source: dict[str, dict[str, int]] = {}
     in_stock_value: dict[str, float]  # per currency, available + reserved with a cost
     rows: list[StockRow]
     alerts: list[Alert]
@@ -527,7 +532,24 @@ def _out(s: SimCard, sup: Supplier, tenants: dict[uuid.UUID, str]) -> SimOut:
         subscriber_id=s.subscriber_id, lot=s.lot, batch_id=s.batch_id, received_on=s.received_on,
         expires_on=s.expires_on, secret_fields=list(s.secret_fields or []),
         status_changed_at=s.status_changed_at, updated_at=s.updated_at,
+        s2p_name=sup.parent.name if sup.kind == PROFILE and sup.parent else None,
     )  # fmt: skip
+
+
+def _iccids(db: Session, sim_ids: list[str]) -> dict[str, list[IccidOut]]:
+    """The ICCIDs of S2P SIMs, by SIM, in slot order."""
+    out: dict[str, list[IccidOut]] = defaultdict(list)
+    if not sim_ids:
+        return out
+    rows = db.execute(select(SimIccid, Supplier).join(Supplier, Supplier.id == SimIccid.supplier_id)
+                      .where(SimIccid.sim_id.in_(sim_ids))
+                      .order_by(SimIccid.sim_id, SimIccid.slot)).all()  # fmt: skip
+    for r, x in rows:
+        out[r.sim_id].append(IccidOut(
+            slot=r.slot, supplier_id=x.id, supplier_code=x.code, supplier_name=x.name,
+            iccid=r.iccid, imsi=r.imsi, imsis=list(r.imsis or ([r.imsi] if r.imsi else [])),
+            msisdn=r.msisdn))  # fmt: skip
+    return out
 
 
 def _batch_out(db: Session, b: SimImportBatch, in_stock: int | None = None) -> BatchOut:
@@ -606,8 +628,13 @@ def _filtered(
     expiring: bool,
     lot: str | None,
     partner_id: uuid.UUID | None = None,
+    source: str | None = None,
 ) -> Select[tuple[SimCard]]:
     stmt = select(SimCard)
+    if source:
+        profiles = select(Supplier.id).where(Supplier.kind == PROFILE)
+        stmt = stmt.where(SimCard.supplier_id.in_(profiles) if source == "s2p"
+                          else SimCard.supplier_id.not_in(profiles))  # fmt: skip
     if supplier_id:
         stmt = stmt.where(SimCard.supplier_id == supplier_id)
     if status_:
@@ -668,13 +695,14 @@ class Filters:
         expiring: bool = False,
         lot: Annotated[str | None, Query(max_length=100)] = None,
         partner_id: uuid.UUID | None = None,
+        source: Literal["s2p", "direct"] | None = None,
     ) -> None:
         statuses = [str(x) for x in status or []]
         self.args = (q, supplier_id, statuses, form_factor, service_type, batch_id,
-                     tenant_id, expiring, lot, partner_id)  # fmt: skip
+                     tenant_id, expiring, lot, partner_id, source)  # fmt: skip
 
     def stmt(self, *, with_status: bool = True) -> Select[tuple[SimCard]]:
-        q, sup, st, form, service, batch, tenant, expiring, lot, partner = self.args
+        q, sup, st, form, service, batch, tenant, expiring, lot, partner, source = self.args
         return _filtered(
             q,
             sup,
@@ -686,6 +714,7 @@ class Filters:
             expiring,
             lot,
             partner,
+            source,
         )
 
 
@@ -768,11 +797,14 @@ def summary(db: DbDep, ctx: ViewCtx) -> StockSummary:
 
     by_status: Counter[str] = Counter()
     by_form: dict[str, Counter[str]] = defaultdict(Counter)
+    by_source: dict[str, Counter[str]] = {"direct": Counter(), "s2p": Counter()}
     grid: dict[tuple[str, str], dict[str, Any]] = {}
     avail_kind: Counter[tuple[str, str, str]] = Counter()
     for sup_id, form, service, st, n in counts:
         by_status[st] += n
         by_form[form][st] += n
+        x = sups.get(sup_id)
+        by_source["s2p" if x is not None and x.kind == PROFILE else "direct"][st] += n
         g = grid.setdefault((sup_id, form), {"total": 0, "by_status": Counter(),
                                              "by_service": Counter()})  # fmt: skip
         g["total"] += n
@@ -857,6 +889,7 @@ def summary(db: DbDep, ctx: ViewCtx) -> StockSummary:
     return StockSummary(
         total=sum(by_status.values()), by_status=dict(by_status),
         by_form={k: dict(v) for k, v in by_form.items()},
+        by_source={k: dict(v) for k, v in by_source.items()},
         in_stock_value={(c or "—"): float(v or 0) for c, v in value_rows},
         rows=rows, alerts=alerts, expiring=sum(exp_map.values()), trend=trend,
         recent=[_batch_out(db, b) for b in recent], levels=[_level_out(lv) for lv in levels],
@@ -917,7 +950,10 @@ def list_sims(
         select(sub.c.status, func.count()).group_by(sub.c.status))}  # fmt: skip
     sups = _suppliers(db)
     tenants = _tenant_names(db, {x for s in sims for x in (s.tenant_id, s.partner_id) if x})
-    return SimPage(items=[_out(s, sups[s.supplier_id], tenants) for s in sims], total=total,
+    more = _iccids(db, [s.id for s in sims if sups[s.supplier_id].kind == PROFILE])
+    items = [_out(s, sups[s.supplier_id], tenants).model_copy(update={"iccids": more.get(s.id, [])})
+             for s in sims]  # fmt: skip
+    return SimPage(items=items, total=total,
                    page=page, size=size, counts=counts)  # fmt: skip
 
 
@@ -999,13 +1035,10 @@ def _detail(db: Session, s: SimCard) -> SimDetail:
     tenants = _tenant_names(db, {x for x in (s.tenant_id, s.partner_id) if x})
     events = db.scalars(select(SimEvent).where(SimEvent.sim_id == s.id)
                         .order_by(SimEvent.at.desc()).limit(200)).all()  # fmt: skip
-    base = _out(s, sup, tenants).model_dump()
-    rows = db.execute(select(SimIccid, Supplier).join(Supplier, Supplier.id == SimIccid.supplier_id)
-                      .where(SimIccid.sim_id == s.id).order_by(SimIccid.slot)).all()  # fmt: skip
-    iccids = [IccidOut(slot=r.slot, supplier_id=x.id, supplier_code=x.code, supplier_name=x.name,
-                       iccid=r.iccid, imsi=r.imsi, msisdn=r.msisdn) for r, x in rows]  # fmt: skip
+    base = _out(s, sup, tenants).model_dump(exclude={"iccids"})
     return SimDetail(
-        **base, iccids=iccids, msisdn2=s.msisdn2, msisdn3=s.msisdn3, imsi2=s.imsi2, imsi3=s.imsi3,
+        **base, iccids=_iccids(db, [s.id])[s.id], msisdn2=s.msisdn2, msisdn3=s.msisdn3,
+        imsi2=s.imsi2, imsi3=s.imsi3,
         smdp_address=s.smdp_address, eid=s.eid,
         unit_cost=float(s.unit_cost) if s.unit_cost is not None else None, currency=s.currency,
         order_ref=s.order_ref, assigned_at=s.assigned_at, activated_at=s.activated_at,
@@ -1341,6 +1374,11 @@ def import_file(
                 p.errors.append(f"ICCID{sn} repeats another ICCID of this SIM.")
             else:
                 seen[code] = p.row
+        for sn in p.slot_imsis:
+            if sn > max(len(slots), 1):
+                p.errors.append(f"IMSIs for supplier {sn} are filled, but " + (
+                    f"this profile has {len(slots)} suppliers." if slots else
+                    "only an S2P profile's SIMs have more than one supplier."))  # fmt: skip
         for sn, x in slots[1:]:
             if sn not in p.slots and not any(e.startswith(f"ICCID{sn}") for e in p.errors):
                 p.errors.append(f"No ICCID for {x.name} (column ICCID{sn}).")
@@ -1461,9 +1499,12 @@ def import_file(
             codes = {1: p.iccid, **p.slots}
             for slot, x in slots:
                 if slot not in have_slots[sim_id] and slot in codes:
+                    nums = _slot_numbers(v, slot)
+                    imsis = p.slot_imsis.get(slot) or ([nums["imsi"]] if nums["imsi"] else [])
                     slot_rows.append({"id": str(uuid.uuid4()), "sim_id": sim_id, "slot": slot,
-                                      "supplier_id": x.id, "iccid": codes[slot],
-                                      **_slot_numbers(v, slot)})  # fmt: skip
+                                      "supplier_id": x.id, "iccid": codes[slot], **nums,
+                                      "imsi": imsis[0] if imsis else None,
+                                      "imsis": imsis or None})  # fmt: skip
             if act == "new":
                 enc, fields_ = svc.seal(box, p.secrets)
                 st = v.get("status", "available")

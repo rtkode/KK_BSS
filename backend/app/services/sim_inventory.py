@@ -130,8 +130,28 @@ def _flat(h: Any) -> str:
 
 
 def field_for(header: Any) -> str | None:
-    """Which field a column holds, from its heading."""
-    return _ALIASES.get(_flat(header))
+    """Which field a column holds, from its heading.
+
+    Generated SIM files (`var_out:` files) name columns per supplier: ICCID_S2 is the ICCID
+    from the SIM's 2nd supplier, IMSI3_S1 the 3rd IMSI from the 1st one."""
+    flat = _flat(header)
+    if m := re.fullmatch(r"iccids([1-8])", flat):
+        return "iccid" if m[1] == "1" else f"iccid{m[1]}"
+    if m := re.fullmatch(r"imsi(\d{1,2})s([1-8])", flat):
+        return f"slotimsi_{m[2]}_{int(m[1]):02d}"
+    return _ALIASES.get(flat)
+
+
+def _var_out(data: bytes) -> list[list[Any]] | None:
+    """A generated SIM file: `var_out:` and the column names joined by "/", then one SIM per
+    line with the values separated by spaces. None if the file isn't one."""
+    text = data.decode("utf-8-sig", errors="replace")
+    lines = [ln.strip() for ln in text.splitlines()]
+    lines = [ln for ln in lines if ln]
+    if not lines or not lines[0].lower().startswith("var_out:"):
+        return None
+    head = [h.strip() for h in re.split(r"[/,;\s]+", lines[0].split(":", 1)[1]) if h.strip()]
+    return [head, *(ln.split() for ln in lines[1:])]
 
 
 # ---------------------------------------------------------------- reading files
@@ -147,12 +167,14 @@ def read_sheet(filename: str, data: bytes, names: dict[str, str] | None = None) 
     """`names` adds headings of the caller's own (flattened heading -> field), such as an S2P
     profile's supplier names for their ICCID columns."""
     name = (filename or "").lower()
-    if name.endswith((".xlsx", ".xlsm")) or data[:2] == b"PK":
+    if data.lstrip(b"\xef\xbb\xbf \t\r\n")[:8].lower() == b"var_out:":
+        grid = _var_out(data) or []
+    elif name.endswith((".xlsx", ".xlsm")) or data[:2] == b"PK":
         grid = _xlsx_rows(data)
     elif name.endswith((".csv", ".txt", ".tsv")) or not name:
         grid = _csv_rows(data)
     else:
-        raise RateFileError("Upload a CSV or Excel (.xlsx) file.")
+        raise RateFileError("Upload a CSV, Excel (.xlsx) or generated SIM (.out) file.")
     for i, row in enumerate(grid[:20]):
         fields = [field_for(h) or (names or {}).get(_flat(h)) for h in row]
         if "iccid" not in fields:
@@ -336,6 +358,8 @@ class ParsedSim:
     provider: str | None = None
     # An S2P SIM's other ICCIDs, by slot (2, 3, ...); slot 1 is `iccid`.
     slots: dict[int, str] = field(default_factory=dict)
+    # IMSIs per slot from a generated file (IMSI1_S2, IMSI2_S2, ...), in order.
+    slot_imsis: dict[int, list[str]] = field(default_factory=dict)
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
@@ -374,6 +398,18 @@ def parse_row(n: int, rec: dict[str, Any], extra: dict[str, Any]) -> ParsedSim:
         take(f, clean_msisdn)
     for f in ("imsi", "imsi2", "imsi3"):
         take(f, clean_digits, 14, 15, "IMSI")
+    for f in sorted(k for k in rec if k.startswith("slotimsi_")):
+        _, sn, nth = f.split("_")
+        if not _text(rec[f]):
+            continue
+        try:
+            if v := clean_digits(rec[f], 14, 15, "IMSI"):
+                p.slot_imsis.setdefault(int(sn), []).append(v)
+        except Bad as e:
+            p.errors.append(f"IMSI{int(nth)} of supplier {sn}: {e}")
+    # The first supplier's IMSIs are the SIM's own IMSI, IMSI2 and IMSI3 unless those are given.
+    for f, v in zip(("imsi", "imsi2", "imsi3"), p.slot_imsis.get(1, []), strict=False):
+        p.values.setdefault(f, v)
     take("eid", clean_digits, 32, 32, "EID")
     take("service_type", clean_service)
     take("form_factor", clean_form)

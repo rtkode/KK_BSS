@@ -70,7 +70,7 @@ export function SimPage() {
                         <td className="px-2 py-2 tabular-nums text-slate-500">{x.slot}</td>
                         <td className="px-2 py-2"><span className="font-medium text-slate-800">{x.supplier_name}</span> <span className="font-mono text-xs text-slate-500">{x.supplier_code}</span></td>
                         <td className="px-2 py-2"><Iccid value={x.iccid} /></td>
-                        <td className="px-2 py-2 font-mono text-[0.85rem]">{x.imsi ?? "—"}</td>
+                        <td className="px-2 py-2 font-mono text-[0.85rem]">{x.imsis.length ? x.imsis.map((m) => <div key={m}>{m}</div>) : (x.imsi ?? "—")}</td>
                         <td className="px-2 py-2 font-mono text-[0.85rem]">{x.msisdn ?? "—"}</td>
                       </tr>
                     ))}

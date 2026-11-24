@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Layers } from "lucide-react";
 import { api, call, type Schemas } from "@/api/client";
 import { useMe } from "@/app/queries";
 import { getLanguage, useT } from "@/i18n";
@@ -31,6 +32,8 @@ export const invKeys = {
 export type SimFilters = {
   q?: string; supplier_id?: string; status?: SimStatus[]; form_factor?: Form; service_type?: "F" | "D";
   batch_id?: string; tenant_id?: string; expiring?: boolean; lot?: string; partner_id?: string;
+  /** "s2p": SIMs of SIM service providers; "direct": suppliers' own SIMs. */
+  source?: "s2p" | "direct";
 };
 
 export function useInventoryRights() {
@@ -130,6 +133,45 @@ export function useServiceName() {
 }
 
 /** An ICCID in groups of four, so it can be read aloud and compared. */
+/** Marks a SIM of a SIM service provider (several ICCIDs, one per supplier). */
+export function S2PMark({ name }: { name?: string | null }) {
+  const t = useT();
+  const label = t("inventory.s2p.mark", { name: name ?? "" });
+  return (
+    <span title={label} aria-label={label} className="inline-flex size-4 shrink-0 items-center justify-center rounded bg-violet-100 text-violet-700">
+      <Layers className="h-3 w-3" />
+    </span>
+  );
+}
+
+/**
+ * An S2P SIM's other ICCIDs as "+N"; hovering (or focusing) it lists every ICCID with its
+ * supplier and IMSIs.
+ */
+export function MoreIccids({ iccids }: { iccids: { slot: number; supplier_name: string; iccid: string; imsis?: string[] }[] }) {
+  const t = useT();
+  if (iccids.length < 2) return null;
+  return (
+    <span className="group relative inline-flex" onClick={(e) => e.stopPropagation()}>
+      <button type="button" aria-label={t("inventory.s2p.more", { count: iccids.length })}
+        className="rounded-full bg-violet-50 px-1.5 py-px text-[0.68rem] font-semibold tabular-nums text-violet-700 ring-1 ring-inset ring-violet-200 hover:bg-violet-100">
+        +{iccids.length - 1}
+      </button>
+      <span role="tooltip" className="pointer-events-none invisible absolute left-0 top-full z-30 mt-1.5 w-max max-w-[30rem] rounded-xl bg-slate-900 p-3 text-left text-xs text-white opacity-0 shadow-lg transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+        <span className="mb-1.5 block font-semibold text-white/80">{t("inventory.s2p.more", { count: iccids.length })}</span>
+        {iccids.map((x) => (
+          <span key={x.slot} className="flex items-baseline gap-2 py-0.5">
+            <span className="w-4 tabular-nums text-white/50">{x.slot}</span>
+            <span className="font-mono tabular-nums">{x.iccid.replace(/(\d{4})(?=\d)/g, "$1 ")}</span>
+            <span className="text-white/70">{x.supplier_name}</span>
+            {!!x.imsis?.length && <span className="text-white/50">· {t("inventory.s2p.imsis", { count: x.imsis.length })}</span>}
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
+
 export function Iccid({ value, className }: { value: string; className?: string }) {
   return <span className={cx("font-mono tabular-nums tracking-tight", className)}>{value.replace(/(\d{4})(?=\d)/g, "$1 ")}</span>;
 }

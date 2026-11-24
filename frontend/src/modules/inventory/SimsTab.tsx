@@ -6,12 +6,13 @@ import { Alert, Button, Card, Spinner, cx } from "@/ui";
 import { DownloadMenu, fmtDay } from "@/modules/suppliers/rates";
 import { BulkDialog } from "./SimDialogs";
 import {
-  FormChip, Iccid, STATUSES, SimStatusBadge, exportUrl, fmtNum, useInventoryRights, useOptions, useServiceName, useSims,
+  FormChip, Iccid, MoreIccids, S2PMark, STATUSES, SimStatusBadge, exportUrl, fmtNum, useInventoryRights, useOptions, useServiceName, useSims,
   type Form, type SimFilters, type SimStatus,
 } from "./inventory";
 
 const SIZE = 50;
-const FILTER_KEYS = ["q", "supplier_id", "status", "form_factor", "service_type", "batch_id", "tenant_id", "expiring", "lot", "partner_id"] as const;
+const FILTER_KEYS = ["q", "supplier_id", "status", "form_factor", "service_type", "batch_id", "tenant_id", "expiring", "lot", "partner_id", "source"] as const;
+const SOURCES = ["", "direct", "s2p"] as const;
 
 /** Every SIM, with search, filters, selection for bulk changes, and downloads. */
 export function SimsTab() {
@@ -27,6 +28,7 @@ export function SimsTab() {
     service_type: (params.get("service_type") as "F" | "D") || undefined, batch_id: params.get("batch_id") ?? undefined,
     tenant_id: params.get("tenant_id") ?? undefined, expiring: params.get("expiring") === "1", lot: params.get("lot") ?? undefined,
     partner_id: params.get("partner_id") ?? undefined,
+    source: (params.get("source") as "s2p" | "direct") || undefined,
   }), [params]);
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState("received");
@@ -56,7 +58,7 @@ export function SimsTab() {
     if (cur.has(s)) cur.delete(s); else cur.add(s);
     set({ status: [...cur] });
   };
-  const active = FILTER_KEYS.filter((k) => k !== "q" && k !== "status" && params.get(k));
+  const active = FILTER_KEYS.filter((k) => k !== "q" && k !== "status" && k !== "source" && params.get(k));
   const data = list.data;
   const pages = data ? Math.max(1, Math.ceil(data.total / SIZE)) : 1;
   const allHere = !!data?.items.length && data.items.every((s) => picked.has(s.id));
@@ -65,6 +67,15 @@ export function SimsTab() {
 
   return (
     <Card>
+      <div className="mb-3 inline-flex rounded-lg bg-slate-100 p-0.5" role="group" aria-label={t("inventory.s2p.source")}>
+        {SOURCES.map((x) => (
+          <button key={x || "all"} type="button" aria-pressed={(filters.source ?? "") === x} onClick={() => set({ source: x || null })}
+            className={cx("inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition",
+              (filters.source ?? "") === x ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900")}>
+            {x === "s2p" && <S2PMark />}{t(`inventory.s2p.sources.${x || "all"}`)}
+          </button>
+        ))}
+      </div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <label className="relative min-w-[16rem] flex-1">
           <span className="sr-only">{t("inventory.sims.search")}</span>
@@ -157,11 +168,18 @@ export function SimsTab() {
                       </td>
                     )}
                     <td className="px-2 py-2">
-                      <Iccid value={s.iccid} className="text-[0.82rem] text-slate-900" />
+                      <div className="flex items-center gap-1.5">
+                        {s.s2p_name && <S2PMark name={s.s2p_name} />}
+                        <Iccid value={s.iccid} className="text-[0.82rem] text-slate-900" />
+                        <MoreIccids iccids={s.iccids} />
+                      </div>
                       <div className="mt-0.5 flex items-center gap-1.5"><FormChip form={s.form_factor} /><span className="text-[0.7rem] text-slate-500">{serviceName(s.service_type)}</span>
                         {s.secret_fields.includes("activation_code") && <span className="text-[0.7rem] text-slate-400">· QR</span>}</div>
                     </td>
-                    <td className="px-2 py-2"><div className="text-slate-800">{s.supplier_name}</div><div className="font-mono text-[0.7rem] text-slate-500">{s.lot ?? s.supplier_code}</div></td>
+                    <td className="px-2 py-2">
+                      {s.s2p_name ? <><div className="text-slate-800">{s.s2p_name}</div><div className="text-[0.7rem] text-slate-500">{s.supplier_name.replace(`${s.s2p_name} · `, "")} · {t("inventory.s2p.suppliers", { count: s.iccids.length })}</div></>
+                        : <><div className="text-slate-800">{s.supplier_name}</div><div className="font-mono text-[0.7rem] text-slate-500">{s.lot ?? s.supplier_code}</div></>}
+                    </td>
                     <td className="whitespace-nowrap px-2 py-2 font-mono text-[0.8rem] text-slate-700">{s.msisdn ?? "—"}</td>
                     <td className="hidden px-2 py-2 font-mono text-[0.75rem] text-slate-600 lg:table-cell">{s.subscription_id ?? "—"}</td>
                     <td className="px-2 py-2"><SimStatusBadge status={s.status} /></td>
