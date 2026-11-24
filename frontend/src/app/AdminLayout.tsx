@@ -613,16 +613,42 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 }
 
 
-/** A constant reminder while two-factor sign-in is switched off for the whole platform. */
+const BANNER_KEY = "kkbss.hide2faOffBanner";
+const BANNER_EVENT = "kkbss:2fa-banner";
+
+/** Whether this browser hides the "two-factor sign-in is off" reminder. Turning two-factor
+ * back on clears it, so switching it off again later shows the reminder again. */
+export function useTwoFactorBannerHidden(): [boolean, (hidden: boolean) => void] {
+  const read = () => { try { return localStorage.getItem(BANNER_KEY) === "1"; } catch { return false; } };
+  const [hidden, setHidden] = useState(read);
+  useEffect(() => {
+    const sync = () => setHidden(read());
+    window.addEventListener(BANNER_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => { window.removeEventListener(BANNER_EVENT, sync); window.removeEventListener("storage", sync); };
+  }, []);
+  const set = (v: boolean) => {
+    try { if (v) localStorage.setItem(BANNER_KEY, "1"); else localStorage.removeItem(BANNER_KEY); } catch { /* private window */ }
+    setHidden(v);
+    window.dispatchEvent(new Event(BANNER_EVENT));
+  };
+  return [hidden, set];
+}
+
+/** A reminder while two-factor sign-in is switched off for the whole platform. It can be
+ * hidden; Settings > Security brings it back. */
 function TwoFactorOffBanner({ me }: { me: Me | undefined }) {
   const t = useT();
-  if (!me || me.two_factor_on) return null;
+  const [hidden, setHidden] = useTwoFactorBannerHidden();
+  if (!me || me.two_factor_on || hidden) return null;
   const canFix = me.permissions.includes("platform.settings.manage");
   return (
     <div role="status" className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200/80 bg-gradient-to-r from-amber-50 to-orange-50/60 px-4 py-3 text-sm text-amber-900 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
       <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-100 text-amber-700"><ShieldAlert className="h-4 w-4" /></span>
       <span className="flex-1"><b className="font-semibold">{t("layout.twoFactorOff")}</b> {t("layout.twoFactorOffRest")}</span>
       {canFix && <Link to="/settings/security" className="rounded-lg bg-white px-3 py-1.5 font-medium text-amber-900 shadow-sm ring-1 ring-amber-200 hover:bg-amber-50">{t("layout.turnBackOn")}</Link>}
+      <button type="button" onClick={() => setHidden(true)} title={t("layout.hideReminderHint")}
+        className="rounded-lg px-3 py-1.5 font-medium text-amber-800 hover:bg-amber-100">{t("layout.hideReminder")}</button>
     </div>
   );
 }

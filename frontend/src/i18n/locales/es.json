@@ -240,7 +240,9 @@
     "toOpen": "para abrir",
     "twoFactorOff": "El inicio de sesión en dos pasos está desactivado",
     "twoFactorOffRest": "para todos. Úsalo solo durante el desarrollo.",
-    "turnBackOn": "Volver a activarlo"
+    "turnBackOn": "Volver a activarlo",
+    "hideReminder": "Ocultar",
+    "hideReminderHint": "Dejar de mostrar este aviso en este navegador. Ajustes > Seguridad lo vuelve a mostrar."
   },
   "customizer": {
     "title": "Personaliza la página de inicio de sesión",
@@ -593,7 +595,9 @@
     "onAgain": "El inicio de sesión en dos pasos vuelve a estar activado.",
     "isOff": "El inicio de sesión en dos pasos está desactivado.",
     "switchOff": "Desactivar los dos pasos",
-    "switchOn": "Activar los dos pasos"
+    "switchOn": "Activar los dos pasos",
+    "showReminder": "Mostrar un aviso arriba en cada página",
+    "showReminderHint": "Solo en este navegador. Vuelve a aparecer solo si la verificación en dos pasos se activa y se desactiva de nuevo."
   },
   "audit": {
     "filter": {

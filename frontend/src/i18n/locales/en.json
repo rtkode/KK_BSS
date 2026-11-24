@@ -240,7 +240,9 @@
     "toOpen": "to open",
     "twoFactorOff": "Two-factor sign-in is off",
     "twoFactorOffRest": "for everyone. Use this only while developing.",
-    "turnBackOn": "Turn it back on"
+    "turnBackOn": "Turn it back on",
+    "hideReminder": "Hide",
+    "hideReminderHint": "Stop showing this reminder in this browser. Settings > Security brings it back."
   },
   "customizer": {
     "title": "Customize the sign-in page",
@@ -593,7 +595,9 @@
     "onAgain": "Two-factor sign-in is on again.",
     "isOff": "Two-factor sign-in is off.",
     "switchOff": "Switch two-factor off",
-    "switchOn": "Switch two-factor on"
+    "switchOn": "Switch two-factor on",
+    "showReminder": "Show a reminder at the top of every page",
+    "showReminderHint": "Only for this browser. It comes back by itself if two-factor sign-in is turned on and then off again."
   },
   "audit": {
     "filter": {
