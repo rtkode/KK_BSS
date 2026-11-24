@@ -1643,6 +1643,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/suppliers/rates/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rates Overview
+         * @description Every supplier's rate card at a glance: the version in force, what's priced, what's next.
+         */
+        get: operations["rates_overview_api_v1_suppliers_rates_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/suppliers/rates/compare": {
         parameters: {
             query?: never;
@@ -5107,6 +5127,46 @@ export interface components {
             /** Items */
             items: components["schemas"]["OrderEntry"][];
         };
+        /**
+         * OverviewItem
+         * @description One supplier's rate card at a glance.
+         */
+        OverviewItem: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Parent Name */
+            parent_name: string | null;
+            /** Status */
+            status: string;
+            /** Currencies */
+            currencies: string[];
+            current: components["schemas"]["RateCardSummary"] | null;
+            next_change: components["schemas"]["RateCardSummary"] | null;
+            /** Versions */
+            versions: number;
+            /** Drafts */
+            drafts: number;
+            /** Countries */
+            countries: number;
+            /** Network Lines */
+            network_lines: number;
+            /** Served */
+            served: number;
+            /** Served No Rate */
+            served_no_rate: number;
+            /** Ranges */
+            ranges: {
+                [key: string]: components["schemas"]["RangeOut"];
+            };
+            /** Updated At */
+            updated_at: string | null;
+        };
         /** ParentChoice */
         ParentChoice: {
             /**
@@ -5589,6 +5649,13 @@ export interface components {
             running: components["schemas"]["RunningOut"][] | null;
             /** Lock Waits */
             lock_waits: components["schemas"]["LockWaitOut"][] | null;
+        };
+        /** RangeOut */
+        RangeOut: {
+            /** Low */
+            low: number | null;
+            /** High */
+            high: number | null;
         };
         /** RateCardDetail */
         RateCardDetail: {
@@ -10993,6 +11060,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rates_overview_api_v1_suppliers_rates_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewItem"][];
                 };
             };
         };

@@ -4756,6 +4756,32 @@
         }
       }
     },
+    "/api/v1/suppliers/rates/overview": {
+      "get": {
+        "tags": [
+          "supplier rates"
+        ],
+        "summary": "Rates Overview",
+        "description": "Every supplier's rate card at a glance: the version in force, what's priced, what's next.",
+        "operationId": "rates_overview_api_v1_suppliers_rates_overview_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OverviewItem"
+                  },
+                  "type": "array",
+                  "title": "Response Rates Overview Api V1 Suppliers Rates Overview Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/suppliers/rates/compare": {
       "get": {
         "tags": [
@@ -16264,6 +16290,133 @@
         ],
         "title": "OrderForm"
       },
+      "OverviewItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "parent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "currencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Currencies"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateCardSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next_change": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateCardSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "versions": {
+            "type": "integer",
+            "title": "Versions"
+          },
+          "drafts": {
+            "type": "integer",
+            "title": "Drafts"
+          },
+          "countries": {
+            "type": "integer",
+            "title": "Countries"
+          },
+          "network_lines": {
+            "type": "integer",
+            "title": "Network Lines"
+          },
+          "served": {
+            "type": "integer",
+            "title": "Served"
+          },
+          "served_no_rate": {
+            "type": "integer",
+            "title": "Served No Rate"
+          },
+          "ranges": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/RangeOut"
+            },
+            "type": "object",
+            "title": "Ranges"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "kind",
+          "parent_name",
+          "status",
+          "currencies",
+          "current",
+          "next_change",
+          "versions",
+          "drafts",
+          "countries",
+          "network_lines",
+          "served",
+          "served_no_rate",
+          "ranges",
+          "updated_at"
+        ],
+        "title": "OverviewItem",
+        "description": "One supplier's rate card at a glance."
+      },
       "ParentChoice": {
         "properties": {
           "id": {
@@ -17926,6 +18079,38 @@
           "lock_waits"
         ],
         "title": "QueriesOut"
+      },
+      "RangeOut": {
+        "properties": {
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          }
+        },
+        "type": "object",
+        "required": [
+          "low",
+          "high"
+        ],
+        "title": "RangeOut"
       },
       "RateCardDetail": {
         "properties": {

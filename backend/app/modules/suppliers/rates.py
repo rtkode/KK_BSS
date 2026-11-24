@@ -225,6 +225,33 @@ class CompareCountry(BaseModel):
     offers: list[CompareOffer]
 
 
+class RangeOut(BaseModel):
+    low: float | None
+    high: float | None
+
+
+class OverviewItem(BaseModel):
+    """One supplier's rate card at a glance."""
+
+    id: str
+    code: str
+    name: str
+    kind: str  # mvno, ..., or s2p_profile
+    parent_name: str | None  # the S2P of a profile
+    status: str
+    currencies: list[str]
+    current: RateCardSummary | None  # the version in force today
+    next_change: RateCardSummary | None
+    versions: int
+    drafts: int
+    countries: int  # priced today
+    network_lines: int
+    served: int  # countries in coverage
+    served_no_rate: int
+    ranges: dict[str, RangeOut]  # per rate: lowest and highest today
+    updated_at: datetime | None
+
+
 class CompareSupplier(BaseModel):
     id: str
     code: str
@@ -471,6 +498,38 @@ def rate_template(ctx: ViewCtx, format: Annotated[Format, Query()] = "xlsx") -> 
     return _download(data, "supplier-rate-card-template", format)
 
 
+@router.get("/rates/overview", response_model=list[OverviewItem])
+def rates_overview(db: DbDep, ctx: ViewCtx) -> list[OverviewItem]:
+    """Every supplier's rate card at a glance: the version in force, what's priced, what's next."""
+    today = _today()
+    out: list[OverviewItem] = []
+    for s in db.scalars(select(Supplier).where(Supplier.kind != "s2p").order_by(Supplier.name)):
+        cards = _cards(db, s.id)
+        state = svc.effective(cards, today)
+        live = [c for c in cards if c.status == "published"]
+        current = next((c for c in svc.ordered(cards)[::-1] if c.effective_from <= today), None)
+        upcoming = [c for c in svc.ordered(cards) if c.effective_from > today]
+        priced = {e.line.country_iso2 for e in state.values()}
+        served = {c.country_iso2 for c in s.coverage if c.is_active}
+        ranges: dict[str, RangeOut] = {}
+        for r in svc.RATES:
+            vals = [float(v) for e in state.values() if (v := getattr(e.line, r)) is not None]
+            ranges[r] = RangeOut(low=min(vals) if vals else None, high=max(vals) if vals else None)
+        out.append(OverviewItem(
+            id=s.id, code=s.code, name=s.name, kind=s.kind,
+            parent_name=s.parent.name if s.parent else None, status=s.status,
+            currencies=sorted({e.card.currency for e in state.values()}),
+            current=_summary(current, cards, today) if current else None,
+            next_change=_summary(upcoming[0], cards, today) if upcoming else None,
+            versions=len(live), drafts=sum(1 for c in cards if c.status == "draft"),
+            countries=len(priced),
+            network_lines=sum(1 for e in state.values() if e.line.network or e.line.mccmnc),
+            served=len(served), served_no_rate=len(served - priced), ranges=ranges,
+            updated_at=max((c.updated_at for c in cards if c.updated_at), default=None),
+        ))  # fmt: skip
+    return out
+
+
 @router.get("/rates/compare", response_model=RateComparison)
 def compare_suppliers(
     db: DbDep,
@@ -481,7 +540,9 @@ def compare_suppliers(
     """The rates in force on a day at every supplier, side by side per country. Where a
     supplier only has network lines in a country, the lowest of them is shown."""
     day = on or _today()
-    sups = [s for s in db.scalars(select(Supplier).order_by(Supplier.name))
+    # Suppliers only: S2P profiles have rate cards of their own and are not compared here.
+    plain = select(Supplier).where(Supplier.kind.not_in(("s2p", "s2p_profile")))
+    sups = [s for s in db.scalars(plain.order_by(Supplier.name))
             if include_inactive or s.status in ("active", "draft", "suspended")]  # fmt: skip
     countries: dict[str, list[CompareOffer]] = {}
     out_sups: list[CompareSupplier] = []

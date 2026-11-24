@@ -1230,6 +1230,48 @@
     }
   },
   "suppliers": {
+    "rateCards": {
+      "title": "Rate cards",
+      "subtitle": "Every supplier's rates at a glance. Open a card to see the full rate card.",
+      "compare": "Compare suppliers",
+      "back": "All rate cards",
+      "search": "Find a supplier",
+      "group": {
+        "suppliers": "Suppliers",
+        "s2p": "SIM service providers"
+      },
+      "kpi": {
+        "withRates": "With a rate card",
+        "of": "of {count}",
+        "priced": "Countries priced",
+        "pricedSub_one": "plus {count} network rate",
+        "pricedSub_other": "plus {count} network rates",
+        "scheduled": "Changes scheduled",
+        "drafts_one": "{count} draft waiting",
+        "drafts_other": "{count} drafts waiting",
+        "gaps": "Served, no rate",
+        "gapsSub": "countries to price"
+      },
+      "countries_one": "country priced",
+      "countries_other": "countries priced",
+      "networks_one": "{count} network rate",
+      "networks_other": "{count} network rates",
+      "since": "since {date}",
+      "coverage": "{pct}% of coverage priced",
+      "gaps_one": "{count} without a rate",
+      "gaps_other": "{count} without a rate",
+      "noCard": "No rate card yet",
+      "next": "v{version} from {date}",
+      "noNext": "No change scheduled",
+      "draftsN_one": "{count} draft",
+      "draftsN_other": "{count} drafts",
+      "open": "Open",
+      "noMatch": "Nothing matches the search.",
+      "empty": {
+        "suppliers": "No suppliers yet.",
+        "s2p": "No SIM service provider profiles yet."
+      }
+    },
     "status": {
       "draft": "Draft",
       "active": "Active",

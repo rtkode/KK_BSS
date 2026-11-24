@@ -1364,6 +1364,48 @@
     }
   },
   "suppliers": {
+    "rateCards": {
+      "title": "Tarifarios",
+      "subtitle": "Las tarifas de cada proveedor de un vistazo. Abra una tarjeta para ver el tarifario completo.",
+      "compare": "Comparar proveedores",
+      "back": "Todos los tarifarios",
+      "search": "Buscar un proveedor",
+      "group": {
+        "suppliers": "Proveedores",
+        "s2p": "Proveedores de servicios SIM"
+      },
+      "kpi": {
+        "withRates": "Con tarifario",
+        "of": "de {count}",
+        "priced": "Países con tarifa",
+        "pricedSub_one": "más {count} tarifa por red",
+        "pricedSub_other": "más {count} tarifas por red",
+        "scheduled": "Cambios programados",
+        "drafts_one": "{count} borrador pendiente",
+        "drafts_other": "{count} borradores pendientes",
+        "gaps": "Atendidos, sin tarifa",
+        "gapsSub": "países por tarifar"
+      },
+      "countries_one": "país con tarifa",
+      "countries_other": "países con tarifa",
+      "networks_one": "{count} tarifa por red",
+      "networks_other": "{count} tarifas por red",
+      "since": "desde {date}",
+      "coverage": "{pct}% de la cobertura con tarifa",
+      "gaps_one": "{count} sin tarifa",
+      "gaps_other": "{count} sin tarifa",
+      "noCard": "Aún sin tarifario",
+      "next": "v{version} desde {date}",
+      "noNext": "Sin cambios programados",
+      "draftsN_one": "{count} borrador",
+      "draftsN_other": "{count} borradores",
+      "open": "Abrir",
+      "noMatch": "Nada coincide con la búsqueda.",
+      "empty": {
+        "suppliers": "Aún no hay proveedores.",
+        "s2p": "Aún no hay perfiles de proveedores de servicios SIM."
+      }
+    },
     "status": {
       "draft": "Borrador",
       "active": "Activo",

@@ -31,6 +31,7 @@ import { InventoryPage } from "@/modules/inventory/InventoryPage";
 import { SimPage } from "@/modules/inventory/SimPage";
 import { MyAppearancePage } from "@/modules/me/MyAppearancePage";
 import { RateComparisonPage } from "@/modules/suppliers/RateComparisonPage";
+import { RateCardsPage } from "@/modules/suppliers/RateCardsPage";
 import { S2PListPage } from "@/modules/s2p/S2PListPage";
 import { S2PPage } from "@/modules/s2p/S2PPage";
 import { ProfileEditor } from "@/modules/s2p/ProfileEditor";
@@ -68,7 +69,8 @@ export function App() {
         <Route path="suppliers/new" element={<SupplierWizard />} />
         <Route path="suppliers/:supplierId" element={<SupplierPage />} />
         <Route path="suppliers/:supplierId/setup" element={<SupplierWizard />} />
-        <Route path="suppliers/rates" element={<RateComparisonPage />} />
+        <Route path="suppliers/rates" element={<RateCardsPage />} />
+        <Route path="suppliers/rates/compare" element={<RateComparisonPage />} />
         <Route path="suppliers/:supplierId/rates" element={<SupplierRatesPage />} />
         <Route path="suppliers/:supplierId/rates/:cardId" element={<RateCardPage />} />
         <Route path="s2p" element={<S2PListPage />} />

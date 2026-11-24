@@ -174,6 +174,13 @@ def test_profile_rates_only_for_its_countries(admin: Session) -> None:
     ok = card | {"lines": [line | {"country_iso2": c} for c in ("IN", "AE", "AU")]}
     r = admin.post(f"/api/v1/suppliers/{pid}/rate-cards", json=ok)
     assert r.status_code == 201, r.text
+    # The rate card overview has the profile (as a profile); the comparison is suppliers only.
+    over = {x["id"]: x for x in admin.get("/api/v1/suppliers/rates/overview").json()}
+    assert over[pid]["kind"] == "s2p_profile" and over[pid]["parent_name"] == "Roam Freely"
+    assert over[pid]["countries"] == 3 and over[pid]["current"]["version"] == 1
+    assert over[pid]["ranges"]["data_per_mb"] == {"low": 0.01, "high": 0.01}
+    cmp = admin.get("/api/v1/suppliers/rates/compare").json()
+    assert pid not in {x["id"] for x in cmp["suppliers"]}
     csv = "Country,Data/MB,Effective Date\nIndia,0.02,2026-02-01\nFrance,0.02,2026-02-01\n"
     files = {"file": ("r.csv", csv.encode())}
     r = admin.post(
