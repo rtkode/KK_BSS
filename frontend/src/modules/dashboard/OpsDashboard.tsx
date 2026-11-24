@@ -1,13 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity, AlertTriangle, ArrowUpRight, BadgeCheck, Bell, Boxes, Building2, CardSim, CircleCheck, Cloud, Coins, Database, Globe2,
-  HardDrive, History, Info, KeyRound, Layers, Mail, Network, Plus, RefreshCw, Server, Signal, Truck, Upload, Users, XOctagon,
+  HardDrive, History, Info, KeyRound, Layers, Mail, Network, Plus, Server, Signal, Truck, Upload, Users, XOctagon,
   type LucideIcon,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api, call, type Me, type Schemas } from "@/api/client";
-import { getLanguage, useT } from "@/i18n";
+import { useT } from "@/i18n";
 import { Alert, Spinner, cx } from "@/ui";
+import { NocHero, type Light } from "./NocHero";
 import { Columns, Dot, Kpi, Panel, Ring, Split, TONE, useFmt, type Tone } from "./widgets";
 
 type D = Schemas["DashboardOut"];
@@ -18,10 +19,6 @@ const STATUS_COLORS: Record<string, string> = {
 };
 const BRAND = "var(--brand-primary)";
 
-function greeting(d = new Date()) {
-  const h = d.getHours();
-  return h < 12 ? "dashboard.morning" : h < 18 ? "dashboard.afternoon" : "dashboard.evening";
-}
 
 /** Live view of the platform for the Super Admin: network, stock, partners and system health. */
 export function OpsDashboard({ me }: { me: Me }) {
@@ -45,49 +42,14 @@ export function OpsDashboard({ me }: { me: Me }) {
 
   return (
     <div className="space-y-5">
-      {/* Network operations hero */}
-      <section className="hero relative overflow-hidden rounded-3xl p-5 text-white sm:p-6">
-        <div aria-hidden className="hero-grid absolute inset-0 opacity-30" />
-        <Signal aria-hidden className="absolute -right-6 -top-6 h-40 w-40 text-white/10" />
-        <div className="relative flex flex-wrap items-start gap-x-6 gap-y-4">
-          <div className="min-w-0 flex-1">
-            <p className="text-[0.68rem] font-medium uppercase tracking-[0.16em] text-white/70">
-              {new Date().toLocaleDateString(getLanguage(), { weekday: "long", day: "numeric", month: "long" })} · {t("dashboard.ops.title")}
-            </p>
-            <h1 className="font-display mt-1 truncate text-[1.7rem] leading-tight">{t(greeting(), { name: me.full_name.split(" ")[0] })}</h1>
-            <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-sm ring-1 ring-white/25">
-              <Dot tone={worst} pulse={worst !== "ok"} />
-              {t(`dashboard.ops.overall.${worst}`)}
-            </p>
-          </div>
-          <div className="flex flex-col items-end gap-2">
-            <button type="button" onClick={() => void q.refetch()} className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs text-white/85 ring-1 ring-white/20 hover:bg-white/20">
-              <RefreshCw className={cx("h-3.5 w-3.5", q.isFetching && "animate-spin")} /> {t("dashboard.ops.updated", { time: fmt.time(d.generated_at) })}
-            </button>
-            <div className="flex flex-wrap justify-end gap-2">
-              {QUICK.map((a) => (
-                <Link key={a.to} to={a.to} className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-sm font-medium text-slate-900 shadow-sm transition hover:-translate-y-0.5">
-                  <a.icon className="h-4 w-4 text-brand-ink" /> {t(`dashboard.ops.quick.${a.key}`)}
-                </Link>
-              ))}
-            </div>
-          </div>
-        </div>
-        <ul className="relative mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
-          {lights.map((l) => (
-            <li key={l.key}>
-              <Link to={l.to} className="flex items-center gap-2.5 rounded-xl bg-white/10 px-3 py-2 ring-1 ring-white/15 transition hover:bg-white/15">
-                <l.icon className="h-4 w-4 shrink-0 text-white/80" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[0.7rem] uppercase tracking-wider text-white/65">{t(`dashboard.ops.light.${l.key}`)}</span>
-                  <span className="block truncate text-sm font-medium">{l.text}</span>
-                </span>
-                <Dot tone={l.tone} pulse={l.tone === "bad"} />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <NocHero name={me.full_name.split(" ")[0] ?? ""} overall={worst} lights={lights} quick={QUICK} updated={fmt.time(d.generated_at)}
+        fetching={q.isFetching} onRefresh={() => void q.refetch()}
+        stats={[
+          { label: t("dashboard.ops.kpi.partners"), value: fmt.num(d.partners.active) },
+          { label: t("dashboard.ops.kpi.coverage"), value: fmt.num(d.suppliers.countries) },
+          { label: t("dashboard.ops.kpi.stock"), value: fmt.compact(available) },
+          { label: t("dashboard.ops.kpi.live"), value: fmt.compact(live) },
+        ]} />
 
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
@@ -253,7 +215,6 @@ const backupTone = (at: string | null | undefined): Tone | undefined => {
   return Date.now() - new Date(at).getTime() > 2 * 86400_000 ? "warn" : undefined;
 };
 
-type Light = { key: string; icon: LucideIcon; tone: Tone; text: string; to: string };
 function systemLights(d: D, t: ReturnType<typeof useT>, fmt: ReturnType<typeof useFmt>): Light[] {
   const out = d.inventory.low.filter((x) => x.state === "out").length;
   const low = d.inventory.low.length - out;

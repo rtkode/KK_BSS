@@ -687,7 +687,9 @@
       "activity": "Actividad reciente",
       "auditLog": "Registro de auditoría",
       "noActivity": "Nada todavía.",
-      "system": "Sistema"
+      "system": "Sistema",
+      "nodesUp": "{up} de {total} sistemas en verde",
+      "core": "Núcleo"
     },
     "event": {
       "db_alert": "Base de datos: {message}",

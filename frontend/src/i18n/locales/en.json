@@ -687,7 +687,9 @@
       "activity": "Recent activity",
       "auditLog": "Audit log",
       "noActivity": "Nothing yet.",
-      "system": "System"
+      "system": "System",
+      "nodesUp": "{up} of {total} systems green",
+      "core": "Core"
     },
     "event": {
       "db_alert": "Database: {message}",
