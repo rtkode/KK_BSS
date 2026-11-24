@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeft, Pencil, Plus, Send, Trash2, Undo2, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Copy, Pencil, Send, Trash2, Undo2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, call } from "@/api/client";
@@ -7,7 +7,7 @@ import { PageHeader } from "@/app/AdminLayout";
 import { useT } from "@/i18n";
 import { Alert, Button, Card, Modal, Spinner, cx, fmtDate } from "@/ui";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
-import { NetworkInput, useAllNetworks } from "@/modules/geo/Networks";
+import { NetworkSelect, nextNetwork, useAllNetworks } from "@/modules/geo/Networks";
 import {
   ChangeChip, DownloadMenu, ModeChoice, RATE_FIELDS, RateCell, StateBadge, cardExportUrl, fmtDay, rateKeys,
   useRateCard, useRateRights, type RateCardDetail, type RateField, type RateLine,
@@ -213,9 +213,11 @@ function CardEditor({ card, supplierId, coverage, onDone }: { card: RateCardDeta
   const bad = rows.some((r) => RATE_FIELDS.some((f) => r[f].trim() !== "" && !(Number(r[f].replace(",", ".")) >= 0)));
   const set = (key: number, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   // Another line for the same country, to price one more network separately.
+  const takenFor = (r: Row) => new Set(rows.filter((x) => x.key !== r.key && x.country_iso2 === r.country_iso2).map((x) => x.network.trim().toLowerCase()));
+  const nextFor = (r: Row) => nextNetwork(networks.get(r.country_iso2) ?? [], new Set([...takenFor(r), r.network.trim().toLowerCase()]));
   const addNetwork = (r: Row) => {
-    const used = new Set(rows.filter((x) => x.country_iso2 === r.country_iso2).map((x) => x.network.trim().toLowerCase()));
-    const next = (networks.get(r.country_iso2) ?? []).find((x) => !used.has(x.name.toLowerCase()));
+    const next = nextFor(r);
+    if (!next) return;
     const copy: Row = { ...r, key: nextKey, network: next?.name ?? "", mccmnc: next?.mccmnc.length === 1 ? next.mccmnc[0]! : "", notes: "" };
     setRows((rs) => rs.flatMap((x) => (x.key === r.key ? [x, copy] : [x])));
     setNextKey(nextKey + 1);
@@ -274,10 +276,15 @@ function CardEditor({ card, supplierId, coverage, onDone }: { card: RateCardDeta
                   <td className="whitespace-nowrap px-2 py-1.5"><span className="inline-flex items-center gap-2"><Flag iso2={r.country_iso2} className="h-3 w-4" />{nameOf(r.country_iso2)}</span></td>
                   <td className="px-2 py-1.5">
                     <div className="flex items-center gap-1">
-                      <NetworkInput iso2={r.country_iso2} value={r.network} mccmnc={r.mccmnc} networks={networks} placeholder={t("suppliers.rates.allNetworks")}
+                      <NetworkSelect iso2={r.country_iso2} value={r.network} mccmnc={r.mccmnc} networks={networks} taken={takenFor(r)}
                         onChange={(p) => set(r.key, p)} className={input} />
-                      <button type="button" title={t("suppliers.rates.addNetwork")} aria-label={t("suppliers.rates.addNetwork")} onClick={() => addNetwork(r)}
-                        className="shrink-0 rounded p-1 text-slate-400 hover:bg-brand/5 hover:text-brand-ink"><Plus className="h-4 w-4" /></button>
+                      {(() => {
+                        const next = (networks.get(r.country_iso2)?.length ?? 0) > 1 ? nextFor(r) : undefined;
+                        return next ? (
+                          <button type="button" title={t("suppliers.rates.copyRow", { name: next.name })} aria-label={t("suppliers.rates.copyRow", { name: next.name })} onClick={() => addNetwork(r)}
+                            className="shrink-0 rounded p-1 text-slate-400 hover:bg-brand/5 hover:text-brand-ink"><Copy className="h-4 w-4" /></button>
+                        ) : <span className="w-6 shrink-0" />;
+                      })()}
                     </div>
                   </td>
                   <td className="px-2 py-1.5"><input value={r.mccmnc} maxLength={6} inputMode="numeric" onChange={(e) => set(r.key, { mccmnc: e.target.value.replace(/\D/g, "") })} className={cx(input, "font-mono")} /></td>

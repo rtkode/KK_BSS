@@ -167,3 +167,51 @@ export function NetworkInput({ iso2, value, mccmnc, networks, onChange, classNam
     </>
   );
 }
+
+/** The first of a country's known networks not used yet (`used`: lower-case names, "" = all). */
+export function nextNetwork(list: Network[], used: Set<string>): Network | undefined {
+  return list.find((n) => !used.has(n.name.toLowerCase()));
+}
+
+/**
+ * A rate line's network as a drop-down of the country's known networks, leaving out the ones
+ * other lines of the same country already price (`taken`, lower-case names; "" is "all
+ * networks"), with "Other…" to type one that isn't listed. A country with no known networks
+ * gets the free-text box.
+ */
+export function NetworkSelect({ iso2, value, mccmnc, networks, taken, onChange, className }: {
+  iso2: string; value: string; mccmnc: string; networks: Map<string, Network[]>; taken: Set<string>;
+  onChange: (patch: { network: string; mccmnc: string }) => void; className?: string;
+}) {
+  const t = useT();
+  const list = networks.get(iso2) ?? [];
+  const known = list.find((n) => n.name.toLowerCase() === value.trim().toLowerCase());
+  const [typing, setTyping] = useState(false);
+  if (!list.length || typing || (value.trim() !== "" && !known)) {
+    return (
+      <div className="flex items-center gap-1">
+        <NetworkInput iso2={iso2} value={value} mccmnc={mccmnc} networks={networks} placeholder={t("suppliers.rates.allNetworks")}
+          onChange={(p) => onChange({ mccmnc, ...p })} className={className} />
+        {list.length > 0 && (
+          <button type="button" aria-label={t("suppliers.rates.pickNetwork")} title={t("suppliers.rates.pickNetwork")}
+            onClick={() => { setTyping(false); onChange({ network: "", mccmnc: "" }); }}
+            className="shrink-0 rounded p-1 text-slate-400 hover:text-slate-700"><X className="h-3.5 w-3.5" /></button>
+        )}
+      </div>
+    );
+  }
+  const free = (name: string) => name.toLowerCase() === value.trim().toLowerCase() || !taken.has(name.toLowerCase());
+  return (
+    <select value={known?.name ?? ""} aria-label={t("suppliers.rates.network")} className={className}
+      onChange={(e) => {
+        const v = e.target.value;
+        if (v === "__other") { setTyping(true); onChange({ network: "", mccmnc: "" }); return; }
+        const n = list.find((x) => x.name === v);
+        onChange({ network: v, mccmnc: n?.mccmnc.length === 1 ? n.mccmnc[0]! : "" });
+      }}>
+      {free("") && <option value="">{t("suppliers.rates.allNetworks")}</option>}
+      {list.filter((n) => free(n.name)).map((n) => <option key={n.id} value={n.name}>{n.name}</option>)}
+      <option value="__other">{t("suppliers.rates.otherNetwork")}</option>
+    </select>
+  );
+}

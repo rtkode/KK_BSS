@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Split, X } from "lucide-react";
+import { Copy, Plus, Split, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { api, call } from "@/api/client";
 import { useT } from "@/i18n";
 import { Alert, Button, Modal, cx } from "@/ui";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
-import { NetworkInput, useAllNetworks } from "@/modules/geo/Networks";
+import { NetworkSelect, nextNetwork, useAllNetworks } from "@/modules/geo/Networks";
 import { RATE_FIELDS, fmtRate, rateKeys, today, type EffectiveLine, type RateField } from "./rates";
 
 type Row = { key: number; country_iso2: string; network: string; mccmnc: string } & Record<RateField, string>;
@@ -68,13 +68,25 @@ export function AddRatesDialog({ supplierId, supplierName, currency, current, st
   // Picking a country that already has a rate fills in today's values, so a blank only ever
   // means "not offered" on purpose, never "forgot to type it".
   const pickCountry = (r: Row, iso2: string) => {
-    const was = current.find((l) => l.country_iso2 === iso2 && l.network.toLowerCase() === r.network.trim().toLowerCase() && l.mccmnc === r.mccmnc);
+    const was = current.find((l) => l.country_iso2 === iso2 && l.network === "" && l.mccmnc === "");
     const empty = RATE_FIELDS.every((f) => r[f].trim() === "");
-    set(r.key, { country_iso2: iso2, ...(was && empty ? Object.fromEntries(RATE_FIELDS.map((f) => [f, was[f] == null ? "" : String(was[f])])) : {}) });
+    set(r.key, { country_iso2: iso2, network: "", mccmnc: "", ...(was && empty ? Object.fromEntries(RATE_FIELDS.map((f) => [f, was[f] == null ? "" : String(was[f])])) : {}) });
   };
-  // A country priced the same on every network becomes one row per known network.
+  // Lower-case networks the other rows of a row's country already price ("" = all networks).
+  const takenFor = (r: Row) => new Set(rows.filter((x) => x.key !== r.key && x.country_iso2 === r.country_iso2).map((x) => x.network.trim().toLowerCase()));
+  const nextFor = (r: Row) => nextNetwork(networks.get(r.country_iso2) ?? [], new Set([...takenFor(r), r.network.trim().toLowerCase()]));
+  // The same rates again just below, for the next network not priced yet.
+  const copyRow = (r: Row) => {
+    const n = nextFor(r);
+    if (!n) return;
+    const copy: Row = { ...r, key: nextKey, network: n.name, mccmnc: n.mccmnc.length === 1 ? n.mccmnc[0]! : "" };
+    setRows((rs) => rs.flatMap((x) => (x.key === r.key ? [x, copy] : [x])));
+    setNextKey(nextKey + 1);
+  };
+  // A country priced the same on every network becomes one row per network not priced yet.
   const split = (r: Row) => {
-    const list = networks.get(r.country_iso2) ?? [];
+    const taken = takenFor(r);
+    const list = (networks.get(r.country_iso2) ?? []).filter((n) => !taken.has(n.name.toLowerCase()));
     const made = list.map((n, i) => ({ ...r, key: nextKey + i, network: n.name, mccmnc: n.mccmnc.length === 1 ? n.mccmnc[0]! : "" }));
     setRows((rs) => rs.flatMap((x) => (x.key === r.key ? made : [x])));
     setNextKey(nextKey + list.length);
@@ -108,12 +120,13 @@ export function AddRatesDialog({ supplierId, supplierName, currency, current, st
                 <th className="w-36 px-2 py-2">{t("suppliers.rates.network")}</th>
                 <th className="w-24 px-2 py-2">MCCMNC</th>
                 {RATE_FIELDS.map((f) => <th key={f} className="w-28 px-2 py-2 text-right">{t(`suppliers.rates.field.${f}`)}</th>)}
-                <th className="w-8" />
+                <th className="w-16" />
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => {
                 const was = r.country_iso2 ? now(r) : undefined;
+                const next = r.country_iso2 && (networks.get(r.country_iso2)?.length ?? 0) > 1 ? nextFor(r) : undefined;
                 return (
                   <tr key={r.key} className="align-top">
                     <td className="px-2 py-1.5">
@@ -127,9 +140,9 @@ export function AddRatesDialog({ supplierId, supplierName, currency, current, st
                       {r.country_iso2 && <div className="mt-1 pl-6 text-[0.7rem] text-slate-500">{was ? t("suppliers.rates.add.changes") : t("suppliers.rates.add.isNew")}</div>}
                     </td>
                     <td className="px-2 py-1.5">
-                      <NetworkInput iso2={r.country_iso2} value={r.network} mccmnc={r.mccmnc} networks={networks} placeholder={t("suppliers.rates.allNetworks")}
+                      <NetworkSelect iso2={r.country_iso2} value={r.network} mccmnc={r.mccmnc} networks={networks} taken={takenFor(r)}
                         onChange={(p) => set(r.key, p)} className={input} />
-                      {r.country_iso2 && !r.network.trim() && (networks.get(r.country_iso2)?.length ?? 0) > 1 && (
+                      {r.country_iso2 && !r.network.trim() && (networks.get(r.country_iso2)?.length ?? 0) > 1 && !takenFor(r).size && (
                         <button type="button" onClick={() => split(r)} title={t("suppliers.rates.splitHint")}
                           className="mt-1 inline-flex items-center gap-1 text-[0.7rem] font-medium text-brand-ink hover:underline">
                           <Split className="h-3 w-3" /> {t("suppliers.rates.split", { count: networks.get(r.country_iso2)!.length })}
@@ -145,7 +158,11 @@ export function AddRatesDialog({ supplierId, supplierName, currency, current, st
                         {was && <div className="mt-1 text-right text-[0.7rem] text-slate-500">{t("suppliers.rates.add.now", { value: fmtRate(was[f], was.currency) })}</div>}
                       </td>
                     ))}
-                    <td className="px-1 pt-2.5">
+                    <td className="whitespace-nowrap px-1 pt-2.5">
+                      {next && (
+                        <button type="button" aria-label={t("suppliers.rates.copyRow", { name: next.name })} title={t("suppliers.rates.copyRow", { name: next.name })}
+                          className="rounded p-1 text-slate-400 hover:bg-brand/5 hover:text-brand-ink" onClick={() => copyRow(r)}><Copy className="h-4 w-4" /></button>
+                      )}
                       {rows.length > 1 && <button type="button" aria-label={t("suppliers.rates.removeLine")} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600" onClick={() => setRows(rows.filter((x) => x.key !== r.key))}><X className="h-4 w-4" /></button>}
                     </td>
                   </tr>
