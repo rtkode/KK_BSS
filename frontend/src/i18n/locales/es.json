@@ -698,7 +698,8 @@
         "partnersSub": "{onboarding} en alta · {live} en API de producción",
         "service": "En servicio",
         "serviceSub": "{activated} activadas hoy"
-      }
+      },
+      "systemsLabel": "Sistemas"
     },
     "event": {
       "db_alert": "Base de datos: {message}",
@@ -3363,24 +3364,24 @@
     "bannerIntro": "El aspecto del bloque superior de tu panel. Solo tú ves tu elección.",
     "looks": {
       "ivory": {
-        "name": "Marfil",
-        "text": "Crema cálida y oro suave. Claro y sereno."
+        "name": "Marfil · Flujo",
+        "text": "Crema y oro suave. Cuatro etapas del proveedor al abonado."
       },
       "pearl": {
-        "name": "Perla",
-        "text": "Blanco nítido y plata, con el color de tu marca."
+        "name": "Perla · Fichas",
+        "text": "Blanco y plata con el color de tu marca. Fichas con barra de estado."
       },
       "sage": {
-        "name": "Salvia",
-        "text": "Verde suave con detalles en bronce."
+        "name": "Salvia · Editorial",
+        "text": "Verde suave y bronce. Composición de revista con cifras grandes."
       },
       "rose": {
-        "name": "Rosé",
-        "text": "Tonos rosados con oro rosa."
+        "name": "Rosé · Anillos",
+        "text": "Rosa y oro rosa. Composición centrada con cada cifra en un anillo."
       },
       "midnight": {
-        "name": "Medianoche",
-        "text": "Tinta profunda y oro champán."
+        "name": "Medianoche · Ruta",
+        "text": "Tinta y oro champán. Un mapa de ruta a un lado."
       }
     }
   },

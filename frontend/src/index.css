@@ -436,6 +436,16 @@ main table tbody tr:hover { background-color: color-mix(in srgb, var(--color-sla
   box-shadow: 0 0 0 6px var(--s-medal-glow);
 }
 .group:hover .salon-medal { border-color: var(--s-accent); }
+.salon-tile {
+  background: var(--s-medal);
+  border: 1px solid var(--s-medal-ring);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 14px 30px -22px rgba(15, 23, 42, 0.35);
+}
+.salon-ring {
+  background: var(--s-medal);
+  border: 2px solid var(--ring);
+  box-shadow: 0 0 0 7px var(--s-medal-glow), 0 0 0 8px var(--s-medal-ring);
+}
 .salon-run { stroke-dasharray: 14 100; animation: salon-run 3.2s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
 @keyframes salon-run { from { stroke-dashoffset: 114; } to { stroke-dashoffset: 0; } }
 .salon-breathe { opacity: 0.25; animation: salon-breathe 3s ease-in-out infinite; }

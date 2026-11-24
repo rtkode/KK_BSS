@@ -698,7 +698,8 @@
         "partnersSub": "{onboarding} onboarding · {live} on live API",
         "service": "In service",
         "serviceSub": "{activated} activated today"
-      }
+      },
+      "systemsLabel": "Systems"
     },
     "event": {
       "db_alert": "Database: {message}",
@@ -3229,24 +3230,24 @@
     "bannerIntro": "The look of the panel at the top of your dashboard. Only you see your choice.",
     "looks": {
       "ivory": {
-        "name": "Ivory",
-        "text": "Warm cream and soft gold. Light and calm."
+        "name": "Ivory · Flow",
+        "text": "Cream and soft gold. Four stages linked from supplier to subscriber."
       },
       "pearl": {
-        "name": "Pearl",
-        "text": "Crisp white and silver, with your brand colour."
+        "name": "Pearl · Tiles",
+        "text": "White and silver in your brand colour. Crisp tiles with status bars."
       },
       "sage": {
-        "name": "Sage",
-        "text": "Soft green with bronze accents."
+        "name": "Sage · Editorial",
+        "text": "Soft green and bronze. A magazine-style spread with large figures."
       },
       "rose": {
-        "name": "Rosé",
-        "text": "Blush tones with rose gold."
+        "name": "Rosé · Rings",
+        "text": "Blush and rose gold. A centred layout with each figure in a ring."
       },
       "midnight": {
-        "name": "Midnight",
-        "text": "Deep ink and champagne gold."
+        "name": "Midnight · Route",
+        "text": "Ink and champagne gold. A route map running down the side."
       }
     }
   },
