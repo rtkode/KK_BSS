@@ -8,6 +8,7 @@ import { DownloadMenu } from "@/modules/suppliers/rates";
 import { ImportSimsDialog } from "./ImportSimsDialog";
 import { LoadsTab } from "./LoadsTab";
 import { AddSimDialog, LegacyDialog, LevelDialog } from "./SimDialogs";
+import { AddS2PSimDialog } from "./S2PSimDialog";
 import { SimsTab } from "./SimsTab";
 import {
   FormChip, STATUSES, fmtMoney, fmtNum, statusColor, templateUrl, useInventoryRights, useServiceName, useSummary,
@@ -24,7 +25,7 @@ export function InventoryPage() {
   const [params, setParams] = useSearchParams();
   const tab = (TABS.includes(params.get("tab") as Tab) ? params.get("tab") : "overview") as Tab;
   // ?import=1&supplier_id=... (from an S2P profile) opens the upload for that supplier.
-  const [dialog, setDialog] = useState<"import" | "add" | "legacy" | null>(() => (params.get("import") ? "import" : null));
+  const [dialog, setDialog] = useState<"import" | "add" | "s2p" | "legacy" | null>(() => (params.get("import") ? "import" : null));
   const importFor = params.get("import") ? params.get("supplier_id") ?? undefined : undefined;
   const summary = useSummary();
   const go = (next: Tab, extra: Record<string, string> = {}) => setParams({ tab: next, ...extra });
@@ -41,6 +42,7 @@ export function InventoryPage() {
               <>
                 <Button variant="secondary" onClick={() => setDialog("legacy")}><DatabaseZap className="h-4 w-4" /> {t("inventory.legacy.button")}</Button>
                 <Button variant="secondary" onClick={() => setDialog("add")}><Plus className="h-4 w-4" /> {t("inventory.add.button")}</Button>
+                <Button variant="secondary" onClick={() => setDialog("s2p")}><Layers className="h-4 w-4 text-violet-600" /> {t("inventory.s2pAdd.button")}</Button>
                 <Button onClick={() => setDialog("import")}><Upload className="h-4 w-4" /> {t("inventory.import.button")}</Button>
               </>
             )}
@@ -70,6 +72,7 @@ export function InventoryPage() {
 
       {dialog === "import" && <ImportSimsDialog supplierId={importFor} onClose={() => setDialog(null)} onLoaded={(b) => go("sims", { batch_id: b.id })} />}
       {dialog === "add" && <AddSimDialog onClose={() => setDialog(null)} />}
+      {dialog === "s2p" && <AddS2PSimDialog onClose={() => setDialog(null)} />}
       {dialog === "legacy" && <LegacyDialog onClose={() => setDialog(null)} />}
     </>
   );

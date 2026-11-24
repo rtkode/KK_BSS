@@ -6413,6 +6413,8 @@ export interface components {
             iccid: string;
             /** More Iccids */
             more_iccids?: string[];
+            /** Slot Imsis */
+            slot_imsis?: (string | null)[];
             /** Supplier Id */
             supplier_id: string;
             /**

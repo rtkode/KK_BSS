@@ -282,6 +282,9 @@ class SimCreate(SimFields):
     iccid: str
     # For an S2P profile: the ICCIDs of suppliers 2, 3, ... in the profile's order.
     more_iccids: list[str] = Field(default_factory=list, max_length=7)
+    # The IMSI from each supplier, in the same order as the ICCIDs (slot 1 first); blank for
+    # none. Slot 1's is also the SIM's own IMSI.
+    slot_imsis: list[str | None] = Field(default_factory=list, max_length=8)
     supplier_id: str
     form_factor: Form_
     status: Status = "available"
@@ -294,6 +297,14 @@ class SimCreate(SimFields):
         out = _check(svc.clean_iccid, v)
         assert out is not None
         return out
+
+    @field_validator("slot_imsis")
+    @classmethod
+    def _imsis(cls, v: list[str | None]) -> list[str | None]:
+        def imsi(x: str) -> str | None:
+            return svc.clean_digits(x, 14, 15, "IMSI")
+
+        return [_check(imsi, x) if x else None for x in v]
 
     @field_validator("more_iccids")
     @classmethod
@@ -1110,8 +1121,10 @@ def create_sim(form: SimCreate, db: DbDep, meta: MetaDep, settings: SettingsDep,
     if (taken := db.scalar(select(SimIccid).where(SimIccid.iccid.in_(all_iccids)))) is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, {"code": "sim_exists", "id": taken.sim_id})
     now = _now()
-    data = form.model_dump(exclude={"secrets", "iccid", "more_iccids", "supplier_id", "status",
-                                    "received_on"})  # fmt: skip
+    data = form.model_dump(exclude={"secrets", "iccid", "more_iccids", "slot_imsis", "supplier_id",
+                                    "status", "received_on"})  # fmt: skip
+    if not data.get("imsi") and form.slot_imsis and form.slot_imsis[0]:
+        data["imsi"] = form.slot_imsis[0]
     s = SimCard(id=str(uuid.uuid4()), iccid=form.iccid, supplier_id=sup.id, status="available",
                 received_on=form.received_on or date.today(), status_changed_at=now,
                 currency=form.currency or (sup.currency if form.unit_cost is not None else None),
@@ -1123,8 +1136,11 @@ def create_sim(form: SimCreate, db: DbDep, meta: MetaDep, settings: SettingsDep,
     db.add(s)
     db.flush()
     for (slot, x), code in zip(slots, all_iccids if slots else [], strict=True):
-        db.add(SimIccid(sim_id=s.id, slot=slot, supplier_id=x.id, iccid=code,
-                        **_slot_numbers(form.model_dump(), slot)))  # fmt: skip
+        nums = _slot_numbers(form.model_dump(), slot)
+        if slot <= len(form.slot_imsis) and (own := form.slot_imsis[slot - 1]):
+            nums["imsi"] = own
+        db.add(SimIccid(sim_id=s.id, slot=slot, supplier_id=x.id, iccid=code, **nums,
+                        imsis=[nums["imsi"]] if nums["imsi"] else None))  # fmt: skip
     _event(db, s.id, "added", ctx.user.email, to="available", note="Added by hand")
     if form.status != "available":
         if form.status not in svc.MOVES["available"]:

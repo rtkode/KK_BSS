@@ -225,7 +225,8 @@ function SimEditor({ sim, onClose }: { sim?: SimDetail; onClose: () => void }) {
                     <IccidHint iccid={iccid} shape={iccidShape} luhn={iccidLuhn} checking={existing.isFetching} duplicate={duplicate} />
                   </Lbl>
                   <Lbl label={`${t("inventory.import.supplier")} *`}>
-                    <SupplierSelect value={f.supplier_id} onChange={(v) => set("supplier_id", v)} className={input} suppliers={options.data?.suppliers ?? []} />
+                    <SupplierSelect value={f.supplier_id} onChange={(v) => set("supplier_id", v)} className={input} suppliers={(options.data?.suppliers ?? []).filter((x) => x.kind !== "s2p_profile")} />
+                    {(options.data?.suppliers ?? []).some((x) => x.kind === "s2p_profile") && <span className="mt-1 block text-xs text-slate-500">{t("inventory.s2pAdd.useOther")}</span>}
                   </Lbl>
                   {slots.length > 1 && (
                     <div className="space-y-3 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">

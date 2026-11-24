@@ -8,6 +8,7 @@ import { useT } from "@/i18n";
 import { Alert, Badge, Button, Card, Field, Modal, Select, Spinner, fmtDate } from "@/ui";
 import { useCountries, useGeoNames } from "@/modules/geo/geo";
 import { BILLING, Chips, Facts, SERVICES, SIM_TYPES, StatusBadge, supplierKeys, useServiceLabel, useSupplierRights } from "@/modules/suppliers/suppliers";
+import { AddS2PSimDialog } from "@/modules/inventory/S2PSimDialog";
 import { ContractBadge, CoverageMap, s2pKeys, simCount, useS2P, type Profile, type S2P } from "./s2p";
 
 type Form = Schemas["S2PForm"];
@@ -141,6 +142,7 @@ function ProfileCard({ s2p, p, manage, onSaved }: { s2p: S2P; p: Profile; manage
   const t = useT();
   const nav = useNavigate();
   const [renaming, setRenaming] = useState(false);
+  const [addingSim, setAddingSim] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const path = { s2p_id: s2p.id, profile_id: p.id };
   const setStatus = useMutation({
@@ -176,8 +178,10 @@ function ProfileCard({ s2p, p, manage, onSaved }: { s2p: S2P; p: Profile; manage
           {manage && <Button variant="secondary" onClick={() => nav(`/s2p/${s2p.id}/profiles/${p.id}`)}><MapIcon className="h-4 w-4" /> {t("s2p.profile.editServices")}</Button>}
           <Button variant="secondary" onClick={() => nav(`/suppliers/${p.id}/rates`)}><Coins className="h-4 w-4" /> {t("s2p.profile.rates")}</Button>
           <Button variant="secondary" disabled={!p.ready} onClick={() => nav(`/inventory?tab=sims&supplier_id=${p.id}`)}><CardSim className="h-4 w-4" /> {t("s2p.profile.inventory")}</Button>
+          {manage && p.ready && <Button variant="secondary" onClick={() => setAddingSim(true)}><Plus className="h-4 w-4" /> {t("inventory.s2pAdd.button")}</Button>}
           {manage && p.ready && <Button variant="secondary" onClick={() => nav(`/inventory?tab=loads&import=1&supplier_id=${p.id}`)}><Upload className="h-4 w-4" /> {t("s2p.profile.loadSims")}</Button>}
         </div>
+        {addingSim && <AddS2PSimDialog s2pId={s2p.id} profileId={p.id} onClose={() => setAddingSim(false)} />}
       </div>
       {p.suppliers.length > 0 ? <div className="mt-4"><CoverageMap profile={p} compact /></div>
         : <div className="mt-4"><Alert tone="info">{t("s2p.profile.noSuppliers")}</Alert></div>}

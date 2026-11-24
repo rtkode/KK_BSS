@@ -20884,6 +20884,21 @@
             "maxItems": 7,
             "title": "More Iccids"
           },
+          "slot_imsis": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Slot Imsis"
+          },
           "supplier_id": {
             "type": "string",
             "title": "Supplier Id"

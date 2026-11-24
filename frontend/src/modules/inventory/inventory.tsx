@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { Layers } from "lucide-react";
+import { useState } from "react";
+import { createPortal } from "react-dom";
+import { CardSim, Layers } from "lucide-react";
 import { api, call, type Schemas } from "@/api/client";
 import { useMe } from "@/app/queries";
 import { getLanguage, useT } from "@/i18n";
@@ -150,24 +152,35 @@ export function S2PMark({ name }: { name?: string | null }) {
  */
 export function MoreIccids({ iccids }: { iccids: { slot: number; supplier_name: string; iccid: string; imsis?: string[] }[] }) {
   const t = useT();
+  // Fixed position, so the list isn't cut off by the scrolling table around it.
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   if (iccids.length < 2) return null;
+  const show = (e: { currentTarget: HTMLElement }) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setAt({ x: r.left, y: r.bottom + 6 });
+  };
+  const label = t("inventory.s2p.more", { count: iccids.length });
   return (
-    <span className="group relative inline-flex" onClick={(e) => e.stopPropagation()}>
-      <button type="button" aria-label={t("inventory.s2p.more", { count: iccids.length })}
-        className="rounded-full bg-violet-50 px-1.5 py-px text-[0.68rem] font-semibold tabular-nums text-violet-700 ring-1 ring-inset ring-violet-200 hover:bg-violet-100">
-        +{iccids.length - 1}
+    <span className="inline-flex" onClick={(e) => e.stopPropagation()}>
+      <button type="button" aria-label={label} onMouseEnter={show} onFocus={show} onMouseLeave={() => setAt(null)} onBlur={() => setAt(null)}
+        className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-1.5 py-px text-[0.68rem] font-semibold tabular-nums text-violet-700 ring-1 ring-inset ring-violet-200 hover:bg-violet-100">
+        <CardSim className="h-3 w-3" />{iccids.length}
       </button>
-      <span role="tooltip" className="pointer-events-none invisible absolute left-0 top-full z-30 mt-1.5 w-max max-w-[30rem] rounded-xl bg-slate-900 p-3 text-left text-xs text-white opacity-0 shadow-lg transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
-        <span className="mb-1.5 block font-semibold text-white/80">{t("inventory.s2p.more", { count: iccids.length })}</span>
-        {iccids.map((x) => (
-          <span key={x.slot} className="flex items-baseline gap-2 py-0.5">
-            <span className="w-4 tabular-nums text-white/50">{x.slot}</span>
-            <span className="font-mono tabular-nums">{x.iccid.replace(/(\d{4})(?=\d)/g, "$1 ")}</span>
-            <span className="text-white/70">{x.supplier_name}</span>
-            {!!x.imsis?.length && <span className="text-white/50">· {t("inventory.s2p.imsis", { count: x.imsis.length })}</span>}
-          </span>
-        ))}
-      </span>
+      {at && createPortal(
+        <span role="tooltip" style={{ left: at.x, top: at.y }}
+          className="pointer-events-none fixed z-50 w-max max-w-[30rem] rounded-xl bg-slate-900 p-3 text-left text-xs text-white shadow-lg">
+          <span className="mb-1.5 block font-semibold text-white/80">{label}</span>
+          {iccids.map((x) => (
+            <span key={x.slot} className="flex items-baseline gap-2 py-0.5">
+              <span className="w-4 tabular-nums text-white/50">{x.slot}</span>
+              <span className="font-mono tabular-nums">{x.iccid.replace(/(\d{4})(?=\d)/g, "$1 ")}</span>
+              <span className="text-white/70">{x.supplier_name}</span>
+              {!!x.imsis?.length && <span className="text-white/50">· {t("inventory.s2p.imsis", { count: x.imsis.length })}</span>}
+            </span>
+          ))}
+        </span>,
+        document.body,
+      )}
     </span>
   );
 }

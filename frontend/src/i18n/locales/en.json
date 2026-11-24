@@ -1816,6 +1816,25 @@
     }
   },
   "inventory": {
+    "s2pAdd": {
+      "button": "Add S2P SIM",
+      "title": "Add SIM service provider SIMs",
+      "none": "No SIM service provider has a ready profile yet. Set up a provider and give its profile suppliers and countries first.",
+      "provider": "SIM service provider",
+      "profile": "Profile",
+      "iccidsPerSim_one": "{count} ICCID per SIM",
+      "iccidsPerSim_other": "{count} ICCIDs per SIM",
+      "lot": "Order / lot reference (optional)",
+      "iccidOf": "ICCID from {name}",
+      "imsi": "IMSI (optional)",
+      "same": "Same ICCID as another supplier's",
+      "badIccid": "An ICCID has 18 to 22 digits",
+      "hint": "Each supplier of the profile gives the SIM its own ICCID, in this order. Press Enter to save and type the next SIM.",
+      "added_one": "{count} SIM added",
+      "added_other": "{count} SIMs added",
+      "save": "Save and add next",
+      "useOther": "SIM service provider SIMs have one ICCID per supplier: use Add S2P SIM."
+    },
     "s2p": {
       "mark": "SIM service provider SIM: {name}",
       "more_one": "{count} ICCID on this SIM",
