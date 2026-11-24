@@ -2822,6 +2822,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dashboard */
+        get: operations["dashboard_api_v1_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/partner-api/v1/ping": {
         parameters: {
             query?: never;
@@ -2896,6 +2913,20 @@ export interface components {
             admin_temporary_password: string | null;
             /** Admin Emailed */
             admin_emailed: boolean;
+        };
+        /** ActivityOut */
+        ActivityOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Actor */
+            actor: string | null;
+            /** Action */
+            action: string;
+            /** Entity Type */
+            entity_type: string | null;
         };
         /** Alert */
         Alert: {
@@ -3003,6 +3034,25 @@ export interface components {
             scopes: components["schemas"]["ScopeOption"][];
             /** Base Path */
             base_path: string;
+        };
+        /** ApiOut */
+        ApiOut: {
+            /** Requests 24H */
+            requests_24h: number;
+            /** Errors 24H */
+            errors_24h: number;
+            /** Rejected 24H */
+            rejected_24h: number;
+            /** Avg Ms */
+            avg_ms: number | null;
+            /** Live Keys */
+            live_keys: number;
+            /** Sandbox Keys */
+            sandbox_keys: number;
+            /** Last Request At */
+            last_request_at: string | null;
+            /** Hourly */
+            hourly: components["schemas"]["HourPoint"][];
         };
         /** AppearanceUpdate */
         AppearanceUpdate: {
@@ -4127,6 +4177,25 @@ export interface components {
             /** Symbol */
             symbol?: string | null;
         };
+        /** DashboardOut */
+        DashboardOut: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            partners: components["schemas"]["PartnersOut"];
+            users: components["schemas"]["UsersOut"];
+            suppliers: components["schemas"]["SuppliersOut"];
+            inventory: components["schemas"]["InventoryOut"];
+            database: components["schemas"]["DatabaseOut"];
+            api: components["schemas"]["ApiOut"];
+            mail: components["schemas"]["MailOut"];
+            /** Events */
+            events: components["schemas"]["EventOut"][];
+            /** Activity */
+            activity: components["schemas"]["ActivityOut"][];
+        };
         /** DatabaseForm */
         DatabaseForm: {
             /** Host */
@@ -4142,6 +4211,33 @@ export interface components {
             password: string;
             /** Database */
             database: string;
+        };
+        /** DatabaseOut */
+        DatabaseOut: {
+            /** Ok */
+            ok: boolean;
+            /** Status */
+            status: string;
+            /** Score */
+            score: number | null;
+            /** Version */
+            version: string;
+            /** Qps */
+            qps: number | null;
+            /** Connections */
+            connections: number | null;
+            /** Max Connections */
+            max_connections: number | null;
+            /** Avg Latency Ms */
+            avg_latency_ms: number | null;
+            /** Size Bytes */
+            size_bytes: number | null;
+            /** Last Backup At */
+            last_backup_at: string | null;
+            /** Open Alerts */
+            open_alerts: number;
+            /** Critical Alerts */
+            critical_alerts: number;
         };
         /** DatabaseState */
         DatabaseState: {
@@ -4164,18 +4260,6 @@ export interface components {
             started_by: string | null;
             /** Updated At */
             updated_at: string | null;
-        };
-        /** DayPoint */
-        DayPoint: {
-            /**
-             * Day
-             * Format: date
-             */
-            day: string;
-            /** Added */
-            added: number;
-            /** Out */
-            out: number;
         };
         /** DbCheckOut */
         DbCheckOut: {
@@ -4266,6 +4350,27 @@ export interface components {
             /** Resend After */
             resend_after: number;
         };
+        /** EventOut */
+        EventOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Level */
+            level: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Params
+             * @default {}
+             */
+            params: {
+                [key: string]: string | number;
+            };
+            /** Link */
+            link?: string | null;
+        };
         /** FontOption */
         FontOption: {
             /** Key */
@@ -4310,6 +4415,18 @@ export interface components {
             alerts: components["schemas"]["AlertBrief"];
             /** Monitor Running */
             monitor_running: boolean;
+        };
+        /** HourPoint */
+        HourPoint: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Ok */
+            ok: number;
+            /** Errors */
+            errors: number;
         };
         /** IccidOut */
         IccidOut: {
@@ -4389,6 +4506,35 @@ export interface components {
             can_manage: boolean;
             /** Can See Secrets */
             can_see_secrets: boolean;
+        };
+        /** InventoryOut */
+        InventoryOut: {
+            /** Total */
+            total: number;
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+            /** By Form */
+            by_form: {
+                [key: string]: number;
+            };
+            /** By Source */
+            by_source: {
+                [key: string]: number;
+            };
+            /** Expiring */
+            expiring: number;
+            /** Added 24H */
+            added_24h: number;
+            /** Activated 24H */
+            activated_24h: number;
+            /** Assigned 24H */
+            assigned_24h: number;
+            /** Low */
+            low: components["schemas"]["LowStock"][];
+            /** Trend */
+            trend: components["schemas"]["app__modules__dashboard__router__DayPoint"][];
         };
         /** JobOut */
         JobOut: {
@@ -4776,6 +4922,30 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /** LowStock */
+        LowStock: {
+            /** Supplier Id */
+            supplier_id: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Form Factor */
+            form_factor: string;
+            /** Available */
+            available: number;
+            /** Min Available */
+            min_available: number;
+            /** State */
+            state: string;
+        };
+        /** MailOut */
+        MailOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Last Test Ok */
+            last_test_ok: boolean | null;
+            /** Last Test At */
+            last_test_at: string | null;
         };
         /** MarketIn */
         MarketIn: {
@@ -5443,6 +5613,23 @@ export interface components {
             gone: number;
             /** Free Pool */
             free_pool: number;
+        };
+        /** PartnersOut */
+        PartnersOut: {
+            /** Total */
+            total: number;
+            /** Active */
+            active: number;
+            /** Onboarding */
+            onboarding: number;
+            /** Suspended */
+            suspended: number;
+            /** Resellers */
+            resellers: number;
+            /** Live Api */
+            live_api: number;
+            /** New 24H */
+            new_24h: number;
         };
         /** PasswordChangeForm */
         PasswordChangeForm: {
@@ -6945,7 +7132,7 @@ export interface components {
             /** Expiring */
             expiring: number;
             /** Trend */
-            trend: components["schemas"]["DayPoint"][];
+            trend: components["schemas"]["app__modules__inventory__router__DayPoint"][];
             /** Recent */
             recent: components["schemas"]["BatchOut"][];
             /** Levels */
@@ -7203,6 +7390,33 @@ export interface components {
         SuppliersIn: {
             /** Supplier Ids */
             supplier_ids?: string[];
+        };
+        /** SuppliersOut */
+        SuppliersOut: {
+            /** Total */
+            total: number;
+            /** Active */
+            active: number;
+            /** Draft */
+            draft: number;
+            /** S2P */
+            s2p: number;
+            /** Profiles */
+            profiles: number;
+            /** Countries */
+            countries: number;
+            /** Networks */
+            networks: number;
+            /** Connections */
+            connections: {
+                [key: string]: number;
+            };
+            /** With Rates */
+            with_rates: number;
+            /** Rate Gaps */
+            rate_gaps: number;
+            /** Changes Scheduled */
+            changes_scheduled: number;
         };
         /** SystemStatus */
         SystemStatus: {
@@ -7632,6 +7846,19 @@ export interface components {
              */
             emailed: boolean;
         };
+        /** UsersOut */
+        UsersOut: {
+            /** Total */
+            total: number;
+            /** Active */
+            active: number;
+            /** Online */
+            online: number;
+            /** Logins 24H */
+            logins_24h: number;
+            /** Failed 24H */
+            failed_24h: number;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -7665,6 +7892,18 @@ export interface components {
             /** Level */
             level: string;
         };
+        /** DayPoint */
+        app__modules__dashboard__router__DayPoint: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Added */
+            added: number;
+            /** Activated */
+            activated: number;
+        };
         /** LegacyResult */
         app__modules__geo__router__LegacyResult: {
             /** Applied */
@@ -7691,6 +7930,18 @@ export interface components {
             region_countries_added: number;
             /** Warnings */
             warnings: string[];
+        };
+        /** DayPoint */
+        app__modules__inventory__router__DayPoint: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Added */
+            added: number;
+            /** Out */
+            out: number;
         };
         /** LegacyResult */
         app__modules__inventory__router__LegacyResult: {
@@ -13475,6 +13726,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dashboard_api_v1_dashboard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardOut"];
                 };
             };
         };

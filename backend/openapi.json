@@ -8715,6 +8715,27 @@
         }
       }
     },
+    "/api/v1/dashboard": {
+      "get": {
+        "tags": [
+          "dashboard"
+        ],
+        "summary": "Dashboard",
+        "operationId": "dashboard_api_v1_dashboard_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/partner-api/v1/ping": {
       "get": {
         "tags": [
@@ -8863,6 +8884,49 @@
           "admin_emailed"
         ],
         "title": "Activated"
+      },
+      "ActivityOut": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "entity_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "actor",
+          "action",
+          "entity_type"
+        ],
+        "title": "ActivityOut"
       },
       "Alert": {
         "properties": {
@@ -9188,6 +9252,72 @@
           "base_path"
         ],
         "title": "ApiOptions"
+      },
+      "ApiOut": {
+        "properties": {
+          "requests_24h": {
+            "type": "integer",
+            "title": "Requests 24H"
+          },
+          "errors_24h": {
+            "type": "integer",
+            "title": "Errors 24H"
+          },
+          "rejected_24h": {
+            "type": "integer",
+            "title": "Rejected 24H"
+          },
+          "avg_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Ms"
+          },
+          "live_keys": {
+            "type": "integer",
+            "title": "Live Keys"
+          },
+          "sandbox_keys": {
+            "type": "integer",
+            "title": "Sandbox Keys"
+          },
+          "last_request_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Request At"
+          },
+          "hourly": {
+            "items": {
+              "$ref": "#/components/schemas/HourPoint"
+            },
+            "type": "array",
+            "title": "Hourly"
+          }
+        },
+        "type": "object",
+        "required": [
+          "requests_24h",
+          "errors_24h",
+          "rejected_24h",
+          "avg_ms",
+          "live_keys",
+          "sandbox_keys",
+          "last_request_at",
+          "hourly"
+        ],
+        "title": "ApiOut"
       },
       "AppearanceUpdate": {
         "properties": {
@@ -13293,6 +13423,64 @@
         ],
         "title": "Currency"
       },
+      "DashboardOut": {
+        "properties": {
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "partners": {
+            "$ref": "#/components/schemas/PartnersOut"
+          },
+          "users": {
+            "$ref": "#/components/schemas/UsersOut"
+          },
+          "suppliers": {
+            "$ref": "#/components/schemas/SuppliersOut"
+          },
+          "inventory": {
+            "$ref": "#/components/schemas/InventoryOut"
+          },
+          "database": {
+            "$ref": "#/components/schemas/DatabaseOut"
+          },
+          "api": {
+            "$ref": "#/components/schemas/ApiOut"
+          },
+          "mail": {
+            "$ref": "#/components/schemas/MailOut"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/EventOut"
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "activity": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityOut"
+            },
+            "type": "array",
+            "title": "Activity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "generated_at",
+          "partners",
+          "users",
+          "suppliers",
+          "inventory",
+          "database",
+          "api",
+          "mail",
+          "events",
+          "activity"
+        ],
+        "title": "DashboardOut"
+      },
       "DatabaseForm": {
         "properties": {
           "host": {
@@ -13336,6 +13524,124 @@
           "database"
         ],
         "title": "DatabaseForm"
+      },
+      "DatabaseOut": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "qps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qps"
+          },
+          "connections": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connections"
+          },
+          "max_connections": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Connections"
+          },
+          "avg_latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Latency Ms"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          },
+          "last_backup_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Backup At"
+          },
+          "open_alerts": {
+            "type": "integer",
+            "title": "Open Alerts"
+          },
+          "critical_alerts": {
+            "type": "integer",
+            "title": "Critical Alerts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "status",
+          "score",
+          "version",
+          "qps",
+          "connections",
+          "max_connections",
+          "avg_latency_ms",
+          "size_bytes",
+          "last_backup_at",
+          "open_alerts",
+          "critical_alerts"
+        ],
+        "title": "DatabaseOut"
       },
       "DatabaseState": {
         "properties": {
@@ -13435,30 +13741,6 @@
           "updated_at"
         ],
         "title": "DatabaseState"
-      },
-      "DayPoint": {
-        "properties": {
-          "day": {
-            "type": "string",
-            "format": "date",
-            "title": "Day"
-          },
-          "added": {
-            "type": "integer",
-            "title": "Added"
-          },
-          "out": {
-            "type": "integer",
-            "title": "Out"
-          }
-        },
-        "type": "object",
-        "required": [
-          "day",
-          "added",
-          "out"
-        ],
-        "title": "DayPoint"
       },
       "DbCheckOut": {
         "properties": {
@@ -13732,6 +14014,56 @@
         ],
         "title": "EmailCodeSent"
       },
+      "EventOut": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "level": {
+            "type": "string",
+            "title": "Level"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Params",
+            "default": {}
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "level",
+          "kind"
+        ],
+        "title": "EventOut"
+      },
       "FontOption": {
         "properties": {
           "key": {
@@ -13873,6 +14205,30 @@
           "monitor_running"
         ],
         "title": "HealthOut"
+      },
+      "HourPoint": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "ok": {
+            "type": "integer",
+            "title": "Ok"
+          },
+          "errors": {
+            "type": "integer",
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "ok",
+          "errors"
+        ],
+        "title": "HourPoint"
       },
       "IccidOut": {
         "properties": {
@@ -14098,6 +14454,79 @@
           "can_see_secrets"
         ],
         "title": "InventoryOptions"
+      },
+      "InventoryOut": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "By Status"
+          },
+          "by_form": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "By Form"
+          },
+          "by_source": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "By Source"
+          },
+          "expiring": {
+            "type": "integer",
+            "title": "Expiring"
+          },
+          "added_24h": {
+            "type": "integer",
+            "title": "Added 24H"
+          },
+          "activated_24h": {
+            "type": "integer",
+            "title": "Activated 24H"
+          },
+          "assigned_24h": {
+            "type": "integer",
+            "title": "Assigned 24H"
+          },
+          "low": {
+            "items": {
+              "$ref": "#/components/schemas/LowStock"
+            },
+            "type": "array",
+            "title": "Low"
+          },
+          "trend": {
+            "items": {
+              "$ref": "#/components/schemas/app__modules__dashboard__router__DayPoint"
+            },
+            "type": "array",
+            "title": "Trend"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "by_status",
+          "by_form",
+          "by_source",
+          "expiring",
+          "added_24h",
+          "activated_24h",
+          "assigned_24h",
+          "low",
+          "trend"
+        ],
+        "title": "InventoryOut"
       },
       "JobOut": {
         "properties": {
@@ -15101,6 +15530,82 @@
           "password"
         ],
         "title": "LoginForm"
+      },
+      "LowStock": {
+        "properties": {
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id"
+          },
+          "supplier_name": {
+            "type": "string",
+            "title": "Supplier Name"
+          },
+          "form_factor": {
+            "type": "string",
+            "title": "Form Factor"
+          },
+          "available": {
+            "type": "integer",
+            "title": "Available"
+          },
+          "min_available": {
+            "type": "integer",
+            "title": "Min Available"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier_id",
+          "supplier_name",
+          "form_factor",
+          "available",
+          "min_available",
+          "state"
+        ],
+        "title": "LowStock"
+      },
+      "MailOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "last_test_ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Test Ok"
+          },
+          "last_test_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Test At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "last_test_ok",
+          "last_test_at"
+        ],
+        "title": "MailOut"
       },
       "MarketIn": {
         "properties": {
@@ -17426,6 +17931,49 @@
           "free_pool"
         ],
         "title": "PartnerStockRow"
+      },
+      "PartnersOut": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "active": {
+            "type": "integer",
+            "title": "Active"
+          },
+          "onboarding": {
+            "type": "integer",
+            "title": "Onboarding"
+          },
+          "suspended": {
+            "type": "integer",
+            "title": "Suspended"
+          },
+          "resellers": {
+            "type": "integer",
+            "title": "Resellers"
+          },
+          "live_api": {
+            "type": "integer",
+            "title": "Live Api"
+          },
+          "new_24h": {
+            "type": "integer",
+            "title": "New 24H"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "active",
+          "onboarding",
+          "suspended",
+          "resellers",
+          "live_api",
+          "new_24h"
+        ],
+        "title": "PartnersOut"
       },
       "PasswordChangeForm": {
         "properties": {
@@ -22749,7 +23297,7 @@
           },
           "trend": {
             "items": {
-              "$ref": "#/components/schemas/DayPoint"
+              "$ref": "#/components/schemas/app__modules__inventory__router__DayPoint"
             },
             "type": "array",
             "title": "Trend"
@@ -23708,6 +24256,72 @@
         },
         "type": "object",
         "title": "SuppliersIn"
+      },
+      "SuppliersOut": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "active": {
+            "type": "integer",
+            "title": "Active"
+          },
+          "draft": {
+            "type": "integer",
+            "title": "Draft"
+          },
+          "s2p": {
+            "type": "integer",
+            "title": "S2P"
+          },
+          "profiles": {
+            "type": "integer",
+            "title": "Profiles"
+          },
+          "countries": {
+            "type": "integer",
+            "title": "Countries"
+          },
+          "networks": {
+            "type": "integer",
+            "title": "Networks"
+          },
+          "connections": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Connections"
+          },
+          "with_rates": {
+            "type": "integer",
+            "title": "With Rates"
+          },
+          "rate_gaps": {
+            "type": "integer",
+            "title": "Rate Gaps"
+          },
+          "changes_scheduled": {
+            "type": "integer",
+            "title": "Changes Scheduled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "active",
+          "draft",
+          "s2p",
+          "profiles",
+          "countries",
+          "networks",
+          "connections",
+          "with_rates",
+          "rate_gaps",
+          "changes_scheduled"
+        ],
+        "title": "SuppliersOut"
       },
       "SystemStatus": {
         "properties": {
@@ -24968,6 +25582,39 @@
         ],
         "title": "UserUpdated"
       },
+      "UsersOut": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "active": {
+            "type": "integer",
+            "title": "Active"
+          },
+          "online": {
+            "type": "integer",
+            "title": "Online"
+          },
+          "logins_24h": {
+            "type": "integer",
+            "title": "Logins 24H"
+          },
+          "failed_24h": {
+            "type": "integer",
+            "title": "Failed 24H"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "active",
+          "online",
+          "logins_24h",
+          "failed_24h"
+        ],
+        "title": "UsersOut"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -25075,6 +25722,30 @@
         ],
         "title": "VariableOut"
       },
+      "app__modules__dashboard__router__DayPoint": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "activated": {
+            "type": "integer",
+            "title": "Activated"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "added",
+          "activated"
+        ],
+        "title": "DayPoint"
+      },
       "app__modules__geo__router__LegacyResult": {
         "properties": {
           "applied": {
@@ -25155,6 +25826,30 @@
           "warnings"
         ],
         "title": "LegacyResult"
+      },
+      "app__modules__inventory__router__DayPoint": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "out": {
+            "type": "integer",
+            "title": "Out"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "added",
+          "out"
+        ],
+        "title": "DayPoint"
       },
       "app__modules__inventory__router__LegacyResult": {
         "properties": {

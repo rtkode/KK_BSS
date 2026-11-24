@@ -1,13 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, Boxes, Building2, CircleCheck, Clock, Database, RotateCw, Users, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, RotateCw, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { api, call, type Me } from "@/api/client";
+import { type Me } from "@/api/client";
 import { useNav } from "@/app/nav";
-import { keys, useMe } from "@/app/queries";
+import { useMe } from "@/app/queries";
 import { getLanguage, useT } from "@/i18n";
 import { useCatalog } from "@/i18n/catalog";
-import { Alert, Spinner, cx } from "@/ui";
+import { cx } from "@/ui";
+import { OpsDashboard } from "./OpsDashboard";
 
 function greeting(d = new Date()) {
   const h = d.getHours();
@@ -16,53 +16,15 @@ function greeting(d = new Date()) {
 
 export function DashboardPage() {
   const t = useT();
-  const cat = useCatalog();
   const { data: me } = useMe();
-  const canView = me?.permissions.includes("platform.settings.view");
-  const status = useQuery({
-    queryKey: keys.system,
-    enabled: !!canView,
-    queryFn: () => call(api.GET("/api/v1/system/status")),
-  });
+  const ops = me?.tenant_type === "platform" && me.permissions.includes("platform.settings.view");
   const nav = useNav();
   const shortcuts = nav.pages.map((p) => p.item).filter((n) => n.to !== "/" && n.to !== "/settings").slice(0, 8);
 
   return (
     <>
-      {!canView && me && <div className="mb-8 max-w-xl"><WelcomeCard me={me} /></div>}
-      {canView && (
-        <div className="space-y-8">
-          {status.isPending && <Spinner />}
-          {status.error && <Alert>{status.error.message}</Alert>}
-          {status.data && (
-            <>
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-[1.5fr_1fr_1fr_1fr]">
-                {me && <WelcomeCard me={me} modulesOn={status.data.modules.filter((m) => m.enabled).length} />}
-                <Stat icon={Building2} label={t("dashboard.accounts")} value={String(status.data.tenants)} note={t("dashboard.accountsNote")} to="/network" />
-                <Stat icon={Users} label={t("dashboard.users")} value={String(status.data.users)} note={t("dashboard.usersNote")} to="/users" />
-                <Stat icon={Database} label={t("dashboard.database")} value={status.data.database_version.split("-")[0]!} note={t("dashboard.databaseNote")} to="/settings/database" className="col-span-2 xl:col-span-1" />
-              </div>
-
-              <section>
-                <SectionTitle icon={Boxes} title={t("dashboard.modules")} note={t("dashboard.modulesOn", { on: status.data.modules.filter((m) => m.enabled).length, total: status.data.modules.length })} />
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-                  {status.data.modules.map((m) => (
-                    <div key={m.key} className={cx("shadow-card group rounded-2xl border bg-white p-4 transition", m.enabled ? "border-slate-200/80 hover:-translate-y-0.5" : "border-dashed border-slate-200 bg-white/60")}>
-                      <div className="flex items-start justify-between gap-3">
-                        <p className="font-medium text-slate-900">{cat.module(m.key, m.name)}</p>
-                        {m.enabled
-                          ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[0.7rem] font-semibold text-emerald-700 ring-1 ring-emerald-200/70"><CircleCheck className="h-3 w-3" />{t("dashboard.on")}</span>
-                          : <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[0.7rem] font-semibold text-slate-500"><Clock className="h-3 w-3" />{t("dashboard.later")}</span>}
-                      </div>
-                      <p className="mt-1.5 text-xs leading-relaxed text-slate-500">{cat.moduleText(m.key, m.description)}</p>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            </>
-          )}
-        </div>
-      )}
+      {me && !ops && <div className="mb-8 max-w-xl"><WelcomeCard me={me} /></div>}
+      {me && ops && <OpsDashboard me={me} />}
 
       {shortcuts.length > 0 && (
         <section className="mt-8">
@@ -92,19 +54,6 @@ function SectionTitle({ icon: Icon, title, note }: { icon: LucideIcon; title: st
       <h2 className="text-sm font-semibold text-slate-800">{title}</h2>
       {note && <span className="text-xs text-slate-400">· {note}</span>}
     </div>
-  );
-}
-
-function Stat({ icon: Icon, label, value, note, to, className }: { icon: LucideIcon; label: string; value: string; note: string; to: string; className?: string }) {
-  return (
-    <Link to={to} className={cx("shadow-card group relative flex h-[8rem] flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 transition hover:-translate-y-0.5 hover:border-slate-300 sm:h-[9rem] sm:p-5", className)}>
-      <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">{label}</p>
-        <span className="brand-tile-soft flex h-9 w-9 items-center justify-center rounded-xl"><Icon className="h-[18px] w-[18px]" /></span>
-      </div>
-      <p className="font-display mt-auto truncate text-[1.75rem] leading-none text-slate-900">{value}</p>
-      <p className="mt-2 truncate text-xs text-slate-500">{note}</p>
-    </Link>
   );
 }
 
