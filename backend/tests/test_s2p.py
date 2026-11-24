@@ -112,8 +112,10 @@ def test_sims_carry_one_iccid_per_supplier(admin: Session) -> None:
     # Adding one by hand needs every supplier's ICCID.
     one = {"iccid": iccid(20), "supplier_id": pid, "form_factor": "esim", "service_type": "D"}
     assert admin.post(f"{INV}/sims", json=one).status_code == 422
-    both = {"more_iccids": [iccid(20, "89610123456789")],
-            "slot_imsis": ["260036615600020", "454006361760020"]}
+    both = {
+        "more_iccids": [iccid(20, "89610123456789")],
+        "slot_imsis": ["260036615600020", "454006361760020"],
+    }
     r = admin.post(f"{INV}/sims", json=one | both)
     assert r.status_code == 201, r.text
     assert r.json()["imsi"] == "260036615600020"
