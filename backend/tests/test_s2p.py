@@ -27,6 +27,9 @@ def _setup(admin: Session) -> tuple[dict[str, Any], str, str, str]:
     """An S2P with one profile using two suppliers: A for India and UAE, B for Australia."""
     a = _supplier(admin)
     b = _supplier(admin, name="Southern Cross", code="SCROSS", short_name="SCross", aliases=[])
+    for sid, iso in ((a, ["IN", "AE"]), (b, ["AU", "AE"])):
+        cov = {"countries": [{"country_iso2": c} for c in iso]}
+        assert admin.put(f"/api/v1/suppliers/{sid}/coverage", json=cov).status_code == 200
     r = admin.post(API, json=S2P)
     assert r.status_code == 201, r.text
     s2p = r.json()
@@ -35,6 +38,10 @@ def _setup(admin: Session) -> tuple[dict[str, Any], str, str, str]:
     assert r.status_code == 201, r.text
     prof = r.json()["profiles"][0]
     assert prof["code"] == "ROAMFREE_P1" and not prof["ready"]
+    # A supplier can't be given a country outside its own coverage.
+    wrong = {"suppliers": [{"supplier_id": b, "countries": ["IN"]}]}
+    r = admin.put(f"{API}/{s2p['id']}/profiles/{prof['id']}/services", json=wrong)
+    assert r.status_code == 422 and "Southern Cross: IN" in r.text
     body = {"suppliers": [{"supplier_id": a, "countries": ["IN", "AE"]},
                           {"supplier_id": b, "countries": ["AU"]}]}  # fmt: skip
     r = admin.put(f"{API}/{s2p['id']}/profiles/{prof['id']}/services", json=body)

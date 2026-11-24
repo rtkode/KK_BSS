@@ -1460,7 +1460,10 @@
       "networksHint": "Partner networks: names separated by commas, each optionally followed by its MCC-MNC code (e.g. Vodafone 26202).",
       "countries": "Countries",
       "none": "No countries yet.",
-      "networksPlaceholder": "Add networks"
+      "networksPlaceholder": "Add networks",
+      "view": "How to pick",
+      "map": "Map",
+      "list": "List"
     },
     "api": {
       "secretNote": "Keys, passwords and secrets are encrypted before they are stored. After saving they are only shown masked; people with the right permission can show one in full, and every time they do it is recorded in the audit log.",
@@ -3093,7 +3096,7 @@
     "editor": {
       "title": "{name}: suppliers and countries",
       "back": "Back to S2P",
-      "intro": "Pick the suppliers this profile uses, then select a supplier and click countries or regions on the map to give them to it. A country can only have one supplier. The order of the suppliers is the order of the ICCIDs on each SIM.",
+      "intro": "Pick the suppliers this profile uses, then select a supplier and click countries or regions on the map to give them to it. Only countries in that supplier's own coverage can be picked, and a country can only have one supplier. The order of the suppliers is the order of the ICCIDs on each SIM.",
       "locked": "This profile already has SIMs, so its suppliers and their order are fixed (each SIM carries their ICCIDs). Countries can still move between them.",
       "suppliers": "Suppliers",
       "noneYet": "No suppliers yet.",
@@ -3108,17 +3111,19 @@
       "pickFirst": "Add a supplier to start assigning countries.",
       "fromCoverage_one": "Add {count} country from its coverage",
       "fromCoverage_other": "Add {count} countries from its coverage",
-      "outside_one": "{list} isn't in this supplier's own coverage list.",
-      "outside_other": "{count} countries aren't in this supplier's own coverage list: {list}.",
+      "outside_one": "{list} isn't in this supplier's coverage, so it can't be saved. Remove it, or add it to the supplier's coverage first.",
+      "outside_other": "{count} countries aren't in this supplier's coverage, so they can't be saved: {list}. Remove them, or add them to the supplier's coverage first.",
       "saved": "Saved. The profile's coverage is updated.",
       "nextRates": "Add its rates",
       "unsaved": "Unsaved changes",
-      "undo": "Undo changes"
+      "undo": "Undo changes",
+      "noCoverage": "{name} has no countries in its coverage yet. Add them on the supplier's Coverage step first; only those countries can be given to it here."
     },
     "map": {
       "coverage": "Countries by supplier",
       "takenBy": "Served by {name}",
-      "legendTaken": "Other supplier"
+      "legendTaken": "Other supplier",
+      "notServed": "Not served by {name}"
     }
   }
 }

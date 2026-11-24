@@ -73,7 +73,8 @@ export function ProfileEditor() {
   const free = (options.data ?? []).filter((o) => !current.some((p) => p.supplier_id === o.id));
   const assigned = current.reduce((a, p) => a + p.countries.length, 0);
   const own = sel ? byId.get(sel.supplier_id)?.coverage ?? [] : [];
-  const outside = sel ? sel.countries.filter((iso) => own.length > 0 && !own.includes(iso)) : [];
+  const allowed = new Set(own);
+  const outside = sel ? sel.countries.filter((iso) => !own.includes(iso)) : [];
   const fromCoverage = own.filter((iso) => !taken.has(iso) && !sel?.countries.includes(iso));
 
   return (
@@ -145,13 +146,15 @@ export function ProfileEditor() {
           )}>
           {sel ? (
             <MarketsPicker countries={countries.data ?? []} value={sel.countries} taken={taken} color={colorOf(selIndex + 1)}
+              allowed={allowed} notAllowedLabel={t("s2p.map.notServed", { name: nameOf(sel.supplier_id) })}
               onChange={(next) => edit(current.map((p, i) => (i === selIndex ? { ...p, countries: next } : p)))} />
           ) : (
             <div className="grid place-items-center rounded-xl border border-dashed border-slate-300 py-16 text-sm text-slate-500">
               <Plus className="mb-2 h-5 w-5" />{t("s2p.editor.pickFirst")}
             </div>
           )}
-          {outside.length > 0 && <div className="mt-3"><Alert tone="info">{t("s2p.editor.outside", { list: outside.slice(0, 12).join(", "), count: outside.length })}</Alert></div>}
+          {sel && own.length === 0 && <div className="mt-3"><Alert tone="info">{t("s2p.editor.noCoverage", { name: nameOf(sel.supplier_id) })}</Alert></div>}
+          {outside.length > 0 && <div className="mt-3"><Alert>{t("s2p.editor.outside", { list: outside.slice(0, 12).join(", "), count: outside.length })}</Alert></div>}
         </Card>
       </div>
 

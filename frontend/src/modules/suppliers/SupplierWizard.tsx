@@ -13,6 +13,7 @@ import {
   useSupplier, useSupplierRights, type StepKey, type Supplier,
 } from "./suppliers";
 import { SupplierSummaryView } from "./SupplierPage";
+import { MarketsPicker } from "@/modules/network/MarketsPicker";
 
 const STEP_ICONS: Record<StepKey, string> = {
   company: "1", contacts: "2", services: "3", coverage: "4", api: "5", portals: "6", review: "7",
@@ -382,12 +383,19 @@ function CoverageStep({ s, index, onNext, onBack }: StepProps) {
   const [rows, setRows] = useState<CovRow[]>(() => s.coverage.map((c) => ({ ...c, networks: networksToText(c.networks), notes: v(c.notes) })));
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState("");
+  const [view, setView] = useState<"map" | "list">("map");
   const picked = useMemo(() => new Set(rows.map((r) => r.country_iso2)), [rows]);
   const byIso = useMemo(() => new Map((countries.data ?? []).map((c) => [c.iso2, c])), [countries.data]);
   const label = (iso2: string) => { const c = byIso.get(iso2); return c ? names.country(c) : iso2; };
 
   const add = (list: string[]) => setRows((r) => [...r, ...list.filter((x) => !r.some((y) => y.country_iso2 === x)).map(fresh)].sort((a, b) => label(a.country_iso2).localeCompare(label(b.country_iso2))));
   const remove = (iso2: string) => setRows((r) => r.filter((x) => x.country_iso2 !== iso2));
+  // The map gives the whole new list: keep the details of countries already there.
+  const fromMap = (next: string[]) => {
+    const want = new Set(next);
+    setRows((r) => [...r.filter((x) => want.has(x.country_iso2)), ...next.filter((x) => !r.some((y) => y.country_iso2 === x)).map(fresh)]
+      .sort((a, b) => label(a.country_iso2).localeCompare(label(b.country_iso2))));
+  };
   const patch = (iso2: string, p: Partial<CovRow>) => setRows((r) => r.map((x) => (x.country_iso2 === iso2 ? { ...x, ...p } : x)));
   const allRows = (p: Partial<CovRow>) => setRows((r) => r.map((x) => ({ ...x, ...p })));
 
@@ -409,9 +417,20 @@ function CoverageStep({ s, index, onNext, onBack }: StepProps) {
   return (
     <StepCard title={t("suppliers.steps.coverage.title")} intro={t("suppliers.steps.coverage.intro")} onSubmit={() => save.mutate(undefined)}
       footer={<Footer index={index} busy={save.isPending} error={save.error} onBack={onBack} />}>
-      <div className="grid gap-5 2xl:grid-cols-[18rem_minmax(0,1fr)]">
-        <div className="space-y-3">
-          <h3 className="text-sm font-semibold text-slate-900">{t("suppliers.coverage.add")}</h3>
+      <div className="flex flex-wrap items-center gap-3">
+        <h3 className="text-sm font-semibold text-slate-900">{t("suppliers.coverage.add")}</h3>
+        <div className="ml-auto inline-flex rounded-lg bg-slate-100 p-0.5 text-xs font-medium" role="group" aria-label={t("suppliers.coverage.view")}>
+          {(["map", "list"] as const).map((x) => (
+            <button key={x} type="button" aria-pressed={view === x} onClick={() => setView(x)}
+              className={cx("rounded-md px-3 py-1", view === x ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800")}>
+              {t(`suppliers.coverage.${x}`)}
+            </button>
+          ))}
+        </div>
+      </div>
+      {view === "map" && <MarketsPicker countries={countries.data ?? []} value={rows.map((r) => r.country_iso2)} onChange={fromMap} />}
+      <div className={cx("grid gap-5", view === "list" && "2xl:grid-cols-[18rem_minmax(0,1fr)]")}>
+        {view === "list" && <div className="space-y-3">
           <div className="flex flex-wrap gap-1.5">
             {(regions.data ?? []).filter((r) => r.is_active).map((r) => (
               <button key={r.id} type="button" onClick={() => add(r.countries)}
@@ -446,7 +465,7 @@ function CoverageStep({ s, index, onNext, onBack }: StepProps) {
             })}
             {available.length === 0 && <p className="py-4 text-center text-xs text-slate-500">{t("suppliers.coverage.noneLeft")}</p>}
           </div>
-        </div>
+        </div>}
 
         <div className="min-w-0 space-y-3">
           <div className="flex flex-wrap items-center gap-2">

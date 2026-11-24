@@ -1594,7 +1594,10 @@
       "networksHint": "Redes asociadas: nombres separados por comas, cada uno seguido opcionalmente de su código MCC-MNC (p. ej. Vodafone 26202).",
       "countries": "Países",
       "none": "Aún no hay países.",
-      "networksPlaceholder": "Añadir redes"
+      "networksPlaceholder": "Añadir redes",
+      "view": "Cómo elegir",
+      "map": "Mapa",
+      "list": "Lista"
     },
     "api": {
       "secretNote": "Las claves, contraseñas y secretos se cifran antes de guardarse. Después solo se muestran enmascarados; quien tenga el permiso puede ver uno completo, y cada vez que lo hace queda en el registro de auditoría.",
@@ -3227,7 +3230,7 @@
     "editor": {
       "title": "{name}: proveedores y países",
       "back": "Volver al S2P",
-      "intro": "Elige los proveedores de este perfil; después selecciona un proveedor y haz clic en países o regiones del mapa para dárselos. Un país solo puede tener un proveedor. El orden de los proveedores es el orden de los ICCID en cada SIM.",
+      "intro": "Elige los proveedores de este perfil; después selecciona un proveedor y haz clic en países o regiones del mapa para dárselos. Solo se pueden elegir países de la cobertura de ese proveedor, y un país solo puede tener un proveedor. El orden de los proveedores es el orden de los ICCID en cada SIM.",
       "locked": "Este perfil ya tiene SIM, así que sus proveedores y su orden son fijos (cada SIM lleva sus ICCID). Los países aún pueden cambiar de proveedor.",
       "suppliers": "Proveedores",
       "noneYet": "Aún sin proveedores.",
@@ -3242,17 +3245,19 @@
       "pickFirst": "Añade un proveedor para empezar a asignar países.",
       "fromCoverage_one": "Añadir {count} país de su cobertura",
       "fromCoverage_other": "Añadir {count} países de su cobertura",
-      "outside_one": "{list} no está en la cobertura propia de este proveedor.",
-      "outside_other": "{count} países no están en la cobertura propia de este proveedor: {list}.",
+      "outside_one": "{list} no está en la cobertura de este proveedor, así que no se puede guardar. Quítalo o añádelo antes a la cobertura del proveedor.",
+      "outside_other": "{count} países no están en la cobertura de este proveedor, así que no se pueden guardar: {list}. Quítalos o añádelos antes a la cobertura del proveedor.",
       "saved": "Guardado. La cobertura del perfil está actualizada.",
       "nextRates": "Añadir sus tarifas",
       "unsaved": "Cambios sin guardar",
-      "undo": "Deshacer cambios"
+      "undo": "Deshacer cambios",
+      "noCoverage": "{name} aún no tiene países en su cobertura. Añádelos primero en el paso Cobertura del proveedor; aquí solo se le pueden dar esos países."
     },
     "map": {
       "coverage": "Países por proveedor",
       "takenBy": "Lo cubre {name}",
-      "legendTaken": "Otro proveedor"
+      "legendTaken": "Otro proveedor",
+      "notServed": "{name} no da servicio aquí"
     }
   }
 }

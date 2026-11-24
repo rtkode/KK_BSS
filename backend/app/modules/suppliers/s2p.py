@@ -267,7 +267,7 @@ def _profile_out(db: DbDep, p: Supplier) -> ProfileOut:
         mine = sorted(by_sup.get(x.supplier_id, []))
         out_parts.append(PartOut(
             supplier_id=sup.id, code=sup.code, name=sup.name, status=sup.status, slot=x.slot,
-            countries=mine, outside_coverage=[c for c in mine if own and c not in own],
+            countries=mine, outside_coverage=[c for c in mine if c not in own],
         ))  # fmt: skip
     sims: dict[str, int] = dict(db.execute(  # type: ignore[arg-type]
         select(SimCard.status, func.count()).where(SimCard.supplier_id == p.id)
@@ -533,6 +533,21 @@ def save_services(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             [f"A country can only have one supplier in a profile: {names}."],
         )
+    # A supplier can only be given countries it serves (its coverage, set on the supplier).
+    outside: list[str] = []
+    for part in form.suppliers:
+        sup = sups[part.supplier_id]
+        own = {c.country_iso2 for c in sup.coverage if c.is_active}
+        bad = sorted({c.upper() for c in part.countries} - own)
+        if bad:
+            more = f" +{len(bad) - 10}" if len(bad) > 10 else ""
+            outside.append(f"{sup.name}: {', '.join(bad[:10])}{more}")
+    if outside:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            ["A supplier can only serve countries in its own coverage. Not covered: "
+             + "; ".join(outside) + "."],
+        )  # fmt: skip
     known = set(db.scalars(select(GeoCountry.iso2).where(GeoCountry.iso2.in_(owner or [""]))))
     if missing := set(owner) - known:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,

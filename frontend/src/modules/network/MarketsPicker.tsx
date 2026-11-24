@@ -47,7 +47,7 @@ export function useWorldShapes(byNumeric: Map<number, string>) {
 
 type Group = { key: string; label: string; members: string[]; global?: boolean };
 
-export function MarketsPicker({ countries, value, onChange, home, taken, color }: {
+export function MarketsPicker({ countries, value, onChange, home, taken, color, allowed, notAllowedLabel }: {
   countries: Country[];
   value: string[];
   onChange: (next: string[]) => void;
@@ -55,6 +55,9 @@ export function MarketsPicker({ countries, value, onChange, home, taken, color }
   taken?: Taken;
   /** Fill for picked countries (defaults to the brand colour). */
   color?: string;
+  /** Only these countries can be picked (e.g. the ones a supplier serves); others are shown faded. */
+  allowed?: Set<string>;
+  notAllowedLabel?: string;
 }) {
   const t = useT();
   const names = useGeoNames();
@@ -97,9 +100,10 @@ export function MarketsPicker({ countries, value, onChange, home, taken, color }
     const list = [...s].sort((a, b) => (a === home ? -1 : b === home ? 1 : 0));
     return list;
   };
-  const isTaken = (iso: string) => !!taken?.has(iso);
+  const outside = (iso: string) => !!allowed && !allowed.has(iso);
+  const isTaken = (iso: string) => !!taken?.has(iso) || outside(iso);
   const toggle = (iso: string) => {
-    if (iso === home || isTaken(iso)) return;
+    if (iso === home || (isTaken(iso) && !picked.has(iso))) return;
     const next = new Set(picked);
     if (next.has(iso)) next.delete(iso); else next.add(iso);
     onChange(order(next));
@@ -215,13 +219,14 @@ export function MarketsPicker({ countries, value, onChange, home, taken, color }
             {shapes.map((s) => {
               const on = picked.has(s.iso);
               const other = taken?.get(s.iso);
+              const off = !other && outside(s.iso) && !on;
               const fill = other ? other.color : on && color ? color : undefined;
               return (
                 <path key={s.iso + s.d.length} d={s.d} onClick={() => toggle(s.iso)}
                   onMouseEnter={() => setHover(s.iso)} onMouseLeave={() => setHover((h) => (h === s.iso ? null : h))}
                   style={fill ? { fill, opacity: other ? 0.4 : undefined } : undefined}
-                  className={cx("stroke-white transition-colors [stroke-width:0.5]", other ? "cursor-not-allowed" : "cursor-pointer",
-                    s.iso === home ? "fill-[#f59e0b]" : other ? "" : on ? "fill-brand hover:opacity-85" : "fill-slate-300 hover:fill-slate-400",
+                  className={cx("stroke-white transition-colors [stroke-width:0.5]", other || off ? "cursor-not-allowed" : "cursor-pointer",
+                    s.iso === home ? "fill-[#f59e0b]" : other ? "" : off ? "fill-slate-100" : on ? "fill-brand hover:opacity-85" : "fill-slate-300 hover:fill-slate-400",
                     hover === s.iso && "[stroke-width:1.2]")}>
                   <title>{byIso.get(s.iso)?.name ?? s.iso}</title>
                 </path>
@@ -238,6 +243,7 @@ export function MarketsPicker({ countries, value, onChange, home, taken, color }
               <span className="font-medium text-slate-800">{names.country(hovered)}</span>
               <span className="text-slate-400">
                 {hovered.iso2 === home ? t("partners.markets.homeTag") : taken?.get(hovered.iso2) ? t("s2p.map.takenBy", { name: taken.get(hovered.iso2)!.label })
+                  : outside(hovered.iso2) && !picked.has(hovered.iso2) ? (notAllowedLabel ?? "")
                   : picked.has(hovered.iso2) ? t("partners.markets.clickRemove") : t("partners.markets.clickAdd")}
               </span>
             </span>
@@ -247,6 +253,7 @@ export function MarketsPicker({ countries, value, onChange, home, taken, color }
           {home && <span className="flex items-center gap-1"><i className="size-2.5 rounded-sm bg-[#f59e0b]" />{t("partners.markets.homeTag")}</span>}
           <span className="flex items-center gap-1"><i className={cx("size-2.5 rounded-sm", !color && "bg-brand")} style={color ? { background: color } : undefined} />{t("partners.markets.legendOn")}</span>
           {taken && taken.size > 0 && <span className="flex items-center gap-1"><i className="size-2.5 rounded-sm bg-slate-500/40" />{t("s2p.map.legendTaken")}</span>}
+          {allowed && notAllowedLabel && <span className="flex items-center gap-1"><i className="size-2.5 rounded-sm bg-slate-100 ring-1 ring-slate-300" />{notAllowedLabel}</span>}
           <span className="flex items-center gap-1"><i className="size-2.5 rounded-sm bg-slate-300" />{t("partners.markets.legendOff")}</span>
         </div>
       </div>
