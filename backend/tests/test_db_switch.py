@@ -101,7 +101,8 @@ def test_full_move_step_by_step(
     bad = {**confirm(admin), "password": "wrong-password"}
     assert admin.post(f"{DB}/switch/copy", json=bad).status_code == 403
     let_time_pass(fresh_db)
-    r = admin.post(f"{DB}/switch/copy", json=confirm(admin))
+    used = confirm(admin)
+    r = admin.post(f"{DB}/switch/copy", json=used)
     assert r.status_code == 200, r.text
     state = r.json()
     assert state["step"] == "copied" and state["read_only"] is True and state["all_match"]
@@ -115,7 +116,7 @@ def test_full_move_step_by_step(
     assert admin.client.get("/partner-api/v1/ping").status_code == 503
 
     # Step 3: switch, with a new 2FA code (the previous one can't be replayed).
-    assert admin.post(f"{DB}/switch/activate", json=confirm(admin)).status_code == 403
+    assert admin.post(f"{DB}/switch/activate", json=used).status_code == 403
     r = admin.post(f"{DB}/switch/activate", json=confirm(admin, offset=30))
     assert r.status_code == 200, r.text
     state = r.json()
