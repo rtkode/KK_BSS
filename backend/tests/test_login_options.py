@@ -1,0 +1,144 @@
+"""Per-user login options: a password, a one-time code by email, or both; and a required
+second step after a password."""
+
+from __future__ import annotations
+
+import re
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.services import email_code
+from tests.conftest import Session, login
+from tests.test_mail import Inbox, setup_platform_mail, text_part
+from tests.test_mail import smtp as mail_server  # noqa: F401  (fixture)
+
+API = "/api/v1"
+CODE_USER = "kim@example.com"
+
+
+@pytest.fixture(autouse=True)
+def no_resend_wait(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(email_code, "RESEND_SECONDS", 0)
+
+
+def login_code(inbox: Inbox, address: str) -> str:
+    msg = [m for m in inbox.to(address) if "login code" in m["Subject"]][-1]
+    match = re.search(r"\b(\d{6})\b", text_part(msg))
+    assert match, text_part(msg)
+    return match.group(1)
+
+
+def new_user(admin: Session, email: str, **login_opts: bool) -> dict:
+    r = admin.post(
+        f"{API}/users",
+        json={"email": email, "full_name": "Kim Code", "role_ids": [], **login_opts},
+    )
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def test_code_only_user_signs_in_with_an_emailed_code(
+    admin: Session,
+    mail_server: tuple[int, Inbox],  # noqa: F811
+) -> None:
+    port, inbox = mail_server
+    setup_platform_mail(admin, port)
+
+    bad = {"password_login": False, "email_login": False}
+    r = admin.post(
+        f"{API}/users",
+        json={"email": "x@example.com", "full_name": "X", "role_ids": [], **bad},
+    )
+    assert r.status_code == 422
+
+    created = new_user(admin, CODE_USER, password_login=False, email_login=True)
+    assert created["temporary_password"] is None and created["emailed"]
+    assert created["user"]["email_login"] and not created["user"]["password_login"]
+    welcome = inbox.to(CODE_USER)[-1]
+    assert "Email me a code" in text_part(welcome)
+    assert not created["user"]["must_change_password"]
+
+    c = TestClient(admin.client.app)
+    send = c.post(f"{API}/auth/login/code/send", json={"email": CODE_USER})
+    assert send.status_code == 200 and send.json()["sent_to"] == "k**@example.com"
+    code = login_code(inbox, CODE_USER)
+
+    # Unknown addresses get the same answer, and no email.
+    before = len(inbox.messages)
+    r = c.post(f"{API}/auth/login/code/send", json={"email": "nobody@example.com"})
+    assert r.status_code == 200 and len(inbox.messages) == before
+
+    wrong = "000000" if code != "000000" else "111111"
+    r = c.post(f"{API}/auth/login/code", json={"email": CODE_USER, "code": wrong})
+    assert r.status_code == 401 and r.json()["detail"] == "invalid_code"
+    r = c.post(f"{API}/auth/login/code", json={"email": CODE_USER, "code": code})
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "ok"
+    me = c.get(f"{API}/auth/me").json()
+    assert me["email"] == CODE_USER and me["password_login"] is False
+
+    # A code works once.
+    c2 = TestClient(admin.client.app)
+    r = c2.post(f"{API}/auth/login/code", json={"email": CODE_USER, "code": code})
+    assert r.status_code == 401
+
+    # No password sign-in, no password reset for this user.
+    assert login(c2, CODE_USER, "anything-at-all").status_code == 401
+    uid = created["user"]["id"]
+    assert admin.post(f"{API}/users/{uid}/reset-password").status_code == 409
+
+
+def test_password_users_cannot_use_codes_until_allowed(
+    admin: Session,
+    mail_server: tuple[int, Inbox],  # noqa: F811
+) -> None:
+    port, inbox = mail_server
+    setup_platform_mail(admin, port)
+    created = new_user(admin, "pat@example.com")
+    assert created["temporary_password"] and not created["user"]["email_login"]
+    c = TestClient(admin.client.app)
+    c.post(f"{API}/auth/login/code/send", json={"email": "pat@example.com"})
+    assert not [m for m in inbox.to("pat@example.com") if "login code" in m["Subject"]]
+
+    # Turn codes on and passwords off; then back on, which issues a new temporary password.
+    uid = created["user"]["id"]
+    r = admin.patch(f"{API}/users/{uid}", json={"email_login": True, "password_login": False})
+    assert r.status_code == 200, r.text
+    assert r.json()["temporary_password"] is None
+    # The old password is wiped, so it no longer works.
+    assert login(c, "pat@example.com", created["temporary_password"]).status_code == 401
+    c.post(f"{API}/auth/login/code/send", json={"email": "pat@example.com"})
+    assert login_code(inbox, "pat@example.com")
+
+    r = admin.patch(f"{API}/users/{uid}", json={"password_login": True})
+    assert r.status_code == 200 and r.json()["temporary_password"] and r.json()["emailed"]
+    r = login(c, "pat@example.com", r.json()["temporary_password"])
+    assert r.status_code == 200 and r.json()["status"] == "password_change_required"
+
+    # At least one way to sign in must stay on.
+    off = {"email_login": False, "password_login": False}
+    assert admin.patch(f"{API}/users/{uid}", json=off).status_code == 422
+
+
+def test_required_second_step(
+    admin: Session,
+    mail_server: tuple[int, Inbox],  # noqa: F811
+) -> None:
+    port, _inbox = mail_server
+    setup_platform_mail(admin, port)
+    created = new_user(admin, "sam@example.com", require_two_step=True)
+    assert created["user"]["require_two_step"]
+    c = TestClient(admin.client.app)
+    r = login(c, "sam@example.com", created["temporary_password"])
+    csrf = r.json()["csrf_token"]
+    r = c.post(
+        f"{API}/auth/password",
+        json={
+            "current_password": created["temporary_password"],
+            "new_password": "Another-Passw0rd-2026!",
+        },
+        headers={"x-csrf-token": csrf},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "mfa_enrollment_required"

@@ -115,8 +115,12 @@ def create_user(
     full_name: str,
     role_ids: list[uuid.UUID],
     granter_permissions: set[str],
-) -> tuple[User, str]:
-    """Create a user with a one-time temporary password (they must change it at sign-in)."""
+    password_login: bool = True,
+    email_login: bool = False,
+    require_two_step: bool = False,
+) -> tuple[User, str | None]:
+    """Create a user. One who signs in with a password gets a one-time temporary password
+    (changed at first sign-in); one who signs in only with codes by email gets none."""
     from sqlalchemy import func
 
     from app.core.security import hash_password
@@ -124,13 +128,19 @@ def create_user(
     email = email.strip().lower()
     if db.scalar(select(User.id).where(func.lower(User.email) == email)) is not None:
         raise IamRuleError("A user with this email already exists.")
-    password = temporary_password()
+    if not (password_login or email_login):
+        raise IamRuleError("Choose at least one way to sign in.")
+    password = temporary_password() if password_login else None
     user = User(
         tenant_id=tenant.id,
         email=email,
         full_name=full_name.strip(),
-        password_hash=hash_password(password),
-        must_change_password=True,
+        # A code-only user still gets a random, never-shown password hash.
+        password_hash=hash_password(password or temporary_password() + temporary_password()),
+        must_change_password=password_login,
+        password_login=password_login,
+        email_login=email_login,
+        require_two_step=require_two_step,
     )
     db.add(user)
     db.flush()

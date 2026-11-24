@@ -52,6 +52,15 @@
         "subject": "Alerta de base de datos ({{severity}}): {{alert}}",
         "body": "# Alerta de base de datos\n\nHola {{name}}, la base de datos de {{platform_name}} necesita atención:\n\n**{{alert}}**\n\nGravedad: {{severity}}. El panel de control muestra la causa.\n\n{{button}}",
         "button_label": "Abrir el panel de base de datos"
+      },
+      "welcome_user_code": {
+        "subject": "Su cuenta de {{platform_name}} está lista",
+        "body": "# Bienvenido, {{name}}\n\nSe ha creado una cuenta para usted en {{platform_name}} ({{account_name}}).\n\nNo necesita contraseña. Para iniciar sesión, escriba **{{email}}** en la página de acceso y elija **Enviarme un código**. Le enviaremos un código de un solo uso a esta dirección.\n\n{{button}}\n\nSi no esperaba este mensaje, puede ignorarlo.",
+        "button_label": "Iniciar sesión"
+      },
+      "login_code": {
+        "subject": "{{code}} es su código de acceso a {{platform_name}}",
+        "body": "# Su código de acceso\n\nHola {{name}}, use este código para iniciar sesión en {{platform_name}}:\n\n**`{{code}}`**\n\nSolo funciona una vez y vence en {{minutes}} minutos. No lo comparta con nadie; nunca se lo pediremos.\n\nSi no acaba de intentar iniciar sesión, puede ignorar este correo. Puede que alguien haya escrito su dirección por error."
       }
     }
   }

@@ -76,7 +76,8 @@
     "bad_schedule": "That schedule isn't valid.",
     "unknown_table": "There's no such table.",
     "own_connection": "That's this panel's own connection.",
-    "limits_out_of_order": "The critical limit must be beyond the warning limit."
+    "limits_out_of_order": "The critical limit must be beyond the warning limit.",
+    "password_login_off": "This account signs in with a code by email. Choose \"Email me a code\"."
   },
   "_meta": {
     "name": "English"
@@ -135,7 +136,15 @@
     "showPassword": "Show password",
     "heading": "Welcome back",
     "message": "Sign in to {name} with your work email.",
-    "button": "Continue"
+    "button": "Continue",
+    "withPassword": "Password",
+    "withCode": "Email me a code",
+    "codeHint": "We'll send a one-time code to this address.",
+    "sendCode": "Send code",
+    "code": "6-digit code",
+    "codeSent": "If {email} can sign in with a code, it's on its way. It works for {minutes} minutes.",
+    "signIn": "Sign in",
+    "otherEmail": "Use another email"
   },
   "password": {
     "title": "Choose a new password",
@@ -644,7 +653,27 @@
     "newTemporary": "New temporary password",
     "signedOutEverywhere": "The user was signed out everywhere and must choose a new password at next sign-in.",
     "alsoEmailed": "We also emailed it to them.",
-    "mfaRemoved": "Two-factor authentication removed. They can set it up again."
+    "mfaRemoved": "Two-factor authentication removed. They can set it up again.",
+    "login": {
+      "title": "How they sign in",
+      "password": "Password",
+      "passwordHint": "Email and password. A temporary password is issued and changed at first sign-in.",
+      "otp": "One-time code by email (OTP)",
+      "otpHint": "A 6-digit code is sent to their login email each time. No password needed.",
+      "twoStep": "Two-step verification (2FA)",
+      "twoStepHint": "After the password, also ask for a code from an authenticator app or email. They set it up at first sign-in.",
+      "pickOne": "Choose at least one: password or email code.",
+      "passwordShort": "Password",
+      "otpShort": "OTP",
+      "twoStepShort": "2FA",
+      "save": "Save sign-in options",
+      "saved": "Sign-in options saved. They'll sign in the new way next time.",
+      "passwordOn": "Password sign-in is on. Share this temporary password; they'll change it at first sign-in.",
+      "alsoCode": "They can also sign in with a one-time code sent to that email.",
+      "codeOnlyCreated": "{name} signs in with a one-time code sent to {email}. No password was created.",
+      "welcomeSent": "A welcome email explaining how to sign in was sent.",
+      "welcomeNotSent": "No mail server is set up, so tell them to choose \"Email me a code\" on the sign-in page."
+    }
   },
   "roles": {
     "title": "Roles",
@@ -1049,6 +1078,14 @@
       "test": {
         "name": "Test message",
         "description": "Sent from the mail settings to check that sending works."
+      },
+      "welcome_user_code": {
+        "name": "New user (signs in with a code)",
+        "description": "Sent when someone creates a user who signs in with a code by email instead of a password."
+      },
+      "login_code": {
+        "name": "Login code",
+        "description": "Sent when a user chooses to sign in with a code by email instead of a password. Contains a 6-digit code."
       }
     }
   },

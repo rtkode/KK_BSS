@@ -20,10 +20,10 @@ from app.services import audit, mail
 from app.services.mail_render import (
     FONTS,
     LAYOUT_VARIABLES,
-    SAMPLE_VALUES,
     TEMPLATE_BY_KEY,
     TEMPLATES,
     Layout,
+    sample_values,
     unknown_variables,
 )
 
@@ -234,7 +234,7 @@ def test_send(
     to = str(form.to) if form.to else ctx.user.email
     values = {"name": ctx.user.full_name}
     if form.key != "test":
-        values = {**SAMPLE_VALUES, **values, "account_name": tenant.name}
+        values = {**sample_values(form.key), **values, "account_name": tenant.name}
     out = mail.prepare(
         db, settings, tenant_id=tenant.id, key=form.key, to=to, values=values,
         fallback_url=str(request.base_url), language=_language(form.language, required=False),
@@ -488,7 +488,7 @@ def preview(
     b = db.get(Branding, tenant.id)
     values = {
         **mail.common_values(db, settings, tenant.id, str(request.base_url)),
-        **SAMPLE_VALUES,
+        **sample_values(form.key),
         "account_name": tenant.name,
         "name": ctx.user.full_name,
         "email": ctx.user.email,

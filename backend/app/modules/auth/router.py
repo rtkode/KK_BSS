@@ -62,6 +62,7 @@ class Me(BaseModel):
     permissions: list[str]
     mfa_enabled: bool
     mfa_method: Literal["app", "email"] | None
+    password_login: bool  # False: signs in with a code by email only
     email_code_available: bool  # a mail server is set up, so codes by email are possible
     two_factor_on: bool  # False: the platform switched two-factor sign-in off
     language: str  # the language to show: the user's choice, else the account's default
@@ -79,6 +80,15 @@ class LanguageForm(BaseModel):
 class PasswordChangeForm(BaseModel):
     current_password: str = Field(min_length=1, max_length=256)
     new_password: str = Field(min_length=1, max_length=256)
+
+
+class LoginCodeRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+
+
+class LoginCodeForm(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    code: str = Field(min_length=4, max_length=8)
 
 
 class CodeForm(BaseModel):
@@ -175,6 +185,10 @@ def login(
         db.commit()
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "invalid_credentials")
 
+    if not user.password_login:
+        # Right password, but this person signs in with a code by email.
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "password_login_off")
+
     if not is_active_chain(db, user.tenant_id):
         audit.record(
             db,
@@ -238,6 +252,7 @@ def me(ctx: SessionDep, db: DbDep, settings: SettingsDep) -> Me:
         permissions=sorted(ctx.permissions),
         mfa_enabled=u.has_mfa,
         mfa_method=u.mfa_method,
+        password_login=u.password_login,
         email_code_available=email_code.available(db, u),
         two_factor_on=ctx.two_factor_on,
         language=i18n.user_language(db, u),
@@ -284,6 +299,8 @@ def change_password(
     meta: MetaDep,
 ) -> AuthState:
     user = ctx.user
+    if not user.password_login:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "password_login_off")
     # Allowed before 2FA only when this is the forced first-login change.
     step = ctx.pending_step(settings)
     if step not in (None, "password_change_required"):
@@ -498,3 +515,132 @@ def mfa_email_enroll_confirm(
     new_row = sessions.load_session(db, settings, token)
     assert new_row is not None
     return _state(_context(db, new_row.session, user), settings)
+
+
+# ---------------------------------------------------------------- sign in with a code
+
+
+def _code_user(db: DbDep, email: str) -> User | None:
+    email = email.strip().lower()
+    return db.scalar(select(User).where(func.lower(User.email) == email))
+
+
+@router.post("/login/code/send", response_model=EmailCodeSent)
+def login_code_send(
+    form: LoginCodeRequest, request: Request, db: DbDep, settings: SettingsDep, meta: MetaDep
+) -> EmailCodeSent:
+    """Email a one-time login code to a user allowed to sign in that way. The answer is the
+    same whether or not the address belongs to such a user, so it can't be used to find out
+    who has an account."""
+    ip = client_ip(request) or "unknown"
+    if not request.app.state.login_limiter.allow(ip):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too_many_attempts")
+    user = _code_user(db, form.email)
+    sent = EmailCodeSent(
+        sent_to=email_code.mask(form.email.strip().lower()),
+        valid_minutes=email_code.VALID_MINUTES,
+        resend_after=email_code.RESEND_SECONDS,
+    )
+    now = utcnow()
+    if (
+        user is None
+        or not user.email_login
+        or user.status is not UserStatus.ACTIVE
+        or (user.locked_until is not None and user.locked_until > now)
+        or not is_active_chain(db, user.tenant_id)
+        or not email_code.available(db, user, "login")
+    ):
+        if user is not None:
+            audit.record(
+                db,
+                action="auth.login_code_refused",
+                meta=meta,
+                tenant_id=user.tenant_id,
+                actor_user_id=user.id,
+                actor_email=user.email,
+            )
+        return sent
+    try:
+        email_code.send(db, settings, user, fallback_url=str(request.base_url), purpose="login")
+    except email_code.CodeError as exc:
+        if exc.retry_after is not None:
+            raise HTTPException(
+                status.HTTP_429_TOO_MANY_REQUESTS,
+                exc.detail,
+                headers={"Retry-After": str(exc.retry_after)},
+            ) from None
+        return sent  # mail trouble shows up in the mail log, not to an anonymous caller
+    audit.record(
+        db,
+        action="auth.login_code_sent",
+        meta=meta,
+        tenant_id=user.tenant_id,
+        actor_user_id=user.id,
+        actor_email=user.email,
+    )
+    return sent
+
+
+@router.post("/login/code", response_model=AuthState)
+def login_with_code(
+    form: LoginCodeForm,
+    request: Request,
+    response: Response,
+    db: DbDep,
+    settings: SettingsDep,
+    meta: MetaDep,
+) -> AuthState:
+    """Sign in with the code from the email. It stands in for the password; someone who also
+    uses an authenticator app is still asked for its code."""
+    ip = client_ip(request) or "unknown"
+    if not request.app.state.login_limiter.allow(ip):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too_many_attempts")
+    user = _code_user(db, form.email)
+    now = utcnow()
+    if user is not None and user.locked_until is not None and user.locked_until > now:
+        raise HTTPException(status.HTTP_423_LOCKED, "account_locked")
+    if (
+        user is None
+        or not user.email_login
+        or user.status is not UserStatus.ACTIVE
+        or not email_code.check(db, settings, user, form.code, "login")
+    ):
+        if user is not None:
+            user.failed_login_count += 1
+            if user.failed_login_count >= settings.login_max_failures:
+                user.locked_until = now + timedelta(minutes=settings.login_lockout_minutes)
+                user.failed_login_count = 0
+            audit.record(
+                db,
+                action="auth.login_failed",
+                meta=meta,
+                tenant_id=user.tenant_id,
+                actor_user_id=user.id,
+                actor_email=user.email,
+                after={"method": "email_code"},
+            )
+        db.commit()
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "invalid_code")
+    if not is_active_chain(db, user.tenant_id):
+        db.commit()
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "account_suspended")
+
+    user.failed_login_count = 0
+    user.locked_until = None
+    user.last_login_at = now
+    token, session_row = sessions.create_session(
+        db, settings, user, ip=meta.ip, user_agent=meta.user_agent
+    )
+    # The emailed code already proves the inbox; only an authenticator app adds a step.
+    session_row.mfa_passed = not user.totp_enabled
+    _set_cookie(response, settings, token)
+    audit.record(
+        db,
+        action="auth.login",
+        meta=meta,
+        tenant_id=user.tenant_id,
+        actor_user_id=user.id,
+        actor_email=user.email,
+        after={"method": "email_code"},
+    )
+    return _state(_context(db, session_row, user), settings)

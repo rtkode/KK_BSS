@@ -471,6 +471,90 @@
         }
       }
     },
+    "/api/v1/auth/login/code/send": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Login Code Send",
+        "description": "Email a one-time login code to a user allowed to sign in that way. The answer is the\nsame whether or not the address belongs to such a user, so it can't be used to find out\nwho has an account.",
+        "operationId": "login_code_send_api_v1_auth_login_code_send_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailCodeSent"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login/code": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Login With Code",
+        "description": "Sign in with the code from the email. It stands in for the password; someone who also\nuses an authenticator app is still asked for its code.",
+        "operationId": "login_with_code_api_v1_auth_login_code_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginCodeForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/branding/public": {
       "get": {
         "tags": [
@@ -1396,7 +1480,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserOut"
+                  "$ref": "#/components/schemas/UserUpdated"
                 }
               }
             }
@@ -13931,6 +14015,43 @@
         ],
         "title": "LogEntry"
       },
+      "LoginCodeForm": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 8,
+            "minLength": 4,
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "code"
+        ],
+        "title": "LoginCodeForm"
+      },
+      "LoginCodeRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "LoginCodeRequest"
+      },
       "LoginCustom": {
         "properties": {
           "frame": {
@@ -14186,6 +14307,10 @@
             ],
             "title": "Mfa Method"
           },
+          "password_login": {
+            "type": "boolean",
+            "title": "Password Login"
+          },
           "email_code_available": {
             "type": "boolean",
             "title": "Email Code Available"
@@ -14240,6 +14365,7 @@
           "permissions",
           "mfa_enabled",
           "mfa_method",
+          "password_login",
           "email_code_available",
           "two_factor_on",
           "language",
@@ -22343,6 +22469,21 @@
             "type": "array",
             "title": "Role Ids",
             "default": []
+          },
+          "password_login": {
+            "type": "boolean",
+            "title": "Password Login",
+            "default": true
+          },
+          "email_login": {
+            "type": "boolean",
+            "title": "Email Login",
+            "default": false
+          },
+          "require_two_step": {
+            "type": "boolean",
+            "title": "Require Two Step",
+            "default": false
           }
         },
         "type": "object",
@@ -22358,7 +22499,14 @@
             "$ref": "#/components/schemas/UserOut"
           },
           "temporary_password": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Temporary Password"
           },
           "emailed": {
@@ -22424,6 +22572,18 @@
             "type": "boolean",
             "title": "Must Change Password"
           },
+          "password_login": {
+            "type": "boolean",
+            "title": "Password Login"
+          },
+          "email_login": {
+            "type": "boolean",
+            "title": "Email Login"
+          },
+          "require_two_step": {
+            "type": "boolean",
+            "title": "Require Two Step"
+          },
           "locked": {
             "type": "boolean",
             "title": "Locked"
@@ -22464,6 +22624,9 @@
           "mfa_enabled",
           "mfa_method",
           "must_change_password",
+          "password_login",
+          "email_login",
+          "require_two_step",
           "locked",
           "last_login_at",
           "created_at",
@@ -22518,10 +22681,171 @@
               }
             ],
             "title": "Role Ids"
+          },
+          "password_login": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password Login"
+          },
+          "email_login": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Login"
+          },
+          "require_two_step": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Require Two Step"
           }
         },
         "type": "object",
         "title": "UserUpdate"
+      },
+      "UserUpdated": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "tenant_name": {
+            "type": "string",
+            "title": "Tenant Name"
+          },
+          "status": {
+            "$ref": "#/components/schemas/UserStatus"
+          },
+          "mfa_enabled": {
+            "type": "boolean",
+            "title": "Mfa Enabled"
+          },
+          "mfa_method": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "app",
+                  "email"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mfa Method"
+          },
+          "must_change_password": {
+            "type": "boolean",
+            "title": "Must Change Password"
+          },
+          "password_login": {
+            "type": "boolean",
+            "title": "Password Login"
+          },
+          "email_login": {
+            "type": "boolean",
+            "title": "Email Login"
+          },
+          "require_two_step": {
+            "type": "boolean",
+            "title": "Require Two Step"
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked"
+          },
+          "last_login_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Login At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/RoleRef"
+            },
+            "type": "array",
+            "title": "Roles"
+          },
+          "temporary_password": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temporary Password"
+          },
+          "emailed": {
+            "type": "boolean",
+            "title": "Emailed",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "full_name",
+          "tenant_id",
+          "tenant_name",
+          "status",
+          "mfa_enabled",
+          "mfa_method",
+          "must_change_password",
+          "password_login",
+          "email_login",
+          "require_two_step",
+          "locked",
+          "last_login_at",
+          "created_at",
+          "roles"
+        ],
+        "title": "UserUpdated"
       },
       "ValidationError": {
         "properties": {

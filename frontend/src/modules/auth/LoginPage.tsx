@@ -1,18 +1,39 @@
-import { useState, type FormEvent } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { useEffect, useState, type FormEvent } from "react";
 import { api, call, type Branding } from "@/api/client";
 import { usePublicBranding } from "@/app/queries";
-import { Alert, Button, Field } from "@/ui";
+import { Alert, Button, Field, cx } from "@/ui";
 import { useT } from "@/i18n";
 import { AuthShell } from "./AuthShell";
 import { useAuthStep } from "./useAuthStep";
 
 export function LoginPage() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const t = useT();
   const { data: branding } = usePublicBranding(true);
   const text = loginText(branding, t);
+  const [mode, setMode] = useState<"password" | "code">("password");
+  const [email, setEmail] = useState("");
+  return (
+    <AuthShell title={text.heading} subtitle={text.message}>
+      <div role="tablist" className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 text-sm font-medium">
+        {(["password", "code"] as const).map((m) => (
+          <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)}
+            className={cx("rounded-lg px-3 py-2 transition", mode === m ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800")}>
+            {t(m === "password" ? "login.withPassword" : "login.withCode")}
+          </button>
+        ))}
+      </div>
+      {mode === "password"
+        ? <PasswordForm email={email} setEmail={setEmail} button={text.button} />
+        : <CodeForm email={email} setEmail={setEmail} />}
+    </AuthShell>
+  );
+}
+
+function PasswordForm({ email, setEmail, button }: { email: string; setEmail: (v: string) => void; button: string }) {
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const t = useT();
   const login = useAuthStep(() => call(api.POST("/api/v1/auth/login", { body: { email, password } })));
 
   const submit = (e: FormEvent) => {
@@ -20,7 +41,6 @@ export function LoginPage() {
     login.mutate(undefined);
   };
   return (
-    <AuthShell title={text.heading} subtitle={text.message}>
       <form className="space-y-5" onSubmit={submit}>
         <Field label={t("login.email")} name="email" type="email" size="lg" placeholder={t("login.emailPlaceholder")} autoComplete="username"
           required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -35,11 +55,57 @@ export function LoginPage() {
           } />
         {login.error && <Alert>{login.error.message}</Alert>}
         <Button type="submit" className="group h-11 w-full text-[0.95rem]" busy={login.isPending}>
-          {text.button}
+          {button}
           {!login.isPending && <span aria-hidden className="transition group-hover:translate-x-0.5">→</span>}
         </Button>
       </form>
-    </AuthShell>
+  );
+}
+
+/** Sign in without a password: we email a one-time code to the login address. */
+function CodeForm({ email, setEmail }: { email: string; setEmail: (v: string) => void }) {
+  const t = useT();
+  const [code, setCode] = useState("");
+  const [wait, setWait] = useState(0);
+  const send = useMutation({
+    mutationFn: () => call(api.POST("/api/v1/auth/login/code/send", { body: { email } })),
+    onSuccess: (r) => { setWait(r.resend_after); setCode(""); },
+  });
+  const login = useAuthStep(() => call(api.POST("/api/v1/auth/login/code", { body: { email, code } })));
+  useEffect(() => {
+    if (wait <= 0) return;
+    const timer = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
+
+  if (!send.data) {
+    return (
+      <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); send.mutate(); }}>
+        <Field label={t("login.email")} name="email" type="email" size="lg" placeholder={t("login.emailPlaceholder")} autoComplete="username"
+          required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} hint={t("login.codeHint")} />
+        {send.error && <Alert>{send.error.message}</Alert>}
+        <Button type="submit" className="h-11 w-full text-[0.95rem]" busy={send.isPending}>{t("login.sendCode")}</Button>
+      </form>
+    );
+  }
+  return (
+    <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); login.mutate(undefined); }}>
+      <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
+        {t("login.codeSent", { email: send.data.sent_to, minutes: send.data.valid_minutes })}
+      </p>
+      <Field label={t("login.code")} name="code" size="lg" inputMode="numeric" autoComplete="one-time-code" required autoFocus
+        maxLength={6} placeholder="000000" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+        className="[&_input]:text-center [&_input]:text-lg [&_input]:tracking-[0.5em]" />
+      {(login.error ?? send.error) && <Alert>{(login.error ?? send.error)?.message}</Alert>}
+      <Button type="submit" className="h-11 w-full text-[0.95rem]" busy={login.isPending} disabled={code.length !== 6}>{t("login.signIn")}</Button>
+      <div className="flex items-center justify-between text-sm">
+        <button type="button" onClick={() => { send.reset(); login.reset(); }} className="text-slate-500 hover:text-slate-800">{t("login.otherEmail")}</button>
+        <button type="button" disabled={send.isPending || wait > 0} onClick={() => send.mutate()}
+          className="font-medium text-brand-ink hover:underline disabled:text-slate-400 disabled:no-underline">
+          {wait > 0 ? t("confirmCode.againIn", { seconds: wait }) : t("confirmCode.sendAgain")}
+        </button>
+      </div>
+    </form>
   );
 }
 

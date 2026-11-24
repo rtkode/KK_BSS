@@ -105,6 +105,11 @@ class User(TimestampMixin, Base):
     email_code_expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     email_code_sent_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     email_code_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # How this person may sign in, set by whoever manages users. At least one of the first two.
+    password_login: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    email_login: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Password sign-ins must be followed by a second step (authenticator app or emailed code).
+    require_two_step: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     failed_login_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     locked_until: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     last_login_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)

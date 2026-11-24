@@ -49,6 +49,9 @@ class UserOut(BaseModel):
     mfa_enabled: bool
     mfa_method: Literal["app", "email"] | None
     must_change_password: bool
+    password_login: bool
+    email_login: bool
+    require_two_step: bool
     locked: bool
     last_login_at: datetime | None
     created_at: datetime
@@ -60,11 +63,14 @@ class UserCreate(BaseModel):
     email: EmailStr
     full_name: str = Field(min_length=1, max_length=200)
     role_ids: list[uuid.UUID] = []
+    password_login: bool = True
+    email_login: bool = False
+    require_two_step: bool = False
 
 
 class UserCreated(BaseModel):
     user: UserOut
-    temporary_password: str
+    temporary_password: str | None  # None: signs in with codes by email only
     emailed: bool = False  # the temporary password was also emailed to the user
 
 
@@ -72,6 +78,15 @@ class UserUpdate(BaseModel):
     full_name: str | None = Field(default=None, min_length=1, max_length=200)
     status: UserStatus | None = None
     role_ids: list[uuid.UUID] | None = None
+    password_login: bool | None = None
+    email_login: bool | None = None
+    require_two_step: bool | None = None
+
+
+class UserUpdated(UserOut):
+    # Set when password sign-in was just switched on: the new temporary password.
+    temporary_password: str | None = None
+    emailed: bool = False
 
 
 class PasswordReset(BaseModel):
@@ -129,6 +144,9 @@ def _user_out(db: DbDep, u: User) -> UserOut:
         mfa_enabled=u.has_mfa,
         mfa_method=u.mfa_method,
         must_change_password=u.must_change_password,
+        password_login=u.password_login,
+        email_login=u.email_login,
+        require_two_step=u.require_two_step,
         locked=u.locked_until is not None and u.locked_until > utcnow(),
         last_login_at=u.last_login_at,
         created_at=u.created_at,
@@ -183,6 +201,9 @@ def create_user(
             full_name=form.full_name,
             role_ids=form.role_ids,
             granter_permissions=ctx.grantable,
+            password_login=form.password_login,
+            email_login=form.email_login,
+            require_two_step=form.require_two_step,
         )
     except iam.IamRuleError as exc:
         raise _bad(exc) from None
@@ -196,14 +217,26 @@ def create_user(
         actor_email=ctx.user.email,
         entity_type="user",
         entity_id=str(user.id),
-        after={"email": user.email, "roles": [r.key for r in out.roles]},
+        after={
+            "email": user.email,
+            "roles": [r.key for r in out.roles],
+            "login": _login_summary(user),
+        },
     )
-    emailed = mailer.send(
-        tenant.id,
-        "welcome_user",
-        [(user.email, user.full_name)],
-        {"temporary_password": password, "invited_by": ctx.user.email},
-    )
+    if password is None:
+        emailed = mailer.send(
+            tenant.id,
+            "welcome_user_code",
+            [(user.email, user.full_name)],
+            {"invited_by": ctx.user.email},
+        )
+    else:
+        emailed = mailer.send(
+            tenant.id,
+            "welcome_user",
+            [(user.email, user.full_name)],
+            {"temporary_password": password, "invited_by": ctx.user.email},
+        )
     return UserCreated(user=out, temporary_password=password, emailed=emailed)
 
 
@@ -212,10 +245,27 @@ def get_user(user_id: uuid.UUID, db: DbDep, ctx: UsersView) -> UserOut:
     return _user_out(db, _user_in_scope(db, ctx, user_id))
 
 
-@router.patch("/users/{user_id}", response_model=UserOut)
+def _login_summary(u: User) -> list[str]:
+    return [
+        name
+        for name, on in (
+            ("password", u.password_login),
+            ("email_code", u.email_login),
+            ("two_step", u.require_two_step),
+        )
+        if on
+    ]
+
+
+@router.patch("/users/{user_id}", response_model=UserUpdated)
 def update_user(
-    user_id: uuid.UUID, form: UserUpdate, db: DbDep, meta: MetaDep, ctx: UsersManage
-) -> UserOut:
+    user_id: uuid.UUID,
+    form: UserUpdate,
+    db: DbDep,
+    meta: MetaDep,
+    ctx: UsersManage,
+    mailer: MailerDep,
+) -> UserUpdated:
     user = _user_in_scope(db, ctx, user_id)
     is_self = user.id == ctx.user.id
     if is_self and (form.status is not None or form.role_ids is not None):
@@ -234,6 +284,28 @@ def update_user(
             iam.set_user_roles(db, user, user.tenant, form.role_ids, ctx.grantable)
         except iam.IamRuleError as exc:
             raise _bad(exc) from None
+    new_password: str | None = None
+    password_on = user.password_login if form.password_login is None else form.password_login
+    email_on = user.email_login if form.email_login is None else form.email_login
+    if not (password_on or email_on):
+        raise _bad(ValueError("Choose at least one way to sign in."))
+    if password_on and not user.password_login:
+        # Switching passwords on: issue a temporary one, as for a new user.
+        new_password = iam.temporary_password()
+        user.password_hash = hash_password(new_password)
+        user.must_change_password = True
+    elif not password_on and user.password_login:
+        user.password_hash = hash_password(iam.temporary_password() + iam.temporary_password())
+        user.must_change_password = False
+    login_changed = (password_on, email_on) != (user.password_login, user.email_login) or (
+        form.require_two_step is not None and form.require_two_step != user.require_two_step
+    )
+    user.password_login = password_on
+    user.email_login = email_on
+    if form.require_two_step is not None:
+        user.require_two_step = form.require_two_step
+    if login_changed and not is_self:
+        sessions.end_other_sessions(db, user.id, None)  # sign in again the new way
     db.flush()
     after = _user_out(db, user)
     old, new = audit.diff(
@@ -241,11 +313,21 @@ def update_user(
             "full_name": before.full_name,
             "status": before.status.value,
             "roles": sorted(r.key for r in before.roles),
+            "login": [
+                n
+                for n, on in (
+                    ("password", before.password_login),
+                    ("email_code", before.email_login),
+                    ("two_step", before.require_two_step),
+                )
+                if on
+            ],
         },
         {
             "full_name": after.full_name,
             "status": after.status.value,
             "roles": sorted(r.key for r in after.roles),
+            "login": _login_summary(user),
         },
     )
     if new:
@@ -261,7 +343,15 @@ def update_user(
             before=old,
             after=new,
         )
-    return after
+    emailed = False
+    if new_password is not None:
+        emailed = mailer.send(
+            user.tenant_id,
+            "password_reset",
+            [(user.email, user.full_name)],
+            {"temporary_password": new_password},
+        )
+    return UserUpdated(**after.model_dump(), temporary_password=new_password, emailed=emailed)
 
 
 @router.post("/users/{user_id}/reset-password", response_model=PasswordReset)
@@ -273,6 +363,8 @@ def reset_password(
     if user.id == ctx.user.id:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "use_change_password")
     _guard_peer(db, ctx, user)
+    if not user.password_login:
+        raise HTTPException(status.HTTP_409_CONFLICT, "password_login_off")
     password = iam.temporary_password()
     user.password_hash = hash_password(password)
     user.must_change_password = True

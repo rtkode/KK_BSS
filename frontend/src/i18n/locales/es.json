@@ -76,7 +76,8 @@
     "bad_schedule": "Esa programación no es válida.",
     "unknown_table": "No existe esa tabla.",
     "own_connection": "Es la propia conexión de este panel.",
-    "limits_out_of_order": "El límite crítico debe ir más allá del límite de aviso."
+    "limits_out_of_order": "El límite crítico debe ir más allá del límite de aviso.",
+    "password_login_off": "Esta cuenta inicia sesión con un código por correo. Elija \"Enviarme un código\"."
   },
   "_meta": {
     "name": "Español"
@@ -135,7 +136,15 @@
     "showPassword": "Mostrar contraseña",
     "heading": "Hola de nuevo",
     "message": "Inicia sesión en {name} con tu correo de trabajo.",
-    "button": "Continuar"
+    "button": "Continuar",
+    "withPassword": "Contraseña",
+    "withCode": "Enviarme un código",
+    "codeHint": "Le enviaremos un código de un solo uso a esta dirección.",
+    "sendCode": "Enviar código",
+    "code": "Código de 6 dígitos",
+    "codeSent": "Si {email} puede iniciar sesión con un código, ya va en camino. Sirve durante {minutes} minutos.",
+    "signIn": "Iniciar sesión",
+    "otherEmail": "Usar otro correo"
   },
   "password": {
     "title": "Elige una contraseña nueva",
@@ -644,7 +653,27 @@
     "newTemporary": "Nueva contraseña temporal",
     "signedOutEverywhere": "Se ha cerrado la sesión del usuario en todas partes y deberá elegir una contraseña nueva al volver a entrar.",
     "alsoEmailed": "También se la hemos enviado por correo.",
-    "mfaRemoved": "Se ha quitado la verificación en dos pasos. Puede volver a configurarla."
+    "mfaRemoved": "Se ha quitado la verificación en dos pasos. Puede volver a configurarla.",
+    "login": {
+      "title": "Cómo inicia sesión",
+      "password": "Contraseña",
+      "passwordHint": "Correo y contraseña. Se emite una contraseña temporal que se cambia en el primer inicio de sesión.",
+      "otp": "Código de un solo uso por correo (OTP)",
+      "otpHint": "Cada vez se envía un código de 6 dígitos a su correo de acceso. No necesita contraseña.",
+      "twoStep": "Verificación en dos pasos (2FA)",
+      "twoStepHint": "Tras la contraseña, pedir también un código de una app de autenticación o del correo. Lo configura en su primer inicio de sesión.",
+      "pickOne": "Elija al menos uno: contraseña o código por correo.",
+      "passwordShort": "Contraseña",
+      "otpShort": "OTP",
+      "twoStepShort": "2FA",
+      "save": "Guardar opciones de acceso",
+      "saved": "Opciones de acceso guardadas. La próxima vez iniciará sesión de la nueva forma.",
+      "passwordOn": "El acceso con contraseña está activado. Comparta esta contraseña temporal; la cambiará en su primer inicio de sesión.",
+      "alsoCode": "También puede iniciar sesión con un código de un solo uso enviado a ese correo.",
+      "codeOnlyCreated": "{name} inicia sesión con un código de un solo uso enviado a {email}. No se creó ninguna contraseña.",
+      "welcomeSent": "Se envió un correo de bienvenida que explica cómo iniciar sesión.",
+      "welcomeNotSent": "No hay servidor de correo configurado; dígale que elija \"Enviarme un código\" en la página de acceso."
+    }
   },
   "roles": {
     "title": "Roles",
@@ -1049,6 +1078,14 @@
       "test": {
         "name": "Mensaje de prueba",
         "description": "Se envía desde la configuración de correo para comprobar que el envío funciona."
+      },
+      "welcome_user_code": {
+        "name": "Nuevo usuario (accede con código)",
+        "description": "Se envía al crear un usuario que inicia sesión con un código por correo en lugar de una contraseña."
+      },
+      "login_code": {
+        "name": "Código de acceso",
+        "description": "Se envía cuando un usuario elige iniciar sesión con un código por correo en lugar de una contraseña. Contiene un código de 6 dígitos."
       }
     }
   },

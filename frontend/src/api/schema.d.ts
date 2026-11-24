@@ -238,6 +238,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/login/code/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Login Code Send
+         * @description Email a one-time login code to a user allowed to sign in that way. The answer is the
+         *     same whether or not the address belongs to such a user, so it can't be used to find out
+         *     who has an account.
+         */
+        post: operations["login_code_send_api_v1_auth_login_code_send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/login/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Login With Code
+         * @description Sign in with the code from the email. It stands in for the password; someone who also
+         *     uses an authenticator app is still asked for its code.
+         */
+        post: operations["login_with_code_api_v1_auth_login_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/branding/public": {
         parameters: {
             query?: never;
@@ -4396,6 +4439,18 @@ export interface components {
             /** Error */
             error: string | null;
         };
+        /** LoginCodeForm */
+        LoginCodeForm: {
+            /** Email */
+            email: string;
+            /** Code */
+            code: string;
+        };
+        /** LoginCodeRequest */
+        LoginCodeRequest: {
+            /** Email */
+            email: string;
+        };
         /**
          * LoginCustom
          * @description Changes on top of the chosen sign-in style. "style" keeps what the style does.
@@ -4496,6 +4551,8 @@ export interface components {
             mfa_enabled: boolean;
             /** Mfa Method */
             mfa_method: ("app" | "email") | null;
+            /** Password Login */
+            password_login: boolean;
             /** Email Code Available */
             email_code_available: boolean;
             /** Two Factor On */
@@ -6829,12 +6886,27 @@ export interface components {
              * @default []
              */
             role_ids: string[];
+            /**
+             * Password Login
+             * @default true
+             */
+            password_login: boolean;
+            /**
+             * Email Login
+             * @default false
+             */
+            email_login: boolean;
+            /**
+             * Require Two Step
+             * @default false
+             */
+            require_two_step: boolean;
         };
         /** UserCreated */
         UserCreated: {
             user: components["schemas"]["UserOut"];
             /** Temporary Password */
-            temporary_password: string;
+            temporary_password: string | null;
             /**
              * Emailed
              * @default false
@@ -6866,6 +6938,12 @@ export interface components {
             mfa_method: ("app" | "email") | null;
             /** Must Change Password */
             must_change_password: boolean;
+            /** Password Login */
+            password_login: boolean;
+            /** Email Login */
+            email_login: boolean;
+            /** Require Two Step */
+            require_two_step: boolean;
             /** Locked */
             locked: boolean;
             /** Last Login At */
@@ -6890,6 +6968,62 @@ export interface components {
             status?: components["schemas"]["UserStatus"] | null;
             /** Role Ids */
             role_ids?: string[] | null;
+            /** Password Login */
+            password_login?: boolean | null;
+            /** Email Login */
+            email_login?: boolean | null;
+            /** Require Two Step */
+            require_two_step?: boolean | null;
+        };
+        /** UserUpdated */
+        UserUpdated: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            status: components["schemas"]["UserStatus"];
+            /** Mfa Enabled */
+            mfa_enabled: boolean;
+            /** Mfa Method */
+            mfa_method: ("app" | "email") | null;
+            /** Must Change Password */
+            must_change_password: boolean;
+            /** Password Login */
+            password_login: boolean;
+            /** Email Login */
+            email_login: boolean;
+            /** Require Two Step */
+            require_two_step: boolean;
+            /** Locked */
+            locked: boolean;
+            /** Last Login At */
+            last_login_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Roles */
+            roles: components["schemas"]["RoleRef"][];
+            /** Temporary Password */
+            temporary_password?: string | null;
+            /**
+             * Emailed
+             * @default false
+             */
+            emailed: boolean;
         };
         /** ValidationError */
         ValidationError: {
@@ -7372,6 +7506,72 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CodeForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    login_code_send_api_v1_auth_login_code_send_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailCodeSent"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    login_with_code_api_v1_auth_login_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginCodeForm"];
             };
         };
         responses: {
@@ -7987,7 +8187,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserOut"];
+                    "application/json": components["schemas"]["UserUpdated"];
                 };
             };
             /** @description Validation Error */

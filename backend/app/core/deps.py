@@ -77,7 +77,11 @@ class SessionContext:
     def mfa_required(self, settings: Settings) -> bool:
         if not self.two_factor_on:
             return False
-        return self.user.has_mfa or (self.is_super_admin and settings.require_mfa_for_super_admin)
+        return (
+            self.user.has_mfa
+            or self.user.require_two_step
+            or (self.is_super_admin and settings.require_mfa_for_super_admin)
+        )
 
     def pending_step(self, settings: Settings) -> str | None:
         """What the user must do before full access: change password, set up or pass 2FA."""

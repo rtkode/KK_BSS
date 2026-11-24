@@ -113,6 +113,19 @@ TEMPLATES: tuple[TemplateDef, ...] = (
         (*_COMMON, "temporary_password", "invited_by"),
     ),
     TemplateDef(
+        "welcome_user_code",
+        "New user (signs in with a code)",
+        "Sent when someone creates a user who signs in with a code by email instead of a password.",
+        "Your {{platform_name}} account is ready",
+        "# Welcome, {{name}}\n\nAn account has been created for you on {{platform_name}}"
+        " ({{account_name}}).\n\nYou don't need a password. To sign in, enter **{{email}}** on"
+        " the sign-in page and choose **Email me a code**. We'll send a one-time code to this"
+        " address.\n\n{{button}}\n\nIf you weren't expecting this, you can ignore this email.",
+        "Sign in",
+        "login_url",
+        (*_COMMON, "invited_by"),
+    ),
+    TemplateDef(
         "password_reset",
         "Password reset by an admin",
         "Sent when an admin resets a user's password. Contains the new temporary password.",
@@ -198,6 +211,20 @@ TEMPLATES: tuple[TemplateDef, ...] = (
         (*_COMMON, "api_url", "key_name", "created_by"),
     ),
     TemplateDef(
+        "login_code",
+        "Login code",
+        "Sent when a user chooses to sign in with a code by email instead of a password."
+        " Contains a 6-digit code.",
+        "{{code}} is your {{platform_name}} login code",
+        "# Your login code\n\nHello {{name}}, use this code to sign in to {{platform_name}}:"
+        "\n\n**`{{code}}`**\n\nIt works once and expires in {{minutes}} minutes. Don't share it"
+        " with anyone; we will never ask you for it.\n\nIf you didn't just try to sign in, you"
+        " can ignore this email. Someone may have typed your address by mistake.",
+        None,
+        None,
+        (*_COMMON, "code", "minutes"),
+    ),
+    TemplateDef(
         "db_alert",
         "Database alert",
         "Sent to the platform's admins when the database breaks an alert rule.",
@@ -234,6 +261,14 @@ SAMPLE_VALUES = {
     "code": "4821",
     "minutes": "10",
 }
+
+
+def sample_values(key: str) -> dict[str, str]:
+    """Sample details for a preview or test of one message."""
+    if key == "login_code":
+        return {**SAMPLE_VALUES, "code": "482193"}
+    return dict(SAMPLE_VALUES)
+
 
 _VAR_RE = re.compile(r"\{\{\s*([a-z_]+)\s*\}\}")
 # Internal markers that survive escaping and variable filling.
