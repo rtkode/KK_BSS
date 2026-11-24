@@ -23,7 +23,9 @@ export function InventoryPage() {
   const rights = useInventoryRights();
   const [params, setParams] = useSearchParams();
   const tab = (TABS.includes(params.get("tab") as Tab) ? params.get("tab") : "overview") as Tab;
-  const [dialog, setDialog] = useState<"import" | "add" | "legacy" | null>(null);
+  // ?import=1&supplier_id=... (from an S2P profile) opens the upload for that supplier.
+  const [dialog, setDialog] = useState<"import" | "add" | "legacy" | null>(() => (params.get("import") ? "import" : null));
+  const importFor = params.get("import") ? params.get("supplier_id") ?? undefined : undefined;
   const summary = useSummary();
   const go = (next: Tab, extra: Record<string, string> = {}) => setParams({ tab: next, ...extra });
 
@@ -66,7 +68,7 @@ export function InventoryPage() {
       {tab === "sims" && <SimsTab />}
       {tab === "loads" && <LoadsTab />}
 
-      {dialog === "import" && <ImportSimsDialog onClose={() => setDialog(null)} onLoaded={(b) => go("sims", { batch_id: b.id })} />}
+      {dialog === "import" && <ImportSimsDialog supplierId={importFor} onClose={() => setDialog(null)} onLoaded={(b) => go("sims", { batch_id: b.id })} />}
       {dialog === "add" && <AddSimDialog onClose={() => setDialog(null)} />}
       {dialog === "legacy" && <LegacyDialog onClose={() => setDialog(null)} />}
     </>

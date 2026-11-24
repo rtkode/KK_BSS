@@ -43,8 +43,13 @@ class Supplier(TimestampMixin, Base):
     short_name: Mapped[str | None] = mapped_column(String(40), nullable=True)
     # Other names the supplier appears under (invoices, usage files, the old system).
     aliases: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
-    # mno, mvno, mvne, aggregator, hub, other
+    # mno, mvno, ... for network suppliers; "s2p" for a SIM service provider and
+    # "s2p_profile" for one of its profiles (see app/models/s2p.py).
     kind: Mapped[str] = mapped_column(String(20), nullable=False, default="mvno")
+    # A profile's S2P.
+    parent_id: Mapped[str | None] = mapped_column(
+        SupplierId, ForeignKey("suppliers.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
     # draft (being set up), active, suspended (temporarily not used), inactive (ended)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="draft", index=True)
     # Furthest wizard step saved, so an unfinished setup opens where it was left.
@@ -88,6 +93,7 @@ class Supplier(TimestampMixin, Base):
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     activated_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
 
+    parent: Mapped[Supplier | None] = relationship(remote_side=[id], lazy="select")
     contacts: Mapped[list[SupplierContact]] = relationship(
         back_populates="supplier", cascade="all, delete-orphan", lazy="selectin",
         order_by="SupplierContact.sort_order",

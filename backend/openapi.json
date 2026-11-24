@@ -4529,6 +4529,187 @@
         }
       }
     },
+    "/api/v1/geo/networks": {
+      "get": {
+        "tags": [
+          "geo"
+        ],
+        "summary": "List Networks",
+        "operationId": "list_networks_api_v1_geo_networks_get",
+        "parameters": [
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NetworkOut"
+                  },
+                  "title": "Response List Networks Api V1 Geo Networks Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "geo"
+        ],
+        "summary": "Create Network",
+        "operationId": "create_network_api_v1_geo_networks_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/geo/networks/{network_id}": {
+      "put": {
+        "tags": [
+          "geo"
+        ],
+        "summary": "Update Network",
+        "operationId": "update_network_api_v1_geo_networks__network_id__put",
+        "parameters": [
+          {
+            "name": "network_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Network Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "geo"
+        ],
+        "summary": "Delete Network",
+        "description": "Removes the name from the list; rate lines already priced for it keep their text.",
+        "operationId": "delete_network_api_v1_geo_networks__network_id__delete",
+        "parameters": [
+          {
+            "name": "network_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Network Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/suppliers/rates/template": {
       "get": {
         "tags": [
@@ -6024,12 +6205,567 @@
         }
       }
     },
+    "/api/v1/s2p": {
+      "get": {
+        "tags": [
+          "sim service providers"
+        ],
+        "summary": "List S2P",
+        "operationId": "list_s2p_api_v1_s2p_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/S2POut"
+                  },
+                  "type": "array",
+                  "title": "Response List S2P Api V1 S2P Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "sim service providers"
+        ],
+        "summary": "Create S2P",
+        "operationId": "create_s2p_api_v1_s2p_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/S2PForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S2POut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/s2p/suppliers": {
+      "get": {
+        "tags": [
+          "sim service providers"
+        ],
+        "summary": "Supplier Options",
+        "description": "Suppliers a profile can use: any network supplier that is active or being set up.",
+        "operationId": "supplier_options_api_v1_s2p_suppliers_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SupplierOption"
+                  },
+                  "type": "array",
+                  "title": "Response Supplier Options Api V1 S2P Suppliers Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/s2p/{s2p_id}": {
+      "get": {
+        "tags": [
+          "sim service providers"
+        ],
+        "summary": "Get S2P",
+        "operationId": "get_s2p_api_v1_s2p__s2p_id__get",
+        "parameters": [
+          {
+            "name": "s2p_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "S2P Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S2POut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "sim service providers"
+        ],
+        "summary": "Update S2P",
+        "operationId": "update_s2p_api_v1_s2p__s2p_id__put",
+        "parameters": [
+          {
+            "name": "s2p_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "S2P Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/S2PForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S2POut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "sim service providers"
+        ],
+        "summary": "Delete S2P",
+        "operationId": "delete_s2p_api_v1_s2p__s2p_id__delete",
+        "parameters": [
+          {
+            "name": "s2p_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "S2P Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/s2p/{s2p_id}/status": {
+      "post": {
+        "tags": [
+          "sim service providers"
+        ],
+        "summary": "Set Status",
+        "description": "Activating needs at least one ready profile. Suspending or retiring the S2P does the\nsame to its profiles, so partners can't be given new stock from them.",
+        "operationId": "set_status_api_v1_s2p__s2p_id__status_post",
+        "parameters": [
+          {
+            "name": "s2p_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "S2P Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S2POut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/s2p/{s2p_id}/profiles": {
+      "post": {
+        "tags": [
+          "sim service providers"
+        ],
+        "summary": "Create Profile",
+        "operationId": "create_profile_api_v1_s2p__s2p_id__profiles_post",
+        "parameters": [
+          {
+            "name": "s2p_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "S2P Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S2POut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/s2p/{s2p_id}/profiles/{profile_id}": {
+      "put": {
+        "tags": [
+          "sim service providers"
+        ],
+        "summary": "Update Profile",
+        "operationId": "update_profile_api_v1_s2p__s2p_id__profiles__profile_id__put",
+        "parameters": [
+          {
+            "name": "s2p_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "S2P Id"
+            }
+          },
+          {
+            "name": "profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Profile Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S2POut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "sim service providers"
+        ],
+        "summary": "Delete Profile",
+        "description": "Only a profile with no SIMs, rate cards or partners can be removed.",
+        "operationId": "delete_profile_api_v1_s2p__s2p_id__profiles__profile_id__delete",
+        "parameters": [
+          {
+            "name": "s2p_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "S2P Id"
+            }
+          },
+          {
+            "name": "profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Profile Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S2POut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/s2p/{s2p_id}/profiles/{profile_id}/services": {
+      "put": {
+        "tags": [
+          "sim service providers"
+        ],
+        "summary": "Save Services",
+        "description": "Set the profile's suppliers (in ICCID order) and the countries each one serves.\n\nA country can be given to one supplier only. Once the profile has SIMs, its suppliers and\ntheir order are fixed (each SIM already carries their ICCIDs); countries can still move.",
+        "operationId": "save_services_api_v1_s2p__s2p_id__profiles__profile_id__services_put",
+        "parameters": [
+          {
+            "name": "s2p_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "S2P Id"
+            }
+          },
+          {
+            "name": "profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Profile Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileServices"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S2POut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/s2p/{s2p_id}/profiles/{profile_id}/status": {
+      "post": {
+        "tags": [
+          "sim service providers"
+        ],
+        "summary": "Profile Status",
+        "operationId": "profile_status_api_v1_s2p__s2p_id__profiles__profile_id__status_post",
+        "parameters": [
+          {
+            "name": "s2p_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "S2P Id"
+            }
+          },
+          {
+            "name": "profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Profile Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S2POut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/suppliers": {
       "get": {
         "tags": [
           "suppliers"
         ],
         "summary": "List Suppliers",
+        "description": "Every supplier, S2P profiles included (they hold stock and rate cards like any other);\nthe S2P itself is left out.",
         "operationId": "list_suppliers_api_v1_suppliers_get",
         "responses": {
           "200": {
@@ -13072,6 +13808,63 @@
         ],
         "title": "HealthOut"
       },
+      "IccidOut": {
+        "properties": {
+          "slot": {
+            "type": "integer",
+            "title": "Slot"
+          },
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id"
+          },
+          "supplier_code": {
+            "type": "string",
+            "title": "Supplier Code"
+          },
+          "supplier_name": {
+            "type": "string",
+            "title": "Supplier Name"
+          },
+          "iccid": {
+            "type": "string",
+            "title": "Iccid"
+          },
+          "imsi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imsi"
+          },
+          "msisdn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Msisdn"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slot",
+          "supplier_id",
+          "supplier_code",
+          "supplier_name",
+          "iccid",
+          "imsi",
+          "msisdn"
+        ],
+        "title": "IccidOut"
+      },
       "ImportCheck": {
         "properties": {
           "applied": {
@@ -14917,6 +15710,117 @@
         "title": "MyAppearance",
         "description": "None for any part: follow the account's appearance."
       },
+      "NetworkForm": {
+        "properties": {
+          "country_iso2": {
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 2,
+            "title": "Country Iso2"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "mccmnc": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Mccmnc"
+          },
+          "technologies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Technologies"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "country_iso2",
+          "name"
+        ],
+        "title": "NetworkForm"
+      },
+      "NetworkOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "country_iso2": {
+            "type": "string",
+            "title": "Country Iso2"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "mccmnc": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Mccmnc"
+          },
+          "technologies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Technologies"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "country_iso2",
+          "name",
+          "mccmnc",
+          "technologies",
+          "is_active",
+          "notes"
+        ],
+        "title": "NetworkOut"
+      },
       "NewCountryForm": {
         "properties": {
           "name": {
@@ -15209,6 +16113,19 @@
               }
             ],
             "title": "Currency"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "default": "mno"
+          },
+          "slots": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Slots",
+            "default": []
           }
         },
         "type": "object",
@@ -15350,6 +16267,55 @@
           "currency"
         ],
         "title": "ParentChoice"
+      },
+      "PartOut": {
+        "properties": {
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "slot": {
+            "type": "integer",
+            "title": "Slot"
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries"
+          },
+          "outside_coverage": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Outside Coverage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier_id",
+          "code",
+          "name",
+          "status",
+          "slot",
+          "countries",
+          "outside_coverage"
+        ],
+        "title": "PartOut"
       },
       "PartnerContact": {
         "properties": {
@@ -16693,6 +17659,14 @@
           "action": {
             "type": "string",
             "title": "Action"
+          },
+          "iccids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Iccids",
+            "default": []
           }
         },
         "type": "object",
@@ -16709,6 +17683,148 @@
           "action"
         ],
         "title": "PreviewRow"
+      },
+      "ProfileForm": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "sim_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sim Types"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ProfileForm"
+      },
+      "ProfileOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "sim_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sim Types"
+          },
+          "suppliers": {
+            "items": {
+              "$ref": "#/components/schemas/PartOut"
+            },
+            "type": "array",
+            "title": "Suppliers"
+          },
+          "countries": {
+            "type": "integer",
+            "title": "Countries"
+          },
+          "sims": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Sims"
+          },
+          "rate_cards": {
+            "type": "integer",
+            "title": "Rate Cards"
+          },
+          "partners": {
+            "type": "integer",
+            "title": "Partners"
+          },
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "description",
+          "status",
+          "sim_types",
+          "suppliers",
+          "countries",
+          "sims",
+          "rate_cards",
+          "partners",
+          "ready",
+          "updated_at"
+        ],
+        "title": "ProfileOut"
+      },
+      "ProfileServices": {
+        "properties": {
+          "suppliers": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierPart"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Suppliers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "suppliers"
+        ],
+        "title": "ProfileServices",
+        "description": "The suppliers in ICCID order, each with its countries."
       },
       "QueriesOut": {
         "properties": {
@@ -18210,6 +19326,399 @@
         ],
         "title": "RunningOut"
       },
+      "S2PForm": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 14,
+            "minLength": 1,
+            "title": "Code"
+          },
+          "legal_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Name"
+          },
+          "country_iso2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Iso2"
+          },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "contact_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Name"
+          },
+          "services": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Services"
+          },
+          "sim_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sim Types"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "billing_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing Model"
+          },
+          "payment_terms_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 365.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Terms Days"
+          },
+          "contract_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract Start"
+          },
+          "contract_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract End"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "code"
+        ],
+        "title": "S2PForm"
+      },
+      "S2POut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "legal_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Name"
+          },
+          "country_iso2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Iso2"
+          },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "contact_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Name"
+          },
+          "services": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Services"
+          },
+          "sim_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sim Types"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "billing_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing Model"
+          },
+          "payment_terms_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Terms Days"
+          },
+          "contract_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract Start"
+          },
+          "contract_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract End"
+          },
+          "contract_state": {
+            "type": "string",
+            "title": "Contract State"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "profiles": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileOut"
+            },
+            "type": "array",
+            "title": "Profiles"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "legal_name",
+          "country_iso2",
+          "website",
+          "email",
+          "phone",
+          "contact_name",
+          "services",
+          "sim_types",
+          "currency",
+          "billing_model",
+          "payment_terms_days",
+          "contract_start",
+          "contract_end",
+          "contract_state",
+          "notes",
+          "status",
+          "profiles",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "S2POut"
+      },
       "ScheduleIO": {
         "properties": {
           "enabled": {
@@ -19319,6 +20828,14 @@
             "type": "string",
             "title": "Iccid"
           },
+          "more_iccids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "title": "More Iccids"
+          },
           "supplier_id": {
             "type": "string",
             "title": "Supplier Id"
@@ -19573,6 +21090,14 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "iccids": {
+            "items": {
+              "$ref": "#/components/schemas/IccidOut"
+            },
+            "type": "array",
+            "title": "Iccids",
+            "default": []
           },
           "msisdn2": {
             "anyOf": [
@@ -20717,6 +22242,25 @@
         ],
         "title": "StatusChange"
       },
+      "StatusForm": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "suspended",
+              "inactive"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "StatusForm"
+      },
       "Step": {
         "type": "string",
         "enum": [
@@ -21013,6 +22557,38 @@
           "assigned": {
             "type": "boolean",
             "title": "Assigned"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "default": "mno"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "parent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Name"
+          },
+          "countries": {
+            "type": "integer",
+            "title": "Countries",
+            "default": 0
           }
         },
         "type": "object",
@@ -21040,6 +22616,17 @@
           "name": {
             "type": "string",
             "title": "Name"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
           },
           "legal_name": {
             "anyOf": [
@@ -21591,6 +23178,71 @@
         ],
         "title": "SupplierNetwork"
       },
+      "SupplierOption": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "sim_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sim Types"
+          },
+          "coverage": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Coverage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "status",
+          "sim_types",
+          "coverage"
+        ],
+        "title": "SupplierOption"
+      },
+      "SupplierPart": {
+        "properties": {
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id"
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 300,
+            "title": "Countries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier_id"
+        ],
+        "title": "SupplierPart"
+      },
       "SupplierStatusForm": {
         "properties": {
           "status": {
@@ -21709,6 +23361,28 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "parent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Name"
           }
         },
         "type": "object",

@@ -77,7 +77,16 @@
     "unknown_table": "There's no such table.",
     "own_connection": "That's this panel's own connection.",
     "limits_out_of_order": "The critical limit must be beyond the warning limit.",
-    "password_login_off": "This account signs in with a code by email. Choose \"Email me a code\"."
+    "password_login_off": "This account signs in with a code by email. Choose \"Email me a code\".",
+    "managed_by_s2p": "This is an S2P profile. Change it on the SIM service providers page.",
+    "s2p_no_ready_profile": "Activate needs a profile with suppliers and countries.",
+    "s2p_was_active": "An S2P that has been active can't be deleted. Set it to inactive instead.",
+    "profile_in_use": "This profile has SIMs, rate cards or partners, so it can't be deleted.",
+    "profile_has_sims": "This profile has SIMs, so its suppliers and their order can't change.",
+    "profile_not_ready": "Give the profile suppliers and countries before activating it.",
+    "profile_has_no_suppliers": "This profile has no suppliers yet. Pick them on the S2P page first.",
+    "code_taken": "That code is already used.",
+    "network_exists": "That network is already listed for this country."
   },
   "_meta": {
     "name": "English"
@@ -1208,6 +1217,16 @@
       "addAll": "Add all",
       "removeAll": "Remove all",
       "confirmDelete": "Yes, delete this region"
+    },
+    "networks": {
+      "title": "Mobile networks",
+      "add": "Add network",
+      "none": "No networks listed yet. Networks typed on a rate card are added here too.",
+      "name": "Network name",
+      "mccmnc": "MCC-MNC codes",
+      "mccmncHint": "Optional, 5 or 6 digits each, separated by commas.",
+      "inUse": "In use",
+      "off": "Not in use"
     }
   },
   "suppliers": {
@@ -1763,7 +1782,11 @@
         "saveDraft": "Save as draft",
         "savePublish": "Save and publish",
         "changeCountry": "Change rates"
-      }
+      },
+      "split_one": "One row per network ({count})",
+      "split_other": "One row per network ({count})",
+      "splitHint": "Price each of this country's networks on its own row",
+      "addNetwork": "Add a row for another network in this country"
     },
     "compare": {
       "title": "Rate comparison",
@@ -1997,7 +2020,9 @@
       "load": "Load {count} SIMs",
       "loaded": "{count} SIMs loaded",
       "loadedHint": "From {supplier}. Updated: {updated}. Skipped: {skipped}.",
-      "seeSims": "See the SIMs"
+      "seeSims": "See the SIMs",
+      "s2pTitle": "{count} ICCIDs per SIM, one column each:",
+      "s2pHint": "Columns named after a supplier (like \"Telna ICCID\") are understood too. The template has these columns."
     },
     "loads": {
       "when": "When",
@@ -2072,7 +2097,9 @@
       "skip": "Skip",
       "stepOf": "Step {n} of {total}",
       "saveAnother": "Add and start another",
-      "addedSoFar": "Added {count}. Last one: {last}. The supplier and stock details are kept for the next SIM."
+      "addedSoFar": "Added {count}. Last one: {last}. The supplier and stock details are kept for the next SIM.",
+      "s2pHint_one": "This profile's SIMs carry {count} ICCID, one per supplier.",
+      "s2pHint_other": "This profile's SIMs carry {count} ICCIDs, one per supplier. Type the other suppliers' ICCIDs too."
     },
     "edit": {
       "title": "Change SIM",
@@ -2140,7 +2167,10 @@
       "profile": "Customer profile",
       "noSubscriber": "No customer linked yet.",
       "profileSoon": "When customers are set up, the profile of the person using this SIM shows here.",
-      "history": "History"
+      "history": "History",
+      "iccids_one": "{count} ICCID",
+      "iccids_other": "{count} ICCIDs",
+      "iccidsHint": "This S2P SIM has one ICCID per supplier; each works in that supplier's countries. Any of them finds the SIM."
     },
     "event": {
       "status": "Status",
@@ -2203,7 +2233,9 @@
       "codeOnPsim": "Activation code on a pSIM row: is this an eSIM?",
       "codeForm": "Activation code isn't in the usual LPA:1$address$code form.",
       "excelNumber": "Excel turned this ICCID into a number and dropped its last digits. Format the column as Text and paste the ICCIDs again."
-    }
+    },
+    "suppliersGroup": "Suppliers",
+    "s2pGroup": "SIM service provider profiles"
   },
   "partners": {
     "title": "Partner network",
@@ -2461,7 +2493,10 @@
       "inventoryOff": "SIM inventory is off for this partner, so suppliers are optional. Switch it on in the Access step to give it SIM stock.",
       "stockLater": "SIM stock from these suppliers is given out on the partner's page, once it is set up.",
       "tabIntro": "Suppliers this partner can sell and receive SIM stock from. Its own partners can only be given suppliers from this list.",
-      "removeNote": "Removing a supplier also removes it from every account below this partner."
+      "removeNote": "Removing a supplier also removes it from every account below this partner.",
+      "networkSuppliers": "Network suppliers",
+      "s2pGroup": "SIM service provider: {name}",
+      "oneProfile": "Pick one profile."
     },
     "review": {
       "fix": "Fix",
@@ -2969,5 +3004,121 @@
     "accountDefaultText": "Follow what your account uses (now {theme}), including any change made later.",
     "fontsIntro": "Leave a font on the theme font to use {heading} for headings and {body} for text.",
     "backToDefault": "Go back to the account default"
+  },
+  "s2p": {
+    "countries_one": "{count} country",
+    "countries_other": "{count} countries",
+    "days_one": "{count} day",
+    "days_other": "{count} days",
+    "iccidN": "ICCID {n}",
+    "contract": {
+      "running": "Contract running",
+      "ending": "Contract ending soon",
+      "ended": "Contract ended",
+      "upcoming": "Contract not started",
+      "until": "Until {date}"
+    },
+    "stats": {
+      "providers": "SIM service providers",
+      "profiles": "Profiles",
+      "active": "Active profiles",
+      "sims": "SIMs"
+    },
+    "list": {
+      "title": "SIM service providers",
+      "subtitle": "Providers whose SIMs work on several suppliers' networks, each profile with its own countries, rates and stock.",
+      "add": "Add S2P",
+      "search": "Search by name, code or profile",
+      "provider": "Provider",
+      "profiles": "Profiles",
+      "suppliers": "Suppliers used",
+      "sims": "SIMs",
+      "contract": "Contract",
+      "status": "Status",
+      "empty": "No SIM service providers yet. Add one to start.",
+      "noMatch": "Nothing matches your search."
+    },
+    "new": {
+      "title": "New SIM service provider",
+      "subtitle": "Basic details, services and the contract period. Profiles come next.",
+      "create": "Create and add profiles"
+    },
+    "form": {
+      "basics": "Basic details",
+      "name": "Name",
+      "codeHint": "Short code, 2 to 14 letters or digits. Profile codes start with it.",
+      "contact": "Contact person",
+      "servicesTerms": "Services and contract terms",
+      "services": "Services",
+      "simTypes": "SIM types",
+      "contractStart": "Contract start",
+      "contractEnd": "Contract end",
+      "email": "Email",
+      "phone": "Phone"
+    },
+    "page": {
+      "editDetails": "Edit details",
+      "activate": "Activate",
+      "delete": "Delete draft",
+      "details": "Details",
+      "services": "Services and contract",
+      "profiles_one": "{count} profile",
+      "profiles_other": "{count} profiles",
+      "addProfile": "Add profile",
+      "profilesHint": "Each profile picks suppliers and gives each one its countries. Partners are given one profile, and rates and SIM stock belong to the profile.",
+      "noProfiles": "Add a profile, pick its suppliers and assign their countries. The S2P can be activated once a profile has suppliers and countries."
+    },
+    "profile": {
+      "summary": "{suppliers} suppliers · {countries} countries",
+      "partners_one": "{count} partner",
+      "partners_other": "{count} partners",
+      "rateCards_one": "{count} rate card",
+      "rateCards_other": "{count} rate cards",
+      "editServices": "Suppliers and countries",
+      "rates": "Rate cards",
+      "inventory": "SIM stock",
+      "loadSims": "Load SIMs",
+      "noSuppliers": "No suppliers yet. Open Suppliers and countries to pick them and assign countries on the map.",
+      "outside": "Assigned outside the supplier's own coverage list: {list}. Check these with the supplier.",
+      "rename": "Rename",
+      "renameTitle": "Profile details",
+      "delete": "Delete profile",
+      "confirmDelete": "Click again to delete",
+      "name": "Profile name",
+      "nameHint": "For example Asia + Africa, or Global.",
+      "description": "Description",
+      "nextStep": "Next you'll pick the suppliers and assign their countries on the map.",
+      "create": "Create profile"
+    },
+    "editor": {
+      "title": "{name}: suppliers and countries",
+      "back": "Back to S2P",
+      "intro": "Pick the suppliers this profile uses, then select a supplier and click countries or regions on the map to give them to it. A country can only have one supplier. The order of the suppliers is the order of the ICCIDs on each SIM.",
+      "locked": "This profile already has SIMs, so its suppliers and their order are fixed (each SIM carries their ICCIDs). Countries can still move between them.",
+      "suppliers": "Suppliers",
+      "noneYet": "No suppliers yet.",
+      "add": "Add supplier",
+      "up": "Move up",
+      "down": "Move down",
+      "orderHint": "ICCID 1 is the SIM's main ICCID. Files list one ICCID column per supplier in this order.",
+      "total_one": "{count} country assigned in total",
+      "total_other": "{count} countries assigned in total",
+      "countriesOf": "Countries served by {name}",
+      "map": "Countries",
+      "pickFirst": "Add a supplier to start assigning countries.",
+      "fromCoverage_one": "Add {count} country from its coverage",
+      "fromCoverage_other": "Add {count} countries from its coverage",
+      "outside_one": "{list} isn't in this supplier's own coverage list.",
+      "outside_other": "{count} countries aren't in this supplier's own coverage list: {list}.",
+      "saved": "Saved. The profile's coverage is updated.",
+      "nextRates": "Add its rates",
+      "unsaved": "Unsaved changes",
+      "undo": "Undo changes"
+    },
+    "map": {
+      "coverage": "Countries by supplier",
+      "takenBy": "Served by {name}",
+      "legendTaken": "Other supplier"
+    }
   }
 }

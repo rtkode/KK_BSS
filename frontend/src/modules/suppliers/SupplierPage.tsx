@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CardSim, Coins, ExternalLink, Mail, Pencil, Phone, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { useT } from "@/i18n";
@@ -37,6 +37,7 @@ export function SupplierPage() {
 
   if (q.isPending) return <Spinner />;
   if (q.error || !s) return <Alert>{q.error?.message}</Alert>;
+  if (s.kind === "s2p_profile" && s.parent_id) return <Navigate to={`/s2p/${s.parent_id}`} replace />;
   const setupAt = STEPS[Math.max(0, s.setup_step - 1)];
 
   return (

@@ -56,6 +56,30 @@ export function SimPage() {
             </dl>
           </Card>
 
+          {s.iccids.length > 0 && (
+            <Card title={t("inventory.detail.iccids", { count: s.iccids.length })}>
+              <p className="-mt-1 mb-3 text-sm text-slate-600">{t("inventory.detail.iccidsHint")}</p>
+              <div className="-mx-2 overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="text-xs uppercase tracking-wide text-slate-500">
+                    <tr><th className="px-2 py-1.5">#</th><th className="px-2 py-1.5">{t("inventory.sims.supplier")}</th><th className="px-2 py-1.5">ICCID</th><th className="px-2 py-1.5">IMSI</th><th className="px-2 py-1.5">MSISDN</th></tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {s.iccids.map((x) => (
+                      <tr key={x.slot}>
+                        <td className="px-2 py-2 tabular-nums text-slate-500">{x.slot}</td>
+                        <td className="px-2 py-2"><span className="font-medium text-slate-800">{x.supplier_name}</span> <span className="font-mono text-xs text-slate-500">{x.supplier_code}</span></td>
+                        <td className="px-2 py-2"><Iccid value={x.iccid} /></td>
+                        <td className="px-2 py-2 font-mono text-[0.85rem]">{x.imsi ?? "—"}</td>
+                        <td className="px-2 py-2 font-mono text-[0.85rem]">{x.msisdn ?? "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          )}
+
           <Codes sim={s} />
 
           <Card title={t("inventory.detail.stock")}>

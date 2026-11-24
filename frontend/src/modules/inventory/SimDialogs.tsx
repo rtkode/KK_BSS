@@ -78,9 +78,14 @@ function SimEditor({ sim, onClose }: { sim?: SimDetail; onClose: () => void }) {
   const [seen, setSeen] = useState(sim ? STEPS.length - 1 : 0);
   const [more, setMore] = useState({ numbers: !!(sim?.msisdn2 || sim?.imsi2 || sim?.msisdn3 || sim?.imsi3), pin2: !!(sim?.secret_fields.includes("pin2") || sim?.secret_fields.includes("puk2")) });
   const [added, setAdded] = useState<string[]>([]);
+  // An S2P profile's SIM: the ICCIDs of its other suppliers (slot 2 onwards).
+  const [others, setOthers] = useState<string[]>([]);
   const set = <K extends keyof SimForm>(k: K, v: SimForm[K]) => setF((p) => ({ ...p, [k]: v }));
   const supplier = options.data?.suppliers.find((s) => s.id === f.supplier_id);
   const currency = f.currency || supplier?.currency || "";
+  const slots = supplier?.slots ?? [];
+  const otherIccids = slots.slice(1).map((_, i) => cleanIccid(others[i] ?? ""));
+  const othersOk = otherIccids.every((x) => /^\d{18,22}$/.test(x)) && new Set([cleanIccid(f.iccid), ...otherIccids]).size === slots.length || slots.length < 2;
 
   // ICCID checks as you type, and whether it is already in stock.
   const iccid = cleanIccid(f.iccid);
@@ -115,12 +120,12 @@ function SimEditor({ sim, onClose }: { sim?: SimDetail; onClose: () => void }) {
       if (sim) {
         return call(api.PUT("/api/v1/inventory/sims/{sim_id}", { params: { path: { sim_id: sim.id } }, body: { ...body, received_on: f.received_on } as never }));
       }
-      return call(api.POST("/api/v1/inventory/sims", { body: { ...body, iccid, supplier_id: f.supplier_id, status: f.status, received_on: f.received_on || null } as never }));
+      return call(api.POST("/api/v1/inventory/sims", { body: { ...body, iccid, more_iccids: slots.length > 1 ? otherIccids : [], supplier_id: f.supplier_id, status: f.status, received_on: f.received_on || null } as never }));
     },
   });
 
   const stepOk = [
-    !!sim || (iccidShape && !!f.supplier_id && !duplicate && !existing.isFetching),
+    !!sim || (iccidShape && !!f.supplier_id && !duplicate && !existing.isFetching && othersOk),
     true, true,
     !!f.received_on,
     true,
@@ -148,6 +153,7 @@ function SimEditor({ sim, onClose }: { sim?: SimDetail; onClose: () => void }) {
           setF((p) => ({ ...fromSim(), supplier_id: p.supplier_id, form_factor: p.form_factor, service_type: p.service_type, status: p.status,
             lot: p.lot, unit_cost: p.unit_cost, currency: p.currency, received_on: p.received_on, expires_on: p.expires_on, tenant_id: p.tenant_id }));
           setMore({ numbers: false, pin2: false });
+          setOthers([]);
           setStep(0);
           setSeen(0);
           save.reset();
@@ -213,17 +219,30 @@ function SimEditor({ sim, onClose }: { sim?: SimDetail; onClose: () => void }) {
             <div className="space-y-4">
               {!sim ? (
                 <>
-                  <Lbl label="ICCID *">
+                  <Lbl label={slots.length > 1 ? `ICCID 1 · ${slots[0]} *` : "ICCID *"}>
                     <input value={f.iccid} autoFocus inputMode="numeric" maxLength={30} onChange={(e) => set("iccid", e.target.value)}
                       className={cx(input, "py-2.5 font-mono text-base tracking-wide")} placeholder="8901260123456789020" />
                     <IccidHint iccid={iccid} shape={iccidShape} luhn={iccidLuhn} checking={existing.isFetching} duplicate={duplicate} />
                   </Lbl>
                   <Lbl label={`${t("inventory.import.supplier")} *`}>
-                    <select value={f.supplier_id} onChange={(e) => set("supplier_id", e.target.value)} className={input}>
-                      <option value="">{t("inventory.import.pickSupplier")}</option>
-                      {options.data?.suppliers.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}
-                    </select>
+                    <SupplierSelect value={f.supplier_id} onChange={(v) => set("supplier_id", v)} className={input} suppliers={options.data?.suppliers ?? []} />
                   </Lbl>
+                  {slots.length > 1 && (
+                    <div className="space-y-3 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
+                      <p className="text-xs text-slate-600">{t("inventory.add.s2pHint", { count: slots.length })}</p>
+                      {slots.slice(1).map((name, i) => {
+                        const v = otherIccids[i] ?? "";
+                        const bad = v !== "" && !/^\d{18,22}$/.test(v);
+                        return (
+                          <Lbl key={name} label={`ICCID ${i + 2} · ${name} *`}>
+                            <input value={others[i] ?? ""} inputMode="numeric" maxLength={30} aria-invalid={bad}
+                              onChange={(e) => setOthers((o) => { const n = [...o]; n[i] = e.target.value; return n; })}
+                              className={cx(input, "font-mono tracking-wide", bad && "border-red-400 bg-red-50")} />
+                          </Lbl>
+                        );
+                      })}
+                    </div>
+                  )}
                 </>
               ) : (
                 <div className="rounded-xl bg-slate-50 px-4 py-3 text-sm">
@@ -348,7 +367,8 @@ function SimEditor({ sim, onClose }: { sim?: SimDetail; onClose: () => void }) {
           {step === 4 && (
             <div className="space-y-3">
               <Review title={t("inventory.add.steps.sim")} onEdit={() => go(0)} rows={[
-                ["ICCID", sim?.iccid ?? iccid, true],
+                [slots.length > 1 ? "ICCID 1" : "ICCID", sim?.iccid ?? iccid, true],
+                ...(!sim && slots.length > 1 ? slots.slice(1).map((n, i) => [`ICCID ${i + 2} · ${n}`, otherIccids[i] ?? "", true] as [string, string, boolean]) : []),
                 [t("inventory.import.supplier"), sim?.supplier_name ?? (supplier ? `${supplier.name} (${supplier.code})` : "")],
                 [t("inventory.import.simType"), t(`inventory.form.${f.form_factor}`)],
                 [t("inventory.import.service"), serviceName(f.service_type)],
@@ -693,5 +713,27 @@ export function LegacyDialog({ onClose }: { onClose: () => void }) {
         </div>
       </div>
     </Modal>
+  );
+}
+
+type SupplierChoiceOpt = { id: string; name: string; code: string; kind?: string };
+
+/** Suppliers first, then S2P profiles, so a SIM is added to the right kind of stock. */
+export function SupplierSelect({ value, onChange, suppliers, className, placeholder }: {
+  value: string; onChange: (v: string) => void; suppliers: SupplierChoiceOpt[]; className?: string; placeholder?: string;
+}) {
+  const t = useT();
+  const plain = suppliers.filter((s) => s.kind !== "s2p_profile");
+  const profiles = suppliers.filter((s) => s.kind === "s2p_profile");
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)} className={className} aria-label={t("inventory.import.supplier")}>
+      <option value="">{placeholder ?? t("inventory.import.pickSupplier")}</option>
+      {profiles.length > 0 ? (
+        <>
+          <optgroup label={t("inventory.suppliersGroup")}>{plain.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}</optgroup>
+          <optgroup label={t("inventory.s2pGroup")}>{profiles.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>
+        </>
+      ) : plain.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}
+    </select>
   );
 }

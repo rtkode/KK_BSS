@@ -74,7 +74,7 @@ export function SimsTab() {
         </label>
         <select aria-label={t("inventory.sims.supplier")} value={filters.supplier_id ?? ""} onChange={(e) => set({ supplier_id: e.target.value || null })} className={sel}>
           <option value="">{t("inventory.sims.allSuppliers")}</option>
-          {options.data?.suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          {options.data?.suppliers.map((s) => <option key={s.id} value={s.id}>{s.kind === "s2p_profile" ? `S2P · ${s.name}` : s.name}</option>)}
         </select>
         <select aria-label={t("inventory.sims.type")} value={filters.form_factor ?? ""} onChange={(e) => set({ form_factor: e.target.value || null })} className={sel}>
           <option value="">{t("inventory.sims.allTypes")}</option>

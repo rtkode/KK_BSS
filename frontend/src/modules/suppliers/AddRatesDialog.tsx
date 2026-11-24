@@ -1,10 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, X } from "lucide-react";
+import { Plus, Split, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { api, call } from "@/api/client";
 import { useT } from "@/i18n";
 import { Alert, Button, Modal, cx } from "@/ui";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
+import { NetworkInput, useAllNetworks } from "@/modules/geo/Networks";
 import { RATE_FIELDS, fmtRate, rateKeys, today, type EffectiveLine, type RateField } from "./rates";
 
 type Row = { key: number; country_iso2: string; network: string; mccmnc: string } & Record<RateField, string>;
@@ -26,6 +27,7 @@ export function AddRatesDialog({ supplierId, supplierName, currency, current, st
   const qc = useQueryClient();
   const countries = useCountries();
   const names = useGeoNames();
+  const networks = useAllNetworks();
   const [rows, setRows] = useState<Row[]>(() => start?.length
     ? start.map((l, i) => ({ key: i + 1, country_iso2: l.country_iso2, network: l.network, mccmnc: l.mccmnc,
         ...Object.fromEntries(RATE_FIELDS.map((f) => [f, l[f] == null ? "" : String(l[f])])) as Record<RateField, string> }))
@@ -56,6 +58,13 @@ export function AddRatesDialog({ supplierId, supplierName, currency, current, st
     const was = current.find((l) => l.country_iso2 === iso2 && l.network.toLowerCase() === r.network.trim().toLowerCase() && l.mccmnc === r.mccmnc);
     const empty = RATE_FIELDS.every((f) => r[f].trim() === "");
     set(r.key, { country_iso2: iso2, ...(was && empty ? Object.fromEntries(RATE_FIELDS.map((f) => [f, was[f] == null ? "" : String(was[f])])) : {}) });
+  };
+  // A country priced the same on every network becomes one row per known network.
+  const split = (r: Row) => {
+    const list = networks.get(r.country_iso2) ?? [];
+    const made = list.map((n, i) => ({ ...r, key: nextKey + i, network: n.name, mccmnc: n.mccmnc.length === 1 ? n.mccmnc[0]! : "" }));
+    setRows((rs) => rs.flatMap((x) => (x.key === r.key ? made : [x])));
+    setNextKey(nextKey + list.length);
   };
   const set = (key: number, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const filled = rows.filter((r) => r.country_iso2);
@@ -104,7 +113,16 @@ export function AddRatesDialog({ supplierId, supplierName, currency, current, st
                       </div>
                       {r.country_iso2 && <div className="mt-1 pl-6 text-[0.7rem] text-slate-500">{was ? t("suppliers.rates.add.changes") : t("suppliers.rates.add.isNew")}</div>}
                     </td>
-                    <td className="px-2 py-1.5"><input value={r.network} maxLength={80} placeholder={t("suppliers.rates.allNetworks")} onChange={(e) => set(r.key, { network: e.target.value })} className={input} /></td>
+                    <td className="px-2 py-1.5">
+                      <NetworkInput iso2={r.country_iso2} value={r.network} mccmnc={r.mccmnc} networks={networks} placeholder={t("suppliers.rates.allNetworks")}
+                        onChange={(p) => set(r.key, p)} className={input} />
+                      {r.country_iso2 && !r.network.trim() && (networks.get(r.country_iso2)?.length ?? 0) > 1 && (
+                        <button type="button" onClick={() => split(r)} title={t("suppliers.rates.splitHint")}
+                          className="mt-1 inline-flex items-center gap-1 text-[0.7rem] font-medium text-brand-ink hover:underline">
+                          <Split className="h-3 w-3" /> {t("suppliers.rates.split", { count: networks.get(r.country_iso2)!.length })}
+                        </button>
+                      )}
+                    </td>
                     <td className="px-2 py-1.5"><input value={r.mccmnc} maxLength={6} inputMode="numeric" placeholder="—" onChange={(e) => set(r.key, { mccmnc: e.target.value.replace(/\D/g, "") })}
                       className={cx(input, "font-mono", r.mccmnc !== "" && !/^\d{5,6}$/.test(r.mccmnc) && "border-red-400 bg-red-50")} /></td>
                     {RATE_FIELDS.map((f) => (

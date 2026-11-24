@@ -30,7 +30,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.orm import Session
 
 from app.core.instance import DatabaseConfig
-from app.models import GeoCountry, Supplier, SupplierRate, SupplierRateCard
+from app.models import GeoCountry, GeoNetwork, Supplier, SupplierRate, SupplierRateCard
 from app.services import geo_legacy
 from app.services.geo_legacy import LegacyUnavailable
 
@@ -597,3 +597,29 @@ def plan_legacy(
         db.flush()
     plan.countries_unmatched = sorted(unmatched)
     return plan
+
+
+def remember_networks(
+    db: Session, lines: Iterable[tuple[str | None, str | None, str | None]]
+) -> None:
+    """Add networks typed on rate lines (country, name, MCC-MNC) to the country's network list,
+    so the next rate card offers them. Names already listed only gain a missing code."""
+    wanted: dict[tuple[str, str], tuple[str, str | None]] = {}
+    for iso2, name, code in lines:
+        name = " ".join((name or "").split())
+        if name and iso2:
+            wanted.setdefault((iso2.upper(), name.lower()), (name, code))
+    if not wanted:
+        return
+    countries = {k[0] for k in wanted}
+    have = {
+        (n.country_iso2, n.name.lower()): n
+        for n in db.scalars(select(GeoNetwork).where(GeoNetwork.country_iso2.in_(countries)))
+    }
+    for (iso2, low), (name, code) in wanted.items():
+        n = have.get((iso2, low))
+        if n is None:
+            db.add(GeoNetwork(country_iso2=iso2, name=name, mccmnc=[code] if code else [],
+                              technologies=[], is_active=True))  # fmt: skip
+        elif code and code not in n.mccmnc:
+            n.mccmnc = [*n.mccmnc, code]

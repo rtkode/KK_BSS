@@ -77,7 +77,16 @@
     "unknown_table": "No existe esa tabla.",
     "own_connection": "Es la propia conexión de este panel.",
     "limits_out_of_order": "El límite crítico debe ir más allá del límite de aviso.",
-    "password_login_off": "Esta cuenta inicia sesión con un código por correo. Elija \"Enviarme un código\"."
+    "password_login_off": "Esta cuenta inicia sesión con un código por correo. Elija \"Enviarme un código\".",
+    "managed_by_s2p": "Es un perfil de S2P. Cámbialo en la página de proveedores de servicio SIM.",
+    "s2p_no_ready_profile": "Para activar hace falta un perfil con proveedores y países.",
+    "s2p_was_active": "Un S2P que ha estado activo no se puede eliminar. Ponlo como inactivo.",
+    "profile_in_use": "Este perfil tiene SIM, tarifas o partners, así que no se puede eliminar.",
+    "profile_has_sims": "Este perfil tiene SIM, así que sus proveedores y su orden no pueden cambiar.",
+    "profile_not_ready": "Asigna proveedores y países al perfil antes de activarlo.",
+    "profile_has_no_suppliers": "Este perfil aún no tiene proveedores. Elígelos primero en la página del S2P.",
+    "code_taken": "Ese código ya está en uso.",
+    "network_exists": "Esa red ya está en la lista de este país."
   },
   "_meta": {
     "name": "Español"
@@ -1342,6 +1351,16 @@
       "addAll": "Añadir todos",
       "removeAll": "Quitar todos",
       "confirmDelete": "Sí, eliminar esta región"
+    },
+    "networks": {
+      "title": "Redes móviles",
+      "add": "Añadir red",
+      "none": "Aún no hay redes. Las redes escritas en una tarifa también se añaden aquí.",
+      "name": "Nombre de la red",
+      "mccmnc": "Códigos MCC-MNC",
+      "mccmncHint": "Opcional, 5 o 6 cifras cada uno, separados por comas.",
+      "inUse": "En uso",
+      "off": "Sin uso"
     }
   },
   "suppliers": {
@@ -1897,7 +1916,11 @@
         "saveDraft": "Guardar como borrador",
         "savePublish": "Guardar y publicar",
         "changeCountry": "Cambiar tarifas"
-      }
+      },
+      "split_one": "Una fila por red ({count})",
+      "split_other": "Una fila por red ({count})",
+      "splitHint": "Pon precio a cada red de este país en su propia fila",
+      "addNetwork": "Añadir una fila para otra red de este país"
     },
     "compare": {
       "title": "Comparativa de tarifas",
@@ -2131,7 +2154,9 @@
       "load": "Cargar {count} SIM",
       "loaded": "{count} SIM cargadas",
       "loadedHint": "De {supplier}. Actualizadas: {updated}. Omitidas: {skipped}.",
-      "seeSims": "Ver las SIM"
+      "seeSims": "Ver las SIM",
+      "s2pTitle": "{count} ICCID por SIM, una columna cada uno:",
+      "s2pHint": "También se entienden columnas con el nombre de un proveedor (como \"Telna ICCID\"). La plantilla trae estas columnas."
     },
     "loads": {
       "when": "Cuándo",
@@ -2206,7 +2231,9 @@
       "skip": "Omitir",
       "stepOf": "Paso {n} de {total}",
       "saveAnother": "Añadir y empezar otra",
-      "addedSoFar": "Añadidas: {count}. La última: {last}. El proveedor y los datos de stock se mantienen para la siguiente SIM."
+      "addedSoFar": "Añadidas: {count}. La última: {last}. El proveedor y los datos de stock se mantienen para la siguiente SIM.",
+      "s2pHint_one": "Las SIM de este perfil llevan {count} ICCID, uno por proveedor.",
+      "s2pHint_other": "Las SIM de este perfil llevan {count} ICCID, uno por proveedor. Escribe también los ICCID de los otros proveedores."
     },
     "edit": {
       "title": "Cambiar SIM",
@@ -2274,7 +2301,10 @@
       "profile": "Perfil del cliente",
       "noSubscriber": "Aún no hay cliente vinculado.",
       "profileSoon": "Cuando los clientes estén configurados, aquí se verá el perfil de quien usa esta SIM.",
-      "history": "Historial"
+      "history": "Historial",
+      "iccids_one": "{count} ICCID",
+      "iccids_other": "{count} ICCID",
+      "iccidsHint": "Esta SIM de S2P tiene un ICCID por proveedor; cada uno funciona en los países de ese proveedor. Cualquiera de ellos encuentra la SIM."
     },
     "event": {
       "status": "Estado",
@@ -2337,7 +2367,9 @@
       "codeOnPsim": "Código de activación en una fila pSIM: ¿es una eSIM?",
       "codeForm": "El código de activación no tiene la forma habitual LPA:1$dirección$código.",
       "excelNumber": "Excel convirtió este ICCID en número y perdió los últimos dígitos. Pon la columna en formato Texto y vuelve a pegar los ICCID."
-    }
+    },
+    "suppliersGroup": "Proveedores",
+    "s2pGroup": "Perfiles de proveedores de servicio SIM"
   },
   "partners": {
     "title": "Red de partners",
@@ -2595,7 +2627,10 @@
       "inventoryOff": "El inventario de SIM está apagado para este partner, así que los proveedores son opcionales. Actívelo en el paso Acceso para darle stock de SIM.",
       "stockLater": "El stock de SIM de estos proveedores se entrega en la página del partner, una vez dado de alta.",
       "tabIntro": "Proveedores de los que este partner puede vender y recibir stock de SIM. Sus propios partners solo pueden recibir proveedores de esta lista.",
-      "removeNote": "Quitar un proveedor también lo quita de todas las cuentas por debajo de este partner."
+      "removeNote": "Quitar un proveedor también lo quita de todas las cuentas por debajo de este partner.",
+      "networkSuppliers": "Proveedores de red",
+      "s2pGroup": "Proveedor de servicio SIM: {name}",
+      "oneProfile": "Elige un perfil."
     },
     "review": {
       "fix": "Corregir",
@@ -3103,5 +3138,121 @@
     "accountDefaultText": "Seguir lo que usa su cuenta (ahora {theme}), incluidos los cambios posteriores.",
     "fontsIntro": "Deje una fuente en la del tema para usar {heading} en los títulos y {body} en el texto.",
     "backToDefault": "Volver al predeterminado de la cuenta"
+  },
+  "s2p": {
+    "countries_one": "{count} país",
+    "countries_other": "{count} países",
+    "days_one": "{count} día",
+    "days_other": "{count} días",
+    "iccidN": "ICCID {n}",
+    "contract": {
+      "running": "Contrato vigente",
+      "ending": "Contrato por vencer",
+      "ended": "Contrato vencido",
+      "upcoming": "Contrato sin empezar",
+      "until": "Hasta {date}"
+    },
+    "stats": {
+      "providers": "Proveedores de SIM",
+      "profiles": "Perfiles",
+      "active": "Perfiles activos",
+      "sims": "SIM"
+    },
+    "list": {
+      "title": "Proveedores de servicio SIM",
+      "subtitle": "Proveedores cuyas SIM funcionan en las redes de varios proveedores; cada perfil tiene sus países, tarifas y stock.",
+      "add": "Añadir S2P",
+      "search": "Buscar por nombre, código o perfil",
+      "provider": "Proveedor",
+      "profiles": "Perfiles",
+      "suppliers": "Proveedores usados",
+      "sims": "SIM",
+      "contract": "Contrato",
+      "status": "Estado",
+      "empty": "Aún no hay proveedores de servicio SIM. Añade uno para empezar.",
+      "noMatch": "Nada coincide con la búsqueda."
+    },
+    "new": {
+      "title": "Nuevo proveedor de servicio SIM",
+      "subtitle": "Datos básicos, servicios y periodo del contrato. Después, los perfiles.",
+      "create": "Crear y añadir perfiles"
+    },
+    "form": {
+      "basics": "Datos básicos",
+      "name": "Nombre",
+      "codeHint": "Código corto, de 2 a 14 letras o cifras. Los códigos de perfil empiezan por él.",
+      "contact": "Persona de contacto",
+      "servicesTerms": "Servicios y condiciones del contrato",
+      "services": "Servicios",
+      "simTypes": "Tipos de SIM",
+      "contractStart": "Inicio del contrato",
+      "contractEnd": "Fin del contrato",
+      "email": "Correo electrónico",
+      "phone": "Teléfono"
+    },
+    "page": {
+      "editDetails": "Editar datos",
+      "activate": "Activar",
+      "delete": "Eliminar borrador",
+      "details": "Datos",
+      "services": "Servicios y contrato",
+      "profiles_one": "{count} perfil",
+      "profiles_other": "{count} perfiles",
+      "addProfile": "Añadir perfil",
+      "profilesHint": "Cada perfil elige proveedores y asigna sus países a cada uno. A los partners se les da un perfil; las tarifas y el stock de SIM pertenecen al perfil.",
+      "noProfiles": "Añade un perfil, elige sus proveedores y asigna sus países. El S2P se puede activar cuando un perfil tenga proveedores y países."
+    },
+    "profile": {
+      "summary": "{suppliers} proveedores · {countries} países",
+      "partners_one": "{count} partner",
+      "partners_other": "{count} partners",
+      "rateCards_one": "{count} tarifa",
+      "rateCards_other": "{count} tarifas",
+      "editServices": "Proveedores y países",
+      "rates": "Tarifas",
+      "inventory": "Stock de SIM",
+      "loadSims": "Cargar SIM",
+      "noSuppliers": "Aún sin proveedores. Abre Proveedores y países para elegirlos y asignar países en el mapa.",
+      "outside": "Asignados fuera de la cobertura del propio proveedor: {list}. Compruébalo con el proveedor.",
+      "rename": "Renombrar",
+      "renameTitle": "Datos del perfil",
+      "delete": "Eliminar perfil",
+      "confirmDelete": "Haz clic otra vez para eliminar",
+      "name": "Nombre del perfil",
+      "nameHint": "Por ejemplo Asia + África, o Global.",
+      "description": "Descripción",
+      "nextStep": "Después elegirás los proveedores y asignarás sus países en el mapa.",
+      "create": "Crear perfil"
+    },
+    "editor": {
+      "title": "{name}: proveedores y países",
+      "back": "Volver al S2P",
+      "intro": "Elige los proveedores de este perfil; después selecciona un proveedor y haz clic en países o regiones del mapa para dárselos. Un país solo puede tener un proveedor. El orden de los proveedores es el orden de los ICCID en cada SIM.",
+      "locked": "Este perfil ya tiene SIM, así que sus proveedores y su orden son fijos (cada SIM lleva sus ICCID). Los países aún pueden cambiar de proveedor.",
+      "suppliers": "Proveedores",
+      "noneYet": "Aún sin proveedores.",
+      "add": "Añadir proveedor",
+      "up": "Subir",
+      "down": "Bajar",
+      "orderHint": "El ICCID 1 es el ICCID principal de la SIM. Los archivos llevan una columna de ICCID por proveedor, en este orden.",
+      "total_one": "{count} país asignado en total",
+      "total_other": "{count} países asignados en total",
+      "countriesOf": "Países que cubre {name}",
+      "map": "Países",
+      "pickFirst": "Añade un proveedor para empezar a asignar países.",
+      "fromCoverage_one": "Añadir {count} país de su cobertura",
+      "fromCoverage_other": "Añadir {count} países de su cobertura",
+      "outside_one": "{list} no está en la cobertura propia de este proveedor.",
+      "outside_other": "{count} países no están en la cobertura propia de este proveedor: {list}.",
+      "saved": "Guardado. La cobertura del perfil está actualizada.",
+      "nextRates": "Añadir sus tarifas",
+      "unsaved": "Cambios sin guardar",
+      "undo": "Deshacer cambios"
+    },
+    "map": {
+      "coverage": "Países por proveedor",
+      "takenBy": "Lo cubre {name}",
+      "legendTaken": "Otro proveedor"
+    }
   }
 }

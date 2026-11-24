@@ -16,10 +16,14 @@ import { Flag, useCountries, useGeoNames, useRegions, type Country } from "@/mod
 const W = 960;
 const H = 470;
 
-type Shape = { iso: string; d: string };
+export type Shape = { iso: string; d: string };
+export const MAP_W = W;
+export const MAP_H = H;
+/** A country another owner already has: shown in that owner's colour and can't be picked. */
+export type Taken = Map<string, { label: string; color: string }>;
 
 /** The world map, loaded on first use so it stays out of the main bundle. */
-function useWorldShapes(byNumeric: Map<number, string>) {
+export function useWorldShapes(byNumeric: Map<number, string>) {
   const topo = useQuery({
     queryKey: ["world-atlas", "50m"],
     queryFn: async () => (await import("world-atlas/countries-50m.json")).default as unknown as Topology,
@@ -43,11 +47,14 @@ function useWorldShapes(byNumeric: Map<number, string>) {
 
 type Group = { key: string; label: string; members: string[]; global?: boolean };
 
-export function MarketsPicker({ countries, value, onChange, home }: {
+export function MarketsPicker({ countries, value, onChange, home, taken, color }: {
   countries: Country[];
   value: string[];
   onChange: (next: string[]) => void;
   home?: string;
+  taken?: Taken;
+  /** Fill for picked countries (defaults to the brand colour). */
+  color?: string;
 }) {
   const t = useT();
   const names = useGeoNames();
@@ -90,16 +97,18 @@ export function MarketsPicker({ countries, value, onChange, home }: {
     const list = [...s].sort((a, b) => (a === home ? -1 : b === home ? 1 : 0));
     return list;
   };
+  const isTaken = (iso: string) => !!taken?.has(iso);
   const toggle = (iso: string) => {
-    if (iso === home) return;
+    if (iso === home || isTaken(iso)) return;
     const next = new Set(picked);
     if (next.has(iso)) next.delete(iso); else next.add(iso);
     onChange(order(next));
   };
   const toggleGroup = (g: Group) => {
-    const full = g.members.every((m) => picked.has(m));
+    const free = g.members.filter((m) => !isTaken(m));
+    const full = free.every((m) => picked.has(m));
     const next = new Set(picked);
-    for (const m of g.members) if (full) next.delete(m); else next.add(m);
+    for (const m of free) if (full) next.delete(m); else next.add(m);
     if (home) next.add(home);
     onChange(order(next));
   };
@@ -156,7 +165,7 @@ export function MarketsPicker({ countries, value, onChange, home }: {
               })}
               {matchCountries.map((c) => (
                 <li key={c.iso2}>
-                  <button type="button" onClick={() => { toggle(c.iso2); setFind(""); }} disabled={c.iso2 === home}
+                  <button type="button" onClick={() => { toggle(c.iso2); setFind(""); }} disabled={c.iso2 === home || isTaken(c.iso2)}
                     className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-slate-50 disabled:opacity-50">
                     <Flag iso2={c.iso2} className="h-3.5 w-5 rounded-[2px]" />{names.country(c)}
                     <span className="ml-auto text-xs text-slate-400">{picked.has(c.iso2) ? t("partners.markets.added") : names.continent(c.continent)}</span>
@@ -178,11 +187,13 @@ export function MarketsPicker({ countries, value, onChange, home }: {
 
       <div className="flex flex-wrap gap-2">
         {groups.map((g) => {
-          const n = g.members.filter((m) => picked.has(m)).length;
-          const state = n === 0 ? "none" : n === g.members.length ? "all" : "some";
+          const free = g.members.filter((m) => !isTaken(m));
+          if (free.length === 0) return null;
+          const n = free.filter((m) => picked.has(m)).length;
+          const state = n === 0 ? "none" : n === free.length ? "all" : "some";
           return (
             <button key={g.key} type="button" onClick={() => toggleGroup(g)} aria-pressed={state === "all"}
-              title={state === "all" ? t("partners.markets.removeAll", { count: g.members.length }) : t("partners.markets.addAll", { count: g.members.length })}
+              title={state === "all" ? t("partners.markets.removeAll", { count: free.length }) : t("partners.markets.addAll", { count: free.length })}
               className={cx("inline-flex items-center gap-1.5 rounded-full py-1.5 pl-2 pr-3 text-sm font-medium ring-1 transition",
                 state === "all" ? "bg-brand text-white ring-brand" : state === "some" ? "bg-brand/5 text-brand ring-brand/40" : "bg-white text-slate-700 ring-slate-200 hover:ring-slate-300")}>
               <span className={cx("grid size-4 place-items-center rounded-full",
@@ -191,7 +202,7 @@ export function MarketsPicker({ countries, value, onChange, home }: {
               </span>
               {g.label}
               <span className={cx("text-xs tabular-nums", state === "all" ? "text-white/80" : "text-slate-400")}>
-                {state === "some" ? `${n}/${g.members.length}` : g.members.length}
+                {state === "some" ? `${n}/${free.length}` : free.length}
               </span>
             </button>
           );
@@ -203,11 +214,14 @@ export function MarketsPicker({ countries, value, onChange, home }: {
           <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full select-none" role="img" aria-label={t("partners.markets.map")}>
             {shapes.map((s) => {
               const on = picked.has(s.iso);
+              const other = taken?.get(s.iso);
+              const fill = other ? other.color : on && color ? color : undefined;
               return (
                 <path key={s.iso + s.d.length} d={s.d} onClick={() => toggle(s.iso)}
                   onMouseEnter={() => setHover(s.iso)} onMouseLeave={() => setHover((h) => (h === s.iso ? null : h))}
-                  className={cx("cursor-pointer stroke-white transition-colors [stroke-width:0.5]",
-                    s.iso === home ? "fill-[#f59e0b]" : on ? "fill-brand hover:opacity-85" : "fill-slate-300 hover:fill-slate-400",
+                  style={fill ? { fill, opacity: other ? 0.4 : undefined } : undefined}
+                  className={cx("stroke-white transition-colors [stroke-width:0.5]", other ? "cursor-not-allowed" : "cursor-pointer",
+                    s.iso === home ? "fill-[#f59e0b]" : other ? "" : on ? "fill-brand hover:opacity-85" : "fill-slate-300 hover:fill-slate-400",
                     hover === s.iso && "[stroke-width:1.2]")}>
                   <title>{byIso.get(s.iso)?.name ?? s.iso}</title>
                 </path>
@@ -223,14 +237,16 @@ export function MarketsPicker({ countries, value, onChange, home }: {
               <Flag iso2={hovered.iso2} className="h-3 w-4 rounded-[2px]" />
               <span className="font-medium text-slate-800">{names.country(hovered)}</span>
               <span className="text-slate-400">
-                {hovered.iso2 === home ? t("partners.markets.homeTag") : picked.has(hovered.iso2) ? t("partners.markets.clickRemove") : t("partners.markets.clickAdd")}
+                {hovered.iso2 === home ? t("partners.markets.homeTag") : taken?.get(hovered.iso2) ? t("s2p.map.takenBy", { name: taken.get(hovered.iso2)!.label })
+                  : picked.has(hovered.iso2) ? t("partners.markets.clickRemove") : t("partners.markets.clickAdd")}
               </span>
             </span>
           ) : <span className="text-slate-500">{t("partners.markets.mapHint")}</span>}
         </div>
         <div className="pointer-events-none absolute bottom-3 left-3 flex gap-3 rounded-lg bg-white/90 px-2.5 py-1.5 text-xs text-slate-600 ring-1 ring-slate-200">
-          <span className="flex items-center gap-1"><i className="size-2.5 rounded-sm bg-[#f59e0b]" />{t("partners.markets.homeTag")}</span>
-          <span className="flex items-center gap-1"><i className="size-2.5 rounded-sm bg-brand" />{t("partners.markets.legendOn")}</span>
+          {home && <span className="flex items-center gap-1"><i className="size-2.5 rounded-sm bg-[#f59e0b]" />{t("partners.markets.homeTag")}</span>}
+          <span className="flex items-center gap-1"><i className={cx("size-2.5 rounded-sm", !color && "bg-brand")} style={color ? { background: color } : undefined} />{t("partners.markets.legendOn")}</span>
+          {taken && taken.size > 0 && <span className="flex items-center gap-1"><i className="size-2.5 rounded-sm bg-slate-500/40" />{t("s2p.map.legendTaken")}</span>}
           <span className="flex items-center gap-1"><i className="size-2.5 rounded-sm bg-slate-300" />{t("partners.markets.legendOff")}</span>
         </div>
       </div>

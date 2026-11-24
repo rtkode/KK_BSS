@@ -87,6 +87,7 @@ LABEL = {f: h for f, h, _ in COLUMNS}
 
 _ALIASES: dict[str, str] = {
     "iccid": "iccid", "iccid1": "iccid", "simiccid": "iccid", "iccidnumber": "iccid",
+    **{f"iccid{n}": f"iccid{n}" for n in range(2, 9)},
     "simnumber": "iccid", "serialnumber": "iccid", "simserial": "iccid", "iccidno": "iccid",
     "msisdn": "msisdn", "msisdn1": "msisdn", "phonenumber": "msisdn", "mobilenumber": "msisdn",
     "number": "msisdn", "phone": "msisdn", "mdn": "msisdn",
@@ -142,7 +143,9 @@ class Sheet:
     columns: list[tuple[str, str | None]]  # (heading, field it maps to or None = kept as extra)
 
 
-def read_sheet(filename: str, data: bytes) -> Sheet:
+def read_sheet(filename: str, data: bytes, names: dict[str, str] | None = None) -> Sheet:
+    """`names` adds headings of the caller's own (flattened heading -> field), such as an S2P
+    profile's supplier names for their ICCID columns."""
     name = (filename or "").lower()
     if name.endswith((".xlsx", ".xlsm")) or data[:2] == b"PK":
         grid = _xlsx_rows(data)
@@ -151,7 +154,7 @@ def read_sheet(filename: str, data: bytes) -> Sheet:
     else:
         raise RateFileError("Upload a CSV or Excel (.xlsx) file.")
     for i, row in enumerate(grid[:20]):
-        fields = [field_for(h) for h in row]
+        fields = [field_for(h) or (names or {}).get(_flat(h)) for h in row]
         if "iccid" not in fields:
             continue
         heads = [str(h).strip() if h is not None else "" for h in row]
@@ -331,6 +334,8 @@ class ParsedSim:
     secrets: dict[str, str] = field(default_factory=dict)
     extra: dict[str, Any] = field(default_factory=dict)
     provider: str | None = None
+    # An S2P SIM's other ICCIDs, by slot (2, 3, ...); slot 1 is `iccid`.
+    slots: dict[int, str] = field(default_factory=dict)
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
@@ -342,6 +347,13 @@ def parse_row(n: int, rec: dict[str, Any], extra: dict[str, Any]) -> ParsedSim:
         p.warnings += iccid_warnings(p.iccid)
     except Bad as e:
         p.errors.append(str(e))
+    for k in range(2, 9):
+        if _text(rec.get(f"iccid{k}")):
+            try:
+                p.slots[k] = clean_iccid(rec[f"iccid{k}"])
+                p.warnings += [f"ICCID{k}: {w}" for w in iccid_warnings(p.slots[k])]
+            except Bad as e:
+                p.errors.append(f"ICCID{k}: {e}")
 
     def take(f: str, fn: Any, *args: Any) -> None:
         if f not in rec:
@@ -486,17 +498,27 @@ def to_xlsx(heads: list[str], rows: Iterable[list[Any]], *, title: str, sheet: s
     return buf.getvalue()
 
 
-def template(fmt: str, supplier: str | None, form: str) -> bytes:
+def template(fmt: str, supplier: str | None, form: str, slots: list[str] | None = None) -> bytes:
+    """`slots`: an S2P profile's suppliers in ICCID order; each gets its own ICCID column."""
     heads = [h for _, h, _ in COLUMNS]
     example = [ex for _, _, ex in COLUMNS]
     if form == "psim":
         example[5] = example[7] = ""
         example[17] = "pSIM"
+    text_cols = {i for i, (f, _, _) in enumerate(COLUMNS) if f in TEXT_FIELDS}
+    if slots and len(slots) > 1:
+        heads[0] = "ICCID1"
+        extra = [f"ICCID{k}" for k in range(2, len(slots) + 1)]
+        heads[1:1] = extra
+        example[1:1] = [f"8944{k:02d}0123456789012"[:19] for k in range(2, len(slots) + 1)]
+        text_cols = {i if i == 0 else i + len(extra) for i in text_cols} | set(range(1, len(slots)))
     if fmt == "csv":
         return to_csv(heads, [example])
-    text_cols = {i for i, (f, _, _) in enumerate(COLUMNS) if f in TEXT_FIELDS}
-    facts = [("Supplier", supplier or "Pick the supplier when you upload"),
-             ("How to use", "One row per SIM. Only ICCID is required; delete the example row "
+    facts = [("Supplier", supplier or "Pick the supplier when you upload")]
+    if slots and len(slots) > 1:
+        facts.append(("ICCIDs", "One ICCID per supplier on each SIM: " + ", ".join(
+            f"ICCID{k} = {n}" for k, n in enumerate(slots, start=1)) + "."))  # fmt: skip
+    facts += [("How to use", "One row per SIM. Only ICCID is required; delete the example row "
               "and any column you don't need. Service Type: F = full service, D = data only. "
               "PIN, PUK and activation codes are stored encrypted.")]  # fmt: skip
     return to_xlsx(heads, [example], title="SIM inventory upload", sheet="SIMs", facts=facts,

@@ -1,6 +1,6 @@
 from app.models.base import Base
 from app.models.db_monitor import DbAlert, DbBackup, DbMetricSample
-from app.models.geo import GeoCountry, GeoRegion, GeoRegionCountry
+from app.models.geo import GeoCountry, GeoNetwork, GeoRegion, GeoRegionCountry
 from app.models.partner import TenantProfile, TenantSupplier
 from app.models.platform import (
     ApiCredential,
@@ -29,6 +29,7 @@ from app.models.platform import (
     UserRole,
     UserStatus,
 )
+from app.models.s2p import S2PProfileCountry, S2PProfileSupplier, SimIccid
 from app.models.sim_inventory import SimCard, SimEvent, SimImportBatch, SimStockLevel
 from app.models.supplier import (
     Supplier,
@@ -52,6 +53,7 @@ __all__ = [
     "DbBackup",
     "DbMetricSample",
     "GeoCountry",
+    "GeoNetwork",
     "GeoRegion",
     "GeoRegionCountry",
     "MailLayout",
@@ -63,8 +65,11 @@ __all__ = [
     "Permission",
     "Role",
     "RolePermission",
+    "S2PProfileCountry",
+    "S2PProfileSupplier",
     "SimCard",
     "SimEvent",
+    "SimIccid",
     "SimImportBatch",
     "SimStockLevel",
     "Supplier",

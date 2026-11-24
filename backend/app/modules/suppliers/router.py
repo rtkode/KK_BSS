@@ -151,6 +151,9 @@ class SupplierSummary(BaseModel):
     primary_contact: str | None
     email: str | None
     updated_at: datetime
+    # Set on an S2P profile: the S2P it belongs to.
+    parent_id: str | None = None
+    parent_name: str | None = None
 
 
 class ContactOut(BaseModel):
@@ -238,6 +241,8 @@ class SupplierDetail(BaseModel):
     id: str
     code: str
     name: str
+    # An S2P profile: the S2P it belongs to (it is managed on the S2P pages).
+    parent_id: str | None = None
     legal_name: str | None
     short_name: str | None
     aliases: list[str]
@@ -648,7 +653,8 @@ def _summary(s: Supplier) -> SupplierSummary:
         sim_types=s.sim_types or [], country_iso2=s.country_iso2,
         countries=sum(1 for c in s.coverage if c.is_active), connections=len(s.connections),
         portals=len(s.portals), primary_contact=primary.name if primary else None,
-        email=s.email, updated_at=s.updated_at,
+        email=s.email, updated_at=s.updated_at, parent_id=s.parent_id,
+        parent_name=s.parent.name if s.parent_id and s.parent else None,
     )  # fmt: skip
 
 
@@ -671,6 +677,7 @@ def _detail(s: Supplier) -> SupplierDetail:
     checks = _checks(s)
     return SupplierDetail(
         id=s.id, code=s.code, name=s.name, legal_name=s.legal_name, short_name=s.short_name,
+        parent_id=s.parent_id,
         aliases=s.aliases or [], kind=s.kind, status=s.status, setup_step=s.setup_step,
         website=s.website, country_iso2=s.country_iso2, address_line1=s.address_line1,
         address_line2=s.address_line2, city=s.city, state=s.state, postal_code=s.postal_code,
@@ -721,10 +728,13 @@ def _record(db: DbDep, meta: MetaDep, ctx: SessionContext, action: str, entity_i
     )  # fmt: skip
 
 
-def _get(db: DbDep, supplier_id: str) -> Supplier:
+def _get(db: DbDep, supplier_id: str, *, edit: bool = False) -> Supplier:
     s = db.get(Supplier, supplier_id.strip())
     if s is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    if edit and s.kind in ("s2p", "s2p_profile"):
+        # Set up on the SIM service providers page, which keeps the profile rows in step.
+        raise HTTPException(status.HTTP_409_CONFLICT, "managed_by_s2p")
     return s
 
 
@@ -762,7 +772,10 @@ def _apply_company(db: DbDep, s: Supplier, form: CompanyForm) -> None:
 
 @router.get("", response_model=list[SupplierSummary])
 def list_suppliers(db: DbDep, ctx: ViewCtx) -> list[SupplierSummary]:
-    return [_summary(s) for s in db.scalars(select(Supplier).order_by(Supplier.name))]
+    """Every supplier, S2P profiles included (they hold stock and rate cards like any other);
+    the S2P itself is left out."""
+    rows = db.scalars(select(Supplier).where(Supplier.kind != "s2p").order_by(Supplier.name))
+    return [_summary(s) for s in rows]
 
 
 @router.post("", response_model=SupplierDetail, status_code=status.HTTP_201_CREATED)
@@ -822,7 +835,7 @@ def get_supplier(supplier_id: str, db: DbDep, ctx: ViewCtx) -> SupplierDetail:
 def delete_supplier(supplier_id: str, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> None:
     """Only a draft can be deleted; a supplier that was ever active is set inactive instead,
     so the history that points at it stays intact."""
-    s = _get(db, supplier_id)
+    s = _get(db, supplier_id, edit=True)
     if s.status != "draft" or s.activated_at is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "supplier_not_draft")
     before = _snapshot(s)
@@ -837,7 +850,7 @@ def delete_supplier(supplier_id: str, db: DbDep, meta: MetaDep, ctx: ManageCtx) 
 def save_company(
     supplier_id: str, form: CompanyForm, db: DbDep, meta: MetaDep, ctx: ManageCtx
 ) -> SupplierDetail:
-    s = _get(db, supplier_id)
+    s = _get(db, supplier_id, edit=True)
     before = _snapshot(s)
     _apply_company(db, s, form)
     return _save(db, meta, ctx, s, before, 1, "supplier.company_updated")
@@ -847,7 +860,7 @@ def save_company(
 def save_contacts(
     supplier_id: str, form: ContactsForm, db: DbDep, meta: MetaDep, ctx: ManageCtx
 ) -> SupplierDetail:
-    s = _get(db, supplier_id)
+    s = _get(db, supplier_id, edit=True)
     before = _snapshot(s)
     s.email, s.phone = form.email, form.phone
     s.support_email, s.support_phone = form.support_email, form.support_phone
@@ -873,7 +886,7 @@ def save_contacts(
 def save_services(
     supplier_id: str, form: ServicesForm, db: DbDep, meta: MetaDep, ctx: ManageCtx
 ) -> SupplierDetail:
-    s = _get(db, supplier_id)
+    s = _get(db, supplier_id, edit=True)
     before = _snapshot(s)
     for k in ("services", "sim_types", "technologies", "smdp_address", "default_apn",
               "currency", "billing_model", "payment_terms_days", "contract_start",
@@ -890,7 +903,7 @@ def save_services(
 def save_coverage(
     supplier_id: str, form: CoverageListForm, db: DbDep, meta: MetaDep, ctx: ManageCtx
 ) -> SupplierDetail:
-    s = _get(db, supplier_id)
+    s = _get(db, supplier_id, edit=True)
     before = _snapshot(s)
     codes = [f.country_iso2 for f in form.countries]
     if len(set(codes)) != len(codes):
@@ -926,7 +939,7 @@ def save_connections(
     meta: MetaDep,
     ctx: ManageCtx,
 ) -> SupplierDetail:
-    s = _get(db, supplier_id)
+    s = _get(db, supplier_id, edit=True)
     before = _snapshot(s)
     box = svc.crypto(settings)
     existing = {c.id: c for c in s.connections}
@@ -961,7 +974,7 @@ async def test_connection(
     supplier_id: str, connection_id: str, db: DbDep, meta: MetaDep, ctx: ManageCtx
 ) -> ConnectionTestResult:
     """SupplierCheck the address answers (DNS, network, TLS). Credentials are not sent."""
-    s = _get(db, supplier_id)
+    s = _get(db, supplier_id, edit=True)
     c = next((x for x in s.connections if x.id == connection_id), None)
     if c is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
@@ -985,7 +998,7 @@ def save_portals(
     meta: MetaDep,
     ctx: ManageCtx,
 ) -> SupplierDetail:
-    s = _get(db, supplier_id)
+    s = _get(db, supplier_id, edit=True)
     before = _snapshot(s)
     box = svc.crypto(settings)
     existing = {p.id: p for p in s.portals}
@@ -1007,7 +1020,7 @@ def save_portals(
 def set_status(
     supplier_id: str, form: SupplierStatusForm, db: DbDep, meta: MetaDep, ctx: ManageCtx
 ) -> SupplierDetail:
-    s = _get(db, supplier_id)
+    s = _get(db, supplier_id, edit=True)
     if form.status == "active" and not all(c.ok for c in _checks(s) if c.required):
         raise HTTPException(status.HTTP_409_CONFLICT, "supplier_incomplete")
     if form.status == s.status:

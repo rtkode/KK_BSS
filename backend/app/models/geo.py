@@ -13,7 +13,16 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDBin
@@ -96,3 +105,26 @@ class GeoRegion(TimestampMixin, Base):
         secondary="geo_region_countries", back_populates="regions", lazy="selectin",
         order_by="GeoCountry.name",
     )  # fmt: skip
+
+
+class GeoNetwork(TimestampMixin, Base):
+    """A mobile network operator in a country (India: Jio, Airtel; UK: EE, Vodafone, ...).
+
+    Rate cards can price each network of a country separately; the names here are offered when
+    a rate is typed, and a network typed on a rate card that isn't listed yet is added here.
+    """
+
+    __tablename__ = "geo_networks"
+    __table_args__ = (UniqueConstraint("country_iso2", "name"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUIDBin, primary_key=True, default=uuid.uuid4)
+    country_iso2: Mapped[str] = mapped_column(
+        String(2), ForeignKey("geo_countries.iso2", ondelete="CASCADE"), nullable=False,
+        index=True,
+    )  # fmt: skip
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    # The network's codes (MCC + MNC, 5 or 6 digits). The first is the one used on rate lines.
+    mccmnc: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    technologies: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    notes: Mapped[str | None] = mapped_column(String(255), nullable=True)

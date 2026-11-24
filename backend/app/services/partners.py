@@ -141,12 +141,13 @@ def available_suppliers(db: Session, parent: Tenant) -> list[Supplier]:
 
     Under the platform: every supplier that is active or still being set up (stock can already
     be loaded from one being set up); suspended and inactive suppliers can't be given out.
+    An S2P itself is never given out; its profiles are, one profile of each S2P at most.
     """
     if parent.type is TenantType.PLATFORM:
         return list(
             db.scalars(
                 select(Supplier)
-                .where(Supplier.status.in_(("active", "draft")))
+                .where(Supplier.status.in_(("active", "draft")), Supplier.kind != "s2p")
                 .order_by(Supplier.name)
             )
         )
@@ -177,6 +178,13 @@ def set_suppliers(
     wanted = set(supplier_ids)
     if bad := wanted - allowed:
         raise PartnerRuleError(f"Not available to the account above: {len(bad)} supplier(s).")
+    parents = [
+        p
+        for p in db.scalars(select(Supplier.parent_id).where(Supplier.id.in_(wanted or [""])))
+        if p is not None
+    ]
+    if len(parents) != len(set(parents)):
+        raise PartnerRuleError("Pick one profile of each SIM service provider.")
     have = assigned_supplier_ids(db, tenant.id)
     added, removed = wanted - have, have - wanted
     for sid in added:

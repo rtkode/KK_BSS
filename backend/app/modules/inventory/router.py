@@ -33,14 +33,17 @@ from app.core.deps import DbDep, MetaDep, SessionContext, SettingsDep, require
 from app.models import (
     SimCard,
     SimEvent,
+    SimIccid,
     SimImportBatch,
     SimStockLevel,
     Supplier,
     Tenant,
     TenantType,
 )
+from app.models.s2p import PROFILE
 from app.models.sim_inventory import IN_STOCK
 from app.modules.suppliers.router import _platform
+from app.modules.suppliers.s2p import profile_slots
 from app.services import audit, geo_legacy
 from app.services import sim_inventory as svc
 from app.services.supplier_rates import RateFileError
@@ -147,7 +150,19 @@ class BatchOut(BaseModel):
     undone_by: str | None
 
 
+class IccidOut(BaseModel):
+    slot: int
+    supplier_id: str
+    supplier_code: str
+    supplier_name: str
+    iccid: str
+    imsi: str | None
+    msisdn: str | None
+
+
 class SimDetail(SimOut):
+    # An S2P SIM: one ICCID per supplier of its profile (slot 1 is `iccid`). Empty otherwise.
+    iccids: list[IccidOut] = []
     msisdn2: str | None
     msisdn3: str | None
     imsi2: str | None
@@ -262,6 +277,8 @@ class SecretFields(BaseModel):
 
 class SimCreate(SimFields):
     iccid: str
+    # For an S2P profile: the ICCIDs of suppliers 2, 3, ... in the profile's order.
+    more_iccids: list[str] = Field(default_factory=list, max_length=7)
     supplier_id: str
     form_factor: Form_
     status: Status = "available"
@@ -273,6 +290,16 @@ class SimCreate(SimFields):
     def _iccid(cls, v: str) -> str:
         out = _check(svc.clean_iccid, v)
         assert out is not None
+        return out
+
+    @field_validator("more_iccids")
+    @classmethod
+    def _more(cls, v: list[str]) -> list[str]:
+        out = []
+        for x in v:
+            c = _check(svc.clean_iccid, x)
+            assert c is not None
+            out.append(c)
         return out
 
 
@@ -328,6 +355,7 @@ class PreviewRow(BaseModel):
     status: str
     secrets: list[str]
     action: str  # new, update, skip
+    iccids: list[str] = []  # an S2P SIM's other ICCIDs, slot 2 onwards
 
 
 class ImportCheck(BaseModel):
@@ -421,6 +449,9 @@ class OptionSupplier(BaseModel):
     sim_types: list[str]
     services: list[str]
     currency: str | None
+    kind: str = "mno"
+    # An S2P profile: its suppliers in ICCID order (one ICCID each on every SIM).
+    slots: list[str] = []
 
 
 class OptionTenant(BaseModel):
@@ -604,7 +635,11 @@ def _filtered(
                  SimCard.lot.like(like), SimCard.order_ref.like(like),
                  SimCard.subscriber_id == term]  # fmt: skip
         if digits.isdigit():
-            conds += [SimCard.iccid.like(f"{digits}%"), SimCard.iccid.like(f"%{digits}"),
+            other = select(SimIccid.sim_id).where(
+                or_(SimIccid.iccid.like(f"{digits}%"), SimIccid.iccid.like(f"%{digits}"))
+            )
+            conds += [SimCard.id.in_(other),
+                      SimCard.iccid.like(f"{digits}%"), SimCard.iccid.like(f"%{digits}"),
                       SimCard.msisdn.like(f"%{digits}%"), SimCard.imsi.like(f"{digits}%"),
                       SimCard.eid == digits]  # fmt: skip
         stmt = stmt.where(or_(*conds))
@@ -675,13 +710,16 @@ def _download(data: bytes, name: str, fmt: Format) -> Response:
 
 @router.get("/options", response_model=InventoryOptions)
 def options(db: DbDep, ctx: ViewCtx) -> InventoryOptions:
-    sups = db.scalars(select(Supplier).order_by(Supplier.name)).all()
+    sups = db.scalars(select(Supplier).where(Supplier.kind != "s2p")
+                      .order_by(Supplier.name)).all()  # fmt: skip
     tenants = db.scalars(select(Tenant).where(Tenant.type != TenantType.PLATFORM)
                          .order_by(Tenant.name).limit(1000)).all()  # fmt: skip
     return InventoryOptions(
         suppliers=[OptionSupplier(id=s.id, code=s.code, name=s.name, status=s.status,
                                   sim_types=list(s.sim_types or []),
-                                  services=list(s.services or []), currency=s.currency)
+                                  services=list(s.services or []), currency=s.currency,
+                                  kind=s.kind, slots=[x.name for _, x in profile_slots(db, s.id)]
+                                  if s.kind == PROFILE else [])
                    for s in sups],
         tenants=[OptionTenant(id=t.id, name=t.name, type=t.type.value) for t in tenants],
         can_manage="inventory.manage" in ctx.permissions,
@@ -962,8 +1000,12 @@ def _detail(db: Session, s: SimCard) -> SimDetail:
     events = db.scalars(select(SimEvent).where(SimEvent.sim_id == s.id)
                         .order_by(SimEvent.at.desc()).limit(200)).all()  # fmt: skip
     base = _out(s, sup, tenants).model_dump()
+    rows = db.execute(select(SimIccid, Supplier).join(Supplier, Supplier.id == SimIccid.supplier_id)
+                      .where(SimIccid.sim_id == s.id).order_by(SimIccid.slot)).all()  # fmt: skip
+    iccids = [IccidOut(slot=r.slot, supplier_id=x.id, supplier_code=x.code, supplier_name=x.name,
+                       iccid=r.iccid, imsi=r.imsi, msisdn=r.msisdn) for r, x in rows]  # fmt: skip
     return SimDetail(
-        **base, msisdn2=s.msisdn2, msisdn3=s.msisdn3, imsi2=s.imsi2, imsi3=s.imsi3,
+        **base, iccids=iccids, msisdn2=s.msisdn2, msisdn3=s.msisdn3, imsi2=s.imsi2, imsi3=s.imsi3,
         smdp_address=s.smdp_address, eid=s.eid,
         unit_cost=float(s.unit_cost) if s.unit_cost is not None else None, currency=s.currency,
         order_ref=s.order_ref, assigned_at=s.assigned_at, activated_at=s.activated_at,
@@ -1014,10 +1056,29 @@ def create_sim(form: SimCreate, db: DbDep, meta: MetaDep, settings: SettingsDep,
                ctx: ManageCtx) -> SimDetail:  # fmt: skip
     sup = _supplier(db, form.supplier_id)
     _check_tenant(db, form.tenant_id)
-    if (other := db.scalar(select(SimCard).where(SimCard.iccid == form.iccid))) is not None:
+    slots = _slots(db, sup)
+    all_iccids = [form.iccid, *form.more_iccids]
+    if slots and len(all_iccids) != len(slots):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            [f"This profile's SIMs have {len(slots)} ICCIDs, one per supplier."],
+        )
+    if not slots and form.more_iccids:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            ["Only an S2P profile's SIMs have more than one ICCID."],
+        )
+    if len(set(all_iccids)) != len(all_iccids):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, ["Each supplier's ICCID must be different."]
+        )
+    if (other := db.scalar(select(SimCard).where(SimCard.iccid.in_(all_iccids)))) is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, {"code": "sim_exists", "id": other.id})
+    if (taken := db.scalar(select(SimIccid).where(SimIccid.iccid.in_(all_iccids)))) is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, {"code": "sim_exists", "id": taken.sim_id})
     now = _now()
-    data = form.model_dump(exclude={"secrets", "iccid", "supplier_id", "status", "received_on"})
+    data = form.model_dump(exclude={"secrets", "iccid", "more_iccids", "supplier_id", "status",
+                                    "received_on"})  # fmt: skip
     s = SimCard(id=str(uuid.uuid4()), iccid=form.iccid, supplier_id=sup.id, status="available",
                 received_on=form.received_on or date.today(), status_changed_at=now,
                 currency=form.currency or (sup.currency if form.unit_cost is not None else None),
@@ -1028,6 +1089,9 @@ def create_sim(form: SimCreate, db: DbDep, meta: MetaDep, settings: SettingsDep,
         s.smdp_address = sup.smdp_address
     db.add(s)
     db.flush()
+    for (slot, x), code in zip(slots, all_iccids if slots else [], strict=True):
+        db.add(SimIccid(sim_id=s.id, slot=slot, supplier_id=x.id, iccid=code,
+                        **_slot_numbers(form.model_dump(), slot)))  # fmt: skip
     _event(db, s.id, "added", ctx.user.email, to="available", note="Added by hand")
     if form.status != "available":
         if form.status not in svc.MOVES["available"]:
@@ -1038,7 +1102,7 @@ def create_sim(form: SimCreate, db: DbDep, meta: MetaDep, settings: SettingsDep,
                changes=changes)  # fmt: skip
     _record(db, meta, ctx, "inventory.sim.added", "sim_card", s.id, None,
             {"iccid": s.iccid, "supplier": sup.code, **_snap(s), "status": s.status,
-             "secrets": s.secret_fields})  # fmt: skip
+             "secrets": s.secret_fields, **({"iccids": all_iccids} if slots else {})})  # fmt: skip
     db.commit()
     return _detail(db, s)
 
@@ -1050,7 +1114,11 @@ def get_sim(sim_id: str, db: DbDep, ctx: ViewCtx) -> SimDetail:
 
 @router.get("/sims/by-iccid/{iccid}", response_model=SimDetail)
 def get_sim_by_iccid(iccid: str, db: DbDep, ctx: ViewCtx) -> SimDetail:
-    s = db.scalar(select(SimCard).where(SimCard.iccid == re.sub(r"\D", "", iccid)))
+    digits = re.sub(r"\D", "", iccid)
+    s = db.scalar(select(SimCard).where(SimCard.iccid == digits))
+    if s is None:
+        s = db.scalar(select(SimCard).join(SimIccid, SimIccid.sim_id == SimCard.id)
+                      .where(SimIccid.iccid == digits))  # fmt: skip
     if s is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "sim_not_found")
     return _detail(db, s)
@@ -1181,7 +1249,25 @@ def template(
     sup = _supplier(db, supplier_id) if supplier_id else None
     name = f"sim-inventory-{sup.code.lower() if sup else 'upload'}-template"
     label = f"{sup.name} ({sup.code})" if sup else None
-    return _download(svc.template(format, label, form_factor), name, format)
+    slots = [x.name for _, x in _slots(db, sup)] if sup else []
+    return _download(svc.template(format, label, form_factor, slots), name, format)
+
+
+def _slots(db: Session, sup: Supplier) -> list[tuple[int, Supplier]]:
+    """An S2P profile's suppliers in ICCID order; [] for an ordinary supplier."""
+    if sup.kind != PROFILE:
+        return []
+    slots = profile_slots(db, sup.id)
+    if not slots:
+        raise HTTPException(status.HTTP_409_CONFLICT, "profile_has_no_suppliers")
+    return slots
+
+
+def _slot_numbers(values: dict[str, Any], slot: int) -> dict[str, Any]:
+    """The IMSI and MSISDN of one slot: IMSI / MSISDN for slot 1, IMSI2 / MSISDN2 for 2, ..."""
+    sfx = "" if slot == 1 else str(slot)
+    return {"imsi": values.get(f"imsi{sfx}") if slot <= 3 else None,
+            "msisdn": values.get(f"msisdn{sfx}") if slot <= 3 else None}  # fmt: skip
 
 
 def _norm(s: str | None) -> str:
@@ -1224,8 +1310,15 @@ def import_file(
     data = file.file.read(limit + 1)
     if len(data) > limit:
         raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "file_too_large")
+    slots = _slots(db, sup)
+    heads: dict[str, str] = {}
+    for sn, x in slots:
+        target = "iccid" if sn == 1 else f"iccid{sn}"
+        for n in _names_of(x):
+            for h in (n, f"{n}iccid", f"iccid{n}"):
+                heads.setdefault(h, target)
     try:
-        sheet = svc.read_sheet(file.filename or "", data)
+        sheet = svc.read_sheet(file.filename or "", data, heads)
     except RateFileError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, [str(exc)]) from None
     parsed = svc.parse_sheet(sheet)
@@ -1237,6 +1330,20 @@ def import_file(
                 p.errors.append(f"Same ICCID as row {seen[p.iccid]}.")
             else:
                 seen[p.iccid] = p.row
+        for sn, code in p.slots.items():
+            if sn > len(slots):
+                p.errors.append(f"ICCID{sn} is filled, but " + (
+                    f"this profile has {len(slots)} suppliers." if slots else
+                    "only an S2P profile's SIMs have more than one ICCID."))  # fmt: skip
+            elif code in seen and seen[code] != p.row:
+                p.errors.append(f"ICCID{sn} is also in row {seen[code]}.")
+            elif code == p.iccid or code in [c for j, c in p.slots.items() if j < sn]:
+                p.errors.append(f"ICCID{sn} repeats another ICCID of this SIM.")
+            else:
+                seen[code] = p.row
+        for sn, x in slots[1:]:
+            if sn not in p.slots and not any(e.startswith(f"ICCID{sn}") for e in p.errors):
+                p.errors.append(f"No ICCID for {x.name} (column ICCID{sn}).")
         if "service_type" not in p.values and service_type is None and \
                 not any(e.startswith("Service Type") for e in p.errors):  # fmt: skip
             p.errors.append("No Service Type: add the column or pick one for the whole file.")
@@ -1254,12 +1361,33 @@ def import_file(
     for i in range(0, len(iccids), CHUNK):
         for s in db.scalars(select(SimCard).where(SimCard.iccid.in_(iccids[i : i + CHUNK]))):
             existing[s.iccid] = s
+    # ICCIDs already on SIMs as one of their profile's ICCIDs.
+    on_sims: dict[str, SimIccid] = {}
+    every = [*iccids, *(c for p in parsed for c in p.slots.values())]
+    for i in range(0, len(every), CHUNK):
+        for r in db.scalars(select(SimIccid).where(SimIccid.iccid.in_(every[i : i + CHUNK]))):
+            on_sims[r.iccid] = r
+    more = [c for p in parsed for c in p.slots.values()]
+    for i in range(0, len(more), CHUNK):
+        for s in db.scalars(select(SimCard).where(SimCard.iccid.in_(more[i : i + CHUNK]))):
+            existing[s.iccid] = s
     other_sups = _suppliers(db)
     action: dict[int, str] = {}
     for p in parsed:
         if p.errors or not p.iccid:
             continue
         old = existing.get(p.iccid)
+        own = old.id if old is not None else None
+        hit = on_sims.get(p.iccid)
+        if hit is not None and hit.sim_id != own:
+            p.errors.append("ICCID is already on another SIM.")
+            continue
+        for sn, code in p.slots.items():
+            hit = on_sims.get(code)
+            if (hit is not None and hit.sim_id != own) or code in existing:
+                p.errors.append(f"ICCID{sn} is already on another SIM.")
+        if p.errors:
+            continue
         if old is None:
             action[p.row] = "new"
         elif old.supplier_id != sup.id:
@@ -1287,7 +1415,7 @@ def import_file(
                 imsi=p.values.get("imsi"), subscription_id=p.values.get("subscription_id"),
                 service_type=service, form_factor=form,
                 status=p.values.get("status", "available"), secrets=sorted(p.secrets),
-                action=action[p.row]))  # fmt: skip
+                action=action[p.row], iccids=[p.slots[k] for k in sorted(p.slots)]))  # fmt: skip
 
     def issues(items: list[svc.ParsedSim], attr: str) -> list[RowIssue]:
         return [RowIssue(row=p.row, iccid=p.iccid, messages=getattr(p, attr))
@@ -1312,18 +1440,36 @@ def import_file(
         box = svc.crypto(settings)
         now = _now()
         new_rows: list[dict[str, Any]] = []
+        slot_rows: list[dict[str, Any]] = []
+        have_slots: dict[str, set[int]] = defaultdict(set)
+        upd_ids = [existing[p.iccid].id for p in parsed
+                   if action.get(p.row) == "update" and p.iccid and slots]  # fmt: skip
+        for i in range(0, len(upd_ids), CHUNK):
+            for sim_id, k in db.execute(
+                select(SimIccid.sim_id, SimIccid.slot).where(
+                    SimIccid.sim_id.in_(upd_ids[i : i + CHUNK])
+                )
+            ):
+                have_slots[sim_id].add(k)  # fmt: skip
         ccy = (currency or sup.currency or "USD").upper()
         for p in parsed:
             act = action.get(p.row)
             if act is None or not p.iccid or p.errors:
                 continue
             v = p.values
+            sim_id = str(uuid.uuid4()) if act == "new" else existing[p.iccid].id
+            codes = {1: p.iccid, **p.slots}
+            for slot, x in slots:
+                if slot not in have_slots[sim_id] and slot in codes:
+                    slot_rows.append({"id": str(uuid.uuid4()), "sim_id": sim_id, "slot": slot,
+                                      "supplier_id": x.id, "iccid": codes[slot],
+                                      **_slot_numbers(v, slot)})  # fmt: skip
             if act == "new":
                 enc, fields_ = svc.seal(box, p.secrets)
                 st = v.get("status", "available")
                 cost = v.get("unit_cost", unit_cost)
                 new_rows.append({
-                    "id": str(uuid.uuid4()), "iccid": p.iccid, "supplier_id": sup.id,
+                    "id": sim_id, "iccid": p.iccid, "supplier_id": sup.id,
                     "batch_id": batch.id, "form_factor": v.get("form_factor", form_factor),
                     "service_type": v.get("service_type", service_type) or "D", "status": st,
                     **{k: v.get(k) for k in ("msisdn", "msisdn2", "msisdn3", "imsi", "imsi2",
@@ -1366,6 +1512,8 @@ def import_file(
                            note=f"Updated from {batch.filename or 'a file'}")  # fmt: skip
         for i in range(0, len(new_rows), CHUNK):
             db.execute(insert(SimCard), new_rows[i : i + CHUNK])
+        for i in range(0, len(slot_rows), CHUNK):
+            db.execute(insert(SimIccid), slot_rows[i : i + CHUNK])
         _record(db, meta, ctx, "inventory.imported", "sim_import_batch", batch.id, None,
                 {"supplier": sup.code, "file": batch.filename, "rows": batch.rows,
                  "loaded": batch.loaded, "updated": batch.updated, "skipped": batch.skipped,

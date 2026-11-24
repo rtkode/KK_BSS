@@ -562,32 +562,63 @@ function AccessStep({ p, index, onNext, onBack }: StepProps) {
 export function SupplierPicker({ p, value, onChange, disabled }: { p: Partner; value: Set<string>; onChange: (s: Set<string>) => void; disabled?: boolean }) {
   const t = useT();
   if (p.suppliers.length === 0) return <p className="rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">{t("partners.suppliers.none")}</p>;
+  type Choice = Partner["suppliers"][number];
+  const plain = p.suppliers.filter((s) => s.kind !== "s2p_profile");
+  // S2P profiles, by S2P: a partner gets one profile of each S2P at most.
+  const groups = new Map<string, { name: string; items: Choice[] }>();
+  for (const s of p.suppliers) {
+    if (s.kind !== "s2p_profile" || !s.parent_id) continue;
+    const g = groups.get(s.parent_id) ?? { name: s.parent_name ?? "", items: [] };
+    g.items.push(s);
+    groups.set(s.parent_id, g);
+  }
+  const toggle = (s: Choice) => {
+    const n = new Set(value);
+    if (n.has(s.id)) n.delete(s.id);
+    else {
+      if (s.parent_id) for (const x of groups.get(s.parent_id)?.items ?? []) n.delete(x.id);
+      n.add(s.id);
+    }
+    onChange(n);
+  };
+  const tile = (s: Choice, radio: boolean) => {
+    const on = value.has(s.id);
+    return (
+      <button key={s.id} type="button" aria-pressed={on} disabled={disabled} onClick={() => toggle(s)}
+        className={cx("flex items-start gap-3 rounded-xl border px-4 py-3 text-left transition disabled:cursor-default",
+          on ? "border-brand bg-brand/5 ring-2 ring-brand/20" : "border-slate-200 bg-white hover:border-slate-300")}>
+        <span className={cx("mt-0.5 grid size-5 shrink-0 place-items-center border", radio ? "rounded-full" : "rounded-md", on ? "border-brand bg-brand text-white" : "border-slate-300")}>
+          {on && <CheckIcon className="size-3.5" />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2">
+            <span className="truncate text-sm font-semibold text-slate-900">{radio && s.parent_name ? s.name.replace(`${s.parent_name} · `, "") : s.name}</span>
+            {s.country_iso2 && <Flag iso2={s.country_iso2} className="h-3 w-4 shrink-0 rounded-[2px]" />}
+          </span>
+          <span className="block font-mono text-xs text-slate-500">{s.code}{radio ? ` · ${t("s2p.countries", { count: s.countries })}` : ""}</span>
+          <span className="mt-1 flex flex-wrap gap-1">
+            {s.sim_types.map((x) => <span key={x} className="rounded bg-slate-100 px-1.5 py-px text-[11px] text-slate-600">{t(`inventory.form.${x}`)}</span>)}
+            {s.status !== "active" && <span className="rounded bg-amber-50 px-1.5 py-px text-[11px] text-amber-700">{t(`suppliers.status.${s.status}`)}</span>}
+          </span>
+        </span>
+      </button>
+    );
+  };
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      {p.suppliers.map((s) => {
-        const on = value.has(s.id);
-        return (
-          <button key={s.id} type="button" aria-pressed={on} disabled={disabled}
-            onClick={() => { const n = new Set(value); if (on) n.delete(s.id); else n.add(s.id); onChange(n); }}
-            className={cx("flex items-start gap-3 rounded-xl border px-4 py-3 text-left transition disabled:cursor-default",
-              on ? "border-brand bg-brand/5 ring-2 ring-brand/20" : "border-slate-200 bg-white hover:border-slate-300")}>
-            <span className={cx("mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border", on ? "border-brand bg-brand text-white" : "border-slate-300")}>
-              {on && <CheckIcon className="size-3.5" />}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-2">
-                <span className="truncate text-sm font-semibold text-slate-900">{s.name}</span>
-                {s.country_iso2 && <Flag iso2={s.country_iso2} className="h-3 w-4 shrink-0 rounded-[2px]" />}
-              </span>
-              <span className="block font-mono text-xs text-slate-500">{s.code}</span>
-              <span className="mt-1 flex flex-wrap gap-1">
-                {s.sim_types.map((x) => <span key={x} className="rounded bg-slate-100 px-1.5 py-px text-[11px] text-slate-600">{t(`inventory.form.${x}`)}</span>)}
-                {s.status !== "active" && <span className="rounded bg-amber-50 px-1.5 py-px text-[11px] text-amber-700">{t(`suppliers.status.${s.status}`)}</span>}
-              </span>
-            </span>
-          </button>
-        );
-      })}
+    <div className="space-y-5">
+      {plain.length > 0 && (
+        <section>
+          {groups.size > 0 && <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("partners.suppliers.networkSuppliers")}</h3>}
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{plain.map((s) => tile(s, false))}</div>
+        </section>
+      )}
+      {[...groups.entries()].map(([id, g]) => (
+        <section key={id}>
+          <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("partners.suppliers.s2pGroup", { name: g.name })}</h3>
+          <p className="mb-2 text-xs text-slate-500">{t("partners.suppliers.oneProfile")}</p>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{g.items.map((s) => tile(s, true))}</div>
+        </section>
+      ))}
     </div>
   );
 }

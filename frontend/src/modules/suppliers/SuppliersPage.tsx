@@ -24,7 +24,8 @@ export function SuppliersPage() {
   const [status, setStatus] = useState<(typeof FILTERS)[number]>("");
   const [importing, setImporting] = useState(false);
 
-  const all = list.data ?? [];
+  // S2P profiles are suppliers too (stock, rate cards), but are set up on the S2P pages.
+  const all = (list.data ?? []).filter((s) => s.kind !== "s2p_profile");
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return all

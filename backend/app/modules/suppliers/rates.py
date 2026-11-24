@@ -649,6 +649,7 @@ def create_card(
         lines.append(SupplierRate(country_iso2=ln.country_iso2, network=ln.network,
                                   mccmnc=ln.mccmnc, notes=ln.notes,
                                   **{r: getattr(ln, r) for r in svc.RATES}))  # fmt: skip
+    svc.remember_networks(db, [(x.country_iso2, x.network, x.mccmnc) for x in lines])
     card = SupplierRateCard(
         supplier_id=sup.id, version=_next_version(db, sup.id), name=form.name, mode=form.mode,
         status="draft", currency=form.currency, effective_from=form.effective_from,
@@ -755,6 +756,9 @@ def import_cards(
         if errors or not groups:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "rate_file_has_errors")
         new_cards: list[SupplierRateCard] = []
+        svc.remember_networks(
+            db, [(ln.iso2, ln.network, ln.mccmnc) for g in groups.values() for ln in g]
+        )
         for d in sorted(groups):
             card = SupplierRateCard(
                 supplier_id=sup.id, version=_next_version(db, sup.id), name=name, mode=mode,
@@ -808,6 +812,7 @@ def save_card(
             setattr(row, r, _d(getattr(ln, r)))
         new_lines.append(row)
     card.lines = new_lines
+    svc.remember_networks(db, [(x.country_iso2, x.network, x.mccmnc) for x in new_lines])
     card.updated_at = datetime.now(UTC)
     db.flush()
     db.refresh(card)

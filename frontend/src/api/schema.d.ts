@@ -1584,6 +1584,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/geo/networks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Networks */
+        get: operations["list_networks_api_v1_geo_networks_get"];
+        put?: never;
+        /** Create Network */
+        post: operations["create_network_api_v1_geo_networks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/networks/{network_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Network */
+        put: operations["update_network_api_v1_geo_networks__network_id__put"];
+        post?: never;
+        /**
+         * Delete Network
+         * @description Removes the name from the list; rate lines already priced for it keep their text.
+         */
+        delete: operations["delete_network_api_v1_geo_networks__network_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/suppliers/rates/template": {
         parameters: {
             query?: never;
@@ -2070,6 +2109,162 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/s2p": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List S2P */
+        get: operations["list_s2p_api_v1_s2p_get"];
+        put?: never;
+        /** Create S2P */
+        post: operations["create_s2p_api_v1_s2p_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/s2p/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Supplier Options
+         * @description Suppliers a profile can use: any network supplier that is active or being set up.
+         */
+        get: operations["supplier_options_api_v1_s2p_suppliers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/s2p/{s2p_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get S2P */
+        get: operations["get_s2p_api_v1_s2p__s2p_id__get"];
+        /** Update S2P */
+        put: operations["update_s2p_api_v1_s2p__s2p_id__put"];
+        post?: never;
+        /** Delete S2P */
+        delete: operations["delete_s2p_api_v1_s2p__s2p_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/s2p/{s2p_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Status
+         * @description Activating needs at least one ready profile. Suspending or retiring the S2P does the
+         *     same to its profiles, so partners can't be given new stock from them.
+         */
+        post: operations["set_status_api_v1_s2p__s2p_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/s2p/{s2p_id}/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Profile */
+        post: operations["create_profile_api_v1_s2p__s2p_id__profiles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/s2p/{s2p_id}/profiles/{profile_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Profile */
+        put: operations["update_profile_api_v1_s2p__s2p_id__profiles__profile_id__put"];
+        post?: never;
+        /**
+         * Delete Profile
+         * @description Only a profile with no SIMs, rate cards or partners can be removed.
+         */
+        delete: operations["delete_profile_api_v1_s2p__s2p_id__profiles__profile_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/s2p/{s2p_id}/profiles/{profile_id}/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Services
+         * @description Set the profile's suppliers (in ICCID order) and the countries each one serves.
+         *
+         *     A country can be given to one supplier only. Once the profile has SIMs, its suppliers and
+         *     their order are fixed (each SIM already carries their ICCIDs); countries can still move.
+         */
+        put: operations["save_services_api_v1_s2p__s2p_id__profiles__profile_id__services_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/s2p/{s2p_id}/profiles/{profile_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Profile Status */
+        post: operations["profile_status_api_v1_s2p__s2p_id__profiles__profile_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/suppliers": {
         parameters: {
             query?: never;
@@ -2077,7 +2272,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Suppliers */
+        /**
+         * List Suppliers
+         * @description Every supplier, S2P profiles included (they hold stock and rate cards like any other);
+         *     the S2P itself is left out.
+         */
         get: operations["list_suppliers_api_v1_suppliers_get"];
         put?: never;
         /**
@@ -4092,6 +4291,23 @@ export interface components {
             /** Monitor Running */
             monitor_running: boolean;
         };
+        /** IccidOut */
+        IccidOut: {
+            /** Slot */
+            slot: number;
+            /** Supplier Id */
+            supplier_id: string;
+            /** Supplier Code */
+            supplier_code: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Iccid */
+            iccid: string;
+            /** Imsi */
+            imsi: string | null;
+            /** Msisdn */
+            msisdn: string | null;
+        };
         /** ImportCheck */
         ImportCheck: {
             /** Applied */
@@ -4721,6 +4937,44 @@ export interface components {
             /** Font Heading */
             font_heading?: ("inter" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
         };
+        /** NetworkForm */
+        NetworkForm: {
+            /** Country Iso2 */
+            country_iso2: string;
+            /** Name */
+            name: string;
+            /** Mccmnc */
+            mccmnc?: string[];
+            /** Technologies */
+            technologies?: string[];
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** NetworkOut */
+        NetworkOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Country Iso2 */
+            country_iso2: string;
+            /** Name */
+            name: string;
+            /** Mccmnc */
+            mccmnc: string[];
+            /** Technologies */
+            technologies: string[];
+            /** Is Active */
+            is_active: boolean;
+            /** Notes */
+            notes: string | null;
+        };
         /** NewCountryForm */
         NewCountryForm: {
             /** Name */
@@ -4808,6 +5062,16 @@ export interface components {
             services: string[];
             /** Currency */
             currency: string | null;
+            /**
+             * Kind
+             * @default mno
+             */
+            kind: string;
+            /**
+             * Slots
+             * @default []
+             */
+            slots: string[];
         };
         /** OptionTenant */
         OptionTenant: {
@@ -4854,6 +5118,23 @@ export interface components {
             country_iso2: string | null;
             /** Currency */
             currency: string | null;
+        };
+        /** PartOut */
+        PartOut: {
+            /** Supplier Id */
+            supplier_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Slot */
+            slot: number;
+            /** Countries */
+            countries: string[];
+            /** Outside Coverage */
+            outside_coverage: string[];
         };
         /** PartnerContact */
         PartnerContact: {
@@ -5238,6 +5519,62 @@ export interface components {
             secrets: string[];
             /** Action */
             action: string;
+            /**
+             * Iccids
+             * @default []
+             */
+            iccids: string[];
+        };
+        /** ProfileForm */
+        ProfileForm: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /** Sim Types */
+            sim_types?: string[];
+        };
+        /** ProfileOut */
+        ProfileOut: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Status */
+            status: string;
+            /** Sim Types */
+            sim_types: string[];
+            /** Suppliers */
+            suppliers: components["schemas"]["PartOut"][];
+            /** Countries */
+            countries: number;
+            /** Sims */
+            sims: {
+                [key: string]: number;
+            };
+            /** Rate Cards */
+            rate_cards: number;
+            /** Partners */
+            partners: number;
+            /** Ready */
+            ready: boolean;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ProfileServices
+         * @description The suppliers in ICCID order, each with its countries.
+         */
+        ProfileServices: {
+            /** Suppliers */
+            suppliers: components["schemas"]["SupplierPart"][];
         };
         /** QueriesOut */
         QueriesOut: {
@@ -5696,6 +6033,94 @@ export interface components {
             /** Info */
             info: string | null;
         };
+        /** S2PForm */
+        S2PForm: {
+            /** Name */
+            name: string;
+            /** Code */
+            code: string;
+            /** Legal Name */
+            legal_name?: string | null;
+            /** Country Iso2 */
+            country_iso2?: string | null;
+            /** Website */
+            website?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Contact Name */
+            contact_name?: string | null;
+            /** Services */
+            services?: string[];
+            /** Sim Types */
+            sim_types?: string[];
+            /** Currency */
+            currency?: string | null;
+            /** Billing Model */
+            billing_model?: string | null;
+            /** Payment Terms Days */
+            payment_terms_days?: number | null;
+            /** Contract Start */
+            contract_start?: string | null;
+            /** Contract End */
+            contract_end?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** S2POut */
+        S2POut: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Legal Name */
+            legal_name: string | null;
+            /** Country Iso2 */
+            country_iso2: string | null;
+            /** Website */
+            website: string | null;
+            /** Email */
+            email: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Contact Name */
+            contact_name: string | null;
+            /** Services */
+            services: string[];
+            /** Sim Types */
+            sim_types: string[];
+            /** Currency */
+            currency: string | null;
+            /** Billing Model */
+            billing_model: string | null;
+            /** Payment Terms Days */
+            payment_terms_days: number | null;
+            /** Contract Start */
+            contract_start: string | null;
+            /** Contract End */
+            contract_end: string | null;
+            /** Contract State */
+            contract_state: string;
+            /** Notes */
+            notes: string | null;
+            /** Status */
+            status: string;
+            /** Profiles */
+            profiles: components["schemas"]["ProfileOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** ScheduleIO */
         ScheduleIO: {
             /** Enabled */
@@ -5981,6 +6406,8 @@ export interface components {
             notes?: string | null;
             /** Iccid */
             iccid: string;
+            /** More Iccids */
+            more_iccids?: string[];
             /** Supplier Id */
             supplier_id: string;
             /**
@@ -6054,6 +6481,11 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Iccids
+             * @default []
+             */
+            iccids: components["schemas"]["IccidOut"][];
             /** Msisdn2 */
             msisdn2: string | null;
             /** Msisdn3 */
@@ -6336,6 +6768,14 @@ export interface components {
             /** Order Ref */
             order_ref?: string | null;
         };
+        /** StatusForm */
+        StatusForm: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "active" | "suspended" | "inactive";
+        };
         /**
          * Step
          * @enum {string}
@@ -6444,6 +6884,20 @@ export interface components {
             status: string;
             /** Assigned */
             assigned: boolean;
+            /**
+             * Kind
+             * @default mno
+             */
+            kind: string;
+            /** Parent Id */
+            parent_id?: string | null;
+            /** Parent Name */
+            parent_name?: string | null;
+            /**
+             * Countries
+             * @default 0
+             */
+            countries: number;
         };
         /** SupplierDetail */
         SupplierDetail: {
@@ -6453,6 +6907,8 @@ export interface components {
             code: string;
             /** Name */
             name: string;
+            /** Parent Id */
+            parent_id?: string | null;
             /** Legal Name */
             legal_name: string | null;
             /** Short Name */
@@ -6579,6 +7035,28 @@ export interface components {
             /** Mccmnc */
             mccmnc?: string | null;
         };
+        /** SupplierOption */
+        SupplierOption: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Sim Types */
+            sim_types: string[];
+            /** Coverage */
+            coverage: string[];
+        };
+        /** SupplierPart */
+        SupplierPart: {
+            /** Supplier Id */
+            supplier_id: string;
+            /** Countries */
+            countries?: string[];
+        };
         /** SupplierStatusForm */
         SupplierStatusForm: {
             /**
@@ -6624,6 +7102,10 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Parent Id */
+            parent_id?: string | null;
+            /** Parent Name */
+            parent_name?: string | null;
         };
         /** SuppliersIn */
         SuppliersIn: {
@@ -10331,6 +10813,134 @@ export interface operations {
             };
         };
     };
+    list_networks_api_v1_geo_networks_get: {
+        parameters: {
+            query?: {
+                country?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_network_api_v1_geo_networks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NetworkForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_network_api_v1_geo_networks__network_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                network_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NetworkForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_network_api_v1_geo_networks__network_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                network_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rate_template_api_v1_suppliers_rates_template_get: {
         parameters: {
             query?: {
@@ -11288,6 +11898,384 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StockResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_s2p_api_v1_s2p_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["S2POut"][];
+                };
+            };
+        };
+    };
+    create_s2p_api_v1_s2p_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["S2PForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["S2POut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    supplier_options_api_v1_s2p_suppliers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierOption"][];
+                };
+            };
+        };
+    };
+    get_s2p_api_v1_s2p__s2p_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                s2p_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["S2POut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_s2p_api_v1_s2p__s2p_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                s2p_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["S2PForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["S2POut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_s2p_api_v1_s2p__s2p_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                s2p_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_status_api_v1_s2p__s2p_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                s2p_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["S2POut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_profile_api_v1_s2p__s2p_id__profiles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                s2p_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["S2POut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_profile_api_v1_s2p__s2p_id__profiles__profile_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                s2p_id: string;
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["S2POut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_profile_api_v1_s2p__s2p_id__profiles__profile_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                s2p_id: string;
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["S2POut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_services_api_v1_s2p__s2p_id__profiles__profile_id__services_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                s2p_id: string;
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileServices"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["S2POut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    profile_status_api_v1_s2p__s2p_id__profiles__profile_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                s2p_id: string;
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["S2POut"];
                 };
             };
             /** @description Validation Error */

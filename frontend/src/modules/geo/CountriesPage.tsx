@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { api, call, type Schemas } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { useI18n, useT } from "@/i18n";
+import { NetworksSection } from "./Networks";
 import { Alert, Badge, Button, Card, Check, Field, Modal, Select, Spinner, cx, fmtDate } from "@/ui";
 import { CONTINENTS, Flag, geoKeys, localTime, mapUrl, splitList, useCanManageMasters, useCountries, useGeoNames, useRegions, type Country, type CountryDetail, type Region } from "./geo";
 
@@ -244,6 +245,8 @@ function CountryDialog({ iso2, canManage, regions, onClose, onOpen }: { iso2: st
               ))}
             </div>
           </section>
+
+          <NetworksSection iso2={c.iso2} canManage={canManage} />
 
           {c.borders.length > 0 && (
             <section>

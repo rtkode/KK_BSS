@@ -174,6 +174,11 @@ class SupplierChoice(BaseModel):
     sim_types: list[str]
     status: str
     assigned: bool
+    # "s2p_profile" for a profile of a SIM service provider; group those under parent_name.
+    kind: str = "mno"
+    parent_id: str | None = None
+    parent_name: str | None = None
+    countries: int = 0
 
 
 class CheckOut(BaseModel):
@@ -580,6 +585,11 @@ def _detail(db: Session, ctx: SessionContext, t: Tenant) -> PartnerDetail:
         for s in db.scalars(select(Supplier).where(Supplier.id.in_(assigned or {""})))
         if s.id not in choice_ids
     ]
+    parent_ids = {s.parent_id for s in [*choices, *extra] if s.parent_id}
+    parents = {
+        x.id: x.name
+        for x in db.scalars(select(Supplier).where(Supplier.id.in_(parent_ids or {""})))
+    }
     suppliers = [
         SupplierChoice(
             id=s.id,
@@ -589,6 +599,10 @@ def _detail(db: Session, ctx: SessionContext, t: Tenant) -> PartnerDetail:
             sim_types=list(s.sim_types or []),
             status=s.status,
             assigned=s.id in assigned,
+            kind=s.kind,
+            parent_id=s.parent_id,
+            parent_name=parents.get(s.parent_id) if s.parent_id else None,
+            countries=sum(1 for c in s.coverage if c.is_active),
         )
         for s in [*choices, *extra]
     ]

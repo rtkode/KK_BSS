@@ -5,6 +5,7 @@ import { api, call } from "@/api/client";
 import { useT } from "@/i18n";
 import { Alert, Button, Check, Modal, cx } from "@/ui";
 import { Segmented, today } from "@/modules/suppliers/rates";
+import { SupplierSelect } from "./SimDialogs";
 import { FormChip, Iccid, fmtNum, invKeys, templateUrl, useOptions, useRowMessage, useServiceName, type Batch, type Form, type ImportCheck } from "./inventory";
 
 const FIELD_LABEL: Record<string, string> = {
@@ -79,11 +80,15 @@ export function ImportSimsDialog({ onClose, onLoaded, supplierId }: { onClose: (
       <div className="grid gap-6 lg:grid-cols-[21rem_1fr]">
         <div className="space-y-4">
           <label className="block text-sm"><span className="mb-1 block font-medium text-slate-700">{t("inventory.import.supplier")} *</span>
-            <select value={form.supplier_id} onChange={(e) => change("supplier_id", e.target.value)} className={field}>
-              <option value="">{t("inventory.import.pickSupplier")}</option>
-              {options.data?.suppliers.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code}){s.status !== "active" ? ` · ${t(`suppliers.status.${s.status}`)}` : ""}</option>)}
-            </select>
+            <SupplierSelect value={form.supplier_id} onChange={(v) => change("supplier_id", v)} className={field} suppliers={options.data?.suppliers ?? []} />
           </label>
+          {supplier && supplier.slots.length > 1 && (
+            <div className="-mt-2 rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900 ring-1 ring-sky-200">
+              <p className="font-medium">{t("inventory.import.s2pTitle", { count: supplier.slots.length })}</p>
+              <ul className="mt-1 space-y-0.5">{supplier.slots.map((n, i) => <li key={n}><span className="font-mono">ICCID{i + 1}</span> · {n}</li>)}</ul>
+              <p className="mt-1 text-sky-800">{t("inventory.import.s2pHint")}</p>
+            </div>
+          )}
           <Segmented label={t("inventory.import.simType")} value={form.form_factor} onChange={(v) => change("form_factor", v)}
             options={[{ value: "esim", label: t("inventory.form.esim") }, { value: "psim", label: t("inventory.form.psim") }]} />
           {supplier && supplier.sim_types.length > 0 && !supplier.sim_types.includes(form.form_factor) && (
@@ -194,7 +199,7 @@ export function ImportSimsDialog({ onClose, onLoaded, supplierId }: { onClose: (
                         {r.preview.map((p) => (
                           <tr key={p.row}>
                             <td className="px-2 py-1 tabular-nums text-slate-400">{p.row}</td>
-                            <td className="px-2 py-1"><Iccid value={p.iccid} /></td>
+                            <td className="px-2 py-1"><Iccid value={p.iccid} />{p.iccids.map((x) => <div key={x} className="text-slate-500"><Iccid value={x} /></div>)}</td>
                             <td className="px-2 py-1 font-mono">{p.msisdn ?? "—"}</td>
                             <td className="px-2 py-1">{p.service_type}</td>
                             <td className="px-2 py-1 text-slate-500">{p.secrets.map((s) => FIELD_LABEL[s] ?? t(`inventory.fields.${s}`)).join(", ") || "—"}</td>
