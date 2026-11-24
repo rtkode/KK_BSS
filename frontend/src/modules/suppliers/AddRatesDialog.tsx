@@ -15,13 +15,22 @@ const num = (s: string) => Number(s.trim().replace(",", "."));
 const invalid = (s: string) => s.trim() !== "" && !(num(s) >= 0);
 
 /**
+ * The countries a supplier can be priced in, or null for any: its active coverage (for an S2P
+ * profile, the countries given to its suppliers, so none until some are given).
+ */
+export function servedBy(s: { kind?: string | null; coverage: { country_iso2: string; is_active: boolean }[] }): string[] | null {
+  const list = s.coverage.filter((x) => x.is_active).map((x) => x.country_iso2);
+  return list.length || s.kind === "s2p_profile" ? list : null;
+}
+
+/**
  * Type rates in by hand: one or more countries (optionally per network), saved as a "changes
  * only" version so everything else stays as it is. Publish straight away or keep it as a draft.
  * `start` prefills rows (e.g. a country's current lines, to change them).
  */
-export function AddRatesDialog({ supplierId, supplierName, currency, current, start, onClose }: {
+export function AddRatesDialog({ supplierId, supplierName, currency, current, start, coverage, onClose }: {
   supplierId: string; supplierName: string; currency: string; current: EffectiveLine[];
-  start?: EffectiveLine[]; onClose: () => void;
+  start?: EffectiveLine[]; coverage: string[] | null; onClose: () => void;
 }) {
   const t = useT();
   const qc = useQueryClient();
@@ -34,7 +43,11 @@ export function AddRatesDialog({ supplierId, supplierName, currency, current, st
     : [blank(1)]);
   const [nextKey, setNextKey] = useState(Math.max(start?.length ?? 0, 1) + 1);
   const [head, setHead] = useState({ effective_from: today(), currency, name: "" });
-  const options = useMemo(() => (countries.data ?? []).map((c) => ({ iso2: c.iso2, name: names.country(c) })).sort((a, b) => a.name.localeCompare(b.name)), [countries.data, names]);
+  const options = useMemo(() => {
+    const served = new Set(coverage ?? []);
+    return (countries.data ?? []).filter((c) => !coverage || served.has(c.iso2))
+      .map((c) => ({ iso2: c.iso2, name: names.country(c) })).sort((a, b) => a.name.localeCompare(b.name));
+  }, [countries.data, names, coverage]);
   const now = (r: Row) => current.find((l) => l.country_iso2 === r.country_iso2 && l.network.toLowerCase() === r.network.trim().toLowerCase() && l.mccmnc === r.mccmnc);
 
   const save = useMutation({
@@ -85,7 +98,7 @@ export function AddRatesDialog({ supplierId, supplierName, currency, current, st
           <label className="text-sm"><span className="mb-1 block font-medium text-slate-700">{t("suppliers.rates.name")}</span>
             <input value={head.name} maxLength={120} placeholder={t("suppliers.rates.add.namePlaceholder")} onChange={(e) => setHead({ ...head, name: e.target.value })} className={input} /></label>
         </div>
-        <p className="text-xs text-slate-500">{t("suppliers.rates.add.intro")}</p>
+        <p className="text-xs text-slate-500">{t("suppliers.rates.add.intro")}{coverage && <> {t("suppliers.rates.add.onlyServed", { count: coverage.length })}</>}</p>
 
         <div className="-mx-2 overflow-x-auto">
           <table className="w-full min-w-[58rem] text-left text-sm">

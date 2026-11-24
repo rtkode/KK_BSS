@@ -7,7 +7,7 @@ import { PageHeader } from "@/app/AdminLayout";
 import { useT } from "@/i18n";
 import { Alert, Button, Card, Modal, Select, Spinner, cx } from "@/ui";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
-import { AddRatesDialog } from "./AddRatesDialog";
+import { AddRatesDialog, servedBy } from "./AddRatesDialog";
 import { ImportRatesDialog } from "./ImportRatesDialog";
 import { RateMap } from "./RateMap";
 import {
@@ -269,7 +269,7 @@ export function SupplierRatesPage() {
           setAdding(ls?.length ? ls : [{ country_iso2: country, network: "", mccmnc: "", notes: null, card_id: "", version: 0, effective_from: on, currency }]);
           setCountry(null);
         } : undefined} />}
-      {adding && <AddRatesDialog supplierId={s.id} supplierName={s.name} currency={currency} current={lines} start={adding} onClose={() => setAdding(null)} />}
+      {adding && <AddRatesDialog supplierId={s.id} supplierName={s.name} currency={currency} current={lines} start={adding} coverage={servedBy(s)} onClose={() => setAdding(null)} />}
     </>
   );
 }

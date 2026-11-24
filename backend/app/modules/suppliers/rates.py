@@ -12,6 +12,7 @@ platform's own users see any of it.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Annotated, Any, Literal
@@ -387,9 +388,27 @@ def _detail(c: SupplierRateCard, cards: list[SupplierRateCard], sup: Supplier) -
     )  # fmt: skip
 
 
-def _check_lines(db: DbDep, mode: str, lines: list[LineForm]) -> None:
+def _coverage(sup: Supplier) -> set[str] | None:
+    """Countries a supplier can be priced in, or None for any: its active coverage (for an S2P
+    profile, the countries given to its suppliers, so none until some are given)."""
+    cov = {c.country_iso2 for c in sup.coverage if c.is_active}
+    return cov if cov or sup.kind == "s2p_profile" else None
+
+
+def _outside(sup: Supplier, countries: Iterable[str]) -> None:
+    cov = _coverage(sup)
+    bad = sorted({c.upper() for c in countries} - cov) if cov is not None else []
+    if bad:
+        more = f" +{len(bad) - 10}" if len(bad) > 10 else ""
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, [
+            f"Rates can only be added for countries {sup.name} serves. Not served: "
+            f"{', '.join(bad[:10])}{more}."])  # fmt: skip
+
+
+def _check_lines(db: DbDep, sup: Supplier, mode: str, lines: list[LineForm]) -> None:
     known = set(_names(db))
     keys: set[svc.Key] = set()
+    _outside(sup, (ln.country_iso2 for ln in lines))
     for ln in lines:
         iso2 = ln.country_iso2.upper()
         if iso2 not in known:
@@ -631,7 +650,7 @@ def create_card(
     if form.lines is not None:
         if not form.lines:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "rate_card_empty")
-        _check_lines(db, form.mode, form.lines)
+        _check_lines(db, sup, form.mode, form.lines)
         src = []
         lines = [SupplierRate(country_iso2=ln.country_iso2.upper(), network=ln.network,
                               mccmnc=ln.mccmnc, notes=ln.notes,
@@ -645,7 +664,10 @@ def create_card(
         src = []
     else:
         src = list(_card(cards, form.copy_from).lines)
+    cov = _coverage(sup)
     for ln in src:
+        if cov is not None and ln.country_iso2 not in cov:
+            continue
         lines.append(SupplierRate(country_iso2=ln.country_iso2, network=ln.network,
                                   mccmnc=ln.mccmnc, notes=ln.notes,
                                   **{r: getattr(ln, r) for r in svc.RATES}))  # fmt: skip
@@ -705,7 +727,11 @@ def import_cards(
     file_ccy = {str(r.get("currency") or "").strip().upper() for _, r in raw} - {""}
     if file_ccy and file_ccy != {ccy}:
         notes_out.append(f"currency_in_file:{','.join(sorted(file_ccy))}")
+    cov = _coverage(sup)
     for ln in parsed:
+        if cov is not None and ln.iso2 and ln.iso2 not in cov:
+            ln.errors.append(f"{sup.name} doesn't serve {ln.country}: add it to the "
+                             "supplier's countries first.")  # fmt: skip
         if ln.effective_from is None:
             if effective_from is None:
                 ln.errors.append("No effective date: add an Effective Date column or pick one.")
@@ -796,7 +822,7 @@ def save_card(
     card = _card(cards, card_id)
     if card.status != "draft":
         raise HTTPException(status.HTTP_409_CONFLICT, "rate_card_not_draft")
-    _check_lines(db, form.mode, form.lines)
+    _check_lines(db, sup, form.mode, form.lines)
     before = _snap(card)
     for attr in ("name", "mode", "effective_from", "currency", "notes"):
         setattr(card, attr, getattr(form, attr))
@@ -844,6 +870,7 @@ def publish_card(
         raise HTTPException(status.HTTP_409_CONFLICT, "rate_card_not_draft")
     if not card.lines:
         raise HTTPException(status.HTTP_409_CONFLICT, "rate_card_empty")
+    _outside(sup, (x.country_iso2 for x in card.lines))
     before = _snap(card)
     card.status = "published"
     card.published_at = datetime.now(UTC)

@@ -13,6 +13,7 @@ import {
   useRateCard, useRateRights, type RateCardDetail, type RateField, type RateLine,
 } from "./rates";
 import { Facts, useSupplier } from "./suppliers";
+import { servedBy } from "./AddRatesDialog";
 
 const KINDS = ["all", "new", "up", "down", "mixed", "removed", "same"] as const;
 
@@ -88,7 +89,7 @@ export function RateCardPage() {
       )}
 
       {editing ? (
-        <CardEditor card={c} supplierId={s.id} onDone={(saved) => { if (saved) done(saved); setEditing(false); }} />
+        <CardEditor card={c} supplierId={s.id} coverage={servedBy(s)} onDone={(saved) => { if (saved) done(saved); setEditing(false); }} />
       ) : (
         <div className="grid gap-4 xl:grid-cols-[20rem_1fr]">
           <Card title={t("suppliers.rates.details")} className="self-start">
@@ -181,7 +182,7 @@ const toRow = (l: RateLine, key: number): Row => ({
 });
 
 /** Edit a draft: its details and every line, in a grid. */
-function CardEditor({ card, supplierId, onDone }: { card: RateCardDetail; supplierId: string; onDone: (saved?: RateCardDetail) => void }) {
+function CardEditor({ card, supplierId, coverage, onDone }: { card: RateCardDetail; supplierId: string; coverage: string[] | null; onDone: (saved?: RateCardDetail) => void }) {
   const t = useT();
   const countries = useCountries();
   const names = useGeoNames();
@@ -192,6 +193,8 @@ function CardEditor({ card, supplierId, onDone }: { card: RateCardDetail; suppli
   const [filter, setFilter] = useState("");
   const [adding, setAdding] = useState("");
   const options = useMemo(() => (countries.data ?? []).map((c) => ({ iso2: c.iso2, name: names.country(c) })).sort((a, b) => a.name.localeCompare(b.name)), [countries.data, names]);
+  const served = useMemo(() => new Set(coverage ?? []), [coverage]);
+  const addable = coverage ? options.filter((o) => served.has(o.iso2)) : options;
   const nameOf = (iso2: string) => options.find((o) => o.iso2 === iso2)?.name ?? iso2;
 
   const save = useMutation({
@@ -248,7 +251,7 @@ function CardEditor({ card, supplierId, onDone }: { card: RateCardDetail; suppli
             setAdding("");
           }} className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm" aria-label={t("suppliers.rates.addCountry")}>
             <option value="">{t("suppliers.rates.addCountry")}</option>
-            {options.map((o) => <option key={o.iso2} value={o.iso2}>{o.name}</option>)}
+            {addable.map((o) => <option key={o.iso2} value={o.iso2}>{o.name}</option>)}
           </select>
         </div>
       }>

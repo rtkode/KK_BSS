@@ -157,3 +157,22 @@ def test_network_providers_per_country(admin: Session) -> None:
         ).status_code
         == 422
     )
+
+
+def test_profile_rates_only_for_its_countries(admin: Session) -> None:
+    _, pid, _, _ = _setup(admin)
+    card = {"mode": "partial", "effective_from": "2026-01-01", "currency": "USD", "publish": True}
+    line = {"network": "", "mccmnc": "", "data_per_mb": 0.01}
+    r = admin.post(f"/api/v1/suppliers/{pid}/rate-cards",
+                   json=card | {"lines": [line | {"country_iso2": "FR"}]})  # fmt: skip
+    assert r.status_code == 422 and "Not served: FR" in r.text
+    ok = card | {"lines": [line | {"country_iso2": c} for c in ("IN", "AE", "AU")]}
+    r = admin.post(f"/api/v1/suppliers/{pid}/rate-cards", json=ok)
+    assert r.status_code == 201, r.text
+    csv = "Country,Data/MB,Effective Date\nIndia,0.02,2026-02-01\nFrance,0.02,2026-02-01\n"
+    files = {"file": ("r.csv", csv.encode())}
+    r = admin.post(
+        f"/api/v1/suppliers/{pid}/rate-cards/import", files=files, data={"mode": "partial"}
+    )
+    pre = r.json()
+    assert [e["country"] for e in pre["errors"]] == ["France"]

@@ -1910,6 +1910,7 @@
         "title": "Añadir tarifas de {name}",
         "namePlaceholder": "p. ej. nueva tarifa de Japón (opcional)",
         "intro": "Escribe las tarifas por país. Añade una red o un MCCMNC solo si la tarifa es para una red concreta. Solo cambian estos países: el resto de tarifas se queda igual.",
+        "onlyServed": "Solo se pueden tarifar los {{count}} países que atiende este proveedor.",
         "pickCountry": "Elige un país…",
         "changes": "Sustituye la tarifa actual",
         "isNew": "Tarifa nueva (aún no hay ninguna vigente)",
