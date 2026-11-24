@@ -42,13 +42,22 @@ export function OpsDashboard({ me }: { me: Me }) {
 
   return (
     <div className="space-y-5">
-      <NocHero name={me.full_name.split(" ")[0] ?? ""} overall={worst} lights={lights} quick={QUICK} updated={fmt.time(d.generated_at)}
+      <NocHero name={me.full_name.split(" ")[0] ?? ""} overall={worst} quick={QUICK} updated={fmt.time(d.generated_at)}
         fetching={q.isFetching} onRefresh={() => void q.refetch()}
-        stats={[
-          { label: t("dashboard.ops.kpi.partners"), value: fmt.num(d.partners.active) },
-          { label: t("dashboard.ops.kpi.coverage"), value: fmt.num(d.suppliers.countries) },
-          { label: t("dashboard.ops.kpi.stock"), value: fmt.compact(available) },
-          { label: t("dashboard.ops.kpi.live"), value: fmt.compact(live) },
+        health={lights.filter((l) => ["db", "api", "mail"].includes(l.key))}
+        stations={[
+          { key: "suppliers", icon: Truck, to: "/suppliers", value: fmt.num(d.suppliers.active), label: t("dashboard.ops.station.suppliers"),
+            sub: t("dashboard.ops.station.suppliersSub", { countries: d.suppliers.countries, networks: d.suppliers.networks }),
+            tone: d.suppliers.active ? lightTone(lights, "suppliers") : "off" },
+          { key: "stock", icon: CardSim, to: "/inventory", value: fmt.compact(available), label: t("dashboard.ops.station.stock"),
+            sub: t("dashboard.ops.station.stockSub", { esim: fmt.compact(inv.by_form.esim ?? 0), psim: fmt.compact(inv.by_form.psim ?? 0) }),
+            tone: lightTone(lights, "stock") },
+          { key: "partners", icon: Building2, to: "/network", value: fmt.num(d.partners.active), label: t("dashboard.ops.station.partners"),
+            sub: t("dashboard.ops.station.partnersSub", { onboarding: d.partners.onboarding, live: d.partners.live_api }),
+            tone: d.partners.active ? "ok" : "off" },
+          { key: "service", icon: Signal, to: "/inventory", value: fmt.compact(live), label: t("dashboard.ops.station.service"),
+            sub: t("dashboard.ops.station.serviceSub", { activated: inv.activated_24h }),
+            tone: live ? "ok" : "off" },
         ]} />
 
       {/* KPIs */}
@@ -209,6 +218,7 @@ function humanize(action: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+const lightTone = (ls: Light[], key: string): Tone => ls.find((l) => l.key === key)?.tone ?? "off";
 const dbTone = (s: string): Tone => (s === "healthy" ? "ok" : s === "degraded" ? "warn" : s === "critical" ? "bad" : "off");
 const backupTone = (at: string | null | undefined): Tone | undefined => {
   if (!at) return "warn";

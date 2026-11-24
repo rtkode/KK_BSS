@@ -688,8 +688,17 @@
       "auditLog": "Registro de auditoría",
       "noActivity": "Nada todavía.",
       "system": "Sistema",
-      "nodesUp": "{up} de {total} sistemas en verde",
-      "systems": "Sistemas"
+      "chain": "Del proveedor al abonado",
+      "station": {
+        "suppliers": "Proveedores",
+        "suppliersSub": "{countries} países · {networks} redes",
+        "stock": "SIM en stock",
+        "stockSub": "eSIM {esim} · pSIM {psim}",
+        "partners": "Socios",
+        "partnersSub": "{onboarding} en alta · {live} en API de producción",
+        "service": "En servicio",
+        "serviceSub": "{activated} activadas hoy"
+      }
     },
     "event": {
       "db_alert": "Base de datos: {message}",

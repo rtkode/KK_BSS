@@ -688,8 +688,17 @@
       "auditLog": "Audit log",
       "noActivity": "Nothing yet.",
       "system": "System",
-      "nodesUp": "{up} of {total} systems green",
-      "systems": "Systems"
+      "chain": "From supplier to subscriber",
+      "station": {
+        "suppliers": "Suppliers",
+        "suppliersSub": "{countries} countries · {networks} networks",
+        "stock": "SIMs in stock",
+        "stockSub": "eSIM {esim} · pSIM {psim}",
+        "partners": "Partners",
+        "partnersSub": "{onboarding} onboarding · {live} on live API",
+        "service": "In service",
+        "serviceSub": "{activated} activated today"
+      }
     },
     "event": {
       "db_alert": "Database: {message}",
