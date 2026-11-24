@@ -3224,7 +3224,31 @@
     "accountDefault": "Account default",
     "accountDefaultText": "Follow what your account uses (now {theme}), including any change made later.",
     "fontsIntro": "Leave a font on the theme font to use {heading} for headings and {body} for text.",
-    "backToDefault": "Go back to the account default"
+    "backToDefault": "Go back to the account default",
+    "banner": "Dashboard banner",
+    "bannerIntro": "The look of the panel at the top of your dashboard. Only you see your choice.",
+    "looks": {
+      "ivory": {
+        "name": "Ivory",
+        "text": "Warm cream and soft gold. Light and calm."
+      },
+      "pearl": {
+        "name": "Pearl",
+        "text": "Crisp white and silver, with your brand colour."
+      },
+      "sage": {
+        "name": "Sage",
+        "text": "Soft green with bronze accents."
+      },
+      "rose": {
+        "name": "Rosé",
+        "text": "Blush tones with rose gold."
+      },
+      "midnight": {
+        "name": "Midnight",
+        "text": "Deep ink and champagne gold."
+      }
+    }
   },
   "s2p": {
     "countries_one": "{count} country",

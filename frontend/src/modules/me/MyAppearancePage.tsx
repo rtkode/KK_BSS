@@ -7,6 +7,7 @@ import { keys, useCurrentBranding, useMe } from "@/app/queries";
 import { THEMES, themeDef, useThemePreview, type ThemeId } from "@/app/themes";
 import { useT } from "@/i18n";
 import { FontPicker, FontSample, ThemeThumb } from "@/modules/branding/AppearancePage";
+import { BANNER_STYLES, type BannerStyle } from "@/modules/dashboard/NocHero";
 import { Alert, Button, Card, Spinner, cx } from "@/ui";
 
 type Mine = Schemas["MyAppearance"];
@@ -24,10 +25,12 @@ export function MyAppearancePage() {
   const [theme, setTheme] = useState<ThemeId | null | undefined>(undefined);
   const [fontBody, setFontBody] = useState<string | null>(null);
   const [fontHeading, setFontHeading] = useState<string | null>(null);
+  const [look, setLook] = useState<BannerStyle | null>(null);
   const reset = (m: Mine) => {
     setTheme(m.theme ? themeDef(m.theme).id : null);
     setFontBody(m.font_body ?? null);
     setFontHeading(m.font_heading ?? null);
+    setLook((m.dashboard_style as BannerStyle | null | undefined) ?? null);
   };
   useEffect(() => { if (me && theme === undefined) reset(me.appearance ?? {}); }, [me, theme]);
 
@@ -50,9 +53,10 @@ export function MyAppearancePage() {
 
   if (!me || !branding || theme === undefined) return <Spinner />;
   const dirty = theme !== (saved.theme ? themeDef(saved.theme).id : null)
-    || fontBody !== (saved.font_body ?? null) || fontHeading !== (saved.font_heading ?? null);
-  const following = theme === null && fontBody === null && fontHeading === null;
-  const body: Mine = { theme: theme as Mine["theme"], font_body: fontBody as Font | null, font_heading: fontHeading as Font | null };
+    || fontBody !== (saved.font_body ?? null) || fontHeading !== (saved.font_heading ?? null)
+    || look !== (saved.dashboard_style ?? null);
+  const following = theme === null && fontBody === null && fontHeading === null && look === null;
+  const body: Mine = { theme: theme as Mine["theme"], font_body: fontBody as Font | null, font_heading: fontHeading as Font | null, dashboard_style: look };
 
   return (
     <>
@@ -102,13 +106,56 @@ export function MyAppearancePage() {
           </div>
         </Card>
       </div>
+      <div className="mt-6">
+        <Card title={t("myAppearance.banner")}>
+          <p className="-mt-1 mb-5 text-sm text-slate-500">{t("myAppearance.bannerIntro")}</p>
+          <div role="radiogroup" aria-label={t("myAppearance.banner")} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {BANNER_STYLES.map((id) => {
+              const on = (look ?? "ivory") === id;
+              return (
+                <button key={id} type="button" role="radio" aria-checked={on} onClick={() => setLook(id === "ivory" ? null : id)}
+                  className={cx("flex flex-col rounded-xl border bg-white p-2.5 text-left transition", on ? "border-brand ring-2 ring-brand/30" : "border-slate-200 hover:border-slate-300")}>
+                  <BannerThumb look={id} />
+                  <div className="mt-2.5 px-0.5 font-medium text-slate-900">{t(`myAppearance.looks.${id}.name`)}</div>
+                  <p className="mt-0.5 px-0.5 text-xs leading-snug text-slate-500">{t(`myAppearance.looks.${id}.text`)}</p>
+                </button>
+              );
+            })}
+          </div>
+        </Card>
+      </div>
       {!following && (
         <p className="mt-4 text-sm text-slate-500">
-          <button type="button" className="font-medium text-brand-ink hover:underline" onClick={() => { setTheme(null); setFontBody(null); setFontHeading(null); }}>
+          <button type="button" className="font-medium text-brand-ink hover:underline" onClick={() => { setTheme(null); setFontBody(null); setFontHeading(null); setLook(null); }}>
             {t("myAppearance.backToDefault")}
           </button>
         </p>
       )}
     </>
+  );
+}
+
+/** A small painted preview of a dashboard banner look. */
+function BannerThumb({ look }: { look: BannerStyle }) {
+  return (
+    <div data-look={look} className="salon relative h-24 overflow-hidden rounded-lg">
+      <div className="absolute inset-[4px] rounded-md ring-1 ring-[var(--s-frame)]" />
+      <div className="relative p-3">
+        <div className="h-1 w-8 rounded-full bg-[var(--s-accent)]" />
+        <div className="font-display mt-1.5 text-sm leading-none text-[var(--s-text)]">Good evening</div>
+        <div className="mt-3 flex items-center gap-1.5">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="flex items-center gap-1.5">
+              <span className="salon-medal h-4 w-4 rounded-full" />
+              {i < 2 && <span className="h-px w-4 bg-[var(--s-accent)] opacity-60" />}
+            </span>
+          ))}
+        </div>
+        <div className="mt-2.5 flex gap-1">
+          <span className="salon-gold h-2.5 w-9 rounded-full" />
+          <span className="salon-ghost h-2.5 w-7 rounded-full" />
+        </div>
+      </div>
+    </div>
   );
 }

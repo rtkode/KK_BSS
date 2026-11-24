@@ -16283,6 +16283,24 @@
               }
             ],
             "title": "Font Heading"
+          },
+          "dashboard_style": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ivory",
+                  "pearl",
+                  "sage",
+                  "rose",
+                  "midnight"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dashboard Style"
           }
         },
         "type": "object",

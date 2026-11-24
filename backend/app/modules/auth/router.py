@@ -74,12 +74,17 @@ class Me(BaseModel):
     csrf_token: str
 
 
+DashboardStyle = Literal["ivory", "pearl", "sage", "rose", "midnight"]
+
+
 class MyAppearance(BaseModel):
     """None for any part: follow the account's appearance."""
 
     theme: Theme | None = None
     font_body: Font | None = None
     font_heading: Font | None = None
+    # The look of the dashboard's opening banner (None: the default, ivory).
+    dashboard_style: DashboardStyle | None = None
 
 
 class LanguageForm(BaseModel):

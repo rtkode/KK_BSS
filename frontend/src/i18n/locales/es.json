@@ -3358,7 +3358,31 @@
     "accountDefault": "Predeterminado de la cuenta",
     "accountDefaultText": "Seguir lo que usa su cuenta (ahora {theme}), incluidos los cambios posteriores.",
     "fontsIntro": "Deje una fuente en la del tema para usar {heading} en los títulos y {body} en el texto.",
-    "backToDefault": "Volver al predeterminado de la cuenta"
+    "backToDefault": "Volver al predeterminado de la cuenta",
+    "banner": "Banner del panel",
+    "bannerIntro": "El aspecto del bloque superior de tu panel. Solo tú ves tu elección.",
+    "looks": {
+      "ivory": {
+        "name": "Marfil",
+        "text": "Crema cálida y oro suave. Claro y sereno."
+      },
+      "pearl": {
+        "name": "Perla",
+        "text": "Blanco nítido y plata, con el color de tu marca."
+      },
+      "sage": {
+        "name": "Salvia",
+        "text": "Verde suave con detalles en bronce."
+      },
+      "rose": {
+        "name": "Rosé",
+        "text": "Tonos rosados con oro rosa."
+      },
+      "midnight": {
+        "name": "Medianoche",
+        "text": "Tinta profunda y oro champán."
+      }
+    }
   },
   "s2p": {
     "countries_one": "{count} país",
