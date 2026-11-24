@@ -11,16 +11,9 @@ export type Quick = { key: string; to: string; icon: LucideIcon };
 // Muted, jewel-like status colours that sit well on ink and gold.
 const JEWEL: Record<Tone, string> = { ok: "#9fd3b1", warn: "#e2c07a", bad: "#e59a8c", off: "#7c808c" };
 
-// The five systems sit on the outer orbit around the core (percent of the map area).
-const SPOTS = [0, 1, 2, 3, 4].map((i) => {
-  const a = ((-90 + i * 72) * Math.PI) / 180;
-  return { x: 50 + 28 * Math.cos(a), y: 53 + 33 * Math.sin(a), right: Math.cos(a) > 0.2, left: Math.cos(a) < -0.2 };
-});
-
 /**
- * The dashboard's opening panel: an ink-and-champagne "operations salon". The platform sits at
- * the centre of a hairline orbit with each system as a small jewel on it; a soft light travels
- * along every healthy link. Typography is serif and spacious, and motion is slow and quiet.
+ * The dashboard's opening panel: an ink-and-champagne "operations salon". Each system is a row in
+ * a gold-ruled register, set over faint signal waves. Typography is serif and spacious, and motion is slow and quiet.
  */
 export function NocHero({ name, overall, lights, stats, quick, updated, fetching, onRefresh }: {
   name: string; overall: Tone; lights: Light[]; stats: Stat[]; quick: Quick[]; updated: string; fetching: boolean; onRefresh: () => void;
@@ -82,77 +75,39 @@ export function NocHero({ name, overall, lights, stats, quick, updated, fetching
           </div>
         </div>
 
-        {/* Right: the orbit (from md up) */}
-        <div className="relative hidden min-h-[380px] md:block">
-          <div aria-hidden className="salon-halo absolute left-1/2 top-[53%] h-[340px] w-[340px] -translate-x-1/2 -translate-y-1/2 rounded-full" />
-          <svg aria-hidden className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-            <defs>
-              <linearGradient id="salon-line" x1="0" x2="1">
-                <stop offset="0" stopColor="#c9a96e" stopOpacity="0.05" />
-                <stop offset="0.5" stopColor="#c9a96e" stopOpacity="0.45" />
-                <stop offset="1" stopColor="#c9a96e" stopOpacity="0.05" />
-              </linearGradient>
-            </defs>
-            {[28, 18, 9].map((r, i) => (
-              <ellipse key={r} cx="50" cy="53" rx={r} ry={r * 1.18} fill="none" stroke="#c9a96e" strokeOpacity={[0.28, 0.16, 0.12][i]} strokeWidth="1"
-                vectorEffect="non-scaling-stroke" strokeDasharray={i === 1 ? "1 4" : undefined} />
+        {/* Right: the system register, over faint signal waves */}
+        <div className="relative px-6 pb-7 sm:px-10 lg:py-10 lg:pl-0">
+          <svg aria-hidden className="pointer-events-none absolute -bottom-10 -right-10 h-[460px] w-[460px] text-[#c9a96e]" viewBox="0 0 200 200">
+            {[30, 55, 80, 105, 130, 155, 180].map((r, i) => (
+              <circle key={r} cx="200" cy="200" r={r} fill="none" stroke="currentColor" strokeOpacity={0.22 - i * 0.025} strokeWidth="0.5" />
             ))}
-            {lights.map((l, i) => {
-              const p = SPOTS[i]!;
-              const d = `M50 53 L ${p.x} ${p.y}`;
-              return (
-                <g key={l.key}>
-                  <path d={d} stroke="url(#salon-line)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-                  {l.tone !== "off" && (
-                    <path d={d} stroke={JEWEL[l.tone]} strokeWidth="1.6" strokeLinecap="round" vectorEffect="non-scaling-stroke"
-                      pathLength={100} className={cx("salon-pulse", l.tone === "bad" && "salon-pulse-fast")} style={{ animationDelay: `${i * 0.7}s` }} />
-                  )}
-                </g>
-              );
-            })}
+            <circle cx="200" cy="200" r="5" fill="currentColor" fillOpacity="0.5" />
           </svg>
-
-          {/* Core emblem */}
-          <div className="absolute left-1/2 top-[53%] -translate-x-1/2 -translate-y-1/2">
-            <div className="salon-core flex h-[88px] w-[88px] flex-col items-center justify-center rounded-full">
-              <span className="font-display text-[1.6rem] leading-none text-[#f8f4ea]">{up}<span className="text-base text-[#c9a96e]">/{lights.length}</span></span>
-              <span className="mt-1 text-[0.55rem] font-medium uppercase tracking-[0.28em] text-[#c9a96e]">{t("dashboard.ops.core")}</span>
+          <div className="relative rounded-[22px] border border-[#c9a96e]/20 bg-white/[0.025] p-2 backdrop-blur-sm">
+            <div className="flex items-baseline justify-between px-4 pb-2 pt-3">
+              <span className="text-[0.64rem] font-medium uppercase tracking-[0.28em] text-[#c9a96e]">{t("dashboard.ops.systems")}</span>
+              <span className="font-display text-lg text-[#f8f4ea]">{up}<span className="text-sm text-[#c9a96e]"> / {lights.length}</span></span>
             </div>
+            <ul>
+              {lights.map((l, i) => (
+                <li key={l.key}>
+                  <Link to={l.to} className={cx("group flex items-center gap-4 rounded-2xl px-4 py-3 transition hover:bg-white/[0.04]", i > 0 && "border-t border-[#c9a96e]/10")}>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#c9a96e]/35 bg-[#111217] transition group-hover:border-[#c9a96e]/80">
+                      <l.icon className="h-4 w-4 text-[#e8dcc0]" strokeWidth={1.5} />
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-sm text-[#f4efe4]/85">{t(`dashboard.ops.light.${l.key}`)}</span>
+                    <span className="font-display truncate text-[0.95rem] italic" style={{ color: l.tone === "off" ? "#a8abb3" : JEWEL[l.tone] }}>{l.text}</span>
+                    <span className="relative flex h-3 w-3 shrink-0 items-center justify-center">
+                      {l.tone !== "off" && <span className="absolute inset-0 rounded-full opacity-30 blur-[3px]" style={{ background: JEWEL[l.tone] }} />}
+                      <span className="relative h-2 w-2 rounded-full" style={{ background: JEWEL[l.tone] }} />
+                    </span>
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#f4efe4]/25 transition group-hover:text-[#c9a96e]" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
-
-          {/* Systems */}
-          {lights.map((l, i) => {
-            const p = SPOTS[i]!;
-            return (
-              <Link key={l.key} to={l.to} style={{ left: `${p.x}%`, top: `${p.y}%` }}
-                className={cx("group absolute flex -translate-y-1/2 items-center gap-3",
-                  p.right ? "-translate-x-[18px]" : p.left ? "-translate-x-[calc(100%-18px)] flex-row-reverse text-right" : "-translate-x-1/2 flex-col-reverse !gap-1.5 text-center")}>
-                <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#c9a96e]/40 bg-[#111217] transition group-hover:border-[#c9a96e]">
-                  <l.icon className="h-4 w-4 text-[#e8dcc0]" strokeWidth={1.5} />
-                  <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[#111217]" style={{ background: JEWEL[l.tone] }} />
-                </span>
-                <span className="min-w-0">
-                  <span className="block whitespace-nowrap text-[0.6rem] font-medium uppercase tracking-[0.22em] text-[#f4efe4]/50">{t(`dashboard.ops.light.${l.key}`)}</span>
-                  <span className="font-display block whitespace-nowrap text-[0.95rem] italic" style={{ color: l.tone === "off" ? "#a8abb3" : JEWEL[l.tone] }}>{l.text}</span>
-                </span>
-              </Link>
-            );
-          })}
         </div>
-
-        {/* Below md: the same systems as a list */}
-        <ul className="divide-y divide-[#c9a96e]/15 border-t border-[#c9a96e]/15 px-7 md:hidden">
-          {lights.map((l) => (
-            <li key={l.key}>
-              <Link to={l.to} className="flex items-center gap-3 py-3">
-                <l.icon className="h-4 w-4 text-[#c9a96e]" strokeWidth={1.5} />
-                <span className="min-w-0 flex-1 truncate text-sm text-[#f4efe4]/85">{t(`dashboard.ops.light.${l.key}`)}</span>
-                <span className="font-display truncate text-sm italic" style={{ color: JEWEL[l.tone] }}>{l.text}</span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-[#f4efe4]/30" />
-              </Link>
-            </li>
-          ))}
-        </ul>
       </div>
     </section>
   );

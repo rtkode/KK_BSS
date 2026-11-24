@@ -375,20 +375,12 @@ main table tbody tr:hover { background-color: color-mix(in srgb, var(--color-sla
   mix-blend-mode: overlay;
   pointer-events: none;
 }
-.salon-halo { background: radial-gradient(circle, rgba(201, 169, 110, 0.14), transparent 65%); }
-.salon-core {
-  background: radial-gradient(circle at 35% 30%, #23242c, #121318 70%);
-  box-shadow: 0 0 0 1px rgba(201, 169, 110, 0.55), 0 0 0 7px rgba(201, 169, 110, 0.06), 0 18px 40px -12px rgba(0, 0, 0, 0.8);
-}
 .salon-gold {
   background: linear-gradient(180deg, #ecd9a8, #c9a96e 60%, #b08f55);
   box-shadow: 0 8px 22px -10px rgba(201, 169, 110, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
-.salon-pulse { stroke-dasharray: 7 100; animation: salon-travel 3.6s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
-.salon-pulse-fast { animation-duration: 1.6s; }
 .salon-breathe { opacity: 0.25; animation: salon-breathe 3s ease-in-out infinite; }
-@keyframes salon-travel { from { stroke-dashoffset: 107; } to { stroke-dashoffset: 0; } }
 @keyframes salon-breathe { 0%, 100% { transform: scale(0.6); opacity: 0.35; } 50% { transform: scale(1); opacity: 0.12; } }
 @media (prefers-reduced-motion: reduce) {
-  .salon-pulse, .salon-breathe { animation: none; }
+  .salon-breathe { animation: none; }
 }

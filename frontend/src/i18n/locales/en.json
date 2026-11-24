@@ -689,7 +689,7 @@
       "noActivity": "Nothing yet.",
       "system": "System",
       "nodesUp": "{up} of {total} systems green",
-      "core": "Core"
+      "systems": "Systems"
     },
     "event": {
       "db_alert": "Database: {message}",
