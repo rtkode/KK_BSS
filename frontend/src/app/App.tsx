@@ -29,6 +29,7 @@ import { SupplierRatesPage } from "@/modules/suppliers/SupplierRatesPage";
 import { RateCardPage } from "@/modules/suppliers/RateCardPage";
 import { InventoryPage } from "@/modules/inventory/InventoryPage";
 import { SimPage } from "@/modules/inventory/SimPage";
+import { MyAppearancePage } from "@/modules/me/MyAppearancePage";
 import { RateComparisonPage } from "@/modules/suppliers/RateComparisonPage";
 
 export function App() {
@@ -45,6 +46,7 @@ export function App() {
         <Route path="settings" element={<SettingsHomePage />} />
         <Route path="settings/appearance" element={<AppearancePage />} />
         <Route path="settings/branding" element={<BrandingPage />} />
+        <Route path="me/appearance" element={<MyAppearancePage />} />
         <Route path="audit" element={<AuditPage />} />
         <Route path="network" element={<NetworkPage />} />
         <Route path="network/new" element={<PartnerWizard />} />

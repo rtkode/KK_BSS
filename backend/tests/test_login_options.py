@@ -142,3 +142,16 @@ def test_required_second_step(
     )
     assert r.status_code == 200, r.text
     assert r.json()["status"] == "mfa_enrollment_required"
+
+
+def test_appearance_is_personal(admin: Session) -> None:
+    me = admin.get(f"{API}/auth/me").json()
+    assert me["appearance"] == {"theme": None, "font_body": None, "font_heading": None}
+    look = {"theme": "elegant", "font_body": None, "font_heading": None}
+    r = admin.put(f"{API}/auth/me/appearance", json=look)
+    assert r.status_code == 200 and r.json()["appearance"]["theme"] == "elegant"
+    assert admin.put(f"{API}/auth/me/appearance", json={"theme": "nope"}).status_code == 422
+    # The account's own appearance is untouched.
+    assert admin.get(f"{API}/branding").json()["theme"] != "elegant"
+    r = admin.put(f"{API}/auth/me/appearance", json={})
+    assert r.json()["appearance"]["theme"] is None

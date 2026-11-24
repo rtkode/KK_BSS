@@ -146,7 +146,7 @@ export function AppearancePage() {
 type Font = NonNullable<Schemas["AppearanceUpdate"]["font_body"]>;
 
 /** A short specimen of the chosen pair, as it will look on a page. */
-function FontSample({ body, heading }: { body: string; heading: string }) {
+export function FontSample({ body, heading }: { body: string; heading: string }) {
   const t = useT();
   const b = fontDef(body), h = fontDef(heading);
   useEffect(() => { void loadFont(body); void loadFont(heading); }, [body, heading]);
@@ -166,7 +166,7 @@ function FontSample({ body, heading }: { body: string; heading: string }) {
 }
 
 /** A grid of fonts, each shown in its own face. `null` = the theme's font. */
-function FontPicker({ label, value, themeFont, disabled, onChange, sample }: {
+export function FontPicker({ label, value, themeFont, disabled, onChange, sample }: {
   label: string; value: string | null; themeFont: string; disabled: boolean; onChange: (v: string | null) => void; sample: string;
 }) {
   const t = useT();
@@ -231,7 +231,7 @@ function LayoutOption({ selected, disabled, onClick, name, description, children
 }
 
 /** A tiny drawing of the admin screen in a theme's own colours. */
-function ThemeThumb({ t }: { t: ThemeDef }) {
+export function ThemeThumb({ t }: { t: ThemeDef }) {
   const tr = useT();
   const p = t.preview;
   const r = Math.min(p.radius, 8);

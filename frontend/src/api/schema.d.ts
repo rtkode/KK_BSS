@@ -109,6 +109,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/me/appearance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Appearance
+         * @description The signed-in user's own theme and fonts. Only they see them.
+         */
+        put: operations["set_appearance_api_v1_auth_me_appearance_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/me/language": {
         parameters: {
             query?: never;
@@ -4563,6 +4583,7 @@ export interface components {
             language_choice: string | null;
             /** Account Language */
             account_language: string;
+            appearance: components["schemas"]["MyAppearance"];
             /**
              * Status
              * @enum {string}
@@ -4687,6 +4708,18 @@ export interface components {
         ModuleSwitch: {
             /** Enabled */
             enabled: boolean;
+        };
+        /**
+         * MyAppearance
+         * @description None for any part: follow the account's appearance.
+         */
+        MyAppearance: {
+            /** Theme */
+            theme?: ("standard" | "minimal" | "classic" | "elegant" | "classy" | "modern") | null;
+            /** Font Body */
+            font_body?: ("inter" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
+            /** Font Heading */
+            font_heading?: ("inter" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
         };
         /** NewCountryForm */
         NewCountryForm: {
@@ -7320,6 +7353,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    set_appearance_api_v1_auth_me_appearance_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MyAppearance"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

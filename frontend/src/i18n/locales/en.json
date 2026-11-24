@@ -242,7 +242,8 @@
     "twoFactorOffRest": "for everyone. Use this only while developing.",
     "turnBackOn": "Turn it back on",
     "hideReminder": "Hide",
-    "hideReminderHint": "Stop showing this reminder in this browser. Settings > Security brings it back."
+    "hideReminderHint": "Stop showing this reminder in this browser. Settings > Security brings it back.",
+    "myAppearance": "My appearance"
   },
   "customizer": {
     "title": "Customize the sign-in page",
@@ -407,7 +408,7 @@
   },
   "appearance": {
     "title": "Appearance",
-    "subtitle": "Choose how {account} looks for everyone who signs in. Everything you pick is tried on this screen straight away; save to keep it.",
+    "subtitle": "The default look of {account} for people who haven't picked their own (in My appearance), and the sign-in page everyone sees.",
     "save": "Save appearance",
     "saved": "Appearance saved. The sign-in page now uses it too.",
     "theme": "Theme",
@@ -2958,5 +2959,15 @@
       "title": "Restoring the database",
       "text": "Every table is being put back from the backup. The platform is paused until it finishes, which usually takes a minute or two. This page carries on by itself."
     }
+  },
+  "myAppearance": {
+    "title": "My appearance",
+    "subtitle": "Pick the theme and fonts you like. This only changes how the app looks for you; everyone else keeps their own choice.",
+    "save": "Save for me",
+    "saved": "Saved. Only you see this look.",
+    "accountDefault": "Account default",
+    "accountDefaultText": "Follow what your account uses (now {theme}), including any change made later.",
+    "fontsIntro": "Leave a font on the theme font to use {heading} for headings and {body} for text.",
+    "backToDefault": "Go back to the account default"
   }
 }

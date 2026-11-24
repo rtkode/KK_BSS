@@ -32,6 +32,7 @@ from app.core.security import (
 )
 from app.models import AuthSession, Branding, User, UserStatus
 from app.models.base import utcnow
+from app.modules.branding.router import Font, Theme
 from app.services import audit, email_code, security, sessions
 from app.services.tenancy import is_active_chain
 
@@ -68,8 +69,17 @@ class Me(BaseModel):
     language: str  # the language to show: the user's choice, else the account's default
     language_choice: str | None  # the user's own choice (None: follow the account)
     account_language: str  # the account's default language
+    appearance: MyAppearance  # this person's own theme and fonts
     status: AuthStep
     csrf_token: str
+
+
+class MyAppearance(BaseModel):
+    """None for any part: follow the account's appearance."""
+
+    theme: Theme | None = None
+    font_body: Font | None = None
+    font_heading: Font | None = None
 
 
 class LanguageForm(BaseModel):
@@ -258,9 +268,26 @@ def me(ctx: SessionDep, db: DbDep, settings: SettingsDep) -> Me:
         language=i18n.user_language(db, u),
         language_choice=u.language if i18n.supported(u.language) else None,
         account_language=i18n.account_language(db, u.tenant_id),
+        appearance=_my_appearance(u),
         status=ctx.pending_step(settings) or "ok",
         csrf_token=ctx.session.csrf_token,
     )
+
+
+def _my_appearance(u: User) -> MyAppearance:
+    try:
+        return MyAppearance.model_validate(u.appearance or {})
+    except ValueError:
+        return MyAppearance()  # a theme or font that no longer exists: follow the account
+
+
+@router.put("/me/appearance", response_model=Me)
+def set_appearance(form: MyAppearance, ctx: SessionDep, db: DbDep, settings: SettingsDep) -> Me:
+    """The signed-in user's own theme and fonts. Only they see them."""
+    value = form.model_dump(exclude_none=True)
+    ctx.user.appearance = value or None
+    db.flush()
+    return me(ctx, db, settings)
 
 
 @router.put("/me/language", response_model=Me)

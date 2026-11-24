@@ -17,6 +17,18 @@ type Me = ReturnType<typeof useMe>["data"];
 const COLLAPSE_KEY = "kkbss.sidebar.collapsed";
 const readCollapsed = () => { try { return localStorage.getItem(COLLAPSE_KEY) === "1"; } catch { return false; } };
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+/** This person's own theme and fonts laid over the account's (None: no personal choice).
+ * Picking a theme without fonts uses that theme's own fonts. */
+function personalLook(b: Branding | undefined, me: Me | undefined): AppearancePreview | null {
+  const mine = me?.appearance;
+  if (!b || !mine || (!mine.theme && !mine.font_body && !mine.font_heading)) return null;
+  return {
+    theme: themeDef(mine.theme ?? b.theme).id,
+    font_body: mine.font_body ?? (mine.theme ? null : b.font_body ?? null),
+    font_heading: mine.font_heading ?? (mine.theme ? null : b.font_heading ?? null),
+  };
+}
+
 const isOn = (to: string, pathname: string) => (to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`));
 /** Width of the page content: fluid, but capped so lines stay readable on very wide screens. */
 const CONTAINER = "mx-auto w-full max-w-[105rem] px-4 sm:px-6 lg:px-8 2xl:px-12";
@@ -25,8 +37,9 @@ export function AdminLayout() {
   const { data: me } = useMe();
   const { data: branding } = useCurrentBranding();
   const [preview, setPreview] = useState<AppearancePreview | null>(null);
-  useApplyBranding(branding, preview);
-  const nav = themeDef(preview ? preview.theme : branding?.theme).nav;
+  const personal = personalLook(branding, me);
+  useApplyBranding(branding, preview ?? personal);
+  const nav = themeDef(preview ? preview.theme : personal ? personal.theme : branding?.theme).nav;
   const qc = useQueryClient();
   const logout = useMutation({
     mutationFn: () => call(api.POST("/api/v1/auth/logout")),
@@ -425,7 +438,6 @@ function TopBar({ menu, branding, me, onSignOut, onSearch, onMenu }: BarProps & 
 function AccountMenu({ me, onSignOut, placement, compact, dark }: { me: Me; onSignOut: () => void; placement: "up" | "down"; compact?: boolean; dark?: boolean }) {
   const t = useT();
   const canSecurity = me?.permissions.includes("platform.settings.manage");
-  const canAppearance = me?.permissions.includes("branding.view");
   const avatar = (size: string) => (
     <span className={cx("brand-avatar flex shrink-0 items-center justify-center rounded-full font-semibold text-white", size)}>{initials(me?.full_name)}</span>
   );
@@ -458,7 +470,7 @@ function AccountMenu({ me, onSignOut, placement, compact, dark }: { me: Me; onSi
           {me?.roles.length ? <> · {me.roles.join(", ")}</> : null}
         </div>
         <div className="my-1 h-px bg-slate-100" />
-        {canAppearance && <MenuRow to="/settings/appearance" icon={<Palette className="h-4 w-4" />}>{t("layout.appearance")}</MenuRow>}
+        <MenuRow to="/me/appearance" icon={<Palette className="h-4 w-4" />}>{t("layout.myAppearance")}</MenuRow>
         {canSecurity && <MenuRow to="/settings/security" icon={<ShieldCheck className="h-4 w-4" />}>{t("layout.security")}</MenuRow>}
         <div className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-sm text-slate-700">
           <span>{t("language.label")}</span>

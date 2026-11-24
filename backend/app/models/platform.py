@@ -116,6 +116,9 @@ class User(TimestampMixin, Base):
     password_changed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     # The language this person reads the app and their emails in (None: the account's default).
     language: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    # This person's own look: {"theme", "font_body", "font_heading"}; a missing or None value
+    # follows the account's appearance.
+    appearance: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
 
     tenant: Mapped[Tenant] = relationship(lazy="joined")
 

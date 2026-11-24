@@ -242,7 +242,8 @@
     "twoFactorOffRest": "para todos. Úsalo solo durante el desarrollo.",
     "turnBackOn": "Volver a activarlo",
     "hideReminder": "Ocultar",
-    "hideReminderHint": "Dejar de mostrar este aviso en este navegador. Ajustes > Seguridad lo vuelve a mostrar."
+    "hideReminderHint": "Dejar de mostrar este aviso en este navegador. Ajustes > Seguridad lo vuelve a mostrar.",
+    "myAppearance": "Mi apariencia"
   },
   "customizer": {
     "title": "Personaliza la página de inicio de sesión",
@@ -407,7 +408,7 @@
   },
   "appearance": {
     "title": "Apariencia",
-    "subtitle": "Elige cómo se ve {account} para todos los que inician sesión. Todo lo que elijas se prueba en esta pantalla al instante; guarda para conservarlo.",
+    "subtitle": "El aspecto predeterminado de {account} para quienes no han elegido el suyo (en Mi apariencia), y la página de acceso que ve todo el mundo.",
     "save": "Guardar apariencia",
     "saved": "Apariencia guardada. La página de inicio de sesión también la usa.",
     "theme": "Tema",
@@ -3092,5 +3093,15 @@
       "title": "Restaurando la base de datos",
       "text": "Se están recuperando todas las tablas desde la copia. La plataforma está en pausa hasta que termine, normalmente uno o dos minutos. Esta página continuará sola."
     }
+  },
+  "myAppearance": {
+    "title": "Mi apariencia",
+    "subtitle": "Elija el tema y las fuentes que prefiera. Solo cambia cómo ve usted la aplicación; los demás conservan su propia elección.",
+    "save": "Guardar para mí",
+    "saved": "Guardado. Solo usted ve este aspecto.",
+    "accountDefault": "Predeterminado de la cuenta",
+    "accountDefaultText": "Seguir lo que usa su cuenta (ahora {theme}), incluidos los cambios posteriores.",
+    "fontsIntro": "Deje una fuente en la del tema para usar {heading} en los títulos y {body} en el texto.",
+    "backToDefault": "Volver al predeterminado de la cuenta"
   }
 }

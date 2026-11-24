@@ -221,6 +221,48 @@
         }
       }
     },
+    "/api/v1/auth/me/appearance": {
+      "put": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Set Appearance",
+        "description": "The signed-in user's own theme and fonts. Only they see them.",
+        "operationId": "set_appearance_api_v1_auth_me_appearance_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MyAppearance"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/me/language": {
       "put": {
         "tags": [
@@ -14338,6 +14380,9 @@
             "type": "string",
             "title": "Account Language"
           },
+          "appearance": {
+            "$ref": "#/components/schemas/MyAppearance"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -14371,6 +14416,7 @@
           "language",
           "language_choice",
           "account_language",
+          "appearance",
           "status",
           "csrf_token"
         ],
@@ -14758,6 +14804,118 @@
           "enabled"
         ],
         "title": "ModuleSwitch"
+      },
+      "MyAppearance": {
+        "properties": {
+          "theme": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "standard",
+                  "minimal",
+                  "classic",
+                  "elegant",
+                  "classy",
+                  "modern"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theme"
+          },
+          "font_body": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "inter",
+                  "poppins",
+                  "raleway",
+                  "nunito",
+                  "montserrat",
+                  "manrope",
+                  "plus-jakarta-sans",
+                  "dm-sans",
+                  "outfit",
+                  "figtree",
+                  "urbanist",
+                  "lexend",
+                  "space-grotesk",
+                  "sora",
+                  "work-sans",
+                  "rubik",
+                  "quicksand",
+                  "josefin-sans",
+                  "lato",
+                  "open-sans",
+                  "roboto",
+                  "noto-sans",
+                  "playfair-display",
+                  "dm-serif-display",
+                  "fraunces",
+                  "cormorant-garamond",
+                  "eb-garamond",
+                  "libre-baskerville",
+                  "lora",
+                  "merriweather"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Font Body"
+          },
+          "font_heading": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "inter",
+                  "poppins",
+                  "raleway",
+                  "nunito",
+                  "montserrat",
+                  "manrope",
+                  "plus-jakarta-sans",
+                  "dm-sans",
+                  "outfit",
+                  "figtree",
+                  "urbanist",
+                  "lexend",
+                  "space-grotesk",
+                  "sora",
+                  "work-sans",
+                  "rubik",
+                  "quicksand",
+                  "josefin-sans",
+                  "lato",
+                  "open-sans",
+                  "roboto",
+                  "noto-sans",
+                  "playfair-display",
+                  "dm-serif-display",
+                  "fraunces",
+                  "cormorant-garamond",
+                  "eb-garamond",
+                  "libre-baskerville",
+                  "lora",
+                  "merriweather"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Font Heading"
+          }
+        },
+        "type": "object",
+        "title": "MyAppearance",
+        "description": "None for any part: follow the account's appearance."
       },
       "NewCountryForm": {
         "properties": {
