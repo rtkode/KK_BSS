@@ -1,10 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "react-router-dom";
 import { ApiError, api, call, setCsrfToken } from "@/api/client";
+import { activePortal } from "./portal";
 
 export const keys = {
   setup: ["setup-status"] as const,
   me: ["me"] as const,
   publicBranding: ["branding", "public"] as const,
+  publicBrandingFor: (portal: string | null) => ["branding", "public", portal ?? ""] as const,
   branding: ["branding"] as const,
   system: ["system-status"] as const,
   audit: (params: object) => ["audit", params] as const,
@@ -65,11 +68,16 @@ export function useMe(enabled = true) {
   });
 }
 
+/** The sign-in page's branding: the platform's, or the partner's whose page this is (by the
+ * address: /p/<portal>, the partner's own domain or sub-domain). */
 export function usePublicBranding(enabled: boolean) {
+  const { pathname } = useLocation();
+  const portal = activePortal(pathname);
   return useQuery({
-    queryKey: keys.publicBranding,
+    queryKey: keys.publicBrandingFor(portal),
     enabled,
-    queryFn: () => call(api.GET("/api/v1/branding/public")),
+    queryFn: () => call(api.GET("/api/v1/branding/public", { params: { query: portal ? { portal } : {} } })),
     staleTime: 5 * 60_000,
+    retry: (count, e) => !(e instanceof ApiError && e.status === 404) && count < 1,
   });
 }

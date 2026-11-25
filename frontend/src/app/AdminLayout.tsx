@@ -47,7 +47,8 @@ export function AdminLayout() {
       setCsrfToken(null);
       qc.clear();
       // A full reload drops every cached screen and re-applies the sign-in page branding.
-      window.location.replace("/login");
+      // Partners go back to their own sign-in page.
+      window.location.replace(me?.login_url ?? "/login");
     },
   });
   const navData = useNav();

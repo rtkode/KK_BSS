@@ -16,6 +16,7 @@ type Form = {
   support_email: string;
   custom_domain: string;
   default_language: string;
+  own_login_page: boolean;
 };
 
 const toForm = (b: Branding): Form => ({
@@ -27,6 +28,7 @@ const toForm = (b: Branding): Form => ({
   support_email: b.support_email ?? "",
   custom_domain: b.custom_domain ?? "",
   default_language: b.default_language ?? "",
+  own_login_page: b.own_login_page ?? false,
 });
 
 export function BrandingPage() {
@@ -60,6 +62,7 @@ export function BrandingPage() {
     e.preventDefault();
     save.mutate(form);
   };
+  const isPartner = me?.tenant_type !== "platform";
   const preview: Branding = { ...branding.data, ...form, login_title: form.login_title || null, login_subtitle: form.login_subtitle || null, support_email: form.support_email || null, custom_domain: form.custom_domain || null, default_language: form.default_language || null };
 
   return (
@@ -88,6 +91,16 @@ export function BrandingPage() {
               </div>
               <Field label={t("branding.customDomain")} name="custom_domain" maxLength={253} value={form.custom_domain} onChange={set("custom_domain")}
                 placeholder="portal.example.com" hint={t("branding.customDomainHint")} />
+              {isPartner && (
+                <label className="flex items-start gap-3 rounded-lg border border-slate-200 p-3 text-sm">
+                  <input type="checkbox" className="mt-0.5" checked={form.own_login_page}
+                    onChange={(e) => setForm({ ...form, own_login_page: e.target.checked })} />
+                  <span>
+                    <span className="block font-medium text-slate-900">{t("branding.ownLoginPage")}</span>
+                    <span className="mt-0.5 block text-xs text-slate-500">{t("branding.ownLoginPageHint")}</span>
+                  </span>
+                </label>
+              )}
             </fieldset>
             {save.error && <Alert>{save.error.message}</Alert>}
             {save.isSuccess && <Alert tone="success">{t("branding.saved")}</Alert>}
@@ -95,6 +108,7 @@ export function BrandingPage() {
           </form>
         </Card>
         <div className="space-y-6">
+          <LoginPageCard branding={branding.data} isPartner={isPartner} />
           <Card title={t("common.preview")}>
             <div className="space-y-4">
               <BrandMark branding={preview} />
@@ -112,6 +126,42 @@ export function BrandingPage() {
         </div>
       </div>
     </>
+  );
+}
+
+/** Where this account's people sign in, with the addresses to share. */
+function LoginPageCard({ branding, isPartner }: { branding: Branding; isPartner: boolean }) {
+  const t = useT();
+  const own = branding.own_login_page && (branding.login_addresses?.length ?? 0) > 0;
+  const addresses = own ? branding.login_addresses ?? [] : branding.login_url ? [branding.login_url] : [];
+  return (
+    <Card title={t("branding.loginPage")}>
+      <p className="mb-3 text-sm text-slate-600">
+        {!isPartner ? t("branding.loginPagePlatform") : own ? t("branding.loginPageOwn") : t("branding.loginPageParent")}
+      </p>
+      <ul className="space-y-2">
+        {addresses.map((url) => <CopyLine key={url} value={url} />)}
+      </ul>
+    </Card>
+  );
+}
+
+export function CopyLine({ value }: { value: string }) {
+  const t = useT();
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    void navigator.clipboard?.writeText(value).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  };
+  return (
+    <li className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2">
+      <a href={value} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate font-mono text-xs text-slate-700 hover:underline">{value}</a>
+      <button type="button" onClick={copy} className="shrink-0 text-xs font-medium text-brand-ink hover:underline">
+        {copied ? t("branding.copied") : t("branding.copy")}
+      </button>
+    </li>
   );
 }
 

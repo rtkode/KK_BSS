@@ -51,6 +51,9 @@ function describe(detail: unknown): string {
       .map((d) => translateText(lang, "server", typeof d === "string" ? d : (d as { msg?: string }).msg ?? t("errors.invalid_value")))
       .join(" ");
   }
+  if (detail && typeof detail === "object" && typeof (detail as { code?: unknown }).code === "string") {
+    return maybe(`errors.${(detail as { code: string }).code}`) ?? t("errors.generic");
+  }
   return t("errors.generic");
 }
 

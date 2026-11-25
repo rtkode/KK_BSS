@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useT } from "@/i18n";
 import { FullPageSpinner } from "@/ui";
+import { loginPath, portalFromPath } from "./portal";
 import { useMe, useSetupStatus } from "./queries";
 
 const STEP_ROUTES: Record<string, string> = {
@@ -20,13 +21,14 @@ export function Gate({ children, area }: { children: ReactNode; area: "setup" | 
   if (setup.isPending) return <FullPageSpinner />;
   if (setup.isError) return <ServerDown />;
   if (!configured) return area === "setup" ? <>{children}</> : <Navigate to="/setup" replace />;
-  if (area === "setup") return <Navigate to="/login" replace />;
+  if (area === "setup") return <Navigate to={loginPath()} replace />;
 
   if (me.isPending) return <FullPageSpinner />;
   if (me.isError) return <ServerDown />;
   const user = me.data;
   if (!user) {
-    return area === "auth" && location.pathname === "/login" ? <>{children}</> : <Navigate to="/login" replace />;
+    const onLoginPage = location.pathname === "/login" || portalFromPath(location.pathname) !== null;
+    return area === "auth" && onLoginPage ? <>{children}</> : <Navigate to={loginPath()} replace />;
   }
   const stepRoute = STEP_ROUTES[user.status];
   if (stepRoute) {

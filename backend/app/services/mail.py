@@ -46,6 +46,7 @@ from app.models import (
     UserStatus,
 )
 from app.models.base import utcnow
+from app.services import login_portal
 from app.services.mail_render import (
     LOCALIZED_LAYOUT_FIELDS,
     TEMPLATE_BY_KEY,
@@ -163,10 +164,9 @@ def brand_for(db: Session, tenant_id: uuid.UUID, *, logo_src: str | None) -> Bra
 
 
 def base_url(db: Session, settings: Settings, tenant_id: uuid.UUID, fallback: str) -> str:
-    b = db.get(Branding, tenant_id)
-    if b is not None and b.custom_domain:
-        return f"https://{b.custom_domain}"
-    return (settings.public_base_url or fallback).rstrip("/")
+    """Where the account's people reach the web app (their sign-in page's site)."""
+    page = login_portal.portal_for_tenant(db, tenant_id)
+    return login_portal.site_url(settings, page, fallback)
 
 
 def common_values(
@@ -174,12 +174,13 @@ def common_values(
 ) -> dict[str, str]:
     brand = brand_for(db, tenant_id, logo_src=None)
     tenant = db.get(Tenant, tenant_id)
-    url = base_url(db, settings, tenant_id, fallback_url)
+    page = login_portal.portal_for_tenant(db, tenant_id)
+    url = login_portal.site_url(settings, page, fallback_url)
     return {
         "platform_name": brand.platform_name,
         "support_email": brand.support_email or "",
         "account_name": tenant.name if tenant else "",
-        "login_url": f"{url}/login",
+        "login_url": login_portal.login_url(settings, page, fallback_url),
         "api_url": f"{url}/api-keys",
         "year": str(utcnow().year),
     }

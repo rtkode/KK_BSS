@@ -1,10 +1,11 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDownToLine, ArrowUpFromLine, Ban, Boxes, CardSim, Lock, Pencil, Plus, Rocket, RotateCcw, Trash2, Users } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
-import { keys } from "@/app/queries";
+import { keys, useMe } from "@/app/queries";
+import { CopyLine } from "@/modules/branding/BrandingPage";
 import { ApiKeysPanel } from "@/modules/api/ApiKeysPanel";
 import { UsersPanel } from "@/modules/iam/UsersPanel";
 import { getLanguage, useT } from "@/i18n";
@@ -230,8 +231,54 @@ function Overview({ p, onSaved, goTab }: { p: Partner; onSaved: (p: Partner) => 
           {approve.error && <div className="mt-3"><Alert>{approve.error.message}</Alert></div>}
         </Card>
       )}
+      {p.type !== "platform" && <PartnerLoginPage p={p} />}
       <p className="text-xs text-slate-400">{t("partners.page.created", { date: fmtDate(p.created_at) })}</p>
     </div>
+  );
+}
+
+/** The partner's own sign-in page: its addresses, and switching it on or off. */
+function PartnerLoginPage({ p }: { p: Partner }) {
+  const t = useT();
+  const qc = useQueryClient();
+  const { data: me } = useMe();
+  const key = ["branding", "tenant", p.id] as const;
+  const branding = useQuery({
+    queryKey: key,
+    enabled: !!me?.permissions.includes("branding.view"),
+    queryFn: () => call(api.GET("/api/v1/branding", { params: { query: { tenant_id: p.id } } })),
+  });
+  const toggle = useMutation({
+    mutationFn: (on: boolean) => {
+      const b = branding.data!;
+      return call(api.PUT("/api/v1/branding", {
+        params: { query: { tenant_id: p.id } },
+        body: {
+          platform_name: b.platform_name, primary_color: b.primary_color, accent_color: b.accent_color,
+          login_title: b.login_title, login_subtitle: b.login_subtitle, support_email: b.support_email,
+          custom_domain: b.custom_domain, own_login_page: on,
+        },
+      }));
+    },
+    onSuccess: (b) => qc.setQueryData(key, b),
+  });
+  const b = branding.data;
+  if (!b) return null;
+  const canEdit = !!me?.permissions.includes("branding.manage") && p.rights.manage;
+  const addresses = b.own_login_page ? b.login_addresses ?? [] : b.login_url ? [b.login_url] : [];
+  return (
+    <Card title={t("branding.loginPage")}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <p className="max-w-xl text-sm text-slate-600">{b.own_login_page ? t("partners.page.loginOwn") : t("partners.page.loginParent")}</p>
+        {canEdit && (
+          <Button variant="secondary" busy={toggle.isPending} onClick={() => toggle.mutate(!b.own_login_page)}>
+            {b.own_login_page ? t("partners.page.loginUseParent") : t("partners.page.loginGiveOwn")}
+          </Button>
+        )}
+      </div>
+      <ul className="mt-3 space-y-2">{addresses.map((url) => <CopyLine key={url} value={url} />)}</ul>
+      {toggle.error && <div className="mt-3"><Alert>{toggle.error.message}</Alert></div>}
+    </Card>
   );
 }
 

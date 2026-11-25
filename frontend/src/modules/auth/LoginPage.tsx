@@ -1,6 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
-import { api, call, type Branding } from "@/api/client";
+import { useLocation, useNavigate } from "react-router-dom";
+import { ApiError, api, call, type Branding } from "@/api/client";
+import { portalFromPath, sameOriginPath } from "@/app/portal";
 import { usePublicBranding } from "@/app/queries";
 import { Alert, Button, Field, cx } from "@/ui";
 import { useT } from "@/i18n";
@@ -9,10 +11,13 @@ import { useAuthStep } from "./useAuthStep";
 
 export function LoginPage() {
   const t = useT();
-  const { data: branding } = usePublicBranding(true);
+  const { pathname } = useLocation();
+  const portal = portalFromPath(pathname);
+  const { data: branding, error } = usePublicBranding(true);
   const text = loginText(branding, t);
   const [mode, setMode] = useState<"password" | "code">("password");
   const [email, setEmail] = useState("");
+  if (error instanceof ApiError && error.status === 404) return <UnknownPortal />;
   return (
     <AuthShell title={text.heading} subtitle={text.message}>
       <div role="tablist" className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 text-sm font-medium">
@@ -24,17 +29,17 @@ export function LoginPage() {
         ))}
       </div>
       {mode === "password"
-        ? <PasswordForm email={email} setEmail={setEmail} button={text.button} />
-        : <CodeForm email={email} setEmail={setEmail} />}
+        ? <PasswordForm email={email} setEmail={setEmail} button={text.button} portal={portal} />
+        : <CodeForm email={email} setEmail={setEmail} portal={portal} />}
     </AuthShell>
   );
 }
 
-function PasswordForm({ email, setEmail, button }: { email: string; setEmail: (v: string) => void; button: string }) {
+function PasswordForm({ email, setEmail, button, portal }: { email: string; setEmail: (v: string) => void; button: string; portal: string | null }) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const t = useT();
-  const login = useAuthStep(() => call(api.POST("/api/v1/auth/login", { body: { email, password } })));
+  const login = useAuthStep(() => call(api.POST("/api/v1/auth/login", { body: { email, password, portal } })));
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -53,7 +58,7 @@ function PasswordForm({ email, setEmail, button }: { email: string; setEmail: (v
               {showPassword ? <EyeOffIcon /> : <EyeIcon />}
             </button>
           } />
-        {login.error && <Alert>{login.error.message}</Alert>}
+        {login.error && <LoginError error={login.error} />}
         <Button type="submit" className="group h-11 w-full text-[0.95rem]" busy={login.isPending}>
           {button}
           {!login.isPending && <span aria-hidden className="transition group-hover:translate-x-0.5">→</span>}
@@ -63,15 +68,15 @@ function PasswordForm({ email, setEmail, button }: { email: string; setEmail: (v
 }
 
 /** Sign in without a password: we email a one-time code to the login address. */
-function CodeForm({ email, setEmail }: { email: string; setEmail: (v: string) => void }) {
+function CodeForm({ email, setEmail, portal }: { email: string; setEmail: (v: string) => void; portal: string | null }) {
   const t = useT();
   const [code, setCode] = useState("");
   const [wait, setWait] = useState(0);
   const send = useMutation({
-    mutationFn: () => call(api.POST("/api/v1/auth/login/code/send", { body: { email } })),
+    mutationFn: () => call(api.POST("/api/v1/auth/login/code/send", { body: { email, portal } })),
     onSuccess: (r) => { setWait(r.resend_after); setCode(""); },
   });
-  const login = useAuthStep(() => call(api.POST("/api/v1/auth/login/code", { body: { email, code } })));
+  const login = useAuthStep(() => call(api.POST("/api/v1/auth/login/code", { body: { email, code, portal } })));
   useEffect(() => {
     if (wait <= 0) return;
     const timer = setTimeout(() => setWait((w) => w - 1), 1000);
@@ -96,7 +101,7 @@ function CodeForm({ email, setEmail }: { email: string; setEmail: (v: string) =>
       <Field label={t("login.code")} name="code" size="lg" inputMode="numeric" autoComplete="one-time-code" required autoFocus
         maxLength={6} placeholder="000000" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
         className="[&_input]:text-center [&_input]:text-lg [&_input]:tracking-[0.5em]" />
-      {(login.error ?? send.error) && <Alert>{(login.error ?? send.error)?.message}</Alert>}
+      {(login.error ?? send.error) && <LoginError error={(login.error ?? send.error)!} />}
       <Button type="submit" className="h-11 w-full text-[0.95rem]" busy={login.isPending} disabled={code.length !== 6}>{t("login.signIn")}</Button>
       <div className="flex items-center justify-between text-sm">
         <button type="button" onClick={() => { send.reset(); login.reset(); }} className="text-slate-500 hover:text-slate-800">{t("login.otherEmail")}</button>
@@ -106,6 +111,40 @@ function CodeForm({ email, setEmail }: { email: string; setEmail: (v: string) =>
         </button>
       </div>
     </form>
+  );
+}
+
+/** A sign-in error. Someone on another account's sign-in page is shown the way to their own. */
+function LoginError({ error }: { error: Error }) {
+  const t = useT();
+  const navigate = useNavigate();
+  const detail = error instanceof ApiError ? (error.detail as { code?: string; login_url?: string; name?: string | null }) : null;
+  if (detail?.code === "wrong_login_page" && detail.login_url) {
+    const url = detail.login_url;
+    const local = sameOriginPath(url);
+    return (
+      <Alert tone="info">
+        <p>{detail.name ? t("login.wrongPageNamed", { name: detail.name }) : t("login.wrongPage")}</p>
+        <a href={url} className="mt-2 inline-block font-medium underline"
+          onClick={(e) => { if (local) { e.preventDefault(); navigate(local); } }}>
+          {t("login.goToYourPage")} →
+        </a>
+      </Alert>
+    );
+  }
+  return <Alert>{error.message}</Alert>;
+}
+
+/** /p/<name> that no partner has. Shown without anyone's branding. */
+function UnknownPortal() {
+  const t = useT();
+  return (
+    <div className="flex min-h-screen items-center justify-center p-6 text-center">
+      <div className="max-w-sm">
+        <p className="text-lg font-semibold text-slate-900">{t("login.unknownPortal")}</p>
+        <p className="mt-2 text-sm text-slate-500">{t("login.unknownPortalHint")}</p>
+      </div>
+    </div>
   );
 }
 

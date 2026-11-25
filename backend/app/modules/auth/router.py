@@ -33,7 +33,8 @@ from app.core.security import (
 from app.models import AuthSession, Branding, User, UserStatus
 from app.models.base import utcnow
 from app.modules.branding.router import Font, Theme
-from app.services import audit, email_code, security, sessions
+from app.services import audit, email_code, login_portal, security, sessions
+from app.services.login_portal import Portal
 from app.services.tenancy import is_active_chain
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -45,6 +46,9 @@ class LoginForm(BaseModel):
     # Not EmailStr: sign-in must not reject addresses the validator dislikes (e.g. *.local).
     email: str = Field(min_length=3, max_length=254)
     password: str = Field(min_length=1, max_length=256)
+    # The partner short name from a /p/<portal> sign-in address (left out on the platform's
+    # page, or when the partner's page has its own domain).
+    portal: str | None = Field(default=None, max_length=100)
 
 
 class AuthState(BaseModel):
@@ -70,6 +74,7 @@ class Me(BaseModel):
     language_choice: str | None  # the user's own choice (None: follow the account)
     account_language: str  # the account's default language
     appearance: MyAppearance  # this person's own theme and fonts
+    login_url: str  # this person's sign-in page (where signing out goes)
     status: AuthStep
     csrf_token: str
 
@@ -102,11 +107,13 @@ class PasswordChangeForm(BaseModel):
 
 class LoginCodeRequest(BaseModel):
     email: str = Field(min_length=3, max_length=254)
+    portal: str | None = Field(default=None, max_length=100)
 
 
 class LoginCodeForm(BaseModel):
     email: str = Field(min_length=3, max_length=254)
     code: str = Field(min_length=4, max_length=8)
+    portal: str | None = Field(default=None, max_length=100)
 
 
 class CodeForm(BaseModel):
@@ -144,6 +151,47 @@ def _state(ctx: SessionContext, settings: Settings) -> AuthState:
     return AuthState(status=ctx.pending_step(settings) or "ok", csrf_token=ctx.session.csrf_token)
 
 
+def _page(db: DbDep, settings: Settings, request: Request, portal: str | None) -> Portal | None:
+    """The sign-in page the request came from."""
+    try:
+        return login_portal.resolve(db, settings, request.headers.get("host"), portal)
+    except login_portal.PortalNotFound:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "portal_not_found") from None
+
+
+def _check_page(
+    db: DbDep,
+    settings: Settings,
+    request: Request,
+    meta: MetaDep,
+    user: User,
+    page: Portal | None,
+) -> None:
+    """People sign in only on their own account's page. Called once the password or code has
+    been accepted, so telling them where to go reveals nothing to a stranger."""
+    home = login_portal.portal_for_tenant(db, user.tenant_id)
+    if login_portal.same(home, page):
+        return
+    audit.record(
+        db,
+        action="auth.login_wrong_page",
+        meta=meta,
+        tenant_id=user.tenant_id,
+        actor_user_id=user.id,
+        actor_email=user.email,
+        after={"page": page.tenant.slug if page else "platform"},
+    )
+    db.commit()
+    raise HTTPException(
+        status.HTTP_403_FORBIDDEN,
+        {
+            "code": "wrong_login_page",
+            "login_url": login_portal.login_url(settings, home, str(request.base_url)),
+            "name": home.branding.platform_name if home else None,
+        },
+    )
+
+
 def _context(db: DbDep, session_row: AuthSession, user: User) -> SessionContext:
     return SessionContext(
         session=session_row,
@@ -167,6 +215,7 @@ def login(
     if not request.app.state.login_limiter.allow(ip):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too_many_attempts")
 
+    page = _page(db, settings, request, form.portal)
     email = form.email.strip().lower()
     user = db.scalar(select(User).where(func.lower(User.email) == email))
     now = utcnow()
@@ -202,6 +251,8 @@ def login(
         # Commit the failure counters even though we return an error.
         db.commit()
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "invalid_credentials")
+
+    _check_page(db, settings, request, meta, user, page)
 
     if not user.password_login:
         # Right password, but this person signs in with a code by email.
@@ -257,9 +308,11 @@ def logout(
 
 
 @router.get("/me", response_model=Me)
-def me(ctx: SessionDep, db: DbDep, settings: SettingsDep) -> Me:
+def me(ctx: SessionDep, db: DbDep, settings: SettingsDep, request: Request) -> Me:
     u = ctx.user
+    page = login_portal.portal_for_tenant(db, u.tenant_id)
     return Me(
+        login_url=login_portal.login_url(settings, page, str(request.base_url)),
         id=str(u.id),
         email=u.email,
         full_name=u.full_name,
@@ -290,17 +343,24 @@ def _my_appearance(u: User) -> MyAppearance:
 
 
 @router.put("/me/appearance", response_model=Me)
-def set_appearance(form: MyAppearance, ctx: SessionDep, db: DbDep, settings: SettingsDep) -> Me:
+def set_appearance(
+    form: MyAppearance, ctx: SessionDep, db: DbDep, settings: SettingsDep, request: Request
+) -> Me:
     """The signed-in user's own theme and fonts. Only they see them."""
     value = form.model_dump(exclude_none=True)
     ctx.user.appearance = value or None
     db.flush()
-    return me(ctx, db, settings)
+    return me(ctx, db, settings, request)
 
 
 @router.put("/me/language", response_model=Me)
 def set_language(
-    form: LanguageForm, ctx: SessionDep, db: DbDep, settings: SettingsDep, meta: MetaDep
+    form: LanguageForm,
+    ctx: SessionDep,
+    db: DbDep,
+    settings: SettingsDep,
+    meta: MetaDep,
+    request: Request,
 ) -> Me:
     """The signed-in user's own language for the app and their emails."""
     code = (form.language or "").strip() or None
@@ -321,7 +381,7 @@ def set_language(
         )
         ctx.user.language = code
         db.flush()
-    return me(ctx, db, settings)
+    return me(ctx, db, settings, request)
 
 
 @router.post("/password", response_model=AuthState)
@@ -570,6 +630,7 @@ def login_code_send(
     ip = client_ip(request) or "unknown"
     if not request.app.state.login_limiter.allow(ip):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too_many_attempts")
+    page = _page(db, settings, request, form.portal)
     user = _code_user(db, form.email)
     sent = EmailCodeSent(
         sent_to=email_code.mask(form.email.strip().lower()),
@@ -583,6 +644,7 @@ def login_code_send(
         or user.status is not UserStatus.ACTIVE
         or (user.locked_until is not None and user.locked_until > now)
         or not is_active_chain(db, user.tenant_id)
+        or not login_portal.same(login_portal.portal_for_tenant(db, user.tenant_id), page)
         or not email_code.available(db, user, "login")
     ):
         if user is not None:
@@ -630,6 +692,7 @@ def login_with_code(
     ip = client_ip(request) or "unknown"
     if not request.app.state.login_limiter.allow(ip):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too_many_attempts")
+    page = _page(db, settings, request, form.portal)
     user = _code_user(db, form.email)
     now = utcnow()
     if user is not None and user.locked_until is not None and user.locked_until > now:
@@ -656,6 +719,7 @@ def login_with_code(
             )
         db.commit()
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "invalid_code")
+    _check_page(db, settings, request, meta, user, page)
     if not is_active_chain(db, user.tenant_id):
         db.commit()
         raise HTTPException(status.HTTP_403_FORBIDDEN, "account_suspended")

@@ -15,6 +15,7 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import func, select
 
 from app.core import i18n
+from app.core.config import Settings
 from app.core.deps import (
     CurrentDep,
     DbDep,
@@ -24,8 +25,8 @@ from app.core.deps import (
     require,
     tenant_in_scope,
 )
-from app.models import Branding
-from app.services import audit
+from app.models import Branding, Tenant, TenantType
+from app.services import audit, login_portal
 from app.services.media import MediaError, save_image
 from app.services.tenancy import platform_tenant
 
@@ -124,6 +125,14 @@ class BrandingOut(BaseModel):
     default_language: str | None
     language: str
     languages: dict[str, str]  # every language the server has, code -> its own name
+    # Sign-in page. own_login_page: this partner/reseller has its own page (always False for
+    # the platform). login_url: the page this account's people sign in on (theirs or the one
+    # of the account above). login_addresses: every address that opens this account's own
+    # page. portal: on the public endpoint, the partner whose page the browser is on.
+    own_login_page: bool = False
+    login_url: str | None = None
+    login_addresses: list[str] = []
+    portal: str | None = None
 
 
 class AppearanceUpdate(BaseModel):
@@ -144,14 +153,38 @@ class BrandingUpdate(BaseModel):
     custom_domain: str | None = Field(default=None, max_length=253)
     # Left out: unchanged. None/blank: follow the account above.
     default_language: str | None = Field(default=None, max_length=10)
+    # Left out: unchanged. Partners and resellers only.
+    own_login_page: bool | None = None
 
 
 def _media_url(name: str | None) -> str | None:
     return f"/api/v1/media/{name}" if name else None
 
 
-def _out(b: Branding, db: DbDep) -> BrandingOut:
+def _out(
+    b: Branding,
+    db: DbDep,
+    *,
+    request: Request | None = None,
+    public_portal: login_portal.Portal | None = None,
+) -> BrandingOut:
+    extra: dict[str, Any] = {}
+    tenant = db.get(Tenant, b.tenant_id)
+    is_partner = tenant is not None and tenant.type is not TenantType.PLATFORM
+    if request is not None:
+        settings: Settings = request.app.state.settings
+        fallback = str(request.base_url)
+        page = login_portal.portal_for_tenant(db, b.tenant_id)
+        extra["login_url"] = login_portal.login_url(settings, page, fallback)
+        if is_partner and b.own_login_page and tenant is not None:
+            extra["login_addresses"] = login_portal.addresses(
+                settings, login_portal.Portal(tenant, b), fallback
+            )
+    if public_portal is not None:
+        extra["portal"] = public_portal.tenant.slug
     return BrandingOut(
+        own_login_page=is_partner and b.own_login_page,
+        **extra,
         platform_name=b.platform_name,
         logo_url=_media_url(b.logo_file),
         favicon_url=_media_url(b.favicon_file),
@@ -202,6 +235,7 @@ def _snapshot(b: Branding) -> dict[str, Any]:
         "font_body": b.font_body,
         "font_heading": b.font_heading,
         "default_language": b.default_language,
+        "own_login_page": b.own_login_page,
     }
 
 
@@ -235,39 +269,45 @@ def _branding(db: DbDep, ctx: SessionContext, tenant_id: uuid.UUID | None) -> Br
     return branding
 
 
-def _host(request: Request) -> str:
-    return request.headers.get("host", "").split(":", 1)[0].strip().lower().rstrip(".")
-
-
 @router.get("/public", response_model=BrandingOut)
-def public_branding(request: Request, db: DbDep) -> BrandingOut:
-    """Unauthenticated: what the sign-in page needs, chosen by the domain in the browser."""
-    host = _host(request)
-    if host:
-        match = db.scalar(select(Branding).where(Branding.custom_domain == host))
-        if match is not None:
-            return _out(match, db)
-    return _out(_platform_branding(db), db)
+def public_branding(
+    request: Request,
+    db: DbDep,
+    settings: SettingsDep,
+    portal: Annotated[str | None, Query(max_length=100)] = None,
+) -> BrandingOut:
+    """Unauthenticated: what the sign-in page needs. The page is chosen by the address in the
+    browser: an account's custom domain, a partner sub-domain, or /p/<portal> (sent as
+    ?portal=). An unknown partner address is a 404, never the platform's page."""
+    try:
+        page = login_portal.resolve(db, settings, request.headers.get("host"), portal)
+    except login_portal.PortalNotFound:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "portal_not_found") from None
+    if page is None:
+        return _out(_platform_branding(db), db)
+    return _out(page.branding, db, public_portal=page)
 
 
 @router.get("/current", response_model=BrandingOut)
-def current_branding(db: DbDep, ctx: CurrentDep) -> BrandingOut:
+def current_branding(request: Request, db: DbDep, ctx: CurrentDep) -> BrandingOut:
     """The signed-in user's own account branding (any signed-in user)."""
-    return _out(_branding(db, ctx, None), db)
+    return _out(_branding(db, ctx, None), db, request=request)
 
 
 @router.get("", response_model=BrandingOut)
 def get_branding(
+    request: Request,
     db: DbDep,
     ctx: Annotated[SessionContext, Depends(require("branding.view"))],
     tenant_id: TenantQuery = None,
 ) -> BrandingOut:
-    return _out(_branding(db, ctx, tenant_id), db)
+    return _out(_branding(db, ctx, tenant_id), db, request=request)
 
 
 @router.put("", response_model=BrandingOut)
 def update_branding(
     form: BrandingUpdate,
+    request: Request,
     db: DbDep,
     meta: MetaDep,
     ctx: Annotated[SessionContext, Depends(require("branding.manage"))],
@@ -303,14 +343,19 @@ def update_branding(
         if code is not None and not i18n.supported(code):
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, ["Unknown language."])
         b.default_language = code
+    if form.own_login_page is not None:
+        tenant = db.get(Tenant, b.tenant_id)
+        if tenant is not None and tenant.type is not TenantType.PLATFORM:
+            b.own_login_page = form.own_login_page
     b.updated_by = ctx.user.id
     _audit(db, meta, ctx, b, before)
-    return _out(b, db)
+    return _out(b, db, request=request)
 
 
 @router.put("/appearance", response_model=BrandingOut)
 def update_appearance(
     form: AppearanceUpdate,
+    request: Request,
     db: DbDep,
     meta: MetaDep,
     ctx: Annotated[SessionContext, Depends(require("branding.manage"))],
@@ -327,12 +372,13 @@ def update_appearance(
     b.login_custom = None if custom is None or custom.is_default() else custom.model_dump()
     b.updated_by = ctx.user.id
     _audit(db, meta, ctx, b, before)
-    return _out(b, db)
+    return _out(b, db, request=request)
 
 
 @router.post("/{kind}", response_model=BrandingOut)
 def upload_image(
     kind: str,
+    request: Request,
     file: UploadFile,
     db: DbDep,
     meta: MetaDep,
@@ -354,12 +400,13 @@ def upload_image(
     setattr(b, IMAGE_KINDS[kind], name)
     b.updated_by = ctx.user.id
     _audit(db, meta, ctx, b, before)
-    return _out(b, db)
+    return _out(b, db, request=request)
 
 
 @router.delete("/{kind}", response_model=BrandingOut)
 def remove_image(
     kind: str,
+    request: Request,
     db: DbDep,
     meta: MetaDep,
     ctx: Annotated[SessionContext, Depends(require("branding.manage"))],
@@ -372,7 +419,7 @@ def remove_image(
     setattr(b, IMAGE_KINDS[kind], None)
     b.updated_by = ctx.user.id
     _audit(db, meta, ctx, b, before)
-    return _out(b, db)
+    return _out(b, db, request=request)
 
 
 def _audit(

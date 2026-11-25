@@ -310,7 +310,9 @@ export interface paths {
         };
         /**
          * Public Branding
-         * @description Unauthenticated: what the sign-in page needs, chosen by the domain in the browser.
+         * @description Unauthenticated: what the sign-in page needs. The page is chosen by the address in the
+         *     browser: an account's custom domain, a partner sub-domain, or /p/<portal> (sent as
+         *     ?portal=). An unknown partner address is a 404, never the platform's page.
          */
         get: operations["public_branding_api_v1_branding_public_get"];
         put?: never;
@@ -3361,6 +3363,20 @@ export interface components {
             languages: {
                 [key: string]: string;
             };
+            /**
+             * Own Login Page
+             * @default false
+             */
+            own_login_page: boolean;
+            /** Login Url */
+            login_url?: string | null;
+            /**
+             * Login Addresses
+             * @default []
+             */
+            login_addresses: string[];
+            /** Portal */
+            portal?: string | null;
         };
         /** BrandingUpdate */
         BrandingUpdate: {
@@ -3380,6 +3396,8 @@ export interface components {
             custom_domain?: string | null;
             /** Default Language */
             default_language?: string | null;
+            /** Own Login Page */
+            own_login_page?: boolean | null;
         };
         /** BulkAction */
         BulkAction: {
@@ -4856,11 +4874,15 @@ export interface components {
             email: string;
             /** Code */
             code: string;
+            /** Portal */
+            portal?: string | null;
         };
         /** LoginCodeRequest */
         LoginCodeRequest: {
             /** Email */
             email: string;
+            /** Portal */
+            portal?: string | null;
         };
         /**
          * LoginCustom
@@ -4926,6 +4948,8 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+            /** Portal */
+            portal?: string | null;
         };
         /** LowStock */
         LowStock: {
@@ -4999,6 +5023,8 @@ export interface components {
             /** Account Language */
             account_language: string;
             appearance: components["schemas"]["MyAppearance"];
+            /** Login Url */
+            login_url: string;
             /**
              * Status
              * @enum {string}
@@ -8514,7 +8540,9 @@ export interface operations {
     };
     public_branding_api_v1_branding_public_get: {
         parameters: {
-            query?: never;
+            query?: {
+                portal?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -8528,6 +8556,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BrandingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

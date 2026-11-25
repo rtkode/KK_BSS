@@ -46,6 +46,12 @@ class Settings(BaseSettings):
     # Address of the admin site, used for links in emails (e.g. https://admin.example.com).
     # An account's custom domain wins; without either, the address of the current request.
     public_base_url: str | None = None
+    # Optional: give each partner sign-in page its own sub-domain, e.g. with "kkbss.com" the
+    # partner "acme" signs in at https://acme.kkbss.com (needs a wildcard DNS record and
+    # certificate). Without it partner pages live at <public address>/p/<partner short name>.
+    # An account's own custom domain always wins. "localhost" works for trying it out locally
+    # (http://acme.localhost:5173).
+    partner_login_domain: str | None = None
     # Outgoing mail: refuse SMTP servers on private addresses for accounts below the platform
     # (stops a partner using the mail test to probe the internal network).
     mail_allow_private_hosts_for_partners: bool = False

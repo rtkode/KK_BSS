@@ -86,7 +86,9 @@
     "profile_not_ready": "Asigna proveedores y países al perfil antes de activarlo.",
     "profile_has_no_suppliers": "Este perfil aún no tiene proveedores. Elígelos primero en la página del S2P.",
     "code_taken": "Ese código ya está en uso.",
-    "network_exists": "Esa red ya está en la lista de este país."
+    "network_exists": "Esa red ya está en la lista de este país.",
+    "wrong_login_page": "Esta no es tu página de inicio de sesión.",
+    "portal_not_found": "Esta dirección de inicio de sesión no está en uso."
   },
   "_meta": {
     "name": "Español"
@@ -153,7 +155,12 @@
     "code": "Código de 6 dígitos",
     "codeSent": "Si {email} puede iniciar sesión con un código, ya va en camino. Sirve durante {minutes} minutos.",
     "signIn": "Iniciar sesión",
-    "otherEmail": "Usar otro correo"
+    "otherEmail": "Usar otro correo",
+    "wrongPage": "Tu cuenta inicia sesión en la página propia de la plataforma.",
+    "wrongPageNamed": "Tu cuenta inicia sesión en la página de {name}.",
+    "goToYourPage": "Ir a tu página de inicio de sesión",
+    "unknownPortal": "Esta dirección de inicio de sesión no está en uso",
+    "unknownPortalHint": "Revisa el enlace que recibiste o pide la dirección correcta a la empresa que te dio la cuenta."
   },
   "password": {
     "title": "Elige una contraseña nueva",
@@ -321,7 +328,15 @@
     "logoHint": "PNG, JPG o WebP, hasta 1 MB. Los logotipos anchos funcionan mejor.",
     "favicon": "Icono del navegador",
     "faviconHint": "ICO o PNG, cuadrado, hasta 1 MB.",
-    "picker": "Selector de {label}"
+    "picker": "Selector de {label}",
+    "ownLoginPage": "Página de inicio de sesión propia",
+    "ownLoginPageHint": "Tu equipo inicia sesión en una página con tu propia dirección y aspecto, y solo allí. Si se desactiva, usa la página de la cuenta superior.",
+    "loginPage": "Página de inicio de sesión",
+    "loginPagePlatform": "El personal de la plataforma inicia sesión aquí. Los socios con página propia inician sesión en la suya.",
+    "loginPageOwn": "Tu equipo inicia sesión aquí, con tu logotipo y colores. Comparte esta dirección; si configuras un dominio propio, se usa esa dirección.",
+    "loginPageParent": "Tu equipo usa la página de inicio de sesión de la cuenta superior:",
+    "copy": "Copiar",
+    "copied": "Copiado"
   },
   "fonts": {
     "inter": "Neutra y muy legible",
@@ -2952,7 +2967,11 @@
       "contract": "Contrato",
       "created": "Creado el {date}",
       "addBelow": "Añadir debajo",
-      "noChildren": "Aún no hay cuentas por debajo de esta."
+      "noChildren": "Aún no hay cuentas por debajo de esta.",
+      "loginOwn": "El equipo de este socio inicia sesión en su propia página, con su logotipo y colores, y solo allí. Comparte esta dirección.",
+      "loginParent": "Esta cuenta no tiene página de inicio de sesión propia; su equipo usa la de la cuenta superior:",
+      "loginUseParent": "Usar la página superior",
+      "loginGiveOwn": "Darle su propia página"
     },
     "stock": {
       "title": "Stock de SIM",

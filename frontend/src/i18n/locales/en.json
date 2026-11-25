@@ -86,7 +86,9 @@
     "profile_not_ready": "Give the profile suppliers and countries before activating it.",
     "profile_has_no_suppliers": "This profile has no suppliers yet. Pick them on the S2P page first.",
     "code_taken": "That code is already used.",
-    "network_exists": "That network is already listed for this country."
+    "network_exists": "That network is already listed for this country.",
+    "wrong_login_page": "This isn't your sign-in page.",
+    "portal_not_found": "This sign-in address isn't in use."
   },
   "_meta": {
     "name": "English"
@@ -153,7 +155,12 @@
     "code": "6-digit code",
     "codeSent": "If {email} can sign in with a code, it's on its way. It works for {minutes} minutes.",
     "signIn": "Sign in",
-    "otherEmail": "Use another email"
+    "otherEmail": "Use another email",
+    "wrongPage": "Your account signs in on the platform's own sign-in page.",
+    "wrongPageNamed": "Your account signs in on the {name} sign-in page.",
+    "goToYourPage": "Go to your sign-in page",
+    "unknownPortal": "This sign-in address isn't in use",
+    "unknownPortalHint": "Check the link you were given, or ask the company that gave you your account for the right address."
   },
   "password": {
     "title": "Choose a new password",
@@ -321,7 +328,15 @@
     "logoHint": "PNG, JPG or WebP, up to 1 MB. Wide logos work best.",
     "favicon": "Browser icon",
     "faviconHint": "ICO or PNG, square, up to 1 MB.",
-    "picker": "{label} picker"
+    "picker": "{label} picker",
+    "ownLoginPage": "Own sign-in page",
+    "ownLoginPageHint": "Your people sign in on a page with your own address and look, and only there. Switched off, they use the sign-in page of the account above you.",
+    "loginPage": "Sign-in page",
+    "loginPagePlatform": "Platform staff sign in here. Partners with their own sign-in page sign in on theirs.",
+    "loginPageOwn": "Your people sign in here, with your logo and colours. Share this address with them; with a custom domain set, that address is used.",
+    "loginPageParent": "Your people use the sign-in page of the account above you:",
+    "copy": "Copy",
+    "copied": "Copied"
   },
   "fonts": {
     "inter": "Neutral and highly legible",
@@ -2818,7 +2833,11 @@
       "contract": "Contract",
       "created": "Created {date}",
       "addBelow": "Add below",
-      "noChildren": "No accounts below this one yet."
+      "noChildren": "No accounts below this one yet.",
+      "loginOwn": "This partner's people sign in on its own page, with its logo and colours, and only there. Share this address with them.",
+      "loginParent": "This account has no sign-in page of its own; its people use the page of the account above:",
+      "loginUseParent": "Use the page above",
+      "loginGiveOwn": "Give it its own page"
     },
     "stock": {
       "title": "SIM stock",

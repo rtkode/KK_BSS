@@ -41,6 +41,7 @@ export function App() {
     <Routes>
       <Route path="/setup" element={<Gate area="setup"><SetupPage /></Gate>} />
       <Route path="/login" element={<Gate area="auth"><LoginPage /></Gate>} />
+      <Route path="/p/:portal" element={<Gate area="auth"><LoginPage /></Gate>} />
       <Route path="/login/password" element={<Gate area="auth"><ChangePasswordPage /></Gate>} />
       <Route path="/login/mfa-setup" element={<Gate area="auth"><MfaSetupPage /></Gate>} />
       <Route path="/login/mfa" element={<Gate area="auth"><MfaVerifyPage /></Gate>} />

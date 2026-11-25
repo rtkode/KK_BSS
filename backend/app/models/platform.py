@@ -19,6 +19,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -238,6 +239,12 @@ class Branding(Base):
     login_bg_file: Mapped[str | None] = mapped_column(String(100), nullable=True)
     # Language for the sign-in page, new users and emails (None: the account above decides).
     default_language: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    # Partners and resellers: True gives the account its own sign-in page (its own address and
+    # look) that only its people can use; False sends them to the sign-in page of the account
+    # above. Not used for the platform account.
+    own_login_page: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("1")
+    )
     updated_at: Mapped[datetime] = mapped_column(
         UTCDateTime, default=utcnow, onupdate=utcnow, nullable=False
     )

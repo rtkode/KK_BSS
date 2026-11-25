@@ -603,8 +603,27 @@
           "branding"
         ],
         "summary": "Public Branding",
-        "description": "Unauthenticated: what the sign-in page needs, chosen by the domain in the browser.",
+        "description": "Unauthenticated: what the sign-in page needs. The page is chosen by the address in the\nbrowser: an account's custom domain, a partner sub-domain, or /p/<portal> (sent as\n?portal=). An unknown partner address is a 404, never the platform's page.",
         "operationId": "public_branding_api_v1_branding_public_get",
+        "parameters": [
+          {
+            "name": "portal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Portal"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -612,6 +631,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BrandingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -10555,6 +10584,41 @@
             },
             "type": "object",
             "title": "Languages"
+          },
+          "own_login_page": {
+            "type": "boolean",
+            "title": "Own Login Page",
+            "default": false
+          },
+          "login_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Login Url"
+          },
+          "login_addresses": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Login Addresses",
+            "default": []
+          },
+          "portal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portal"
           }
         },
         "type": "object",
@@ -10657,6 +10721,17 @@
               }
             ],
             "title": "Default Language"
+          },
+          "own_login_page": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Own Login Page"
           }
         },
         "type": "object",
@@ -15373,6 +15448,18 @@
             "maxLength": 8,
             "minLength": 4,
             "title": "Code"
+          },
+          "portal": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portal"
           }
         },
         "type": "object",
@@ -15389,6 +15476,18 @@
             "maxLength": 254,
             "minLength": 3,
             "title": "Email"
+          },
+          "portal": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portal"
           }
         },
         "type": "object",
@@ -15529,6 +15628,18 @@
             "maxLength": 256,
             "minLength": 1,
             "title": "Password"
+          },
+          "portal": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portal"
           }
         },
         "type": "object",
@@ -15762,6 +15873,10 @@
           "appearance": {
             "$ref": "#/components/schemas/MyAppearance"
           },
+          "login_url": {
+            "type": "string",
+            "title": "Login Url"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -15796,6 +15911,7 @@
           "language_choice",
           "account_language",
           "appearance",
+          "login_url",
           "status",
           "csrf_token"
         ],

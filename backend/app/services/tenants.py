@@ -64,6 +64,9 @@ def create_child(
             font_heading=parent_branding.font_heading if parent_branding else None,
             login_custom=parent_branding.login_custom if parent_branding else None,
             login_bg_file=parent_branding.login_bg_file if parent_branding else None,
+            # Partners straight under the platform get their own sign-in page; accounts under
+            # a partner use their partner's page until they are given their own.
+            own_login_page=parent.type is TenantType.PLATFORM,
         )
     )
     parent_on = enabled_modules(db, parent.id)

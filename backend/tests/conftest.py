@@ -135,8 +135,22 @@ def sign_in_new_user(app_client: TestClient, email: str, temporary_password: str
     return s
 
 
-def login(client: TestClient, email: str = ADMIN_EMAIL, password: str = ADMIN_PASSWORD) -> Any:
-    return client.post("/api/v1/auth/login", json={"email": email, "password": password})
+def login(
+    client: TestClient,
+    email: str = ADMIN_EMAIL,
+    password: str = ADMIN_PASSWORD,
+    portal: str | None = None,
+) -> Any:
+    """Sign in. Like a person following the link they are shown, someone on the wrong sign-in
+    page is sent on to their own partner's page (/p/<portal>) and tries again there."""
+    body = {"email": email, "password": password, "portal": portal}
+    r = client.post("/api/v1/auth/login", json=body)
+    detail = r.json().get("detail") if r.status_code == 403 else None
+    if portal is None and isinstance(detail, dict) and detail.get("code") == "wrong_login_page":
+        url = str(detail["login_url"])
+        body["portal"] = url.rsplit("/p/", 1)[1] if "/p/" in url else None
+        r = client.post("/api/v1/auth/login", json=body)
+    return r
 
 
 def complete_first_login(client: TestClient) -> Session:
