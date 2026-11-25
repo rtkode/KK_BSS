@@ -269,3 +269,49 @@ def test_suppliers_and_sim_stock_allocation(admin: Session) -> None:
     assert not any(s["assigned"] for s in k["suppliers"])
     # Partners can't allocate platform stock.
     assert acme.post(f"{API}/{kid['id']}/stock/allocate", json=body).status_code == 403
+
+
+def test_partner_sees_only_its_own_sim_stock(admin: Session) -> None:
+    sid = _supplier(admin)
+    assert _upload(admin, sid, _their_file(1, 10), apply=True, unit_cost="2.00").status_code == 200
+    pid, partner = partner_with_admin(admin, "Stockco", modules=["inventory"])
+    admin.put(f"{API}/{pid}/suppliers", json={"supplier_ids": [sid]})
+    body = {"supplier_id": sid, "form_factor": "esim", "quantity": 3, "apply": True}
+    assert admin.post(f"{API}/{pid}/stock/allocate", json=body).status_code == 200
+
+    inv = "/api/v1/inventory"
+    assert "inventory.view" in partner.get("/api/v1/auth/me").json()["permissions"]
+    menu = partner.get("/api/v1/menu").json()
+    assert "/inventory" in {p["route_path"] for m in menu for p in m["pages"]}
+
+    # Only its own 3 SIMs, without what they cost the platform.
+    page = partner.get(f"{inv}/sims").json()
+    assert page["total"] == 3 and {s["partner_id"] for s in page["items"]} == {pid}
+    mine = page["items"][0]
+    d = partner.get(f"{inv}/sims/{mine['id']}").json()
+    assert d["unit_cost"] is None and d["batch"] is None
+    s = partner.get(f"{inv}/summary").json()
+    assert s["total"] == 3 and s["in_stock_value"] == {} and s["recent"] == []
+    o = partner.get(f"{inv}/options").json()
+    assert (
+        o["scope"] == "partner"
+        and not o["can_manage"]
+        and [x["id"] for x in o["suppliers"]] == [sid]
+    )
+
+    # Everything else stays the platform's.
+    other = next(x for x in admin.get(f"{inv}/sims").json()["items"] if x["partner_id"] != pid)
+    assert partner.get(f"{inv}/sims/{other['id']}").status_code == 404
+    assert partner.get(f"{inv}/sims/by-iccid/{other['iccid']}").status_code == 404
+    assert partner.get(f"{inv}/imports").status_code == 403
+    assert partner.get(f"{inv}/levels").status_code == 403
+    assert (
+        partner.post(f"{inv}/sims/{mine['id']}/status", json={"status": "reserved"}).status_code
+        == 403
+    )
+    assert partner.get(f"{inv}/sims/export", params={"include_secrets": True}).status_code == 403
+    assert partner.get("/api/v1/suppliers").status_code == 403
+
+    # Switching the SIM stock part off takes it away again.
+    admin.put(f"{API}/{pid}/access", json={"modules": {}, "parts": {"inventory.sims": False}})
+    assert partner.get(f"{inv}/sims").status_code == 403

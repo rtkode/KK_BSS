@@ -34,6 +34,7 @@ from app.models import (
 from app.models.base import utcnow
 from app.models.platform import ApiCredentialStatus, TenantStatus, TenantType, UserStatus
 from app.models.s2p import PROFILE
+from app.modules.inventory.router import StockView
 from app.modules.inventory.router import summary as stock_summary
 from app.modules.suppliers.rates import rates_overview
 from app.modules.suppliers.router import _platform
@@ -263,7 +264,7 @@ def _suppliers(db: DbDep, ctx: SessionContext) -> SuppliersOut:
 
 
 def _inventory(db: DbDep, ctx: SessionContext, since: datetime) -> InventoryOut:
-    s = stock_summary(db, ctx)
+    s = stock_summary(db, StockView(ctx, None))  # the dashboard is platform-only
 
     def moved(to: str) -> int:
         return _count(db, select(func.count()).select_from(SimEvent).where(

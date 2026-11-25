@@ -46,6 +46,7 @@ from app.modules.suppliers.router import _platform
 from app.modules.suppliers.s2p import profile_slots
 from app.services import audit, geo_legacy
 from app.services import sim_inventory as svc
+from app.services.partners import assigned_supplier_ids, descendants
 from app.services.supplier_rates import RateFileError
 
 router = APIRouter(prefix="/inventory", tags=["inventory"])
@@ -77,7 +78,37 @@ def _secrets(
     return _platform(db, ctx)
 
 
+class StockView:
+    """Who is looking at SIM stock: `scope` is None for the platform (everything), or the
+    accounts whose allocated SIMs a partner may see."""
+
+    def __init__(self, ctx: SessionContext, scope: list[uuid.UUID] | None) -> None:
+        self.ctx = ctx
+        self.scope = scope
+
+    @property
+    def permissions(self) -> set[str]:
+        return set(self.ctx.permissions)
+
+    def limit(self, stmt: Select[tuple[SimCard]]) -> Select[tuple[SimCard]]:
+        return stmt if self.scope is None else stmt.where(SimCard.partner_id.in_(self.scope))
+
+
+def _stock_viewer(
+    ctx: Annotated[SessionContext, Depends(require("inventory.view"))], db: DbDep
+) -> StockView:
+    """inventory.view for the platform, or for a partner or reseller: then only the SIMs
+    allocated to it or to an account below it, read-only."""
+    tenant = db.get(Tenant, ctx.user.tenant_id)
+    if tenant is None:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "permission_denied")
+    if tenant.type is TenantType.PLATFORM:
+        return StockView(ctx, None)
+    return StockView(ctx, descendants(db, tenant.id))
+
+
 ViewCtx = Annotated[SessionContext, Depends(_viewer)]
+StockCtx = Annotated[StockView, Depends(_stock_viewer)]
 ManageCtx = Annotated[SessionContext, Depends(_manager)]
 SecretsCtx = Annotated[SessionContext, Depends(_secrets)]
 
@@ -481,6 +512,8 @@ class InventoryOptions(BaseModel):
     tenants: list[OptionTenant]
     can_manage: bool
     can_see_secrets: bool
+    # "partner": a partner's own allocated stock, read-only (no costs, loads or stock levels).
+    scope: Literal["platform", "partner"] = "platform"
 
 
 class LegacyIn(BaseModel):
@@ -749,11 +782,15 @@ def _download(data: bytes, name: str, fmt: Format) -> Response:
 
 
 @router.get("/options", response_model=InventoryOptions)
-def options(db: DbDep, ctx: ViewCtx) -> InventoryOptions:
-    sups = db.scalars(select(Supplier).where(Supplier.kind != "s2p")
-                      .order_by(Supplier.name)).all()  # fmt: skip
-    tenants = db.scalars(select(Tenant).where(Tenant.type != TenantType.PLATFORM)
-                         .order_by(Tenant.name).limit(1000)).all()  # fmt: skip
+def options(db: DbDep, view: StockCtx) -> InventoryOptions:
+    ctx = view.ctx
+    sup_q = select(Supplier).where(Supplier.kind != "s2p").order_by(Supplier.name)
+    tenant_q = select(Tenant).where(Tenant.type != TenantType.PLATFORM)
+    if view.scope is not None:
+        sup_q = sup_q.where(Supplier.id.in_(assigned_supplier_ids(db, ctx.user.tenant_id) or {""}))
+        tenant_q = tenant_q.where(Tenant.id.in_(view.scope))
+    sups = db.scalars(sup_q).all()
+    tenants = db.scalars(tenant_q.order_by(Tenant.name).limit(1000)).all()
     return InventoryOptions(
         suppliers=[OptionSupplier(id=s.id, code=s.code, name=s.name, status=s.status,
                                   sim_types=list(s.sim_types or []),
@@ -762,8 +799,9 @@ def options(db: DbDep, ctx: ViewCtx) -> InventoryOptions:
                                   if s.kind == PROFILE else [])
                    for s in sups],
         tenants=[OptionTenant(id=t.id, name=t.name, type=t.type.value) for t in tenants],
-        can_manage="inventory.manage" in ctx.permissions,
-        can_see_secrets="inventory.secrets" in ctx.permissions,
+        can_manage=view.scope is None and "inventory.manage" in ctx.permissions,
+        can_see_secrets=view.scope is None and "inventory.secrets" in ctx.permissions,
+        scope="platform" if view.scope is None else "partner",
     )  # fmt: skip
 
 
@@ -777,25 +815,28 @@ def _level_out(lv: SimStockLevel) -> LevelOut:
 
 
 @router.get("/summary", response_model=StockSummary)
-def summary(db: DbDep, ctx: ViewCtx) -> StockSummary:
+def summary(db: DbDep, view: StockCtx) -> StockSummary:
     sups = _suppliers(db)
+    mine = view.scope is None
+    # A partner sees only its allocated SIMs, and not what they cost nor the platform's loads.
+    own = SimCard.partner_id.in_(view.scope) if view.scope is not None else and_(True)
     today = date.today()
     since = _now() - timedelta(days=WINDOW_DAYS)
     counts = db.execute(
         select(SimCard.supplier_id, SimCard.form_factor, SimCard.service_type, SimCard.status,
-               func.count()).group_by(SimCard.supplier_id, SimCard.form_factor,
-                                      SimCard.service_type, SimCard.status)
+               func.count()).where(own).group_by(SimCard.supplier_id, SimCard.form_factor,
+                                                 SimCard.service_type, SimCard.status)
     ).all()  # fmt: skip
     outflow = db.execute(
         select(SimCard.supplier_id, SimCard.form_factor, func.count())
         .join(SimEvent, SimEvent.sim_id == SimCard.id)
-        .where(SimEvent.at >= since, SimEvent.from_status.in_(IN_STOCK),
+        .where(own, SimEvent.at >= since, SimEvent.from_status.in_(IN_STOCK),
                SimEvent.to_status.not_in(IN_STOCK))
         .group_by(SimCard.supplier_id, SimCard.form_factor)
     ).all()  # fmt: skip
     expiring_rows = db.execute(
         select(SimCard.supplier_id, SimCard.form_factor, func.count())
-        .where(SimCard.status.in_(IN_STOCK), SimCard.expires_on.is_not(None),
+        .where(own, SimCard.status.in_(IN_STOCK), SimCard.expires_on.is_not(None),
                SimCard.expires_on <= today + timedelta(days=WINDOW_DAYS))
         .group_by(SimCard.supplier_id, SimCard.form_factor)
     ).all()  # fmt: skip
@@ -803,8 +844,8 @@ def summary(db: DbDep, ctx: ViewCtx) -> StockSummary:
         select(SimCard.currency, func.sum(SimCard.unit_cost))
         .where(SimCard.status.in_(IN_STOCK), SimCard.unit_cost.is_not(None))
         .group_by(SimCard.currency)
-    ).all()  # fmt: skip
-    levels = _levels(db)
+    ).all() if mine else []  # fmt: skip
+    levels = _levels(db) if mine else []
 
     by_status: Counter[str] = Counter()
     by_form: dict[str, Counter[str]] = defaultdict(Counter)
@@ -874,12 +915,13 @@ def summary(db: DbDep, ctx: ViewCtx) -> StockSummary:
     start = today - timedelta(days=WINDOW_DAYS - 1)
     added: dict[Any, int] = dict(db.execute(  # type: ignore[arg-type]
         select(func.date(SimCard.created_at), func.count())
-        .where(SimCard.created_at >= datetime.combine(start, datetime.min.time(), UTC))
+        .where(own, SimCard.created_at >= datetime.combine(start, datetime.min.time(), UTC))
         .group_by(func.date(SimCard.created_at))
     ).all())  # fmt: skip
     gone: dict[Any, int] = dict(db.execute(  # type: ignore[arg-type]
         select(func.date(SimEvent.at), func.count())
-        .where(SimEvent.at >= datetime.combine(start, datetime.min.time(), UTC),
+        .join(SimCard, SimCard.id == SimEvent.sim_id)
+        .where(own, SimEvent.at >= datetime.combine(start, datetime.min.time(), UTC),
                SimEvent.from_status.in_(IN_STOCK), SimEvent.to_status.not_in(IN_STOCK))
         .group_by(func.date(SimEvent.at))
     ).all())  # fmt: skip
@@ -896,7 +938,7 @@ def summary(db: DbDep, ctx: ViewCtx) -> StockSummary:
         for i in range(WINDOW_DAYS)
     ]
     recent = db.scalars(select(SimImportBatch).order_by(SimImportBatch.created_at.desc())
-                        .limit(6)).all()  # fmt: skip
+                        .limit(6)).all() if mine else []  # fmt: skip
     return StockSummary(
         total=sum(by_status.values()), by_status=dict(by_status),
         by_form={k: dict(v) for k, v in by_form.items()},
@@ -947,16 +989,16 @@ def set_level(form: LevelIn, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> list[L
 @router.get("/sims", response_model=SimPage)
 def list_sims(
     db: DbDep,
-    ctx: ViewCtx,
+    view: StockCtx,
     filters: FiltersDep,
     page: Annotated[int, Query(ge=1)] = 1,
     size: Annotated[int, Query(ge=1, le=500)] = 50,
     sort: Literal["received", "iccid", "status", "updated", "expires"] = "received",
 ) -> SimPage:
-    base = filters.stmt()
+    base = view.limit(filters.stmt())
     total = db.scalar(select(func.count()).select_from(base.subquery())) or 0
     sims = db.scalars(base.order_by(*SORTS[sort]).offset((page - 1) * size).limit(size)).all()
-    sub = filters.stmt(with_status=False).subquery()
+    sub = view.limit(filters.stmt(with_status=False)).subquery()
     counts = {st: n for st, n in db.execute(
         select(sub.c.status, func.count()).group_by(sub.c.status))}  # fmt: skip
     sups = _suppliers(db)
@@ -981,16 +1023,17 @@ def export_sims(
     db: DbDep,
     meta: MetaDep,
     settings: SettingsDep,
-    ctx: ViewCtx,
+    view: StockCtx,
     filters: FiltersDep,
     format: Format = "xlsx",
     include_secrets: bool = False,
 ) -> Response:
     """The SIMs matching the filters. Activation codes, PIN and PUK only with include_secrets
     (needs inventory.secrets; written to the audit log)."""
-    if include_secrets and "inventory.secrets" not in ctx.permissions:
+    ctx = view.ctx
+    if include_secrets and (view.scope is not None or "inventory.secrets" not in ctx.permissions):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "permission_denied")
-    sims = db.scalars(filters.stmt().order_by(SimCard.supplier_id, SimCard.iccid)
+    sims = db.scalars(view.limit(filters.stmt()).order_by(SimCard.supplier_id, SimCard.iccid)
                       .limit(200_000)).all()  # fmt: skip
     sups = _suppliers(db)
     tenants = _tenant_names(db, {x for s in sims for x in (s.tenant_id, s.partner_id) if x})
@@ -1008,7 +1051,8 @@ def export_sims(
                 s.iccid, sup.name, sup.code, form_label[s.form_factor], s.service_type, s.status,
                 s.msisdn, s.msisdn2, s.msisdn3, s.imsi, s.imsi2, s.imsi3, s.subscription_id,
                 s.smdp_address, s.eid, s.lot, s.received_on, s.expires_on,
-                float(s.unit_cost) if s.unit_cost is not None else None, s.currency,
+                float(s.unit_cost) if s.unit_cost is not None and view.scope is None else None,
+                s.currency,
                 s.assigned_to, tenants.get(s.tenant_id) if s.tenant_id else None,
                 s.subscriber_id, s.order_ref, dt(s.assigned_at), dt(s.activated_at), s.notes,
             ]  # fmt: skip
@@ -1157,12 +1201,12 @@ def create_sim(form: SimCreate, db: DbDep, meta: MetaDep, settings: SettingsDep,
 
 
 @router.get("/sims/{sim_id}", response_model=SimDetail)
-def get_sim(sim_id: str, db: DbDep, ctx: ViewCtx) -> SimDetail:
-    return _detail(db, _sim(db, sim_id))
+def get_sim(sim_id: str, db: DbDep, view: StockCtx) -> SimDetail:
+    return _seen_by(view, _detail(db, _visible(view, _sim(db, sim_id))))
 
 
 @router.get("/sims/by-iccid/{iccid}", response_model=SimDetail)
-def get_sim_by_iccid(iccid: str, db: DbDep, ctx: ViewCtx) -> SimDetail:
+def get_sim_by_iccid(iccid: str, db: DbDep, view: StockCtx) -> SimDetail:
     digits = re.sub(r"\D", "", iccid)
     s = db.scalar(select(SimCard).where(SimCard.iccid == digits))
     if s is None:
@@ -1170,7 +1214,21 @@ def get_sim_by_iccid(iccid: str, db: DbDep, ctx: ViewCtx) -> SimDetail:
                       .where(SimIccid.iccid == digits))  # fmt: skip
     if s is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "sim_not_found")
-    return _detail(db, s)
+    return _seen_by(view, _detail(db, _visible(view, s)))
+
+
+def _visible(view: StockView, s: SimCard) -> SimCard:
+    """A partner only finds SIMs allocated to it or below it (others look like they don't exist)."""
+    if view.scope is not None and s.partner_id not in view.scope:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "sim_not_found")
+    return s
+
+
+def _seen_by(view: StockView, d: SimDetail) -> SimDetail:
+    """A partner doesn't see what the SIM cost the platform, nor the load it came in."""
+    if view.scope is None:
+        return d
+    return d.model_copy(update={"unit_cost": None, "batch": None, "batch_id": None})
 
 
 @router.put("/sims/{sim_id}", response_model=SimDetail)

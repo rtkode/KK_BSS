@@ -42,6 +42,8 @@ export function useInventoryRights() {
   const me = useMe().data;
   const platform = !!me && me.tenant_type === "platform";
   return {
+    /** A partner or reseller: sees only the SIMs allocated to it, read-only. */
+    partner: !!me && !platform,
     manage: platform && !!me?.permissions.includes("inventory.manage"),
     secrets: platform && !!me?.permissions.includes("inventory.secrets"),
   };
