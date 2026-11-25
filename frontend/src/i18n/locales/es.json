@@ -552,6 +552,52 @@
       "platform": "Plataforma",
       "partner": "Socio",
       "reseller": "Revendedor"
+    },
+    "parts": {
+      "branding_look": {
+        "name": "Logotipos y colores",
+        "description": "Marca, logotipos, colores y página de inicio de sesión"
+      },
+      "branding_mail": {
+        "name": "Correo",
+        "description": "Envío de correo, diseño de correos y mensajes"
+      },
+      "tenants_partners": {
+        "name": "Socios y revendedores",
+        "description": "Ver, añadir y cambiar las cuentas de abajo"
+      },
+      "tenants_modules": {
+        "name": "Acceso a módulos",
+        "description": "Activar o desactivar módulos para las cuentas de abajo"
+      },
+      "iam_users": {
+        "name": "Usuarios",
+        "description": "Ver, añadir y cambiar usuarios"
+      },
+      "iam_roles": {
+        "name": "Roles",
+        "description": "Crear y cambiar roles personalizados"
+      },
+      "inventory_suppliers": {
+        "name": "Proveedores",
+        "description": "Proveedores de red y sus datos"
+      },
+      "inventory_rates": {
+        "name": "Tarifas",
+        "description": "Tarifas de los proveedores"
+      },
+      "inventory_sims": {
+        "name": "Stock de SIM",
+        "description": "Stock de eSIM y pSIM, cargas y niveles mínimos"
+      },
+      "partner_api_keys": {
+        "name": "Claves de API",
+        "description": "Claves de API de pruebas y reales"
+      },
+      "partner_api_live": {
+        "name": "Aprobación real",
+        "description": "Aprobar el acceso real a la API para las cuentas de abajo"
+      }
     }
   },
   "dashboard": {
@@ -2835,7 +2881,7 @@
         "min": "Mínimo"
       },
       "core": "Básicos",
-      "coreHint": "Siempre presentes; se pueden limitar a solo ver.",
+      "coreHint": "Activados al principio; se pueden limitar a solo ver o desactivar.",
       "business": "Módulos de negocio",
       "businessHint": "Active lo que necesite el partner.",
       "later": "Disponible más adelante",

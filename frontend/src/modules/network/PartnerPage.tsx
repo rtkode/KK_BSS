@@ -13,8 +13,8 @@ import { Alert, Button, Card, Modal, Spinner, cx, fmtDate } from "@/ui";
 import { MarketsLine } from "./MarketsPicker";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
 import { useServiceName } from "@/modules/inventory/inventory";
-import { AccessEditor, SupplierPicker } from "./PartnerWizard";
-import { PartnerStatus, TierIcon, partnerKeys, tierOf, usePartner, type Level, type Partner } from "./partners";
+import { AccessEditor, SupplierPicker, accessDirty, accessOf, type AccessValue } from "./PartnerWizard";
+import { PartnerStatus, TierIcon, partnerKeys, tierOf, usePartner, type Partner } from "./partners";
 
 const TABS = ["overview", "access", "suppliers", "stock", "network", "users", "api"] as const;
 type Tab = (typeof TABS)[number];
@@ -237,13 +237,12 @@ function Overview({ p, onSaved, goTab }: { p: Partner; onSaved: (p: Partner) => 
 
 function AccessTab({ p, onSaved }: { p: Partner; onSaved: (p: Partner) => void }) {
   const t = useT();
-  const initial = () => Object.fromEntries(p.modules.map((m) => [m.key, m.level as Level]));
-  const [value, setValue] = useState<Record<string, Level>>(initial);
+  const [value, setValue] = useState<AccessValue>(() => accessOf(p));
   const save = useMutation({
-    mutationFn: () => call(api.PUT("/api/v1/partners/{tenant_id}/access", { params: { path: { tenant_id: p.id } }, body: { modules: value } })),
-    onSuccess: (x) => { onSaved(x); setValue(Object.fromEntries(x.modules.map((m) => [m.key, m.level as Level]))); },
+    mutationFn: () => call(api.PUT("/api/v1/partners/{tenant_id}/access", { params: { path: { tenant_id: p.id } }, body: value })),
+    onSuccess: (x) => { onSaved(x); setValue(accessOf(x)); },
   });
-  const dirty = p.modules.some((m) => (value[m.key] ?? m.level) !== m.level);
+  const dirty = accessDirty(p, value);
   return (
     <Card title={t("partners.tabs.access")}>
       <p className="-mt-1 mb-4 text-sm text-slate-500">{p.rights.modules ? t("partners.access.tabIntro") : t("partners.access.readOnly")}</p>
@@ -252,7 +251,7 @@ function AccessTab({ p, onSaved }: { p: Partner; onSaved: (p: Partner) => void }
         <div className="mt-5 flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
           {save.error && <div className="mr-auto"><Alert>{save.error.message}</Alert></div>}
           {save.isSuccess && !dirty && <span className="mr-auto text-sm text-emerald-700">{t("common.saved")}</span>}
-          <Button variant="secondary" disabled={!dirty} onClick={() => setValue(initial())}>{t("common.discard")}</Button>
+          <Button variant="secondary" disabled={!dirty} onClick={() => setValue(accessOf(p))}>{t("common.discard")}</Button>
           <Button disabled={!dirty} busy={save.isPending} onClick={() => save.mutate()}>{t("common.saveChanges")}</Button>
         </div>
       )}

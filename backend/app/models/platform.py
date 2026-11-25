@@ -205,6 +205,8 @@ class TenantModule(Base):
     enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # "full" or "view" (view-only: only the module's *.view permissions take effect).
     access: Mapped[str] = mapped_column(String(10), nullable=False, default="full")
+    # Sub-module keys (catalog.SUBMODULES) switched off while the module itself is on.
+    parts_off: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
 
 
 class Branding(Base):

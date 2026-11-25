@@ -73,8 +73,42 @@ def ceiling(db: Session, tenant: Tenant) -> dict[str, str]:
     return levels(db, tenant.parent_id)
 
 
-def set_levels(db: Session, tenant: Tenant, wanted: dict[str, str]) -> dict[str, tuple[str, str]]:
-    """Apply module levels to an account (and cap everything below it). Returns what changed."""
+def parts(db: Session, tenant_id: uuid.UUID) -> dict[str, bool]:
+    """{sub_module_key: on} for every sub-module. Kept apart from the module's own level, so
+    a part stays as it was set when its module is switched off and on again."""
+    rows = {
+        r.module_key: r
+        for r in db.scalars(select(TenantModule).where(TenantModule.tenant_id == tenant_id))
+    }
+    out: dict[str, bool] = {}
+    for sm in catalog.SUBMODULES:
+        row = rows.get(sm.module_key)
+        out[sm.key] = row is None or sm.key not in (row.parts_off or ())
+    return out
+
+
+def parts_ceiling(db: Session, tenant: Tenant) -> dict[str, bool]:
+    """Which parts this account can have on: whatever its parent has on (platform: all)."""
+    parent = db.get(Tenant, tenant.parent_id) if tenant.parent_id else None
+    if parent is None or parent.type is TenantType.PLATFORM:
+        return {sm.key: True for sm in catalog.SUBMODULES}
+    return parts(db, parent.id)
+
+
+_PARTS_OF = {
+    m.key: [sm.key for sm in catalog.SUBMODULES if sm.module_key == m.key] for m in catalog.MODULES
+}
+_PART_MODULE = {sm.key: sm.module_key for sm in catalog.SUBMODULES}
+
+
+def set_levels(
+    db: Session,
+    tenant: Tenant,
+    wanted: dict[str, str],
+    wanted_parts: dict[str, bool] | None = None,
+) -> dict[str, tuple[str, str]]:
+    """Apply module levels (and parts of modules switched on or off) to an account, and cap
+    everything below it. Returns what changed."""
     if tenant.type is TenantType.PLATFORM:
         raise PartnerRuleError("The platform always has every module.")
     known = {m.key: m for m in catalog.MODULES}
@@ -87,12 +121,6 @@ def set_levels(db: Session, tenant: Tenant, wanted: dict[str, str]) -> dict[str,
         if level not in LEVELS:
             raise PartnerRuleError(f"Unknown access level: {level}.")
         m = known[key]
-        if (
-            m.is_core
-            and level == "off"
-            and not (key == "tenants" and tenant.type is TenantType.RESELLER)
-        ):
-            level = "view" if key != "iam" else "full"  # core modules can be limited, not removed
         if key == "tenants" and tenant.type is TenantType.RESELLER:
             level = "off"  # resellers have nobody below them
         if level != "off" and key not in catalog.AVAILABLE_MODULES:
@@ -121,6 +149,52 @@ def set_levels(db: Session, tenant: Tenant, wanted: dict[str, str]) -> dict[str,
                     .values(access="view")
                 )
     db.flush()
+    changed.update(_set_parts(db, tenant, wanted_parts or {}))
+    db.flush()
+    return changed
+
+
+def _set_parts(db: Session, tenant: Tenant, wanted: dict[str, bool]) -> dict[str, tuple[str, str]]:
+    for key in wanted:
+        if key not in _PART_MODULE:
+            raise PartnerRuleError(f"Unknown part of a module: {key}.")
+    cap = parts_ceiling(db, tenant)
+    names = {sm.key: sm.name for sm in catalog.SUBMODULES}
+    changed: dict[str, tuple[str, str]] = {}
+    below = descendants(db, tenant.id, include_self=False)
+    for module_key, keys in _PARTS_OF.items():
+        if not keys:
+            continue
+        row = db.get(TenantModule, (tenant.id, module_key))
+        if row is None:
+            continue
+        before = set(row.parts_off or ())
+        off = set(before)
+        for k in keys:
+            if k in wanted:
+                if wanted[k] and not cap.get(k, False) and row.enabled:
+                    raise PartnerRuleError(f"{names[k]}: the account above doesn't have it.")
+                (off.discard if wanted[k] else off.add)(k)
+            if not cap.get(k, False):
+                off.add(k)  # never more than the account above
+        if off == before:
+            continue
+        row.parts_off = sorted(off) or None
+        if row.enabled:
+            for k in keys:
+                if (k in before) != (k in off):
+                    changed[k] = (
+                        "off" if k in before else "on",
+                        "off" if k in off else "on",
+                    )
+        newly_off = off - before
+        if below and newly_off:
+            for child in db.scalars(
+                select(TenantModule).where(
+                    TenantModule.tenant_id.in_(below), TenantModule.module_key == module_key
+                )
+            ):
+                child.parts_off = sorted(set(child.parts_off or ()) | newly_off)
     return changed
 
 

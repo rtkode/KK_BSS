@@ -70,11 +70,29 @@ def create_child(
     core = {m.key for m in catalog.MODULES if m.is_core}
     if type is TenantType.RESELLER:
         core.discard("tenants")  # resellers cannot have their own children
-    wanted = core | (modules or set())
+    # Core modules start on, unless the parent has had one switched off.
+    wanted = (core & parent_on) | (modules or set())
     if bad := wanted - parent_on:
         raise ModuleRuleError(f"Not available to the parent: {', '.join(sorted(bad))}")
+    parent_rows = {
+        r.module_key: r
+        for r in db.scalars(select(TenantModule).where(TenantModule.tenant_id == parent.id))
+    }
     for m in db.scalars(select(Module.key)):
-        db.add(TenantModule(tenant_id=tenant.id, module_key=m, enabled=m in wanted))
+        above = parent_rows.get(m)
+        db.add(
+            TenantModule(
+                tenant_id=tenant.id,
+                module_key=m,
+                enabled=m in wanted,
+                # Never more than the parent: a view-only module or a part switched off above
+                # starts the same way here.
+                access=above.access
+                if above is not None and parent.type is not TenantType.PLATFORM
+                else "full",
+                parts_off=list(above.parts_off) if above is not None and above.parts_off else None,
+            )
+        )
     db.flush()
     return tenant
 

@@ -174,6 +174,52 @@ def test_module_access_levels_limit_permissions_and_flow_down(admin: Session) ->
     )
 
 
+def test_core_modules_and_module_parts_switch_off(admin: Session) -> None:
+    p = _start(admin, "Helix", "HELIX")
+    _onboard(admin, p["id"], "boss@helix.example.com", partner_api="full")
+    done = admin.post(f"{API}/{p['id']}/activate").json()
+    helix = sign_in_new_user(
+        admin.client, "boss@helix.example.com", done["admin_temporary_password"]
+    )
+    perms = set(helix.get("/api/v1/auth/me").json()["permissions"])
+    assert {"audit.view", "roles.manage", "api.live.approve"} <= perms
+
+    # A core module can be switched off, not just limited.
+    r = admin.put(f"{API}/{p['id']}/access", json={"modules": {"audit": "off"}})
+    assert r.status_code == 200
+    assert {m["key"]: m["level"] for m in r.json()["modules"]}["audit"] == "off"
+    assert "audit.view" not in set(helix.get("/api/v1/auth/me").json()["permissions"])
+
+    # Parts of a module switch off on their own; the rest of the module keeps working.
+    body = {"modules": {}, "parts": {"iam.roles": False, "partner_api.live": False}}
+    r = admin.put(f"{API}/{p['id']}/access", json=body)
+    assert r.status_code == 200
+    parts = {x["key"]: x["on"] for m in r.json()["modules"] for x in m["parts"]}
+    assert parts["iam.roles"] is False and parts["iam.users"] is True
+    perms = set(helix.get("/api/v1/auth/me").json()["permissions"])
+    assert "roles.manage" not in perms and "users.manage" in perms
+    assert "api.live.approve" not in perms and "api.credentials.manage" in perms
+
+    # Below Helix: a new partner starts without what Helix lacks and can't be given it.
+    sub = _start(helix, "Helix Kids", "HELIXK")
+    lv = {m["key"]: m["level"] for m in sub["modules"]}
+    assert lv["audit"] == "off"
+    sub_parts = {x["key"]: x for m in sub["modules"] for x in m["parts"]}
+    assert not sub_parts["iam.roles"]["on"] and not sub_parts["iam.roles"]["allowed"]
+    r = helix.put(f"{API}/{sub['id']}/access", json={"modules": {}, "parts": {"iam.roles": True}})
+    assert r.status_code == 422
+    r = helix.put(f"{API}/{sub['id']}/access", json={"modules": {"audit": "view"}})
+    assert r.status_code == 422
+
+    # Switching a part back on above lets it be switched on below; off above cascades down.
+    admin.put(f"{API}/{p['id']}/access", json={"modules": {}, "parts": {"iam.roles": True}})
+    r = helix.put(f"{API}/{sub['id']}/access", json={"modules": {}, "parts": {"iam.roles": True}})
+    assert r.status_code == 200
+    admin.put(f"{API}/{p['id']}/access", json={"modules": {}, "parts": {"iam.roles": False}})
+    sub_now = admin.get(f"{API}/{sub['id']}").json()
+    assert not {x["key"]: x["on"] for m in sub_now["modules"] for x in m["parts"]}["iam.roles"]
+
+
 def test_suppliers_and_sim_stock_allocation(admin: Session) -> None:
     sid = _supplier(admin)
     assert _upload(admin, sid, _their_file(1, 10), apply=True).status_code == 200

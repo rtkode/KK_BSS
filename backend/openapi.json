@@ -8795,6 +8795,13 @@
             },
             "type": "object",
             "title": "Modules"
+          },
+          "parts": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "type": "object",
+            "title": "Parts"
           }
         },
         "type": "object",
@@ -16150,6 +16157,13 @@
               "full"
             ],
             "title": "Ceiling"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/ModulePart"
+            },
+            "type": "array",
+            "title": "Parts"
           }
         },
         "type": "object",
@@ -16163,6 +16177,40 @@
           "ceiling"
         ],
         "title": "ModuleAccess"
+      },
+      "ModulePart": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "on": {
+            "type": "boolean",
+            "title": "On"
+          },
+          "allowed": {
+            "type": "boolean",
+            "title": "Allowed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "description",
+          "on",
+          "allowed"
+        ],
+        "title": "ModulePart",
+        "description": "A part of a module (sub-module) that can be switched off on its own."
       },
       "ModuleSwitch": {
         "properties": {

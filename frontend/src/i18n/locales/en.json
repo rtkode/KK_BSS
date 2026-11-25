@@ -552,6 +552,52 @@
       "platform": "Platform",
       "partner": "Partner",
       "reseller": "Reseller"
+    },
+    "parts": {
+      "branding_look": {
+        "name": "Logos and colours",
+        "description": "Brand, logos, colours and sign-in page"
+      },
+      "branding_mail": {
+        "name": "Email",
+        "description": "Email sending, email design and messages"
+      },
+      "tenants_partners": {
+        "name": "Partners and resellers",
+        "description": "See, add and change accounts below"
+      },
+      "tenants_modules": {
+        "name": "Module access",
+        "description": "Switch modules on or off for accounts below"
+      },
+      "iam_users": {
+        "name": "Users",
+        "description": "See, add and change users"
+      },
+      "iam_roles": {
+        "name": "Roles",
+        "description": "Create and change custom roles"
+      },
+      "inventory_suppliers": {
+        "name": "Suppliers",
+        "description": "Network suppliers and their details"
+      },
+      "inventory_rates": {
+        "name": "Rate cards",
+        "description": "Suppliers' rate cards"
+      },
+      "inventory_sims": {
+        "name": "SIM stock",
+        "description": "eSIM and pSIM stock, loads and low-stock levels"
+      },
+      "partner_api_keys": {
+        "name": "API keys",
+        "description": "Sandbox and live API keys"
+      },
+      "partner_api_live": {
+        "name": "Live approval",
+        "description": "Approve live API access for accounts below"
+      }
     }
   },
   "dashboard": {
@@ -2701,7 +2747,7 @@
         "min": "Minimum"
       },
       "core": "Core",
-      "coreHint": "Always there; can be limited to view only.",
+      "coreHint": "On to start with; can be limited to view only or switched off.",
       "business": "Business modules",
       "businessHint": "Switch on what the partner needs.",
       "later": "Coming later",

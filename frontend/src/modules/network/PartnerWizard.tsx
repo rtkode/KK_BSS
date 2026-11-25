@@ -483,19 +483,42 @@ function ContactsStep({ p, index, onNext, onBack }: StepProps) {
 
 // ---------------------------------------------------------------- 6 access
 
-export function AccessEditor({ p, value, onChange, disabled }: { p: Partner; value: Record<string, Level>; onChange: (v: Record<string, Level>) => void; disabled?: boolean }) {
+/** What the access editor edits: a level per module and on/off per part of a module. */
+export type AccessValue = { modules: Record<string, Level>; parts: Record<string, boolean> };
+
+export const accessOf = (p: Partner): AccessValue => ({
+  modules: Object.fromEntries(p.modules.map((m) => [m.key, m.level as Level])),
+  parts: Object.fromEntries(p.modules.flatMap((m) => (m.parts ?? []).map((x) => [x.key, x.on]))),
+});
+
+export const accessDirty = (p: Partner, v: AccessValue) =>
+  p.modules.some((m) => (v.modules[m.key] ?? m.level) !== m.level || (m.parts ?? []).some((x) => (v.parts[x.key] ?? x.on) !== x.on));
+
+function PartSwitch({ on, disabled, onChange, label }: { on: boolean; disabled?: boolean; onChange: (on: boolean) => void; label: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)}
+      className={cx("relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition",
+        on ? "bg-emerald-500" : "bg-slate-300", disabled ? "cursor-not-allowed opacity-40" : "cursor-pointer")}>
+      <span className={cx("inline-block h-4 w-4 rounded-full bg-white shadow transition", on ? "translate-x-4" : "translate-x-0.5")} />
+    </button>
+  );
+}
+
+export function AccessEditor({ p, value, onChange, disabled }: { p: Partner; value: AccessValue; onChange: (v: AccessValue) => void; disabled?: boolean }) {
   const t = useT();
   const cat = useCatalog();
   const core = p.modules.filter((m) => m.is_core);
   const business = p.modules.filter((m) => !m.is_core);
   const preset = (kind: "max" | "view" | "min") => {
     const out: Record<string, Level> = {};
+    const parts: Record<string, boolean> = { ...value.parts };
     for (const m of p.modules) {
       if (!m.available) { out[m.key] = "off"; continue; }
       out[m.key] = kind === "max" ? m.ceiling : kind === "view" ? (m.ceiling === "off" ? "off" : "view") : m.is_core ? (m.ceiling === "off" ? "off" : "view") : "off";
       if (m.key === "iam" && m.ceiling === "full") out[m.key] = "full";
+      if (kind === "max") for (const x of m.parts ?? []) parts[x.key] = x.allowed;
     }
-    onChange(out);
+    onChange({ modules: out, parts });
   };
   const group = (title: string, hint: string, list: typeof p.modules) => (
     <div>
@@ -505,17 +528,36 @@ export function AccessEditor({ p, value, onChange, disabled }: { p: Partner; val
       </div>
       <ul className="divide-y divide-slate-100 rounded-xl ring-1 ring-slate-200">
         {list.map((m) => {
-          const level = value[m.key] ?? m.level;
+          const level = value.modules[m.key] ?? m.level;
           const note = !m.available ? t("partners.access.later") : m.ceiling === "off" ? t("partners.access.notAbove") : m.ceiling === "view" ? t("partners.access.viewAbove") : null;
+          const parts = level === "off" ? [] : (m.parts ?? []);
           return (
-            <li key={m.key} className={cx("flex flex-wrap items-center justify-between gap-3 px-4 py-2.5", !m.available && "opacity-60")}>
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-slate-800">{cat.module(m.key, m.name)}</p>
-                <p className="text-xs text-slate-500">{note ?? cat.moduleText(m.key, m.description)}</p>
+            <li key={m.key} className={cx("px-4 py-2.5", !m.available && "opacity-60")}>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-slate-800">{cat.module(m.key, m.name)}</p>
+                  <p className="text-xs text-slate-500">{note ?? cat.moduleText(m.key, m.description)}</p>
+                </div>
+                <LevelPicker value={level} ceiling={m.available ? m.ceiling : "off"} disabled={disabled}
+                  onChange={(l) => onChange({ ...value, modules: { ...value.modules, [m.key]: l } })} />
               </div>
-              <LevelPicker value={level} ceiling={m.available ? m.ceiling : "off"} disabled={disabled}
-                locked={m.is_core && !(m.key === "tenants" && p.type === "reseller") ? ["off"] : undefined}
-                onChange={(l) => onChange({ ...value, [m.key]: l })} />
+              {parts.length > 0 && (
+                <ul className="mt-2 space-y-1.5 border-l-2 border-slate-100 pl-4">
+                  {parts.map((x) => {
+                    const on = value.parts[x.key] ?? x.on;
+                    return (
+                      <li key={x.key} className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-[13px] text-slate-700">{cat.part(x.key, x.name)}</p>
+                          <p className="text-xs text-slate-400">{x.allowed ? cat.partText(x.key, x.description) : t("partners.access.notAbove")}</p>
+                        </div>
+                        <PartSwitch on={on} label={cat.part(x.key, x.name)} disabled={disabled || (!on && !x.allowed)}
+                          onChange={(v) => onChange({ ...value, parts: { ...value.parts, [x.key]: v } })} />
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </li>
           );
         })}
@@ -542,8 +584,8 @@ export function AccessEditor({ p, value, onChange, disabled }: { p: Partner; val
 
 function AccessStep({ p, index, onNext, onBack }: StepProps) {
   const t = useT();
-  const [value, setValue] = useState<Record<string, Level>>(() => Object.fromEntries(p.modules.map((m) => [m.key, m.level as Level])));
-  const save = useSave(p, () => call(api.PUT("/api/v1/partners/{tenant_id}/access", { params: { path: { tenant_id: p.id } }, body: { modules: value } })), onNext);
+  const [value, setValue] = useState<AccessValue>(() => accessOf(p));
+  const save = useSave(p, () => call(api.PUT("/api/v1/partners/{tenant_id}/access", { params: { path: { tenant_id: p.id } }, body: value })), onNext);
   return (
     <StepCard title={t("partners.steps.access.title")} intro={t("partners.steps.access.intro")} onSubmit={() => save.mutate()}
       footer={<Footer index={index} busy={save.isPending} error={save.error} onBack={onBack} />}>

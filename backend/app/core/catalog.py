@@ -26,6 +26,20 @@ class PermissionDef:
 
 
 @dataclass(frozen=True)
+class SubModuleDef:
+    """A part of a module that can be switched off on its own for a partner.
+
+    Its permissions only take effect while both the module and the part are on.
+    """
+
+    key: str
+    module_key: str
+    name: str
+    description: str
+    permissions: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class RoleDef:
     key: str
     name: str
@@ -129,6 +143,73 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef("api.credentials.manage", "partner_api", "Create, rotate and revoke API keys"),
     PermissionDef(
         "api.live.approve", "partner_api", "Approve live API access for partners below you"
+    ),
+)
+
+# Parts of a module that can be switched off for a partner while the rest stays on.
+SUBMODULES: tuple[SubModuleDef, ...] = (
+    SubModuleDef(
+        "branding.look",
+        "branding",
+        "Logos and colours",
+        "Brand, logos, colours and sign-in page",
+        ("branding.view", "branding.manage"),
+    ),
+    SubModuleDef(
+        "branding.mail",
+        "branding",
+        "Email",
+        "Email sending, email design and messages",
+        ("mail.manage",),
+    ),
+    SubModuleDef(
+        "tenants.partners",
+        "tenants",
+        "Partners and resellers",
+        "See, add and change accounts below",
+        ("tenants.view", "tenants.manage"),
+    ),
+    SubModuleDef(
+        "tenants.modules",
+        "tenants",
+        "Module access",
+        "Switch modules on or off for accounts below",
+        ("modules.manage",),
+    ),
+    SubModuleDef(
+        "iam.users", "iam", "Users", "See, add and change users", ("users.view", "users.manage")
+    ),
+    SubModuleDef("iam.roles", "iam", "Roles", "Create and change custom roles", ("roles.manage",)),
+    SubModuleDef(
+        "inventory.suppliers",
+        "inventory",
+        "Suppliers",
+        "Network suppliers and their details",
+        ("suppliers.view", "suppliers.manage", "suppliers.secrets"),
+    ),
+    SubModuleDef(
+        "inventory.rates", "inventory", "Rate cards", "Suppliers' rate cards", ("suppliers.rates",)
+    ),
+    SubModuleDef(
+        "inventory.sims",
+        "inventory",
+        "SIM stock",
+        "eSIM and pSIM stock, loads and low-stock levels",
+        ("inventory.view", "inventory.manage", "inventory.secrets"),
+    ),
+    SubModuleDef(
+        "partner_api.keys",
+        "partner_api",
+        "API keys",
+        "Sandbox and live API keys",
+        ("api.credentials.view", "api.credentials.manage"),
+    ),
+    SubModuleDef(
+        "partner_api.live",
+        "partner_api",
+        "Live approval",
+        "Approve live API access for accounts below",
+        ("api.live.approve",),
     ),
 )
 

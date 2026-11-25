@@ -115,25 +115,44 @@ def rotate_session(db: Session, row: AuthSession) -> str:
 
 
 _PERMISSION_MODULE = {p.key: p.module_key for p in catalog.PERMISSIONS}
+_PERMISSION_PART = {perm: sm.key for sm in catalog.SUBMODULES for perm in sm.permissions}
 
 
-def module_access(db: Session, tenant_id: uuid.UUID) -> dict[str, str]:
-    """Modules switched on for an account: {module_key: "full" | "view"}."""
-    return {
-        k: a
-        for k, a in db.execute(
-            select(TenantModule.module_key, TenantModule.access).where(
-                TenantModule.tenant_id == tenant_id, TenantModule.enabled.is_(True)
-            )
-        ).tuples()
-    }
+@dataclass(frozen=True)
+class ModuleAccess:
+    """Modules switched on for an account ({module_key: "full" | "view"}) and the parts of
+    those modules that are switched off."""
+
+    levels: dict[str, str]
+    parts_off: frozenset[str] = frozenset()
+
+    def get(self, key: str, default: str | None = None) -> str | None:
+        return self.levels.get(key, default)
 
 
-def allowed_by_modules(perms: set[str], access: dict[str, str]) -> set[str]:
-    """Keep only permissions whose module is on; a view-only module keeps only *.view ones."""
+def module_access(db: Session, tenant_id: uuid.UUID) -> ModuleAccess:
+    levels: dict[str, str] = {}
+    off: set[str] = set()
+    for key, access, parts in db.execute(
+        select(TenantModule.module_key, TenantModule.access, TenantModule.parts_off).where(
+            TenantModule.tenant_id == tenant_id, TenantModule.enabled.is_(True)
+        )
+    ).tuples():
+        levels[key] = access
+        off.update(parts or ())
+    return ModuleAccess(levels, frozenset(off))
+
+
+def allowed_by_modules(perms: set[str], access: ModuleAccess | dict[str, str]) -> set[str]:
+    """Keep only permissions whose module (and part of it) is on; a view-only module keeps only
+    *.view ones."""
+    if isinstance(access, dict):
+        access = ModuleAccess(access)
     out = set()
     for p in perms:
         level = access.get(_PERMISSION_MODULE.get(p, ""))
+        if _PERMISSION_PART.get(p) in access.parts_off:
+            continue
         if level == "full" or (level == "view" and p.endswith(".view")):
             out.add(p)
     return out

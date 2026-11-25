@@ -156,6 +156,16 @@ class PartnerProfile(BaseModel):
     activated_at: datetime | None
 
 
+class ModulePart(BaseModel):
+    """A part of a module (sub-module) that can be switched off on its own."""
+
+    key: str
+    name: str
+    description: str
+    on: bool
+    allowed: bool  # the account above has it, so it can be switched on here
+
+
 class ModuleAccess(BaseModel):
     key: str
     name: str
@@ -164,6 +174,7 @@ class ModuleAccess(BaseModel):
     available: bool
     level: Level
     ceiling: Level
+    parts: list[ModulePart] = Field(default_factory=list)
 
 
 class SupplierChoice(BaseModel):
@@ -341,6 +352,7 @@ class ContactsIn(BaseModel):
 
 class AccessIn(BaseModel):
     modules: dict[str, Level]
+    parts: dict[str, bool] = Field(default_factory=dict)
 
 
 class SuppliersIn(BaseModel):
@@ -564,6 +576,8 @@ def _detail(db: Session, ctx: SessionContext, t: Tenant) -> PartnerDetail:
     below = t.id != ctx.user.tenant_id
     lv = partners.levels(db, t.id)
     cap = partners.ceiling(db, t) if t.type is not TenantType.PLATFORM else lv
+    on_parts = partners.parts(db, t.id)
+    part_cap = partners.parts_ceiling(db, t) if t.type is not TenantType.PLATFORM else on_parts
     modules = [
         ModuleAccess(
             key=m.key,
@@ -574,6 +588,17 @@ def _detail(db: Session, ctx: SessionContext, t: Tenant) -> PartnerDetail:
             and not (m.key == "tenants" and t.type is TenantType.RESELLER),
             level=lv.get(m.key, "off"),
             ceiling=cap.get(m.key, "off"),
+            parts=[
+                ModulePart(
+                    key=sm.key,
+                    name=sm.name,
+                    description=sm.description,
+                    on=on_parts.get(sm.key, False),
+                    allowed=part_cap.get(sm.key, False),
+                )
+                for sm in catalog.SUBMODULES
+                if sm.module_key == m.key
+            ],
         )
         for m in sorted(catalog.MODULES, key=lambda m: m.sort_order)
     ]
@@ -991,7 +1016,7 @@ def save_access(
 ) -> PartnerDetail:
     t = tenant_in_scope(db, ctx, tenant_id, below_only=True)
     try:
-        changed = partners.set_levels(db, t, dict(form.modules))
+        changed = partners.set_levels(db, t, dict(form.modules), dict(form.parts))
     except partners.PartnerRuleError as exc:
         raise _bad(str(exc)) from None
     p = _profile(db, t, create=True)

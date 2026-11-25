@@ -2886,6 +2886,10 @@ export interface components {
             modules: {
                 [key: string]: "off" | "view" | "full";
             };
+            /** Parts */
+            parts?: {
+                [key: string]: boolean;
+            };
         };
         /** Account */
         Account: {
@@ -5114,6 +5118,24 @@ export interface components {
              * @enum {string}
              */
             ceiling: "off" | "view" | "full";
+            /** Parts */
+            parts?: components["schemas"]["ModulePart"][];
+        };
+        /**
+         * ModulePart
+         * @description A part of a module (sub-module) that can be switched off on its own.
+         */
+        ModulePart: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** On */
+            on: boolean;
+            /** Allowed */
+            allowed: boolean;
         };
         /** ModuleSwitch */
         ModuleSwitch: {
