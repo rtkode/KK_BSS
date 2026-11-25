@@ -16301,6 +16301,21 @@
               }
             ],
             "title": "Dashboard Style"
+          },
+          "dashboard_size": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "full",
+                  "compact"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dashboard Size"
           }
         },
         "type": "object",

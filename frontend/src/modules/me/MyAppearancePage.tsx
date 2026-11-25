@@ -7,7 +7,7 @@ import { keys, useCurrentBranding, useMe } from "@/app/queries";
 import { THEMES, themeDef, useThemePreview, type ThemeId } from "@/app/themes";
 import { useT } from "@/i18n";
 import { FontPicker, FontSample, ThemeThumb } from "@/modules/branding/AppearancePage";
-import { BANNER_STYLES, type BannerStyle } from "@/modules/dashboard/NocHero";
+import { BANNER_SIZES, BANNER_STYLES, type BannerSize, type BannerStyle } from "@/modules/dashboard/NocHero";
 import { Alert, Button, Card, Spinner, cx } from "@/ui";
 
 type Mine = Schemas["MyAppearance"];
@@ -26,11 +26,13 @@ export function MyAppearancePage() {
   const [fontBody, setFontBody] = useState<string | null>(null);
   const [fontHeading, setFontHeading] = useState<string | null>(null);
   const [look, setLook] = useState<BannerStyle | null>(null);
+  const [size, setSize] = useState<BannerSize | null>(null);
   const reset = (m: Mine) => {
     setTheme(m.theme ? themeDef(m.theme).id : null);
     setFontBody(m.font_body ?? null);
     setFontHeading(m.font_heading ?? null);
     setLook((m.dashboard_style as BannerStyle | null | undefined) ?? null);
+    setSize((m.dashboard_size as BannerSize | null | undefined) ?? null);
   };
   useEffect(() => { if (me && theme === undefined) reset(me.appearance ?? {}); }, [me, theme]);
 
@@ -54,9 +56,9 @@ export function MyAppearancePage() {
   if (!me || !branding || theme === undefined) return <Spinner />;
   const dirty = theme !== (saved.theme ? themeDef(saved.theme).id : null)
     || fontBody !== (saved.font_body ?? null) || fontHeading !== (saved.font_heading ?? null)
-    || look !== (saved.dashboard_style ?? null);
-  const following = theme === null && fontBody === null && fontHeading === null && look === null;
-  const body: Mine = { theme: theme as Mine["theme"], font_body: fontBody as Font | null, font_heading: fontHeading as Font | null, dashboard_style: look };
+    || look !== (saved.dashboard_style ?? null) || size !== (saved.dashboard_size ?? null);
+  const following = theme === null && fontBody === null && fontHeading === null && look === null && size === null;
+  const body: Mine = { theme: theme as Mine["theme"], font_body: fontBody as Font | null, font_heading: fontHeading as Font | null, dashboard_style: look, dashboard_size: size };
 
   return (
     <>
@@ -122,11 +124,29 @@ export function MyAppearancePage() {
               );
             })}
           </div>
+          <div className="mt-6 border-t border-slate-100 pt-5">
+            <div className="mb-3 text-sm font-medium text-slate-800">{t("myAppearance.bannerSize")}</div>
+            <div role="radiogroup" aria-label={t("myAppearance.bannerSize")} className="grid gap-3 sm:grid-cols-2 lg:max-w-2xl">
+              {BANNER_SIZES.map((id) => {
+                const on = (size ?? "full") === id;
+                return (
+                  <button key={id} type="button" role="radio" aria-checked={on} onClick={() => setSize(id === "full" ? null : id)}
+                    className={cx("flex items-center gap-3 rounded-xl border bg-white p-3 text-left transition", on ? "border-brand ring-2 ring-brand/30" : "border-slate-200 hover:border-slate-300")}>
+                    <SizeThumb size={id} look={look ?? "ivory"} />
+                    <span className="min-w-0">
+                      <span className="block font-medium text-slate-900">{t(`myAppearance.sizes.${id}.name`)}</span>
+                      <span className="mt-0.5 block text-xs leading-snug text-slate-500">{t(`myAppearance.sizes.${id}.text`)}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </Card>
       </div>
       {!following && (
         <p className="mt-4 text-sm text-slate-500">
-          <button type="button" className="font-medium text-brand-ink hover:underline" onClick={() => { setTheme(null); setFontBody(null); setFontHeading(null); setLook(null); }}>
+          <button type="button" className="font-medium text-brand-ink hover:underline" onClick={() => { setTheme(null); setFontBody(null); setFontHeading(null); setLook(null); setSize(null); }}>
             {t("myAppearance.backToDefault")}
           </button>
         </p>
@@ -156,6 +176,17 @@ function BannerThumb({ look }: { look: BannerStyle }) {
           <span className="salon-ghost h-2.5 w-7 rounded-full" />
         </div>
       </div>
+    </div>
+  );
+}
+
+/** The banner's height at a glance, painted in the chosen look. */
+function SizeThumb({ size, look }: { size: BannerSize; look: BannerStyle }) {
+  return (
+    <div className="flex h-14 w-20 shrink-0 flex-col gap-1 rounded-md bg-slate-50 p-1.5 ring-1 ring-slate-200">
+      <div data-look={look} className={cx("salon rounded", size === "full" ? "h-7" : "h-3")} />
+      <div className="h-1.5 rounded-sm bg-slate-200" />
+      <div className="h-1.5 w-2/3 rounded-sm bg-slate-200" />
     </div>
   );
 }

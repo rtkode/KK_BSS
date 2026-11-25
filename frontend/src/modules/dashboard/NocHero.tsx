@@ -19,22 +19,26 @@ const JEWEL: Record<Tone, string> = { ok: "var(--s-ok)", warn: "var(--s-warn)", 
  */
 export const BANNER_STYLES = ["ivory", "pearl", "sage", "rose", "midnight"] as const;
 export type BannerStyle = (typeof BANNER_STYLES)[number];
+/** Full shows the look's whole layout; compact folds it into one slim band. */
+export const BANNER_SIZES = ["full", "compact"] as const;
+export type BannerSize = (typeof BANNER_SIZES)[number];
 
 type Props = {
-  look?: BannerStyle; name: string; overall: Tone; stations: Station[]; health: Light[]; quick: Quick[];
+  look?: BannerStyle; size?: BannerSize; name: string; overall: Tone; stations: Station[]; health: Light[]; quick: Quick[];
   updated: string; fetching: boolean; onRefresh: () => void;
 };
 
 export function NocHero(p: Props) {
   const look = p.look ?? "ivory";
-  const Layout = { ivory: Chain, pearl: Tiles, sage: Editorial, rose: Rings, midnight: Route }[look];
+  const compact = p.size === "compact";
+  const Layout = compact ? Compact : { ivory: Chain, pearl: Tiles, sage: Editorial, rose: Rings, midnight: Route }[look];
   return (
-    <section data-look={look} className="salon relative overflow-hidden rounded-[28px]">
+    <section data-look={look} className={cx("salon relative overflow-hidden", compact ? "rounded-[20px]" : "rounded-[28px]")}>
       <div aria-hidden className="salon-grain absolute inset-0" />
-      <div aria-hidden className="pointer-events-none absolute inset-[10px] rounded-[20px] ring-1 ring-[var(--s-frame)]" />
-      <Waves corner={look === "rose" ? "both" : look === "sage" ? "left" : "right"} />
-      <div className="relative px-6 pb-6 pt-7 sm:px-10 sm:pt-9">
-        <Layout {...p} />
+      <div aria-hidden className={cx("pointer-events-none absolute ring-1 ring-[var(--s-frame)]", compact ? "inset-[6px] rounded-[15px]" : "inset-[10px] rounded-[20px]")} />
+      <Waves corner={look === "rose" ? "both" : look === "sage" ? "left" : "right"} small={compact} />
+      <div className={cx("relative", compact ? "px-5 py-4 sm:px-7" : "px-6 pb-6 pt-7 sm:px-10 sm:pt-9")}>
+        <Layout {...p} look={look} />
       </div>
     </section>
   );
@@ -217,6 +221,94 @@ function Route(p: Props) {
   );
 }
 
+// Compact: any look folded into one slim band. Greeting and actions on top, the four
+// figures and system health in a single line below, each figure drawn in the look's manner.
+function Compact(p: Props) {
+  const t = useT();
+  const h = new Date().getHours();
+  const hello = h < 12 ? "dashboard.morning" : h < 18 ? "dashboard.afternoon" : "dashboard.evening";
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
+          <h1 className="font-display text-[1.4rem] font-normal leading-tight text-[var(--s-text)]">{t(hello, { name: p.name })}</h1>
+          <span className="inline-flex items-center gap-2 text-sm text-[var(--s-muted)]">
+            <span className="relative flex h-3.5 w-3.5 items-center justify-center self-center">
+              <span className="salon-breathe absolute inset-0 rounded-full" style={{ background: JEWEL[p.overall] }} />
+              <span className="relative h-1.5 w-1.5 rounded-full" style={{ background: JEWEL[p.overall] }} />
+            </span>
+            {t(`dashboard.ops.overall.${p.overall}`)}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <QuickRow quick={p.quick} small />
+          <Refresh {...p} />
+        </div>
+      </div>
+      <div className="mt-3.5 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-[var(--s-rule)] pt-3.5">
+        <ol className="flex flex-wrap items-center gap-x-5 gap-y-3" aria-label={t("dashboard.ops.chain")}>
+          {p.stations.map((s, i) => (
+            <Fragment key={s.key}>
+              {i > 0 && p.look === "ivory" && <li aria-hidden className="hidden h-px w-5 bg-[var(--s-accent)] opacity-50 sm:block" />}
+              <li><MiniStation s={s} look={p.look ?? "ivory"} /></li>
+            </Fragment>
+          ))}
+        </ol>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs lg:ml-auto">
+          {p.health.map((l) => <HealthItem key={l.key} l={l} />)}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function MiniStation({ s, look }: { s: Station; look: BannerStyle }) {
+  // Figure over label, so four stations and the health line share one row.
+  const text = (
+    <span className="flex flex-col">
+      <span className="font-display text-[1.3rem] leading-none tabular-nums text-[var(--s-text)]">{s.value}</span>
+      <span className="mt-1 text-[0.58rem] font-medium uppercase tracking-[0.16em] text-[var(--s-accent)]">{s.label}</span>
+    </span>
+  );
+  if (look === "pearl") {
+    return (
+      <Link to={s.to} title={s.sub} className="salon-tile relative flex items-center gap-2.5 overflow-hidden rounded-xl py-2 pl-3 pr-3.5 transition hover:-translate-y-0.5">
+        <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ background: JEWEL[s.tone] }} />
+        <s.icon className="h-4 w-4 text-[var(--s-icon)]" strokeWidth={1.5} />
+        {text}
+      </Link>
+    );
+  }
+  if (look === "rose") {
+    return (
+      <Link to={s.to} title={s.sub} className="group flex items-center gap-2.5">
+        <span className="salon-ring flex h-9 w-9 items-center justify-center rounded-full transition group-hover:scale-105" style={{ ["--ring" as string]: JEWEL[s.tone] }}>
+          <s.icon className="h-3.5 w-3.5 text-[var(--s-icon)]" strokeWidth={1.5} />
+        </span>
+        {text}
+      </Link>
+    );
+  }
+  if (look === "sage") {
+    return (
+      <Link to={s.to} title={s.sub} className="group flex items-center gap-2">
+        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: JEWEL[s.tone] }} />
+        {text}
+      </Link>
+    );
+  }
+  // Ivory and Midnight: a small medal with its status jewel.
+  return (
+    <Link to={s.to} title={s.sub} className="group flex items-center gap-2.5">
+      <span className="salon-medal relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
+        <s.icon className="h-4 w-4 text-[var(--s-icon)]" strokeWidth={1.4} />
+        <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full ring-2 ring-[var(--s-medal)]" style={{ background: JEWEL[s.tone] }} />
+      </span>
+      {text}
+    </Link>
+  );
+}
+
 /* ---------------------------------------------------------------- shared pieces */
 
 function Intro({ name, overall, large, center }: Props & { large?: boolean; center?: boolean }) {
@@ -246,12 +338,12 @@ function Intro({ name, overall, large, center }: Props & { large?: boolean; cent
   );
 }
 
-function QuickRow({ quick, className }: { quick: Quick[]; className?: string }) {
+function QuickRow({ quick, className, small }: { quick: Quick[]; className?: string; small?: boolean }) {
   const t = useT();
   return (
     <div className={cx("flex flex-wrap items-center gap-2.5", className)}>
       {quick.map((a, i) => (
-        <Link key={a.to} to={a.to} className={cx("inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm transition", i === 0 ? "salon-gold font-medium hover:brightness-105" : "salon-ghost")}>
+        <Link key={a.to} to={a.to} className={cx("inline-flex items-center gap-2 rounded-full transition", small ? "px-3 py-1.5 text-xs" : "px-4 py-2 text-sm", i === 0 ? "salon-gold font-medium hover:brightness-105" : "salon-ghost")}>
           <a.icon className={cx("h-4 w-4", i === 0 ? "opacity-80" : "text-[var(--s-accent)]")} strokeWidth={1.6} />
           {t(`dashboard.ops.quick.${a.key}`)}
         </Link>
@@ -322,14 +414,14 @@ const Caption = ({ children }: { children: ReactNode }) => (
   <p className="mb-5 text-[0.62rem] font-medium uppercase tracking-[0.3em] text-[var(--s-faint)]">{children}</p>
 );
 
-function Waves({ corner }: { corner: "right" | "left" | "both" }) {
+function Waves({ corner, small }: { corner: "right" | "left" | "both"; small?: boolean }) {
   const arcs = (cx: number) => [30, 55, 80, 105, 130, 155].map((r, i) => (
     <circle key={`${cx}-${r}`} cx={cx} cy="0" r={r} fill="none" stroke="currentColor" strokeOpacity={0.2 - i * 0.028} strokeWidth="0.5" />
   ));
   return (
     <>
-      {corner !== "left" && <svg aria-hidden className="pointer-events-none absolute -right-16 -top-24 h-[420px] w-[420px] text-[var(--s-accent)]" viewBox="0 0 200 200">{arcs(200)}</svg>}
-      {corner !== "right" && <svg aria-hidden className="pointer-events-none absolute -left-16 -top-24 h-[420px] w-[420px] text-[var(--s-accent)]" viewBox="0 0 200 200">{arcs(0)}</svg>}
+      {corner !== "left" && <svg aria-hidden className={`pointer-events-none absolute -right-16 -top-24 ${small ? "h-[260px] w-[260px]" : "h-[420px] w-[420px]"} text-[var(--s-accent)]`} viewBox="0 0 200 200">{arcs(200)}</svg>}
+      {corner !== "right" && <svg aria-hidden className={`pointer-events-none absolute -left-16 -top-24 ${small ? "h-[260px] w-[260px]" : "h-[420px] w-[420px]"} text-[var(--s-accent)]`} viewBox="0 0 200 200">{arcs(0)}</svg>}
     </>
   );
 }

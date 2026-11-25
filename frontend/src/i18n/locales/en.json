@@ -3249,6 +3249,17 @@
         "name": "Midnight · Route",
         "text": "Ink and champagne gold. A route map running down the side."
       }
+    },
+    "bannerSize": "Banner size",
+    "sizes": {
+      "full": {
+        "name": "Full",
+        "text": "The whole layout with large figures."
+      },
+      "compact": {
+        "name": "Compact",
+        "text": "One slim band, about a third of the height."
+      }
     }
   },
   "s2p": {

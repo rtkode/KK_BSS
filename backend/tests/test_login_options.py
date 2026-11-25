@@ -151,6 +151,7 @@ def test_appearance_is_personal(admin: Session) -> None:
         "font_body": None,
         "font_heading": None,
         "dashboard_style": None,
+        "dashboard_size": None,
     }
     look = {"theme": "elegant", "font_body": None, "font_heading": None}
     r = admin.put(f"{API}/auth/me/appearance", json=look)
@@ -160,6 +161,10 @@ def test_appearance_is_personal(admin: Session) -> None:
     assert admin.get(f"{API}/branding").json()["theme"] != "elegant"
     r = admin.put(f"{API}/auth/me/appearance", json={"dashboard_style": "sage"})
     assert r.json()["appearance"]["dashboard_style"] == "sage"
+    r = admin.put(f"{API}/auth/me/appearance", json={"dashboard_size": "compact"})
+    assert r.json()["appearance"]["dashboard_size"] == "compact"
+    tiny = {"dashboard_size": "tiny"}
+    assert admin.put(f"{API}/auth/me/appearance", json=tiny).status_code == 422
     bad = {"dashboard_style": "neon"}
     assert admin.put(f"{API}/auth/me/appearance", json=bad).status_code == 422
     r = admin.put(f"{API}/auth/me/appearance", json={})

@@ -75,6 +75,7 @@ class Me(BaseModel):
 
 
 DashboardStyle = Literal["ivory", "pearl", "sage", "rose", "midnight"]
+DashboardSize = Literal["full", "compact"]
 
 
 class MyAppearance(BaseModel):
@@ -85,6 +86,8 @@ class MyAppearance(BaseModel):
     font_heading: Font | None = None
     # The look of the dashboard's opening banner (None: the default, ivory).
     dashboard_style: DashboardStyle | None = None
+    # How tall that banner is (None: full).
+    dashboard_size: DashboardSize | None = None
 
 
 class LanguageForm(BaseModel):

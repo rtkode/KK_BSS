@@ -3383,6 +3383,17 @@
         "name": "Medianoche · Ruta",
         "text": "Tinta y oro champán. Un mapa de ruta a un lado."
       }
+    },
+    "bannerSize": "Tamaño del banner",
+    "sizes": {
+      "full": {
+        "name": "Completo",
+        "text": "El diseño entero con cifras grandes."
+      },
+      "compact": {
+        "name": "Compacto",
+        "text": "Una franja estrecha, cerca de un tercio de la altura."
+      }
     }
   },
   "s2p": {

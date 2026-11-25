@@ -5133,6 +5133,8 @@ export interface components {
             font_heading?: ("inter" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
             /** Dashboard Style */
             dashboard_style?: ("ivory" | "pearl" | "sage" | "rose" | "midnight") | null;
+            /** Dashboard Size */
+            dashboard_size?: ("full" | "compact") | null;
         };
         /** NetworkForm */
         NetworkForm: {
