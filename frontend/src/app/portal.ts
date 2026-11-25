@@ -21,22 +21,27 @@ function store(value: string | null) {
   } catch { /* private window */ }
 }
 
-/** The partner page this tab is on: from the address, or remembered from earlier. The
- * platform's own /login forgets it. */
+/** The partner page this tab is on: from the address, or, only on the later sign-in steps
+ * (/login/...), the one the person started from. Anywhere else it is the platform's page, so
+ * opening the main address never lands on a partner's page. */
 export function activePortal(pathname: string = window.location.pathname): string | null {
   const fromPath = portalFromPath(pathname);
   if (fromPath) {
     if (stored() !== fromPath) store(fromPath);
     return fromPath;
   }
-  if (pathname === "/login") {
-    store(null);
-    return null;
-  }
-  return stored();
+  if (pathname.startsWith("/login/")) return stored();
+  if (pathname === "/login") store(null);
+  return null;
 }
 
-/** Where to send someone who is not signed in. */
+/** Forget the partner page once sign-in is over or the person goes to the platform's page. */
+export function forgetPortal() {
+  store(null);
+}
+
+/** Where to send someone who is not signed in: the sign-in step pages keep the partner's page
+ * they started on; everything else goes to the platform's page. */
 export function loginPath(): string {
   const p = activePortal();
   return p ? `/p/${p}` : "/login";

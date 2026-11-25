@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useT } from "@/i18n";
 import { FullPageSpinner } from "@/ui";
-import { loginPath, portalFromPath } from "./portal";
+import { forgetPortal, loginPath, portalFromPath } from "./portal";
 import { useMe, useSetupStatus } from "./queries";
 
 const STEP_ROUTES: Record<string, string> = {
@@ -34,7 +34,11 @@ export function Gate({ children, area }: { children: ReactNode; area: "setup" | 
   if (stepRoute) {
     return location.pathname === stepRoute ? <>{children}</> : <Navigate to={stepRoute} replace />;
   }
-  return area === "app" ? <>{children}</> : <Navigate to="/" replace />;
+  if (area === "app") {
+    forgetPortal();
+    return <>{children}</>;
+  }
+  return <Navigate to="/" replace />;
 }
 
 function ServerDown() {
