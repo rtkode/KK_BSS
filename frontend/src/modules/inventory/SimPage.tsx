@@ -84,15 +84,15 @@ export function SimPage() {
 
           <Card title={t("inventory.detail.stock")}>
             <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
-              <Fact label={t("inventory.sims.supplier")}><Link className="text-brand-ink hover:underline" to={`/suppliers/${s.supplier_id}`}>{s.supplier_name}</Link></Fact>
+              <Fact label={t("inventory.sims.supplier")}>{rights.partner ? s.supplier_name : <Link className="text-brand-ink hover:underline" to={`/suppliers/${s.supplier_id}`}>{s.supplier_name}</Link>}</Fact>
               <Fact label={t("inventory.fields.lot")}>{s.lot ?? "—"}</Fact>
               <Fact label={t("inventory.import.received")}>{fmtDay(s.received_on)}</Fact>
               <Fact label={t("inventory.import.expires")}>{s.expires_on ? fmtDay(s.expires_on) : "—"}</Fact>
-              <Fact label={t("inventory.fields.unit_cost")}>{s.unit_cost != null ? fmtMoney(s.unit_cost, s.currency ?? "USD") : "—"}</Fact>
-              <Fact label={t("inventory.detail.load")}>
+              {!rights.partner && <Fact label={t("inventory.fields.unit_cost")}>{s.unit_cost != null ? fmtMoney(s.unit_cost, s.currency ?? "USD") : "—"}</Fact>}
+              {!rights.partner && <Fact label={t("inventory.detail.load")}>
                 {s.batch ? <Link className="text-brand-ink hover:underline" to={`/inventory?tab=sims&batch_id=${s.batch.id}`}>{s.batch.filename ?? t(`inventory.source.${s.batch.source}`)}</Link> : t("inventory.source.manual")}
                 {s.batch && <div className="text-xs text-slate-500">{fmtDate(s.batch.created_at)}{s.batch.created_by ? ` · ${s.batch.created_by}` : ""}</div>}
-              </Fact>
+              </Fact>}
             </dl>
             {Object.keys(s.extra).length > 0 && (
               <div className="mt-4 border-t border-slate-100 pt-3">

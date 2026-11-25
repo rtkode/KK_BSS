@@ -23,7 +23,9 @@ export function InventoryPage() {
   const t = useT();
   const rights = useInventoryRights();
   const [params, setParams] = useSearchParams();
-  const tab = (TABS.includes(params.get("tab") as Tab) ? params.get("tab") : "overview") as Tab;
+  // A partner sees its own allocated stock: no supplier files, loads or templates.
+  const tabs = TABS.filter((k) => !(rights.partner && k === "loads"));
+  const tab = (tabs.includes(params.get("tab") as Tab) ? params.get("tab") : "overview") as Tab;
   // ?import=1&supplier_id=... (from an S2P profile) opens the upload for that supplier.
   const [dialog, setDialog] = useState<"import" | "add" | "s2p" | "legacy" | null>(() => (params.get("import") ? "import" : null));
   const importFor = params.get("import") ? params.get("supplier_id") ?? undefined : undefined;
@@ -34,10 +36,10 @@ export function InventoryPage() {
     <>
       <PageHeader
         title={t("inventory.title")}
-        subtitle={t("inventory.subtitle")}
+        subtitle={t(rights.partner ? "inventory.partnerSubtitle" : "inventory.subtitle")}
         actions={
           <>
-            <DownloadMenu href={templateUrl(undefined, "esim")} label={t("inventory.template")} />
+            {!rights.partner && <DownloadMenu href={templateUrl(undefined, "esim")} label={t("inventory.template")} />}
             {rights.manage && (
               <>
                 <Button variant="secondary" onClick={() => setDialog("legacy")}><DatabaseZap className="h-4 w-4" /> {t("inventory.legacy.button")}</Button>
@@ -51,7 +53,7 @@ export function InventoryPage() {
       />
 
       <div className="mb-5 flex gap-1 border-b border-slate-200" role="tablist">
-        {TABS.map((k) => (
+        {tabs.map((k) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => go(k)}
             className={cx("-mb-px border-b-2 px-4 py-2.5 text-sm font-medium transition",
               tab === k ? "border-brand text-slate-900" : "border-transparent text-slate-500 hover:text-slate-800")}>
@@ -93,7 +95,7 @@ function Overview({ data, onImport, go }: { data: StockSummary; onImport: () => 
         <div className="flex flex-col items-center py-12 text-center">
           <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100"><PackageCheck className="h-7 w-7 text-slate-400" /></span>
           <h2 className="text-lg font-semibold text-slate-900">{t("inventory.empty.title")}</h2>
-          <p className="mt-1 max-w-md text-sm text-slate-500">{t("inventory.empty.text")}</p>
+          <p className="mt-1 max-w-md text-sm text-slate-500">{t(rights.partner ? "inventory.empty.partnerText" : "inventory.empty.text")}</p>
           {rights.manage && <Button className="mt-5" onClick={onImport}><Upload className="h-4 w-4" /> {t("inventory.import.button")}</Button>}
         </div>
       </Card>
@@ -216,13 +218,13 @@ function Overview({ data, onImport, go }: { data: StockSummary; onImport: () => 
         </div>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+      <div className={cx("grid gap-6", !rights.partner && "lg:grid-cols-[1.6fr_1fr]")}>
         <Card title={t("inventory.trend.title")} actions={<span className="flex items-center gap-3 text-xs text-slate-500">
           <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-emerald-500" />{t("inventory.trend.added")}</span>
           <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-indigo-500" />{t("inventory.trend.out")}</span></span>}>
           <Trend points={data.trend} />
         </Card>
-        <Card title={t("inventory.recent.title")} actions={<button type="button" className="inline-flex items-center gap-1 text-xs font-medium text-brand-ink hover:underline" onClick={() => go("loads")}>{t("inventory.recent.all")} <ArrowRight className="h-3 w-3" /></button>}>
+        {!rights.partner && <Card title={t("inventory.recent.title")} actions={<button type="button" className="inline-flex items-center gap-1 text-xs font-medium text-brand-ink hover:underline" onClick={() => go("loads")}>{t("inventory.recent.all")} <ArrowRight className="h-3 w-3" /></button>}>
           {data.recent.length === 0 ? <p className="text-sm text-slate-500">{t("inventory.recent.none")}</p> : (
             <ul className="divide-y divide-slate-100">
               {data.recent.map((b) => (
@@ -243,7 +245,7 @@ function Overview({ data, onImport, go }: { data: StockSummary; onImport: () => 
               <Gauge className="mr-1 inline h-3.5 w-3.5" />{t("inventory.value")}: <span className="font-semibold text-slate-900">{values.map(([c, v]) => fmtMoney(v, c === "—" ? "USD" : c)).join(" + ")}</span>
             </div>
           )}
-        </Card>
+        </Card>}
       </div>
       {level && <LevelDialog start={level} levels={data.levels} onClose={() => setLevel(null)} />}
     </div>

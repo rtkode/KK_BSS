@@ -537,7 +537,7 @@
       },
       "partner_admin": {
         "name": "Administrador de socio",
-        "description": "Gestiona un socio: su red, usuarios, marca y claves de API"
+        "description": "Gestiona un socio: su red, usuarios, marca, claves de API y stock de SIM"
       },
       "partner_viewer": {
         "name": "Lector de socio",
@@ -2213,6 +2213,7 @@
     },
     "title": "Inventario de SIM",
     "subtitle": "Stock de eSIM y pSIM de tus proveedores, por ICCID: qué hay en stock, a qué ritmo sale y quién tiene cada SIM.",
+    "partnerSubtitle": "Tu stock de SIM: cada SIM asignada a ti o a una cuenta por debajo de ti.",
     "simStock": "Stock de SIM",
     "template": "Plantilla",
     "value": "Valor del stock",
@@ -2260,7 +2261,8 @@
     },
     "empty": {
       "title": "Aún no hay SIM en stock",
-      "text": "Carga el archivo de SIM de un proveedor (CSV o Excel) para empezar. Cada fila se revisa antes de guardar nada."
+      "text": "Carga el archivo de SIM de un proveedor (CSV o Excel) para empezar. Cada fila se revisa antes de guardar nada.",
+      "partnerText": "Todavía no se te ha asignado ninguna SIM. Tu proveedor asigna stock de SIM a tu cuenta."
     },
     "tiles": {
       "total": "Todas las SIM",
@@ -2582,7 +2584,9 @@
       "added": "Añadida",
       "codes": "códigos",
       "loaded": "Cargada desde {file}",
-      "created": "Añadida"
+      "created": "Añadida",
+      "allocated": "Asignada a un socio",
+      "released": "Recuperada de un socio"
     },
     "fields": {
       "msisdn": "MSISDN",

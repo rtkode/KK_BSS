@@ -4510,6 +4510,12 @@ export interface components {
             can_manage: boolean;
             /** Can See Secrets */
             can_see_secrets: boolean;
+            /**
+             * Scope
+             * @default platform
+             * @enum {string}
+             */
+            scope: "platform" | "partner";
         };
         /** InventoryOut */
         InventoryOut: {

@@ -14451,6 +14451,15 @@
           "can_see_secrets": {
             "type": "boolean",
             "title": "Can See Secrets"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "platform",
+              "partner"
+            ],
+            "title": "Scope",
+            "default": "platform"
           }
         },
         "type": "object",

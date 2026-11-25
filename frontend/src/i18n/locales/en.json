@@ -537,7 +537,7 @@
       },
       "partner_admin": {
         "name": "Partner admin",
-        "description": "Runs a partner: its network, users, branding and API keys"
+        "description": "Runs a partner: its network, users, branding, API keys and SIM stock"
       },
       "partner_viewer": {
         "name": "Partner viewer",
@@ -2079,6 +2079,7 @@
     },
     "title": "SIM inventory",
     "subtitle": "eSIM and pSIM stock from your suppliers, kept by ICCID: what's in stock, how fast it goes out, and who has each SIM.",
+    "partnerSubtitle": "Your SIM stock: every SIM allocated to you or to an account below you.",
     "simStock": "SIM stock",
     "template": "Template",
     "value": "Stock value",
@@ -2126,7 +2127,8 @@
     },
     "empty": {
       "title": "No SIMs in stock yet",
-      "text": "Load a supplier's SIM file (CSV or Excel) to get started. Every row is checked before anything is saved."
+      "text": "Load a supplier's SIM file (CSV or Excel) to get started. Every row is checked before anything is saved.",
+      "partnerText": "No SIMs have been allocated to you yet. Your provider allocates SIM stock to your account."
     },
     "tiles": {
       "total": "All SIMs",
@@ -2448,7 +2450,9 @@
       "added": "Added",
       "codes": "codes",
       "loaded": "Loaded from {file}",
-      "created": "Added"
+      "created": "Added",
+      "allocated": "Allocated to a partner",
+      "released": "Taken back from a partner"
     },
     "fields": {
       "msisdn": "MSISDN",

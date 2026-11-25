@@ -220,6 +220,7 @@ _PARTNER_ADMIN = (
     "tenants.view", "tenants.manage", "modules.manage",
     "users.view", "users.manage", "roles.manage", "masters.view",
     "api.credentials.view", "api.credentials.manage", "api.live.approve",
+    "inventory.view",
 )  # fmt: skip
 
 ROLES: tuple[RoleDef, ...] = (
@@ -233,7 +234,7 @@ ROLES: tuple[RoleDef, ...] = (
     RoleDef(
         "partner_admin",
         "Partner admin",
-        "Runs a partner: its network, users, branding and API keys",
+        "Runs a partner: its network, users, branding, API keys and SIM stock",
         _PARTNER_ADMIN,
         ("partner",),
     ),
@@ -248,6 +249,7 @@ ROLES: tuple[RoleDef, ...] = (
             "users.view",
             "masters.view",
             "api.credentials.view",
+            "inventory.view",
         ),
         ("partner",),
     ),
@@ -266,6 +268,7 @@ ROLES: tuple[RoleDef, ...] = (
             "masters.view",
             "api.credentials.view",
             "api.credentials.manage",
+            "inventory.view",
         ),
         ("reseller",),
     ),
