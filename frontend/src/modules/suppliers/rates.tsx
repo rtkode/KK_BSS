@@ -167,6 +167,9 @@ export const exportUrl = (supplierId: string, on: string) => (format: "csv" | "x
 export const cardExportUrl = (supplierId: string, cardId: string) => (format: "csv" | "xlsx") =>
   `/api/v1/suppliers/${supplierId}/rate-cards/${cardId}/export?format=${format}`;
 export const templateUrl = (format: "csv" | "xlsx") => `/api/v1/suppliers/rates/template?format=${format}`;
+/** A supplier's own import file: its countries and networks, today's rates already in. */
+export const supplierTemplateUrl = (supplierId: string) => (format: "csv" | "xlsx") =>
+  `/api/v1/suppliers/${supplierId}/rates/template?format=${format}`;
 
 /** Full price list or changes only: the choice that decides what happens to countries left out. */
 export function ModeChoice({ value, onChange }: { value: "full" | "partial"; onChange: (v: "full" | "partial") => void }) {

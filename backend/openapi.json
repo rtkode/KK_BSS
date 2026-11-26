@@ -5019,6 +5019,61 @@
         }
       }
     },
+    "/api/v1/suppliers/{supplier_id}/rates/template": {
+      "get": {
+        "tags": [
+          "supplier rates"
+        ],
+        "summary": "Supplier Rate Template",
+        "description": "The import file for this supplier, ready to fill in: a row per country it serves (and\nper partner network there), today's rates already in where it has them.",
+        "operationId": "supplier_rate_template_api_v1_suppliers__supplier_id__rates_template_get",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "csv",
+                "xlsx"
+              ],
+              "type": "string",
+              "default": "xlsx",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/suppliers/{supplier_id}/rates/history": {
       "get": {
         "tags": [

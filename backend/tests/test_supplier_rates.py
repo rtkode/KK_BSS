@@ -165,7 +165,9 @@ def test_file_errors_are_listed_and_block_the_import(admin: Session) -> None:
     assert issues[2] == ["Unknown country: Germny. Did you mean Germany?"]
     assert issues[3] == ["Data/MB: not a number.", "SMS: can't be below 0."]
     assert issues[5] == ["Same country and network as row 4."]
-    assert issues[6] == ["No rates on this row."]
+    # A blank row in a full list is left out, with a warning, not an error.
+    assert 6 not in issues
+    assert {w["row"]: w["messages"] for w in r["warnings"]}[6] == ["skipped_blank"]
     assert 4 not in issues
     blocked = _upload(admin, sid, bad, effective_from=TODAY.isoformat(), apply=True)
     assert blocked.status_code == 422 and blocked.json()["detail"] == "rate_file_has_errors"
@@ -195,6 +197,38 @@ def test_excel_download_can_be_uploaded_again(admin: Session) -> None:
     assert again["errors"] == [] and again["versions"][0]["changes"]["same"] == 2
     t = admin.get(f"{API}/rates/template", params={"format": "xlsx"})
     assert _upload(admin, sid, t.content, filename="t.xlsx").json()["errors"] == []
+
+
+def test_supplier_template_lists_its_countries(admin: Session) -> None:
+    sid = _supplier(admin)
+    cov = [{"country_iso2": "DE", "networks": [{"name": "Vodafone", "mccmnc": "26202"}]},
+           {"country_iso2": "FR"}]  # fmt: skip
+    assert admin.put(f"{API}/{sid}/coverage", json={"countries": cov}).status_code == 200
+    _upload(admin, sid, "Country Name,Data/MB Rate\nGermany,0.004\n", apply=True,
+            effective_from=TODAY.isoformat())  # fmt: skip
+    cid = admin.get(f"{API}/{sid}/rate-cards").json()[0]["id"]
+    admin.post(f"{API}/{sid}/rate-cards/{cid}/publish")
+
+    c = admin.get(f"{API}/{sid}/rates/template", params={"format": "csv"})
+    assert c.status_code == 200 and "rate-card-template.csv" in c.headers["content-disposition"]
+    rows = c.text.lstrip("\ufeff").splitlines()
+    assert rows[0].startswith("Country Name,Country Code")
+    # France blank, today's rate already in for Germany with a network row under it; no date.
+    assert rows[1] == "France,FR,,,,,,,,USD,"
+    assert rows[2].startswith("Germany,DE,,,0.004,,,,,")
+    assert rows[3].startswith("Germany,DE,Vodafone,26202,,,,,,")
+
+    # Fill in France only and import it straight back: the blank network row is skipped.
+    x = admin.get(f"{API}/{sid}/rates/template", params={"format": "xlsx"})
+    ws = load_workbook(io.BytesIO(x.content)).worksheets[0]
+    head = next(r[0].row for r in ws.iter_rows() if r[0].value == "Country Name")
+    ws.cell(row=head + 1, column=5, value=0.007)
+    buf = io.BytesIO()
+    ws.parent.save(buf)
+    r = _upload(admin, sid, buf.getvalue(), filename="filled.xlsx",
+                effective_from=SOON.isoformat()).json()  # fmt: skip
+    assert r["errors"] == [] and r["versions"][0]["lines"] == 2
+    assert [w["messages"] for w in r["warnings"]] == [["skipped_blank"]]
 
 
 def test_draft_edit_copy_and_full_version_removals(admin: Session) -> None:

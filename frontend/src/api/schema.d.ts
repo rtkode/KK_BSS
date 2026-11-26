@@ -1745,6 +1745,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/suppliers/{supplier_id}/rates/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Supplier Rate Template
+         * @description The import file for this supplier, ready to fill in: a row per country it serves (and
+         *     per partner network there), today's rates already in where it has them.
+         */
+        get: operations["supplier_rate_template_api_v1_suppliers__supplier_id__rates_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/suppliers/{supplier_id}/rates/history": {
         parameters: {
             query?: never;
@@ -11439,6 +11460,39 @@ export interface operations {
         parameters: {
             query?: {
                 on?: string | null;
+                format?: "csv" | "xlsx";
+            };
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    supplier_rate_template_api_v1_suppliers__supplier_id__rates_template_get: {
+        parameters: {
+            query?: {
                 format?: "csv" | "xlsx";
             };
             header?: never;

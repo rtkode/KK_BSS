@@ -7,7 +7,7 @@ import { PageHeader } from "@/app/AdminLayout";
 import { useT } from "@/i18n";
 import { Alert, Button, Spinner, cx } from "@/ui";
 import { StatusBadge } from "./suppliers";
-import { fmtDay, fmtRate, rateKeys } from "./rates";
+import { DownloadMenu, fmtDay, fmtRate, rateKeys, templateUrl } from "./rates";
 
 type Item = Schemas["OverviewItem"];
 const GROUPS = ["suppliers", "s2p"] as const;
@@ -45,7 +45,12 @@ export function RateCardsPage() {
   return (
     <>
       <PageHeader title={t("suppliers.rateCards.title")} subtitle={t("suppliers.rateCards.subtitle")}
-        actions={group === "suppliers" && <Button variant="secondary" onClick={() => nav("/suppliers/rates/compare")}><BarChart3 className="h-4 w-4" /> {t("suppliers.rateCards.compare")}</Button>} />
+        actions={(
+          <>
+            <DownloadMenu href={templateUrl} label={t("suppliers.rates.templateButton")} />
+            {group === "suppliers" && <Button variant="secondary" onClick={() => nav("/suppliers/rates/compare")}><BarChart3 className="h-4 w-4" /> {t("suppliers.rateCards.compare")}</Button>}
+          </>
+        )} />
 
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <div className="inline-flex rounded-xl bg-slate-100 p-1" role="tablist">

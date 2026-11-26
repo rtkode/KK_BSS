@@ -1880,7 +1880,7 @@
       "dropFile": "Drop the rate file here, or click to choose it",
       "fileTypes": "CSV or Excel (.xlsx), up to 5 MB",
       "fileSize": "{kb} KB",
-      "templateHint": "Columns are found by their names. Start from the template:",
+      "templateHint": "It lists this supplier's countries and networks with today's rates filled in. Fill in or change the rates, then drop the file here.",
       "effectiveHint": "Used for rows without an Effective Date. A date column in the file makes one version per date.",
       "previewIntro": "Choose the file and click Check file. You'll see every problem and exactly what would change, before anything is saved.",
       "checkFile": "Check file",
@@ -1916,7 +1916,8 @@
       "warn": {
         "not_in_coverage": "Not in this supplier's coverage",
         "service_not_offered": "Has a rate for a service the supplier doesn't offer",
-        "big_change": "Moves by 50% or more"
+        "big_change": "Moves by 50% or more",
+        "skipped_blank": "No rates on this row, so it is left out"
       },
       "change": {
         "new": "New",
@@ -1973,7 +1974,9 @@
       "split_one": "One row per network ({count})",
       "split_other": "One row per network ({count})",
       "splitHint": "Price each of this country's networks on its own row",
-      "addNetwork": "Add a row for another network in this country"
+      "addNetwork": "Add a row for another network in this country",
+      "templateButton": "Import template",
+      "templateTitle": "Not sure of the format? Start from the template"
     },
     "compare": {
       "title": "Rate comparison",
