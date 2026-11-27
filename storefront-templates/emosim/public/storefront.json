@@ -1,0 +1,409 @@
+{
+  "key": "emosim",
+  "name": "Emosim",
+  "version": "1.0.0",
+  "description": "Bright travel eSIM shop: destination search, country plans, checkout and questions. Designed for travellers, tourists and business teams.",
+  "author": "KK BSS",
+  "entry": "index.html",
+  "preview": "preview.png",
+  "sells": [
+    "esim"
+  ],
+  "settings": [
+    {
+      "key": "page_title",
+      "label": "Browser tab title",
+      "type": "text",
+      "group": "Home",
+      "help": "Empty: the shop's name and \"eSIM data for travellers\"."
+    },
+    {
+      "key": "header_button",
+      "label": "Top-right button",
+      "type": "text",
+      "default": "See plans",
+      "group": "Home",
+      "help": "Shown until customer accounts open."
+    },
+    {
+      "key": "hero_badge",
+      "label": "Small line above the headline",
+      "type": "text",
+      "default": "eSIM for travellers, tourists & business",
+      "group": "Home"
+    },
+    {
+      "key": "hero_title",
+      "label": "Headline",
+      "type": "textarea",
+      "default": "Stay Connected\nRoam without limits.",
+      "group": "Home",
+      "help": "A new line breaks the headline.",
+      "max_length": 120
+    },
+    {
+      "key": "hero_lead",
+      "label": "Text under the headline",
+      "type": "textarea",
+      "default": "Instant eSIM data for travellers, tourists, and business teams. Available in 190+ destinations before your plane even lands.",
+      "group": "Home",
+      "max_length": 300
+    },
+    {
+      "key": "search_duration",
+      "label": "Trip length shown in the search box",
+      "type": "text",
+      "default": "7 days",
+      "group": "Home"
+    },
+    {
+      "key": "trust_1",
+      "label": "Selling point 1",
+      "type": "text",
+      "default": "190+ countries",
+      "group": "Home"
+    },
+    {
+      "key": "trust_2",
+      "label": "Selling point 2",
+      "type": "text",
+      "default": "Installs in 2 minutes",
+      "group": "Home"
+    },
+    {
+      "key": "trust_3",
+      "label": "Selling point 3",
+      "type": "text",
+      "default": "Secure ID verification",
+      "group": "Home"
+    },
+    {
+      "key": "chip_check_title",
+      "label": "Picture label 1",
+      "type": "text",
+      "default": "Identity verified",
+      "group": "Home"
+    },
+    {
+      "key": "chip_check_text",
+      "label": "Picture label 1, small text",
+      "type": "text",
+      "default": "Passport · 2 min ago",
+      "group": "Home"
+    },
+    {
+      "key": "chip_trip_title",
+      "label": "Picture label 2",
+      "type": "text",
+      "default": "Lagos → Tokyo",
+      "group": "Home"
+    },
+    {
+      "key": "chip_trip_text",
+      "label": "Picture label 2, small text",
+      "type": "text",
+      "default": "Online on landing",
+      "group": "Home"
+    },
+    {
+      "key": "chip_offer",
+      "label": "Offer label on the picture",
+      "type": "text",
+      "default": "15% discount on your first eSIM",
+      "group": "Home",
+      "help": "Empty hides it."
+    },
+    {
+      "key": "show_audiences",
+      "label": "Show \"Who it's for\"",
+      "type": "boolean",
+      "default": true,
+      "group": "Sections"
+    },
+    {
+      "key": "show_steps",
+      "label": "Show \"How it works\"",
+      "type": "boolean",
+      "default": true,
+      "group": "Sections"
+    },
+    {
+      "key": "show_id_step",
+      "label": "Show the ID check step",
+      "type": "boolean",
+      "default": true,
+      "group": "Sections",
+      "help": "Turn off if customers don't verify their ID."
+    },
+    {
+      "key": "show_faq",
+      "label": "Show questions",
+      "type": "boolean",
+      "default": true,
+      "group": "Sections"
+    },
+    {
+      "key": "show_contact",
+      "label": "Show contact",
+      "type": "boolean",
+      "default": true,
+      "group": "Sections"
+    },
+    {
+      "key": "faq_title",
+      "label": "Questions heading",
+      "type": "textarea",
+      "default": "Questions,\nanswered.",
+      "group": "Questions",
+      "max_length": 80
+    },
+    {
+      "key": "faq_intro",
+      "label": "Questions text",
+      "type": "textarea",
+      "default": "Can’t find what you need? Our help centre covers setup, top-ups, identity checks and troubleshooting.",
+      "group": "Questions",
+      "max_length": 300
+    },
+    {
+      "key": "help_url",
+      "label": "Help centre address",
+      "type": "url",
+      "default": "#contact",
+      "group": "Questions"
+    },
+    {
+      "key": "faq",
+      "label": "Questions and answers",
+      "type": "list",
+      "group": "Questions",
+      "max_items": 20,
+      "default": [
+        {
+          "q": "Why do I need to verify my ID (eKYC)?",
+          "a": "Many countries legally require every mobile line to be registered to a real person. We check your passport or national ID plus a quick selfie once, so your eSIM can be activated compliantly and your account stays protected."
+        },
+        {
+          "q": "Which documents do you accept?",
+          "a": "We accept valid passports and national identity cards from supported countries."
+        },
+        {
+          "q": "Is my ID data safe?",
+          "a": "Yes. Your information is encrypted and handled securely for identity verification only."
+        },
+        {
+          "q": "How do I check if my phone supports eSIM?",
+          "a": "Check your device settings for an Add eSIM option, or visit our compatible devices guide."
+        },
+        {
+          "q": "How do I install my eSIM on iPhone or Android?",
+          "a": "Scan the QR code we send you, then follow the on-screen steps to add your eSIM line."
+        },
+        {
+          "q": "My data isn’t working. What should I do?",
+          "a": "Make sure your eSIM line and data roaming are enabled, then restart your device or contact support."
+        }
+      ],
+      "fields": [
+        {
+          "key": "q",
+          "label": "Question",
+          "type": "text"
+        },
+        {
+          "key": "a",
+          "label": "Answer",
+          "type": "textarea",
+          "max_length": 1000
+        }
+      ]
+    },
+    {
+      "key": "contact_title",
+      "label": "Contact heading",
+      "type": "textarea",
+      "default": "Talk to a real\nhuman.",
+      "group": "Contact",
+      "max_length": 80
+    },
+    {
+      "key": "contact_intro",
+      "label": "Contact text",
+      "type": "textarea",
+      "default": "Questions before you travel or stuck at the gate? We reply to emails within a day.",
+      "group": "Contact",
+      "max_length": 300
+    },
+    {
+      "key": "contact_email",
+      "label": "Contact email",
+      "type": "email",
+      "group": "Contact",
+      "help": "Empty: the support email from Branding."
+    },
+    {
+      "key": "chat_label",
+      "label": "Live chat label",
+      "type": "text",
+      "group": "Contact",
+      "help": "Empty hides live chat."
+    },
+    {
+      "key": "chat_url",
+      "label": "Live chat address",
+      "type": "url",
+      "group": "Contact"
+    },
+    {
+      "key": "response_time",
+      "label": "Response time",
+      "type": "text",
+      "default": "Within 24 hours, business days",
+      "group": "Contact"
+    },
+    {
+      "key": "phone_placeholder",
+      "label": "Phone example in the form",
+      "type": "text",
+      "default": "+234 800 000 0000",
+      "group": "Contact"
+    },
+    {
+      "key": "form_note",
+      "label": "Note under the form",
+      "type": "text",
+      "default": "We typically respond within 24 hours on business days.",
+      "group": "Contact"
+    },
+    {
+      "key": "plans_title",
+      "label": "Plans page headline",
+      "type": "text",
+      "default": "One plan. More of the world.",
+      "group": "Plans"
+    },
+    {
+      "key": "featured_destinations",
+      "label": "Destinations to suggest",
+      "type": "text",
+      "group": "Plans",
+      "help": "Country names or codes, separated by commas. Empty: the first few."
+    },
+    {
+      "key": "checkout_soon_title",
+      "label": "Payment notice title",
+      "type": "text",
+      "default": "Online payment opens soon",
+      "group": "Plans"
+    },
+    {
+      "key": "checkout_soon_text",
+      "label": "Payment notice text",
+      "type": "textarea",
+      "default": "You can’t pay here just yet.",
+      "group": "Plans",
+      "max_length": 300
+    },
+    {
+      "key": "footer_text",
+      "label": "Footer text",
+      "type": "textarea",
+      "default": "Instant eSIM data for travellers, tourists and business teams. Verify once, connect anywhere.",
+      "group": "Footer",
+      "max_length": 300
+    },
+    {
+      "key": "legal_name",
+      "label": "Company name in the footer",
+      "type": "text",
+      "group": "Footer",
+      "help": "Empty: the shop's name."
+    },
+    {
+      "key": "payment_methods",
+      "label": "Payment methods shown",
+      "type": "text",
+      "default": "Visa, Mastercard, Apple Pay, Bank transfer",
+      "group": "Footer",
+      "help": "Separated by commas."
+    },
+    {
+      "key": "watermark",
+      "label": "Big word at the bottom",
+      "type": "text",
+      "group": "Footer",
+      "help": "Empty: the shop's name."
+    },
+    {
+      "key": "devices_url",
+      "label": "Compatible devices address",
+      "type": "url",
+      "group": "Footer"
+    },
+    {
+      "key": "about_url",
+      "label": "About address",
+      "type": "url",
+      "group": "Footer"
+    },
+    {
+      "key": "business_url",
+      "label": "For business address",
+      "type": "url",
+      "group": "Footer"
+    },
+    {
+      "key": "privacy_url",
+      "label": "Privacy policy address",
+      "type": "url",
+      "group": "Footer"
+    },
+    {
+      "key": "terms_url",
+      "label": "Terms of service address",
+      "type": "url",
+      "group": "Footer"
+    },
+    {
+      "key": "cookies_url",
+      "label": "Cookies address",
+      "type": "url",
+      "group": "Footer"
+    },
+    {
+      "key": "color_main",
+      "label": "Main colour",
+      "type": "color",
+      "default": "#01ADEF",
+      "group": "Colours"
+    },
+    {
+      "key": "color_dark",
+      "label": "Dark colour",
+      "type": "color",
+      "default": "#000D2F",
+      "group": "Colours"
+    },
+    {
+      "key": "color_background",
+      "label": "Background tint",
+      "type": "color",
+      "default": "#E8F8FE",
+      "group": "Colours"
+    },
+    {
+      "key": "color_highlight",
+      "label": "Highlight colour",
+      "type": "color",
+      "default": "#F0C61A",
+      "group": "Colours"
+    },
+    {
+      "key": "color_accent",
+      "label": "Accent colour",
+      "type": "color",
+      "default": "#EE008D",
+      "group": "Colours"
+    }
+  ]
+}

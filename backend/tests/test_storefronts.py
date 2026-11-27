@@ -8,6 +8,9 @@ import json
 import zipfile
 from typing import Any
 
+from sqlalchemy import select
+
+from app.models import StorefrontTemplate
 from tests.conftest import Session
 from tests.test_catalogues import API as CATS
 from tests.test_catalogues import _body as cat_body
@@ -228,3 +231,19 @@ def test_domains_and_who_can_do_what(admin: Session) -> None:
     admin.put(f"{API}/templates/{t['id']}", json={"is_active": False})
     assert acme.get(f"{API}/templates").json()["templates"] == []
     assert len(admin.get(f"{API}/templates").json()["templates"]) == 1
+
+
+def test_builtin_emosim_installs_once(client: Any) -> None:
+    """The shipped emosim template is a valid upload and installs on startup, once."""
+    from app.services import storefront_templates as tpl
+
+    db = client.app.state.database
+    settings = client.app.state.settings
+    with db.session() as s:
+        assert tpl.install_builtin(s, settings) == ["emosim 1.0.0"]
+        s.commit()
+        assert tpl.install_builtin(s, settings) == []
+        v = s.scalar(select(StorefrontTemplate).where(StorefrontTemplate.key == "emosim")).latest
+        m = tpl.manifest_of(v)
+        assert m.preview == "preview.png" and len(m.settings) >= 40
+        assert tpl.file_path(settings, v, "flags/in.svg") is not None
