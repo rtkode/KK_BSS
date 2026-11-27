@@ -116,11 +116,15 @@ def _menu_up() -> None:
     label, route, icon, hint, perm = PAGE
     if conn.execute(sa.select(menu.c.id).where(menu.c.route_path == route)).first() is not None:
         return
-    after = conn.execute(
-        sa.select(menu.c.parent_id, menu.c.sequence).where(menu.c.route_path == "/catalogues")
-    ).first()
+    after = None
+    for anchor in ("/catalogues", "/network"):  # after Catalogues, else after Partner network
+        after = conn.execute(
+            sa.select(menu.c.parent_id, menu.c.sequence).where(menu.c.route_path == anchor)
+        ).first()
+        if after is not None and after.parent_id is not None:
+            break
     if after is None or after.parent_id is None:
-        return  # Catalogues was moved or removed by hand: leave the menu alone
+        return  # both were moved to the top or removed by hand: leave the menu alone
     op.bulk_insert(menu, [{
         "id": uuid.uuid4().bytes, "parent_id": after.parent_id, "label": label,
         "route_path": route, "icon": icon, "hint": hint, "permission": perm,
