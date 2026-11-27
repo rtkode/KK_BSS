@@ -90,6 +90,12 @@ class AccountRow(BaseModel):
     own: bool
     rate_card: str | None  # "v3 · Spring" when there's an active card
     catalogues: int
+    parent_type: str | None = None
+    on_sale: int = 0  # catalogues on sale
+    drafts: int = 0
+    bundles: int = 0  # bundles on sale, in catalogues on sale
+    countries: int = 0  # countries covered by catalogues on sale
+    below_cost: int = 0  # bundles on sale priced under their cost
 
 
 class RateCardRef(BaseModel):
@@ -494,20 +500,44 @@ def accounts(db: DbDep, ctx: ViewCtx) -> list[AccountRow]:
     by_id = {t.id: t for t in db.scalars(select(Tenant).where(
         Tenant.id.in_({t.parent_id for t in rows if t.parent_id} or {uuid.uuid4()})))}  # fmt: skip
     cards = pr.active_cards(db, [t.id for t in rows])
-    counts: dict[uuid.UUID, int] = {}
-    for tid in db.scalars(select(PartnerCatalogue.tenant_id).where(
-            PartnerCatalogue.tenant_id.in_([t.id for t in rows] or [uuid.uuid4()]))):  # fmt: skip
-        counts[tid] = counts.get(tid, 0) + 1
+    ids_ = [t.id for t in rows] or [uuid.uuid4()]
+    stats: dict[uuid.UUID, dict[str, Any]] = {}
+    on_sale: dict[str, uuid.UUID] = {}
+    cat_rows = select(
+        PartnerCatalogue.id, PartnerCatalogue.tenant_id, PartnerCatalogue.status,
+        PartnerCatalogue.countries,
+    ).where(PartnerCatalogue.tenant_id.in_(ids_))  # fmt: skip
+    for cid, tid, st, iso in db.execute(cat_rows).tuples():
+        s = stats.setdefault(tid, {"n": 0, "on": 0, "draft": 0, "b": 0, "below": 0, "iso": set()})
+        s["n"] += 1
+        if st == "active":
+            s["on"] += 1
+            s["iso"].update(iso or [])
+            on_sale[cid] = tid
+        elif st == "draft":
+            s["draft"] += 1
+    if on_sale:
+        for cid, cost, sell in db.execute(select(
+                CatalogueBundle.catalogue_id, CatalogueBundle.cost, CatalogueBundle.price).where(
+                CatalogueBundle.catalogue_id.in_(list(on_sale)),
+                CatalogueBundle.is_active.is_(True))).tuples():  # fmt: skip
+            s = stats[on_sale[cid]]
+            s["b"] += 1
+            if cost is not None and sell is not None and sell < cost:
+                s["below"] += 1
     out = []
     for t in rows:
         card = cards.get(t.id)
         parent = by_id.get(t.parent_id) if t.parent_id else None
+        s = stats.get(t.id, {"n": 0, "on": 0, "draft": 0, "b": 0, "below": 0, "iso": set()})
         out.append(AccountRow(
             id=t.id, name=t.name, type=t.type.value, status=t.status,
             parent_name=parent.name if parent and parent.type is not TenantType.PLATFORM else None,
+            parent_type=parent.type.value if parent else None,
             own=t.id == ctx.user.tenant_id,
             rate_card=_card_label(card),
-            catalogues=counts.get(t.id, 0),
+            catalogues=s["n"], on_sale=s["on"], drafts=s["draft"], bundles=s["b"],
+            countries=len(s["iso"]), below_cost=s["below"],
         ))  # fmt: skip
     out.sort(key=lambda a: (not a.own, a.name.lower()))
     return out

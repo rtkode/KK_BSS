@@ -3923,6 +3923,32 @@
       "edit": "Edit",
       "editPrices": "Edit prices",
       "noTags": "No tags"
+    },
+    "dash": {
+      "back": "All partners",
+      "under": "under {name}",
+      "partners": "Active partners",
+      "selling_one": "{count} selling",
+      "selling_other": "{count} selling",
+      "drafts_one": "{count} draft",
+      "drafts_other": "{count} drafts",
+      "attention": "Needs attention",
+      "attentionHint": "Below cost, or no rate card",
+      "search": "Search partners",
+      "active": "Active",
+      "withSales": "Selling",
+      "bundles": "Bundles",
+      "countries": "Countries",
+      "card": "Rate card {card}",
+      "view": "View catalogues",
+      "open": "Open",
+      "tier": {
+        "partner": "Partner",
+        "sub_partner": "Sub-partner",
+        "reseller": "Reseller",
+        "platform": "Platform"
+      },
+      "total": "Total"
     }
   }
 }

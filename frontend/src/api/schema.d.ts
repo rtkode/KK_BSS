@@ -3277,6 +3277,33 @@ export interface components {
             rate_card: string | null;
             /** Catalogues */
             catalogues: number;
+            /** Parent Type */
+            parent_type?: string | null;
+            /**
+             * On Sale
+             * @default 0
+             */
+            on_sale: number;
+            /**
+             * Drafts
+             * @default 0
+             */
+            drafts: number;
+            /**
+             * Bundles
+             * @default 0
+             */
+            bundles: number;
+            /**
+             * Countries
+             * @default 0
+             */
+            countries: number;
+            /**
+             * Below Cost
+             * @default 0
+             */
+            below_cost: number;
         };
         /** ActivateIn */
         ActivateIn: {

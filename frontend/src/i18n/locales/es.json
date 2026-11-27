@@ -4059,6 +4059,32 @@
       "edit": "Editar",
       "editPrices": "Editar precios",
       "noTags": "Sin etiquetas"
+    },
+    "dash": {
+      "back": "Todos los socios",
+      "under": "de {name}",
+      "partners": "Socios activos",
+      "selling_one": "{count} vendiendo",
+      "selling_other": "{count} vendiendo",
+      "drafts_one": "{count} borrador",
+      "drafts_other": "{count} borradores",
+      "attention": "Requiere atención",
+      "attentionHint": "Bajo coste o sin tarifa",
+      "search": "Buscar socios",
+      "active": "Activos",
+      "withSales": "Vendiendo",
+      "bundles": "Paquetes",
+      "countries": "Países",
+      "card": "Tarifa {card}",
+      "view": "Ver catálogos",
+      "open": "Abrir",
+      "tier": {
+        "partner": "Socio",
+        "sub_partner": "Subsocio",
+        "reseller": "Revendedor",
+        "platform": "Plataforma"
+      },
+      "total": "Total"
     }
   }
 }

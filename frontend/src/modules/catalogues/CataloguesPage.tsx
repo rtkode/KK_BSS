@@ -1,48 +1,147 @@
-import { CircleAlert, Heart, Layers, Plus, Search, Star, TrendingDown } from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleAlert, Heart, Layers, Package, Plus, Search, Star, TrendingDown, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/app/AdminLayout";
+import { useMe } from "@/app/queries";
+import { PartnerStatus, TierIcon, tierOf } from "@/modules/network/partners";
 import { useT } from "@/i18n";
 import { Alert, Button, Spinner, cx } from "@/ui";
 import { Flag } from "@/modules/geo/geo";
 import {
-  CatalogueStatus, KINDS, catIcon, money, useCatalogueAccounts, useCatalogues, type CatalogueSummary, type CataloguesOut, type Kind,
+  CatalogueStatus, KINDS, catIcon, money, useCatalogueAccounts, useCatalogues, type AccountRow, type CatalogueSummary, type CataloguesOut, type Kind,
 } from "./catalogues";
 
-/** Partners > Catalogues: every catalogue of one account (picked at the top), as cards. */
+/** Partners > Catalogues: a dashboard of the accounts that sell catalogues; picking one
+ *  (?tenant=) shows its catalogues, with the button to add one. */
 export function CataloguesPage() {
   const t = useT();
   const [params, setParams] = useSearchParams();
   const accounts = useCatalogueAccounts();
   const list = accounts.data ?? [];
-  const tenantId = params.get("tenant") ?? list[0]?.id;
+  const tenantId = params.get("tenant");
+  const picked = tenantId ? list.find((a) => a.id === tenantId) : undefined;
 
   if (accounts.isPending) return <Spinner />;
   if (accounts.error) return <Alert>{accounts.error.message}</Alert>;
+  if (tenantId) {
+    return (
+      <div>
+        <button type="button" onClick={() => setParams({})} className="mb-3 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800">
+          <ArrowLeft className="size-4" />{t("catalogues.dash.back")}
+        </button>
+        <PageHeader title={picked?.name ?? t("catalogues.title")}
+          subtitle={picked ? [t(`catalogues.dash.tier.${tierOf(picked.type, picked.parent_type)}`), picked.parent_name && t("catalogues.dash.under", { name: picked.parent_name })].filter(Boolean).join(" · ") : undefined} />
+        <AccountCatalogues tenantId={tenantId} embedded />
+      </div>
+    );
+  }
   return (
     <div>
       <PageHeader title={t("catalogues.title")} subtitle={t("catalogues.subtitle")} />
       {list.length === 0 ? (
         <div className="rounded-2xl bg-white px-6 py-12 text-center text-sm text-slate-500 ring-1 ring-slate-200">{t("catalogues.noAccounts")}</div>
       ) : (
-        <>
-          {list.length > 1 && (
-            <div className="mb-5 flex flex-wrap items-center gap-3">
-              <label htmlFor="cat-account" className="text-sm font-medium text-slate-600">{t("catalogues.account")}</label>
-              <select id="cat-account" value={tenantId} onChange={(e) => setParams({ tenant: e.target.value })}
-                className="min-w-[260px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm shadow-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20">
-                {list.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.own ? t("catalogues.yours", { name: a.name }) : a.parent_name ? `${a.parent_name} › ${a.name}` : a.name}
-                    {a.catalogues ? ` (${a.catalogues})` : ""}{a.rate_card ? "" : ` · ${t("catalogues.noCardShort")}`}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-          {tenantId && <AccountCatalogues tenantId={tenantId} />}
-        </>
+        <Dashboard list={list} open={(id) => setParams({ tenant: id })} />
       )}
+    </div>
+  );
+}
+
+function Dashboard({ list, open }: { list: AccountRow[]; open: (id: string) => void }) {
+  const t = useT();
+  const nav = useNavigate();
+  const me = useMe().data;
+  const canManage = !!me?.permissions.includes("catalogue.manage");
+  const [search, setSearch] = useState("");
+  // Active partners first; when none is active yet (all still onboarding), show them all.
+  const [which, setWhich] = useState<"active" | "selling" | "all">(() => (list.some((a) => a.status === "active") ? "active" : "all"));
+  const shown = list.filter((a) =>
+    (which === "all" || (which === "active" ? a.status === "active" : a.on_sale > 0))
+    && (!search || `${a.name} ${a.parent_name ?? ""}`.toLowerCase().includes(search.toLowerCase())),
+  );
+  const active = list.filter((a) => a.status === "active");
+  const sum = (k: "on_sale" | "bundles" | "below_cost") => list.reduce((n, a) => n + a[k], 0);
+  const tiles = [
+    { label: t("catalogues.dash.partners"), value: active.length, hint: t("catalogues.dash.selling", { count: list.filter((a) => a.on_sale > 0).length }), icon: Users },
+    { label: t("catalogues.kpi.onSale"), value: sum("on_sale"), hint: t("catalogues.dash.drafts", { count: list.reduce((n, a) => n + a.drafts, 0) }), icon: Layers },
+    { label: t("catalogues.kpi.bundles"), value: sum("bundles"), icon: Package },
+    { label: t("catalogues.dash.attention"), value: sum("below_cost") + active.filter((a) => !a.rate_card).length, hint: t("catalogues.dash.attentionHint"), icon: CircleAlert, bad: true },
+  ];
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {tiles.map((x) => (
+          <div key={x.label} className="rounded-2xl bg-white px-4 py-3 ring-1 ring-slate-200/80">
+            <div className="flex items-center gap-2 text-xs text-slate-500"><x.icon className="size-3.5" />{x.label}</div>
+            <div className={cx("mt-1 text-2xl font-semibold tabular-nums", x.bad && x.value ? "text-red-700" : "text-slate-900")}>{x.value}</div>
+            {x.hint && <div className="mt-0.5 truncate text-xs text-slate-500">{x.hint}</div>}
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-[220px] flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("catalogues.dash.search")} aria-label={t("catalogues.dash.search")}
+            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm shadow-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20" />
+        </div>
+        <Segmented value={which} onChange={setWhich} options={[["active", t("catalogues.dash.active")], ["selling", t("catalogues.dash.withSales")], ["all", t("catalogues.filter.all")]]} />
+      </div>
+      {shown.length === 0 ? (
+        <p className="py-8 text-center text-sm text-slate-500">{t("catalogues.noMatch")}</p>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {shown.map((a) => <PartnerWidget key={a.id} a={a} open={() => open(a.id)}
+            add={canManage && a.rate_card ? () => nav(`/catalogues/new?tenant=${a.id}`) : undefined} />)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PartnerWidget({ a, open, add }: { a: AccountRow; open: () => void; add?: () => void }) {
+  const t = useT();
+  const tier = tierOf(a.type, a.parent_type);
+  const stats = [
+    [t("catalogues.dash.total"), a.catalogues],
+    [t("catalogues.kpi.onSale"), a.on_sale],
+    [t("catalogues.dash.bundles"), a.bundles],
+    [t("catalogues.dash.countries"), a.countries],
+  ] as const;
+  return (
+    <div className="group flex flex-col rounded-2xl bg-white ring-1 ring-slate-200/80 transition hover:-translate-y-0.5 hover:shadow-lg hover:ring-slate-300">
+      <button type="button" onClick={open} className="flex flex-1 flex-col p-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 rounded-t-2xl">
+        <div className="flex w-full items-start gap-3">
+          <TierIcon tier={tier} className="size-10 rounded-xl" />
+          <div className="min-w-0 flex-1">
+            <h3 className="truncate font-semibold text-slate-900 group-hover:text-brand">{a.own ? t("catalogues.yours", { name: a.name }) : a.name}</h3>
+            <p className="truncate text-xs text-slate-500">
+              {t(`catalogues.dash.tier.${tier}`)}{a.parent_name ? ` · ${t("catalogues.dash.under", { name: a.parent_name })}` : ""}
+            </p>
+          </div>
+          <PartnerStatus status={a.status} />
+        </div>
+        <div className="mt-4 grid w-full grid-cols-4 gap-2">
+          {stats.map(([label, v]) => (
+            <div key={label} className="rounded-xl bg-slate-50 px-2 py-2 text-center">
+              <div className={cx("text-lg font-semibold tabular-nums", v ? "text-slate-900" : "text-slate-300")}>{v}</div>
+              <div className="truncate text-[11px] text-slate-500">{label}</div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-3 flex w-full flex-wrap gap-1.5 text-xs">
+          {a.rate_card
+            ? <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">{t("catalogues.dash.card", { card: a.rate_card })}</span>
+            : <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-800 ring-1 ring-amber-200">{t("catalogues.noCardShort")}</span>}
+          {a.drafts > 0 && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">{t("catalogues.dash.drafts", { count: a.drafts })}</span>}
+          {a.below_cost > 0 && <span className="rounded-full bg-red-50 px-2 py-0.5 font-medium text-red-700">{t("catalogues.belowCount", { count: a.below_cost })}</span>}
+        </div>
+      </button>
+      <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-4 py-2.5">
+        <button type="button" onClick={open} className="inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline">
+          {a.catalogues ? t("catalogues.dash.view") : t("catalogues.dash.open")}<ArrowRight className="size-4" />
+        </button>
+        {add && <Button variant="secondary" className="!px-3 !py-1.5" onClick={add}><Plus className="size-4" />{t("catalogues.new")}</Button>}
+      </div>
     </div>
   );
 }

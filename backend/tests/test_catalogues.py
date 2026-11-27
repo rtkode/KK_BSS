@@ -109,6 +109,11 @@ def test_regional_bundles_cost_the_average_rate(admin: Session) -> None:
     rows = admin.get(API, params={"tenant_id": pid}).json()["catalogues"]
     assert len(rows) == 4
 
+    # The dashboard's partner card counts what is on sale.
+    acc = next(a for a in admin.get(f"{API}/accounts").json() if a["id"] == pid)
+    assert (acc["catalogues"], acc["on_sale"], acc["drafts"]) == (4, 1, 3)
+    assert (acc["bundles"], acc["countries"], acc["below_cost"]) == (2, 2, 1)
+
 
 def test_countries_follow_the_type_and_the_rate_card(admin: Session) -> None:
     pid, sid = _live_partner(admin)

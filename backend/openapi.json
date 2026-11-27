@@ -10087,6 +10087,42 @@
           "catalogues": {
             "type": "integer",
             "title": "Catalogues"
+          },
+          "parent_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Type"
+          },
+          "on_sale": {
+            "type": "integer",
+            "title": "On Sale",
+            "default": 0
+          },
+          "drafts": {
+            "type": "integer",
+            "title": "Drafts",
+            "default": 0
+          },
+          "bundles": {
+            "type": "integer",
+            "title": "Bundles",
+            "default": 0
+          },
+          "countries": {
+            "type": "integer",
+            "title": "Countries",
+            "default": 0
+          },
+          "below_cost": {
+            "type": "integer",
+            "title": "Below Cost",
+            "default": 0
           }
         },
         "type": "object",
