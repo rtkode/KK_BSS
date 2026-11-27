@@ -1,0 +1,230 @@
+"""Storefronts: template uploads and versions, a shop per account, its addresses, preview links,
+the Store API (only what is on sale, never costs), and the template's pages served per shop."""
+
+from __future__ import annotations
+
+import io
+import json
+import zipfile
+from typing import Any
+
+from tests.conftest import Session
+from tests.test_catalogues import API as CATS
+from tests.test_catalogues import _body as cat_body
+from tests.test_catalogues import _live_partner
+from tests.test_network import partner_with_admin
+
+API = "/api/v1/storefronts"
+STORE = "/store-api/v1"
+PARTNERS = "/api/v1/partners"
+
+MANIFEST: dict[str, Any] = {
+    "key": "breeze",
+    "name": "Breeze",
+    "version": "1.0.0",
+    "description": "A light shop",
+    "preview": "preview.png",
+    "settings": [
+        {"key": "hero_title", "label": "Headline", "type": "text", "default": "Travel light"},
+        {"key": "brand_color", "label": "Main colour", "type": "color", "default": "#0047FF"},
+        {"key": "show_faq", "label": "Show questions", "type": "boolean", "default": True},
+        {"key": "layout", "label": "Layout", "type": "select", "options": ["wide", "narrow"]},
+        {"key": "faq", "label": "Questions", "type": "list", "max_items": 3,
+         "fields": [{"key": "q", "label": "Question"},
+                    {"key": "a", "label": "Answer", "type": "textarea"}]},
+    ],
+}  # fmt: skip
+PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 64
+
+
+def make_zip(manifest: dict[str, Any] | None = None, extra: dict[str, bytes] | None = None,
+             folder: str = "") -> bytes:  # fmt: skip
+    files = {
+        "storefront.json": json.dumps(manifest or MANIFEST).encode(),
+        "index.html": b"<!doctype html><html><head><title>Shop</title></head><body>hi</body></html>",
+        "assets/app.js": b"console.log('shop')",
+        "assets/logo.svg": b"<svg xmlns='http://www.w3.org/2000/svg'/>",
+        "preview.png": PNG,
+        "__MACOSX/._index.html": b"junk",
+        **(extra or {}),
+    }
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        for name, data in files.items():
+            z.writestr(folder + name, data)
+    return buf.getvalue()
+
+
+def upload(s: Session, data: bytes) -> Any:
+    return s.post(f"{API}/templates", files={"file": ("t.zip", data, "application/zip")})
+
+
+def _shop_partner(admin: Session) -> tuple[str, dict[str, Any]]:
+    """An active partner with one catalogue on sale (Asia Explorer: 1 GB and 500 MB)."""
+    pid, sid = _live_partner(admin)
+    c = admin.post(CATS, params={"tenant_id": pid}, json=cat_body(sid)).json()
+    r = admin.post(f"{CATS}/{c['id']}/status", json={"status": "active", "confirm_below_cost": True})
+    assert r.status_code == 200, r.text
+    return pid, r.json()
+
+
+def test_template_upload_checks_and_versions(admin: Session) -> None:
+    r = upload(admin, make_zip(folder="breeze/"))  # zipped as a folder: fine
+    assert r.status_code == 201, r.text
+    t = r.json()
+    assert (t["key"], t["latest_version"], t["shops"]) == ("breeze", "1.0.0", 0)
+    v = t["versions"][0]
+    assert v["files"] == 5 and v["settings"] == 5 and v["preview_url"]
+    assert admin.get(v["preview_url"]).content == PNG
+
+    # The same or a lower version is refused; a higher one is added.
+    assert "higher version" in upload(admin, make_zip()).text
+    t2 = upload(admin, make_zip({**MANIFEST, "version": "1.1.0"})).json()
+    assert [x["version"] for x in t2["versions"]] == ["1.1.0", "1.0.0"]
+
+    bad = [
+        (make_zip(extra={"run.sh": b"rm -rf /"}), "only web files"),
+        (make_zip(extra={"../evil.html": b"x"}), "not allowed"),
+        (make_zip({**MANIFEST, "version": "one"}), "1.0.0"),
+        (make_zip({**MANIFEST, "entry": "missing.html", "version": "2.0.0"}), "entry page"),
+        (make_zip({**MANIFEST, "version": "2.0.0", "settings": [
+            {"key": "x", "label": "X", "type": "select"}]}), "no options"),  # fmt: skip
+        (b"not a zip", ".zip"),
+    ]
+    for data, msg in bad:
+        r = upload(admin, data)
+        assert r.status_code == 422 and msg in r.text, (msg, r.text)
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("index.html", "<html></html>")
+    assert "storefront.json" in upload(admin, buf.getvalue()).text
+
+
+def test_shop_setup_preview_open_and_store_api(admin: Session) -> None:
+    t = upload(admin, make_zip()).json()
+    pid, catalogue = _shop_partner(admin)
+    slug = admin.get(f"/api/v1/tenants/{pid}").json()["slug"]
+
+    shop = admin.get(f"{API}/{pid}").json()
+    assert shop["template_id"] is None and not shop["enabled"]
+    assert shop["addresses"][-1].endswith(f"/s/{slug}/")
+    assert {c["key"]: c["done"] for c in shop["checks"]} == {
+        "template": False, "catalogues": True, "account": False,
+    }  # fmt: skip
+
+    body = {"template_id": t["id"], "display_name": "Nova Travel", "domain": "Shop.Nova.example.",
+            "settings": {"hero_title": "  Fly far  ", "brand_color": "#112233", "layout": "wide",
+                         "faq": [{"q": "Does it work?", "a": "Yes"}, {"q": " "}],
+                         "unknown": "dropped"}}  # fmt: skip
+    r = admin.put(f"{API}/{pid}", json=body)
+    assert r.status_code == 200, r.text
+    shop = r.json()
+    assert shop["domain"] == "shop.nova.example" and shop["template"]["key"] == "breeze"
+    assert shop["settings"] == {"hero_title": "Fly far", "brand_color": "#112233",
+                                "layout": "wide", "faq": [{"q": "Does it work?", "a": "Yes"}]}  # fmt: skip
+    assert shop["addresses"][0] == "https://shop.nova.example/"
+    for bad, msg in [({"brand_color": "red"}, "#RRGGBB"), ({"layout": "tall"}, "pick one"),
+                     ({"faq": [{"q": "x"}] * 4}, "at most 3")]:  # fmt: skip
+        r = admin.put(f"{API}/{pid}", json={**body, "settings": bad})
+        assert r.status_code == 422 and msg in r.text, r.text
+
+    # Closed: the Store API and the page answer only with a preview link.
+    assert admin.client.get(f"{STORE}/stores/{slug}").status_code == 404
+    assert admin.client.get(f"/s/{slug}/").status_code == 404
+    link = admin.post(f"{API}/{pid}/preview").json()["url"]
+    token = link.split("preview=")[1].split("#")[0]
+    info = admin.client.get(f"{STORE}/stores/{slug}", params={"preview": token}).json()
+    assert info["name"] == "Nova Travel" and info["currency"] == "USD" and not info["open"]
+    assert info["settings"]["hero_title"] == "Fly far" and info["settings"]["show_faq"] is True
+    page = admin.client.get(f"/s/{slug}/", params={"preview": token})
+    assert page.status_code == 200 and 'id="kk-store"' in page.text
+    assert "sandbox allow-scripts" in page.headers["content-security-policy"]
+    assert admin.client.get(f"/s/{slug}/", params={"preview": "forged"}).status_code == 404
+    # The template's own files are served even while closed (they hold no shop data).
+    js = admin.client.get(f"/s/{slug}/assets/app.js")
+    assert js.status_code == 200 and js.headers["content-type"].startswith("text/javascript")
+    assert admin.client.get(f"/s/{slug}/assets/nope.js").status_code == 404
+    assert admin.client.get(f"/s/{slug}/../storefront.json").status_code in (404, 400)
+
+    # Opening needs an active account.
+    r = admin.post(f"{API}/{pid}/status", json={"enabled": True})
+    assert r.status_code == 422 and "active" in r.text
+    assert admin.post(f"{PARTNERS}/{pid}/activate").status_code == 200
+    r = admin.post(f"{API}/{pid}/status", json={"enabled": True})
+    assert r.status_code == 200 and r.json()["open"], r.text
+
+    # Open: the shop shows what is on sale, at selling prices, never costs.
+    c = admin.client
+    dest = c.get(f"{STORE}/stores/{slug}/destinations").json()
+    assert {d["code"] for d in dest} == {"IN", "CN"}
+    india = next(d for d in dest if d["code"] == "IN")
+    assert india["plans"] == 2 and india["from_price"] == 60.0 and india["name"] == "India"
+    plans = c.get(f"{STORE}/stores/{slug}/destinations/in").json()
+    assert [p["data"] for p in plans["plans"]] == ["500 MB", "1 GB"]
+    assert plans["plans"][1]["price"] == 230.99 and plans["plans"][1]["kind"] == "regional"
+    assert "cost" not in json.dumps(plans)
+    assert c.get(f"{STORE}/stores/{slug}/destinations/fr").status_code == 404
+    one = c.get(f"{STORE}/stores/{slug}/plans/{plans['plans'][1]['id']}").json()
+    assert {x["code"] for x in one["coverage"]} == {"IN", "CN"}
+    cats = c.get(f"{STORE}/stores/{slug}/catalogues").json()
+    assert cats[0]["name"] == catalogue["name"] and len(cats[0]["plans"]) == 2
+    q = c.post(f"{STORE}/stores/{slug}/quote", json={"plan_id": one["id"], "code": "NOPE"}).json()
+    assert not q["ok"] and q["reason"] == "unknown_code" and q["final"] == 230.99
+    pre = c.options(f"{STORE}/stores/{slug}", headers={"Origin": "null"})
+    assert pre.status_code == 204 and pre.headers["access-control-allow-origin"] == "*"
+
+    # Its own domain, through the storefront server (picked by Host).
+    page = c.get("/_storefront/", headers={"host": "shop.nova.example"})
+    assert page.status_code == 200 and "content-security-policy" not in page.headers
+    data = json.loads(page.text.split('type="application/json">')[1].split("</script>")[0])
+    assert data["api"] == f"{STORE}/stores/{slug}" and data["preview"] is None
+    assert c.get("/_storefront/", headers={"host": "other.example"}).status_code == 404
+    assert c.get(f"{STORE}/domain-check", params={"domain": "shop.nova.example"}).status_code == 200
+    assert c.get(f"{STORE}/domain-check", params={"domain": "x.example"}).status_code == 404
+
+    # A version in use can't be removed; a template can be taken off the list.
+    v = t["versions"][0]["id"]
+    assert admin.delete(f"{API}/templates/{t['id']}/versions/{v}").status_code == 422
+    accounts = {a["id"]: a for a in admin.get(f"{API}/accounts").json()}
+    assert accounts[pid]["open"] and accounts[pid]["template_name"] == "Breeze"
+
+    # A newer version is offered but the shop stays on its own until moved.
+    t2 = upload(admin, make_zip({**MANIFEST, "version": "1.2.0"})).json()
+    assert admin.get(f"{API}/accounts").json()[0]["newer_version"] == "1.2.0"
+    assert admin.get(f"{API}/{pid}").json()["template"]["latest_version"] == "1.2.0"
+    r = admin.put(f"{API}/{pid}", json={**body, "version_id": t2["latest_version_id"]})
+    assert c.get(f"{STORE}/stores/{slug}").json()["template"]["version"] == "1.2.0"
+
+    # Closing hides it again.
+    admin.post(f"{API}/{pid}/status", json={"enabled": False})
+    assert c.get(f"{STORE}/stores/{slug}/destinations").status_code == 404
+
+
+def test_domains_and_who_can_do_what(admin: Session) -> None:
+    t = upload(admin, make_zip()).json()
+    acme_id, acme = partner_with_admin(admin, "Acme", modules=["catalogue", "storefront"])
+    zeta_id, _ = partner_with_admin(admin, "Zeta", modules=["catalogue", "storefront"])
+
+    # Partners see the offered templates but can't upload.
+    listed = acme.get(f"{API}/templates").json()
+    assert not listed["can_upload"] and [x["key"] for x in listed["templates"]] == ["breeze"]
+    assert upload(acme, make_zip({**MANIFEST, "version": "9.0.0"})).status_code == 403
+
+    r = acme.put(f"{API}/{acme_id}", json={"template_id": t["id"], "domain": "shop.acme.example"})
+    assert r.status_code == 200, r.text
+    assert acme.get(f"{API}/{zeta_id}").status_code == 404
+    # A domain is one shop's only, and never a sign-in page's.
+    r = admin.put(f"{API}/{zeta_id}", json={"template_id": t["id"], "domain": "shop.acme.example"})
+    assert r.status_code == 409
+    admin.put("/api/v1/branding", params={"tenant_id": zeta_id}, json={
+        "platform_name": "Zeta", "primary_color": "#2563EB", "accent_color": "#0F172A",
+        "custom_domain": "portal.zeta.example"})  # fmt: skip
+    r = admin.put(f"{API}/{zeta_id}", json={"template_id": t["id"], "domain": "portal.zeta.example"})
+    assert r.status_code == 409 and "sign-in" in r.text
+    r = admin.put(f"{API}/{zeta_id}", json={"template_id": t["id"], "domain": "not a domain"})
+    assert r.status_code == 422
+
+    # A template taken off the list is no longer offered to partners.
+    admin.put(f"{API}/templates/{t['id']}", json={"is_active": False})
+    assert acme.get(f"{API}/templates").json()["templates"] == []
+    assert len(admin.get(f"{API}/templates").json()["templates"]) == 1

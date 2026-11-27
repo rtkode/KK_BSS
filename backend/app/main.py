@@ -43,6 +43,8 @@ from app.modules.setup.router import router as setup_router
 from app.modules.suppliers.rates import router as supplier_rates_router
 from app.modules.suppliers.router import router as suppliers_router
 from app.modules.suppliers.s2p import router as s2p_router
+from app.modules.storefronts.public import router as store_public_router
+from app.modules.storefronts.router import router as storefronts_router
 from app.modules.system.database_router import router as database_router
 from app.modules.system.db_admin_router import router as db_admin_router
 from app.modules.system.menu_router import router as menu_router
@@ -56,6 +58,7 @@ from app.services.db_switch import SwitchState
 log = logging.getLogger("app")
 
 API_PREFIX = "/api/v1"
+STORE_API_PREFIX = "/store-api/"
 # Paths that work before the database is configured.
 SETUP_OPEN_PATHS = (f"{API_PREFIX}/setup", f"{API_PREFIX}/health", "/docs", "/openapi.json")
 # While data is being moved to a new database server, only reads and the wizard itself work.
@@ -152,6 +155,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.login_limiter = RateLimiter(settings.login_rate_limit_per_minute)
     app.state.mfa_limiter = RateLimiter(10)
     app.state.partner_limiter = RateLimiter(settings.partner_api_rate_limit_per_minute)
+    app.state.store_limiter = RateLimiter(settings.store_rate_limit_per_minute)
+    app.state.store_quote_limiter = RateLimiter(30)
 
     if settings.cors_origins:
         app.add_middleware(
@@ -231,6 +236,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         partner_rates_router,
         catalogues_router,
         promotions_router,
+        storefronts_router,
         partners_router,
         s2p_router,
         suppliers_router,
@@ -240,6 +246,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     for router in admin_routers:
         app.include_router(router, prefix=API_PREFIX)
     app.include_router(partner_api_router)
+    app.include_router(store_public_router)
+
+    @app.middleware("http")
+    async def store_api_cors(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        """The Store API is public and cookie-free: any origin may call it (a shop's template
+        can live on any domain, and runs sandboxed with no origin on the platform's address)."""
+        if not request.url.path.startswith(STORE_API_PREFIX):
+            return await call_next(request)
+        if request.method == "OPTIONS":
+            response: Response = Response(status_code=204)
+        else:
+            response = await call_next(request)
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+        response.headers["Access-Control-Allow-Headers"] = "content-type"
+        response.headers["Access-Control-Max-Age"] = "600"
+        response.headers.setdefault("Cache-Control", "no-store")
+        return response
 
     @app.exception_handler(PartnerApiError)
     async def partner_api_error(request: Request, exc: PartnerApiError) -> Response:

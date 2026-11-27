@@ -1,0 +1,292 @@
+"""Customer shops: finding a shop from the address in the browser, what it shows, preview links.
+
+A shop is found, in this order, from:
+1. the host being a shop's own domain (shop.acme.com),
+2. the host being <short name>.<STORE_DOMAIN> (acme.shops.example.com),
+3. the path /s/<short name> on the platform's own address.
+
+A shop shows only what its account has on sale: catalogues with status "active", their active
+bundles with a price, in the account's rate-card currency. Costs and rate cards never leave the
+server. A closed shop (or one whose account, or an account above it, is suspended) answers only
+with a valid preview link, so admins can check it before opening it.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import uuid
+from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
+from typing import Any
+from urllib.parse import urlsplit
+
+from cryptography.fernet import Fernet, InvalidToken
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.config import Settings
+from app.core.crypto import _derive_key
+from app.models import (
+    Branding,
+    CatalogueBundle,
+    GeoCountry,
+    PartnerCatalogue,
+    Storefront,
+    Tenant,
+    TenantType,
+)
+from app.services import catalogues as cat
+from app.services import storefront_templates as tpl
+from app.services.login_portal import RESERVED_LABELS, clean_host
+from app.services.tenancy import is_active_chain
+
+PREVIEW_TTL = 4 * 3600
+CENT = Decimal("0.01")
+
+
+@dataclass(frozen=True)
+class Shop:
+    storefront: Storefront
+    tenant: Tenant
+
+
+# ---------------------------------------------------------------- finding a shop
+
+
+def by_slug(db: Session, slug: str | None) -> Shop | None:
+    slug = (slug or "").strip().lower()
+    if not slug:
+        return None
+    tenant = db.scalar(select(Tenant).where(Tenant.slug == slug))
+    if tenant is None or tenant.type is TenantType.PLATFORM:
+        return None
+    sf = db.get(Storefront, tenant.id)
+    return Shop(sf, tenant) if sf is not None else None
+
+
+def by_host(db: Session, settings: Settings, host: str | None) -> Shop | None:
+    host = clean_host(host)
+    if not host:
+        return None
+    sf = db.scalar(select(Storefront).where(Storefront.domain == host))
+    if sf is not None:
+        tenant = db.get(Tenant, sf.tenant_id)
+        return Shop(sf, tenant) if tenant is not None else None
+    base = clean_host(settings.store_domain)
+    if base and host.endswith(f".{base}"):
+        label = host[: -len(base) - 1]
+        if "." not in label and label not in RESERVED_LABELS:
+            return by_slug(db, label)
+    return None
+
+
+def is_open(db: Session, shop: Shop) -> bool:
+    sf = shop.storefront
+    return bool(sf.enabled and sf.version_id and is_active_chain(db, shop.tenant.id))
+
+
+# ---------------------------------------------------------------- addresses
+
+
+def path_url(settings: Settings, tenant: Tenant, fallback: str) -> str:
+    base = (settings.public_base_url or fallback).rstrip("/")
+    return f"{base}/s/{tenant.slug}/"
+
+
+def subdomain_url(settings: Settings, tenant: Tenant, fallback: str) -> str | None:
+    domain = clean_host(settings.store_domain)
+    if not domain:
+        return None
+    parts = urlsplit(settings.public_base_url or fallback)
+    scheme = parts.scheme or "https"
+    port = f":{parts.port}" if parts.port and domain == "localhost" else ""
+    return f"{scheme}://{tenant.slug}.{domain}{port}/"
+
+
+def addresses(settings: Settings, shop: Shop, fallback: str) -> list[str]:
+    """Every address that opens the shop, the main one first."""
+    out = []
+    if shop.storefront.domain:
+        out.append(f"https://{shop.storefront.domain}/")
+    sub = subdomain_url(settings, shop.tenant, fallback)
+    if sub:
+        out.append(sub)
+    out.append(path_url(settings, shop.tenant, fallback))
+    return out
+
+
+# ---------------------------------------------------------------- preview links
+
+
+def _fernet(settings: Settings) -> Fernet:
+    return Fernet(_derive_key(settings.app_secret_key.get_secret_value(), "storefront-preview"))
+
+
+def preview_token(settings: Settings, tenant_id: uuid.UUID) -> str:
+    raw = _fernet(settings).encrypt(tenant_id.bytes)
+    return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+
+def check_preview(settings: Settings, token: str | None, tenant_id: uuid.UUID) -> bool:
+    if not token or len(token) > 400:
+        return False
+    try:
+        raw = base64.urlsafe_b64decode(token + "=" * (-len(token) % 4))
+        return _fernet(settings).decrypt(raw, ttl=PREVIEW_TTL) == tenant_id.bytes
+    except (InvalidToken, ValueError):
+        return False
+
+
+def visible(db: Session, settings: Settings, shop: Shop | None, preview: str | None) -> bool:
+    if shop is None:
+        return False
+    if is_open(db, shop):
+        return True
+    return bool(shop.storefront.version_id) and check_preview(settings, preview, shop.tenant.id)
+
+
+# ---------------------------------------------------------------- what the shop shows
+
+
+def money(v: Decimal | None) -> float | None:
+    return None if v is None else float(Decimal(v).quantize(CENT, rounding=ROUND_HALF_UP))
+
+
+def data_label(b: CatalogueBundle) -> str:
+    return f"{Decimal(b.data_amount).normalize():f} {b.data_unit}"
+
+
+@dataclass
+class Offer:
+    catalogue: PartnerCatalogue
+    bundle: CatalogueBundle
+
+
+@dataclass
+class Shelf:
+    """What a shop has on sale, loaded once per request."""
+
+    currency: str | None
+    catalogues: list[PartnerCatalogue]
+    countries: dict[str, GeoCountry]
+
+    @classmethod
+    def load(cls, db: Session, tenant_id: uuid.UUID) -> Shelf:
+        card = cat.active_rate_card(db, tenant_id)
+        rows = [
+            c for c in cat.list_catalogues(db, tenant_id)
+            if c.status == "active" and any(_sellable(b) for b in c.bundles)
+        ]  # fmt: skip
+        isos = {i for c in rows for i in (c.countries or [])}
+        countries = {
+            g.iso2: g for g in db.scalars(select(GeoCountry).where(GeoCountry.iso2.in_(isos or {"--"})))
+        }  # fmt: skip
+        return cls(card.currency if card else None, rows, countries)
+
+    def offers(self) -> list[Offer]:
+        return [Offer(c, b) for c in self.catalogues for b in c.bundles if _sellable(b)]
+
+    def offer(self, bundle_id: str) -> Offer | None:
+        return next((o for o in self.offers() if o.bundle.id == bundle_id), None)
+
+    def for_country(self, iso2: str) -> list[Offer]:
+        order = {"single": 0, "regional": 1, "global": 2}
+        rows = [o for o in self.offers() if iso2 in (o.catalogue.countries or [])]
+        rows.sort(key=lambda o: (order.get(o.catalogue.kind, 3), Decimal(o.bundle.price or 0)))
+        return rows
+
+
+def _sellable(b: CatalogueBundle) -> bool:
+    return b.is_active and b.price is not None and b.price > 0
+
+
+def plan_out(o: Offer, currency: str | None) -> dict[str, Any]:
+    c, b = o.catalogue, o.bundle
+    return {
+        "id": b.id, "name": b.name or data_label(b), "catalogue_id": c.id,
+        "catalogue_name": c.name, "kind": c.kind, "service": b.service,
+        "data_amount": float(b.data_amount), "data_unit": b.data_unit, "data": data_label(b),
+        "validity_days": b.validity_days,
+        "voice_minutes": b.voice_minutes if b.service == "full" else None,
+        "sms_count": b.sms_count if b.service == "full" else None,
+        "price": money(b.price), "currency": currency,
+        "countries": len(c.countries or []), "popular": c.is_popular,
+    }  # fmt: skip
+
+
+def country_out(g: GeoCountry | None, iso2: str) -> dict[str, Any]:
+    return {
+        "code": iso2, "name": g.name if g else iso2, "continent": g.continent if g else None,
+        "popular": bool(g.is_popular) if g else False,
+    }  # fmt: skip
+
+
+def destinations(shelf: Shelf) -> list[dict[str, Any]]:
+    by: dict[str, list[Decimal]] = {}
+    for o in shelf.offers():
+        for iso in o.catalogue.countries or []:
+            by.setdefault(iso, []).append(Decimal(o.bundle.price or 0))
+    out = []
+    for iso, prices in by.items():
+        row = country_out(shelf.countries.get(iso), iso)
+        row.update(plans=len(prices), from_price=money(min(prices)), currency=shelf.currency)
+        out.append(row)
+    out.sort(key=lambda r: r["name"].lower())
+    return out
+
+
+def catalogue_out(c: PartnerCatalogue, shelf: Shelf) -> dict[str, Any]:
+    return {
+        "id": c.id, "name": c.name, "description": c.description, "kind": c.kind,
+        "image_url": c.image_url, "icon": c.icon, "popular": c.is_popular,
+        "favourite": c.is_favorite,
+        "countries": [country_out(shelf.countries.get(i), i) for i in c.countries or []],
+        "plans": [plan_out(Offer(c, b), shelf.currency) for b in c.bundles if _sellable(b)],
+    }  # fmt: skip
+
+
+def store_info(
+    db: Session, settings: Settings, shop: Shop, api_base: str
+) -> dict[str, Any]:
+    """The shop's name, look and texts, as the template gets them."""
+    sf, t = shop.storefront, shop.tenant
+    b = db.get(Branding, t.id)
+    v = sf.version
+    m = tpl.manifest_of(v) if v else None
+    logo = (b.logo_file if b else None) or t.logo_file
+    favicon = b.favicon_file if b else None
+    card = cat.active_rate_card(db, t.id)
+    return {
+        "slug": t.slug,
+        "name": sf.display_name or t.name,
+        "logo_url": f"{api_base}/logo" if logo else None,
+        "favicon_url": f"{api_base}/favicon" if favicon else None,
+        "primary_color": b.primary_color if b else None,
+        "accent_color": b.accent_color if b else None,
+        "support_email": b.support_email if b else None,
+        "currency": card.currency if card else None,
+        "language": (b.default_language if b else None) or "en",
+        "template": {"key": v.template.key, "version": v.version} if v else None,
+        "settings": tpl.effective_settings(m, sf.settings) if m else {},
+        "open": is_open(db, shop),
+        "checkout": False,  # orders and payment come with the next phase
+    }
+
+
+def config_script(info: dict[str, Any], api_base: str, preview: str | None) -> str:
+    """The data the template's pages read at start-up, as an inert JSON script tag."""
+    data = {"api": api_base, "preview": preview, "store": info}
+    text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    text = text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+    return f'<script id="kk-store" type="application/json">{text}</script>'
+
+
+def inject(html: str, script: str) -> str:
+    """Put the shop's data into the template's entry page (before </head>)."""
+    low = html.lower()
+    at = low.find("</head>")
+    if at < 0:
+        at = low.find("<body")
+        at = 0 if at < 0 else at
+    return html[:at] + script + html[at:]

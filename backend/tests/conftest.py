@@ -56,6 +56,8 @@ def make_settings(tmp_path: Path, *, with_db: bool = True, **overrides: Any) -> 
         "app_secret_key": "test-secret-key-0123456789-abcdefghijklmnop",
         "instance_dir": tmp_path / "instance",
         "media_dir": tmp_path / "media",
+        "storefront_dir": tmp_path / "storefronts",
+        "install_builtin_templates": False,
         "backup_dir": tmp_path / "backups",
         "cookie_secure": False,
         "setup_token": "test-setup-token",

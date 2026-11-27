@@ -155,6 +155,21 @@ def bootstrap(engine: Engine, db: Session, settings: Settings) -> None:
     ensure_platform(db, settings)
     ensure_super_admin(db, settings)
     db.commit()
+    if settings.install_builtin_templates:
+        _builtin_templates(db, settings)
+
+
+def _builtin_templates(db: Session, settings: Settings) -> None:
+    from app.services import storefront_templates
+
+    try:
+        added = storefront_templates.install_builtin(db, settings)
+        db.commit()
+        if added:
+            log.info("Storefront templates installed: %s", ", ".join(added))
+    except Exception:
+        db.rollback()
+        log.exception("Could not install the built-in storefront templates")
 
 
 def start_sandbox(sandbox: Database, settings: Settings, config: DatabaseConfig) -> bool:

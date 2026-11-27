@@ -13,6 +13,9 @@ export default defineConfig({
     proxy: {
       "/api": { target: process.env.VITE_API_TARGET ?? "http://127.0.0.1:8000" },
       "/partner-api": { target: process.env.VITE_API_TARGET ?? "http://127.0.0.1:8000" },
+      // Customer shops (/s/<partner>/) and their public Store API.
+      "/s/": { target: process.env.VITE_API_TARGET ?? "http://127.0.0.1:8000" },
+      "/store-api": { target: process.env.VITE_API_TARGET ?? "http://127.0.0.1:8000" },
     },
   },
 });

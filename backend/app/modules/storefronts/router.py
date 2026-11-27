@@ -1,0 +1,570 @@
+"""Partners > Storefronts: the template library and each account's customer shop.
+
+Templates are uploaded by the platform's admins (storefront.templates) and offered to every
+account. An account's shop is set up by the account itself or any account above it
+(storefront.manage): pick a template, fill in its settings, give it an address, check it with a
+preview link, then open it. Opening needs a template and at least one catalogue on sale.
+
+Every change is written to the audit log.
+"""
+
+from __future__ import annotations
+
+import re
+import uuid
+from datetime import datetime
+from typing import Annotated, Any, Literal
+from urllib.parse import urlsplit
+
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile, status
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.core.deps import DbDep, MetaDep, SessionContext, SettingsDep, require, tenant_in_scope
+from app.models import (
+    Branding,
+    PartnerCatalogue,
+    Storefront,
+    StorefrontTemplate,
+    StorefrontTemplateVersion,
+    Tenant,
+    TenantStatus,
+    TenantType,
+)
+from app.models.base import utcnow
+from app.services import audit, partners
+from app.services import partner_rates as pr
+from app.services import storefront_templates as tpl
+from app.services import storefronts as svc
+from app.services.login_portal import clean_host
+from app.services.media import media_url
+from app.services.tenancy import is_active_chain
+
+router = APIRouter(prefix="/storefronts", tags=["storefronts"])
+
+ViewCtx = Annotated[SessionContext, Depends(require("storefront.view"))]
+ManageCtx = Annotated[SessionContext, Depends(require("storefront.manage"))]
+TemplatesCtx = Annotated[SessionContext, Depends(require("storefront.templates"))]
+DOMAIN = re.compile(r"^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
+
+
+# ---------------------------------------------------------------- shapes
+
+
+class SubFieldOut(BaseModel):
+    key: str
+    label: str
+    type: Literal["text", "textarea", "url"]
+    max_length: int | None = None
+
+
+class SettingFieldOut(BaseModel):
+    key: str
+    label: str
+    type: tpl.FieldType
+    default: Any = None
+    help: str | None = None
+    group: str | None = None
+    options: list[str] = []
+    max_length: int | None = None
+    fields: list[SubFieldOut] = []
+    max_items: int = 20
+
+
+class TemplateVersionOut(BaseModel):
+    id: str
+    version: str
+    files: int
+    size_bytes: int
+    notes: str | None
+    settings: int
+    sells: list[str]
+    preview_url: str | None
+    shops: int
+    created_by: str | None
+    created_at: datetime
+
+
+class TemplateOut(BaseModel):
+    id: str
+    key: str
+    name: str
+    description: str | None
+    is_active: bool
+    latest_version: str | None
+    latest_version_id: str | None
+    preview_url: str | None
+    shops: int
+    versions: list[TemplateVersionOut]
+    created_at: datetime
+
+
+class TemplatesOut(BaseModel):
+    templates: list[TemplateOut]
+    can_upload: bool
+
+
+class TemplateIn(BaseModel):
+    is_active: bool
+
+
+class ShopAccount(BaseModel):
+    id: uuid.UUID
+    name: str
+    type: str
+    status: TenantStatus
+    parent_name: str | None
+    own: bool
+    logo_url: str | None
+    currency: str | None
+    catalogues_on_sale: int
+    template_name: str | None
+    version: str | None
+    newer_version: str | None
+    enabled: bool
+    open: bool
+    address: str | None
+
+
+class CheckOut(BaseModel):
+    key: str
+    label: str
+    done: bool
+
+
+class StorefrontOut(BaseModel):
+    account: ShopAccount
+    template_id: str | None
+    version_id: str | None
+    template: TemplateOut | None
+    settings_schema: list[SettingFieldOut]
+    settings: dict[str, Any]
+    display_name: str | None
+    domain: str | None
+    enabled: bool
+    open: bool
+    opened_at: datetime | None
+    addresses: list[str]
+    checks: list[CheckOut]
+    store_domain: str | None
+    platform_host: str | None
+    can_manage: bool
+    updated_at: datetime | None
+    updated_by: str | None
+
+
+class StorefrontIn(BaseModel):
+    template_id: str | None = Field(default=None, max_length=36)
+    version_id: str | None = Field(default=None, max_length=36)
+    display_name: str | None = Field(default=None, max_length=100)
+    domain: str | None = Field(default=None, max_length=253)
+    settings: dict[str, Any] = Field(default_factory=dict)
+
+
+class StatusIn(BaseModel):
+    enabled: bool
+
+
+class PreviewOut(BaseModel):
+    url: str
+    expires_in: int
+
+
+# ---------------------------------------------------------------- helpers
+
+
+def _bad(msg: str) -> HTTPException:
+    return HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, [msg])
+
+
+def _fallback(request: Request) -> str:
+    return str(request.base_url)
+
+
+def _is_platform(db: Session, ctx: SessionContext) -> bool:
+    t = db.get(Tenant, ctx.user.tenant_id)
+    return t is not None and t.type is TenantType.PLATFORM
+
+
+def _account(db: Session, ctx: SessionContext, tenant_id: uuid.UUID | None) -> Tenant:
+    t = tenant_in_scope(db, ctx, tenant_id)
+    if t.type is TenantType.PLATFORM:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    return t
+
+
+def _usage(db: Session) -> dict[str, int]:
+    return dict(
+        db.execute(
+            select(Storefront.version_id, func.count())
+            .where(Storefront.version_id.is_not(None))
+            .group_by(Storefront.version_id)
+        ).tuples().all()
+    )  # type: ignore[arg-type]
+
+
+def _preview_url(v: StorefrontTemplateVersion) -> str | None:
+    if not v.manifest.get("preview"):
+        return None
+    return f"/api/v1/storefronts/templates/{v.template_id}/versions/{v.id}/preview"
+
+
+def _template_out(t: StorefrontTemplate, usage: dict[str, int]) -> TemplateOut:
+    versions = [
+        TemplateVersionOut(
+            id=v.id, version=v.version, files=v.files, size_bytes=v.size_bytes, notes=v.notes,
+            settings=len(v.manifest.get("settings") or []),
+            sells=list(v.manifest.get("sells") or ["esim"]), preview_url=_preview_url(v),
+            shops=usage.get(v.id, 0), created_by=v.created_by, created_at=v.created_at,
+        )
+        for v in t.versions
+    ]  # fmt: skip
+    latest = t.latest
+    return TemplateOut(
+        id=t.id, key=t.key, name=t.name, description=t.description, is_active=t.is_active,
+        latest_version=latest.version if latest else None,
+        latest_version_id=latest.id if latest else None,
+        preview_url=_preview_url(latest) if latest else None,
+        shops=sum(v.shops for v in versions), versions=versions, created_at=t.created_at,
+    )  # fmt: skip
+
+
+def _schema(v: StorefrontTemplateVersion | None) -> list[SettingFieldOut]:
+    if v is None:
+        return []
+    return [SettingFieldOut.model_validate(f.model_dump()) for f in tpl.manifest_of(v).settings]
+
+
+def _on_sale(db: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
+    if not ids:
+        return {}
+    return dict(
+        db.execute(
+            select(PartnerCatalogue.tenant_id, func.count())
+            .where(PartnerCatalogue.tenant_id.in_(ids), PartnerCatalogue.status == "active")
+            .group_by(PartnerCatalogue.tenant_id)
+        ).tuples().all()
+    )  # type: ignore[arg-type]
+
+
+def _shop_account(
+    db: Session, settings: SettingsDep, request: Request, ctx: SessionContext, t: Tenant,
+    sf: Storefront | None, parents: dict[uuid.UUID, Tenant], on_sale: dict[uuid.UUID, int],
+    currency: str | None,
+) -> ShopAccount:  # fmt: skip
+    parent = parents.get(t.parent_id) if t.parent_id else None
+    latest = sf.template.latest if sf and sf.template else None
+    newer = (
+        latest.version
+        if sf and sf.version and latest and latest.id != sf.version_id
+        and tpl.version_tuple(latest.version) > tpl.version_tuple(sf.version.version)
+        else None
+    )  # fmt: skip
+    shop = svc.Shop(sf, t) if sf else None
+    return ShopAccount(
+        id=t.id, name=t.name, type=t.type.value, status=t.status,
+        parent_name=parent.name if parent and parent.type is not TenantType.PLATFORM else None,
+        own=t.id == ctx.user.tenant_id, logo_url=media_url(t.logo_file), currency=currency,
+        catalogues_on_sale=on_sale.get(t.id, 0),
+        template_name=sf.template.name if sf and sf.template else None,
+        version=sf.version.version if sf and sf.version else None, newer_version=newer,
+        enabled=bool(sf and sf.enabled), open=bool(shop and svc.is_open(db, shop)),
+        address=svc.addresses(settings, shop, _fallback(request))[0] if shop else None,
+    )  # fmt: skip
+
+
+def _checks(db: Session, t: Tenant, sf: Storefront | None, on_sale: int) -> list[CheckOut]:
+    return [
+        CheckOut(key="template", label="A template is picked", done=bool(sf and sf.version_id)),
+        CheckOut(key="catalogues", label="At least one catalogue is on sale", done=on_sale > 0),
+        CheckOut(key="account", label="The account is active", done=is_active_chain(db, t.id)),
+    ]
+
+
+def _out(
+    db: Session, settings: SettingsDep, request: Request, ctx: SessionContext, t: Tenant
+) -> StorefrontOut:
+    sf = db.get(Storefront, t.id)
+    parents = {t.parent_id: db.get(Tenant, t.parent_id)} if t.parent_id else {}
+    on_sale = _on_sale(db, [t.id])
+    card = pr.active_card(db, t.id)
+    acc = _shop_account(db, settings, request, ctx, t, sf, parents, on_sale,  # type: ignore[arg-type]
+                        card.currency if card else None)  # fmt: skip
+    shop = svc.Shop(sf, t) if sf else None
+    base = urlsplit(settings.public_base_url or _fallback(request))
+    return StorefrontOut(
+        account=acc, template_id=sf.template_id if sf else None,
+        version_id=sf.version_id if sf else None,
+        template=_template_out(sf.template, _usage(db)) if sf and sf.template else None,
+        settings_schema=_schema(sf.version if sf else None),
+        settings=dict(sf.settings or {}) if sf else {},
+        display_name=sf.display_name if sf else None, domain=sf.domain if sf else None,
+        enabled=bool(sf and sf.enabled), open=acc.open, opened_at=sf.opened_at if sf else None,
+        addresses=svc.addresses(settings, shop, _fallback(request)) if shop else [
+            *([u] if (u := svc.subdomain_url(settings, t, _fallback(request))) else []),
+            svc.path_url(settings, t, _fallback(request)),
+        ],
+        checks=_checks(db, t, sf, on_sale.get(t.id, 0)),
+        store_domain=clean_host(settings.store_domain) or None, platform_host=base.hostname,
+        can_manage="storefront.manage" in ctx.permissions,
+        updated_at=sf.updated_at if sf else None, updated_by=sf.updated_by if sf else None,
+    )  # fmt: skip
+
+
+def _snap(sf: Storefront) -> dict[str, Any]:
+    return {
+        "template": sf.template.key if sf.template else None,
+        "version": sf.version.version if sf.version else None,
+        "display_name": sf.display_name, "domain": sf.domain, "enabled": sf.enabled,
+        "settings": sorted((sf.settings or {}).keys()),
+    }  # fmt: skip
+
+
+def _record(
+    db: Session, meta: MetaDep, ctx: SessionContext, sf: Storefront, action: str,
+    before: dict[str, Any] | None,
+) -> None:  # fmt: skip
+    audit.record(
+        db, action=action, meta=meta, tenant_id=sf.tenant_id, actor_user_id=ctx.user.id,
+        actor_email=ctx.user.email, entity_type="storefront", entity_id=str(sf.tenant_id),
+        before=before, after=_snap(sf),
+    )  # fmt: skip
+
+
+def _clean_domain(db: Session, settings: SettingsDep, request: Request, tenant_id: uuid.UUID,
+                  raw: str | None) -> str | None:  # fmt: skip
+    domain = (raw or "").strip().lower().rstrip(".")
+    if domain.startswith(("http://", "https://")):
+        domain = urlsplit(domain).hostname or ""
+    if not domain:
+        return None
+    if not DOMAIN.match(domain):
+        raise _bad("Enter a domain name such as shop.example.com, without https://.")
+    platform = urlsplit(settings.public_base_url or _fallback(request)).hostname
+    store = clean_host(settings.store_domain)
+    if domain == platform or (store and (domain == store or domain.endswith(f".{store}"))):
+        raise _bad("Use the partner's own domain here; the platform's addresses come by themselves.")
+    if db.scalar(select(func.count()).where(Branding.custom_domain == domain)):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            ["That domain is a sign-in page's address. A shop needs its own, such as shop.example.com."],
+        )  # fmt: skip
+    if db.scalar(select(func.count()).where(Storefront.domain == domain,
+                                            Storefront.tenant_id != tenant_id)):  # fmt: skip
+        raise HTTPException(status.HTTP_409_CONFLICT, ["That domain is already used by another shop."])
+    return domain
+
+
+# ---------------------------------------------------------------- templates
+
+
+@router.get("/templates", response_model=TemplatesOut)
+def list_templates(db: DbDep, ctx: ViewCtx) -> TemplatesOut:
+    platform = _is_platform(db, ctx)
+    rows = db.scalars(select(StorefrontTemplate).order_by(StorefrontTemplate.name))
+    usage = _usage(db)
+    return TemplatesOut(
+        templates=[_template_out(t, usage) for t in rows if platform or t.is_active],
+        can_upload=platform and "storefront.templates" in ctx.permissions,
+    )
+
+
+@router.post("/templates", response_model=TemplateOut, status_code=status.HTTP_201_CREATED)
+async def upload_template(
+    file: UploadFile, db: DbDep, meta: MetaDep, settings: SettingsDep, ctx: TemplatesCtx,
+    notes: Annotated[str | None, Form(max_length=2000)] = None,
+) -> TemplateOut:  # fmt: skip
+    """A new template, or a new version of one (same key in storefront.json, higher version)."""
+    if not _is_platform(db, ctx):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "permission_denied")
+    data = await file.read(settings.max_template_bytes + 1)
+    try:
+        v = tpl.install(db, settings, data, ctx.user.email, (notes or "").strip() or None)
+    except tpl.TemplateError as e:
+        raise _bad(str(e)) from None
+    t = v.template
+    audit.record(
+        db, action="storefront.template.upload", meta=meta, tenant_id=ctx.user.tenant_id,
+        actor_user_id=ctx.user.id, actor_email=ctx.user.email, entity_type="storefront_template",
+        entity_id=t.id, after={"key": t.key, "version": v.version, "files": v.files},
+    )  # fmt: skip
+    return _template_out(t, _usage(db))
+
+
+@router.put("/templates/{template_id}", response_model=TemplateOut)
+def update_template(
+    template_id: str, body: TemplateIn, db: DbDep, meta: MetaDep, ctx: TemplatesCtx
+) -> TemplateOut:
+    if not _is_platform(db, ctx):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "permission_denied")
+    t = db.get(StorefrontTemplate, template_id)
+    if t is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    before = {"is_active": t.is_active}
+    t.is_active = body.is_active
+    audit.record(
+        db, action="storefront.template.update", meta=meta, tenant_id=ctx.user.tenant_id,
+        actor_user_id=ctx.user.id, actor_email=ctx.user.email, entity_type="storefront_template",
+        entity_id=t.id, before=before, after={"is_active": t.is_active},
+    )  # fmt: skip
+    return _template_out(t, _usage(db))
+
+
+@router.delete("/templates/{template_id}/versions/{version_id}", status_code=204)
+def delete_version(
+    template_id: str, version_id: str, db: DbDep, meta: MetaDep, settings: SettingsDep,
+    ctx: TemplatesCtx,
+) -> None:  # fmt: skip
+    """Remove a version no shop uses; removing the last one removes the template."""
+    if not _is_platform(db, ctx):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "permission_denied")
+    v = db.get(StorefrontTemplateVersion, version_id)
+    if v is None or v.template_id != template_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    if _usage(db).get(v.id):
+        raise _bad("Shops use this version: move them to another version first.")
+    t = v.template
+    gone_template = len(t.versions) == 1
+    if gone_template and db.scalar(select(func.count()).where(Storefront.template_id == t.id)):
+        raise _bad("Shops use this template.")
+    audit.record(
+        db, action="storefront.template.delete", meta=meta, tenant_id=ctx.user.tenant_id,
+        actor_user_id=ctx.user.id, actor_email=ctx.user.email, entity_type="storefront_template",
+        entity_id=t.id, before={"key": t.key, "version": v.version},
+    )  # fmt: skip
+    tpl.remove_files(settings, v)
+    if gone_template:
+        db.delete(t)
+    else:
+        t.versions.remove(v)
+        db.delete(v)
+
+
+@router.get("/templates/{template_id}/versions/{version_id}/preview", include_in_schema=False)
+def template_preview(
+    template_id: str, version_id: str, db: DbDep, settings: SettingsDep, ctx: ViewCtx
+) -> FileResponse:
+    v = db.get(StorefrontTemplateVersion, version_id)
+    pic = v.manifest.get("preview") if v is not None and v.template_id == template_id else None
+    path = tpl.file_path(settings, v, pic) if v is not None and pic else None
+    if path is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    return FileResponse(path, media_type=tpl.content_type(path),
+                        headers={"Cache-Control": "private, max-age=3600"})  # fmt: skip
+
+
+# ---------------------------------------------------------------- shops
+
+
+@router.get("/accounts", response_model=list[ShopAccount])
+def accounts(request: Request, db: DbDep, settings: SettingsDep, ctx: ViewCtx) -> list[ShopAccount]:
+    """The accounts whose shop the caller can see: its own (unless it is the platform) and every
+    partner, sub-partner and reseller below it."""
+    ids = partners.descendants(db, ctx.user.tenant_id, include_self=True)
+    rows = [t for t in db.scalars(select(Tenant).where(Tenant.id.in_(ids or [uuid.uuid4()])))
+            if t.type is not TenantType.PLATFORM]  # fmt: skip
+    tids = [t.id for t in rows]
+    parents = {t.id: t for t in db.scalars(select(Tenant).where(
+        Tenant.id.in_({t.parent_id for t in rows if t.parent_id} or {uuid.uuid4()})))}  # fmt: skip
+    shops = {s.tenant_id: s for s in db.scalars(select(Storefront).where(
+        Storefront.tenant_id.in_(tids or [uuid.uuid4()])))}  # fmt: skip
+    on_sale = _on_sale(db, tids)
+    cards = pr.active_cards(db, tids)
+    out = [
+        _shop_account(db, settings, request, ctx, t, shops.get(t.id), parents, on_sale,
+                      cards[t.id].currency if t.id in cards else None)
+        for t in rows
+    ]  # fmt: skip
+    out.sort(key=lambda a: (not a.own, not a.enabled, a.name.lower()))
+    return out
+
+
+@router.get("/{tenant_id}", response_model=StorefrontOut)
+def get_storefront(
+    tenant_id: uuid.UUID, request: Request, db: DbDep, settings: SettingsDep, ctx: ViewCtx
+) -> StorefrontOut:
+    return _out(db, settings, request, ctx, _account(db, ctx, tenant_id))
+
+
+@router.put("/{tenant_id}", response_model=StorefrontOut)
+def save_storefront(
+    tenant_id: uuid.UUID, body: StorefrontIn, request: Request, db: DbDep, meta: MetaDep,
+    settings: SettingsDep, ctx: ManageCtx,
+) -> StorefrontOut:  # fmt: skip
+    """Pick the template (and version), its settings, the shop's name and domain."""
+    t = _account(db, ctx, tenant_id)
+    sf = db.get(Storefront, t.id)
+    before = _snap(sf) if sf else None
+    if sf is None:
+        sf = Storefront(tenant_id=t.id, settings={}, enabled=False)
+        db.add(sf)
+    if body.template_id is None:
+        if sf.enabled:
+            raise _bad("Close the shop before taking its template away.")
+        sf.template_id = sf.version_id = None
+        sf.template = sf.version = None
+    else:
+        tmpl = db.get(StorefrontTemplate, body.template_id)
+        if tmpl is None or not tmpl.versions:
+            raise _bad("Pick one of the templates.")
+        if not tmpl.is_active and sf.template_id != tmpl.id and not _is_platform(db, ctx):
+            raise _bad("That template is no longer offered.")
+        if body.version_id:
+            v = next((x for x in tmpl.versions if x.id == body.version_id), None)
+            if v is None:
+                raise _bad("Pick a version of that template.")
+        elif sf.template_id == tmpl.id and sf.version is not None:
+            v = sf.version  # same template: stay on its version unless asked
+        else:
+            v = tmpl.latest
+        try:
+            sf.settings = tpl.clean_settings(tpl.manifest_of(v), body.settings)  # type: ignore[arg-type]
+        except tpl.TemplateError as e:
+            raise _bad(str(e)) from None
+        sf.template, sf.version = tmpl, v
+    sf.display_name = (body.display_name or "").strip() or None
+    sf.domain = _clean_domain(db, settings, request, t.id, body.domain)
+    sf.updated_by = ctx.user.email
+    db.flush()
+    _record(db, meta, ctx, sf, "storefront.update", before)
+    return _out(db, settings, request, ctx, t)
+
+
+@router.post("/{tenant_id}/status", response_model=StorefrontOut)
+def set_status(
+    tenant_id: uuid.UUID, body: StatusIn, request: Request, db: DbDep, meta: MetaDep,
+    settings: SettingsDep, ctx: ManageCtx,
+) -> StorefrontOut:  # fmt: skip
+    t = _account(db, ctx, tenant_id)
+    sf = db.get(Storefront, t.id)
+    if sf is None:
+        raise _bad("Pick a template first.")
+    before = _snap(sf)
+    if body.enabled:
+        missing = [c.label for c in _checks(db, t, sf, _on_sale(db, [t.id]).get(t.id, 0))
+                   if not c.done]  # fmt: skip
+        if missing:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, missing)
+        if not sf.enabled:
+            sf.opened_at = utcnow()
+    sf.enabled = body.enabled
+    sf.updated_by = ctx.user.email
+    db.flush()
+    _record(db, meta, ctx, sf, "storefront.open" if body.enabled else "storefront.close", before)
+    return _out(db, settings, request, ctx, t)
+
+
+@router.post("/{tenant_id}/preview", response_model=PreviewOut)
+def preview_link(
+    tenant_id: uuid.UUID, request: Request, db: DbDep, settings: SettingsDep, ctx: ViewCtx
+) -> PreviewOut:
+    """A link that shows the shop for a few hours, open or not (for checking it first)."""
+    t = _account(db, ctx, tenant_id)
+    sf = db.get(Storefront, t.id)
+    if sf is None or not sf.version_id:
+        raise _bad("Pick a template first.")
+    url = svc.addresses(settings, svc.Shop(sf, t), _fallback(request))[-1]
+    token = svc.preview_token(settings, t.id)
+    return PreviewOut(url=f"{url}?preview={token}#/", expires_in=svc.PREVIEW_TTL)

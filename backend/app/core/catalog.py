@@ -81,6 +81,13 @@ MODULES: tuple[ModuleDef, ...] = (
         "catalogue", "Catalogue and pricing", "Destinations, bundles, price lists", False, 100
     ),
     ModuleDef(
+        "storefront",
+        "Storefronts",
+        "Customer shops on the partner's own address, built from templates",
+        False,
+        105,
+    ),
+    ModuleDef(
         "inventory",
         "Suppliers and inventory",
         "Network suppliers, eSIM and pSIM stock and provisioning",
@@ -106,6 +113,7 @@ AVAILABLE_MODULES = frozenset(
         "partner_api",
         "inventory",
         "catalogue",
+        "storefront",
     }
 )
 
@@ -132,6 +140,17 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     ),
     PermissionDef("promo.view", "catalogue", "View promotions, their codes and how they are used"),
     PermissionDef("promo.manage", "catalogue", "Create, change and run promotions and promo codes"),
+    PermissionDef("storefront.view", "storefront", "View customer shops and the templates"),
+    PermissionDef(
+        "storefront.manage",
+        "storefront",
+        "Pick a shop's template, change its texts and address, open and close it",
+    ),
+    PermissionDef(
+        "storefront.templates",
+        "storefront",
+        "Upload storefront templates and their new versions (platform only)",
+    ),
     PermissionDef("users.view", "iam", "View users"),
     PermissionDef("users.manage", "iam", "Create and change users and their roles"),
     PermissionDef("roles.manage", "iam", "Create and change custom roles"),
@@ -251,6 +270,7 @@ _PARTNER_ADMIN = (
     "users.view", "users.manage", "roles.manage", "masters.view",
     "api.credentials.view", "api.credentials.manage", "api.live.approve",
     "inventory.view", "catalogue.view", "catalogue.manage", "promo.view", "promo.manage",
+    "storefront.view", "storefront.manage",
 )  # fmt: skip
 
 ROLES: tuple[RoleDef, ...] = (
@@ -282,6 +302,7 @@ ROLES: tuple[RoleDef, ...] = (
             "inventory.view",
             "catalogue.view",
             "promo.view",
+            "storefront.view",
         ),
         ("partner",),
     ),
@@ -305,6 +326,8 @@ ROLES: tuple[RoleDef, ...] = (
             "catalogue.manage",
             "promo.view",
             "promo.manage",
+            "storefront.view",
+            "storefront.manage",
         ),
         ("reseller",),
     ),

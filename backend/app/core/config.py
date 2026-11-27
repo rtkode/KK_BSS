@@ -52,12 +52,24 @@ class Settings(BaseSettings):
     # An account's own custom domain always wins. "localhost" works for trying it out locally
     # (http://acme.localhost:5173).
     partner_login_domain: str | None = None
+    # Customer shops (Partners > Storefronts). With "shops.example.com" the partner "acme" gets
+    # its shop at https://acme.shops.example.com (wildcard DNS and certificate, pointed at the
+    # storefront server). Without it shops live at <public address>/s/<partner short name>. A
+    # shop's own domain always wins.
+    store_domain: str | None = None
+    store_rate_limit_per_minute: int = 600
+    # Install the templates shipped in app/storefront_builtin on startup (emosim).
+    install_builtin_templates: bool = True
     # Outgoing mail: refuse SMTP servers on private addresses for accounts below the platform
     # (stops a partner using the mail test to probe the internal network).
     mail_allow_private_hosts_for_partners: bool = False
 
     instance_dir: Path = Path("instance")
     media_dir: Path = Path("media")
+    # Uploaded storefront templates, one folder per version.
+    storefront_dir: Path = Path("storefronts")
+    # Largest template zip accepted (bytes).
+    max_template_bytes: int = 60 * 1024 * 1024
     # Database backups made from Settings > Database server.
     backup_dir: Path = Path("backups")
     # Sample the database once a minute for the control panel (off in tests).
@@ -84,7 +96,7 @@ class Settings(BaseSettings):
     max_upload_bytes: int = 1_048_576
     cors_origins: list[str] = []
 
-    @field_validator("instance_dir", "media_dir", "backup_dir")
+    @field_validator("instance_dir", "media_dir", "backup_dir", "storefront_dir")
     @classmethod
     def _absolute(cls, v: Path) -> Path:
         return v.resolve()

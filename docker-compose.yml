@@ -26,6 +26,7 @@ services:
     volumes:
       - api-instance:/app/instance
       - api-media:/app/media
+      - api-storefronts:/app/storefronts
     depends_on:
       db:
         condition: service_healthy
@@ -34,7 +35,8 @@ services:
     build: ./frontend
     restart: unless-stopped
     ports:
-      - "8080:80"
+      - "8080:80"     # admin app, sign-in pages, /s/<partner>/ shops
+      - "8081:8081"   # storefront server: point shop domains and STORE_DOMAIN here
     depends_on:
       - api
 
@@ -42,3 +44,4 @@ volumes:
   db-data:
   api-instance:
   api-media:
+  api-storefronts:
