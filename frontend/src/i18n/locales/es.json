@@ -2964,7 +2964,8 @@
       "users": "Usuarios",
       "api": "Acceso a la API",
       "rates": "Tarifas",
-      "catalogues": "Catálogos"
+      "catalogues": "Catálogos",
+      "promotions": "Promociones"
     },
     "page": {
       "continue": "Seguir con el alta",
@@ -4198,6 +4199,313 @@
         "platform": "Plataforma"
       },
       "total": "Total"
+    }
+  },
+  "promos": {
+    "title": "Promociones",
+    "subtitle": "Códigos promocionales y descuentos automáticos que cada cuenta aplica a sus propios catálogos y paquetes, con el margen que deja cada uno sobre el coste.",
+    "noAccounts": "Aún no hay cuentas de socios o revendedores para las que crear promociones.",
+    "nothingOnSale": "{name} aún no tiene ningún catálogo a la venta. Las promociones se aplican a paquetes a la venta, así que pon primero un catálogo a la venta.",
+    "new": "Nueva promoción",
+    "search": "Buscar por nombre, código o etiqueta",
+    "untitled": "Promoción sin nombre",
+    "optional": "(opcional)",
+    "preview": "Cómo se ve",
+    "from": "Desde el {date}",
+    "firstOnly": "Solo primera compra",
+    "codesN_one": "{count} código de un solo uso",
+    "codesN_other": "{count} códigos de un solo uso",
+    "belowN_one": "{count} bajo coste",
+    "belowN_other": "{count} bajo coste",
+    "dash": {
+      "back": "Todas las cuentas",
+      "selling": "Vendiendo",
+      "running": "Con promociones activas",
+      "onSale_one": "{count} catálogo a la venta",
+      "onSale_other": "{count} catálogos a la venta",
+      "nothingOnSale": "Nada a la venta aún",
+      "view_one": "{count} promoción",
+      "view_other": "{count} promociones"
+    },
+    "kpi": {
+      "live": "Activas",
+      "scheduled": "Programadas",
+      "drafts": "Borradores",
+      "redemptions": "Veces usadas",
+      "below": "Activas bajo coste"
+    },
+    "filter": {
+      "live": "Activas",
+      "scheduled": "Programadas",
+      "draft": "Borradores",
+      "ended": "En pausa o terminadas"
+    },
+    "empty": {
+      "title": "Aún no hay promociones",
+      "body": "Crea un código promocional, un lote de códigos de un solo uso o un descuento automático, para todo lo que está a la venta o para los catálogos y paquetes que elijas."
+    },
+    "state": {
+      "live": "Activa",
+      "scheduled": "Programada",
+      "draft": "Borrador",
+      "paused": "En pausa",
+      "expired": "Terminada",
+      "used_up": "Agotada",
+      "archived": "Terminada"
+    },
+    "offerShort": {
+      "percent": "{value}%",
+      "amount": "−{amount}",
+      "price": "{amount}",
+      "bonus_data": "+{value}%"
+    },
+    "offerUnit": {
+      "percent": "dto.",
+      "amount": "dto.",
+      "price": "precio fijo",
+      "bonus_data": "más datos"
+    },
+    "offerText": {
+      "percent": "{value}% de descuento",
+      "cap": "(hasta {amount})",
+      "amount": "{amount} de descuento",
+      "price": "Se vende a {amount}",
+      "bonus_data": "{value}% más datos, mismo precio"
+    },
+    "steps": {
+      "basics": "Datos",
+      "offer": "Oferta",
+      "applies": "Se aplica a",
+      "when": "Fechas y límites",
+      "review": "Revisión",
+      "bundlesN_one": "{count} paquete",
+      "bundlesN_other": "{count} paquetes",
+      "notSaved": "Sin guardar"
+    },
+    "need": {
+      "name": "Ponle un nombre a la promoción.",
+      "code": "Un código tiene de 3 a 40 letras, dígitos, - o _.",
+      "codeTaken": "Otra promoción de esta cuenta ya usa este código.",
+      "count": "Crea al menos un código.",
+      "value": "Indica el valor de la oferta.",
+      "percent": "Un porcentaje de descuento es mayor que 0 y como mucho 100.",
+      "amount": "Un importe de descuento es mayor que 0.",
+      "bonus": "Los datos extra van del 1% al 1000%.",
+      "pick": "Elige al menos un catálogo o paquete.",
+      "start": "Elige cuándo empieza.",
+      "end": "El final va después del inicio.",
+      "perCustomer": "Los usos por cliente no pueden superar los usos totales."
+    },
+    "editor": {
+      "back": "Promociones de {name}",
+      "newTitle": "Nueva promoción",
+      "pricesIn": "precios en {currency}",
+      "copy": "Copiar",
+      "delete": "Eliminar",
+      "save": "Guardar cambios",
+      "start": "Iniciar promoción",
+      "saveAndStart": "Guardar e iniciar",
+      "pause": "Pausar",
+      "resume": "Reanudar",
+      "end": "Terminar",
+      "archived": "Esta promoción ha terminado y no se puede cambiar. Cópiala para volver a lanzarla.",
+      "belowTitle": "¿Vender bajo coste?",
+      "belowBody_one": "Con esta promoción {count} paquete se vende por menos de lo que te cuesta. ¿Iniciarla igualmente?",
+      "belowBody_other": "Con esta promoción {count} paquetes se venden por menos de lo que te cuestan. ¿Iniciarla igualmente?",
+      "belowGo": "Iniciar igualmente",
+      "deleteTitle": "¿Eliminar esta promoción?",
+      "deleteBody": "Se eliminarán {name} y sus códigos. No se puede deshacer."
+    },
+    "basics": {
+      "title": "Nombre y aspecto",
+      "hint": "Lo que el cliente ve en la oferta: un nombre, una etiqueta corta y un color."
+    },
+    "field": {
+      "name": "Nombre",
+      "namePh": "Verano en Asia",
+      "badge": "Etiqueta",
+      "badgePh": "Rebajas de verano",
+      "color": "Color",
+      "description": "Descripción",
+      "descriptionPh": "Se muestra al cliente con la oferta, por ejemplo las condiciones.",
+      "code": "Código promocional",
+      "codeHint": "Letras y dígitos que el cliente escribe al pagar, por ejemplo VERANO20.",
+      "suggest": "Sugerir",
+      "checking": "Comprobando…",
+      "free": "Este código está libre.",
+      "prefix": "Prefijo de los códigos",
+      "looksLike": "Los códigos serán como {code}",
+      "count": "Cuántos códigos",
+      "countMade_one": "{count} código creado. Añade más en la revisión.",
+      "countMade_other": "{count} códigos creados. Añade más en la revisión."
+    },
+    "mode": {
+      "title": "Cómo la obtiene el cliente",
+      "hint": "Un código para todos, un código de un solo uso para cada uno o sin código.",
+      "locked": "Esta promoción ya se ha usado, así que no se puede cambiar cómo se obtiene.",
+      "code": "Un código compartido",
+      "unique": "Códigos de un solo uso",
+      "auto": "Automática"
+    },
+    "modeHint": {
+      "code": "Todos escriben el mismo código, como VERANO20. Ideal para campañas y redes sociales.",
+      "unique": "Un lote de códigos que sirven una vez cada uno. Ideal para vales, regalos y socios.",
+      "auto": "Sin código: el precio baja solo mientras dura la promoción."
+    },
+    "modeNote": {
+      "auto": "El descuento se muestra en los paquetes que cubre. Si varias promociones automáticas cubren un paquete, el cliente obtiene el mayor descuento."
+    },
+    "offer": {
+      "title": "La oferta",
+      "hint": "Lo que da la promoción. La revisión muestra el efecto en cada paquete y en tu margen.",
+      "percent": "Porcentaje de descuento",
+      "amount": "Importe de descuento",
+      "price": "Precio fijo",
+      "bonus_data": "Datos extra",
+      "valueLabel": {
+        "percent": "Porcentaje de descuento",
+        "amount": "Importe de descuento",
+        "price": "Vender a",
+        "bonus_data": "Datos extra"
+      },
+      "cap": "Descuento máximo",
+      "noCap": "Sin límite",
+      "pctData": "% datos",
+      "example": "Ejemplo",
+      "samePrice": "por el mismo {price}"
+    },
+    "offerHint": {
+      "percent": "Por ejemplo un 20% de descuento, con un máximo opcional.",
+      "amount": "Una cantidad fija menos en cada paquete, nunca por debajo de cero.",
+      "price": "Los paquetes se venden a un solo precio, por ejemplo 9,99.",
+      "bonus_data": "Mismo precio, más datos: te cuesta los datos extra."
+    },
+    "applies": {
+      "title": "Qué paquetes",
+      "hint": "Todo lo que está a la venta, o los catálogos y paquetes que elijas. Acótalo por servicio o precio.",
+      "bundlesIn_one": "{count} paquete",
+      "bundlesIn_other": "{count} paquetes",
+      "all": "todos incluidos",
+      "picked_one": "{count} elegido",
+      "picked_other": "{count} elegidos",
+      "offSale": "no a la venta",
+      "none": "Esta cuenta aún no tiene catálogos.",
+      "service": "Servicio",
+      "anyService": "Cualquiera",
+      "minPrice": "Solo paquetes con precio desde"
+    },
+    "scope": {
+      "all": "Todo lo que está a la venta",
+      "allShort": "Todo lo que está a la venta",
+      "allHint": "Cada paquete de cada catálogo a la venta, incluidos los que se añadan después.",
+      "selected": "Elegir catálogos y paquetes",
+      "selectedHint": "Marca un catálogo entero, o ábrelo y marca paquetes sueltos.",
+      "catalogues_one": "{count} catálogo",
+      "catalogues_other": "{count} catálogos",
+      "bundles_one": "{count} paquete",
+      "bundles_other": "{count} paquetes"
+    },
+    "when": {
+      "title": "Cuándo se aplica",
+      "hint": "Fechas, y los días de la semana si solo se aplica algunos días.",
+      "starts": "Empieza",
+      "ends": "Termina",
+      "now": "Ahora",
+      "tomorrow": "Mañana",
+      "nextMonday": "El próximo lunes",
+      "noEnd": "Sin fin",
+      "week": "1 semana",
+      "twoWeeks": "2 semanas",
+      "month": "1 mes",
+      "quarter": "3 meses",
+      "days": "Días",
+      "everyDay": "Todos los días",
+      "weekends": "Fines de semana",
+      "utc": "Los días de la semana se cuentan en UTC."
+    },
+    "limits": {
+      "title": "Límites",
+      "hint": "Deja un límite vacío para no limitar.",
+      "total": "Usos totales",
+      "perCustomer": "Usos por cliente",
+      "unlimited": "Sin límite",
+      "uniqueOnce": "Cada código de un solo uso sirve una vez.",
+      "newCustomers": "Solo primera compra",
+      "newCustomersHint": "Solo la pueden usar los clientes que compran por primera vez."
+    },
+    "impact": {
+      "title": "Efecto",
+      "bundles": "Paquetes cubiertos",
+      "inCatalogues_one": "en {count} catálogo",
+      "inCatalogues_other": "en {count} catálogos",
+      "avgOff": "Descuento medio",
+      "from": "desde {price}",
+      "margin": "Margen medio, antes → después",
+      "below_one": "{count} paquete se vende por debajo de lo que te cuesta.",
+      "below_other": "{count} paquetes se venden por debajo de lo que te cuestan.",
+      "none": "Aún no cubre ningún paquete a la venta.",
+      "tableTitle_one": "Efecto en {count} paquete",
+      "tableTitle_other": "Efecto en {count} paquetes",
+      "bundle": "Paquete",
+      "price": "Precio",
+      "off": "Descuento",
+      "after": "Después",
+      "cost": "Tu coste",
+      "marginCol": "Margen"
+    },
+    "review": {
+      "title": "Resumen",
+      "edit": "Editar",
+      "name": "Nombre",
+      "how": "Código",
+      "offer": "Oferta",
+      "appliesTo": "Se aplica a",
+      "when": "Cuándo",
+      "limits": "Límites",
+      "minPrice": "con precio desde {price}",
+      "total_one": "{count} uso en total",
+      "total_other": "{count} usos en total",
+      "noTotal": "Sin límite total",
+      "perCustomer_one": "{count} por cliente",
+      "perCustomer_other": "{count} por cliente"
+    },
+    "usage": {
+      "title": "Uso",
+      "redemptions": "Veces usada",
+      "customers": "Clientes",
+      "discount": "Descuento dado",
+      "revenue": "Pagado tras el descuento",
+      "none": "Aún no se ha usado. Los usos se cuentan cuando se pagan pedidos con la promoción."
+    },
+    "try": {
+      "title": "Pruébala al pagar",
+      "hint": "Mira lo que obtendría un cliente ahora. No se registra nada.",
+      "bundle": "Paquete",
+      "first": "Primera compra",
+      "run": "Comprobar",
+      "ok": "Se aplica {name}"
+    },
+    "reason": {
+      "unknown_code": "Ese código no existe.",
+      "not_running": "Esta promoción no está activa.",
+      "scheduled": "Esta promoción aún no ha empezado.",
+      "expired": "Esta promoción ha terminado.",
+      "used_up": "Esta promoción se ha agotado.",
+      "code_used": "Este código ya se ha usado.",
+      "wrong_day": "Esta promoción no se aplica hoy.",
+      "not_this_bundle": "Esta promoción no cubre ese paquete.",
+      "unknown_bundle": "Ese paquete no está a la venta.",
+      "customer_limit": "Este cliente ya la ha usado las veces permitidas.",
+      "new_customers": "Esta promoción es solo para la primera compra.",
+      "no_promotion": "Ninguna promoción se aplica a este paquete."
+    },
+    "codes": {
+      "title": "Códigos de un solo uso",
+      "download": "Descargar CSV",
+      "used": "{used} de {total} usados",
+      "more_one": "y {count} más en la descarga",
+      "more_other": "y {count} más en la descarga",
+      "add": "Añadir códigos"
     }
   }
 }

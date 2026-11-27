@@ -19,8 +19,9 @@ import { PartnerLogo, PartnerStatus, partnerKeys, tierOf, usePartner, type Partn
 import { OnboardingPanel } from "./OnboardingPanel";
 import { PartnerRatesPanel } from "./PartnerRatesPanel";
 import { AccountCatalogues } from "@/modules/catalogues/CataloguesPage";
+import { AccountPromotions } from "@/modules/promotions/PromotionsPage";
 
-const TABS = ["overview", "access", "suppliers", "rates", "catalogues", "stock", "network", "users", "api"] as const;
+const TABS = ["overview", "access", "suppliers", "rates", "catalogues", "promotions", "stock", "network", "users", "api"] as const;
 type Tab = (typeof TABS)[number];
 
 export function PartnerPage() {
@@ -48,7 +49,7 @@ export function PartnerPage() {
   if (!p) return null;
   const parentType = p.path.length > 1 ? undefined : null;
   const tier = p.type === "platform" ? "platform" : tierOf(p.type, p.parent_name && parentType === undefined ? guessParentType(p) : null);
-  const tabs = TABS.filter((x) => (x !== "stock" || p.rights.allocate || p.stock.length > 0) && (x !== "network" || p.type !== "reseller") && (x !== "access" && x !== "suppliers" && x !== "rates" ? true : p.type !== "platform") && (x !== "rates" || p.depth > 0) && (x !== "catalogues" || (p.type !== "platform" && !!me?.permissions.includes("catalogue.view"))));
+  const tabs = TABS.filter((x) => (x !== "stock" || p.rights.allocate || p.stock.length > 0) && (x !== "network" || p.type !== "reseller") && (x !== "access" && x !== "suppliers" && x !== "rates" ? true : p.type !== "platform") && (x !== "rates" || p.depth > 0) && (x !== "catalogues" || (p.type !== "platform" && !!me?.permissions.includes("catalogue.view"))) && (x !== "promotions" || (p.type !== "platform" && !!me?.permissions.includes("promo.view"))));
   const tab: Tab = (tabs as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "overview";
   const pr = p.profile;
 
@@ -114,6 +115,7 @@ export function PartnerPage() {
       {tab === "suppliers" && <SuppliersTab p={p} onSaved={onSaved} />}
       {tab === "rates" && <PartnerRatesPanel p={p} />}
       {tab === "catalogues" && <AccountCatalogues tenantId={p.id} embedded />}
+      {tab === "promotions" && <AccountPromotions tenantId={p.id} />}
       {tab === "stock" && <StockTab p={p} onSaved={onSaved} />}
       {tab === "network" && <NetworkTab p={p} />}
       {tab === "users" && <Card><UsersPanel tenantId={p.id} /></Card>}

@@ -2828,7 +2828,8 @@
       "users": "Users",
       "api": "API access",
       "rates": "Rate cards",
-      "catalogues": "Catalogues"
+      "catalogues": "Catalogues",
+      "promotions": "Promotions"
     },
     "page": {
       "continue": "Continue setup",
@@ -4062,6 +4063,313 @@
         "platform": "Platform"
       },
       "total": "Total"
+    }
+  },
+  "promos": {
+    "title": "Promotions",
+    "subtitle": "Promo codes and automatic discounts each account runs on its own catalogues and bundles, with the margin each one leaves over cost.",
+    "noAccounts": "There are no partner or reseller accounts to run promotions for yet.",
+    "nothingOnSale": "{name} has no catalogue on sale yet. Promotions apply to bundles on sale, so put a catalogue on sale first.",
+    "new": "New promotion",
+    "search": "Search by name, code or badge",
+    "untitled": "Untitled promotion",
+    "optional": "(optional)",
+    "preview": "How it looks",
+    "from": "From {date}",
+    "firstOnly": "First purchase only",
+    "codesN_one": "{count} single-use code",
+    "codesN_other": "{count} single-use codes",
+    "belowN_one": "{count} below cost",
+    "belowN_other": "{count} below cost",
+    "dash": {
+      "back": "All accounts",
+      "selling": "Selling",
+      "running": "Running promotions",
+      "onSale_one": "{count} catalogue on sale",
+      "onSale_other": "{count} catalogues on sale",
+      "nothingOnSale": "Nothing on sale yet",
+      "view_one": "{count} promotion",
+      "view_other": "{count} promotions"
+    },
+    "kpi": {
+      "live": "Live",
+      "scheduled": "Scheduled",
+      "drafts": "Drafts",
+      "redemptions": "Times used",
+      "below": "Live below cost"
+    },
+    "filter": {
+      "live": "Live",
+      "scheduled": "Scheduled",
+      "draft": "Drafts",
+      "ended": "Paused or ended"
+    },
+    "empty": {
+      "title": "No promotions yet",
+      "body": "Create a promo code, a batch of single-use codes or an automatic discount, for everything on sale or for the catalogues and bundles you pick."
+    },
+    "state": {
+      "live": "Live",
+      "scheduled": "Scheduled",
+      "draft": "Draft",
+      "paused": "Paused",
+      "expired": "Ended",
+      "used_up": "Used up",
+      "archived": "Ended"
+    },
+    "offerShort": {
+      "percent": "{value}%",
+      "amount": "−{amount}",
+      "price": "{amount}",
+      "bonus_data": "+{value}%"
+    },
+    "offerUnit": {
+      "percent": "off",
+      "amount": "off",
+      "price": "set price",
+      "bonus_data": "more data"
+    },
+    "offerText": {
+      "percent": "{value}% off",
+      "cap": "(up to {amount})",
+      "amount": "{amount} off",
+      "price": "Sells at {amount}",
+      "bonus_data": "{value}% more data, same price"
+    },
+    "steps": {
+      "basics": "Basics",
+      "offer": "Offer",
+      "applies": "Applies to",
+      "when": "When & limits",
+      "review": "Review",
+      "bundlesN_one": "{count} bundle",
+      "bundlesN_other": "{count} bundles",
+      "notSaved": "Not saved yet"
+    },
+    "need": {
+      "name": "Give the promotion a name.",
+      "code": "A code is 3 to 40 letters, digits, - or _.",
+      "codeTaken": "Another promotion of this account already uses this code.",
+      "count": "Make at least one code.",
+      "value": "Enter the offer's value.",
+      "percent": "A percentage off is more than 0 and at most 100.",
+      "amount": "An amount off is more than 0.",
+      "bonus": "Bonus data is 1% to 1000% more data.",
+      "pick": "Pick at least one catalogue or bundle.",
+      "start": "Pick when it starts.",
+      "end": "The end comes after the start.",
+      "perCustomer": "Uses per customer can't be more than uses in all."
+    },
+    "editor": {
+      "back": "Promotions of {name}",
+      "newTitle": "New promotion",
+      "pricesIn": "prices in {currency}",
+      "copy": "Copy",
+      "delete": "Delete",
+      "save": "Save changes",
+      "start": "Start promotion",
+      "saveAndStart": "Save and start",
+      "pause": "Pause",
+      "resume": "Resume",
+      "end": "End",
+      "archived": "This promotion has ended and can't change. Copy it to run it again.",
+      "belowTitle": "Sell below cost?",
+      "belowBody_one": "With this promotion {count} bundle sells for less than it costs you. Start it anyway?",
+      "belowBody_other": "With this promotion {count} bundles sell for less than they cost you. Start it anyway?",
+      "belowGo": "Start anyway",
+      "deleteTitle": "Delete this promotion?",
+      "deleteBody": "{name} and its codes will be deleted. This can't be undone."
+    },
+    "basics": {
+      "title": "Name and look",
+      "hint": "What customers see on the offer: a name, a short badge and a colour."
+    },
+    "field": {
+      "name": "Name",
+      "namePh": "Summer in Asia",
+      "badge": "Badge",
+      "badgePh": "Summer sale",
+      "color": "Colour",
+      "description": "Description",
+      "descriptionPh": "Shown to customers with the offer, for example the terms.",
+      "code": "Promo code",
+      "codeHint": "Letters and digits customers type at checkout, for example SUMMER20.",
+      "suggest": "Suggest",
+      "checking": "Checking…",
+      "free": "This code is free to use.",
+      "prefix": "Code prefix",
+      "looksLike": "Codes look like {code}",
+      "count": "How many codes",
+      "countMade_one": "{count} code made. Add more on the review step.",
+      "countMade_other": "{count} codes made. Add more on the review step."
+    },
+    "mode": {
+      "title": "How customers get it",
+      "hint": "One code for everyone, a single-use code each, or no code at all.",
+      "locked": "This promotion has been used, so how customers get it can't change.",
+      "code": "One shared code",
+      "unique": "Single-use codes",
+      "auto": "Automatic"
+    },
+    "modeHint": {
+      "code": "Everyone types the same code, like SUMMER20. Good for campaigns and social posts.",
+      "unique": "A batch of codes, each good once. Good for vouchers, gifts and partners.",
+      "auto": "No code: the price drops by itself while the promotion runs."
+    },
+    "modeNote": {
+      "auto": "The discount is shown on the bundles it covers. When several automatic promotions cover a bundle, the customer gets the biggest discount."
+    },
+    "offer": {
+      "title": "The offer",
+      "hint": "What the promotion gives. The review shows what it does to every bundle and your margin.",
+      "percent": "Percentage off",
+      "amount": "Amount off",
+      "price": "Set price",
+      "bonus_data": "Bonus data",
+      "valueLabel": {
+        "percent": "Percentage off",
+        "amount": "Amount off",
+        "price": "Sell at",
+        "bonus_data": "Extra data"
+      },
+      "cap": "Most it can take off",
+      "noCap": "No limit",
+      "pctData": "% data",
+      "example": "Example",
+      "samePrice": "for the same {price}"
+    },
+    "offerHint": {
+      "percent": "For example 20% off, with an optional cap.",
+      "amount": "A fixed sum off each bundle, never below zero.",
+      "price": "The bundles sell at one price, for example 9.99.",
+      "bonus_data": "Same price, more data: costs you the extra data."
+    },
+    "applies": {
+      "title": "Which bundles",
+      "hint": "Everything on sale, or the catalogues and single bundles you pick. Narrow it further by service or price.",
+      "bundlesIn_one": "{count} bundle",
+      "bundlesIn_other": "{count} bundles",
+      "all": "all included",
+      "picked_one": "{count} picked",
+      "picked_other": "{count} picked",
+      "offSale": "off sale",
+      "none": "This account has no catalogues yet.",
+      "service": "Service",
+      "anyService": "Any",
+      "minPrice": "Only bundles priced at least"
+    },
+    "scope": {
+      "all": "Everything on sale",
+      "allShort": "Everything on sale",
+      "allHint": "Every bundle in every catalogue on sale, including ones added later.",
+      "selected": "Pick catalogues and bundles",
+      "selectedHint": "Tick a whole catalogue, or open it and tick single bundles.",
+      "catalogues_one": "{count} catalogue",
+      "catalogues_other": "{count} catalogues",
+      "bundles_one": "{count} bundle",
+      "bundles_other": "{count} bundles"
+    },
+    "when": {
+      "title": "When it runs",
+      "hint": "Dates, and the days of the week if it runs only on some.",
+      "starts": "Starts",
+      "ends": "Ends",
+      "now": "Now",
+      "tomorrow": "Tomorrow",
+      "nextMonday": "Next Monday",
+      "noEnd": "No end",
+      "week": "1 week",
+      "twoWeeks": "2 weeks",
+      "month": "1 month",
+      "quarter": "3 months",
+      "days": "Days",
+      "everyDay": "Every day",
+      "weekends": "Weekends",
+      "utc": "Days of the week are counted in UTC."
+    },
+    "limits": {
+      "title": "Limits",
+      "hint": "Leave a limit empty for no limit.",
+      "total": "Uses in all",
+      "perCustomer": "Uses per customer",
+      "unlimited": "No limit",
+      "uniqueOnce": "Each single-use code works once.",
+      "newCustomers": "First purchase only",
+      "newCustomersHint": "Only customers buying for the first time can use it."
+    },
+    "impact": {
+      "title": "Impact",
+      "bundles": "Bundles covered",
+      "inCatalogues_one": "in {count} catalogue",
+      "inCatalogues_other": "in {count} catalogues",
+      "avgOff": "Average off",
+      "from": "from {price}",
+      "margin": "Average margin, before → after",
+      "below_one": "{count} bundle sells below what it costs you.",
+      "below_other": "{count} bundles sell below what they cost you.",
+      "none": "No bundle on sale is covered yet.",
+      "tableTitle_one": "What it does to {count} bundle",
+      "tableTitle_other": "What it does to {count} bundles",
+      "bundle": "Bundle",
+      "price": "Price",
+      "off": "Off",
+      "after": "After",
+      "cost": "Your cost",
+      "marginCol": "Margin"
+    },
+    "review": {
+      "title": "Summary",
+      "edit": "Edit",
+      "name": "Name",
+      "how": "Code",
+      "offer": "Offer",
+      "appliesTo": "Applies to",
+      "when": "When",
+      "limits": "Limits",
+      "minPrice": "priced {price} or more",
+      "total_one": "{count} use in all",
+      "total_other": "{count} uses in all",
+      "noTotal": "No limit in all",
+      "perCustomer_one": "{count} per customer",
+      "perCustomer_other": "{count} per customer"
+    },
+    "usage": {
+      "title": "How it's used",
+      "redemptions": "Times used",
+      "customers": "Customers",
+      "discount": "Discount given",
+      "revenue": "Paid after discount",
+      "none": "Not used yet. Uses are counted when orders with the promotion are paid."
+    },
+    "try": {
+      "title": "Try it at checkout",
+      "hint": "See what a customer would get now. Nothing is recorded.",
+      "bundle": "Bundle",
+      "first": "First purchase",
+      "run": "Check",
+      "ok": "{name} applies"
+    },
+    "reason": {
+      "unknown_code": "There is no such code.",
+      "not_running": "This promotion isn't running.",
+      "scheduled": "This promotion hasn't started yet.",
+      "expired": "This promotion has ended.",
+      "used_up": "This promotion has been used up.",
+      "code_used": "This code has already been used.",
+      "wrong_day": "This promotion doesn't run today.",
+      "not_this_bundle": "This promotion doesn't cover that bundle.",
+      "unknown_bundle": "That bundle isn't on sale.",
+      "customer_limit": "This customer has used it as many times as allowed.",
+      "new_customers": "This promotion is for a first purchase only.",
+      "no_promotion": "No promotion applies to this bundle."
+    },
+    "codes": {
+      "title": "Single-use codes",
+      "download": "Download CSV",
+      "used": "{used} of {total} used",
+      "more_one": "and {count} more in the download",
+      "more_other": "and {count} more in the download",
+      "add": "Add codes"
     }
   }
 }
