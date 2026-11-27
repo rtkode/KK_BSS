@@ -220,6 +220,41 @@ def test_shop_setup_preview_open_and_store_api(admin: Session) -> None:
     assert c.get(f"{STORE}/stores/{slug}/destinations").status_code == 404
 
 
+def test_shop_logo_and_icon_of_its_own(admin: Session) -> None:
+    t = upload(admin, make_zip()).json()
+    pid, _ = _shop_partner(admin)
+    slug = admin.get(f"/api/v1/tenants/{pid}").json()["slug"]
+    shop = admin.get(f"{API}/{pid}").json()
+    assert not shop["own_logo"] and not shop["own_favicon"]
+
+    # Uploading works before a template is picked, and the shop then has its own logo.
+    png = PNG + b"logo"
+    r = admin.post(f"{API}/{pid}/images/logo", files={"file": ("l.png", png, "image/png")})
+    assert r.status_code == 200, r.text
+    shop = r.json()
+    assert shop["own_logo"] and shop["logo_url"].startswith("/api/v1/media/")
+    bad = admin.post(f"{API}/{pid}/images/logo", files={"file": ("x.svg", b"<svg/>", "image/svg")})
+    assert bad.status_code == 422
+    ico = b"\x00\x00\x01\x00" + b"0" * 32
+    r = admin.post(f"{API}/{pid}/images/favicon", files={"file": ("f.ico", ico, "image/x-icon")})
+    assert r.status_code == 200 and r.json()["own_favicon"], r.text
+
+    # The template gets it through the Store API.
+    assert admin.put(f"{API}/{pid}", json={"template_id": t["id"]}).status_code == 200
+    link = admin.post(f"{API}/{pid}/preview").json()["url"]
+    token = link.split("preview=")[1].split("#")[0]
+    info = admin.client.get(f"{STORE}/stores/{slug}", params={"preview": token}).json()
+    assert info["logo_url"] and "?v=" in info["logo_url"]
+    path = info["logo_url"].split("?")[0]
+    assert admin.client.get(path, params={"preview": token}).content == png
+
+    # Taken off: back to the account's branding (none here).
+    r = admin.delete(f"{API}/{pid}/images/logo")
+    assert r.status_code == 200 and not r.json()["own_logo"]
+    info = admin.client.get(f"{STORE}/stores/{slug}", params={"preview": token}).json()
+    assert info["logo_url"] is None or info["logo_url"] != path
+
+
 def test_domains_and_who_can_do_what(admin: Session) -> None:
     t = upload(admin, make_zip()).json()
     acme_id, acme = partner_with_admin(admin, "Acme", modules=["catalogue", "storefront"])
@@ -252,17 +287,20 @@ def test_domains_and_who_can_do_what(admin: Session) -> None:
     assert len(admin.get(f"{API}/templates").json()["templates"]) == 1
 
 
-def test_builtin_emosim_installs_once(client: Any) -> None:
-    """The shipped emosim template is a valid upload and installs on startup, once."""
+def test_builtin_templates_install_once(client: Any) -> None:
+    """The shipped templates are valid uploads and install on startup, once."""
     from app.services import storefront_templates as tpl
 
     db = client.app.state.database
     settings = client.app.state.settings
     with db.session() as s:
-        assert tpl.install_builtin(s, settings) == ["emosim 1.0.0"]
+        assert tpl.install_builtin(s, settings) == ["emosim 1.0.0", "lumen 1.0.0", "signal 1.0.0"]
         s.commit()
         assert tpl.install_builtin(s, settings) == []
         v = s.scalar(select(StorefrontTemplate).where(StorefrontTemplate.key == "emosim")).latest
         m = tpl.manifest_of(v)
         assert m.preview == "preview.png" and len(m.settings) >= 40
+        for key in ("lumen", "signal"):
+            t = s.scalar(select(StorefrontTemplate).where(StorefrontTemplate.key == key))
+            assert t is not None and tpl.manifest_of(t.latest).preview == "preview.png"
         assert tpl.file_path(settings, v, "flags/in.svg") is not None

@@ -245,20 +245,30 @@ def catalogue_out(c: PartnerCatalogue, shelf: Shelf) -> dict[str, Any]:
     }  # fmt: skip
 
 
+def shop_logo(sf: Storefront, t: Tenant, b: Branding | None) -> str | None:
+    """The shop's own logo, else the account's sign-in page logo, else its partner logo."""
+    return sf.logo_file or (b.logo_file if b else None) or t.logo_file
+
+
+def shop_favicon(sf: Storefront, b: Branding | None) -> str | None:
+    return sf.favicon_file or (b.favicon_file if b else None)
+
+
 def store_info(db: Session, settings: Settings, shop: Shop, api_base: str) -> dict[str, Any]:
     """The shop's name, look and texts, as the template gets them."""
     sf, t = shop.storefront, shop.tenant
     b = db.get(Branding, t.id)
     v = sf.version
     m = tpl.manifest_of(v) if v else None
-    logo = (b.logo_file if b else None) or t.logo_file
-    favicon = b.favicon_file if b else None
+    logo = shop_logo(sf, t, b)
+    favicon = shop_favicon(sf, b)
     card = cat.active_rate_card(db, t.id)
     return {
         "slug": t.slug,
         "name": sf.display_name or t.name,
-        "logo_url": f"{api_base}/logo" if logo else None,
-        "favicon_url": f"{api_base}/favicon" if favicon else None,
+        # The file name changes with each upload, so a new logo is never served from cache.
+        "logo_url": f"{api_base}/logo?v={logo[:8]}" if logo else None,
+        "favicon_url": f"{api_base}/favicon?v={favicon[:8]}" if favicon else None,
         "primary_color": b.primary_color if b else None,
         "accent_color": b.accent_color if b else None,
         "support_email": b.support_email if b else None,

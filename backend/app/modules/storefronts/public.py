@@ -182,9 +182,9 @@ def logo(slug: str, request: Request, db: DbDep, settings: SettingsDep) -> FileR
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
     b = db.get(Branding, shop.tenant.id)
     if request.url.path.endswith("/favicon"):
-        name = b.favicon_file if b else None
+        name = svc.shop_favicon(shop.storefront, b)
     else:
-        name = (b.logo_file if b else None) or shop.tenant.logo_file
+        name = svc.shop_logo(shop.storefront, shop.tenant, b)
     path = media_path(settings, name) if name else None
     if path is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")

@@ -1,0 +1,384 @@
+{
+  "key": "signal",
+  "name": "Signal",
+  "version": "1.0.0",
+  "description": "Bold mobile-operator style: promo bar, plan finder, deal cards with ribbons, coverage by continent and a full footer. Built to sell.",
+  "author": "KK BSS",
+  "entry": "index.html",
+  "preview": "preview.png",
+  "sells": [
+    "esim"
+  ],
+  "settings": [
+    {
+      "key": "page_title",
+      "label": "Browser tab title",
+      "type": "text",
+      "group": "Home",
+      "help": "Empty: the shop's name and “Travel eSIM plans”."
+    },
+    {
+      "key": "show_top_bar",
+      "label": "Show the bar at the very top",
+      "type": "boolean",
+      "group": "Home",
+      "default": true
+    },
+    {
+      "key": "top_bar_text",
+      "label": "Top bar text",
+      "type": "text",
+      "group": "Home",
+      "default": "New here? Get 10% off your first eSIM with code WELCOME10"
+    },
+    {
+      "key": "header_button",
+      "label": "Header button",
+      "type": "text",
+      "group": "Home",
+      "default": "Shop plans"
+    },
+    {
+      "key": "hero_badge",
+      "label": "Badge above the headline",
+      "type": "text",
+      "group": "Home",
+      "default": "Travel eSIM",
+      "help": "Empty hides it."
+    },
+    {
+      "key": "hero_title",
+      "label": "Headline",
+      "type": "textarea",
+      "group": "Home",
+      "default": "Unlimited places. One smart eSIM.",
+      "max_length": 90
+    },
+    {
+      "key": "hero_lead",
+      "label": "Text under the headline",
+      "type": "textarea",
+      "group": "Home",
+      "default": "Land, switch on and stay connected in over 100 countries. No roaming bills, no SIM swaps.",
+      "max_length": 240
+    },
+    {
+      "key": "tick_1",
+      "label": "Tick 1",
+      "type": "text",
+      "group": "Home",
+      "default": "Instant QR delivery"
+    },
+    {
+      "key": "tick_2",
+      "label": "Tick 2",
+      "type": "text",
+      "group": "Home",
+      "default": "Keep your WhatsApp number"
+    },
+    {
+      "key": "tick_3",
+      "label": "Tick 3",
+      "type": "text",
+      "group": "Home",
+      "default": "Top up any time"
+    },
+    {
+      "key": "finder_title",
+      "label": "Plan finder heading",
+      "type": "text",
+      "group": "Home",
+      "default": "Find your plan"
+    },
+    {
+      "key": "featured_destinations",
+      "label": "Deal destinations",
+      "type": "text",
+      "group": "Deals",
+      "help": "Country names or codes, separated by commas. Empty: the popular ones. The first four become deal cards."
+    },
+    {
+      "key": "deals_title",
+      "label": "Deals heading",
+      "type": "text",
+      "group": "Deals",
+      "default": "Top travel deals"
+    },
+    {
+      "key": "best_seller_label",
+      "label": "Ribbon text",
+      "type": "text",
+      "group": "Deals",
+      "default": "Best seller"
+    },
+    {
+      "key": "best_value_label",
+      "label": "“Best value” label",
+      "type": "text",
+      "group": "Deals",
+      "default": "Best value",
+      "help": "Shown on the plan with the lowest price per GB."
+    },
+    {
+      "key": "show_promo",
+      "label": "Show the promo banner",
+      "type": "boolean",
+      "group": "Deals",
+      "default": true
+    },
+    {
+      "key": "promo_title",
+      "label": "Promo banner heading",
+      "type": "text",
+      "group": "Deals",
+      "default": "First trip with us?"
+    },
+    {
+      "key": "promo_text",
+      "label": "Promo banner text",
+      "type": "textarea",
+      "group": "Deals",
+      "default": "Take 10% off any plan. Enter the code at checkout.",
+      "max_length": 200
+    },
+    {
+      "key": "promo_code",
+      "label": "Promo code shown",
+      "type": "text",
+      "group": "Deals",
+      "default": "WELCOME10",
+      "help": "Create the code under Promotions first. Empty hides the code box."
+    },
+    {
+      "key": "perks_title",
+      "label": "Benefits heading",
+      "type": "text",
+      "group": "Sections",
+      "default": "Why travellers switch to us"
+    },
+    {
+      "key": "perks",
+      "label": "Benefits",
+      "type": "list",
+      "group": "Sections",
+      "max_items": 8,
+      "fields": [
+        {
+          "key": "title",
+          "label": "Title"
+        },
+        {
+          "key": "text",
+          "label": "Text",
+          "type": "textarea"
+        }
+      ],
+      "default": [
+        {
+          "title": "Fast local networks",
+          "text": "4G and 5G on the best network wherever you land."
+        },
+        {
+          "title": "Live in minutes",
+          "text": "Scan a QR code and you're online. No store visit."
+        },
+        {
+          "title": "Help, day and night",
+          "text": "Real people on chat and email, every day of the year."
+        },
+        {
+          "title": "No contract",
+          "text": "Pay once per trip. Nothing renews behind your back."
+        }
+      ]
+    },
+    {
+      "key": "coverage_title",
+      "label": "Coverage heading",
+      "type": "text",
+      "group": "Sections",
+      "default": "Coverage on every continent"
+    },
+    {
+      "key": "show_faq",
+      "label": "Show questions",
+      "type": "boolean",
+      "group": "Questions",
+      "default": true
+    },
+    {
+      "key": "faq_title",
+      "label": "Questions heading",
+      "type": "text",
+      "group": "Questions",
+      "default": "Questions, answered"
+    },
+    {
+      "key": "faqs",
+      "label": "Questions",
+      "type": "list",
+      "group": "Questions",
+      "max_items": 12,
+      "fields": [
+        {
+          "key": "q",
+          "label": "Question"
+        },
+        {
+          "key": "a",
+          "label": "Answer",
+          "type": "textarea"
+        }
+      ],
+      "default": [
+        {
+          "q": "Which phones work with eSIM?",
+          "a": "Most recent iPhone, Samsung Galaxy and Google Pixel models do. The phone must be unlocked."
+        },
+        {
+          "q": "When does my plan start?",
+          "a": "When your phone first connects to a network at your destination, not when you buy it."
+        },
+        {
+          "q": "Can I use WhatsApp with my own number?",
+          "a": "Yes. WhatsApp and similar apps keep your number; the eSIM only carries the data."
+        },
+        {
+          "q": "Can I top up?",
+          "a": "Yes. Buy another plan for the same destination and it is added to your phone."
+        },
+        {
+          "q": "Do I get a phone number?",
+          "a": "Data plans have no number. Plans with minutes and SMS include one."
+        },
+        {
+          "q": "What if it doesn't work?",
+          "a": "Contact us and we'll fix it or refund you."
+        }
+      ]
+    },
+    {
+      "key": "destinations_title",
+      "label": "Destinations page heading",
+      "type": "text",
+      "group": "Plans",
+      "default": "Pick your destination"
+    },
+    {
+      "key": "plans_lead",
+      "label": "Text under a country's name",
+      "type": "text",
+      "group": "Plans",
+      "default": "Prepaid data plans. Instant delivery. No contract."
+    },
+    {
+      "key": "plans_note",
+      "label": "Note under the plans",
+      "type": "textarea",
+      "group": "Plans",
+      "default": "Prices include all taxes. Your plan starts when you first connect at your destination.",
+      "max_length": 240
+    },
+    {
+      "key": "checkout_notice",
+      "label": "Checkout note while payment is closed",
+      "type": "textarea",
+      "group": "Plans",
+      "default": "Online payment is coming soon. You can check your plan, price and promo code now.",
+      "max_length": 200
+    },
+    {
+      "key": "support_phone",
+      "label": "Support phone",
+      "type": "phone",
+      "group": "Contact",
+      "help": "Shown in the top bar and footer. Empty hides it."
+    },
+    {
+      "key": "contact_email",
+      "label": "Contact email",
+      "type": "email",
+      "group": "Contact",
+      "help": "Empty: the account's support email."
+    },
+    {
+      "key": "footer_about",
+      "label": "Footer text",
+      "type": "textarea",
+      "group": "Footer",
+      "default": "Travel eSIMs with fair prices and real people on support, in more than a hundred countries.",
+      "max_length": 240
+    },
+    {
+      "key": "legal_name",
+      "label": "Company name in the footer",
+      "type": "text",
+      "group": "Footer",
+      "help": "Empty: the shop's name."
+    },
+    {
+      "key": "footer_links",
+      "label": "Legal links",
+      "type": "list",
+      "group": "Footer",
+      "max_items": 6,
+      "fields": [
+        {
+          "key": "label",
+          "label": "Label"
+        },
+        {
+          "key": "url",
+          "label": "Address",
+          "type": "url"
+        }
+      ],
+      "default": [
+        {
+          "label": "Terms of service",
+          "url": "https://example.com/terms"
+        },
+        {
+          "label": "Privacy policy",
+          "url": "https://example.com/privacy"
+        },
+        {
+          "label": "Refunds",
+          "url": "https://example.com/refunds"
+        }
+      ]
+    },
+    {
+      "key": "color_brand",
+      "label": "Brand colour",
+      "type": "color",
+      "group": "Colours",
+      "default": "#5B2BE0",
+      "help": "Headers, prices and highlights."
+    },
+    {
+      "key": "color_brand_2",
+      "label": "Second colour",
+      "type": "color",
+      "group": "Colours",
+      "default": "#2B8CFF",
+      "help": "Blended into the header backgrounds."
+    },
+    {
+      "key": "color_hot",
+      "label": "Button colour",
+      "type": "color",
+      "group": "Colours",
+      "default": "#FF3D71",
+      "help": "Buttons, ribbons and the promo banner."
+    },
+    {
+      "key": "color_dark",
+      "label": "Dark colour",
+      "type": "color",
+      "group": "Colours",
+      "default": "#120B33",
+      "help": "Top bar, page headers and footer."
+    }
+  ]
+}

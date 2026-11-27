@@ -4588,6 +4588,17 @@
     "otherSettings": "Otros",
     "content": "Contenido",
     "contentHint": "Los textos, enlaces y colores propios de la plantilla. Los campos vacíos usan el texto de la plantilla.",
-    "addRow": "Añadir una fila"
+    "addRow": "Añadir una fila",
+    "logo": "Logotipo de la tienda",
+    "favicon": "Icono de la pestaña",
+    "logoHint": "PNG, JPG o WebP. Queda mejor un logotipo ancho con fondo transparente.",
+    "faviconHint": "Una imagen cuadrada pequeña (PNG o ICO).",
+    "noImage": "Ninguno",
+    "ownImage": "Propio de esta tienda.",
+    "accountImage": "De la imagen de la cuenta. Sube uno para usar otro en la tienda.",
+    "uploadImage": "Subir",
+    "replace": "Cambiar",
+    "uploading": "Subiendo…",
+    "useAccount": "Usar el de la cuenta"
   }
 }

@@ -7775,6 +7775,128 @@
         }
       }
     },
+    "/api/v1/storefronts/{tenant_id}/images/{kind}": {
+      "post": {
+        "tags": [
+          "storefronts"
+        ],
+        "summary": "Upload Image",
+        "description": "The shop's own logo (PNG, JPG or WebP) or browser-tab icon (also ICO). Without one the\nshop shows the account's branding.",
+        "operationId": "upload_image_api_v1_storefronts__tenant_id__images__kind__post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "logo",
+                "favicon"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_image_api_v1_storefronts__tenant_id__images__kind__post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "storefronts"
+        ],
+        "summary": "Remove Image",
+        "description": "Back to the account's branding logo or icon.",
+        "operationId": "remove_image_api_v1_storefronts__tenant_id__images__kind__delete",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "logo",
+                "favicon"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/partners/options": {
       "get": {
         "tags": [
@@ -13430,6 +13552,20 @@
           "file"
         ],
         "title": "Body_upload_image_api_v1_branding__kind__post"
+      },
+      "Body_upload_image_api_v1_storefronts__tenant_id__images__kind__post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_image_api_v1_storefronts__tenant_id__images__kind__post"
       },
       "Body_upload_logo_api_v1_partners__tenant_id__logo_post": {
         "properties": {
@@ -31052,6 +31188,36 @@
               }
             ],
             "title": "Updated By"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "favicon_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Favicon Url"
+          },
+          "own_logo": {
+            "type": "boolean",
+            "title": "Own Logo"
+          },
+          "own_favicon": {
+            "type": "boolean",
+            "title": "Own Favicon"
           }
         },
         "type": "object",
@@ -31073,7 +31239,11 @@
           "platform_host",
           "can_manage",
           "updated_at",
-          "updated_by"
+          "updated_by",
+          "logo_url",
+          "favicon_url",
+          "own_logo",
+          "own_favicon"
         ],
         "title": "StorefrontOut"
       },

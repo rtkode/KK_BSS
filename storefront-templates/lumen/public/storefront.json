@@ -1,0 +1,318 @@
+{
+  "key": "lumen",
+  "name": "Lumen",
+  "version": "1.0.0",
+  "description": "Quiet and elegant: big type, lots of white space, one accent colour. A calm, premium shop that lets the product speak.",
+  "author": "KK BSS",
+  "entry": "index.html",
+  "preview": "preview.png",
+  "sells": [
+    "esim"
+  ],
+  "settings": [
+    {
+      "key": "page_title",
+      "label": "Browser tab title",
+      "type": "text",
+      "group": "Home",
+      "help": "Empty: the shop's name and “eSIM for every trip”."
+    },
+    {
+      "key": "nav_button",
+      "label": "Top-right button",
+      "type": "text",
+      "group": "Home",
+      "default": "Get an eSIM"
+    },
+    {
+      "key": "hero_eyebrow",
+      "label": "Small line above the headline",
+      "type": "text",
+      "group": "Home",
+      "default": "eSIM for travel"
+    },
+    {
+      "key": "hero_title",
+      "label": "Headline",
+      "type": "textarea",
+      "group": "Home",
+      "default": "The world.\nConnected.",
+      "help": "A new line breaks the headline. Short is better.",
+      "max_length": 80
+    },
+    {
+      "key": "hero_lead",
+      "label": "Text under the headline",
+      "type": "textarea",
+      "group": "Home",
+      "default": "Data for over a hundred countries, ready before you take off. Choose a plan, scan a code, and you're on.",
+      "max_length": 240
+    },
+    {
+      "key": "search_placeholder",
+      "label": "Search box text",
+      "type": "text",
+      "group": "Home",
+      "default": "Where are you going?"
+    },
+    {
+      "key": "popular_title",
+      "label": "Destinations heading",
+      "type": "text",
+      "group": "Home",
+      "default": "Where people are going."
+    },
+    {
+      "key": "featured_destinations",
+      "label": "Destinations to show",
+      "type": "text",
+      "group": "Home",
+      "help": "Country names or codes, separated by commas (e.g. Japan, US, France). Empty: the popular ones."
+    },
+    {
+      "key": "highlights_title",
+      "label": "Highlights heading",
+      "type": "text",
+      "group": "Sections",
+      "default": "Simply better travel data."
+    },
+    {
+      "key": "highlights",
+      "label": "Highlights",
+      "type": "list",
+      "group": "Sections",
+      "max_items": 5,
+      "fields": [
+        {
+          "key": "title",
+          "label": "Title"
+        },
+        {
+          "key": "text",
+          "label": "Text",
+          "type": "textarea"
+        }
+      ],
+      "default": [
+        {
+          "title": "Online in minutes.",
+          "text": "Scan one QR code and you're connected the moment you land. No shop, no queue, no plastic."
+        },
+        {
+          "title": "Keep your number.",
+          "text": "Your eSIM sits beside your usual SIM, so calls and messages still reach you."
+        },
+        {
+          "title": "Prices that stay put.",
+          "text": "One price, paid once. No roaming surprises when you get home."
+        }
+      ],
+      "help": "The first one is shown wide."
+    },
+    {
+      "key": "show_how",
+      "label": "Show “How it works”",
+      "type": "boolean",
+      "group": "Sections",
+      "default": true
+    },
+    {
+      "key": "how_title",
+      "label": "“How it works” heading",
+      "type": "text",
+      "group": "Sections",
+      "default": "Three steps. That's all."
+    },
+    {
+      "key": "steps",
+      "label": "Steps",
+      "type": "list",
+      "group": "Sections",
+      "max_items": 3,
+      "fields": [
+        {
+          "key": "title",
+          "label": "Title"
+        },
+        {
+          "key": "text",
+          "label": "Text",
+          "type": "textarea"
+        }
+      ],
+      "default": [
+        {
+          "title": "Choose",
+          "text": "Pick where you're going and the data you need."
+        },
+        {
+          "title": "Install",
+          "text": "Scan the QR code we email you. It takes a minute."
+        },
+        {
+          "title": "Arrive",
+          "text": "Switch on data roaming when you land. That's it."
+        }
+      ]
+    },
+    {
+      "key": "show_faq",
+      "label": "Show questions",
+      "type": "boolean",
+      "group": "Questions",
+      "default": true
+    },
+    {
+      "key": "faq_title",
+      "label": "Questions heading",
+      "type": "text",
+      "group": "Questions",
+      "default": "Questions? Answers."
+    },
+    {
+      "key": "faqs",
+      "label": "Questions",
+      "type": "list",
+      "group": "Questions",
+      "max_items": 12,
+      "fields": [
+        {
+          "key": "q",
+          "label": "Question"
+        },
+        {
+          "key": "a",
+          "label": "Answer",
+          "type": "textarea"
+        }
+      ],
+      "default": [
+        {
+          "q": "Will my phone work?",
+          "a": "Most phones from the last few years support eSIM. Your phone must be unlocked. Check Settings for “Add eSIM” or “Add mobile plan”."
+        },
+        {
+          "q": "When should I install it?",
+          "a": "Any time before you leave. Your plan starts when it first connects to a network at your destination."
+        },
+        {
+          "q": "Can I keep my own number?",
+          "a": "Yes. The eSIM is for data; your own SIM stays in place for calls and messages."
+        },
+        {
+          "q": "What if I run out of data?",
+          "a": "Buy another plan for the same destination and add it in the same way."
+        }
+      ]
+    },
+    {
+      "key": "destinations_title",
+      "label": "Destinations page heading",
+      "type": "text",
+      "group": "Plans",
+      "default": "Every destination."
+    },
+    {
+      "key": "plans_lead",
+      "label": "Text above a country's plans",
+      "type": "text",
+      "group": "Plans",
+      "default": "Pick the data you need. Prices include everything."
+    },
+    {
+      "key": "best_value_label",
+      "label": "“Best value” label",
+      "type": "text",
+      "group": "Plans",
+      "default": "Best value",
+      "help": "Shown on the plan with the lowest price per GB."
+    },
+    {
+      "key": "checkout_notice",
+      "label": "Checkout note while payment is closed",
+      "type": "textarea",
+      "group": "Plans",
+      "default": "Online payment opens soon. Your plan and price are shown as they will be.",
+      "max_length": 200
+    },
+    {
+      "key": "contact_email",
+      "label": "Contact email",
+      "type": "email",
+      "group": "Footer",
+      "help": "Empty: the account's support email."
+    },
+    {
+      "key": "legal_name",
+      "label": "Company name in the footer",
+      "type": "text",
+      "group": "Footer",
+      "help": "Empty: the shop's name."
+    },
+    {
+      "key": "footer_note",
+      "label": "Footer note",
+      "type": "textarea",
+      "group": "Footer",
+      "default": "eSIM plans work on unlocked, eSIM-ready phones. Data speeds depend on the local network.",
+      "max_length": 300
+    },
+    {
+      "key": "footer_links",
+      "label": "Footer links",
+      "type": "list",
+      "group": "Footer",
+      "max_items": 6,
+      "fields": [
+        {
+          "key": "label",
+          "label": "Label"
+        },
+        {
+          "key": "url",
+          "label": "Address",
+          "type": "url"
+        }
+      ],
+      "default": [
+        {
+          "label": "Terms",
+          "url": "https://example.com/terms"
+        },
+        {
+          "label": "Privacy",
+          "url": "https://example.com/privacy"
+        }
+      ]
+    },
+    {
+      "key": "color_accent",
+      "label": "Accent",
+      "type": "color",
+      "group": "Colours",
+      "default": "#0A66FF",
+      "help": "Buttons, links and the card picture."
+    },
+    {
+      "key": "color_text",
+      "label": "Text",
+      "type": "color",
+      "group": "Colours",
+      "default": "#1D1D1F"
+    },
+    {
+      "key": "color_background",
+      "label": "Background",
+      "type": "color",
+      "group": "Colours",
+      "default": "#FFFFFF"
+    },
+    {
+      "key": "color_surface",
+      "label": "Soft panels",
+      "type": "color",
+      "group": "Colours",
+      "default": "#F5F5F7"
+    }
+  ]
+}

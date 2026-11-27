@@ -1,0 +1,111 @@
+/**
+ * Shared by the storefront templates in this folder (copied into each build by Vite).
+ *
+ * KK BSS puts the shop into the page as `<script id="kk-store" type="application/json">`:
+ * the Store API address, a preview token (while the shop is closed) and the shop itself.
+ * Without it (the template opened on its own with `npm run dev`) the page runs as a demo.
+ * `?store=<shop>` in dev loads a real shop through the Vite proxy.
+ */
+
+export type StoreInfo = {
+  slug: string;
+  name: string;
+  logo_url: string | null;
+  favicon_url: string | null;
+  primary_color: string | null;
+  accent_color: string | null;
+  support_email: string | null;
+  currency: string | null;
+  language: string;
+  settings: Record<string, unknown>;
+  open: boolean;
+  checkout: boolean;
+};
+
+type Config = { api: string; preview: string | null; store: StoreInfo };
+
+const DEMO: StoreInfo = {
+  slug: "demo", name: "Demo Mobile", logo_url: null, favicon_url: null, primary_color: null,
+  accent_color: null, support_email: "help@example.com", currency: "USD", language: "en",
+  settings: {}, open: true, checkout: false,
+};
+
+function readConfig(): Config | null {
+  try {
+    const el = document.getElementById("kk-store");
+    if (el?.textContent) return JSON.parse(el.textContent) as Config;
+  } catch {
+    /* demo */
+  }
+  const dev = new URLSearchParams(window.location.search).get("store");
+  if (dev && import.meta.env.DEV) {
+    return { api: `/store-api/v1/stores/${encodeURIComponent(dev)}`, preview: null, store: { ...DEMO, slug: dev } };
+  }
+  return null;
+}
+
+const config = readConfig();
+
+/** True for a real shop (data from KK BSS), false for the demo. */
+export const live = config !== null;
+export let store: StoreInfo = config?.store ?? DEMO;
+
+/** Dev with ?store=: the page only knows the API address, so load the shop first. */
+export async function loadStore(): Promise<StoreInfo> {
+  if (config && import.meta.env.DEV && !document.getElementById("kk-store")) store = await api<StoreInfo>("");
+  return store;
+}
+
+export class ApiError extends Error {
+  constructor(public status: number) {
+    super(`Store API ${status}`);
+  }
+}
+
+export async function api<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+  if (!config) throw new Error("No shop: the page runs as a demo.");
+  const url = new URL(config.api + path, window.location.href);
+  if (config.preview) url.searchParams.set("preview", config.preview);
+  const res = await fetch(url.toString(), {
+    method: init?.method ?? "GET",
+    headers: init?.body !== undefined ? { "content-type": "application/json" } : undefined,
+    body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
+    credentials: "omit",
+  });
+  if (!res.ok) throw new ApiError(res.status);
+  return (await res.json()) as T;
+}
+
+/** A setting's value. A real shop sends every setting (defaults filled in), so an empty one
+ *  stays empty; the fallback is for the demo. */
+export function setting<T>(key: string, fallback: T): T {
+  const v = store.settings[key];
+  if (live && Object.prototype.hasOwnProperty.call(store.settings, key)) {
+    if (v === null || v === undefined) return (typeof fallback === "string" ? "" : fallback) as T;
+    return v as T;
+  }
+  return v === undefined || v === null || v === "" ? fallback : (v as T);
+}
+
+export const text = (key: string, fallback: string) => setting<string>(key, fallback);
+export const on = (key: string, fallback = true) => setting<boolean>(key, fallback);
+export function rows<T extends Record<string, string>>(key: string, fallback: T[]): T[] {
+  const v = setting<T[]>(key, fallback);
+  return Array.isArray(v) ? v.filter((r) => Object.values(r).some((x) => x && String(x).trim())) : fallback;
+}
+
+/** Page title, favicon, language, and colour settings onto CSS variables. */
+export function applyTheme(vars: Record<string, string>, title: string) {
+  for (const [name, key] of Object.entries(vars)) {
+    const value = setting(key, "");
+    if (value) document.documentElement.style.setProperty(name, value);
+  }
+  document.title = text("page_title", "") || title;
+  if (store.favicon_url) {
+    const link = document.querySelector<HTMLLinkElement>("link[rel='icon']");
+    if (link) link.href = new URL(store.favicon_url, window.location.href).toString();
+  }
+  document.documentElement.lang = store.language || "en";
+}
+
+export const logoUrl = () => (store.logo_url ? new URL(store.logo_url, window.location.href).toString() : null);

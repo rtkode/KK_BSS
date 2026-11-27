@@ -39,7 +39,7 @@ from app.services import partner_rates as pr
 from app.services import storefront_templates as tpl
 from app.services import storefronts as svc
 from app.services.login_portal import clean_host
-from app.services.media import media_url
+from app.services.media import MediaError, media_url, save_image
 from app.services.tenancy import is_active_chain
 
 router = APIRouter(prefix="/storefronts", tags=["storefronts"])
@@ -153,6 +153,11 @@ class StorefrontOut(BaseModel):
     can_manage: bool
     updated_at: datetime | None
     updated_by: str | None
+    # What the shop shows: its own logo and icon if uploaded, else the account's branding.
+    logo_url: str | None
+    favicon_url: str | None
+    own_logo: bool
+    own_favicon: bool
 
 
 class StorefrontIn(BaseModel):
@@ -294,6 +299,7 @@ def _out(
     acc = _shop_account(db, settings, request, ctx, t, sf, parents, on_sale,  # type: ignore[arg-type]
                         card.currency if card else None)  # fmt: skip
     shop = svc.Shop(sf, t) if sf else None
+    b = db.get(Branding, t.id)
     base = urlsplit(settings.public_base_url or _fallback(request))
     return StorefrontOut(
         account=acc, template_id=sf.template_id if sf else None,
@@ -311,7 +317,14 @@ def _out(
         store_domain=clean_host(settings.store_domain) or None, platform_host=base.hostname,
         can_manage="storefront.manage" in ctx.permissions,
         updated_at=sf.updated_at if sf else None, updated_by=sf.updated_by if sf else None,
+        logo_url=media_url(svc.shop_logo(sf, t, b) if sf else (_b_logo(b) or t.logo_file)),
+        favicon_url=media_url(svc.shop_favicon(sf, b) if sf else (b.favicon_file if b else None)),
+        own_logo=bool(sf and sf.logo_file), own_favicon=bool(sf and sf.favicon_file),
     )  # fmt: skip
+
+
+def _b_logo(b: Branding | None) -> str | None:
+    return b.logo_file if b else None
 
 
 def _snap(sf: Storefront) -> dict[str, Any]:
@@ -319,6 +332,7 @@ def _snap(sf: Storefront) -> dict[str, Any]:
         "template": sf.template.key if sf.template else None,
         "version": sf.version.version if sf.version else None,
         "display_name": sf.display_name, "domain": sf.domain, "enabled": sf.enabled,
+        "logo": sf.logo_file, "favicon": sf.favicon_file,
         "settings": sorted((sf.settings or {}).keys()),
     }  # fmt: skip
 
@@ -576,3 +590,54 @@ def preview_link(
     url = svc.addresses(settings, svc.Shop(sf, t), _fallback(request))[-1]
     token = svc.preview_token(settings, t.id)
     return ShopPreviewOut(url=f"{url}?preview={token}#/", expires_in=svc.PREVIEW_TTL)
+
+
+ImageKind = Literal["logo", "favicon"]
+
+
+@router.post("/{tenant_id}/images/{kind}", response_model=StorefrontOut)
+def upload_image(
+    tenant_id: uuid.UUID, kind: ImageKind, file: UploadFile, request: Request, db: DbDep,
+    meta: MetaDep, settings: SettingsDep, ctx: ManageCtx,
+) -> StorefrontOut:  # fmt: skip
+    """The shop's own logo (PNG, JPG or WebP) or browser-tab icon (also ICO). Without one the
+    shop shows the account's branding."""
+    t = _account(db, ctx, tenant_id)
+    data = file.file.read(settings.max_upload_bytes + 1)
+    try:
+        name = save_image(settings, data, allow_ico=kind == "favicon")
+    except MediaError as exc:
+        raise _bad(str(exc)) from None
+    sf = db.get(Storefront, t.id)
+    before = _snap(sf) if sf else None
+    if sf is None:
+        sf = Storefront(tenant_id=t.id, settings={}, enabled=False)
+        db.add(sf)
+    if kind == "logo":
+        sf.logo_file = name
+    else:
+        sf.favicon_file = name
+    sf.updated_by = ctx.user.email
+    db.flush()
+    _record(db, meta, ctx, sf, f"storefront.{kind}_changed", before)
+    return _out(db, settings, request, ctx, t)
+
+
+@router.delete("/{tenant_id}/images/{kind}", response_model=StorefrontOut)
+def remove_image(
+    tenant_id: uuid.UUID, kind: ImageKind, request: Request, db: DbDep, meta: MetaDep,
+    settings: SettingsDep, ctx: ManageCtx,
+) -> StorefrontOut:  # fmt: skip
+    """Back to the account's branding logo or icon."""
+    t = _account(db, ctx, tenant_id)
+    sf = db.get(Storefront, t.id)
+    if sf is not None and (sf.logo_file if kind == "logo" else sf.favicon_file):
+        before = _snap(sf)
+        if kind == "logo":
+            sf.logo_file = None
+        else:
+            sf.favicon_file = None
+        sf.updated_by = ctx.user.email
+        db.flush()
+        _record(db, meta, ctx, sf, f"storefront.{kind}_removed", before)
+    return _out(db, settings, request, ctx, t)

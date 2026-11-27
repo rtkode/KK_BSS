@@ -4450,6 +4450,17 @@
     "otherSettings": "Other",
     "content": "Content",
     "contentHint": "The template's own texts, links and colours. Empty fields use the template's wording.",
-    "addRow": "Add a row"
+    "addRow": "Add a row",
+    "logo": "Shop logo",
+    "favicon": "Browser-tab icon",
+    "logoHint": "PNG, JPG or WebP. A wide logo on a clear background looks best.",
+    "faviconHint": "A small square picture (PNG or ICO).",
+    "noImage": "None",
+    "ownImage": "This shop's own.",
+    "accountImage": "From the account's branding. Upload one to use a different one in the shop.",
+    "uploadImage": "Upload",
+    "replace": "Replace",
+    "uploading": "Uploading…",
+    "useAccount": "Use the account's"
   }
 }

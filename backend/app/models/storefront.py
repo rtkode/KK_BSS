@@ -86,6 +86,9 @@ class Storefront(Base):
     settings: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     # The shop's own domain (shop.acme.com); separate from the sign-in page's domain.
     domain: Mapped[str | None] = mapped_column(String(253), nullable=True, unique=True)
+    # The shop's own logo and browser-tab icon (media files). None: the account's branding.
+    logo_file: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    favicon_file: Mapped[str | None] = mapped_column(String(100), nullable=True)
     enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     opened_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(

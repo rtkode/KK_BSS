@@ -5,7 +5,16 @@ A storefront template is a customer shop design, built outside KK BSS and upload
 sub-partner or reseller picks one template for its shop and fills in its settings. The same
 template serves every shop that uses it; KK BSS puts each shop's own data into the page.
 
-`emosim/` is the first template and the working example of everything below.
+Three templates ship with the platform and install on start-up:
+
+| Folder | Look |
+| --- | --- |
+| `emosim/` | Bright travel shop, converted from the emosim design |
+| `lumen/` | Quiet and elegant: big type, white space, one accent colour |
+| `signal/` | Bold mobile-operator style: promo bar, plan finder, deal cards, coverage by continent |
+
+`lumen` and `signal` share `_kit/` (reading the shop, the Store API calls, demo data and hash
+routes); it is bundled into each build, so a template zip never depends on it.
 
 ## What goes in the zip
 
@@ -62,7 +71,8 @@ KK BSS adds this to the entry page's `<head>`:
 </script>
 ```
 
-`store` holds `slug`, `name`, `logo_url`, `favicon_url`, `primary_color`, `accent_color`,
+`store` holds `slug`, `name`, `logo_url` (the shop's own logo if one was uploaded on its set-up
+page, else the account's branding logo; it changes with every upload), `favicon_url`, `primary_color`, `accent_color`,
 `support_email`, `currency`, `language`, `template`, `open`, `checkout` and `settings` (every
 setting from the manifest, the shop's value or the default). Without the script (opening the
 template on its own) a template should run as a demo; see `emosim/src/store.ts`.
@@ -84,16 +94,16 @@ Public, no cookies, CORS open. Add `?preview=<token>` to every call while the sh
 Plans carry the account's selling prices only, never costs. Checkout (`checkout: true`) comes in
 the next phase.
 
-## Building emosim
+## Building a template
 
 ```bash
-cd storefront-templates/emosim
+cd storefront-templates/emosim      # or lumen, signal
 npm install
 npm run dev            # demo data; add ?store=<shop> to use a real shop through the dev proxy
 npm run package        # builds, writes ../emosim-<version>.zip and the copy KK BSS installs
 ```
 
-`npm run package` also refreshes `backend/app/storefront_builtin/emosim.zip`, which the API
+`npm run package` also refreshes `backend/app/storefront_builtin/<key>.zip`, which the API
 installs (or upgrades) on start-up unless `INSTALL_BUILTIN_TEMPLATES=false`.
 
 ## Security

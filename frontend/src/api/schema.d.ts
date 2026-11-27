@@ -2563,6 +2563,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefronts/{tenant_id}/images/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Image
+         * @description The shop's own logo (PNG, JPG or WebP) or browser-tab icon (also ICO). Without one the
+         *     shop shows the account's branding.
+         */
+        post: operations["upload_image_api_v1_storefronts__tenant_id__images__kind__post"];
+        /**
+         * Remove Image
+         * @description Back to the account's branding logo or icon.
+         */
+        delete: operations["remove_image_api_v1_storefronts__tenant_id__images__kind__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partners/options": {
         parameters: {
             query?: never;
@@ -4267,6 +4292,11 @@ export interface components {
         };
         /** Body_upload_image_api_v1_branding__kind__post */
         Body_upload_image_api_v1_branding__kind__post: {
+            /** File */
+            file: string;
+        };
+        /** Body_upload_image_api_v1_storefronts__tenant_id__images__kind__post */
+        Body_upload_image_api_v1_storefronts__tenant_id__images__kind__post: {
             /** File */
             file: string;
         };
@@ -9496,6 +9526,14 @@ export interface components {
             updated_at: string | null;
             /** Updated By */
             updated_by: string | null;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Favicon Url */
+            favicon_url: string | null;
+            /** Own Logo */
+            own_logo: boolean;
+            /** Own Favicon */
+            own_favicon: boolean;
         };
         /** SubFieldOut */
         SubFieldOut: {
@@ -15705,6 +15743,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShopPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_image_api_v1_storefronts__tenant_id__images__kind__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                kind: "logo" | "favicon";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_image_api_v1_storefronts__tenant_id__images__kind__post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorefrontOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_image_api_v1_storefronts__tenant_id__images__kind__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                kind: "logo" | "favicon";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorefrontOut"];
                 };
             };
             /** @description Validation Error */

@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
-import { Check as CheckIcon, Circle, Copy, ExternalLink, Eye, Plus, Power, Store, Trash2, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Check as CheckIcon, Circle, Copy, ExternalLink, Eye, ImageUp, Plus, Power, Store, Trash2, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
@@ -45,14 +45,23 @@ export function ShopSetup({ tenantId }: { tenantId: string }) {
   const saved = useShopSaved(tenantId);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [flash, setFlash] = useState(false);
-  useEffect(() => { if (q.data) setDraft(draftOf(q.data)); }, [q.data]);
+  // A new copy of the shop (after a save or a logo upload) resets the form, unless there are
+  // unsaved changes: those are kept.
+  const base = useRef<string | null>(null);
+  useEffect(() => {
+    if (!q.data) return;
+    const fresh = draftOf(q.data);
+    const before = base.current;
+    base.current = JSON.stringify(fresh);
+    setDraft((d) => (d && before !== null && JSON.stringify(d) !== before ? d : fresh));
+  }, [q.data]);
 
   const save = useMutation({
     mutationFn: (d: Draft) => call(api.PUT("/api/v1/storefronts/{tenant_id}", {
       params: { path: { tenant_id: tenantId } },
       body: { template_id: d.template_id, version_id: d.version_id, display_name: d.display_name, domain: d.domain || null, settings: d.settings },
     })),
-    onSuccess: (s) => { saved(s); setFlash(true); window.setTimeout(() => setFlash(false), 2500); },
+    onSuccess: (s) => { saved(s); setDraft(draftOf(s)); setFlash(true); window.setTimeout(() => setFlash(false), 2500); },
   });
   const status = useMutation({
     mutationFn: (enabled: boolean) => call(api.POST("/api/v1/storefronts/{tenant_id}/status", { params: { path: { tenant_id: tenantId } }, body: { enabled } })),
@@ -107,6 +116,10 @@ export function ShopSetup({ tenantId }: { tenantId: string }) {
             <Field label={t("storefronts.domain")} placeholder="shop.example.com" value={draft.domain} disabled={!edit} maxLength={253}
               hint={s.platform_host ? t("storefronts.domainHint", { host: s.platform_host }) : undefined}
               onChange={(e) => set({ domain: e.target.value.trim().toLowerCase() })} />
+          </div>
+          <div className="mt-5 grid gap-4 border-t border-slate-100 pt-5 md:grid-cols-2">
+            <ShopImage s={s} kind="logo" disabled={!edit} />
+            <ShopImage s={s} kind="favicon" disabled={!edit} />
           </div>
         </Card>
 
@@ -328,5 +341,53 @@ function SettingInput({ f, value, disabled, onChange }: { f: SettingField; value
       <input type={type} className={INPUT} value={text} placeholder={placeholder} disabled={disabled} maxLength={max} onChange={(e) => onChange(e.target.value)} />
       {help}
     </label>
+  );
+}
+
+/** The shop's own logo or browser-tab icon: upload, replace, or go back to the account's. */
+function ShopImage({ s, kind, disabled }: { s: Storefront; kind: "logo" | "favicon"; disabled: boolean }) {
+  const t = useT();
+  const saved = useShopSaved(s.account.id);
+  const input = useRef<HTMLInputElement>(null);
+  const path = { params: { path: { tenant_id: s.account.id, kind } } };
+  const upload = useMutation({
+    mutationFn: (file: File) => {
+      const body = new FormData();
+      body.append("file", file);
+      return call(api.POST("/api/v1/storefronts/{tenant_id}/images/{kind}", { ...path, body: body as never, bodySerializer: (b) => b as unknown as FormData }));
+    },
+    onSuccess: saved,
+  });
+  const remove = useMutation({
+    mutationFn: () => call(api.DELETE("/api/v1/storefronts/{tenant_id}/images/{kind}", path)),
+    onSuccess: saved,
+  });
+  const url = kind === "logo" ? s.logo_url : s.favicon_url;
+  const own = kind === "logo" ? s.own_logo : s.own_favicon;
+  const err = upload.error ?? remove.error;
+  return (
+    <div>
+      <p className="mb-1.5 text-sm font-medium text-slate-700">{t(`storefronts.${kind}`)}</p>
+      <div className="flex items-center gap-3">
+        <div className={cx("grid shrink-0 place-items-center overflow-hidden rounded-xl bg-[repeating-conic-gradient(#f1f5f9_0_25%,#fff_0_50%)] bg-[length:12px_12px] ring-1 ring-slate-200",
+          kind === "logo" ? "h-14 w-36" : "size-14")}>
+          {url ? <img src={url} alt="" className="max-h-full max-w-full object-contain p-1.5" /> : <span className="px-2 text-center text-xs text-slate-400">{t("storefronts.noImage")}</span>}
+        </div>
+        <div className="min-w-0 space-y-1">
+          <p className="text-xs text-slate-500">{own ? t("storefronts.ownImage") : url ? t("storefronts.accountImage") : t(`storefronts.${kind}Hint`)}</p>
+          {!disabled && (
+            <div className="flex flex-wrap gap-3 text-sm">
+              <button type="button" disabled={upload.isPending} onClick={() => input.current?.click()} className="inline-flex items-center gap-1 font-medium text-brand hover:underline disabled:opacity-50">
+                <ImageUp className="size-4" />{upload.isPending ? t("storefronts.uploading") : own ? t("storefronts.replace") : t("storefronts.uploadImage")}
+              </button>
+              {own && <button type="button" disabled={remove.isPending} onClick={() => remove.mutate()} className="text-slate-500 hover:text-red-600">{t("storefronts.useAccount")}</button>}
+            </div>
+          )}
+        </div>
+      </div>
+      <input ref={input} type="file" className="hidden" accept={kind === "logo" ? "image/png,image/jpeg,image/webp" : "image/png,image/jpeg,image/webp,image/x-icon,.ico"}
+        onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = ""; }} />
+      {err && <p className="mt-1.5 text-xs text-red-700">{err.message}</p>}
+    </div>
   );
 }
