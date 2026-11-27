@@ -15,7 +15,8 @@ import { MarketsLine } from "./MarketsPicker";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
 import { useServiceName } from "@/modules/inventory/inventory";
 import { AccessEditor, SupplierPicker, accessDirty, accessOf, type AccessValue } from "./PartnerWizard";
-import { PartnerStatus, TierIcon, partnerKeys, tierOf, usePartner, type Partner } from "./partners";
+import { PartnerLogo, PartnerStatus, partnerKeys, tierOf, usePartner, type Partner } from "./partners";
+import { OnboardingPanel } from "./OnboardingPanel";
 import { PartnerRatesPanel } from "./PartnerRatesPanel";
 import { AccountCatalogues } from "@/modules/catalogues/CataloguesPage";
 
@@ -57,7 +58,7 @@ export function PartnerPage() {
         <Link to="/network" className="hover:text-slate-800">{t("partners.title")}</Link>
         {p.path.slice(0, -1).map((c) => <span key={c.id}> / <Link to={`/network/${c.id}`} className="hover:text-slate-800">{c.name}</Link></span>)}
       </nav>
-      <PageHeader title={p.name}
+      <PageHeader title={p.name} icon={<PartnerLogo name={p.name} url={p.logo_url} tier={tier} className="size-12 rounded-2xl text-base sm:size-14" />}
         subtitle={[t(`partners.tier.${tier}`), pr.code, pr.segment ? t(`partners.segment.${pr.segment}`) : null].filter(Boolean).join(" · ")}
         actions={p.rights.manage ? (
           <div className="flex flex-wrap gap-2">
@@ -108,7 +109,7 @@ export function PartnerPage() {
         ))}
       </div>
 
-      {tab === "overview" && <Overview p={p} onSaved={onSaved} goTab={(x) => setParams({ tab: x })} />}
+      {tab === "overview" && <Overview p={p} onSaved={onSaved} goTab={(x) => setParams({ tab: x })} tabs={tabs} />}
       {tab === "access" && <AccessTab p={p} onSaved={onSaved} />}
       {tab === "suppliers" && <SuppliersTab p={p} onSaved={onSaved} />}
       {tab === "rates" && <PartnerRatesPanel p={p} />}
@@ -161,7 +162,7 @@ function Facts({ rows }: { rows: [string, ReactNode][] }) {
   );
 }
 
-function Overview({ p, onSaved, goTab }: { p: Partner; onSaved: (p: Partner) => void; goTab: (t: Tab) => void }) {
+function Overview({ p, onSaved, goTab, tabs }: { p: Partner; onSaved: (p: Partner) => void; goTab: (t: Tab) => void; tabs: readonly Tab[] }) {
   const t = useT();
   const qc = useQueryClient();
   const pr = p.profile;
@@ -183,6 +184,7 @@ function Overview({ p, onSaved, goTab }: { p: Partner; onSaved: (p: Partner) => 
 
   return (
     <div className="space-y-5">
+      <OnboardingPanel p={p} tabs={tabs} goTab={(x) => goTab(x as Tab)} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {tiles.map((x) => (
           <button key={x.label} type="button" disabled={!x.tab} onClick={() => x.tab && goTab(x.tab)}
@@ -228,7 +230,7 @@ function Overview({ p, onSaved, goTab }: { p: Partner; onSaved: (p: Partner) => 
         </Card>
       </div>
       {p.type !== "platform" && (
-        <Card title={t("network.liveAccess")}>
+        <div id="live-access" className="scroll-mt-24"><Card title={t("network.liveAccess")}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-slate-600">
               {p.live_api_approved ? t("partners.page.liveApproved") : t("network.notApproved")}
@@ -241,7 +243,7 @@ function Overview({ p, onSaved, goTab }: { p: Partner; onSaved: (p: Partner) => 
           </div>
           {!apiOn && !p.live_api_approved && <p className="mt-2 text-xs text-slate-500">{t("network.apiFirst")}</p>}
           {approve.error && <div className="mt-3"><Alert>{approve.error.message}</Alert></div>}
-        </Card>
+        </Card></div>
       )}
       {p.type !== "platform" && <PartnerLoginPage p={p} />}
       <p className="text-xs text-slate-400">{t("partners.page.created", { date: fmtDate(p.created_at) })}</p>
@@ -508,8 +510,8 @@ function NetworkTab({ p }: { p: Partner }) {
             const tier = c.type === "reseller" ? "reseller" : p.type === "partner" ? "sub_partner" : "partner";
             return (
               <li key={c.id}>
-                <Link to={c.status === "onboarding" ? `/network/${c.id}/setup` : `/network/${c.id}`} className="flex items-center gap-3 py-2.5 hover:bg-slate-50">
-                  <TierIcon tier={tier} />
+                <Link to={`/network/${c.id}`} className="flex items-center gap-3 py-2.5 hover:bg-slate-50">
+                  <PartnerLogo name={c.name} url={c.logo_url} tier={tier} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium text-slate-900">{c.name}</span>
                     <span className="block text-xs text-slate-500">{t(`partners.tier.${tier}`)}{c.code && <> · <span className="font-mono">{c.code}</span></>}</span>

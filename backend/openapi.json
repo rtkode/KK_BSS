@@ -7312,6 +7312,102 @@
         }
       }
     },
+    "/api/v1/partners/{tenant_id}/logo": {
+      "post": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "Upload Logo",
+        "description": "Set the partner's logo (PNG, JPG or WebP).\n\nWhile the partner's sign-in page still shows the logo it was given from the account above\n(or none), the new logo goes on its sign-in page too.",
+        "operationId": "upload_logo_api_v1_partners__tenant_id__logo_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_logo_api_v1_partners__tenant_id__logo_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "Remove Logo",
+        "description": "Take the logo off: the partner's initials are shown instead. Its sign-in page keeps\nwhatever logo it has (change that under Branding).",
+        "operationId": "remove_logo_api_v1_partners__tenant_id__logo_delete",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/partners/{tenant_id}/stock/allocate": {
       "post": {
         "tags": [
@@ -10123,6 +10219,17 @@
             "type": "integer",
             "title": "Below Cost",
             "default": 0
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
           }
         },
         "type": "object",
@@ -11792,6 +11899,20 @@
           "file"
         ],
         "title": "Body_upload_image_api_v1_branding__kind__post"
+      },
+      "Body_upload_logo_api_v1_partners__tenant_id__logo_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_logo_api_v1_partners__tenant_id__logo_post"
       },
       "BrandingOut": {
         "properties": {
@@ -13984,6 +14105,17 @@
               }
             ],
             "title": "Code"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
           }
         },
         "type": "object",
@@ -20078,6 +20210,39 @@
         ],
         "title": "NowOut"
       },
+      "OnboardOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "stage": {
+            "type": "string",
+            "title": "Stage"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "stage",
+          "ok",
+          "required",
+          "target"
+        ],
+        "title": "OnboardOut"
+      },
       "OptionSupplier": {
         "properties": {
           "id": {
@@ -20389,6 +20554,17 @@
               }
             ],
             "title": "Currency"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
           }
         },
         "type": "object",
@@ -20655,6 +20831,24 @@
                 "type": "null"
               }
             ]
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "onboarding": {
+            "items": {
+              "$ref": "#/components/schemas/OnboardOut"
+            },
+            "type": "array",
+            "title": "Onboarding"
           }
         },
         "type": "object",
@@ -21314,6 +21508,27 @@
                 "type": "null"
               }
             ]
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "onboarding_done": {
+            "type": "integer",
+            "title": "Onboarding Done",
+            "default": 0
+          },
+          "onboarding_total": {
+            "type": "integer",
+            "title": "Onboarding Total",
+            "default": 0
           }
         },
         "type": "object",
@@ -28642,6 +28857,17 @@
             "format": "date-time",
             "title": "Created At"
           },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
           "path": {
             "items": {
               "$ref": "#/components/schemas/Crumb"
@@ -28741,6 +28967,17 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
           }
         },
         "type": "object",

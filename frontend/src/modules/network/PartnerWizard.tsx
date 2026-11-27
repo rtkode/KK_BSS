@@ -13,7 +13,7 @@ import { MarketsPicker, marketsSummary } from "./MarketsPicker";
 import { PartnerRatesPanel } from "./PartnerRatesPanel";
 import { Flag, useCountries, useGeoNames, type Country } from "@/modules/geo/geo";
 import {
-  BILLING, CONTACT_ROLES, LevelPicker, SEGMENTS, STEPS, nul, partnerKeys, usePartner, usePartnerOptions, v,
+  BILLING, CONTACT_ROLES, LevelPicker, PartnerLogo, PartnerLogoField, SEGMENTS, STEPS, nul, partnerKeys, uploadPartnerLogo, usePartner, usePartnerOptions, v,
   type Level, type Partner, type StepKey,
 } from "./partners";
 
@@ -41,6 +41,7 @@ export function PartnerWizard() {
   return (
     <>
       <PageHeader title={p ? p.name : t("partners.wizard.newTitle")} subtitle={t("partners.wizard.subtitle")}
+        icon={p ? <PartnerLogo name={p.name} url={p.logo_url} className="size-12 rounded-2xl text-base" /> : undefined}
         actions={<Link to={p && p.status !== "onboarding" ? `/network/${p.id}` : "/network"} className="text-sm font-medium text-slate-600 hover:text-slate-900">
           {p && p.status !== "onboarding" ? t("partners.wizard.toOverview") : t("partners.wizard.backToList")}</Link>} />
       {p?.status === "onboarding" && (
@@ -189,6 +190,7 @@ function BasicsStep({ p, index, onNext, onBack }: { p: Partner | undefined; inde
   const [type, setType] = useState<"partner" | "reseller">(p?.type === "reseller" ? "reseller" : "partner");
   const [f, setF] = useState({ name: v(p?.name), code: v(p?.profile.code), legal_name: v(p?.profile.legal_name), segment: p?.profile.segment ?? "mvno" });
   const [codeTouched, setCodeTouched] = useState(!!p);
+  const [logo, setLogo] = useState<File | null>(null);
   const set = <K extends keyof typeof f>(k: K, val: (typeof f)[K]) => setF((x) => ({ ...x, [k]: val }));
   const suggest = (name: string) => name.toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 20);
   const parent = parents.find((x) => x.id === (parentId || parents[0]?.id));
@@ -197,7 +199,11 @@ function BasicsStep({ p, index, onNext, onBack }: { p: Partner | undefined; inde
       const body: Schemas["BasicsIn"] = { ...f, segment: f.segment as Schemas["BasicsIn"]["segment"], legal_name: nul(f.legal_name), type, parent_id: parentId || parents[0]?.id || null };
       return p
         ? call(api.PUT("/api/v1/partners/{tenant_id}/basics", { params: { path: { tenant_id: p.id } }, body }))
-        : call(api.POST("/api/v1/partners", { body }));
+        : call(api.POST("/api/v1/partners", { body })).then(async (made) => {
+          // The logo goes up once the partner exists; a bad file doesn't undo the partner.
+          if (!logo) return made;
+          try { return await uploadPartnerLogo(made.id, logo); } catch { return made; }
+        });
     },
     onSuccess: (saved) => {
       qc.setQueryData(partnerKeys.one(saved.id), saved);
@@ -244,6 +250,9 @@ function BasicsStep({ p, index, onNext, onBack }: { p: Partner | undefined; inde
           <Field label={`${t("partners.basics.code")} *`} hint={t("partners.basics.codeHint")} value={f.code} required maxLength={20} className="[&_input]:font-mono"
             onChange={(e) => { setCodeTouched(true); set("code", e.target.value.toUpperCase().replace(/\s/g, "_")); }} />
           <Field label={t("partners.basics.legalName")} hint={t("partners.basics.legalHint")} value={f.legal_name} onChange={(e) => set("legal_name", e.target.value)} className="sm:col-span-2" />
+        </div>
+        <div className="mt-4 rounded-xl border border-dashed border-slate-200 p-4">
+          <PartnerLogoField p={p} name={f.name} pending={logo} onPending={setLogo} />
         </div>
       </Section>
     </StepCard>

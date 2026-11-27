@@ -67,3 +67,8 @@ def media_path(settings: Settings, name: str) -> Path | None:
         return None
     path = settings.media_dir / name
     return path if path.is_file() else None
+
+
+def media_url(name: str | None) -> str | None:
+    """Where the browser loads a saved image from (None when there is none)."""
+    return f"/api/v1/media/{name}" if name else None

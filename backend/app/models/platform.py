@@ -64,6 +64,10 @@ class Tenant(TimestampMixin, Base):
     # Live partner API keys can be issued only after a parent partner or Super Admin approves.
     live_api_approved_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     live_api_approved_by: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
+    # The account's own logo, shown next to its name in lists, cards and pages (None: its
+    # initials are shown instead). Separate from Branding.logo_file, which starts as a copy of
+    # the parent's sign-in logo.
+    logo_file: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
 
 class TenantTree(Base):

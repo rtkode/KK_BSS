@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/app/AdminLayout";
 import { useMe } from "@/app/queries";
-import { PartnerStatus, TierIcon, tierOf } from "@/modules/network/partners";
+import { PartnerLogo, PartnerStatus, tierOf } from "@/modules/network/partners";
 import { useT } from "@/i18n";
 import { Alert, Button, Spinner, cx } from "@/ui";
 import { Flag } from "@/modules/geo/geo";
@@ -30,6 +30,7 @@ export function CataloguesPage() {
           <ArrowLeft className="size-4" />{t("catalogues.dash.back")}
         </button>
         <PageHeader title={picked?.name ?? t("catalogues.title")}
+          icon={picked ? <PartnerLogo name={picked.name} url={picked.logo_url} className="size-12 rounded-2xl text-base" /> : undefined}
           subtitle={picked ? [t(`catalogues.dash.tier.${tierOf(picked.type, picked.parent_type)}`), picked.parent_name && t("catalogues.dash.under", { name: picked.parent_name })].filter(Boolean).join(" · ") : undefined} />
         <AccountCatalogues tenantId={tenantId} embedded />
       </div>
@@ -111,7 +112,7 @@ function PartnerWidget({ a, open, add }: { a: AccountRow; open: () => void; add?
     <div className="group flex flex-col rounded-2xl bg-white ring-1 ring-slate-200/80 transition hover:-translate-y-0.5 hover:shadow-lg hover:ring-slate-300">
       <button type="button" onClick={open} className="flex flex-1 flex-col p-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 rounded-t-2xl">
         <div className="flex w-full items-start gap-3">
-          <TierIcon tier={tier} className="size-10 rounded-xl" />
+          <PartnerLogo name={a.name} url={a.logo_url} className="size-11 rounded-xl text-sm" />
           <div className="min-w-0 flex-1">
             <h3 className="truncate font-semibold text-slate-900 group-hover:text-brand">{a.own ? t("catalogues.yours", { name: a.name }) : a.name}</h3>
             <p className="truncate text-xs text-slate-500">

@@ -15,13 +15,21 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.core import catalog
-from app.core.deps import DbDep, MailerDep, MetaDep, SessionContext, require, tenant_in_scope
+from app.core.deps import (
+    DbDep,
+    MailerDep,
+    MetaDep,
+    SessionContext,
+    SettingsDep,
+    require,
+    tenant_in_scope,
+)
 from app.models import (
     ApiCredential,
     Branding,
@@ -41,6 +49,7 @@ from app.models import (
 from app.models.base import utcnow
 from app.models.partner import BILLING_MODELS, CONTACT_ROLES, SEGMENTS
 from app.services import audit, iam, partner_rates, partners, tenants
+from app.services.media import MediaError, media_url, save_image
 from app.services.tenancy import TenantRuleError, ancestor_ids, can_access
 
 router = APIRouter(prefix="/partners", tags=["partners"])
@@ -109,6 +118,10 @@ class PartnerRow(BaseModel):
     modules_on: int
     created_at: datetime
     rate_card: RateCardBadge | None = None
+    logo_url: str | None = None
+    # Onboarding items done out of those that apply (0/0 for the caller's own account).
+    onboarding_done: int = 0
+    onboarding_total: int = 0
 
 
 class PartnerList(BaseModel):
@@ -230,6 +243,15 @@ class ChildOut(BaseModel):
     type: TenantType
     status: TenantStatus
     code: str | None
+    logo_url: str | None = None
+
+
+class OnboardOut(BaseModel):
+    key: str
+    stage: str
+    ok: bool
+    required: bool  # needed before the partner can be activated
+    target: str  # "step:<wizard step>" or "tab:<partner page tab>"
 
 
 class PartnerRights(BaseModel):
@@ -261,6 +283,8 @@ class PartnerDetail(BaseModel):
     live_api_approved: bool
     rights: PartnerRights
     rate_card: RateCardBadge | None = None
+    logo_url: str | None = None
+    onboarding: list[OnboardOut] = Field(default_factory=list)
 
 
 class ParentChoice(BaseModel):
@@ -270,6 +294,7 @@ class ParentChoice(BaseModel):
     depth: int
     country_iso2: str | None
     currency: str | None
+    logo_url: str | None = None
 
 
 class PartnerOptions(BaseModel):
@@ -654,6 +679,7 @@ def _detail(db: Session, ctx: SessionContext, t: Tenant) -> PartnerDetail:
             type=c.type,
             status=c.status,
             code=db.scalar(select(TenantProfile.code).where(TenantProfile.tenant_id == c.id)),
+            logo_url=media_url(c.logo_file),
         )
         for c in db.scalars(select(Tenant).where(Tenant.parent_id == t.id).order_by(Tenant.name))
     ]
@@ -687,6 +713,13 @@ def _detail(db: Session, ctx: SessionContext, t: Tenant) -> PartnerDetail:
             rates=below and "tenants.rates" in ctx.permissions,
         ),
         rate_card=_badge(partner_rates.active_card(db, t.id)) if below else None,
+        logo_url=media_url(t.logo_file),
+        onboarding=[
+            OnboardOut(key=i.key, stage=i.stage, ok=i.ok, required=i.required, target=i.target)
+            for i in partners.onboarding(db, t, p)
+        ]
+        if below
+        else [],
     )
 
 
@@ -760,6 +793,7 @@ def options(db: DbDep, ctx: ViewCtx) -> PartnerOptions:
                 depth=d,
                 country_iso2=p.country_iso2 if p else None,
                 currency=p.currency if p else None,
+                logo_url=media_url(t.logo_file),
             )
         )
     return PartnerOptions(
@@ -824,6 +858,7 @@ def list_partners(db: DbDep, ctx: ViewCtx) -> PartnerList:
     items = []
     for t, d in rows:
         p = profiles.get(t.id)
+        steps = partners.onboarding(db, t, p) if d > 0 else []
         items.append(
             PartnerRow(
                 id=t.id,
@@ -843,6 +878,9 @@ def list_partners(db: DbDep, ctx: ViewCtx) -> PartnerList:
                 modules_on=mods.get(t.id, 0),
                 created_at=t.created_at,
                 rate_card=_badge(cards.get(t.id)),
+                logo_url=media_url(t.logo_file),
+                onboarding_done=sum(1 for i in steps if i.ok),
+                onboarding_total=len(steps),
             )
         )
     below = [i for i in items if i.depth > 0]
@@ -1146,6 +1184,48 @@ def activate(
         admin_temporary_password=password,
         admin_emailed=emailed,
     )
+
+
+@router.post("/{tenant_id}/logo", response_model=PartnerDetail)
+def upload_logo(
+    tenant_id: uuid.UUID,
+    file: UploadFile,
+    db: DbDep,
+    meta: MetaDep,
+    settings: SettingsDep,
+    ctx: ManageCtx,
+) -> PartnerDetail:
+    """Set the partner's logo (PNG, JPG or WebP).
+
+    While the partner's sign-in page still shows the logo it was given from the account above
+    (or none), the new logo goes on its sign-in page too.
+    """
+    t = tenant_in_scope(db, ctx, tenant_id, below_only=True)
+    data = file.file.read(settings.max_upload_bytes + 1)
+    try:
+        name = save_image(settings, data, allow_ico=False)
+    except MediaError as exc:
+        raise _bad(str(exc)) from None
+    b = db.get(Branding, t.id)
+    above = db.get(Branding, t.parent_id) if t.parent_id else None
+    if b is not None and b.logo_file in (None, t.logo_file, above.logo_file if above else None):
+        b.logo_file = name
+    t.logo_file = name
+    _record(db, meta, ctx, t, "partner.logo_changed", {"logo": name})
+    db.flush()
+    return _detail(db, ctx, t)
+
+
+@router.delete("/{tenant_id}/logo", response_model=PartnerDetail)
+def remove_logo(tenant_id: uuid.UUID, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> PartnerDetail:
+    """Take the logo off: the partner's initials are shown instead. Its sign-in page keeps
+    whatever logo it has (change that under Branding)."""
+    t = tenant_in_scope(db, ctx, tenant_id, below_only=True)
+    if t.logo_file is not None:
+        t.logo_file = None
+        _record(db, meta, ctx, t, "partner.logo_removed")
+        db.flush()
+    return _detail(db, ctx, t)
 
 
 @router.delete("/{tenant_id}", status_code=status.HTTP_204_NO_CONTENT)

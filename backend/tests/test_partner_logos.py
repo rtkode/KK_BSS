@@ -1,0 +1,109 @@
+"""Partner logos (upload, remove, shown in lists and cards, sign-in page follows while it still
+has the inherited logo) and the onboarding items on each partner's dashboard."""
+
+from __future__ import annotations
+
+from tests.conftest import Session, sign_in_new_user
+from tests.test_partners import API, _onboard, _start
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+PNG2 = b"\x89PNG\r\n\x1a\n" + b"\x01" * 64
+
+
+def _logo(s: Session, pid: str, data: bytes = PNG) -> dict:  # type: ignore[type-arg]
+    r = s.post(f"{API}/{pid}/logo", files={"file": ("logo.png", data, "image/png")})
+    assert r.status_code == 200, r.text
+    return dict(r.json())
+
+
+def test_logo_upload_shows_everywhere_and_can_be_removed(admin: Session) -> None:
+    p = _start(admin)
+    pid = p["id"]
+    assert p["logo_url"] is None
+    logo = next(i for i in p["onboarding"] if i["key"] == "logo")
+    assert logo == {"key": "logo", "stage": "profile", "ok": False, "required": False,
+                    "target": "step:basics"}  # fmt: skip
+
+    d = _logo(admin, pid)
+    url = d["logo_url"]
+    assert url.startswith("/api/v1/media/") and url.endswith(".png")
+    assert admin.get(url).content == PNG
+    assert next(i for i in d["onboarding"] if i["key"] == "logo")["ok"]
+
+    # Lists and pickers carry it.
+    row = next(i for i in admin.get(API).json()["items"] if i["id"] == pid)
+    assert row["logo_url"] == url
+    t = next(i for i in admin.get("/api/v1/tenants").json() if i["id"] == pid)
+    assert t["logo_url"] == url
+    root = admin.get(API).json()["items"][0]["id"]
+    kids = admin.get(f"{API}/{root}").json()["children"]
+    assert next(c for c in kids if c["id"] == pid)["logo_url"] == url
+
+    # The sign-in page had no logo of its own, so it now uses this one.
+    b = admin.get("/api/v1/branding", params={"tenant_id": pid}).json()
+    assert b["logo_url"] == url
+
+    # Not an image: refused.
+    r = admin.post(f"{API}/{pid}/logo", files={"file": ("x.png", b"hello", "image/png")})
+    assert r.status_code == 422
+
+    d = admin.delete(f"{API}/{pid}/logo").json()
+    assert d["logo_url"] is None
+    # The sign-in page keeps its logo.
+    assert admin.get("/api/v1/branding", params={"tenant_id": pid}).json()["logo_url"] == url
+
+
+def test_own_sign_in_logo_is_not_replaced(admin: Session) -> None:
+    pid = _start(admin)["id"]
+    r = admin.post(
+        "/api/v1/branding/logo",
+        params={"tenant_id": pid},
+        files={"file": ("own.png", PNG2, "image/png")},
+    )
+    assert r.status_code == 200, r.text
+    own = r.json()["logo_url"]
+    _logo(admin, pid)
+    assert admin.get("/api/v1/branding", params={"tenant_id": pid}).json()["logo_url"] == own
+
+
+def test_onboarding_items_follow_the_partner(admin: Session) -> None:
+    p = _start(admin, "Kite", "KITE")
+    pid = p["id"]
+    items = {i["key"]: i for i in p["onboarding"]}
+    # The same required items as activation checks, plus going live itself.
+    required = {k for k, i in items.items() if i["required"]}
+    assert required == {c["key"] for c in p["checklist"]} | {"activated"}
+    assert items["basics"]["ok"] and not items["activated"]["ok"]
+    # Modules the partner doesn't have add nothing to do.
+    assert "catalogue" not in items and "stock" not in items and "live_api" not in items
+
+    d = _onboard(admin, pid, "boss@kite.example.com", partner_api="full", catalogue="full")
+    items = {i["key"]: i for i in d["onboarding"]}
+    assert all(i["ok"] for i in d["onboarding"] if i["required"] and i["key"] != "activated")
+    assert items["access"]["ok"]
+    assert not items["live_api"]["ok"] and not items["catalogue"]["ok"]
+    assert {i["stage"] for i in d["onboarding"]} == {"profile", "commercial", "access", "live"}
+
+    row = next(i for i in admin.get(API).json()["items"] if i["id"] == pid)
+    assert row["onboarding_total"] == len(items)
+    assert row["onboarding_done"] == sum(1 for i in items.values() if i["ok"])
+
+    done = admin.post(f"{API}/{pid}/activate").json()
+    items = {i["key"]: i for i in done["partner"]["onboarding"]}
+    assert items["activated"]["ok"] and items["users"]["ok"] and not items["signed_in"]["ok"]
+    sign_in_new_user(admin.client, "boss@kite.example.com", done["admin_temporary_password"])
+    items = {i["key"]: i for i in admin.get(f"{API}/{pid}").json()["onboarding"]}
+    assert items["signed_in"]["ok"]
+
+    # A partner's own account shows no onboarding of itself.
+    root = admin.get(API).json()["items"][0]
+    assert root["onboarding_total"] == 0
+
+
+def test_logo_needs_manage_rights_below(admin: Session) -> None:
+    pid = _start(admin, "Wren", "WREN")["id"]
+    root = admin.get(API).json()["items"][0]["id"]
+    # Nobody sets a logo on their own account from here (that's Branding).
+    r = admin.post(f"{API}/{root}/logo", files={"file": ("logo.png", PNG, "image/png")})
+    assert r.status_code in (403, 404)
+    assert admin.delete(f"{API}/{pid}/logo").status_code == 200

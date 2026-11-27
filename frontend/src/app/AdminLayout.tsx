@@ -603,7 +603,7 @@ function CommandPalette({ pages, onClose, onSignOut }: { pages: Nav["pages"]; on
 
 /* ───────────────────────────── Page header ───────────────────────────── */
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
+export function PageHeader({ title, subtitle, actions, icon }: { title: string; subtitle?: string; actions?: ReactNode; icon?: ReactNode }) {
   const t = useT();
   const { pathname } = useLocation();
   const here = useNav().find(pathname);
@@ -611,9 +611,11 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4 lg:mb-8">
       <div className="flex min-w-0 items-start gap-4">
-        <span className="brand-tile hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white sm:flex">
-          <Icon className="h-6 w-6" strokeWidth={1.9} />
-        </span>
+        {icon ?? (
+          <span className="brand-tile hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white sm:flex">
+            <Icon className="h-6 w-6" strokeWidth={1.9} />
+          </span>
+        )}
         <div className="min-w-0">
           <p className="text-brand-ink mb-1 text-[0.7rem] font-semibold uppercase tracking-[0.16em]">{here?.group?.label ?? t("layout.overview")}</p>
           <h1 className="font-display text-[1.65rem] leading-[1.1] text-slate-900 sm:text-[2rem]">{title}</h1>

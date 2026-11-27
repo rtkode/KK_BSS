@@ -2925,7 +2925,105 @@
       "count_one": "{count} of {total} countries",
       "count_other": "{count} of {total} countries"
     },
-    "noRateCard": "None"
+    "noRateCard": "None",
+    "logo": {
+      "label": "Logo",
+      "hint": "PNG, JPG or WebP. Shown next to the partner's name everywhere; without one, its initials are shown.",
+      "upload": "Upload logo",
+      "change": "Change logo",
+      "remove": "Remove"
+    },
+    "onboard": {
+      "title": "Onboarding",
+      "complete": "Onboarding complete",
+      "allDone": "Everything is in place",
+      "requiredLeft_one": "{count} required item left before it can go live",
+      "requiredLeft_other": "{count} required items left before it can go live",
+      "ready": "Ready to activate",
+      "liveLeft_one": "Live, {count} item left to finish onboarding",
+      "liveLeft_other": "Live, {count} items left to finish onboarding",
+      "counts": "{done} of {total} done",
+      "next": "Next: {item}",
+      "continue": "Continue setup",
+      "activate": "Review and activate",
+      "required": "Required",
+      "stage": {
+        "profile": "Profile",
+        "commercial": "Commercial",
+        "access": "Access",
+        "live": "Go live"
+      },
+      "item": {
+        "basics": {
+          "title": "Name and partner code",
+          "hint": "Give the partner a name and a unique code."
+        },
+        "logo": {
+          "title": "Logo",
+          "hint": "Upload a logo; until then its initials are shown."
+        },
+        "country": {
+          "title": "Home country",
+          "hint": "Where the partner operates from."
+        },
+        "currency": {
+          "title": "Trading currency",
+          "hint": "The currency it is billed in."
+        },
+        "legal": {
+          "title": "Legal company name",
+          "hint": "Its registered company name."
+        },
+        "email": {
+          "title": "Company email",
+          "hint": "A main email address for the company."
+        },
+        "admin": {
+          "title": "First admin",
+          "hint": "Who signs in first and manages its users."
+        },
+        "terms": {
+          "title": "Payment terms",
+          "hint": "Postpaid partners need payment terms."
+        },
+        "suppliers": {
+          "title": "Suppliers",
+          "hint": "At least one supplier while SIM inventory is on."
+        },
+        "rate_card": {
+          "title": "Active rate card",
+          "hint": "What the partner pays. Needed before it can go live."
+        },
+        "access": {
+          "title": "Modules and access",
+          "hint": "Choose the modules it can use, and at what level."
+        },
+        "live_api": {
+          "title": "Live API approved",
+          "hint": "Approve live API keys when its integration is ready."
+        },
+        "activated": {
+          "title": "Activated",
+          "hint": "Activate the partner so its people can sign in."
+        },
+        "users": {
+          "title": "Users added",
+          "hint": "Its first admin is created when it is activated."
+        },
+        "signed_in": {
+          "title": "First sign-in",
+          "hint": "Nobody from the partner has signed in yet."
+        },
+        "catalogue": {
+          "title": "Catalogue on sale",
+          "hint": "Put at least one catalogue on sale."
+        },
+        "stock": {
+          "title": "SIM stock",
+          "hint": "Give it SIM stock from its suppliers."
+        }
+      }
+    }
   },
   "dbp": {
     "subtitle": "Health, speed, storage, backups and alerts for the platform's MySQL database, in one place.",

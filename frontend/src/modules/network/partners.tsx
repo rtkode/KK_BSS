@@ -1,8 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
-import { Building2, Network, Store } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Building2, ImagePlus, Network, Store, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { api, call, type Schemas } from "@/api/client";
 import { useT } from "@/i18n";
-import { cx } from "@/ui";
+import { Alert, Button, cx } from "@/ui";
 
 export type PartnerRow = Schemas["PartnerRow"];
 export type Partner = Schemas["PartnerDetail"];
@@ -90,3 +91,102 @@ export function LevelPicker({ value, ceiling, onChange, disabled, locked }: { va
 
 export const v = (x: string | number | null | undefined) => (x == null ? "" : String(x));
 export const nul = (s: string) => (s.trim() === "" ? null : s.trim());
+
+/** Up to two letters from the name: "Nova Mobile" -> "NM", "acme" -> "AC". */
+export function initials(name: string): string {
+  const words = name.replace(/[^\p{L}\p{N} ]+/gu, " ").trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return "?";
+  const pick = words.length > 1 ? words[0]![0]! + words[1]![0]! : words[0]!.slice(0, 2);
+  return pick.toUpperCase();
+}
+
+// Soft colour pairs for the initials, picked from the name so a partner keeps its colour.
+const TONES = [
+  "bg-sky-100 text-sky-700", "bg-violet-100 text-violet-700", "bg-emerald-100 text-emerald-700", "bg-amber-100 text-amber-800",
+  "bg-rose-100 text-rose-700", "bg-indigo-100 text-indigo-700", "bg-teal-100 text-teal-700", "bg-orange-100 text-orange-700",
+];
+function toneOf(name: string): string {
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return TONES[h % TONES.length]!;
+}
+
+/** A partner's logo, or its initials on a coloured tile when it has none (or it fails to load). */
+export function PartnerLogo({ name, url, className, tier }: { name: string; url?: string | null; className?: string; tier?: string }) {
+  const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [url]);
+  const base = "grid size-8 shrink-0 place-items-center overflow-hidden rounded-lg";
+  if (tier === "platform" && !url) return <TierIcon tier="platform" className={className} />;
+  if (url && !broken) {
+    return (
+      <span className={cx(base, "bg-white ring-1 ring-slate-200", className)}>
+        <img src={url} alt="" className="size-full object-contain p-0.5" onError={() => setBroken(true)} />
+      </span>
+    );
+  }
+  return (
+    <span aria-hidden className={cx(base, "select-none text-[0.7rem] font-semibold tracking-wide", toneOf(name), className)}>
+      {initials(name)}
+    </span>
+  );
+}
+
+const ACCEPT = "image/png,image/jpeg,image/webp";
+
+/**
+ * Logo picker for the partner form. For a partner that exists, the logo is saved straight away;
+ * for a new one (no partner yet) the picked file is handed back to be uploaded after creation.
+ */
+export function PartnerLogoField({ p, name, pending, onPending }: {
+  p?: Partner; name: string; pending?: File | null; onPending?: (f: File | null) => void;
+}) {
+  const t = useT();
+  const qc = useQueryClient();
+  const input = useRef<HTMLInputElement>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  useEffect(() => {
+    if (!pending) { setPreview(null); return; }
+    const u = URL.createObjectURL(pending);
+    setPreview(u);
+    return () => URL.revokeObjectURL(u);
+  }, [pending]);
+  const done = (x: Partner) => { qc.setQueryData(partnerKeys.one(x.id), x); void qc.invalidateQueries({ queryKey: partnerKeys.list }); };
+  const upload = useMutation({ mutationFn: (f: File) => uploadPartnerLogo(p!.id, f), onSuccess: done });
+  const remove = useMutation({
+    mutationFn: () => call(api.DELETE("/api/v1/partners/{tenant_id}/logo", { params: { path: { tenant_id: p!.id } } })),
+    onSuccess: done,
+  });
+  const url = p ? p.logo_url : preview;
+  const pick = (f: File) => { if (p) upload.mutate(f); else onPending?.(f); };
+  const clear = () => { if (p) remove.mutate(); else onPending?.(null); };
+  return (
+    <div className="flex flex-wrap items-center gap-4">
+      <PartnerLogo name={name || "?"} url={url} className="size-16 rounded-2xl text-lg" />
+      <div className="min-w-0 flex-1">
+        <div className="text-sm font-medium text-slate-800">{t("partners.logo.label")}</div>
+        <p className="text-xs text-slate-500">{t("partners.logo.hint")}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <input ref={input} type="file" accept={ACCEPT} className="hidden" aria-label={t("partners.logo.label")}
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) pick(f); e.target.value = ""; }} />
+          <Button type="button" variant="secondary" className="!px-3 !py-1.5" busy={upload.isPending} onClick={() => input.current?.click()}>
+            <ImagePlus className="size-4" />{url ? t("partners.logo.change") : t("partners.logo.upload")}
+          </Button>
+          {url && (
+            <Button type="button" variant="secondary" className="!px-3 !py-1.5" busy={remove.isPending} onClick={clear}>
+              <Trash2 className="size-4" />{t("partners.logo.remove")}
+            </Button>
+          )}
+        </div>
+        {(upload.error ?? remove.error) && <div className="mt-2"><Alert>{(upload.error ?? remove.error)!.message}</Alert></div>}
+      </div>
+    </div>
+  );
+}
+
+export function uploadPartnerLogo(id: string, f: File): Promise<Partner> {
+  const body = new FormData();
+  body.append("file", f);
+  return call(api.POST("/api/v1/partners/{tenant_id}/logo", {
+    params: { path: { tenant_id: id } }, body: body as never, bodySerializer: (b) => b as unknown as FormData,
+  }));
+}

@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from app.core import catalog
 from app.models import (
     Module,
+    PartnerCatalogue,
     PartnerRateCard,
     SimCard,
     SimEvent,
@@ -33,6 +34,7 @@ from app.models import (
     TenantSupplier,
     TenantTree,
     TenantType,
+    User,
 )
 from app.models.supplier import new_id
 
@@ -319,6 +321,83 @@ def has_rate_card(db: Session, tenant_id: uuid.UUID) -> bool:
         )
         is not None
     )
+
+
+@dataclass
+class OnboardItem:
+    """One thing a partner needs before its onboarding is complete.
+
+    stage groups the items on the partner's dashboard; required items block activation (the same
+    ones as checklist()); target says where it is done: "step:<wizard step>" or "tab:<page tab>".
+    """
+
+    key: str
+    stage: str
+    ok: bool
+    required: bool
+    target: str
+
+
+ONBOARD_STAGES = ("profile", "commercial", "access", "live")
+
+
+def onboarding(db: Session, tenant: Tenant, p: TenantProfile | None) -> list[OnboardItem]:
+    """Everything that makes a partner fully onboarded, done or not.
+
+    Items for a module the partner doesn't have (catalogues, SIM stock, the partner API) are
+    left out, so a partner can reach 100% with what it actually uses.
+    """
+    checks = {c.key: c for c in checklist(db, tenant, p)}
+    lv = levels(db, tenant.id)
+    on = {k for k, v in lv.items() if v != "off"}
+    live = tenant.status is not TenantStatus.ONBOARDING
+    access_seen = p is None or p.setup_step >= STEPS.index("access") + 2
+
+    def req(key: str, stage: str, target: str) -> OnboardItem:
+        return OnboardItem(key, stage, checks[key].ok, True, target)
+
+    items = [
+        req("basics", "profile", "step:basics"),
+        OnboardItem("logo", "profile", bool(tenant.logo_file), False, "step:basics"),
+        req("country", "profile", "step:market"),
+        req("currency", "profile", "step:market"),
+        req("legal", "profile", "step:company"),
+        req("email", "profile", "step:company"),
+        req("admin", "profile", "step:contacts"),
+        req("terms", "commercial", "step:commercial"),
+        req("suppliers", "commercial", "tab:suppliers"),
+        req("rate_card", "commercial", "tab:rates"),
+        OnboardItem("access", "access", access_seen, False, "tab:access"),
+    ]
+    if "partner_api" in on:
+        items.append(
+            OnboardItem(
+                "live_api", "access", tenant.live_api_approved_at is not None, False, "tab:overview"
+            )
+        )
+    items.append(OnboardItem("activated", "live", live, True, "step:review"))
+    users = db.scalar(select(func.count()).where(User.tenant_id == tenant.id)) or 0
+    signed_in = (
+        db.scalar(
+            select(User.id)
+            .where(User.tenant_id == tenant.id, User.last_login_at.is_not(None))
+            .limit(1)
+        )
+        is not None
+    )
+    items.append(OnboardItem("users", "live", users > 0, False, "tab:users"))
+    items.append(OnboardItem("signed_in", "live", signed_in, False, "tab:users"))
+    if "catalogue" in on:
+        selling = db.scalar(
+            select(PartnerCatalogue.id)
+            .where(PartnerCatalogue.tenant_id == tenant.id, PartnerCatalogue.status == "active")
+            .limit(1)
+        )
+        items.append(OnboardItem("catalogue", "live", selling is not None, False, "tab:catalogues"))
+    if "inventory" in on and assigned_supplier_ids(db, tenant.id):
+        sims = db.scalar(select(SimCard.id).where(SimCard.partner_id == tenant.id).limit(1))
+        items.append(OnboardItem("stock", "live", sims is not None, False, "tab:stock"))
+    return items
 
 
 # --- SIM stock -------------------------------------------------------------------------------

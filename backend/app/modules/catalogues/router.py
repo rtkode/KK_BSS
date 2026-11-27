@@ -37,6 +37,7 @@ from app.models import (
 from app.services import audit, partners
 from app.services import catalogues as svc
 from app.services import partner_rates as pr
+from app.services.media import media_url
 
 router = APIRouter(prefix="/catalogues", tags=["catalogues"])
 
@@ -96,6 +97,7 @@ class AccountRow(BaseModel):
     bundles: int = 0  # bundles on sale, in catalogues on sale
     countries: int = 0  # countries covered by catalogues on sale
     below_cost: int = 0  # bundles on sale priced under their cost
+    logo_url: str | None = None
 
 
 class RateCardRef(BaseModel):
@@ -537,7 +539,7 @@ def accounts(db: DbDep, ctx: ViewCtx) -> list[AccountRow]:
             own=t.id == ctx.user.tenant_id,
             rate_card=_card_label(card),
             catalogues=s["n"], on_sale=s["on"], drafts=s["draft"], bundles=s["b"],
-            countries=len(s["iso"]), below_cost=s["below"],
+            countries=len(s["iso"]), below_cost=s["below"], logo_url=media_url(t.logo_file),
         ))  # fmt: skip
     out.sort(key=lambda a: (not a.own, a.name.lower()))
     return out
@@ -560,6 +562,7 @@ def list_all(db: DbDep, ctx: ViewCtx, tenant_id: uuid.UUID | None = None) -> Cat
             parent_name=parent.name if parent and parent.type is not TenantType.PLATFORM else None,
             own=t.id == ctx.user.tenant_id,
             rate_card=f"v{rc.card.version}" if rc.card else None, catalogues=len(rows),
+            logo_url=media_url(t.logo_file),
         ),
         rate_card=_card_ref(rc.card), suppliers=sups,
         catalogues=[_summary(c, rc) for c in rows],

@@ -23,6 +23,7 @@ from app.models import (
 )
 from app.models.base import utcnow
 from app.services import audit, iam, mail, tenants
+from app.services.media import media_url
 from app.services.tenancy import TenantRuleError, ancestor_ids, can_access
 
 router = APIRouter(prefix="/tenants", tags=["tenants"])
@@ -43,6 +44,7 @@ class TenantOut(BaseModel):
     depth: int
     live_api_approved: bool
     created_at: datetime
+    logo_url: str | None = None
 
 
 class ModuleState(BaseModel):
@@ -109,6 +111,7 @@ def _out(t: Tenant, depth: int) -> TenantOut:
         depth=depth,
         live_api_approved=t.live_api_approved_at is not None,
         created_at=t.created_at,
+        logo_url=media_url(t.logo_file),
     )
 
 

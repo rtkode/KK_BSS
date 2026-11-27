@@ -2438,6 +2438,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/partners/{tenant_id}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Logo
+         * @description Set the partner's logo (PNG, JPG or WebP).
+         *
+         *     While the partner's sign-in page still shows the logo it was given from the account above
+         *     (or none), the new logo goes on its sign-in page too.
+         */
+        post: operations["upload_logo_api_v1_partners__tenant_id__logo_post"];
+        /**
+         * Remove Logo
+         * @description Take the logo off: the partner's initials are shown instead. Its sign-in page keeps
+         *     whatever logo it has (change that under Branding).
+         */
+        delete: operations["remove_logo_api_v1_partners__tenant_id__logo_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partners/{tenant_id}/stock/allocate": {
         parameters: {
             query?: never;
@@ -3304,6 +3332,8 @@ export interface components {
              * @default 0
              */
             below_cost: number;
+            /** Logo Url */
+            logo_url?: string | null;
         };
         /** ActivateIn */
         ActivateIn: {
@@ -3769,6 +3799,11 @@ export interface components {
         };
         /** Body_upload_image_api_v1_branding__kind__post */
         Body_upload_image_api_v1_branding__kind__post: {
+            /** File */
+            file: string;
+        };
+        /** Body_upload_logo_api_v1_partners__tenant_id__logo_post */
+        Body_upload_logo_api_v1_partners__tenant_id__logo_post: {
             /** File */
             file: string;
         };
@@ -4421,6 +4456,8 @@ export interface components {
             status: components["schemas"]["TenantStatus"];
             /** Code */
             code: string | null;
+            /** Logo Url */
+            logo_url?: string | null;
         };
         /** CodeForm */
         CodeForm: {
@@ -6295,6 +6332,19 @@ export interface components {
             /** Size Bytes */
             size_bytes: number;
         };
+        /** OnboardOut */
+        OnboardOut: {
+            /** Key */
+            key: string;
+            /** Stage */
+            stage: string;
+            /** Ok */
+            ok: boolean;
+            /** Required */
+            required: boolean;
+            /** Target */
+            target: string;
+        };
         /** OptionSupplier */
         OptionSupplier: {
             /** Id */
@@ -6407,6 +6457,8 @@ export interface components {
             country_iso2: string | null;
             /** Currency */
             currency: string | null;
+            /** Logo Url */
+            logo_url?: string | null;
         };
         /** PartOut */
         PartOut: {
@@ -6496,6 +6548,10 @@ export interface components {
             live_api_approved: boolean;
             rights: components["schemas"]["PartnerRights"];
             rate_card?: components["schemas"]["RateCardBadge"] | null;
+            /** Logo Url */
+            logo_url?: string | null;
+            /** Onboarding */
+            onboarding?: components["schemas"]["OnboardOut"][];
         };
         /** PartnerKpis */
         PartnerKpis: {
@@ -6655,6 +6711,18 @@ export interface components {
              */
             created_at: string;
             rate_card?: components["schemas"]["RateCardBadge"] | null;
+            /** Logo Url */
+            logo_url?: string | null;
+            /**
+             * Onboarding Done
+             * @default 0
+             */
+            onboarding_done: number;
+            /**
+             * Onboarding Total
+             * @default 0
+             */
+            onboarding_total: number;
         };
         /** PartnerStockRow */
         PartnerStockRow: {
@@ -8749,6 +8817,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Logo Url */
+            logo_url?: string | null;
             /** Path */
             path: components["schemas"]["Crumb"][];
             /** Modules */
@@ -8784,6 +8854,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Logo Url */
+            logo_url?: string | null;
         };
         /**
          * TenantStatus
@@ -14125,6 +14197,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Activated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_logo_api_v1_partners__tenant_id__logo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_logo_api_v1_partners__tenant_id__logo_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_logo_api_v1_partners__tenant_id__logo_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerDetail"];
                 };
             };
             /** @description Validation Error */

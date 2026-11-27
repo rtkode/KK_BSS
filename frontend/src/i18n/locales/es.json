@@ -3061,7 +3061,105 @@
       "count_one": "{count} de {total} países",
       "count_other": "{count} de {total} países"
     },
-    "noRateCard": "Ninguna"
+    "noRateCard": "Ninguna",
+    "logo": {
+      "label": "Logotipo",
+      "hint": "PNG, JPG o WebP. Se muestra junto al nombre del socio en todas partes; sin él, se muestran sus iniciales.",
+      "upload": "Subir logotipo",
+      "change": "Cambiar logotipo",
+      "remove": "Quitar"
+    },
+    "onboard": {
+      "title": "Incorporación",
+      "complete": "Incorporación completa",
+      "allDone": "Todo está listo",
+      "requiredLeft_one": "Falta {count} elemento obligatorio para activarlo",
+      "requiredLeft_other": "Faltan {count} elementos obligatorios para activarlo",
+      "ready": "Listo para activar",
+      "liveLeft_one": "Activo, falta {count} elemento para terminar",
+      "liveLeft_other": "Activo, faltan {count} elementos para terminar",
+      "counts": "{done} de {total} hechos",
+      "next": "Siguiente: {item}",
+      "continue": "Continuar configuración",
+      "activate": "Revisar y activar",
+      "required": "Obligatorio",
+      "stage": {
+        "profile": "Perfil",
+        "commercial": "Comercial",
+        "access": "Acceso",
+        "live": "Puesta en marcha"
+      },
+      "item": {
+        "basics": {
+          "title": "Nombre y código de socio",
+          "hint": "Dale al socio un nombre y un código único."
+        },
+        "logo": {
+          "title": "Logotipo",
+          "hint": "Sube un logotipo; hasta entonces se muestran sus iniciales."
+        },
+        "country": {
+          "title": "País de origen",
+          "hint": "Desde dónde opera el socio."
+        },
+        "currency": {
+          "title": "Moneda comercial",
+          "hint": "La moneda en la que se le factura."
+        },
+        "legal": {
+          "title": "Razón social",
+          "hint": "Su nombre de empresa registrado."
+        },
+        "email": {
+          "title": "Correo de la empresa",
+          "hint": "Una dirección de correo principal de la empresa."
+        },
+        "admin": {
+          "title": "Primer administrador",
+          "hint": "Quién entra primero y gestiona sus usuarios."
+        },
+        "terms": {
+          "title": "Condiciones de pago",
+          "hint": "Los socios pospago necesitan condiciones de pago."
+        },
+        "suppliers": {
+          "title": "Proveedores",
+          "hint": "Al menos un proveedor mientras el inventario de SIM esté activo."
+        },
+        "rate_card": {
+          "title": "Tarifa activa",
+          "hint": "Lo que paga el socio. Necesaria para activarlo."
+        },
+        "access": {
+          "title": "Módulos y acceso",
+          "hint": "Elige los módulos que puede usar y con qué nivel."
+        },
+        "live_api": {
+          "title": "API real aprobada",
+          "hint": "Aprueba las claves de API reales cuando su integración esté lista."
+        },
+        "activated": {
+          "title": "Activado",
+          "hint": "Activa el socio para que su equipo pueda entrar."
+        },
+        "users": {
+          "title": "Usuarios añadidos",
+          "hint": "Su primer administrador se crea al activarlo."
+        },
+        "signed_in": {
+          "title": "Primer acceso",
+          "hint": "Nadie del socio ha entrado todavía."
+        },
+        "catalogue": {
+          "title": "Catálogo a la venta",
+          "hint": "Pon al menos un catálogo a la venta."
+        },
+        "stock": {
+          "title": "Stock de SIM",
+          "hint": "Asígnale stock de SIM de sus proveedores."
+        }
+      }
+    }
   },
   "dbp": {
     "subtitle": "Salud, velocidad, almacenamiento, copias de seguridad y alertas de la base de datos MySQL de la plataforma, en un solo lugar.",

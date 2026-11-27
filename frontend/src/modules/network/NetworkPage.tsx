@@ -6,7 +6,7 @@ import { useMe } from "@/app/queries";
 import { useT } from "@/i18n";
 import { Alert, Button, Card, Spinner, cx } from "@/ui";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
-import { PartnerStatus, STEPS, TierIcon, tierOf, usePartners, type PartnerRow } from "./partners";
+import { PartnerLogo, PartnerStatus, tierOf, usePartners, type PartnerRow } from "./partners";
 
 type Node = PartnerRow & { tier: string; kids: Node[] };
 
@@ -165,8 +165,8 @@ export function NetworkPage() {
                             className={cx("mr-1 grid size-5 place-items-center rounded text-slate-400 hover:bg-slate-200/60 hover:text-slate-700", !kids && "invisible")}>
                             {open ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
                           </button>
-                          <Link to={n.status === "onboarding" ? `/network/${n.id}/setup` : `/network/${n.id}`} className="flex min-w-0 items-center gap-3">
-                            <TierIcon tier={n.tier} />
+                          <Link to={`/network/${n.id}`} className="flex min-w-0 items-center gap-3">
+                            <PartnerLogo name={n.name} url={n.logo_url} tier={n.tier} className="size-9" />
                             <span className="min-w-0">
                               <span className="flex items-center gap-2">
                                 <span className="truncate font-medium text-slate-900 group-hover:text-brand">{n.name}</span>
@@ -193,13 +193,13 @@ export function NetworkPage() {
                       <td className="px-3 py-2">
                         <div className="flex items-center gap-2">
                           <PartnerStatus status={n.status} />
-                          {n.status === "onboarding" && (
-                            <span className="flex items-center gap-1.5 text-xs text-slate-500" title={t("partners.setupProgress")}>
+                          {n.onboarding_total > 0 && n.onboarding_done < n.onboarding_total && (
+                            <Link to={`/network/${n.id}`} className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-800" title={t("partners.setupProgress")}>
                               <span className="h-1.5 w-14 overflow-hidden rounded-full bg-slate-200">
-                                <span className="block h-full rounded-full bg-amber-500" style={{ width: `${Math.round(((n.setup_step - 1) / STEPS.length) * 100)}%` }} />
+                                <span className={cx("block h-full rounded-full", n.status === "onboarding" ? "bg-amber-500" : "bg-brand")} style={{ width: `${Math.round((n.onboarding_done / n.onboarding_total) * 100)}%` }} />
                               </span>
-                              {n.setup_step - 1}/{STEPS.length}
-                            </span>
+                              <span className="tabular-nums">{n.onboarding_done}/{n.onboarding_total}</span>
+                            </Link>
                           )}
                         </div>
                       </td>
