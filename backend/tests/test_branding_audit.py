@@ -92,7 +92,8 @@ def test_system_status(admin: Session) -> None:
     assert body["tenants"] == 1 and body["users"] == 1
     modules = {m["key"]: m["enabled"] for m in body["modules"]}
     assert modules["branding"] is True
-    assert modules["catalogue"] is False
+    assert modules["catalogue"] is True
+    assert modules["orders"] is False
 
 
 def test_appearance_theme_and_login_layout(admin: Session) -> None:

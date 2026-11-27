@@ -1,0 +1,776 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  AlertTriangle, ArrowLeft, Check as CheckIcon, Copy, Heart, ImageOff, MessageSquare, Phone, PhoneIncoming, Plus, RefreshCw, Rocket, Save,
+  Search, Star, Trash2, Wand2, Wifi, X,
+} from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { ApiError, api, call } from "@/api/client";
+import { useT } from "@/i18n";
+import { Alert, Button, Card, Modal, Spinner, cx } from "@/ui";
+import { Flag, useGeoNames } from "@/modules/geo/geo";
+import { readCell } from "@/modules/network/rates";
+import { Segmented } from "./CataloguesPage";
+import {
+  CAT_ICONS, CatalogueStatus, KINDS, MB_PER_GB, MarginChip, averages, bundleCost, catIcon, catKeys, marginOf, megabytes, money, priceBy, rate,
+  sizeLabel, useBaseRates, useCatalogue, useCatalogues, type Avgs, type CatalogueDetail, type CountryRate, type Kind, type PriceRule,
+  type RateKey, type Service,
+} from "./catalogues";
+
+type Form = {
+  name: string; description: string; image_url: string; icon: string; is_popular: boolean; is_favorite: boolean;
+  kind: Kind; region_id: string | null; supplier_id: string | null; countries: string[]; sort_order: number;
+};
+type Row = {
+  key: string; id: string | null; name: string; service: Service; data_amount: number; data_unit: "MB" | "GB";
+  voice_minutes: number | null; sms_count: number | null; validity_days: number; price: number | null; rule: PriceRule | null;
+  is_active: boolean; saved_cost: number | null;
+};
+
+let seq = 0;
+const newKey = () => `n${++seq}`;
+const blankForm = (supplier: string | null): Form => ({
+  name: "", description: "", image_url: "", icon: "globe", is_popular: false, is_favorite: false, kind: "regional",
+  region_id: null, supplier_id: supplier, countries: [], sort_order: 0,
+});
+const SIZES_GB = [1, 3, 5, 10, 20];
+const VALIDITIES = [7, 15, 30];
+
+function fromDetail(c: CatalogueDetail): { form: Form; rows: Row[] } {
+  return {
+    form: {
+      name: c.name, description: c.description ?? "", image_url: c.image_url ?? "", icon: c.icon ?? "globe", is_popular: c.is_popular,
+      is_favorite: c.is_favorite, kind: c.kind, region_id: c.region_id ?? null, supplier_id: c.supplier_id ?? "", countries: c.countries,
+      sort_order: c.sort_order,
+    },
+    rows: c.items.map((b) => ({
+      key: b.id, id: b.id, name: b.name ?? "", service: b.service, data_amount: b.data_amount, data_unit: b.data_unit,
+      voice_minutes: b.voice_minutes ?? null, sms_count: b.sms_count ?? null, validity_days: b.validity_days, price: b.price ?? null,
+      rule: b.price_rule ? { ...b.price_rule } : null, is_active: b.is_active, saved_cost: b.cost ?? null,
+    })),
+  };
+}
+
+/** Partners > Catalogues > (one): details, countries by type, bundles priced on the rate card. */
+export function CatalogueEditor() {
+  const { catalogueId } = useParams();
+  const [params] = useSearchParams();
+  const isNew = !catalogueId;
+  const one = useCatalogue(catalogueId);
+  const tenantId = isNew ? params.get("tenant") ?? undefined : one.data?.tenant_id;
+  const list = useCatalogues(tenantId);
+
+  if ((!isNew && one.isPending) || list.isPending) return <Spinner />;
+  if (one.error) return <Alert>{one.error.message}</Alert>;
+  if (list.error) return <Alert>{list.error.message}</Alert>;
+  if (!tenantId) return <Alert>{"Missing account."}</Alert>;
+  return <Editor key={catalogueId ?? "new"} tenantId={tenantId} detail={one.data} ctx={list.data} />;
+}
+
+function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: CatalogueDetail; ctx: NonNullable<ReturnType<typeof useCatalogues>["data"]> }) {
+  const t = useT();
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const names = useGeoNames();
+  const initial = useMemo(() => (detail ? fromDetail(detail) : { form: blankForm(ctx.suppliers[0]?.id ?? null), rows: [] as Row[] }), [detail, ctx]);
+  const [form, setForm] = useState<Form>(initial.form);
+  const [rows, setRows] = useState<Row[]>(initial.rows);
+  const [dirty, setDirty] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<null | number>(null);
+  const [askDelete, setAskDelete] = useState(false);
+  const manage = detail ? detail.can_manage : ctx.can_manage;
+  const currency = ctx.rate_card?.currency ?? "";
+
+  const rates = useBaseRates(tenantId, form.supplier_id);
+  const table = useMemo(() => new Map((rates.data?.countries ?? []).map((c) => [c.iso2, c])), [rates.data]);
+  const avg = useMemo(() => (form.countries.length && table.size ? averages(table, form.countries) : null), [table, form.countries]);
+
+  const set = <K extends keyof Form>(k: K, v: Form[K]) => { setForm((f) => ({ ...f, [k]: v })); setDirty(true); };
+  const setRow = (key: string, patch: Partial<Row>) => { setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r))); setDirty(true); };
+
+  // Prices set by a margin follow the cost as countries and sizes change.
+  const costed = rows.map((r) => {
+    const cost = bundleCost(avg, r);
+    const price = r.rule ? priceBy(cost, r.rule) : r.price;
+    return { ...r, cost, high: bundleCost(avg, r, "highest"), price };
+  });
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  const body = () => ({
+    name: form.name, description: form.description || null, image_url: form.image_url || null, icon: form.icon || null,
+    is_popular: form.is_popular, is_favorite: form.is_favorite, kind: form.kind, region_id: form.region_id,
+    supplier_id: form.supplier_id ?? "", countries: form.countries, sort_order: form.sort_order,
+    bundles: costed.map((r, i) => ({
+      id: r.id, name: r.name || null, service: r.service, data_amount: r.data_amount, data_unit: r.data_unit,
+      voice_minutes: r.service === "full" ? r.voice_minutes : null, sms_count: r.service === "full" ? r.sms_count : null,
+      validity_days: r.validity_days, price: r.price, price_rule: r.rule ? { ...r.rule, charm: !!r.rule.charm } : null, is_active: r.is_active, sort_order: i,
+    })),
+  });
+
+  const after = (c: CatalogueDetail) => {
+    void qc.invalidateQueries({ queryKey: catKeys.all });
+    qc.setQueryData(catKeys.one(c.id), c);
+    setDirty(false);
+    setError(null);
+    if (!detail) nav(`/catalogues/${c.id}`, { replace: true });
+    else { const next = fromDetail(c); setForm(next.form); setRows(next.rows); }
+  };
+  const fail = (e: Error) => setError(e.message);
+
+  const save = useMutation({
+    mutationFn: () => detail
+      ? call(api.PUT("/api/v1/catalogues/{catalogue_id}", { params: { path: { catalogue_id: detail.id } }, body: body() }))
+      : call(api.POST("/api/v1/catalogues", { params: { query: { tenant_id: tenantId } }, body: body() })),
+    onSuccess: after, onError: fail,
+  });
+  const setStatus = useMutation({
+    mutationFn: (v: { status: "active" | "inactive" | "draft"; confirm?: boolean }) =>
+      call(api.POST("/api/v1/catalogues/{catalogue_id}/status", { params: { path: { catalogue_id: detail!.id } }, body: { status: v.status, confirm_below_cost: !!v.confirm } })),
+    onSuccess: (c) => { setConfirm(null); after(c); },
+    onError: (e: Error) => {
+      const d = e instanceof ApiError && Array.isArray(e.detail) ? (e.detail as unknown[]) : [];
+      if (e instanceof ApiError && e.status === 409 && d[0] === "below_cost") setConfirm(Number(d[1] ?? 1));
+      else fail(e);
+    },
+  });
+  const recost = useMutation({
+    mutationFn: () => call(api.POST("/api/v1/catalogues/{catalogue_id}/recost", { params: { path: { catalogue_id: detail!.id } } })),
+    onSuccess: (r) => after(r.catalogue), onError: fail,
+  });
+  const copy = useMutation({
+    mutationFn: () => call(api.POST("/api/v1/catalogues/{catalogue_id}/copy", { params: { path: { catalogue_id: detail!.id } } })),
+    onSuccess: (c) => { void qc.invalidateQueries({ queryKey: catKeys.all }); nav(`/catalogues/${c.id}`); }, onError: fail,
+  });
+  const remove = useMutation({
+    mutationFn: () => call(api.DELETE("/api/v1/catalogues/{catalogue_id}", { params: { path: { catalogue_id: detail!.id } } })),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: catKeys.all }); nav(`/catalogues?tenant=${tenantId}`); }, onError: fail,
+  });
+
+  const addRows = (sizes: number[], days: number[], service: Service = "data") => {
+    const have = new Set(rows.map((r) => `${r.service}|${megabytes(r)}|${r.validity_days}`));
+    const extra: Row[] = [];
+    for (const s of sizes) for (const d of days) {
+      const k = `${service}|${s * MB_PER_GB}|${d}`;
+      if (have.has(k)) continue;
+      extra.push({
+        key: newKey(), id: null, name: "", service, data_amount: s, data_unit: "GB", validity_days: d,
+        voice_minutes: service === "full" ? 100 : null, sms_count: service === "full" ? 50 : null,
+        price: null, rule: { kind: "pct", value: 30, charm: true }, is_active: true, saved_cost: null,
+      });
+    }
+    if (extra.length) { setRows((rs) => [...rs, ...extra]); setDirty(true); }
+  };
+
+  const busy = save.isPending || setStatus.isPending;
+  const drift = detail?.cost_changes ?? 0;
+  const title = form.name || (detail ? detail.name : t("catalogues.editor.newTitle"));
+  const ready = form.name.trim() && form.supplier_id != null && form.countries.length > 0;
+
+  return (
+    <div className="min-w-0 pb-24">
+      <Link to={`/catalogues?tenant=${tenantId}`} className="mb-3 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800">
+        <ArrowLeft className="size-4" />{t("catalogues.editor.back", { name: ctx.account.name })}
+      </Link>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <CatalogueAvatar icon={form.icon} image={form.image_url} />
+          <div className="min-w-0">
+            <p className="text-brand-ink mb-1 text-[0.7rem] font-semibold uppercase tracking-[0.16em]">{t("catalogues.title")}</p>
+            <h1 className="font-display truncate text-[1.65rem] leading-[1.1] text-slate-900 sm:text-[2rem]">{title}</h1>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-slate-500">
+              {detail && <CatalogueStatus status={detail.status} />}
+              <span>{ctx.account.name}</span>
+              {ctx.rate_card && <span>· {t("catalogues.editor.costsFrom", { card: `v${ctx.rate_card.version}`, currency })}</span>}
+            </div>
+          </div>
+        </div>
+        {manage && (
+          <div className="flex flex-wrap gap-2">
+            {detail && <Button variant="secondary" busy={copy.isPending} onClick={() => copy.mutate()}><Copy className="size-4" />{t("catalogues.editor.copy")}</Button>}
+            {detail && detail.status !== "active" && <Button variant="secondary" onClick={() => setAskDelete(true)}><Trash2 className="size-4" />{t("catalogues.editor.delete")}</Button>}
+            <Button variant={detail?.status === "active" || !detail ? "primary" : "secondary"} busy={save.isPending} disabled={!ready || (!dirty && !!detail)} onClick={() => save.mutate()}>
+              <Save className="size-4" />{detail ? t("catalogues.editor.save") : t("catalogues.editor.create")}
+            </Button>
+            {detail && detail.status !== "active" && (
+              <Button busy={setStatus.isPending} disabled={dirty} title={dirty ? t("catalogues.editor.saveFirst") : undefined} onClick={() => setStatus.mutate({ status: "active" })}>
+                <Rocket className="size-4" />{t("catalogues.editor.activate")}
+              </Button>
+            )}
+            {detail?.status === "active" && (
+              <Button variant="secondary" busy={setStatus.isPending} onClick={() => setStatus.mutate({ status: "inactive" })}>{t("catalogues.editor.deactivate")}</Button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {error && <div className="mb-4"><Alert>{error}</Alert></div>}
+      {!ctx.rate_card && <div className="mb-4"><Alert>{t("catalogues.noCard", { name: ctx.account.name })}</Alert></div>}
+      {drift > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-sky-50 px-4 py-3 text-sm text-sky-900 ring-1 ring-sky-200">
+          <AlertTriangle className="size-4 shrink-0" />
+          <span className="flex-1">{t("catalogues.editor.drift", { count: drift })}</span>
+          {manage && <Button variant="secondary" busy={recost.isPending} disabled={dirty} onClick={() => recost.mutate()}><RefreshCw className="size-4" />{t("catalogues.editor.recost")}</Button>}
+        </div>
+      )}
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0 space-y-5">
+          <DetailsCard form={form} set={set} disabled={!manage} />
+          <CountriesCard form={form} set={set} setForm={(f) => { setForm(f); setDirty(true); }} ctx={ctx} rates={rates.data} table={table} loading={rates.isFetching && !rates.data} disabled={!manage} names={names} />
+        </div>
+        <aside className="space-y-5 lg:sticky lg:top-6 lg:self-start">
+          <RatesPanel avg={avg} countries={form.countries} table={table} currency={currency} names={names} />
+          <PreviewCard form={form} rows={costed} currency={currency} names={names} table={table} />
+        </aside>
+      </div>
+      <div className="mt-5">
+        <BundlesCard rows={costed} avg={avg} currency={currency} disabled={!manage || !form.countries.length}
+            setRow={setRow} addRows={addRows}
+            removeRow={(key) => { setRows((rs) => rs.filter((r) => r.key !== key)); setDirty(true); }}
+            bulk={(rule, only) => { setRows((rs) => rs.map((r) => (only && !only.has(r.key) ? r : { ...r, rule: { ...rule }, price: null }))); setDirty(true); }} />
+      </div>
+
+      {confirm != null && detail && (
+        <Modal title={t("catalogues.editor.belowTitle")} onClose={() => setConfirm(null)}>
+          <p className="text-sm text-slate-600">{t("catalogues.editor.belowBody", { count: confirm })}</p>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setConfirm(null)}>{t("common.cancel")}</Button>
+            <Button busy={setStatus.isPending} onClick={() => setStatus.mutate({ status: "active", confirm: true })}>{t("catalogues.editor.belowGo")}</Button>
+          </div>
+        </Modal>
+      )}
+      {askDelete && detail && (
+        <Modal title={t("catalogues.editor.deleteTitle")} onClose={() => setAskDelete(false)}>
+          <p className="text-sm text-slate-600">{t("catalogues.editor.deleteBody", { name: detail.name })}</p>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setAskDelete(false)}>{t("common.cancel")}</Button>
+            <Button variant="danger" busy={remove.isPending} onClick={() => remove.mutate()}>{t("catalogues.editor.delete")}</Button>
+          </div>
+        </Modal>
+      )}
+      {busy && <span className="sr-only">…</span>}
+    </div>
+  );
+}
+
+function CatalogueAvatar({ icon, image }: { icon: string; image: string }) {
+  const Icon = catIcon(icon);
+  const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [image]);
+  return (
+    <span className="brand-tile relative hidden size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl text-white sm:flex">
+      {image && !broken ? <img src={image} alt="" className="absolute inset-0 size-full object-cover" onError={() => setBroken(true)} /> : <Icon className="size-6" strokeWidth={1.9} />}
+    </span>
+  );
+}
+
+function Section({ n, title, hint, children, aside }: { n: number; title: string; hint?: string; children: ReactNode; aside?: ReactNode }) {
+  return (
+    <Card>
+      <div className="-mt-1 mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 flex size-6 items-center justify-center rounded-full bg-brand/10 text-xs font-semibold text-brand">{n}</span>
+          <div>
+            <h2 className="font-semibold text-slate-900">{title}</h2>
+            {hint && <p className="mt-0.5 text-sm text-slate-500">{hint}</p>}
+          </div>
+        </div>
+        {aside}
+      </div>
+      {children}
+    </Card>
+  );
+}
+
+const inputCls = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm shadow-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:bg-slate-50 disabled:text-slate-500";
+
+function DetailsCard({ form, set, disabled }: { form: Form; set: <K extends keyof Form>(k: K, v: Form[K]) => void; disabled: boolean }) {
+  const t = useT();
+  const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [form.image_url]);
+  return (
+    <Section n={1} title={t("catalogues.editor.details")} hint={t("catalogues.editor.detailsHint")}>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block sm:col-span-2">
+          <span className="mb-1 block text-sm font-medium text-slate-700">{t("catalogues.field.name")}</span>
+          <input className={inputCls} value={form.name} maxLength={120} disabled={disabled} placeholder={t("catalogues.field.namePh")} onChange={(e) => set("name", e.target.value)} />
+        </label>
+        <div className="sm:col-span-2">
+          <span className="mb-1 block text-sm font-medium text-slate-700">{t("catalogues.field.image")}</span>
+          <div className="flex gap-3">
+            <div className="flex h-[42px] w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 ring-1 ring-slate-200">
+              {form.image_url && !broken ? <img src={form.image_url} alt="" className="size-full object-cover" onError={() => setBroken(true)} /> : <ImageOff className="size-4 text-slate-400" />}
+            </div>
+            <input className={inputCls} value={form.image_url} maxLength={1000} disabled={disabled} placeholder="https://…" aria-label={t("catalogues.field.image")} onChange={(e) => set("image_url", e.target.value)} />
+          </div>
+          {broken && form.image_url && <p className="mt-1 text-xs text-amber-700">{t("catalogues.field.imageBroken")}</p>}
+        </div>
+        <div className="sm:col-span-2">
+          <span className="mb-1.5 block text-sm font-medium text-slate-700">{t("catalogues.field.icon")}</span>
+          <div className="flex flex-wrap gap-1.5">
+            {Object.entries(CAT_ICONS).map(([k, Icon]) => (
+              <button key={k} type="button" disabled={disabled} title={k} aria-label={k} aria-pressed={form.icon === k} onClick={() => set("icon", k)}
+                className={cx("flex size-9 items-center justify-center rounded-lg ring-1 transition", form.icon === k ? "bg-brand text-white ring-brand" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300")}>
+                <Icon className="size-4" />
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="sm:col-span-2">
+          <span className="mb-1.5 block text-sm font-medium text-slate-700">{t("catalogues.field.tags")}</span>
+          <div className="flex flex-wrap gap-2">
+            <Toggle on={form.is_popular} disabled={disabled} onClick={() => set("is_popular", !form.is_popular)} icon={<Star className={cx("size-4", form.is_popular && "fill-amber-400 text-amber-500")} />} label={t("catalogues.popular")} />
+            <Toggle on={form.is_favorite} disabled={disabled} onClick={() => set("is_favorite", !form.is_favorite)} icon={<Heart className={cx("size-4", form.is_favorite && "fill-rose-400 text-rose-500")} />} label={t("catalogues.favorite")} />
+          </div>
+        </div>
+        <label className="block sm:col-span-2">
+          <span className="mb-1 block text-sm font-medium text-slate-700">{t("catalogues.field.description")}</span>
+          <textarea className={cx(inputCls, "min-h-[72px]")} value={form.description} maxLength={4000} disabled={disabled} onChange={(e) => set("description", e.target.value)} />
+        </label>
+      </div>
+    </Section>
+  );
+}
+
+function Toggle({ on, onClick, icon, label, disabled }: { on: boolean; onClick: () => void; icon: ReactNode; label: string; disabled?: boolean }) {
+  return (
+    <button type="button" aria-pressed={on} disabled={disabled} onClick={onClick}
+      className={cx("inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium ring-1 transition", on ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300")}>
+      {icon}{label}
+    </button>
+  );
+}
+
+type GeoNames = ReturnType<typeof useGeoNames>;
+
+function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disabled, names }: {
+  form: Form; set: <K extends keyof Form>(k: K, v: Form[K]) => void; setForm: (f: Form) => void;
+  ctx: NonNullable<ReturnType<typeof useCatalogues>["data"]>; rates: ReturnType<typeof useBaseRates>["data"]; table: Map<string, CountryRate>;
+  loading: boolean; disabled: boolean; names: GeoNames;
+}) {
+  const t = useT();
+  const [search, setSearch] = useState("");
+  const all = rates?.countries ?? [];
+  const chosen = new Set(form.countries);
+  const nameOf = (iso: string) => names.country({ iso2: iso, name: table.get(iso)?.name ?? iso });
+  const shown = all.filter((c) => !search || nameOf(c.iso2).toLowerCase().includes(search.toLowerCase()) || c.iso2.toLowerCase() === search.toLowerCase());
+  const regions = (rates?.regions ?? []).filter((g) => g.countries.length > 0 && (form.kind === "global" ? true : g.kind !== "global" && g.code !== "GLOBAL"));
+  const continents = new Set(form.countries.map((i) => table.get(i)?.continent).filter(Boolean));
+
+  const toggle = (iso: string) => {
+    if (form.kind === "single") return set("countries", [iso]);
+    set("countries", chosen.has(iso) ? form.countries.filter((x) => x !== iso) : [...form.countries, iso]);
+  };
+  const changeKind = (k: Kind) => setForm({ ...form, kind: k, region_id: null, countries: k === "single" ? form.countries.slice(0, 1) : k === "global" && form.countries.length < 2 ? all.map((c) => c.iso2) : form.countries });
+  const addRegion = (id: string, isos: string[]) => setForm({ ...form, region_id: id, countries: form.kind === "regional" && !form.countries.length ? isos : [...new Set([...form.countries, ...isos])] });
+
+  const problem = form.kind === "single" ? (form.countries.length !== 1 ? t("catalogues.rule.single") : null)
+    : form.kind === "regional" ? (form.countries.length < 2 ? t("catalogues.rule.regional") : null)
+    : form.countries.length < 2 || continents.size < 2 ? t("catalogues.rule.global") : null;
+
+  return (
+    <Section n={2} title={t("catalogues.editor.countries")} hint={t("catalogues.editor.countriesHint")}>
+      <div className="grid gap-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-end">
+        <div>
+          <span className="mb-1.5 block text-sm font-medium text-slate-700">{t("catalogues.field.kind")}</span>
+          <Segmented value={form.kind} onChange={(k) => !disabled && changeKind(k)} options={KINDS.map((k) => [k, t(`catalogues.kind.${k}`)] as [Kind, string])} />
+        </div>
+        <label className="block">
+          <span className="mb-1 block text-sm font-medium text-slate-700">{t("catalogues.field.supplier")}</span>
+          <select className={inputCls} disabled={disabled} value={form.supplier_id ?? ""} onChange={(e) => setForm({ ...form, supplier_id: e.target.value, countries: [], region_id: null })}>
+            {ctx.suppliers.map((s) => <option key={s.id} value={s.id}>{(s.name || t("catalogues.untied"))} · {t("catalogues.countries", { count: s.countries })}</option>)}
+          </select>
+        </label>
+      </div>
+      <p className="mt-2 text-xs text-slate-500">{t(`catalogues.kindHint.${form.kind}`)}</p>
+
+      {form.kind !== "single" && regions.length > 0 && (
+        <div className="mt-4">
+          <span className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate-500">{t("catalogues.editor.addRegion")}</span>
+          <div className="flex flex-wrap gap-1.5">
+            {form.kind === "global" && (
+              <button type="button" disabled={disabled} onClick={() => setForm({ ...form, countries: all.map((c) => c.iso2) })}
+                className="rounded-full bg-slate-900 px-3 py-1 text-xs font-medium text-white hover:bg-slate-800">{t("catalogues.editor.allCovered", { count: all.length })}</button>
+            )}
+            {regions.map((g) => {
+              const allIn = g.countries.every((i) => chosen.has(i));
+              return (
+                <button key={g.id} type="button" disabled={disabled} onClick={() => addRegion(g.id, g.countries)}
+                  className={cx("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ring-1 transition", allIn ? "bg-brand/10 text-brand ring-brand/30" : "bg-white text-slate-700 ring-slate-200 hover:ring-slate-300")}>
+                  {g.color && <span className="size-2 rounded-full" style={{ background: g.color }} />}
+                  {g.name}
+                  <span className="tabular-nums text-slate-400">{g.countries.length}/{g.total}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <div className="mt-4">
+        <div className="mb-1.5 flex items-center justify-between">
+          <span className="text-xs font-medium uppercase tracking-wide text-slate-500">{t("catalogues.editor.selected", { count: form.countries.length })}</span>
+          {form.countries.length > 0 && form.kind !== "single" && !disabled && (
+            <button type="button" className="text-xs font-medium text-slate-500 hover:text-red-700" onClick={() => setForm({ ...form, countries: [], region_id: null })}>{t("catalogues.editor.clear")}</button>
+          )}
+        </div>
+        {form.countries.length === 0 ? (
+          <p className="rounded-xl bg-slate-50 px-3 py-3 text-sm text-slate-500">{t("catalogues.editor.noneSelected")}</p>
+        ) : (
+          <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
+            {form.countries.map((iso) => (
+              <span key={iso} className="inline-flex items-center gap-1.5 rounded-lg bg-white py-1 pl-1.5 pr-1 text-xs ring-1 ring-slate-200">
+                <Flag iso2={iso} className="h-3 w-4 rounded-[2px]" />
+                <span className="font-medium text-slate-800">{nameOf(iso)}</span>
+                <span className="tabular-nums text-slate-400">{rate(table.get(iso)?.rates.data_per_mb)}</span>
+                {!disabled && <button type="button" aria-label={t("catalogues.editor.remove")} className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" onClick={() => toggle(iso)}><X className="size-3" /></button>}
+              </span>
+            ))}
+          </div>
+        )}
+        {problem && form.countries.length > 0 && <p className="mt-2 text-xs font-medium text-amber-700">{problem}</p>}
+      </div>
+
+      <div className="mt-4 overflow-hidden rounded-xl ring-1 ring-slate-200">
+        <div className="relative border-b border-slate-100 bg-slate-50/70">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("catalogues.editor.searchCountry")} aria-label={t("catalogues.editor.searchCountry")}
+            className="w-full bg-transparent py-2.5 pl-9 pr-3 text-sm focus:outline-none" />
+        </div>
+        <div className="grid grid-cols-[minmax(0,1fr)_72px_64px_120px] gap-x-2 border-b border-slate-100 px-3 py-1.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">
+          <span>{t("catalogues.col.country")}</span><span className="text-right">{t("catalogues.col.perMb")}</span><span className="text-right">{t("catalogues.col.perGb")}</span><span className="text-right">{t("catalogues.col.voiceSms")}</span>
+        </div>
+        <div className="max-h-72 overflow-y-auto">
+          {loading ? <div className="p-4"><Spinner /></div> : shown.length === 0 ? <p className="px-3 py-4 text-sm text-slate-500">{t("catalogues.noMatch")}</p> : shown.map((c) => {
+            const on = chosen.has(c.iso2);
+            return (
+              <button key={c.iso2} type="button" disabled={disabled} onClick={() => toggle(c.iso2)}
+                className={cx("grid w-full grid-cols-[minmax(0,1fr)_72px_64px_120px] items-center gap-x-2 border-b border-slate-50 px-3 py-2 text-left text-sm last:border-0", on ? "bg-brand/5" : "hover:bg-slate-50")}>
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className={cx("flex size-4 shrink-0 items-center justify-center border", form.kind === "single" ? "rounded-full" : "rounded", on ? "border-brand bg-brand text-white" : "border-slate-300 bg-white")}>{on && <CheckIcon className="size-3" />}</span>
+                  <Flag iso2={c.iso2} className="h-3 w-4 shrink-0 rounded-[2px]" />
+                  <span className="truncate text-slate-800">{nameOf(c.iso2)}</span>
+                  {c.networks > 0 && <span className="shrink-0 text-[11px] text-slate-400">{t("catalogues.networksAvg", { count: c.networks })}</span>}
+                </span>
+                <span className="text-right tabular-nums text-slate-700">{rate(c.rates.data_per_mb)}</span>
+                <span className="text-right tabular-nums text-slate-500">{money(c.rates.data_per_mb != null ? c.rates.data_per_mb * MB_PER_GB : null)}</span>
+                <span className="text-right text-xs tabular-nums text-slate-500">{c.rates.voice_mo != null || c.rates.sms != null ? `${rate(c.rates.voice_mo)} / ${rate(c.rates.sms)}` : "—"}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+type Costed = Row & { cost: number | null; high: number | null };
+
+function BundlesCard({ rows, avg, currency, disabled, setRow, addRows, removeRow, bulk }: {
+  rows: Costed[]; avg: Avgs | null; currency: string; disabled: boolean;
+  setRow: (key: string, p: Partial<Row>) => void; addRows: (sizes: number[], days: number[], service?: Service) => void;
+  removeRow: (key: string) => void; bulk: (rule: PriceRule, only?: Set<string>) => void;
+}) {
+  const t = useT();
+  const [sizes, setSizes] = useState<number[]>([1, 3, 5]);
+  const [days, setDays] = useState<number[]>([7, 30]);
+  const [service, setService] = useState<Service>("data");
+  const [margin, setMargin] = useState("30");
+  const [charm, setCharm] = useState(true);
+  const live = rows.filter((r) => r.is_active && r.price != null && r.cost != null);
+  const avgMargin = live.length ? live.reduce((a, r) => a + (marginOf(r.cost, r.price) ?? 0), 0) / live.length : null;
+  const below = rows.filter((r) => r.is_active && r.price != null && r.cost != null && r.price < r.cost - 1e-9).length;
+  const flip = (list: number[], v: number) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v].sort((a, b) => a - b));
+
+  return (
+    <Section n={3} title={t("catalogues.editor.bundles")} hint={t("catalogues.editor.bundlesHint")}
+      aside={rows.length > 0 ? (
+        <div className="flex items-center gap-3 text-xs text-slate-500">
+          <span>{t("catalogues.editor.avgMargin")} <MarginChip m={avgMargin} /></span>
+          {below > 0 && <span className="font-medium text-red-700">{t("catalogues.belowCount", { count: below })}</span>}
+        </div>
+      ) : undefined}>
+      {disabled && !rows.length ? (
+        <p className="rounded-xl bg-slate-50 px-3 py-3 text-sm text-slate-500">{t("catalogues.editor.pickFirst")}</p>
+      ) : (
+        <>
+          {avg && (
+            <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-500">
+              <span>{t("catalogues.editor.costsAt")}</span>
+              <span><Wifi className="mr-1 inline size-3.5 text-slate-400" /><b className="font-semibold tabular-nums text-slate-800">{money(avg.data_per_mb.value != null ? avg.data_per_mb.value * MB_PER_GB : null, currency)}</b> / GB</span>
+              <span><Phone className="mr-1 inline size-3.5 text-slate-400" /><b className="font-semibold tabular-nums text-slate-800">{rate(avg.voice_mo.value)}</b> / min</span>
+              <span><MessageSquare className="mr-1 inline size-3.5 text-slate-400" /><b className="font-semibold tabular-nums text-slate-800">{rate(avg.sms.value)}</b> / SMS</span>
+            </div>
+          )}
+          <div className="rounded-xl bg-slate-50/80 p-3 ring-1 ring-slate-200/70">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <span className="text-sm font-medium text-slate-700">{t("catalogues.editor.quickAdd")}</span>
+              <Segmented size="sm" value={service} onChange={setService} options={[["data", t("catalogues.service.data")], ["full", t("catalogues.service.full")]]} />
+              <div className="flex flex-wrap items-center gap-1">
+                {SIZES_GB.map((s) => <Chip key={s} on={sizes.includes(s)} onClick={() => setSizes(flip(sizes, s))}>{s} GB</Chip>)}
+              </div>
+              <span className="text-slate-300">×</span>
+              <div className="flex flex-wrap items-center gap-1">
+                {VALIDITIES.map((d) => <Chip key={d} on={days.includes(d)} onClick={() => setDays(flip(days, d))}>{t("catalogues.days", { count: d })}</Chip>)}
+              </div>
+              <Button variant="secondary" disabled={disabled || !sizes.length || !days.length} onClick={() => addRows(sizes, days, service)}>
+                <Plus className="size-4" />{t("catalogues.editor.addN", { count: sizes.length * days.length })}
+              </Button>
+            </div>
+          </div>
+
+          {rows.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+              <Wand2 className="size-4 text-brand" />
+              <span className="font-medium text-slate-700">{t("catalogues.editor.priceAll")}</span>
+              <div className="relative">
+                <input value={margin} onChange={(e) => setMargin(e.target.value)} inputMode="decimal" aria-label={t("catalogues.editor.marginPct")}
+                  className="w-20 rounded-lg border border-slate-200 bg-white py-1.5 pl-2 pr-6 text-right text-sm tabular-nums focus:border-brand focus:outline-none" />
+                <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-400">%</span>
+              </div>
+              <label className="inline-flex items-center gap-1.5 text-slate-600">
+                <input type="checkbox" checked={charm} onChange={(e) => setCharm(e.target.checked)} className="rounded border-slate-300 text-brand focus:ring-brand" />
+                {t("catalogues.editor.charm")}
+              </label>
+              <Button variant="secondary" disabled={disabled || !Number.isFinite(Number(margin)) || margin.trim() === ""} onClick={() => bulk({ kind: "pct", value: Number(margin), charm, round: charm ? null : 2 })}>
+                {t("catalogues.editor.apply")}
+              </Button>
+            </div>
+          )}
+
+          <div className="-mx-6 mt-4 overflow-x-auto">
+            <table className="w-full min-w-[920px] text-sm">
+              <thead>
+                <tr className="border-y border-slate-100 bg-slate-50/60 text-left text-[11px] font-medium uppercase tracking-wide text-slate-500">
+                  <th className="py-2 pl-6 pr-2">{t("catalogues.col.service")}</th>
+                  <th className="px-2 py-2">{t("catalogues.col.data")}</th>
+                  <th className="px-2 py-2">{t("catalogues.col.voiceSmsInc")}</th>
+                  <th className="px-2 py-2">{t("catalogues.col.validity")}</th>
+                  <th className="px-2 py-2 text-right">{t("catalogues.col.cost")}</th>
+                  <th className="px-2 py-2">{t("catalogues.col.price")}</th>
+                  <th className="px-2 py-2 text-right">{t("catalogues.col.margin")}</th>
+                  <th className="px-2 py-2 text-right">{t("catalogues.col.pricePerGb")}</th>
+                  <th className="px-2 py-2 text-center">{t("catalogues.col.onSale")}</th>
+                  <th className="py-2 pl-2 pr-6" />
+                </tr>
+              </thead>
+              <tbody>
+                {rows.length === 0 ? (
+                  <tr><td colSpan={10} className="px-6 py-8 text-center text-sm text-slate-500">{t("catalogues.editor.noBundles")}</td></tr>
+                ) : rows.map((r) => (
+                  <BundleRow key={r.key} r={r} avg={avg} disabled={disabled} set={(p) => setRow(r.key, p)} remove={() => removeRow(r.key)} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <Button variant="secondary" disabled={disabled} onClick={() => addRows([1], [7], service)}><Plus className="size-4" />{t("catalogues.editor.addOne")}</Button>
+            <p className="text-xs text-slate-500">{t("catalogues.editor.cellHelp")}</p>
+          </div>
+        </>
+      )}
+    </Section>
+  );
+}
+
+function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" aria-pressed={on} onClick={onClick}
+      className={cx("rounded-md px-2 py-1 text-xs font-medium ring-1 transition", on ? "bg-brand text-white ring-brand" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300")}>
+      {children}
+    </button>
+  );
+}
+
+const cellCls = "rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm tabular-nums focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:bg-slate-50";
+
+function BundleRow({ r, avg, disabled, set, remove }: { r: Costed; avg: Avgs | null; disabled: boolean; set: (p: Partial<Row>) => void; remove: () => void }) {
+  const t = useT();
+  const [text, setText] = useState<string | null>(null);
+  const m = marginOf(r.cost, r.price);
+  const gb = megabytes(r) / MB_PER_GB;
+  const commit = () => {
+    if (text == null) return;
+    const v = readCell(text);
+    setText(null);
+    if (!v) return;
+    if (v.kind === "none") set({ price: null, rule: null });
+    else if (v.kind === "price") set({ price: Math.round(v.value * 1e6) / 1e6, rule: null });
+    else set({ rule: { kind: v.kind, value: v.value, round: 2 }, price: null });
+  };
+  const cannot = avg && r.cost == null;
+  const ruleText = r.rule ? (r.rule.kind === "pct" ? t("catalogues.rule.pct", { value: r.rule.value }) : t("catalogues.rule.amount", { value: r.rule.value })) + (r.rule.charm ? " · .99" : "") : r.price != null ? t("catalogues.rule.typed") : "";
+
+  return (
+    <tr className={cx("border-b border-slate-100 align-top last:border-0", !r.is_active && "opacity-55")}>
+      <td className="py-2 pl-6 pr-2">
+        <select className={cx(cellCls, "w-[118px]")} value={r.service} disabled={disabled} aria-label={t("catalogues.col.service")}
+          onChange={(e) => { const s = e.target.value as Service; set({ service: s, voice_minutes: s === "full" ? r.voice_minutes ?? 100 : null, sms_count: s === "full" ? r.sms_count ?? 50 : null }); }}>
+          <option value="data">{t("catalogues.service.data")}</option>
+          <option value="full">{t("catalogues.service.full")}</option>
+        </select>
+      </td>
+      <td className="px-2 py-2">
+        <div className="flex items-center gap-1">
+          <Wifi className="size-3.5 shrink-0 text-slate-400" />
+          <input className={cx(cellCls, "w-16 text-right")} type="number" min={0} step="any" value={r.data_amount} disabled={disabled} aria-label={t("catalogues.col.data")}
+            onChange={(e) => set({ data_amount: Number(e.target.value) })} />
+          <select className={cx(cellCls, "w-[62px]")} value={r.data_unit} disabled={disabled} aria-label={t("catalogues.col.unit")} onChange={(e) => set({ data_unit: e.target.value as "MB" | "GB" })}>
+            <option>MB</option><option>GB</option>
+          </select>
+        </div>
+      </td>
+      <td className="px-2 py-2">
+        {r.service === "full" ? (
+          <div className="flex items-center gap-1">
+            <Phone className="size-3.5 shrink-0 text-slate-400" />
+            <input className={cx(cellCls, "w-16 text-right")} type="number" min={0} value={r.voice_minutes ?? ""} disabled={disabled} aria-label={t("catalogues.col.minutes")} placeholder="min"
+              onChange={(e) => set({ voice_minutes: e.target.value === "" ? null : Math.max(0, Math.round(Number(e.target.value))) })} />
+            <MessageSquare className="ml-1 size-3.5 shrink-0 text-slate-400" />
+            <input className={cx(cellCls, "w-16 text-right")} type="number" min={0} value={r.sms_count ?? ""} disabled={disabled} aria-label={t("catalogues.col.sms")} placeholder="SMS"
+              onChange={(e) => set({ sms_count: e.target.value === "" ? null : Math.max(0, Math.round(Number(e.target.value))) })} />
+          </div>
+        ) : <span className="inline-block py-1.5 text-slate-300">—</span>}
+      </td>
+      <td className="px-2 py-2">
+        <div className="flex items-center gap-1">
+          <input className={cx(cellCls, "w-16 text-right")} type="number" min={1} value={r.validity_days} disabled={disabled} aria-label={t("catalogues.col.validity")}
+            onChange={(e) => set({ validity_days: Math.max(1, Math.round(Number(e.target.value))) })} />
+          <span className="text-xs text-slate-500">{t("catalogues.daysShort")}</span>
+        </div>
+      </td>
+      <td className="px-2 py-2 text-right">
+        <div className="py-1.5 font-medium tabular-nums text-slate-800">{cannot ? <span className="text-xs text-red-700">{t("catalogues.editor.noRate")}</span> : money(r.cost)}</div>
+        {r.high != null && r.cost != null && r.high > r.cost + 1e-9 && <div className="text-[11px] tabular-nums text-slate-400" title={t("catalogues.editor.dearestHint")}>{t("catalogues.editor.dearest", { value: money(r.high) })}</div>}
+        {r.saved_cost != null && r.cost != null && Math.abs(r.saved_cost - r.cost) > 1e-6 && <div className="text-[11px] text-sky-700">{t("catalogues.editor.was", { value: money(r.saved_cost) })}</div>}
+      </td>
+      <td className="px-2 py-2">
+        <input className={cx(cellCls, "w-24 text-right font-medium", r.price != null && r.cost != null && r.price < r.cost && "border-red-300 bg-red-50/50 text-red-800")}
+          value={text ?? (r.price != null ? r.price.toFixed(2) : "")} placeholder={t("catalogues.editor.pricePh")} disabled={disabled} aria-label={t("catalogues.col.price")}
+          onFocus={() => setText(r.price != null ? String(r.price) : "")} onChange={(e) => setText(e.target.value)} onBlur={commit}
+          onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setText(null); }} />
+        {ruleText && <div className="mt-0.5 text-[11px] text-slate-400">{ruleText}</div>}
+      </td>
+      <td className="px-2 py-2 text-right"><div className="py-1.5"><MarginChip m={m} /></div>{r.price != null && r.cost != null && <div className="text-[11px] tabular-nums text-slate-400">{money(r.price - r.cost)}</div>}</td>
+      <td className="px-2 py-2 text-right"><div className="py-1.5 tabular-nums text-slate-600">{r.price != null && gb > 0 ? money(r.price / gb) : "—"}</div></td>
+      <td className="px-2 py-2 text-center">
+        <input type="checkbox" className="mt-2 rounded border-slate-300 text-brand focus:ring-brand" checked={r.is_active} disabled={disabled} aria-label={t("catalogues.col.onSale")} onChange={(e) => set({ is_active: e.target.checked })} />
+      </td>
+      <td className="py-2 pl-2 pr-6 text-right">
+        {!disabled && <button type="button" aria-label={t("catalogues.editor.removeBundle")} onClick={remove} className="mt-1 rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-700"><Trash2 className="size-4" /></button>}
+      </td>
+    </tr>
+  );
+}
+
+const RATE_ICON: Record<RateKey, typeof Wifi> = { data_per_mb: Wifi, voice_mo: Phone, voice_mt: PhoneIncoming, sms: MessageSquare };
+
+function RatesPanel({ avg, countries, table, currency, names }: { avg: Avgs | null; countries: string[]; table: Map<string, CountryRate>; currency: string; names: GeoNames }) {
+  const t = useT();
+  const order: RateKey[] = ["data_per_mb", "voice_mo", "voice_mt", "sms"];
+  const list = countries.map((iso) => ({ iso, v: table.get(iso)?.rates.data_per_mb ?? null })).sort((a, b) => (b.v ?? 0) - (a.v ?? 0));
+  const top = Math.max(...list.map((x) => x.v ?? 0), 0);
+  return (
+    <Card>
+      <div className="-mt-1 mb-3">
+        <h2 className="font-semibold text-slate-900">{t("catalogues.rates.title")}</h2>
+        <p className="text-xs text-slate-500">{countries.length > 1 ? t("catalogues.rates.avgOf", { count: countries.length }) : t("catalogues.rates.single")}</p>
+      </div>
+      {!avg ? (
+        <p className="rounded-xl bg-slate-50 px-3 py-4 text-center text-sm text-slate-500">{t("catalogues.rates.empty")}</p>
+      ) : (
+        <>
+          <div className="rounded-xl bg-gradient-to-br from-brand/10 to-white p-3 ring-1 ring-brand/20">
+            <p className="text-xs text-slate-500">{t("catalogues.rates.dataPerGb")}</p>
+            <p className="text-2xl font-semibold tabular-nums text-slate-900">{money(avg.data_per_mb.value != null ? avg.data_per_mb.value * MB_PER_GB : null, currency)}</p>
+            <p className="text-xs tabular-nums text-slate-500">{rate(avg.data_per_mb.value)} / MB</p>
+          </div>
+          <dl className="mt-3 divide-y divide-slate-100">
+            {order.map((k) => {
+              const a = avg[k];
+              const Icon = RATE_ICON[k];
+              return (
+                <div key={k} className="flex items-start justify-between gap-3 py-2">
+                  <dt className="flex items-center gap-2 text-sm text-slate-600"><Icon className="size-3.5 text-slate-400" />{t(`catalogues.rates.${k}`)}</dt>
+                  <dd className="text-right">
+                    <span className="text-sm font-semibold tabular-nums text-slate-900">{rate(a.value)}</span>
+                    {a.priced > 1 && a.lowest !== a.highest && <span className="block text-[11px] tabular-nums text-slate-400">{rate(a.lowest)} – {rate(a.highest)}</span>}
+                    {a.missing.length > 0 && a.priced > 0 && <span className="block text-[11px] text-amber-700">{t("catalogues.rates.missing", { count: a.missing.length })}</span>}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+          {list.length > 1 && (
+            <div className="mt-3 border-t border-slate-100 pt-3">
+              <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">{t("catalogues.rates.byCountry")}</p>
+              <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
+                {list.map(({ iso, v }) => (
+                  <div key={iso} className="grid grid-cols-[16px_minmax(0,1fr)_64px] items-center gap-2 text-xs">
+                    <Flag iso2={iso} className="h-3 w-4 rounded-[2px]" />
+                    <div className="min-w-0">
+                      <div className="truncate text-slate-700">{names.country({ iso2: iso, name: table.get(iso)?.name ?? iso })}</div>
+                      <div className="mt-0.5 h-1 rounded-full bg-slate-100"><div className={cx("h-1 rounded-full", v === top ? "bg-amber-400" : "bg-brand/60")} style={{ width: `${top ? ((v ?? 0) / top) * 100 : 0}%` }} /></div>
+                    </div>
+                    <span className="text-right tabular-nums text-slate-600">{rate(v)}</span>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-2 text-[11px] text-slate-500">{t("catalogues.rates.note")}</p>
+            </div>
+          )}
+        </>
+      )}
+    </Card>
+  );
+}
+
+function PreviewCard({ form, rows, currency, names, table }: { form: Form; rows: Costed[]; currency: string; names: GeoNames; table: Map<string, CountryRate> }) {
+  const t = useT();
+  const Icon = catIcon(form.icon);
+  const live = rows.filter((r) => r.is_active && r.price != null).sort((a, b) => (a.price ?? 0) - (b.price ?? 0));
+  const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [form.image_url]);
+  return (
+    <Card>
+      <p className="-mt-1 mb-3 text-xs font-medium uppercase tracking-wide text-slate-500">{t("catalogues.preview.title")}</p>
+      <div className="overflow-hidden rounded-2xl ring-1 ring-slate-200">
+        <div className="relative h-28 bg-gradient-to-br from-brand/20 via-slate-100 to-white">
+          {form.image_url && !broken && <img src={form.image_url} alt="" className="absolute inset-0 size-full object-cover" onError={() => setBroken(true)} />}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
+          <span className="absolute bottom-3 left-3 flex size-10 items-center justify-center rounded-xl bg-white/95 text-brand"><Icon className="size-5" /></span>
+          <div className="absolute right-2 top-2 flex gap-1">
+            {form.is_popular && <span className="rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-amber-700">★ {t("catalogues.popular")}</span>}
+            {form.is_favorite && <span className="rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-rose-700">♥ {t("catalogues.favorite")}</span>}
+          </div>
+        </div>
+        <div className="p-3">
+          <p className="font-semibold text-slate-900">{form.name || t("catalogues.preview.unnamed")}</p>
+          <p className="text-xs text-slate-500">
+            {form.countries.length === 1 ? names.country({ iso2: form.countries[0] ?? "", name: table.get(form.countries[0] ?? "")?.name ?? form.countries[0] ?? "" }) : t("catalogues.countries", { count: form.countries.length })} · {t(`catalogues.kind.${form.kind}`)}
+          </p>
+          <div className="mt-3 space-y-1.5">
+            {live.slice(0, 5).map((r) => (
+              <div key={r.key} className="flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs">
+                <span className="text-slate-700">
+                  <span className="font-semibold">{sizeLabel(r)}</span> · {t("catalogues.days", { count: r.validity_days })}
+                  {r.service === "full" && <span className="text-slate-500"> · {r.voice_minutes ?? 0} min · {r.sms_count ?? 0} SMS</span>}
+                </span>
+                <span className="font-semibold tabular-nums text-slate-900">{money(r.price, currency)}</span>
+              </div>
+            ))}
+            {live.length === 0 && <p className="text-xs text-slate-400">{t("catalogues.preview.noPrices")}</p>}
+            {live.length > 5 && <p className="text-[11px] text-slate-400">{t("catalogues.preview.more", { count: live.length - 5 })}</p>}
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+}

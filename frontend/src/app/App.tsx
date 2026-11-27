@@ -6,6 +6,8 @@ import { LoginPage } from "@/modules/auth/LoginPage";
 import { MfaSetupPage, MfaVerifyPage } from "@/modules/auth/MfaPages";
 import { AppearancePage } from "@/modules/branding/AppearancePage";
 import { BrandingPage } from "@/modules/branding/BrandingPage";
+import { CatalogueEditor } from "@/modules/catalogues/CatalogueEditor";
+import { CataloguesPage } from "@/modules/catalogues/CataloguesPage";
 import { DashboardPage } from "@/modules/dashboard/DashboardPage";
 import { RolesPage, UsersPage } from "@/modules/iam/RolesPage";
 import { NetworkPage } from "@/modules/network/NetworkPage";
@@ -59,6 +61,9 @@ export function App() {
         <Route path="network/:tenantId" element={<PartnerPage />} />
         <Route path="network/:tenantId/setup" element={<PartnerWizard />} />
         <Route path="network/:tenantId/rate-cards/:cardId" element={<PartnerRateCardPage />} />
+        <Route path="catalogues" element={<CataloguesPage />} />
+        <Route path="catalogues/new" element={<CatalogueEditor />} />
+        <Route path="catalogues/:catalogueId" element={<CatalogueEditor />} />
         <Route path="users" element={<UsersPage />} />
         <Route path="roles" element={<RolesPage />} />
         <Route path="api-keys" element={<ApiKeysPage />} />

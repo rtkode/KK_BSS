@@ -1,0 +1,696 @@
+"""Partners > Catalogues: the packages an account sells, priced on what it pays.
+
+A catalogue belongs to a partner, sub-partner or reseller and is costed from that account's
+active rate card (see app/models/catalogue.py and app/services/catalogues.py). The account
+itself and every account above it can see and change its catalogues; the platform has none.
+
+The base rates shown are the account's own prices (what it pays the account above), never the
+costs behind them. Costs are never taken from the browser: every save works them out again.
+
+Viewing needs catalogue.view; creating, changing, activating and deleting need catalogue.manage.
+"""
+
+from __future__ import annotations
+
+import re
+import uuid
+from datetime import datetime
+from decimal import Decimal
+from typing import Annotated, Any, Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.deps import DbDep, MetaDep, SessionContext, require, tenant_in_scope
+from app.models import (
+    CatalogueBundle,
+    GeoCountry,
+    GeoRegion,
+    PartnerCatalogue,
+    PartnerRateCard,
+    Tenant,
+    TenantStatus,
+    TenantType,
+)
+from app.services import audit, partners
+from app.services import catalogues as svc
+from app.services import partner_rates as pr
+
+router = APIRouter(prefix="/catalogues", tags=["catalogues"])
+
+ViewCtx = Annotated[SessionContext, Depends(require("catalogue.view"))]
+ManageCtx = Annotated[SessionContext, Depends(require("catalogue.manage"))]
+URL = re.compile(r"^https?://[^\s]+$", re.I)
+ISO2 = re.compile(r"^[A-Z]{2}$")
+MAX_AMOUNT = Decimal("1000000")
+Kind = Literal["global", "regional", "single"]
+Service = Literal["data", "full"]
+
+
+# ---------------------------------------------------------------- shapes
+
+
+class BundleRule(BaseModel):
+    kind: Literal["pct", "amount"]
+    value: float
+    round: int | None = Field(default=None, ge=0, le=6)
+    charm: bool = False
+
+
+class UnitRates(BaseModel):
+    data_per_mb: float | None = None
+    sms: float | None = None
+    voice_mo: float | None = None
+    voice_mt: float | None = None
+
+
+class AverageOut(BaseModel):
+    value: float | None
+    priced: int
+    lowest: float | None
+    highest: float | None
+    missing: list[str]
+
+
+class Averages(BaseModel):
+    data_per_mb: AverageOut
+    sms: AverageOut
+    voice_mo: AverageOut
+    voice_mt: AverageOut
+
+
+class AccountRow(BaseModel):
+    id: uuid.UUID
+    name: str
+    type: str
+    status: TenantStatus
+    parent_name: str | None
+    own: bool
+    rate_card: str | None  # "v3 · Spring" when there's an active card
+    catalogues: int
+
+
+class RateCardRef(BaseModel):
+    id: str
+    version: int
+    name: str | None
+    currency: str
+    activated_at: datetime | None
+
+
+class CatalogueSupplier(BaseModel):
+    id: str  # "" for rate card lines not tied to a supplier
+    name: str
+    countries: int
+
+
+class BundleOut(BaseModel):
+    id: str
+    name: str | None
+    service: Service
+    data_amount: float
+    data_unit: Literal["MB", "GB"]
+    voice_minutes: int | None
+    sms_count: int | None
+    validity_days: int
+    cost: float | None  # at the last save
+    cost_now: float | None  # from the active rate card today
+    cost_highest: float | None  # if every MB / minute / SMS were used in the dearest country
+    price: float | None
+    price_rule: BundleRule | None
+    margin: float | None  # % on today's cost
+    is_active: bool
+    sort_order: int
+
+
+class CatalogueSummary(BaseModel):
+    id: str
+    tenant_id: uuid.UUID
+    name: str
+    description: str | None
+    image_url: str | None
+    icon: str | None
+    is_popular: bool
+    is_favorite: bool
+    status: str
+    kind: Kind
+    region_id: uuid.UUID | None
+    supplier_id: str | None
+    supplier_name: str | None
+    countries: list[str]
+    sort_order: int
+    bundles: int
+    active_bundles: int
+    price_from: float | None
+    below_cost: int
+    cost_changes: int
+    currency: str | None
+    created_by: str | None
+    updated_by: str | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class CatalogueDetail(CatalogueSummary):
+    items: list[BundleOut]
+    averages: Averages | None
+    can_manage: bool
+
+
+class CataloguesOut(BaseModel):
+    account: AccountRow
+    rate_card: RateCardRef | None
+    suppliers: list[CatalogueSupplier]
+    catalogues: list[CatalogueSummary]
+    can_manage: bool
+
+
+class CountryRateOut(BaseModel):
+    iso2: str
+    name: str
+    continent: str
+    rates: UnitRates
+    networks: int
+
+
+class CatalogueRegion(BaseModel):
+    id: uuid.UUID
+    code: str
+    name: str
+    kind: str
+    icon: str | None
+    color: str | None
+    countries: list[str]  # the ones this supplier prices
+    total: int
+
+
+class BaseRatesOut(BaseModel):
+    rate_card: RateCardRef
+    supplier_id: str
+    countries: list[CountryRateOut]
+    regions: list[CatalogueRegion]
+
+
+class BundleIn(BaseModel):
+    id: str | None = None
+    name: str | None = Field(default=None, max_length=120)
+    service: Service = "data"
+    data_amount: float = Field(gt=0)
+    data_unit: Literal["MB", "GB"] = "GB"
+    voice_minutes: int | None = Field(default=None, ge=0, le=100000)
+    sms_count: int | None = Field(default=None, ge=0, le=100000)
+    validity_days: int = Field(ge=1, le=3650)
+    price: float | None = Field(default=None, ge=0, le=1000000)
+    price_rule: BundleRule | None = None
+    is_active: bool = True
+    sort_order: int = 0
+
+
+class CatalogueIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    description: str | None = Field(default=None, max_length=4000)
+    image_url: str | None = Field(default=None, max_length=1000)
+    icon: str | None = Field(default=None, max_length=40)
+    is_popular: bool = False
+    is_favorite: bool = False
+    kind: Kind = "regional"
+    region_id: uuid.UUID | None = None
+    supplier_id: str = ""
+    countries: list[str] = Field(default_factory=list, max_length=300)
+    sort_order: int = 0
+    bundles: list[BundleIn] = Field(default_factory=list, max_length=500)
+
+    @field_validator("name", "description", "image_url", "icon", mode="before")
+    @classmethod
+    def _strip(cls, v: Any) -> Any:
+        if isinstance(v, str):
+            v = v.strip()
+            return v or None
+        return v
+
+    @field_validator("countries", mode="before")
+    @classmethod
+    def _upper(cls, v: Any) -> Any:
+        if isinstance(v, list):
+            return list(dict.fromkeys(str(x).strip().upper() for x in v))
+        return v
+
+
+class CatalogueStatusIn(BaseModel):
+    status: Literal["draft", "active", "inactive"]
+    confirm_below_cost: bool = False
+
+
+# ---------------------------------------------------------------- helpers
+
+
+def _bad(msg: str) -> HTTPException:
+    return HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, [msg])
+
+
+def _f(v: Decimal | None) -> float | None:
+    return None if v is None else float(v)
+
+
+def _account(db: Session, ctx: SessionContext, tenant_id: uuid.UUID | None) -> Tenant:
+    t = tenant_in_scope(db, ctx, tenant_id)
+    if t.type is TenantType.PLATFORM:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    return t
+
+
+def _catalogue(db: Session, ctx: SessionContext, cid: str) -> tuple[PartnerCatalogue, Tenant]:
+    c = db.get(PartnerCatalogue, cid)
+    if c is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    return c, _account(db, ctx, c.tenant_id)
+
+
+def _card_ref(card: PartnerRateCard | None) -> RateCardRef | None:
+    if card is None:
+        return None
+    return RateCardRef(id=card.id, version=card.version, name=card.name, currency=card.currency,
+                       activated_at=card.activated_at)  # fmt: skip
+
+
+def _key(c: PartnerCatalogue) -> str:
+    return c.supplier_id or svc.NO_SUPPLIER
+
+
+def _averages_out(avg: dict[str, svc.Average]) -> Averages:
+    return Averages(**{
+        r: AverageOut(value=_f(a.value), priced=a.priced, lowest=_f(a.lowest),
+                      highest=_f(a.highest), missing=a.missing)
+        for r, a in avg.items()
+    })  # fmt: skip
+
+
+def _rule_out(raw: dict[str, Any] | None) -> BundleRule | None:
+    if not raw:
+        return None
+    return BundleRule(kind=raw["kind"], value=float(raw["value"]), round=raw.get("round"),
+                charm=bool(raw.get("charm")))  # fmt: skip
+
+
+class _Ctx:
+    """Rates for one account, worked out once per request."""
+
+    def __init__(self, db: Session, t: Tenant) -> None:
+        self.card = svc.active_rate_card(db, t.id)
+        self.table = svc.base_rates(self.card) if self.card else {}
+        self.names = pr.supplier_names(db, {s for s in self.table if s})
+
+    def avg(self, c: PartnerCatalogue) -> dict[str, svc.Average] | None:
+        table = self.table.get(_key(c))
+        if self.card is None or table is None or not c.countries:
+            return None
+        return svc.averages(table, list(c.countries))
+
+    def supplier_name(self, sid: str | None) -> str | None:
+        if not sid:
+            return None
+        return self.names.get(sid)
+
+
+def _bundle_out(b: CatalogueBundle, avg: dict[str, svc.Average] | None) -> BundleOut:
+    now = high = None
+    if avg is not None:
+        now = svc.bundle_cost(avg, b.service, b.data_amount, b.data_unit, b.voice_minutes,
+                              b.sms_count)  # fmt: skip
+        high = svc.bundle_cost(avg, b.service, b.data_amount, b.data_unit, b.voice_minutes,
+                               b.sms_count, which="highest")  # fmt: skip
+    m = svc.markup(now, b.price)
+    return BundleOut(
+        id=b.id, name=b.name, service=b.service,
+        data_amount=float(b.data_amount), data_unit=b.data_unit,
+        voice_minutes=b.voice_minutes, sms_count=b.sms_count, validity_days=b.validity_days,
+        cost=_f(b.cost), cost_now=_f(now), cost_highest=_f(high), price=_f(b.price),
+        price_rule=_rule_out(b.price_rule), margin=None if m is None else float(m),
+        is_active=b.is_active, sort_order=b.sort_order,
+    )  # fmt: skip
+
+
+def _summary(
+    c: PartnerCatalogue, rc: _Ctx, items: list[BundleOut] | None = None
+) -> CatalogueSummary:
+    items = items if items is not None else [_bundle_out(b, rc.avg(c)) for b in c.bundles]
+    live = [i for i in items if i.is_active]
+    prices = [i.price for i in live if i.price is not None]
+    below = sum(1 for i in live if i.price is not None and i.cost_now is not None
+                and i.price < i.cost_now - 1e-9)  # fmt: skip
+    changes = sum(1 for i in items if i.cost is not None and i.cost_now is not None
+                  and abs(i.cost - i.cost_now) > 1e-9)  # fmt: skip
+    return CatalogueSummary(
+        id=c.id, tenant_id=c.tenant_id, name=c.name, description=c.description,
+        image_url=c.image_url, icon=c.icon, is_popular=c.is_popular, is_favorite=c.is_favorite,
+        status=c.status, kind=c.kind, region_id=c.region_id,
+        supplier_id=c.supplier_id, supplier_name=rc.supplier_name(c.supplier_id),
+        countries=list(c.countries or []), sort_order=c.sort_order, bundles=len(items),
+        active_bundles=len(live), price_from=min(prices, default=None), below_cost=below,
+        cost_changes=changes, currency=rc.card.currency if rc.card else None,
+        created_by=c.created_by, updated_by=c.updated_by, created_at=c.created_at,
+        updated_at=c.updated_at,
+    )  # fmt: skip
+
+
+def _detail(c: PartnerCatalogue, rc: _Ctx, ctx: SessionContext) -> CatalogueDetail:
+    avg = rc.avg(c)
+    items = [_bundle_out(b, avg) for b in c.bundles]
+    return CatalogueDetail(
+        **_summary(c, rc, items).model_dump(), items=items,
+        averages=_averages_out(avg) if avg is not None else None,
+        can_manage="catalogue.manage" in ctx.permissions,
+    )  # fmt: skip
+
+
+def _record(db: Session, meta: MetaDep, ctx: SessionContext, c: PartnerCatalogue, action: str,
+            before: dict[str, Any] | None = None) -> None:  # fmt: skip
+    audit.record(
+        db, action=action, meta=meta, tenant_id=c.tenant_id, actor_user_id=ctx.user.id,
+        actor_email=ctx.user.email, entity_type="partner_catalogue", entity_id=c.id,
+        before=before, after=_snap(c),
+    )  # fmt: skip
+
+
+def _snap(c: PartnerCatalogue) -> dict[str, Any]:
+    return {
+        "name": c.name, "status": c.status, "kind": c.kind, "supplier_id": c.supplier_id,
+        "countries": list(c.countries or []), "bundles": len(c.bundles),
+        "prices": [_f(b.price) for b in c.bundles],
+    }  # fmt: skip
+
+
+def _apply(db: Session, c: PartnerCatalogue, body: CatalogueIn, rc: _Ctx) -> None:
+    if body.image_url and not URL.match(body.image_url):
+        raise _bad("The image address must start with http:// or https://.")
+    if rc.card is None:
+        raise _bad("This account has no active rate card, so there is nothing to cost bundles at.")
+    table = rc.table.get(body.supplier_id)
+    if table is None:
+        raise _bad("Pick a supplier on this account's active rate card.")
+    bad = [i for i in body.countries if not ISO2.match(i)]
+    if bad:
+        raise _bad(f"Unknown country codes: {', '.join(bad[:10])}.")
+    unpriced = [i for i in body.countries if table.get(i) is None
+                or table[i].rates.get("data_per_mb") is None]  # fmt: skip
+    if unpriced:
+        raise _bad(
+            "These countries have no data rate from this supplier on the rate card: "
+            + ", ".join(unpriced[:20])
+            + "."
+        )
+    try:
+        svc.check_countries(db, body.kind, body.countries)
+    except svc.CatalogueError as e:
+        raise _bad(str(e)) from None
+    if body.region_id is not None and db.get(GeoRegion, body.region_id) is None:
+        raise _bad("That region doesn't exist.")
+    seen: set[tuple[Any, ...]] = set()
+    for x in body.bundles:
+        if x.data_amount > MAX_AMOUNT:
+            raise _bad("A bundle's data amount is too large.")
+        k = (x.service, round(x.data_amount, 6), x.data_unit, x.validity_days,
+             x.voice_minutes if x.service == "full" else None,
+             x.sms_count if x.service == "full" else None)  # fmt: skip
+        if k in seen:
+            amount = f"{x.data_amount:g} {x.data_unit}"
+            raise _bad(f"Two bundles are the same: {amount} for {x.validity_days} days.")
+        seen.add(k)
+        if x.service == "full" and not (x.voice_minutes or x.sms_count):
+            raise _bad("A full service bundle includes voice minutes or SMS (or both).")
+
+    c.name = body.name
+    c.description, c.image_url, c.icon = body.description, body.image_url, body.icon
+    c.is_popular, c.is_favorite, c.kind = body.is_popular, body.is_favorite, body.kind
+    c.region_id, c.supplier_id = body.region_id, body.supplier_id or None
+    c.countries, c.sort_order = list(body.countries), body.sort_order
+    avg = svc.averages(table, list(body.countries))
+
+    existing = {b.id: b for b in c.bundles}
+    keep: list[CatalogueBundle] = []
+    for i, bi in enumerate(body.bundles):
+        b = existing.get(bi.id or "") or CatalogueBundle()
+        b.name = (bi.name or "").strip() or None
+        b.service = bi.service
+        b.data_amount = Decimal(str(bi.data_amount)).quantize(svc.SIX)
+        b.data_unit = bi.data_unit
+        b.voice_minutes = (bi.voice_minutes or None) if bi.service == "full" else None
+        b.sms_count = (bi.sms_count or None) if bi.service == "full" else None
+        b.validity_days = bi.validity_days
+        b.is_active = bi.is_active
+        b.sort_order = bi.sort_order if bi.sort_order else i
+        try:
+            b.price_rule = svc.clean_rule(bi.price_rule.model_dump() if bi.price_rule else None)
+        except svc.CatalogueError as e:
+            raise _bad(str(e)) from None
+        b.price = None if bi.price is None else Decimal(str(bi.price)).quantize(svc.SIX)
+        svc.recost(b, avg)
+        if b.price_rule and b.cost is None:
+            raise _bad("A margin needs a cost: this bundle can't be costed from the rate card.")
+        keep.append(b)
+    c.bundles = keep
+    if c.status == "active":
+        _check_live(c, avg, confirm=True)
+
+
+def _check_live(c: PartnerCatalogue, avg: dict[str, svc.Average] | None, confirm: bool) -> None:
+    live = [b for b in c.bundles if b.is_active]
+    if avg is None:
+        raise _bad("This catalogue can't be costed: the account has no active rate card for it.")
+    if not any(b.price is not None for b in live):
+        raise _bad("An active catalogue needs at least one bundle on sale with a price.")
+    for b in live:
+        if b.price is None:
+            raise _bad("Every bundle on sale needs a price (or switch it off).")
+        if svc.bundle_cost(avg, b.service, b.data_amount, b.data_unit, b.voice_minutes,
+                           b.sms_count) is None:  # fmt: skip
+            raise _bad("A bundle on sale can't be costed: the rate card has no voice or SMS rate "
+                       "for these countries.")  # fmt: skip
+    if not confirm:
+        below = [b for b in live if b.cost is not None and b.price is not None
+                 and b.price < b.cost]  # fmt: skip
+        if below:
+            raise HTTPException(status.HTTP_409_CONFLICT, ["below_cost", str(len(below))])
+
+
+# ---------------------------------------------------------------- accounts and rates
+
+
+def _card_label(card: PartnerRateCard | None) -> str | None:
+    if card is None:
+        return None
+    return f"v{card.version}" + (f" · {card.name}" if card.name else "")
+
+
+@router.get("/accounts", response_model=list[AccountRow])
+def accounts(db: DbDep, ctx: ViewCtx) -> list[AccountRow]:
+    """The accounts whose catalogues the caller can see: its own (unless it is the platform)
+    and every partner, sub-partner and reseller below it."""
+    ids = partners.descendants(db, ctx.user.tenant_id, include_self=True)
+    rows = list(db.scalars(select(Tenant).where(Tenant.id.in_(ids or [uuid.uuid4()]))))
+    rows = [t for t in rows if t.type is not TenantType.PLATFORM]
+    by_id = {t.id: t for t in db.scalars(select(Tenant).where(
+        Tenant.id.in_({t.parent_id for t in rows if t.parent_id} or {uuid.uuid4()})))}  # fmt: skip
+    cards = pr.active_cards(db, [t.id for t in rows])
+    counts: dict[uuid.UUID, int] = {}
+    for tid in db.scalars(select(PartnerCatalogue.tenant_id).where(
+            PartnerCatalogue.tenant_id.in_([t.id for t in rows] or [uuid.uuid4()]))):  # fmt: skip
+        counts[tid] = counts.get(tid, 0) + 1
+    out = []
+    for t in rows:
+        card = cards.get(t.id)
+        parent = by_id.get(t.parent_id) if t.parent_id else None
+        out.append(AccountRow(
+            id=t.id, name=t.name, type=t.type.value, status=t.status,
+            parent_name=parent.name if parent and parent.type is not TenantType.PLATFORM else None,
+            own=t.id == ctx.user.tenant_id,
+            rate_card=_card_label(card),
+            catalogues=counts.get(t.id, 0),
+        ))  # fmt: skip
+    out.sort(key=lambda a: (not a.own, a.name.lower()))
+    return out
+
+
+@router.get("", response_model=CataloguesOut)
+def list_all(db: DbDep, ctx: ViewCtx, tenant_id: uuid.UUID | None = None) -> CataloguesOut:
+    t = _account(db, ctx, tenant_id)
+    rc = _Ctx(db, t)
+    rows = svc.list_catalogues(db, t.id)
+    parent = db.get(Tenant, t.parent_id) if t.parent_id else None
+    sups = [
+        CatalogueSupplier(id=sid, name=rc.names.get(sid, "") if sid else "", countries=len(table))
+        for sid, table in rc.table.items()
+    ]
+    sups.sort(key=lambda s: (s.id == "", s.name.lower()))
+    return CataloguesOut(
+        account=AccountRow(
+            id=t.id, name=t.name, type=t.type.value, status=t.status,
+            parent_name=parent.name if parent and parent.type is not TenantType.PLATFORM else None,
+            own=t.id == ctx.user.tenant_id,
+            rate_card=f"v{rc.card.version}" if rc.card else None, catalogues=len(rows),
+        ),
+        rate_card=_card_ref(rc.card), suppliers=sups,
+        catalogues=[_summary(c, rc) for c in rows],
+        can_manage="catalogue.manage" in ctx.permissions,
+    )  # fmt: skip
+
+
+@router.get("/rates", response_model=BaseRatesOut)
+def base_rates(
+    db: DbDep, ctx: ViewCtx, tenant_id: uuid.UUID | None = None,
+    supplier_id: Annotated[str, Query(max_length=36)] = "",
+) -> BaseRatesOut:  # fmt: skip
+    """What the account pays per country for one supplier: the rates its bundles cost at."""
+    t = _account(db, ctx, tenant_id)
+    rc = _Ctx(db, t)
+    if rc.card is None:
+        raise _bad("This account has no active rate card.")
+    table = rc.table.get(supplier_id)
+    if table is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    geo = {g.iso2: g for g in db.scalars(select(GeoCountry).where(
+        GeoCountry.iso2.in_(list(table) or [""])))}  # fmt: skip
+    countries = [
+        CountryRateOut(
+            iso2=iso, name=geo[iso].name if iso in geo else iso,
+            continent=geo[iso].continent if iso in geo else "",
+            rates=UnitRates(**{r: _f(v) for r, v in cr.rates.items()}), networks=cr.networks,
+        )
+        for iso, cr in table.items()
+        if cr.rates.get("data_per_mb") is not None
+    ]  # fmt: skip
+    countries.sort(key=lambda x: x.name)
+    priced = {x.iso2 for x in countries}
+    regions = []
+    for g in db.scalars(select(GeoRegion).where(GeoRegion.is_active.is_(True))
+                        .order_by(GeoRegion.sort_order, GeoRegion.name)):  # fmt: skip
+        members = [x.iso2 for x in g.countries]
+        regions.append(CatalogueRegion(
+            id=g.id, code=g.code, name=g.name, kind=g.kind, icon=g.icon, color=g.color,
+            countries=sorted(i for i in members if i in priced), total=len(members),
+        ))  # fmt: skip
+    return BaseRatesOut(rate_card=_card_ref(rc.card),
+                        supplier_id=supplier_id, countries=countries, regions=regions)  # fmt: skip
+
+
+# ---------------------------------------------------------------- catalogues
+
+
+@router.post("", response_model=CatalogueDetail, status_code=status.HTTP_201_CREATED)
+def create(
+    body: CatalogueIn, db: DbDep, ctx: ManageCtx, meta: MetaDep, tenant_id: uuid.UUID | None = None
+) -> CatalogueDetail:
+    t = _account(db, ctx, tenant_id)
+    rc = _Ctx(db, t)
+    c = PartnerCatalogue(tenant_id=t.id, status="draft", created_by=ctx.user.email,
+                         updated_by=ctx.user.email, countries=[])  # fmt: skip
+    _apply(db, c, body, rc)
+    db.add(c)
+    db.flush()
+    _record(db, meta, ctx, c, "catalogue.created")
+    db.commit()
+    return _detail(c, rc, ctx)
+
+
+@router.get("/{catalogue_id}", response_model=CatalogueDetail)
+def get_one(catalogue_id: str, db: DbDep, ctx: ViewCtx) -> CatalogueDetail:
+    c, t = _catalogue(db, ctx, catalogue_id)
+    return _detail(c, _Ctx(db, t), ctx)
+
+
+@router.put("/{catalogue_id}", response_model=CatalogueDetail)
+def save(catalogue_id: str, body: CatalogueIn, db: DbDep, ctx: ManageCtx,
+         meta: MetaDep) -> CatalogueDetail:  # fmt: skip
+    c, t = _catalogue(db, ctx, catalogue_id)
+    rc = _Ctx(db, t)
+    before = _snap(c)
+    _apply(db, c, body, rc)
+    c.updated_by = ctx.user.email
+    db.flush()
+    _record(db, meta, ctx, c, "catalogue.updated", before)
+    db.commit()
+    return _detail(c, rc, ctx)
+
+
+@router.post("/{catalogue_id}/status", response_model=CatalogueDetail)
+def set_status(catalogue_id: str, body: CatalogueStatusIn, db: DbDep, ctx: ManageCtx,
+               meta: MetaDep) -> CatalogueDetail:  # fmt: skip
+    """Put a catalogue on sale (active), take it off sale (inactive) or back to draft."""
+    c, t = _catalogue(db, ctx, catalogue_id)
+    rc = _Ctx(db, t)
+    before = _snap(c)
+    if body.status == "active":
+        avg = rc.avg(c)
+        for b in c.bundles:
+            svc.recost(b, avg)
+        _check_live(c, avg, confirm=body.confirm_below_cost)
+    c.status = body.status
+    c.updated_by = ctx.user.email
+    db.flush()
+    _record(db, meta, ctx, c, f"catalogue.{body.status}", before)
+    db.commit()
+    return _detail(c, rc, ctx)
+
+
+class Recosted(BaseModel):
+    changed: int
+    catalogue: CatalogueDetail
+
+
+@router.post("/{catalogue_id}/recost", response_model=Recosted)
+def recost(catalogue_id: str, db: DbDep, ctx: ManageCtx, meta: MetaDep) -> Recosted:
+    """Take every bundle's cost again from today's rate card; prices set by a margin follow."""
+    c, t = _catalogue(db, ctx, catalogue_id)
+    rc = _Ctx(db, t)
+    before = _snap(c)
+    avg = rc.avg(c)
+    changed = 0
+    for b in c.bundles:
+        old = (b.cost, b.price)
+        svc.recost(b, avg)
+        changed += (b.cost, b.price) != old
+    c.updated_by = ctx.user.email
+    db.flush()
+    _record(db, meta, ctx, c, "catalogue.recosted", before)
+    db.commit()
+    return Recosted(changed=changed, catalogue=_detail(c, rc, ctx))
+
+
+@router.post("/{catalogue_id}/copy", response_model=CatalogueDetail,
+             status_code=status.HTTP_201_CREATED)  # fmt: skip
+def copy(catalogue_id: str, db: DbDep, ctx: ManageCtx, meta: MetaDep) -> CatalogueDetail:
+    c, t = _catalogue(db, ctx, catalogue_id)
+    rc = _Ctx(db, t)
+    n = PartnerCatalogue(
+        tenant_id=c.tenant_id, name=f"{c.name} (copy)"[:120], description=c.description,
+        image_url=c.image_url, icon=c.icon, is_popular=False, is_favorite=False, status="draft",
+        kind=c.kind, region_id=c.region_id, supplier_id=c.supplier_id,
+        countries=list(c.countries or []), sort_order=c.sort_order, created_by=ctx.user.email,
+        updated_by=ctx.user.email,
+    )  # fmt: skip
+    n.bundles = [
+        CatalogueBundle(
+            name=b.name, service=b.service, data_amount=b.data_amount, data_unit=b.data_unit,
+            voice_minutes=b.voice_minutes, sms_count=b.sms_count, validity_days=b.validity_days,
+            cost=b.cost, price=b.price, price_rule=b.price_rule, is_active=b.is_active,
+            sort_order=b.sort_order,
+        )
+        for b in c.bundles
+    ]  # fmt: skip
+    db.add(n)
+    db.flush()
+    _record(db, meta, ctx, n, "catalogue.created")
+    db.commit()
+    return _detail(n, rc, ctx)
+
+
+@router.delete("/{catalogue_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete(catalogue_id: str, db: DbDep, ctx: ManageCtx, meta: MetaDep) -> None:
+    c, _ = _catalogue(db, ctx, catalogue_id)
+    if c.status == "active":
+        raise _bad("Take the catalogue off sale before deleting it.")
+    _record(db, meta, ctx, c, "catalogue.deleted", _snap(c))
+    db.delete(c)
+    db.commit()

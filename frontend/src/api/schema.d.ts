@@ -2082,6 +2082,141 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalogues/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Accounts
+         * @description The accounts whose catalogues the caller can see: its own (unless it is the platform)
+         *     and every partner, sub-partner and reseller below it.
+         */
+        get: operations["accounts_api_v1_catalogues_accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List All */
+        get: operations["list_all_api_v1_catalogues_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_v1_catalogues_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogues/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Base Rates
+         * @description What the account pays per country for one supplier: the rates its bundles cost at.
+         */
+        get: operations["base_rates_api_v1_catalogues_rates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogues/{catalogue_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get One */
+        get: operations["get_one_api_v1_catalogues__catalogue_id__get"];
+        /** Save */
+        put: operations["save_api_v1_catalogues__catalogue_id__put"];
+        post?: never;
+        /** Delete */
+        delete: operations["delete_api_v1_catalogues__catalogue_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogues/{catalogue_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Status
+         * @description Put a catalogue on sale (active), take it off sale (inactive) or back to draft.
+         */
+        post: operations["set_status_api_v1_catalogues__catalogue_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogues/{catalogue_id}/recost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recost
+         * @description Take every bundle's cost again from today's rate card; prices set by a margin follow.
+         */
+        post: operations["recost_api_v1_catalogues__catalogue_id__recost_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogues/{catalogue_id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy */
+        post: operations["copy_api_v1_catalogues__catalogue_id__copy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partners/options": {
         parameters: {
             query?: never;
@@ -3122,6 +3257,27 @@ export interface components {
             /** Rate Limit Per Minute */
             rate_limit_per_minute: number;
         };
+        /** AccountRow */
+        AccountRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            status: components["schemas"]["TenantStatus"];
+            /** Parent Name */
+            parent_name: string | null;
+            /** Own */
+            own: boolean;
+            /** Rate Card */
+            rate_card: string | null;
+            /** Catalogues */
+            catalogues: number;
+        };
         /** ActivateIn */
         ActivateIn: {
             /**
@@ -3344,6 +3500,26 @@ export interface components {
             /** Csrf Token */
             csrf_token: string;
         };
+        /** AverageOut */
+        AverageOut: {
+            /** Value */
+            value: number | null;
+            /** Priced */
+            priced: number;
+            /** Lowest */
+            lowest: number | null;
+            /** Highest */
+            highest: number | null;
+            /** Missing */
+            missing: string[];
+        };
+        /** Averages */
+        Averages: {
+            data_per_mb: components["schemas"]["AverageOut"];
+            sms: components["schemas"]["AverageOut"];
+            voice_mo: components["schemas"]["AverageOut"];
+            voice_mt: components["schemas"]["AverageOut"];
+        };
         /** BackupBrief */
         BackupBrief: {
             /** Last Ok At */
@@ -3401,6 +3577,16 @@ export interface components {
             tools_ok: boolean;
             /** Free Disk Bytes */
             free_disk_bytes: number | null;
+        };
+        /** BaseRatesOut */
+        BaseRatesOut: {
+            rate_card: components["schemas"]["RateCardRef"];
+            /** Supplier Id */
+            supplier_id: string;
+            /** Countries */
+            countries: components["schemas"]["CountryRateOut"][];
+            /** Regions */
+            regions: components["schemas"]["CatalogueRegion"][];
         };
         /** BasicsIn */
         BasicsIn: {
@@ -3681,6 +3867,103 @@ export interface components {
             /** Same */
             same: number;
         };
+        /** BundleIn */
+        BundleIn: {
+            /** Id */
+            id?: string | null;
+            /** Name */
+            name?: string | null;
+            /**
+             * Service
+             * @default data
+             * @enum {string}
+             */
+            service: "data" | "full";
+            /** Data Amount */
+            data_amount: number;
+            /**
+             * Data Unit
+             * @default GB
+             * @enum {string}
+             */
+            data_unit: "MB" | "GB";
+            /** Voice Minutes */
+            voice_minutes?: number | null;
+            /** Sms Count */
+            sms_count?: number | null;
+            /** Validity Days */
+            validity_days: number;
+            /** Price */
+            price?: number | null;
+            price_rule?: components["schemas"]["BundleRule"] | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+        };
+        /** BundleOut */
+        BundleOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string | null;
+            /**
+             * Service
+             * @enum {string}
+             */
+            service: "data" | "full";
+            /** Data Amount */
+            data_amount: number;
+            /**
+             * Data Unit
+             * @enum {string}
+             */
+            data_unit: "MB" | "GB";
+            /** Voice Minutes */
+            voice_minutes: number | null;
+            /** Sms Count */
+            sms_count: number | null;
+            /** Validity Days */
+            validity_days: number;
+            /** Cost */
+            cost: number | null;
+            /** Cost Now */
+            cost_now: number | null;
+            /** Cost Highest */
+            cost_highest: number | null;
+            /** Price */
+            price: number | null;
+            price_rule: components["schemas"]["BundleRule"] | null;
+            /** Margin */
+            margin: number | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Sort Order */
+            sort_order: number;
+        };
+        /** BundleRule */
+        BundleRule: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pct" | "amount";
+            /** Value */
+            value: number;
+            /** Round */
+            round?: number | null;
+            /**
+             * Charm
+             * @default false
+             */
+            charm: boolean;
+        };
         /** CardCreate */
         CardCreate: {
             /** Name */
@@ -3855,6 +4138,239 @@ export interface components {
             /** Retired At */
             retired_at: string | null;
             health: components["schemas"]["CardHealth"];
+        };
+        /** CatalogueDetail */
+        CatalogueDetail: {
+            /** Id */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Image Url */
+            image_url: string | null;
+            /** Icon */
+            icon: string | null;
+            /** Is Popular */
+            is_popular: boolean;
+            /** Is Favorite */
+            is_favorite: boolean;
+            /** Status */
+            status: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "global" | "regional" | "single";
+            /** Region Id */
+            region_id: string | null;
+            /** Supplier Id */
+            supplier_id: string | null;
+            /** Supplier Name */
+            supplier_name: string | null;
+            /** Countries */
+            countries: string[];
+            /** Sort Order */
+            sort_order: number;
+            /** Bundles */
+            bundles: number;
+            /** Active Bundles */
+            active_bundles: number;
+            /** Price From */
+            price_from: number | null;
+            /** Below Cost */
+            below_cost: number;
+            /** Cost Changes */
+            cost_changes: number;
+            /** Currency */
+            currency: string | null;
+            /** Created By */
+            created_by: string | null;
+            /** Updated By */
+            updated_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Items */
+            items: components["schemas"]["BundleOut"][];
+            averages: components["schemas"]["Averages"] | null;
+            /** Can Manage */
+            can_manage: boolean;
+        };
+        /** CatalogueIn */
+        CatalogueIn: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /** Image Url */
+            image_url?: string | null;
+            /** Icon */
+            icon?: string | null;
+            /**
+             * Is Popular
+             * @default false
+             */
+            is_popular: boolean;
+            /**
+             * Is Favorite
+             * @default false
+             */
+            is_favorite: boolean;
+            /**
+             * Kind
+             * @default regional
+             * @enum {string}
+             */
+            kind: "global" | "regional" | "single";
+            /** Region Id */
+            region_id?: string | null;
+            /**
+             * Supplier Id
+             * @default
+             */
+            supplier_id: string;
+            /** Countries */
+            countries?: string[];
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+            /** Bundles */
+            bundles?: components["schemas"]["BundleIn"][];
+        };
+        /** CatalogueRegion */
+        CatalogueRegion: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Icon */
+            icon: string | null;
+            /** Color */
+            color: string | null;
+            /** Countries */
+            countries: string[];
+            /** Total */
+            total: number;
+        };
+        /** CatalogueStatusIn */
+        CatalogueStatusIn: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "active" | "inactive";
+            /**
+             * Confirm Below Cost
+             * @default false
+             */
+            confirm_below_cost: boolean;
+        };
+        /** CatalogueSummary */
+        CatalogueSummary: {
+            /** Id */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Image Url */
+            image_url: string | null;
+            /** Icon */
+            icon: string | null;
+            /** Is Popular */
+            is_popular: boolean;
+            /** Is Favorite */
+            is_favorite: boolean;
+            /** Status */
+            status: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "global" | "regional" | "single";
+            /** Region Id */
+            region_id: string | null;
+            /** Supplier Id */
+            supplier_id: string | null;
+            /** Supplier Name */
+            supplier_name: string | null;
+            /** Countries */
+            countries: string[];
+            /** Sort Order */
+            sort_order: number;
+            /** Bundles */
+            bundles: number;
+            /** Active Bundles */
+            active_bundles: number;
+            /** Price From */
+            price_from: number | null;
+            /** Below Cost */
+            below_cost: number;
+            /** Cost Changes */
+            cost_changes: number;
+            /** Currency */
+            currency: string | null;
+            /** Created By */
+            created_by: string | null;
+            /** Updated By */
+            updated_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** CatalogueSupplier */
+        CatalogueSupplier: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Countries */
+            countries: number;
+        };
+        /** CataloguesOut */
+        CataloguesOut: {
+            account: components["schemas"]["AccountRow"];
+            rate_card: components["schemas"]["RateCardRef"] | null;
+            /** Suppliers */
+            suppliers: components["schemas"]["CatalogueSupplier"][];
+            /** Catalogues */
+            catalogues: components["schemas"]["CatalogueSummary"][];
+            /** Can Manage */
+            can_manage: boolean;
         };
         /** CheckOut */
         CheckOut: {
@@ -4415,6 +4931,18 @@ export interface components {
             latitude: number | null;
             /** Longitude */
             longitude: number | null;
+        };
+        /** CountryRateOut */
+        CountryRateOut: {
+            /** Iso2 */
+            iso2: string;
+            /** Name */
+            name: string;
+            /** Continent */
+            continent: string;
+            rates: components["schemas"]["UnitRates"];
+            /** Networks */
+            networks: number;
         };
         /** CoverageForm */
         CoverageForm: {
@@ -6427,6 +6955,19 @@ export interface components {
             /** Can Publish */
             can_publish: boolean;
         };
+        /** RateCardRef */
+        RateCardRef: {
+            /** Id */
+            id: string;
+            /** Version */
+            version: number;
+            /** Name */
+            name: string | null;
+            /** Currency */
+            currency: string;
+            /** Activated At */
+            activated_at: string | null;
+        };
         /** RateCardSummary */
         RateCardSummary: {
             /** Id */
@@ -6577,6 +7118,12 @@ export interface components {
             voice_mo?: number | null;
             /** Voice Mt */
             voice_mt?: number | null;
+        };
+        /** Recosted */
+        Recosted: {
+            /** Changed */
+            changed: number;
+            catalogue: components["schemas"]["CatalogueDetail"];
         };
         /** Refreshed */
         Refreshed: {
@@ -8276,6 +8823,17 @@ export interface components {
             removed: number;
             /** Kept */
             kept: number;
+        };
+        /** UnitRates */
+        UnitRates: {
+            /** Data Per Mb */
+            data_per_mb?: number | null;
+            /** Sms */
+            sms?: number | null;
+            /** Voice Mo */
+            voice_mo?: number | null;
+            /** Voice Mt */
+            voice_mt?: number | null;
         };
         /** UserCreate */
         UserCreate: {
@@ -12790,6 +13348,316 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accounts_api_v1_catalogues_accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountRow"][];
+                };
+            };
+        };
+    };
+    list_all_api_v1_catalogues_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CataloguesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_api_v1_catalogues_post: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogueIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    base_rates_api_v1_catalogues_rates_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+                supplier_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaseRatesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_one_api_v1_catalogues__catalogue_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                catalogue_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_api_v1_catalogues__catalogue_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                catalogue_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogueIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_api_v1_catalogues__catalogue_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                catalogue_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_status_api_v1_catalogues__catalogue_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                catalogue_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogueStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recost_api_v1_catalogues__catalogue_id__recost_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                catalogue_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recosted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copy_api_v1_catalogues__catalogue_id__copy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                catalogue_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueDetail"];
                 };
             };
             /** @description Validation Error */

@@ -1,0 +1,140 @@
+"""Partner catalogues: packages costed from the partner's active rate card, with the per-unit
+rate averaged over the countries, type rules for the countries, prices by margin, going on
+sale, and who can see them."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from tests.conftest import Session
+from tests.test_network import partner_with_admin
+from tests.test_partner_rates import _create, _partner, _priced_supplier
+
+API = "/api/v1/catalogues"
+PARTNERS = "/api/v1/partners"
+
+# Supplier costs; the partner's card adds 25 %, so it pays India 0.10/MB and China 0.20/MB.
+COSTS = (
+    "Country Name,Network,MCCMNC,Data/MB Rate,Per SMS Rate,Voice Call Per Min Rate,"
+    "Voice MT Per Min Rate\n"
+    "India,,,0.08,0.008,0.04,0.02\n"
+    "China,,,0.16,0.024,0.08,\n"
+    "United States,,,0.04,,,\n"
+    "Germany,Vodafone,26202,0.02,,,\n"
+    "Germany,Telekom,26201,0.04,,,\n"
+)
+
+
+def _live_partner(admin: Session) -> tuple[str, str]:
+    sid = _priced_supplier(admin, COSTS)
+    pid = _partner(admin, sid)
+    card = _create(admin, pid, supplier_ids=[sid], margin={"kind": "pct", "value": 25})
+    r = admin.post(f"{PARTNERS}/{pid}/rate-cards/{card['id']}/activate", json={})
+    assert r.status_code == 200, r.text
+    return pid, sid
+
+
+def _body(sid: str, **changes: Any) -> dict[str, Any]:
+    return {
+        "name": "Asia Explorer", "image_url": "https://cdn.example.com/asia.png",
+        "icon": "globe", "is_popular": True, "kind": "regional", "supplier_id": sid,
+        "countries": ["IN", "CN"],
+        "bundles": [
+            {"service": "data", "data_amount": 1, "data_unit": "GB", "validity_days": 7,
+             "price_rule": {"kind": "pct", "value": 50, "charm": True}},
+            {"service": "data", "data_amount": 500, "data_unit": "MB", "validity_days": 3,
+             "price": 60},
+        ],
+        **changes,
+    }  # fmt: skip
+
+
+def test_regional_bundles_cost_the_average_rate(admin: Session) -> None:
+    pid, sid = _live_partner(admin)
+
+    accounts = {a["id"]: a for a in admin.get(f"{API}/accounts").json()}
+    assert accounts[pid]["rate_card"] == "v1" and accounts[pid]["catalogues"] == 0
+    listed = admin.get(API, params={"tenant_id": pid}).json()
+    assert listed["rate_card"]["currency"] == "USD" and listed["can_manage"]
+    assert [(s["id"], s["countries"]) for s in listed["suppliers"]] == [(sid, 4)]
+
+    # Base rates are what the partner pays; a country priced per network averages them.
+    rates = admin.get(f"{API}/rates", params={"tenant_id": pid, "supplier_id": sid}).json()
+    by = {c["iso2"]: c for c in rates["countries"]}
+    assert by["IN"]["rates"]["data_per_mb"] == 0.1 and by["CN"]["rates"]["data_per_mb"] == 0.2
+    assert by["DE"]["rates"]["data_per_mb"] == 0.0375 and by["DE"]["networks"] == 2
+    asia = next(g for g in rates["regions"] if g["code"] == "ASIA")
+    assert asia["countries"] == ["CN", "IN"]
+
+    r = admin.post(API, params={"tenant_id": pid}, json=_body(sid))
+    assert r.status_code == 201, r.text
+    c = r.json()
+    assert c["averages"]["data_per_mb"]["value"] == 0.15
+    assert (c["averages"]["data_per_mb"]["lowest"], c["averages"]["data_per_mb"]["highest"]) == (
+        0.1, 0.2,
+    )  # fmt: skip
+    gb, mb = c["items"]
+    assert gb["cost"] == 153.6 and gb["cost_now"] == 153.6  # 0.15 x 1024
+    assert gb["cost_highest"] == 204.8  # if it were all used in China
+    assert gb["price"] == 230.99  # +50 % = 230.40, rounded up to .99
+    assert mb["cost"] == 75 and mb["price"] == 60 and round(mb["margin"]) == -20
+    assert c["status"] == "draft" and c["below_cost"] == 1 and c["price_from"] == 60
+
+    # Selling below cost has to be confirmed before it goes on sale.
+    r = admin.post(f"{API}/{c['id']}/status", json={"status": "active"})
+    assert r.status_code == 409 and "below_cost" in r.text
+    r = admin.post(f"{API}/{c['id']}/status", json={"status": "active", "confirm_below_cost": True})
+    assert r.status_code == 200 and r.json()["status"] == "active"
+    assert admin.delete(f"{API}/{c['id']}").status_code == 422
+
+    # A single country uses its own rate; full service adds voice and SMS.
+    full = _body(sid, name="India Talk", kind="single", countries=["IN"], bundles=[
+        {"service": "full", "data_amount": 2, "data_unit": "GB", "voice_minutes": 100,
+         "sms_count": 50, "validity_days": 30, "price": 300},
+    ])  # fmt: skip
+    r = admin.post(API, params={"tenant_id": pid}, json=full)
+    assert r.status_code == 201, r.text
+    # 0.10 x 2048 + 0.05 x 100 + 0.01 x 50
+    assert r.json()["items"][0]["cost"] == 210.3
+
+    # Averages over two countries for voice and SMS too.
+    full["kind"], full["countries"] = "regional", ["IN", "CN"]
+    r = admin.post(API, params={"tenant_id": pid}, json=full)
+    avg = r.json()["averages"]
+    assert (avg["voice_mo"]["value"], avg["sms"]["value"]) == (0.075, 0.02)
+    assert r.json()["items"][0]["cost"] == 307.2 + 7.5 + 1  # 0.15 x 2048 + 0.075 x 100 + 0.02 x 50
+
+    copied = admin.post(f"{API}/{c['id']}/copy").json()
+    assert copied["status"] == "draft" and len(copied["items"]) == 2
+    rows = admin.get(API, params={"tenant_id": pid}).json()["catalogues"]
+    assert len(rows) == 4
+
+
+def test_countries_follow_the_type_and_the_rate_card(admin: Session) -> None:
+    pid, sid = _live_partner(admin)
+
+    def post(**changes: Any) -> Any:
+        return admin.post(API, params={"tenant_id": pid}, json=_body(sid, **changes))
+
+    assert "exactly one" in post(kind="single").text
+    assert "at least two" in post(countries=["IN"]).text
+    assert "more than one continent" in post(kind="global").text
+    assert post(kind="global", countries=["IN", "CN", "US"]).status_code == 201
+    assert "no data rate" in post(countries=["IN", "FR"]).text
+    assert "supplier" in post(supplier_id="nope").text
+    assert "http" in post(image_url="javascript:alert(1)").text
+    dup = {"service": "data", "data_amount": 1, "data_unit": "GB", "validity_days": 7}
+    assert "the same" in post(bundles=[dup, dup]).text
+    assert "voice minutes or SMS" in post(bundles=[dup | {"service": "full"}]).text
+
+
+def test_account_sees_its_own_catalogues_not_others(admin: Session) -> None:
+    pid, sid = _live_partner(admin)
+    c = admin.post(API, params={"tenant_id": pid}, json=_body(sid)).json()
+    _, plain = partner_with_admin(admin, "Plain")  # the catalogue module is off for it
+    assert plain.get(API).status_code == 403
+    _, other = partner_with_admin(admin, "Zeta", modules=["catalogue"])
+    assert other.get(f"{API}/{c['id']}").status_code == 404
+    assert other.get(API, params={"tenant_id": pid}).status_code == 404
+    assert other.get(API).json()["rate_card"] is None  # its own: no card yet
+    assert admin.get(API).status_code == 404  # the platform has no catalogues

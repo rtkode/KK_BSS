@@ -1,0 +1,91 @@
+"""Partner catalogues: the packages a partner sells, built on what it pays (its active rate card).
+
+A catalogue belongs to one account (a partner, sub-partner or reseller) and groups bundles for a
+set of countries served by one supplier:
+
+- kind "single": exactly one country; "regional": two or more; "global": two or more countries
+  spread over more than one continent.
+- Every country must be priced for that supplier on the account's active rate card, so the
+  catalogue can always be costed.
+
+A bundle is data only ("data") or full service ("full": data plus voice minutes and SMS), with a
+size in MB or GB (1 GB = 1024 MB) and a validity in days. Its cost is worked out from the
+account's rate card: the per-unit rate averaged over the catalogue's countries, times the
+amount (see app/services/catalogues.py). The cost at the last save is kept on the bundle so a
+change in the rate card can be flagged. The selling price is typed in or set by a rule (a margin
+on the cost), which `price_rule` remembers so the price can follow the cost.
+"""
+
+from __future__ import annotations
+
+import uuid
+from decimal import Decimal
+from typing import Any
+
+from sqlalchemy import JSON, Boolean, ForeignKey, Integer, String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.models.base import Base, TimestampMixin, UUIDBin
+from app.models.supplier import SupplierId, new_id
+from app.models.supplier_rate import Rate
+
+CATALOGUE_KINDS = ("global", "regional", "single")
+CATALOGUE_STATUSES = ("draft", "active", "inactive")
+BUNDLE_SERVICES = ("data", "full")
+DATA_UNITS = ("MB", "GB")
+
+
+class PartnerCatalogue(TimestampMixin, Base):
+    __tablename__ = "partner_catalogues"
+
+    id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    image_url: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    icon: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    is_popular: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_favorite: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    status: Mapped[str] = mapped_column(String(10), nullable=False, default="draft", index=True)
+    kind: Mapped[str] = mapped_column(String(10), nullable=False, default="regional")
+    region_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUIDBin, ForeignKey("geo_regions.id", ondelete="SET NULL"), nullable=True
+    )
+    supplier_id: Mapped[str | None] = mapped_column(
+        SupplierId, ForeignKey("suppliers.id", ondelete="SET NULL"), nullable=True
+    )
+    countries: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    updated_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
+
+    bundles: Mapped[list[CatalogueBundle]] = relationship(
+        back_populates="catalogue", cascade="all, delete-orphan", lazy="selectin",
+        order_by="(CatalogueBundle.sort_order, CatalogueBundle.created_at)",
+    )  # fmt: skip
+
+
+class CatalogueBundle(TimestampMixin, Base):
+    __tablename__ = "partner_catalogue_bundles"
+
+    id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
+    catalogue_id: Mapped[str] = mapped_column(
+        SupplierId, ForeignKey("partner_catalogues.id", ondelete="CASCADE"), nullable=False,
+        index=True,
+    )  # fmt: skip
+    name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    service: Mapped[str] = mapped_column(String(4), nullable=False, default="data")
+    data_amount: Mapped[Decimal] = mapped_column(Rate, nullable=False)
+    data_unit: Mapped[str] = mapped_column(String(2), nullable=False, default="GB")
+    voice_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sms_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    validity_days: Mapped[int] = mapped_column(Integer, nullable=False)
+    cost: Mapped[Decimal | None] = mapped_column(Rate, nullable=True)
+    price: Mapped[Decimal | None] = mapped_column(Rate, nullable=True)
+    price_rule: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+    catalogue: Mapped[PartnerCatalogue] = relationship(back_populates="bundles")

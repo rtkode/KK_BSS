@@ -6233,6 +6233,465 @@
         }
       }
     },
+    "/api/v1/catalogues/accounts": {
+      "get": {
+        "tags": [
+          "catalogues"
+        ],
+        "summary": "Accounts",
+        "description": "The accounts whose catalogues the caller can see: its own (unless it is the platform)\nand every partner, sub-partner and reseller below it.",
+        "operationId": "accounts_api_v1_catalogues_accounts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AccountRow"
+                  },
+                  "type": "array",
+                  "title": "Response Accounts Api V1 Catalogues Accounts Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalogues": {
+      "get": {
+        "tags": [
+          "catalogues"
+        ],
+        "summary": "List All",
+        "operationId": "list_all_api_v1_catalogues_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CataloguesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "catalogues"
+        ],
+        "summary": "Create",
+        "operationId": "create_api_v1_catalogues_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogueIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalogues/rates": {
+      "get": {
+        "tags": [
+          "catalogues"
+        ],
+        "summary": "Base Rates",
+        "description": "What the account pays per country for one supplier: the rates its bundles cost at.",
+        "operationId": "base_rates_api_v1_catalogues_rates_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "supplier_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 36,
+              "default": "",
+              "title": "Supplier Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseRatesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalogues/{catalogue_id}": {
+      "get": {
+        "tags": [
+          "catalogues"
+        ],
+        "summary": "Get One",
+        "operationId": "get_one_api_v1_catalogues__catalogue_id__get",
+        "parameters": [
+          {
+            "name": "catalogue_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Catalogue Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "catalogues"
+        ],
+        "summary": "Save",
+        "operationId": "save_api_v1_catalogues__catalogue_id__put",
+        "parameters": [
+          {
+            "name": "catalogue_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Catalogue Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogueIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "catalogues"
+        ],
+        "summary": "Delete",
+        "operationId": "delete_api_v1_catalogues__catalogue_id__delete",
+        "parameters": [
+          {
+            "name": "catalogue_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Catalogue Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalogues/{catalogue_id}/status": {
+      "post": {
+        "tags": [
+          "catalogues"
+        ],
+        "summary": "Set Status",
+        "description": "Put a catalogue on sale (active), take it off sale (inactive) or back to draft.",
+        "operationId": "set_status_api_v1_catalogues__catalogue_id__status_post",
+        "parameters": [
+          {
+            "name": "catalogue_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Catalogue Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogueStatusIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalogues/{catalogue_id}/recost": {
+      "post": {
+        "tags": [
+          "catalogues"
+        ],
+        "summary": "Recost",
+        "description": "Take every bundle's cost again from today's rate card; prices set by a margin follow.",
+        "operationId": "recost_api_v1_catalogues__catalogue_id__recost_post",
+        "parameters": [
+          {
+            "name": "catalogue_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Catalogue Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recosted"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalogues/{catalogue_id}/copy": {
+      "post": {
+        "tags": [
+          "catalogues"
+        ],
+        "summary": "Copy",
+        "operationId": "copy_api_v1_catalogues__catalogue_id__copy_post",
+        "parameters": [
+          {
+            "name": "catalogue_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Catalogue Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/partners/options": {
       "get": {
         "tags": [
@@ -9581,6 +10040,68 @@
         ],
         "title": "Account"
       },
+      "AccountRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TenantStatus"
+          },
+          "parent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Name"
+          },
+          "own": {
+            "type": "boolean",
+            "title": "Own"
+          },
+          "rate_card": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Card"
+          },
+          "catalogues": {
+            "type": "integer",
+            "title": "Catalogues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "type",
+          "status",
+          "parent_name",
+          "own",
+          "rate_card",
+          "catalogues"
+        ],
+        "title": "AccountRow"
+      },
       "ActivateIn": {
         "properties": {
           "accept_below_cost": {
@@ -10358,6 +10879,87 @@
         ],
         "title": "AuthState"
       },
+      "AverageOut": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "priced": {
+            "type": "integer",
+            "title": "Priced"
+          },
+          "lowest": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lowest"
+          },
+          "highest": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highest"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "priced",
+          "lowest",
+          "highest",
+          "missing"
+        ],
+        "title": "AverageOut"
+      },
+      "Averages": {
+        "properties": {
+          "data_per_mb": {
+            "$ref": "#/components/schemas/AverageOut"
+          },
+          "sms": {
+            "$ref": "#/components/schemas/AverageOut"
+          },
+          "voice_mo": {
+            "$ref": "#/components/schemas/AverageOut"
+          },
+          "voice_mt": {
+            "$ref": "#/components/schemas/AverageOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data_per_mb",
+          "sms",
+          "voice_mo",
+          "voice_mt"
+        ],
+        "title": "Averages"
+      },
       "BackupBrief": {
         "properties": {
           "last_ok_at": {
@@ -10598,6 +11200,39 @@
           "free_disk_bytes"
         ],
         "title": "BackupsOut"
+      },
+      "BaseRatesOut": {
+        "properties": {
+          "rate_card": {
+            "$ref": "#/components/schemas/RateCardRef"
+          },
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id"
+          },
+          "countries": {
+            "items": {
+              "$ref": "#/components/schemas/CountryRateOut"
+            },
+            "type": "array",
+            "title": "Countries"
+          },
+          "regions": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogueRegion"
+            },
+            "type": "array",
+            "title": "Regions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rate_card",
+          "supplier_id",
+          "countries",
+          "regions"
+        ],
+        "title": "BaseRatesOut"
       },
       "BasicsIn": {
         "properties": {
@@ -11671,6 +12306,325 @@
         ],
         "title": "BulkResult"
       },
+      "BundleIn": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "service": {
+            "type": "string",
+            "enum": [
+              "data",
+              "full"
+            ],
+            "title": "Service",
+            "default": "data"
+          },
+          "data_amount": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Data Amount"
+          },
+          "data_unit": {
+            "type": "string",
+            "enum": [
+              "MB",
+              "GB"
+            ],
+            "title": "Data Unit",
+            "default": "GB"
+          },
+          "voice_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Minutes"
+          },
+          "sms_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sms Count"
+          },
+          "validity_days": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 1.0,
+            "title": "Validity Days"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "price_rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BundleRule"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "data_amount",
+          "validity_days"
+        ],
+        "title": "BundleIn"
+      },
+      "BundleOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "service": {
+            "type": "string",
+            "enum": [
+              "data",
+              "full"
+            ],
+            "title": "Service"
+          },
+          "data_amount": {
+            "type": "number",
+            "title": "Data Amount"
+          },
+          "data_unit": {
+            "type": "string",
+            "enum": [
+              "MB",
+              "GB"
+            ],
+            "title": "Data Unit"
+          },
+          "voice_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Minutes"
+          },
+          "sms_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sms Count"
+          },
+          "validity_days": {
+            "type": "integer",
+            "title": "Validity Days"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "cost_now": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Now"
+          },
+          "cost_highest": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Highest"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "price_rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BundleRule"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "service",
+          "data_amount",
+          "data_unit",
+          "voice_minutes",
+          "sms_count",
+          "validity_days",
+          "cost",
+          "cost_now",
+          "cost_highest",
+          "price",
+          "price_rule",
+          "margin",
+          "is_active",
+          "sort_order"
+        ],
+        "title": "BundleOut"
+      },
+      "BundleRule": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "pct",
+              "amount"
+            ],
+            "title": "Kind"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "round": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 6.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Round"
+          },
+          "charm": {
+            "type": "boolean",
+            "title": "Charm",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "value"
+        ],
+        "title": "BundleRule"
+      },
       "CardCreate": {
         "properties": {
           "name": {
@@ -12224,6 +13178,725 @@
           "health"
         ],
         "title": "CardSummary"
+      },
+      "CatalogueDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "is_popular": {
+            "type": "boolean",
+            "title": "Is Popular"
+          },
+          "is_favorite": {
+            "type": "boolean",
+            "title": "Is Favorite"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "global",
+              "regional",
+              "single"
+            ],
+            "title": "Kind"
+          },
+          "region_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region Id"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
+          "supplier_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Name"
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries"
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order"
+          },
+          "bundles": {
+            "type": "integer",
+            "title": "Bundles"
+          },
+          "active_bundles": {
+            "type": "integer",
+            "title": "Active Bundles"
+          },
+          "price_from": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price From"
+          },
+          "below_cost": {
+            "type": "integer",
+            "title": "Below Cost"
+          },
+          "cost_changes": {
+            "type": "integer",
+            "title": "Cost Changes"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BundleOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "averages": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Averages"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tenant_id",
+          "name",
+          "description",
+          "image_url",
+          "icon",
+          "is_popular",
+          "is_favorite",
+          "status",
+          "kind",
+          "region_id",
+          "supplier_id",
+          "supplier_name",
+          "countries",
+          "sort_order",
+          "bundles",
+          "active_bundles",
+          "price_from",
+          "below_cost",
+          "cost_changes",
+          "currency",
+          "created_by",
+          "updated_by",
+          "created_at",
+          "updated_at",
+          "items",
+          "averages",
+          "can_manage"
+        ],
+        "title": "CatalogueDetail"
+      },
+      "CatalogueIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "is_popular": {
+            "type": "boolean",
+            "title": "Is Popular",
+            "default": false
+          },
+          "is_favorite": {
+            "type": "boolean",
+            "title": "Is Favorite",
+            "default": false
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "global",
+              "regional",
+              "single"
+            ],
+            "title": "Kind",
+            "default": "regional"
+          },
+          "region_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region Id"
+          },
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id",
+            "default": ""
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 300,
+            "title": "Countries"
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order",
+            "default": 0
+          },
+          "bundles": {
+            "items": {
+              "$ref": "#/components/schemas/BundleIn"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Bundles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CatalogueIn"
+      },
+      "CatalogueRegion": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "kind",
+          "icon",
+          "color",
+          "countries",
+          "total"
+        ],
+        "title": "CatalogueRegion"
+      },
+      "CatalogueStatusIn": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "inactive"
+            ],
+            "title": "Status"
+          },
+          "confirm_below_cost": {
+            "type": "boolean",
+            "title": "Confirm Below Cost",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "CatalogueStatusIn"
+      },
+      "CatalogueSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "is_popular": {
+            "type": "boolean",
+            "title": "Is Popular"
+          },
+          "is_favorite": {
+            "type": "boolean",
+            "title": "Is Favorite"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "global",
+              "regional",
+              "single"
+            ],
+            "title": "Kind"
+          },
+          "region_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region Id"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
+          "supplier_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Name"
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries"
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order"
+          },
+          "bundles": {
+            "type": "integer",
+            "title": "Bundles"
+          },
+          "active_bundles": {
+            "type": "integer",
+            "title": "Active Bundles"
+          },
+          "price_from": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price From"
+          },
+          "below_cost": {
+            "type": "integer",
+            "title": "Below Cost"
+          },
+          "cost_changes": {
+            "type": "integer",
+            "title": "Cost Changes"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tenant_id",
+          "name",
+          "description",
+          "image_url",
+          "icon",
+          "is_popular",
+          "is_favorite",
+          "status",
+          "kind",
+          "region_id",
+          "supplier_id",
+          "supplier_name",
+          "countries",
+          "sort_order",
+          "bundles",
+          "active_bundles",
+          "price_from",
+          "below_cost",
+          "cost_changes",
+          "currency",
+          "created_by",
+          "updated_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CatalogueSummary"
+      },
+      "CatalogueSupplier": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "countries": {
+            "type": "integer",
+            "title": "Countries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "countries"
+        ],
+        "title": "CatalogueSupplier"
+      },
+      "CataloguesOut": {
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/AccountRow"
+          },
+          "rate_card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateCardRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "suppliers": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogueSupplier"
+            },
+            "type": "array",
+            "title": "Suppliers"
+          },
+          "catalogues": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogueSummary"
+            },
+            "type": "array",
+            "title": "Catalogues"
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account",
+          "rate_card",
+          "suppliers",
+          "catalogues",
+          "can_manage"
+        ],
+        "title": "CataloguesOut"
       },
       "CheckOut": {
         "properties": {
@@ -14301,6 +15974,38 @@
           "longitude"
         ],
         "title": "CountryOut"
+      },
+      "CountryRateOut": {
+        "properties": {
+          "iso2": {
+            "type": "string",
+            "title": "Iso2"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "continent": {
+            "type": "string",
+            "title": "Continent"
+          },
+          "rates": {
+            "$ref": "#/components/schemas/UnitRates"
+          },
+          "networks": {
+            "type": "integer",
+            "title": "Networks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "iso2",
+          "name",
+          "continent",
+          "rates",
+          "networks"
+        ],
+        "title": "CountryRateOut"
       },
       "CoverageForm": {
         "properties": {
@@ -20611,6 +22316,54 @@
         ],
         "title": "RateCardDetail"
       },
+      "RateCardRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "activated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "name",
+          "currency",
+          "activated_at"
+        ],
+        "title": "RateCardRef"
+      },
       "RateCardSummary": {
         "properties": {
           "id": {
@@ -21127,6 +22880,23 @@
         },
         "type": "object",
         "title": "RateValues"
+      },
+      "Recosted": {
+        "properties": {
+          "changed": {
+            "type": "integer",
+            "title": "Changed"
+          },
+          "catalogue": {
+            "$ref": "#/components/schemas/CatalogueDetail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "changed",
+          "catalogue"
+        ],
+        "title": "Recosted"
       },
       "Refreshed": {
         "properties": {
@@ -27139,6 +28909,56 @@
           "kept"
         ],
         "title": "UndoResult"
+      },
+      "UnitRates": {
+        "properties": {
+          "data_per_mb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Per Mb"
+          },
+          "sms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sms"
+          },
+          "voice_mo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Mo"
+          },
+          "voice_mt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Mt"
+          }
+        },
+        "type": "object",
+        "title": "UnitRates"
       },
       "UserCreate": {
         "properties": {

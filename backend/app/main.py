@@ -23,6 +23,7 @@ from app.modules.api_access.router import router as api_access_router
 from app.modules.audit.router import router as audit_router
 from app.modules.auth.router import router as auth_router
 from app.modules.branding.router import router as branding_router
+from app.modules.catalogues.router import router as catalogues_router
 from app.modules.dashboard.router import router as dashboard_router
 from app.modules.geo.networks import router as geo_networks_router
 from app.modules.geo.router import router as geo_router
@@ -227,6 +228,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         geo_networks_router,
         supplier_rates_router,
         partner_rates_router,
+        catalogues_router,
         partners_router,
         s2p_router,
         suppliers_router,

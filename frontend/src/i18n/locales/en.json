@@ -535,7 +535,9 @@
       "api_credentials_manage": "Create, rotate and revoke API keys",
       "api_live_approve": "Approve live API access for partners below you",
       "masters_view": "View master data: countries and regions",
-      "masters_manage": "Change master data, import it from the old system"
+      "masters_manage": "Change master data, import it from the old system",
+      "catalogue_view": "View catalogues, their bundles and the rates they cost at",
+      "catalogue_manage": "Create and change catalogues, bundles and their prices"
     },
     "scopes": {
       "account_read": "Read the account and key details",
@@ -2825,7 +2827,8 @@
       "network": "Accounts below",
       "users": "Users",
       "api": "API access",
-      "rates": "Rate cards"
+      "rates": "Rate cards",
+      "catalogues": "Catalogues"
     },
     "page": {
       "continue": "Continue setup",
@@ -3703,6 +3706,183 @@
       "allAbove": "Every price is at or above its cost.",
       "belowErr": "Some lines sell below cost: confirm to activate anyway.",
       "go": "Activate"
+    }
+  },
+  "catalogues": {
+    "title": "Catalogues",
+    "subtitle": "Packages each account sells, with bundles costed from the rate card it buys at. Pick countries, see what they cost you, and set prices for your business.",
+    "account": "Account",
+    "yours": "{name} (your account)",
+    "noCardShort": "no active rate card",
+    "noAccounts": "There are no partner or reseller accounts to make catalogues for yet.",
+    "noCard": "{name} has no active rate card yet, so there is nothing to cost bundles at. Activate a rate card for it first.",
+    "costedFrom": "Costed from rate card {card} · prices in {currency}",
+    "suppliersOn": "Suppliers: {names}",
+    "untied": "Not tied to a supplier",
+    "search": "Search catalogues",
+    "filter": {
+      "all": "All",
+      "anyType": "Any type"
+    },
+    "new": "New catalogue",
+    "kpi": {
+      "catalogues": "Catalogues",
+      "onSale": "On sale",
+      "bundles": "Bundles on sale",
+      "below": "Bundles below cost"
+    },
+    "empty": {
+      "title": "No catalogues yet",
+      "body": "Create the first one: pick a type and a supplier, choose countries, then add bundles and set their prices.",
+      "noCard": "Catalogues are costed from the account's active rate card. Activate one first."
+    },
+    "noMatch": "Nothing matches.",
+    "popular": "Popular",
+    "favorite": "Favourite",
+    "countries_one": "{count} country",
+    "countries_other": "{count} countries",
+    "from": "From",
+    "bundlesOnSale_one": "{count} bundle on sale",
+    "bundlesOnSale_other": "{count} bundles on sale",
+    "belowCount_one": "{count} below cost",
+    "belowCount_other": "{count} below cost",
+    "costChanged_one": "{count} cost changed",
+    "costChanged_other": "{count} costs changed",
+    "days_one": "{count} day",
+    "days_other": "{count} days",
+    "daysShort": "days",
+    "networksAvg_one": "{count} network",
+    "networksAvg_other": "avg of {count} networks",
+    "status": {
+      "active": "On sale",
+      "draft": "Draft",
+      "inactive": "Off sale"
+    },
+    "kind": {
+      "single": "Single country",
+      "regional": "Regional",
+      "global": "Global"
+    },
+    "kindHint": {
+      "single": "One country. Bundles cost that country's own rates.",
+      "regional": "Two or more countries, for example a region. Bundles cost the average of the countries' rates.",
+      "global": "Countries on more than one continent. Bundles cost the average of all the countries' rates."
+    },
+    "service": {
+      "data": "Data only",
+      "full": "Full service"
+    },
+    "field": {
+      "name": "Name",
+      "namePh": "Asia Explorer",
+      "image": "Image address",
+      "imageBroken": "This image doesn't load. Check the address.",
+      "icon": "Icon",
+      "tags": "Tags",
+      "description": "Description (optional)",
+      "kind": "Type",
+      "supplier": "Supplier"
+    },
+    "col": {
+      "country": "Country",
+      "perMb": "Per MB",
+      "perGb": "Per GB",
+      "voiceSms": "Voice / SMS",
+      "service": "Service",
+      "data": "Data",
+      "unit": "Unit",
+      "voiceSmsInc": "Minutes · SMS",
+      "minutes": "Voice minutes",
+      "sms": "SMS",
+      "validity": "Validity",
+      "cost": "Your cost",
+      "price": "Price",
+      "margin": "Margin",
+      "pricePerGb": "Price / GB",
+      "onSale": "On sale"
+    },
+    "rule": {
+      "single": "A single-country catalogue has exactly one country.",
+      "regional": "A regional catalogue needs at least two countries.",
+      "global": "A global catalogue needs countries on more than one continent.",
+      "pct": "{value}% on cost",
+      "amount": "+{value} on cost",
+      "typed": "Typed price"
+    },
+    "editor": {
+      "newTitle": "New catalogue",
+      "back": "{name}: catalogues",
+      "costsFrom": "costs from rate card {card} ({currency})",
+      "copy": "Copy",
+      "delete": "Delete",
+      "save": "Save",
+      "create": "Create catalogue",
+      "activate": "Put on sale",
+      "deactivate": "Take off sale",
+      "saveFirst": "Save your changes first",
+      "drift_one": "{count} bundle's cost has changed on the rate card since it was saved. Refresh costs to update it (prices set by a margin follow).",
+      "drift_other": "{count} bundles' costs have changed on the rate card since they were saved. Refresh costs to update them (prices set by a margin follow).",
+      "recost": "Refresh costs",
+      "details": "Details",
+      "detailsHint": "How the catalogue shows to customers.",
+      "countries": "Countries",
+      "countriesHint": "The type decides how many countries you can pick. Only countries the supplier prices on the rate card are listed, with what they cost you.",
+      "addRegion": "Add a region",
+      "allCovered": "All {count} countries",
+      "selected": "Selected · {count}",
+      "clear": "Clear",
+      "noneSelected": "No countries yet. Pick them below or add a region.",
+      "remove": "Remove",
+      "searchCountry": "Find a country",
+      "bundles": "Bundles",
+      "bundlesHint": "Data only or full service, with a size and validity. Costs come from the averaged rates on the right; set prices by margin or type them in.",
+      "avgMargin": "Average margin",
+      "pickFirst": "Pick countries first: bundle costs come from their rates.",
+      "quickAdd": "Quick add",
+      "addN_one": "Add {count} bundle",
+      "addN_other": "Add {count} bundles",
+      "addOne": "Add a bundle",
+      "priceAll": "Price every bundle at",
+      "marginPct": "Margin %",
+      "charm": "End in .99",
+      "apply": "Apply",
+      "noBundles": "No bundles yet. Use Quick add, or add one.",
+      "cellHelp": "In Price, type 30% for a margin on cost, +2 to add an amount, or a price. Clear it to leave the bundle unpriced.",
+      "noRate": "No rate",
+      "dearest": "max {value}",
+      "dearestHint": "What it would cost if every MB, minute and SMS were used in the dearest country",
+      "was": "was {value}",
+      "pricePh": "30% or 4.99",
+      "removeBundle": "Remove bundle",
+      "belowTitle": "Sell below cost?",
+      "belowBody_one": "{count} bundle on sale is priced below what it costs you. Put the catalogue on sale anyway?",
+      "belowBody_other": "{count} bundles on sale are priced below what they cost you. Put the catalogue on sale anyway?",
+      "belowGo": "Put on sale anyway",
+      "deleteTitle": "Delete catalogue?",
+      "deleteBody": "{name} and its bundles will be deleted. This can't be undone.",
+      "costsAt": "Costs at the average rate:"
+    },
+    "rates": {
+      "title": "Your base rates",
+      "avgOf_one": "Average over {count} country",
+      "avgOf_other": "Average over {count} countries",
+      "single": "This country's own rates",
+      "empty": "Pick countries to see what they cost you.",
+      "dataPerGb": "Data per GB",
+      "data_per_mb": "Data per MB",
+      "voice_mo": "Voice out / min",
+      "voice_mt": "Voice in / min",
+      "sms": "SMS",
+      "missing_one": "{count} country has no rate",
+      "missing_other": "{count} countries have no rate",
+      "byCountry": "Data per MB by country",
+      "note": "The dearest country is marked. A customer who uses a bundle mostly there costs you more than the average."
+    },
+    "preview": {
+      "title": "Customer preview",
+      "unnamed": "Untitled catalogue",
+      "noPrices": "Priced bundles show here.",
+      "more": "and {count} more"
     }
   }
 }

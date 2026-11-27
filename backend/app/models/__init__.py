@@ -1,4 +1,5 @@
 from app.models.base import Base
+from app.models.catalogue import CatalogueBundle, PartnerCatalogue
 from app.models.db_monitor import DbAlert, DbBackup, DbMetricSample
 from app.models.geo import GeoCountry, GeoNetwork, GeoRegion, GeoRegionCountry
 from app.models.partner import TenantProfile, TenantSupplier
@@ -50,6 +51,7 @@ __all__ = [
     "AuthSession",
     "Base",
     "Branding",
+    "CatalogueBundle",
     "DbAlert",
     "DbBackup",
     "DbMetricSample",
@@ -63,6 +65,7 @@ __all__ = [
     "MailTemplate",
     "MenuItem",
     "Module",
+    "PartnerCatalogue",
     "PartnerRate",
     "PartnerRateCard",
     "Permission",

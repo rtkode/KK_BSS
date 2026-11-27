@@ -535,7 +535,9 @@
       "api_credentials_manage": "Crear, rotar y revocar claves de API",
       "api_live_approve": "Aprobar el acceso a la API de producción para los socios por debajo de ti",
       "masters_view": "Ver datos maestros: países y regiones",
-      "masters_manage": "Cambiar datos maestros e importarlos del sistema anterior"
+      "masters_manage": "Cambiar datos maestros e importarlos del sistema anterior",
+      "catalogue_view": "Ver catálogos, sus planes y las tarifas a las que cuestan",
+      "catalogue_manage": "Crear y cambiar catálogos, planes y sus precios"
     },
     "scopes": {
       "account_read": "Leer los datos de la cuenta y de la clave",
@@ -1348,7 +1350,9 @@
     "Rate comparison": "Comparativa de tarifas",
     "Supplier rates side by side, per country": "Tarifas de proveedores lado a lado, por país",
     "SIM inventory": "Inventario de SIM",
-    "eSIM and pSIM stock from suppliers": "Stock de eSIM y pSIM de los proveedores"
+    "eSIM and pSIM stock from suppliers": "Stock de eSIM y pSIM de los proveedores",
+    "Catalogues": "Catálogos",
+    "Packages and bundles priced from rate cards": "Paquetes y planes con precio según las tarifas"
   },
   "server": {
     "Unknown language.": "Idioma desconocido.",
@@ -2959,7 +2963,8 @@
       "network": "Cuentas por debajo",
       "users": "Usuarios",
       "api": "Acceso a la API",
-      "rates": "Tarifas"
+      "rates": "Tarifas",
+      "catalogues": "Catálogos"
     },
     "page": {
       "continue": "Seguir con el alta",
@@ -3837,6 +3842,183 @@
       "allAbove": "Todos los precios están a coste o por encima.",
       "belowErr": "Algunas líneas venden bajo coste: confirma para activarla igualmente.",
       "go": "Activar"
+    }
+  },
+  "catalogues": {
+    "title": "Catálogos",
+    "subtitle": "Los paquetes que vende cada cuenta, con planes cuyo coste sale de la tarifa que compra. Elige países, mira lo que te cuestan y pon precios para tu negocio.",
+    "account": "Cuenta",
+    "yours": "{name} (tu cuenta)",
+    "noCardShort": "sin tarifa activa",
+    "noAccounts": "Aún no hay cuentas de socios o revendedores para crear catálogos.",
+    "noCard": "{name} aún no tiene tarifa activa, así que no hay con qué calcular el coste de los planes. Activa primero una tarifa.",
+    "costedFrom": "Coste según la tarifa {card} · precios en {currency}",
+    "suppliersOn": "Proveedores: {names}",
+    "untied": "Sin proveedor",
+    "search": "Buscar catálogos",
+    "filter": {
+      "all": "Todos",
+      "anyType": "Cualquier tipo"
+    },
+    "new": "Nuevo catálogo",
+    "kpi": {
+      "catalogues": "Catálogos",
+      "onSale": "A la venta",
+      "bundles": "Planes a la venta",
+      "below": "Planes bajo coste"
+    },
+    "empty": {
+      "title": "Aún no hay catálogos",
+      "body": "Crea el primero: elige un tipo y un proveedor, escoge países, luego añade planes y pon sus precios.",
+      "noCard": "Los catálogos se calculan con la tarifa activa de la cuenta. Activa una primero."
+    },
+    "noMatch": "No hay coincidencias.",
+    "popular": "Popular",
+    "favorite": "Favorito",
+    "countries_one": "{count} país",
+    "countries_other": "{count} países",
+    "from": "Desde",
+    "bundlesOnSale_one": "{count} plan a la venta",
+    "bundlesOnSale_other": "{count} planes a la venta",
+    "belowCount_one": "{count} bajo coste",
+    "belowCount_other": "{count} bajo coste",
+    "costChanged_one": "{count} coste cambió",
+    "costChanged_other": "{count} costes cambiaron",
+    "days_one": "{count} día",
+    "days_other": "{count} días",
+    "daysShort": "días",
+    "networksAvg_one": "{count} red",
+    "networksAvg_other": "media de {count} redes",
+    "status": {
+      "active": "A la venta",
+      "draft": "Borrador",
+      "inactive": "Retirado"
+    },
+    "kind": {
+      "single": "Un país",
+      "regional": "Regional",
+      "global": "Global"
+    },
+    "kindHint": {
+      "single": "Un solo país. Los planes cuestan las tarifas de ese país.",
+      "regional": "Dos o más países, por ejemplo una región. Los planes cuestan la media de las tarifas de los países.",
+      "global": "Países de más de un continente. Los planes cuestan la media de las tarifas de todos los países."
+    },
+    "service": {
+      "data": "Solo datos",
+      "full": "Servicio completo"
+    },
+    "field": {
+      "name": "Nombre",
+      "namePh": "Asia Explorer",
+      "image": "Dirección de la imagen",
+      "imageBroken": "Esta imagen no carga. Revisa la dirección.",
+      "icon": "Icono",
+      "tags": "Etiquetas",
+      "description": "Descripción (opcional)",
+      "kind": "Tipo",
+      "supplier": "Proveedor"
+    },
+    "col": {
+      "country": "País",
+      "perMb": "Por MB",
+      "perGb": "Por GB",
+      "voiceSms": "Voz / SMS",
+      "service": "Servicio",
+      "data": "Datos",
+      "unit": "Unidad",
+      "voiceSmsInc": "Minutos · SMS",
+      "minutes": "Minutos de voz",
+      "sms": "SMS",
+      "validity": "Validez",
+      "cost": "Tu coste",
+      "price": "Precio",
+      "margin": "Margen",
+      "pricePerGb": "Precio / GB",
+      "onSale": "A la venta"
+    },
+    "rule": {
+      "single": "Un catálogo de un país tiene exactamente un país.",
+      "regional": "Un catálogo regional necesita al menos dos países.",
+      "global": "Un catálogo global necesita países de más de un continente.",
+      "pct": "{value}% sobre coste",
+      "amount": "+{value} sobre coste",
+      "typed": "Precio escrito"
+    },
+    "editor": {
+      "newTitle": "Nuevo catálogo",
+      "back": "{name}: catálogos",
+      "costsFrom": "costes de la tarifa {card} ({currency})",
+      "copy": "Copiar",
+      "delete": "Eliminar",
+      "save": "Guardar",
+      "create": "Crear catálogo",
+      "activate": "Poner a la venta",
+      "deactivate": "Retirar de la venta",
+      "saveFirst": "Guarda primero los cambios",
+      "drift_one": "El coste de {count} plan ha cambiado en la tarifa desde que se guardó. Actualiza los costes (los precios fijados por margen los siguen).",
+      "drift_other": "El coste de {count} planes ha cambiado en la tarifa desde que se guardaron. Actualiza los costes (los precios fijados por margen los siguen).",
+      "recost": "Actualizar costes",
+      "details": "Detalles",
+      "detailsHint": "Cómo ven el catálogo los clientes.",
+      "countries": "Países",
+      "countriesHint": "El tipo decide cuántos países puedes elegir. Solo aparecen los países que el proveedor tiene en la tarifa, con lo que te cuestan.",
+      "addRegion": "Añadir una región",
+      "allCovered": "Los {count} países",
+      "selected": "Elegidos · {count}",
+      "clear": "Quitar todos",
+      "noneSelected": "Aún no hay países. Elígelos abajo o añade una región.",
+      "remove": "Quitar",
+      "searchCountry": "Buscar un país",
+      "bundles": "Planes",
+      "bundlesHint": "Solo datos o servicio completo, con tamaño y validez. Los costes salen de las tarifas medias de la derecha; pon precios por margen o escríbelos.",
+      "avgMargin": "Margen medio",
+      "pickFirst": "Elige primero los países: el coste de los planes sale de sus tarifas.",
+      "quickAdd": "Añadir rápido",
+      "addN_one": "Añadir {count} plan",
+      "addN_other": "Añadir {count} planes",
+      "addOne": "Añadir un plan",
+      "priceAll": "Poner a todos los planes",
+      "marginPct": "Margen %",
+      "charm": "Terminar en .99",
+      "apply": "Aplicar",
+      "noBundles": "Aún no hay planes. Usa Añadir rápido o añade uno.",
+      "cellHelp": "En Precio, escribe 30% para un margen sobre coste, +2 para sumar una cantidad, o un precio. Déjalo vacío para no poner precio.",
+      "noRate": "Sin tarifa",
+      "dearest": "máx. {value}",
+      "dearestHint": "Lo que costaría si cada MB, minuto y SMS se usara en el país más caro",
+      "was": "antes {value}",
+      "pricePh": "30% o 4.99",
+      "removeBundle": "Quitar plan",
+      "belowTitle": "¿Vender bajo coste?",
+      "belowBody_one": "{count} plan a la venta tiene un precio por debajo de lo que te cuesta. ¿Poner el catálogo a la venta igualmente?",
+      "belowBody_other": "{count} planes a la venta tienen un precio por debajo de lo que te cuestan. ¿Poner el catálogo a la venta igualmente?",
+      "belowGo": "Poner a la venta igualmente",
+      "deleteTitle": "¿Eliminar catálogo?",
+      "deleteBody": "Se eliminarán {name} y sus planes. No se puede deshacer.",
+      "costsAt": "Coste a la tarifa media:"
+    },
+    "rates": {
+      "title": "Tus tarifas base",
+      "avgOf_one": "Media de {count} país",
+      "avgOf_other": "Media de {count} países",
+      "single": "Las tarifas de este país",
+      "empty": "Elige países para ver lo que te cuestan.",
+      "dataPerGb": "Datos por GB",
+      "data_per_mb": "Datos por MB",
+      "voice_mo": "Voz saliente / min",
+      "voice_mt": "Voz entrante / min",
+      "sms": "SMS",
+      "missing_one": "{count} país no tiene tarifa",
+      "missing_other": "{count} países no tienen tarifa",
+      "byCountry": "Datos por MB por país",
+      "note": "Se marca el país más caro. Un cliente que use el plan sobre todo allí te cuesta más que la media."
+    },
+    "preview": {
+      "title": "Vista del cliente",
+      "unnamed": "Catálogo sin nombre",
+      "noPrices": "Aquí salen los planes con precio.",
+      "more": "y {count} más"
     }
   }
 }

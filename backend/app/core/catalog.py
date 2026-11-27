@@ -96,7 +96,17 @@ MODULES: tuple[ModuleDef, ...] = (
 
 # Modules that are built and can be switched on. The rest show as "coming later".
 AVAILABLE_MODULES = frozenset(
-    {"platform", "branding", "audit", "tenants", "iam", "master_data", "partner_api", "inventory"}
+    {
+        "platform",
+        "branding",
+        "audit",
+        "tenants",
+        "iam",
+        "master_data",
+        "partner_api",
+        "inventory",
+        "catalogue",
+    }
 )
 
 PERMISSIONS: tuple[PermissionDef, ...] = (
@@ -113,6 +123,12 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "tenants.rates",
         "tenants",
         "Build, import and activate the rate cards partners below you buy at",
+    ),
+    PermissionDef(
+        "catalogue.view", "catalogue", "View catalogues, their bundles and the rates they cost at"
+    ),
+    PermissionDef(
+        "catalogue.manage", "catalogue", "Create and change catalogues, bundles and their prices"
     ),
     PermissionDef("users.view", "iam", "View users"),
     PermissionDef("users.manage", "iam", "Create and change users and their roles"),
@@ -225,7 +241,7 @@ _PARTNER_ADMIN = (
     "tenants.view", "tenants.manage", "modules.manage", "tenants.rates",
     "users.view", "users.manage", "roles.manage", "masters.view",
     "api.credentials.view", "api.credentials.manage", "api.live.approve",
-    "inventory.view",
+    "inventory.view", "catalogue.view", "catalogue.manage",
 )  # fmt: skip
 
 ROLES: tuple[RoleDef, ...] = (
@@ -255,6 +271,7 @@ ROLES: tuple[RoleDef, ...] = (
             "masters.view",
             "api.credentials.view",
             "inventory.view",
+            "catalogue.view",
         ),
         ("partner",),
     ),
@@ -274,6 +291,8 @@ ROLES: tuple[RoleDef, ...] = (
             "api.credentials.view",
             "api.credentials.manage",
             "inventory.view",
+            "catalogue.view",
+            "catalogue.manage",
         ),
         ("reseller",),
     ),
