@@ -87,7 +87,7 @@ class TemplateVersionOut(BaseModel):
     created_at: datetime
 
 
-class TemplateOut(BaseModel):
+class ShopTemplateOut(BaseModel):
     id: str
     key: str
     name: str
@@ -102,7 +102,7 @@ class TemplateOut(BaseModel):
 
 
 class TemplatesOut(BaseModel):
-    templates: list[TemplateOut]
+    templates: list[ShopTemplateOut]
     can_upload: bool
 
 
@@ -128,7 +128,7 @@ class ShopAccount(BaseModel):
     address: str | None
 
 
-class CheckOut(BaseModel):
+class ShopCheckOut(BaseModel):
     key: str
     label: str
     done: bool
@@ -138,7 +138,7 @@ class StorefrontOut(BaseModel):
     account: ShopAccount
     template_id: str | None
     version_id: str | None
-    template: TemplateOut | None
+    template: ShopTemplateOut | None
     settings_schema: list[SettingFieldOut]
     settings: dict[str, Any]
     display_name: str | None
@@ -147,7 +147,7 @@ class StorefrontOut(BaseModel):
     open: bool
     opened_at: datetime | None
     addresses: list[str]
-    checks: list[CheckOut]
+    checks: list[ShopCheckOut]
     store_domain: str | None
     platform_host: str | None
     can_manage: bool
@@ -163,11 +163,11 @@ class StorefrontIn(BaseModel):
     settings: dict[str, Any] = Field(default_factory=dict)
 
 
-class StatusIn(BaseModel):
+class ShopStatusIn(BaseModel):
     enabled: bool
 
 
-class PreviewOut(BaseModel):
+class ShopPreviewOut(BaseModel):
     url: str
     expires_in: int
 
@@ -196,13 +196,12 @@ def _account(db: Session, ctx: SessionContext, tenant_id: uuid.UUID | None) -> T
 
 
 def _usage(db: Session) -> dict[str, int]:
-    return dict(
-        db.execute(
-            select(Storefront.version_id, func.count())
-            .where(Storefront.version_id.is_not(None))
-            .group_by(Storefront.version_id)
-        ).tuples().all()
-    )  # type: ignore[arg-type]
+    rows = db.execute(
+        select(Storefront.version_id, func.count())
+        .where(Storefront.version_id.is_not(None))
+        .group_by(Storefront.version_id)
+    ).tuples()
+    return {vid: n for vid, n in rows if vid}
 
 
 def _preview_url(v: StorefrontTemplateVersion) -> str | None:
@@ -211,7 +210,7 @@ def _preview_url(v: StorefrontTemplateVersion) -> str | None:
     return f"/api/v1/storefronts/templates/{v.template_id}/versions/{v.id}/preview"
 
 
-def _template_out(t: StorefrontTemplate, usage: dict[str, int]) -> TemplateOut:
+def _template_out(t: StorefrontTemplate, usage: dict[str, int]) -> ShopTemplateOut:
     versions = [
         TemplateVersionOut(
             id=v.id, version=v.version, files=v.files, size_bytes=v.size_bytes, notes=v.notes,
@@ -222,7 +221,7 @@ def _template_out(t: StorefrontTemplate, usage: dict[str, int]) -> TemplateOut:
         for v in t.versions
     ]  # fmt: skip
     latest = t.latest
-    return TemplateOut(
+    return ShopTemplateOut(
         id=t.id, key=t.key, name=t.name, description=t.description, is_active=t.is_active,
         latest_version=latest.version if latest else None,
         latest_version_id=latest.id if latest else None,
@@ -245,8 +244,10 @@ def _on_sale(db: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
             select(PartnerCatalogue.tenant_id, func.count())
             .where(PartnerCatalogue.tenant_id.in_(ids), PartnerCatalogue.status == "active")
             .group_by(PartnerCatalogue.tenant_id)
-        ).tuples().all()
-    )  # type: ignore[arg-type]
+        )
+        .tuples()
+        .all()
+    )
 
 
 def _shop_account(
@@ -275,11 +276,11 @@ def _shop_account(
     )  # fmt: skip
 
 
-def _checks(db: Session, t: Tenant, sf: Storefront | None, on_sale: int) -> list[CheckOut]:
+def _checks(db: Session, t: Tenant, sf: Storefront | None, on_sale: int) -> list[ShopCheckOut]:
     return [
-        CheckOut(key="template", label="A template is picked", done=bool(sf and sf.version_id)),
-        CheckOut(key="catalogues", label="At least one catalogue is on sale", done=on_sale > 0),
-        CheckOut(key="account", label="The account is active", done=is_active_chain(db, t.id)),
+        ShopCheckOut(key="template", label="A template is picked", done=bool(sf and sf.version_id)),
+        ShopCheckOut(key="catalogues", label="At least one catalogue is on sale", done=on_sale > 0),
+        ShopCheckOut(key="account", label="The account is active", done=is_active_chain(db, t.id)),
     ]
 
 
@@ -345,15 +346,22 @@ def _clean_domain(db: Session, settings: SettingsDep, request: Request, tenant_i
     platform = urlsplit(settings.public_base_url or _fallback(request)).hostname
     store = clean_host(settings.store_domain)
     if domain == platform or (store and (domain == store or domain.endswith(f".{store}"))):
-        raise _bad("Use the partner's own domain here; the platform's addresses come by themselves.")
+        raise _bad(
+            "Use the partner's own domain here; the platform's addresses come by themselves."
+        )
     if db.scalar(select(func.count()).where(Branding.custom_domain == domain)):
         raise HTTPException(
             status.HTTP_409_CONFLICT,
-            ["That domain is a sign-in page's address. A shop needs its own, such as shop.example.com."],
+            [
+                "That domain is a sign-in page's address. "
+                "A shop needs its own, such as shop.example.com."
+            ],
         )  # fmt: skip
     if db.scalar(select(func.count()).where(Storefront.domain == domain,
                                             Storefront.tenant_id != tenant_id)):  # fmt: skip
-        raise HTTPException(status.HTTP_409_CONFLICT, ["That domain is already used by another shop."])
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, ["That domain is already used by another shop."]
+        )
     return domain
 
 
@@ -371,11 +379,11 @@ def list_templates(db: DbDep, ctx: ViewCtx) -> TemplatesOut:
     )
 
 
-@router.post("/templates", response_model=TemplateOut, status_code=status.HTTP_201_CREATED)
+@router.post("/templates", response_model=ShopTemplateOut, status_code=status.HTTP_201_CREATED)
 async def upload_template(
     file: UploadFile, db: DbDep, meta: MetaDep, settings: SettingsDep, ctx: TemplatesCtx,
     notes: Annotated[str | None, Form(max_length=2000)] = None,
-) -> TemplateOut:  # fmt: skip
+) -> ShopTemplateOut:  # fmt: skip
     """A new template, or a new version of one (same key in storefront.json, higher version)."""
     if not _is_platform(db, ctx):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "permission_denied")
@@ -393,10 +401,10 @@ async def upload_template(
     return _template_out(t, _usage(db))
 
 
-@router.put("/templates/{template_id}", response_model=TemplateOut)
+@router.put("/templates/{template_id}", response_model=ShopTemplateOut)
 def update_template(
     template_id: str, body: TemplateIn, db: DbDep, meta: MetaDep, ctx: TemplatesCtx
-) -> TemplateOut:
+) -> ShopTemplateOut:
     if not _is_platform(db, ctx):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "permission_denied")
     t = db.get(StorefrontTemplate, template_id)
@@ -534,7 +542,7 @@ def save_storefront(
 
 @router.post("/{tenant_id}/status", response_model=StorefrontOut)
 def set_status(
-    tenant_id: uuid.UUID, body: StatusIn, request: Request, db: DbDep, meta: MetaDep,
+    tenant_id: uuid.UUID, body: ShopStatusIn, request: Request, db: DbDep, meta: MetaDep,
     settings: SettingsDep, ctx: ManageCtx,
 ) -> StorefrontOut:  # fmt: skip
     t = _account(db, ctx, tenant_id)
@@ -556,10 +564,10 @@ def set_status(
     return _out(db, settings, request, ctx, t)
 
 
-@router.post("/{tenant_id}/preview", response_model=PreviewOut)
+@router.post("/{tenant_id}/preview", response_model=ShopPreviewOut)
 def preview_link(
     tenant_id: uuid.UUID, request: Request, db: DbDep, settings: SettingsDep, ctx: ViewCtx
-) -> PreviewOut:
+) -> ShopPreviewOut:
     """A link that shows the shop for a few hours, open or not (for checking it first)."""
     t = _account(db, ctx, tenant_id)
     sf = db.get(Storefront, t.id)
@@ -567,4 +575,4 @@ def preview_link(
         raise _bad("Pick a template first.")
     url = svc.addresses(settings, svc.Shop(sf, t), _fallback(request))[-1]
     token = svc.preview_token(settings, t.id)
-    return PreviewOut(url=f"{url}?preview={token}#/", expires_in=svc.PREVIEW_TTL)
+    return ShopPreviewOut(url=f"{url}?preview={token}#/", expires_in=svc.PREVIEW_TTL)

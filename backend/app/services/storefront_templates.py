@@ -92,7 +92,9 @@ class TemplateError(ValueError):
 # ---------------------------------------------------------------- the manifest
 
 
-FieldType = Literal["text", "textarea", "color", "email", "url", "phone", "boolean", "select", "list"]
+FieldType = Literal[
+    "text", "textarea", "color", "email", "url", "phone", "boolean", "select", "list"
+]
 
 
 class SubField(BaseModel):
@@ -150,7 +152,7 @@ class Manifest(BaseModel):
     entry: str = "index.html"
     preview: str | None = None
     # What the template can sell: "esim", "psim" (informational for now).
-    sells: list[Literal["esim", "psim"]] = Field(default_factory=lambda: ["esim"])
+    sells: list[Literal["esim", "psim"]] = Field(default_factory=lambda: ["esim"])  # type: ignore[arg-type]
     settings: list[SettingField] = Field(default_factory=list, max_length=80)
 
     @field_validator("key")
@@ -198,7 +200,7 @@ def _text(f: SettingField | SubField, v: Any, limit: int) -> str | None:
         raise TemplateError(f"{f.label}: at most {limit} characters.")
     if f.type == "url" and not URL.match(v):
         raise TemplateError(f"{f.label}: write a full address starting with https://.")
-    return v
+    return str(v)
 
 
 def clean_settings(m: Manifest, values: dict[str, Any]) -> dict[str, Any]:
@@ -307,7 +309,7 @@ def read_zip(data: bytes, max_bytes: int) -> tuple[zipfile.ZipFile, Unpacked]:
         name = i.filename
         if "\\" in name or name.startswith("/") or _is_link(i):
             raise TemplateError(f"{name}: not allowed in a template.")
-        rel = name[len(prefix):]
+        rel = name[len(prefix) :]
         parts = PurePosixPath(rel).parts
         if not parts or any(p in ("..", ".", "") for p in parts) or ":" in rel:
             raise TemplateError(f"{name}: not allowed in a template.")
@@ -321,7 +323,9 @@ def read_zip(data: bytes, max_bytes: int) -> tuple[zipfile.ZipFile, Unpacked]:
     if total > MAX_UNPACKED:
         raise TemplateError(f"The template unpacks to more than {MAX_UNPACKED // 2**20} MB.")
     if MANIFEST not in files:
-        raise TemplateError(f"The zip has no {MANIFEST} (the template's name, version and settings).")
+        raise TemplateError(
+            f"The zip has no {MANIFEST} (the template's name, version and settings)."
+        )
     try:
         raw = json.loads(zf.read(files[MANIFEST]).decode("utf-8-sig"))
         manifest = Manifest.model_validate(raw)
@@ -425,9 +429,11 @@ def install_builtin(db: Session, settings: Settings) -> list[str]:
         except TemplateError:
             continue
         t = db.scalar(select(StorefrontTemplate).where(StorefrontTemplate.key == up.manifest.key))
-        if t is not None and t.latest is not None and version_tuple(
-            up.manifest.version
-        ) <= version_tuple(t.latest.version):
+        if (
+            t is not None
+            and t.latest is not None
+            and version_tuple(up.manifest.version) <= version_tuple(t.latest.version)
+        ):
             continue
         install(db, settings, data, actor="system", notes="Shipped with the platform")
         added.append(f"{up.manifest.key} {up.manifest.version}")

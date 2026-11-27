@@ -516,6 +516,10 @@
       "master_data": {
         "name": "Master data",
         "description": "Countries, regions and other reference data shared by every account"
+      },
+      "storefront": {
+        "name": "Storefronts",
+        "description": "Customer shops built from templates"
       }
     },
     "permissions": {
@@ -537,7 +541,10 @@
       "masters_view": "View master data: countries and regions",
       "masters_manage": "Change master data, import it from the old system",
       "catalogue_view": "View catalogues, their bundles and the rates they cost at",
-      "catalogue_manage": "Create and change catalogues, bundles and their prices"
+      "catalogue_manage": "Create and change catalogues, bundles and their prices",
+      "storefront_view": "View the account's customer shop and the templates it can use",
+      "storefront_manage": "Set up, open and close the account's customer shop",
+      "storefront_templates": "Upload storefront templates and choose which are offered"
     },
     "scopes": {
       "account_read": "Read the account and key details",
@@ -2829,7 +2836,8 @@
       "api": "API access",
       "rates": "Rate cards",
       "catalogues": "Catalogues",
-      "promotions": "Promotions"
+      "promotions": "Promotions",
+      "storefront": "Storefront"
     },
     "page": {
       "continue": "Continue setup",
@@ -4371,5 +4379,77 @@
       "more_other": "and {count} more in the download",
       "add": "Add codes"
     }
+  },
+  "storefronts": {
+    "title": "Storefronts",
+    "subtitle": "A customer shop for each account, built from a template and selling eSIMs and SIMs at the account's catalogue prices.",
+    "shops": "Shops",
+    "templates": "Templates",
+    "noAccounts": "There are no accounts that can have a shop yet.",
+    "summary_one": "{open} open, {set} set up, of {count} account",
+    "summary_other": "{open} open, {set} set up, of {count} accounts",
+    "noTemplate": "No template picked yet",
+    "newer": "{version} available",
+    "open": "Open",
+    "closed": "Closed",
+    "paused": "Not showing",
+    "setUp": "Set up",
+    "libraryHint": "Templates are designed outside KK BSS and uploaded here as a zip. Every account picks one for its shop. Upload a template again with a higher version to update it; shops stay on their version until they move up.",
+    "libraryHintPartner": "The templates your shop can be built from.",
+    "upload": "Upload template",
+    "noTemplates": "No templates have been uploaded yet.",
+    "notOffered": "Not offered",
+    "usedBy_one": "{count} shop",
+    "usedBy_other": "{count} shops",
+    "settingsCount_one": "{count} setting",
+    "settingsCount_other": "{count} settings",
+    "sells": {
+      "esim": "eSIM",
+      "psim": "SIM cards"
+    },
+    "offered": "Offered to accounts",
+    "versions": "Versions",
+    "inUse": "Shops use this version",
+    "deleteVersion": "Delete version",
+    "deleteText": "Delete {name} {version}? No shop uses it.",
+    "deleteLast": "This is the only version of {name}. Deleting it removes the template.",
+    "delete": "Delete",
+    "uploadHint": "A zip with storefront.json and the built pages, up to 60 MB. A template already in the library needs a higher version number.",
+    "pickZip": "Pick the template zip",
+    "notes": "Notes",
+    "notesHint": "What changed in this version (optional).",
+    "uploadGo": "Upload",
+    "uploaded": "{name} {version} is in the library.",
+    "editorSubtitle": "The customer shop: its template, address and content.",
+    "template": "Template",
+    "version": "Version",
+    "latest": "{version} (latest)",
+    "newerHint": "Version {version} of this template is out. Pick it under Version to move up.",
+    "details": "Name and address",
+    "displayName": "Shop name",
+    "displayNameHint": "Shown in the shop. Leave empty to use the account name.",
+    "domain": "Own domain",
+    "domainHint": "Optional. Point the domain at {host} with a CNAME record, then type it here.",
+    "saveToSettings": "Save to fill in this template's content.",
+    "status": "Shop",
+    "openSince": "Open to customers since {date}.",
+    "pausedHint": "Switched on, but not showing: a check below is not met.",
+    "closedHint": "Customers can't see the shop yet. Use a preview to check it first.",
+    "checks": {
+      "template": "A template is picked",
+      "catalogues": "At least one catalogue is on sale",
+      "account": "The account is active"
+    },
+    "preview": "Preview",
+    "saveFirst": "Save your changes first",
+    "close": "Close shop",
+    "openShop": "Open shop",
+    "addresses": "Addresses",
+    "noStoreDomain": "Set STORE_DOMAIN on the server to give each shop its own sub-domain.",
+    "updated": "Changed {date} by {who}",
+    "otherSettings": "Other",
+    "content": "Content",
+    "contentHint": "The template's own texts, links and colours. Empty fields use the template's wording.",
+    "addRow": "Add a row"
   }
 }

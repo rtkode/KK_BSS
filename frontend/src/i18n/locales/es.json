@@ -516,6 +516,10 @@
       "master_data": {
         "name": "Datos maestros",
         "description": "Países, regiones y otros datos de referencia compartidos por todas las cuentas"
+      },
+      "storefront": {
+        "name": "Tiendas",
+        "description": "Tiendas para clientes creadas con plantillas"
       }
     },
     "permissions": {
@@ -537,7 +541,10 @@
       "masters_view": "Ver datos maestros: países y regiones",
       "masters_manage": "Cambiar datos maestros e importarlos del sistema anterior",
       "catalogue_view": "Ver catálogos, sus planes y las tarifas a las que cuestan",
-      "catalogue_manage": "Crear y cambiar catálogos, planes y sus precios"
+      "catalogue_manage": "Crear y cambiar catálogos, planes y sus precios",
+      "storefront_view": "Ver la tienda para clientes de la cuenta y las plantillas que puede usar",
+      "storefront_manage": "Configurar, abrir y cerrar la tienda para clientes de la cuenta",
+      "storefront_templates": "Subir plantillas de tienda y elegir cuáles se ofrecen"
     },
     "scopes": {
       "account_read": "Leer los datos de la cuenta y de la clave",
@@ -1352,7 +1359,9 @@
     "SIM inventory": "Inventario de SIM",
     "eSIM and pSIM stock from suppliers": "Stock de eSIM y pSIM de los proveedores",
     "Catalogues": "Catálogos",
-    "Packages and bundles priced from rate cards": "Paquetes y planes con precio según las tarifas"
+    "Packages and bundles priced from rate cards": "Paquetes y planes con precio según las tarifas",
+    "Storefronts": "Tiendas",
+    "Customer shops built from templates": "Tiendas para clientes creadas con plantillas"
   },
   "server": {
     "Unknown language.": "Idioma desconocido.",
@@ -2965,7 +2974,8 @@
       "api": "Acceso a la API",
       "rates": "Tarifas",
       "catalogues": "Catálogos",
-      "promotions": "Promociones"
+      "promotions": "Promociones",
+      "storefront": "Tienda"
     },
     "page": {
       "continue": "Seguir con el alta",
@@ -4507,5 +4517,77 @@
       "more_other": "y {count} más en la descarga",
       "add": "Añadir códigos"
     }
+  },
+  "storefronts": {
+    "title": "Tiendas",
+    "subtitle": "Una tienda para clientes por cuenta, creada a partir de una plantilla, que vende eSIM y SIM a los precios del catálogo de la cuenta.",
+    "shops": "Tiendas",
+    "templates": "Plantillas",
+    "noAccounts": "Aún no hay cuentas que puedan tener tienda.",
+    "summary_one": "{open} abiertas, {set} configuradas, de {count} cuenta",
+    "summary_other": "{open} abiertas, {set} configuradas, de {count} cuentas",
+    "noTemplate": "Aún sin plantilla",
+    "newer": "{version} disponible",
+    "open": "Abierta",
+    "closed": "Cerrada",
+    "paused": "No visible",
+    "setUp": "Configurar",
+    "libraryHint": "Las plantillas se diseñan fuera de KK BSS y se suben aquí en un zip. Cada cuenta elige una para su tienda. Sube una plantilla de nuevo con una versión mayor para actualizarla; las tiendas siguen en su versión hasta que la cambien.",
+    "libraryHintPartner": "Las plantillas con las que se puede crear tu tienda.",
+    "upload": "Subir plantilla",
+    "noTemplates": "Aún no se ha subido ninguna plantilla.",
+    "notOffered": "No ofrecida",
+    "usedBy_one": "{count} tienda",
+    "usedBy_other": "{count} tiendas",
+    "settingsCount_one": "{count} ajuste",
+    "settingsCount_other": "{count} ajustes",
+    "sells": {
+      "esim": "eSIM",
+      "psim": "Tarjetas SIM"
+    },
+    "offered": "Ofrecida a las cuentas",
+    "versions": "Versiones",
+    "inUse": "Hay tiendas que usan esta versión",
+    "deleteVersion": "Eliminar versión",
+    "deleteText": "¿Eliminar {name} {version}? Ninguna tienda la usa.",
+    "deleteLast": "Es la única versión de {name}. Al eliminarla se quita la plantilla.",
+    "delete": "Eliminar",
+    "uploadHint": "Un zip con storefront.json y las páginas compiladas, de hasta 60 MB. Una plantilla que ya está en la biblioteca necesita un número de versión mayor.",
+    "pickZip": "Elige el zip de la plantilla",
+    "notes": "Notas",
+    "notesHint": "Qué cambia en esta versión (opcional).",
+    "uploadGo": "Subir",
+    "uploaded": "{name} {version} ya está en la biblioteca.",
+    "editorSubtitle": "La tienda para clientes: su plantilla, dirección y contenido.",
+    "template": "Plantilla",
+    "version": "Versión",
+    "latest": "{version} (la última)",
+    "newerHint": "Ha salido la versión {version} de esta plantilla. Elígela en Versión para actualizar.",
+    "details": "Nombre y dirección",
+    "displayName": "Nombre de la tienda",
+    "displayNameHint": "Se muestra en la tienda. Déjalo vacío para usar el nombre de la cuenta.",
+    "domain": "Dominio propio",
+    "domainHint": "Opcional. Apunta el dominio a {host} con un registro CNAME y escríbelo aquí.",
+    "saveToSettings": "Guarda para rellenar el contenido de esta plantilla.",
+    "status": "Tienda",
+    "openSince": "Abierta a los clientes desde el {date}.",
+    "pausedHint": "Activada, pero no visible: falta algo de la lista de abajo.",
+    "closedHint": "Los clientes aún no ven la tienda. Usa una vista previa para revisarla antes.",
+    "checks": {
+      "template": "Hay una plantilla elegida",
+      "catalogues": "Hay al menos un catálogo a la venta",
+      "account": "La cuenta está activa"
+    },
+    "preview": "Vista previa",
+    "saveFirst": "Guarda antes tus cambios",
+    "close": "Cerrar tienda",
+    "openShop": "Abrir tienda",
+    "addresses": "Direcciones",
+    "noStoreDomain": "Configura STORE_DOMAIN en el servidor para dar a cada tienda su propio subdominio.",
+    "updated": "Cambiada el {date} por {who}",
+    "otherSettings": "Otros",
+    "content": "Contenido",
+    "contentHint": "Los textos, enlaces y colores propios de la plantilla. Los campos vacíos usan el texto de la plantilla.",
+    "addRow": "Añadir una fila"
   }
 }

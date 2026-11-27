@@ -43,21 +43,24 @@ STORE_API = "/store-api/v1"
 router = APIRouter(tags=["store"])
 
 PAGE_SANDBOX = (
-    "sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox "
-    "allow-downloads"
+    "sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads"
 )
 FILE_SANDBOX = "sandbox"
 Preview = Query(default=None, max_length=400)
 
 
-class QuoteIn(BaseModel):
+class StoreQuoteIn(BaseModel):
     plan_id: str = Field(max_length=36)
     code: str | None = Field(default=None, max_length=60)
 
 
 def _limit(request: Request, bucket: str = "store") -> None:
     ip = request.client.host if request.client else "-"
-    limiter = request.app.state.store_quote_limiter if bucket == "quote" else request.app.state.store_limiter
+    limiter = (
+        request.app.state.store_quote_limiter
+        if bucket == "quote"
+        else request.app.state.store_limiter
+    )
     if not limiter.allow(ip):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "rate_limited")
 
@@ -66,7 +69,9 @@ def _api_base(slug: str) -> str:
     return f"{STORE_API}/stores/{slug}"
 
 
-def _shop(request: Request, db: Session, settings: Settings, slug: str, preview: str | None) -> svc.Shop:
+def _shop(
+    request: Request, db: Session, settings: Settings, slug: str, preview: str | None
+) -> svc.Shop:
     _limit(request)
     shop = svc.by_slug(db, slug)
     if shop is None or not svc.visible(db, settings, shop, preview):
@@ -134,12 +139,14 @@ def plan(slug: str, plan_id: str, request: Request, db: DbDep, settings: Setting
     if o is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
     out = svc.plan_out(o, shelf.currency)
-    out["coverage"] = [svc.country_out(shelf.countries.get(i), i) for i in o.catalogue.countries or []]
+    out["coverage"] = [
+        svc.country_out(shelf.countries.get(i), i) for i in o.catalogue.countries or []
+    ]
     return out
 
 
 @router.post(f"{STORE_API}/stores/{{slug}}/quote")
-def quote(slug: str, body: QuoteIn, request: Request, db: DbDep, settings: SettingsDep,
+def quote(slug: str, body: StoreQuoteIn, request: Request, db: DbDep, settings: SettingsDep,
           preview: str | None = Preview) -> dict[str, Any]:  # fmt: skip
     """What a plan costs with a promo code, or with the best automatic offer when no code."""
     shop = _shop(request, db, settings, slug, preview)
@@ -160,7 +167,9 @@ def quote(slug: str, body: QuoteIn, request: Request, db: DbDep, settings: Setti
         "ok": True, "reason": None, "message": None, "price": price,
         "discount": svc.money(q.item.discount), "final": svc.money(q.item.final),
         "extra_data_mb": float(q.item.extra_mb), "currency": shelf.currency,
-        "promotion": {"name": q.promotion.name, "badge": q.promotion.badge} if q.promotion else None,
+        "promotion": (
+            {"name": q.promotion.name, "badge": q.promotion.badge} if q.promotion else None
+        ),
     }  # fmt: skip
 
 
@@ -207,6 +216,10 @@ def _serve(request: Request, db: Session, settings: Settings, shop: svc.Shop | N
         if f is not None:
             if sandboxed:
                 headers["Content-Security-Policy"] = FILE_SANDBOX
+                # The sandboxed page has an opaque origin ("null"), and module scripts,
+                # stylesheets and fonts are fetched with CORS. The template's files hold no
+                # shop data, so anyone may read them.
+                headers["Access-Control-Allow-Origin"] = "*"
             headers["Cache-Control"] = "public, max-age=3600"
             return FileResponse(f, media_type=tpl.content_type(f), headers=headers)
         if PurePosixPath(rel).suffix:  # a missing file, not a page of the shop
@@ -234,7 +247,9 @@ def shop_root(slug: str, request: Request) -> RedirectResponse:
 
 
 @router.get("/s/{slug}/{path:path}", include_in_schema=False)
-def shop_by_path(slug: str, path: str, request: Request, db: DbDep, settings: SettingsDep) -> Response:
+def shop_by_path(
+    slug: str, path: str, request: Request, db: DbDep, settings: SettingsDep
+) -> Response:
     _limit(request)
     return _serve(request, db, settings, svc.by_slug(db, slug), path, sandboxed=True)
 

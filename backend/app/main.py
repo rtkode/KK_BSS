@@ -40,11 +40,11 @@ from app.modules.partners.rates import router as partner_rates_router
 from app.modules.partners.router import router as partners_router
 from app.modules.promotions.router import router as promotions_router
 from app.modules.setup.router import router as setup_router
+from app.modules.storefronts.public import router as store_public_router
+from app.modules.storefronts.router import router as storefronts_router
 from app.modules.suppliers.rates import router as supplier_rates_router
 from app.modules.suppliers.router import router as suppliers_router
 from app.modules.suppliers.s2p import router as s2p_router
-from app.modules.storefronts.public import router as store_public_router
-from app.modules.storefronts.router import router as storefronts_router
 from app.modules.system.database_router import router as database_router
 from app.modules.system.db_admin_router import router as db_admin_router
 from app.modules.system.menu_router import router as menu_router

@@ -2426,6 +2426,143 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefronts/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Templates */
+        get: operations["list_templates_api_v1_storefronts_templates_get"];
+        put?: never;
+        /**
+         * Upload Template
+         * @description A new template, or a new version of one (same key in storefront.json, higher version).
+         */
+        post: operations["upload_template_api_v1_storefronts_templates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefronts/templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Template */
+        put: operations["update_template_api_v1_storefronts_templates__template_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefronts/templates/{template_id}/versions/{version_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Version
+         * @description Remove a version no shop uses; removing the last one removes the template.
+         */
+        delete: operations["delete_version_api_v1_storefronts_templates__template_id__versions__version_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefronts/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Accounts
+         * @description The accounts whose shop the caller can see: its own (unless it is the platform) and every
+         *     partner, sub-partner and reseller below it.
+         */
+        get: operations["accounts_api_v1_storefronts_accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefronts/{tenant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Storefront */
+        get: operations["get_storefront_api_v1_storefronts__tenant_id__get"];
+        /**
+         * Save Storefront
+         * @description Pick the template (and version), its settings, the shop's name and domain.
+         */
+        put: operations["save_storefront_api_v1_storefronts__tenant_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefronts/{tenant_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set Status */
+        post: operations["set_status_api_v1_storefronts__tenant_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefronts/{tenant_id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Link
+         * @description A link that shows the shop for a few hours, open or not (for checking it first).
+         */
+        post: operations["preview_link_api_v1_storefronts__tenant_id__preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partners/options": {
         parameters: {
             query?: never;
@@ -3462,6 +3599,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/store-api/v1/domain-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Domain Check */
+        get: operations["domain_check_store_api_v1_domain_check_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/v1/stores/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Store */
+        get: operations["store_store_api_v1_stores__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/v1/stores/{slug}/destinations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Destinations */
+        get: operations["destinations_store_api_v1_stores__slug__destinations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/v1/stores/{slug}/destinations/{iso2}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Country */
+        get: operations["country_store_api_v1_stores__slug__destinations__iso2__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/v1/stores/{slug}/catalogues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Catalogues */
+        get: operations["catalogues_store_api_v1_stores__slug__catalogues_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/v1/stores/{slug}/plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plan */
+        get: operations["plan_store_api_v1_stores__slug__plans__plan_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/v1/stores/{slug}/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quote
+         * @description What a plan costs with a promo code, or with the best automatic offer when no code.
+         */
+        post: operations["quote_store_api_v1_stores__slug__quote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4015,6 +4274,13 @@ export interface components {
         Body_upload_logo_api_v1_partners__tenant_id__logo_post: {
             /** File */
             file: string;
+        };
+        /** Body_upload_template_api_v1_storefronts_templates_post */
+        Body_upload_template_api_v1_storefronts_templates_post: {
+            /** File */
+            file: string;
+            /** Notes */
+            notes?: string | null;
         };
         /** BrandingOut */
         BrandingOut: {
@@ -8377,6 +8643,41 @@ export interface components {
             /** Contract End */
             contract_end?: string | null;
         };
+        /** SettingFieldOut */
+        SettingFieldOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "text" | "textarea" | "color" | "email" | "url" | "phone" | "boolean" | "select" | "list";
+            /** Default */
+            default?: unknown;
+            /** Help */
+            help?: string | null;
+            /** Group */
+            group?: string | null;
+            /**
+             * Options
+             * @default []
+             */
+            options: string[];
+            /** Max Length */
+            max_length?: number | null;
+            /**
+             * Fields
+             * @default []
+             */
+            fields: components["schemas"]["SubFieldOut"][];
+            /**
+             * Max Items
+             * @default 20
+             */
+            max_items: number;
+        };
         /** SettingsForm */
         SettingsForm: {
             /**
@@ -8503,6 +8804,90 @@ export interface components {
             countries: string[];
             /** Bundles */
             bundles: components["schemas"]["ShelfBundle"][];
+        };
+        /** ShopAccount */
+        ShopAccount: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            status: components["schemas"]["TenantStatus"];
+            /** Parent Name */
+            parent_name: string | null;
+            /** Own */
+            own: boolean;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Catalogues On Sale */
+            catalogues_on_sale: number;
+            /** Template Name */
+            template_name: string | null;
+            /** Version */
+            version: string | null;
+            /** Newer Version */
+            newer_version: string | null;
+            /** Enabled */
+            enabled: boolean;
+            /** Open */
+            open: boolean;
+            /** Address */
+            address: string | null;
+        };
+        /** ShopCheckOut */
+        ShopCheckOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Done */
+            done: boolean;
+        };
+        /** ShopPreviewOut */
+        ShopPreviewOut: {
+            /** Url */
+            url: string;
+            /** Expires In */
+            expires_in: number;
+        };
+        /** ShopStatusIn */
+        ShopStatusIn: {
+            /** Enabled */
+            enabled: boolean;
+        };
+        /** ShopTemplateOut */
+        ShopTemplateOut: {
+            /** Id */
+            id: string;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Latest Version */
+            latest_version: string | null;
+            /** Latest Version Id */
+            latest_version_id: string | null;
+            /** Preview Url */
+            preview_url: string | null;
+            /** Shops */
+            shops: number;
+            /** Versions */
+            versions: components["schemas"]["TemplateVersionOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** SimCreate */
         SimCreate: {
@@ -9051,6 +9436,81 @@ export interface components {
             /** Levels */
             levels: components["schemas"]["LevelOut"][];
         };
+        /** StoreQuoteIn */
+        StoreQuoteIn: {
+            /** Plan Id */
+            plan_id: string;
+            /** Code */
+            code?: string | null;
+        };
+        /** StorefrontIn */
+        StorefrontIn: {
+            /** Template Id */
+            template_id?: string | null;
+            /** Version Id */
+            version_id?: string | null;
+            /** Display Name */
+            display_name?: string | null;
+            /** Domain */
+            domain?: string | null;
+            /** Settings */
+            settings?: {
+                [key: string]: unknown;
+            };
+        };
+        /** StorefrontOut */
+        StorefrontOut: {
+            account: components["schemas"]["ShopAccount"];
+            /** Template Id */
+            template_id: string | null;
+            /** Version Id */
+            version_id: string | null;
+            template: components["schemas"]["ShopTemplateOut"] | null;
+            /** Settings Schema */
+            settings_schema: components["schemas"]["SettingFieldOut"][];
+            /** Settings */
+            settings: {
+                [key: string]: unknown;
+            };
+            /** Display Name */
+            display_name: string | null;
+            /** Domain */
+            domain: string | null;
+            /** Enabled */
+            enabled: boolean;
+            /** Open */
+            open: boolean;
+            /** Opened At */
+            opened_at: string | null;
+            /** Addresses */
+            addresses: string[];
+            /** Checks */
+            checks: components["schemas"]["ShopCheckOut"][];
+            /** Store Domain */
+            store_domain: string | null;
+            /** Platform Host */
+            platform_host: string | null;
+            /** Can Manage */
+            can_manage: boolean;
+            /** Updated At */
+            updated_at: string | null;
+            /** Updated By */
+            updated_by: string | null;
+        };
+        /** SubFieldOut */
+        SubFieldOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "text" | "textarea" | "url";
+            /** Max Length */
+            max_length?: number | null;
+        };
         /** SupplierCheck */
         SupplierCheck: {
             /** Key */
@@ -9409,6 +9869,11 @@ export interface components {
             /** Button Label */
             button_label?: string | null;
         };
+        /** TemplateIn */
+        TemplateIn: {
+            /** Is Active */
+            is_active: boolean;
+        };
         /** TemplateOut */
         TemplateOut: {
             /** Key */
@@ -9441,6 +9906,41 @@ export interface components {
             default_body: string;
             /** Default Button Label */
             default_button_label: string | null;
+        };
+        /** TemplateVersionOut */
+        TemplateVersionOut: {
+            /** Id */
+            id: string;
+            /** Version */
+            version: string;
+            /** Files */
+            files: number;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Notes */
+            notes: string | null;
+            /** Settings */
+            settings: number;
+            /** Sells */
+            sells: string[];
+            /** Preview Url */
+            preview_url: string | null;
+            /** Shops */
+            shops: number;
+            /** Created By */
+            created_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** TemplatesOut */
+        TemplatesOut: {
+            /** Templates */
+            templates: components["schemas"]["ShopTemplateOut"][];
+            /** Can Upload */
+            can_upload: boolean;
         };
         /** TenantCreate */
         TenantCreate: {
@@ -14948,6 +15448,276 @@ export interface operations {
             };
         };
     };
+    list_templates_api_v1_storefronts_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplatesOut"];
+                };
+            };
+        };
+    };
+    upload_template_api_v1_storefronts_templates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_template_api_v1_storefronts_templates_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShopTemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_template_api_v1_storefronts_templates__template_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShopTemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_version_api_v1_storefronts_templates__template_id__versions__version_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accounts_api_v1_storefronts_accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShopAccount"][];
+                };
+            };
+        };
+    };
+    get_storefront_api_v1_storefronts__tenant_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorefrontOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_storefront_api_v1_storefronts__tenant_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorefrontIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorefrontOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_status_api_v1_storefronts__tenant_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShopStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorefrontOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_link_api_v1_storefronts__tenant_id__preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShopPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     options_api_v1_partners_options_get: {
         parameters: {
             query?: never;
@@ -17036,6 +17806,255 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Account"];
+                };
+            };
+        };
+    };
+    domain_check_store_api_v1_domain_check_get: {
+        parameters: {
+            query: {
+                domain: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: boolean;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    store_store_api_v1_stores__slug__get: {
+        parameters: {
+            query?: {
+                preview?: string | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    destinations_store_api_v1_stores__slug__destinations_get: {
+        parameters: {
+            query?: {
+                preview?: string | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    country_store_api_v1_stores__slug__destinations__iso2__get: {
+        parameters: {
+            query?: {
+                preview?: string | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                iso2: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    catalogues_store_api_v1_stores__slug__catalogues_get: {
+        parameters: {
+            query?: {
+                preview?: string | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_store_api_v1_stores__slug__plans__plan_id__get: {
+        parameters: {
+            query?: {
+                preview?: string | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    quote_store_api_v1_stores__slug__quote_post: {
+        parameters: {
+            query?: {
+                preview?: string | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreQuoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

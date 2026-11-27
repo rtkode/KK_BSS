@@ -10,6 +10,8 @@ import { CatalogueEditor } from "@/modules/catalogues/CatalogueEditor";
 import { CataloguesPage } from "@/modules/catalogues/CataloguesPage";
 import { PromotionEditor } from "@/modules/promotions/PromotionEditor";
 import { PromotionsPage } from "@/modules/promotions/PromotionsPage";
+import { StorefrontEditor } from "@/modules/storefronts/StorefrontEditor";
+import { StorefrontsPage } from "@/modules/storefronts/StorefrontsPage";
 import { DashboardPage } from "@/modules/dashboard/DashboardPage";
 import { RolesPage, UsersPage } from "@/modules/iam/RolesPage";
 import { NetworkPage } from "@/modules/network/NetworkPage";
@@ -69,6 +71,8 @@ export function App() {
         <Route path="promotions" element={<PromotionsPage />} />
         <Route path="promotions/new" element={<PromotionEditor />} />
         <Route path="promotions/:promotionId" element={<PromotionEditor />} />
+        <Route path="storefronts" element={<StorefrontsPage />} />
+        <Route path="storefronts/:tenantId" element={<StorefrontEditor />} />
         <Route path="users" element={<UsersPage />} />
         <Route path="roles" element={<RolesPage />} />
         <Route path="api-keys" element={<ApiKeysPage />} />

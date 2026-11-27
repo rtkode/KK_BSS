@@ -179,9 +179,8 @@ class Shelf:
             if c.status == "active" and any(_sellable(b) for b in c.bundles)
         ]  # fmt: skip
         isos = {i for c in rows for i in (c.countries or [])}
-        countries = {
-            g.iso2: g for g in db.scalars(select(GeoCountry).where(GeoCountry.iso2.in_(isos or {"--"})))
-        }  # fmt: skip
+        found = db.scalars(select(GeoCountry).where(GeoCountry.iso2.in_(isos or {"--"})))
+        countries = {g.iso2: g for g in found}
         return cls(card.currency if card else None, rows, countries)
 
     def offers(self) -> list[Offer]:
@@ -246,9 +245,7 @@ def catalogue_out(c: PartnerCatalogue, shelf: Shelf) -> dict[str, Any]:
     }  # fmt: skip
 
 
-def store_info(
-    db: Session, settings: Settings, shop: Shop, api_base: str
-) -> dict[str, Any]:
+def store_info(db: Session, settings: Settings, shop: Shop, api_base: str) -> dict[str, Any]:
     """The shop's name, look and texts, as the template gets them."""
     sf, t = shop.storefront, shop.tenant
     b = db.get(Branding, t.id)

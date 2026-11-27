@@ -44,7 +44,8 @@ def make_zip(manifest: dict[str, Any] | None = None, extra: dict[str, bytes] | N
              folder: str = "") -> bytes:  # fmt: skip
     files = {
         "storefront.json": json.dumps(manifest or MANIFEST).encode(),
-        "index.html": b"<!doctype html><html><head><title>Shop</title></head><body>hi</body></html>",
+        "index.html": b"<!doctype html><html><head><title>Shop</title></head>"
+        b"<body>hi</body></html>",
         "assets/app.js": b"console.log('shop')",
         "assets/logo.svg": b"<svg xmlns='http://www.w3.org/2000/svg'/>",
         "preview.png": PNG,
@@ -66,7 +67,9 @@ def _shop_partner(admin: Session) -> tuple[str, dict[str, Any]]:
     """An active partner with one catalogue on sale (Asia Explorer: 1 GB and 500 MB)."""
     pid, sid = _live_partner(admin)
     c = admin.post(CATS, params={"tenant_id": pid}, json=cat_body(sid)).json()
-    r = admin.post(f"{CATS}/{c['id']}/status", json={"status": "active", "confirm_below_cost": True})
+    r = admin.post(
+        f"{CATS}/{c['id']}/status", json={"status": "active", "confirm_below_cost": True}
+    )
     assert r.status_code == 200, r.text
     return pid, r.json()
 
@@ -90,8 +93,16 @@ def test_template_upload_checks_and_versions(admin: Session) -> None:
         (make_zip(extra={"../evil.html": b"x"}), "not allowed"),
         (make_zip({**MANIFEST, "version": "one"}), "1.0.0"),
         (make_zip({**MANIFEST, "entry": "missing.html", "version": "2.0.0"}), "entry page"),
-        (make_zip({**MANIFEST, "version": "2.0.0", "settings": [
-            {"key": "x", "label": "X", "type": "select"}]}), "no options"),  # fmt: skip
+        (
+            make_zip(
+                {
+                    **MANIFEST,
+                    "version": "2.0.0",
+                    "settings": [{"key": "x", "label": "X", "type": "select"}],
+                }
+            ),
+            "no options",
+        ),
         (b"not a zip", ".zip"),
     ]
     for data, msg in bad:
@@ -123,8 +134,12 @@ def test_shop_setup_preview_open_and_store_api(admin: Session) -> None:
     assert r.status_code == 200, r.text
     shop = r.json()
     assert shop["domain"] == "shop.nova.example" and shop["template"]["key"] == "breeze"
-    assert shop["settings"] == {"hero_title": "Fly far", "brand_color": "#112233",
-                                "layout": "wide", "faq": [{"q": "Does it work?", "a": "Yes"}]}  # fmt: skip
+    assert shop["settings"] == {
+        "hero_title": "Fly far",
+        "brand_color": "#112233",
+        "layout": "wide",
+        "faq": [{"q": "Does it work?", "a": "Yes"}],
+    }
     assert shop["addresses"][0] == "https://shop.nova.example/"
     for bad, msg in [({"brand_color": "red"}, "#RRGGBB"), ({"layout": "tall"}, "pick one"),
                      ({"faq": [{"q": "x"}] * 4}, "at most 3")]:  # fmt: skip
@@ -146,6 +161,8 @@ def test_shop_setup_preview_open_and_store_api(admin: Session) -> None:
     # The template's own files are served even while closed (they hold no shop data).
     js = admin.client.get(f"/s/{slug}/assets/app.js")
     assert js.status_code == 200 and js.headers["content-type"].startswith("text/javascript")
+    # The sandboxed page has an opaque origin, so its scripts load only with CORS allowed.
+    assert js.headers["access-control-allow-origin"] == "*"
     assert admin.client.get(f"/s/{slug}/assets/nope.js").status_code == 404
     assert admin.client.get(f"/s/{slug}/../storefront.json").status_code in (404, 400)
 
@@ -222,7 +239,9 @@ def test_domains_and_who_can_do_what(admin: Session) -> None:
     admin.put("/api/v1/branding", params={"tenant_id": zeta_id}, json={
         "platform_name": "Zeta", "primary_color": "#2563EB", "accent_color": "#0F172A",
         "custom_domain": "portal.zeta.example"})  # fmt: skip
-    r = admin.put(f"{API}/{zeta_id}", json={"template_id": t["id"], "domain": "portal.zeta.example"})
+    r = admin.put(
+        f"{API}/{zeta_id}", json={"template_id": t["id"], "domain": "portal.zeta.example"}
+    )
     assert r.status_code == 409 and "sign-in" in r.text
     r = admin.put(f"{API}/{zeta_id}", json={"template_id": t["id"], "domain": "not a domain"})
     assert r.status_code == 422

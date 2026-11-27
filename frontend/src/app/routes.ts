@@ -10,6 +10,7 @@ export const KNOWN_ROUTES: { path: string; label: string }[] = [
   { path: "/suppliers/rates", label: "Rate cards" },
   { path: "/suppliers/rates/compare", label: "Rate comparison" },
   { path: "/inventory", label: "SIM inventory" },
+  { path: "/storefronts", label: "Storefronts" },
   { path: "/api-keys", label: "API access" },
   { path: "/audit", label: "Audit log" },
   { path: "/settings", label: "All settings" },
