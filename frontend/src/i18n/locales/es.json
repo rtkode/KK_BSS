@@ -3168,18 +3168,12 @@
     "cards": {
       "onboarded": "Incorporación completa",
       "progress": "Incorporación {done} de {total}",
-      "rateCard": "Tarifa v{version} · {currency}",
       "noRateCard": "Sin tarifa",
-      "branch": "Rama",
       "accounts_one": "{count} cuenta",
       "accounts_other": "{count} cuentas",
       "noBranch": "Todavía sin subsocios ni revendedores.",
-      "more_one": "Mostrar {count} más",
-      "more_other": "Mostrar {count} más",
-      "less": "Mostrar menos",
-      "open": "Abrir panel",
-      "continue": "Continuar configuración",
-      "empty": "Todavía no hay socios. Añade el primero."
+      "empty": "Todavía no hay socios. Añade el primero.",
+      "rateCard": "Tarifa v{version}"
     }
   },
   "dbp": {

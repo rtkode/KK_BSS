@@ -3032,18 +3032,12 @@
     "cards": {
       "onboarded": "Fully onboarded",
       "progress": "Onboarding {done} of {total}",
-      "rateCard": "Rate card v{version} · {currency}",
       "noRateCard": "No rate card",
-      "branch": "Branch",
       "accounts_one": "{count} account",
       "accounts_other": "{count} accounts",
       "noBranch": "No sub-partners or resellers yet.",
-      "more_one": "Show {count} more",
-      "more_other": "Show {count} more",
-      "less": "Show fewer",
-      "open": "Open dashboard",
-      "continue": "Continue setup",
-      "empty": "No partners yet. Add your first one."
+      "empty": "No partners yet. Add your first one.",
+      "rateCard": "Rate card v{version}"
     }
   },
   "dbp": {
