@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, CircleAlert, CircleDot, Coins, Globe2, Plus, Search, Users } from "lucide-react";
+import { ArrowRight, Boxes, CardSim, ChevronDown, ChevronRight, CircleAlert, CircleCheck, CircleDot, Coins, Globe2, LayoutGrid, ListTree, Lock, Plus, Rocket, Search, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { PageHeader } from "@/app/AdminLayout";
@@ -35,6 +35,10 @@ export function NetworkPage() {
   const [tier, setTier] = useState<string>("all");
   const [country, setCountry] = useState<string>("");
   const [closed, setClosed] = useState<Set<string>>(new Set());
+  const [view, setView] = useState<"cards" | "tree">(() => {
+    try { return localStorage.getItem("partners.view") === "tree" ? "tree" : "cards"; } catch { return "cards"; }
+  });
+  const pickView = (x: "cards" | "tree") => { setView(x); try { localStorage.setItem("partners.view", x); } catch { /* private mode */ } };
   const canManage = !!me?.permissions.includes("tenants.manage");
   const root = useMemo(() => buildTree(list.data?.items ?? []), [list.data]);
   const countryName = (iso: string) => {
@@ -102,8 +106,8 @@ export function NetworkPage() {
       )}
 
       {root && (
-        <Card>
-          <div className="-mt-1 mb-4 flex flex-wrap items-center gap-2">
+        <>
+          <div className="mb-4 flex flex-wrap items-center gap-2">
             <label className="relative min-w-[14rem] flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("partners.search")}
@@ -127,7 +131,19 @@ export function NetworkPage() {
               <option value="">{t("partners.allCountries")}</option>
               {usedCountries.sort().map((c) => <option key={c} value={c}>{countryName(c)}</option>)}
             </select>
+            <div className="inline-flex rounded-lg bg-white p-0.5 ring-1 ring-slate-200" role="radiogroup" aria-label={t("partners.view.label")}>
+              {(["cards", "tree"] as const).map((x) => (
+                <button key={x} type="button" role="radio" aria-checked={view === x} onClick={() => pickView(x)}
+                  className={cx("inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium", view === x ? "bg-slate-900 text-white" : "text-slate-500 hover:text-slate-800")}>
+                  {x === "cards" ? <LayoutGrid className="size-3.5" /> : <ListTree className="size-3.5" />}{t(`partners.view.${x}`)}
+                </button>
+              ))}
+            </div>
           </div>
+          {view === "cards" ? (
+            <BranchGrid root={root} visible={visible} filtering={filtering} countryName={countryName} />
+          ) : (
+        <Card>
 
           <div className="-mx-6 overflow-x-auto">
             <table className="w-full min-w-[860px] text-sm">
@@ -233,7 +249,141 @@ export function NetworkPage() {
             <span className="flex items-center gap-1.5"><Globe2 className="size-3.5" />{t("partners.legendStock")}</span>
           </div>
         </Card>
+          )}
+        </>
       )}
     </>
+  );
+}
+
+
+/** Every account below n, in tree order, with how deep it sits under n (1 = straight below). */
+function branchOf(n: Node, depth = 1): { n: Node; level: number }[] {
+  return n.kids.flatMap((k) => [{ n: k, level: depth }, ...branchOf(k, depth + 1)]);
+}
+
+function Progress({ n, wide }: { n: Node; wide?: boolean }) {
+  const t = useT();
+  if (!n.onboarding_total) return null;
+  const pct = Math.round((n.onboarding_done / n.onboarding_total) * 100);
+  if (pct === 100) {
+    return <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700"><CircleCheck className="size-3.5" />{t("partners.cards.onboarded")}</span>;
+  }
+  return (
+    <span className="flex items-center gap-2 text-xs text-slate-500" title={t("partners.setupProgress")}>
+      <span className={cx("h-1.5 overflow-hidden rounded-full bg-slate-200", wide ? "flex-1" : "w-12")}>
+        <span className={cx("block h-full rounded-full", n.status === "onboarding" ? "bg-amber-500" : "bg-brand")} style={{ width: `${pct}%` }} />
+      </span>
+      <span className="tabular-nums">{wide ? t("partners.cards.progress", { done: n.onboarding_done, total: n.onboarding_total }) : `${pct}%`}</span>
+    </span>
+  );
+}
+
+/** Partners as cards: one card per account straight below you, with its whole branch inside. */
+function BranchGrid({ root, visible, filtering, countryName }: { root: Node; visible: Set<string>; filtering: boolean; countryName: (iso: string) => string }) {
+  const t = useT();
+  const tops = root.kids.filter((k) => visible.has(k.id));
+  if (!tops.length) {
+    return <div className="rounded-2xl bg-white px-6 py-12 text-center text-sm text-slate-500 ring-1 ring-slate-200">{root.kids.length ? t("partners.noMatch") : t("partners.cards.empty")}</div>;
+  }
+  return (
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+      {tops.map((n) => <BranchCard key={n.id} n={n} visible={visible} filtering={filtering} countryName={countryName} />)}
+    </div>
+  );
+}
+
+const SHOWN = 4;
+
+function BranchCard({ n, visible, filtering, countryName }: { n: Node; visible: Set<string>; filtering: boolean; countryName: (iso: string) => string }) {
+  const t = useT();
+  const [all, setAll] = useState(false);
+  const branch = branchOf(n).filter((b) => !filtering || visible.has(b.n.id));
+  const shown = all ? branch : branch.slice(0, SHOWN);
+  const below = branchOf(n).length;
+  const stats = [
+    { icon: Boxes, label: t("partners.col.below"), value: below },
+    { icon: Users, label: t("partners.col.users"), value: n.users },
+    { icon: CardSim, label: t("partners.col.sims"), value: n.sims },
+    { icon: Lock, label: t("partners.col.modules"), value: n.modules_on },
+  ];
+  const accent = n.status === "suspended" ? "before:bg-red-400" : n.status === "onboarding" ? "before:bg-amber-400" : "before:bg-emerald-400";
+  return (
+    <article className={cx("relative flex flex-col overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-slate-200/80 transition hover:ring-slate-300",
+      "before:absolute before:inset-x-0 before:top-0 before:h-1", accent)}>
+      <Link to={`/network/${n.id}`} className="group block px-5 pb-4 pt-5">
+        <div className="flex items-start gap-3.5">
+          <PartnerLogo name={n.name} url={n.logo_url} tier={n.tier} className="size-14 rounded-2xl text-base" />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="truncate text-base font-semibold text-slate-900 group-hover:text-brand">{n.name}</h3>
+              <PartnerStatus status={n.status} />
+            </div>
+            <p className="truncate text-xs text-slate-500">
+              {t(`partners.tier.${n.tier}`)}{n.code && <> · <span className="font-mono">{n.code}</span></>}{n.segment && <> · {t(`partners.segment.${n.segment}`)}</>}
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+              {n.country_iso2 && (
+                <span className="inline-flex items-center gap-1.5 text-slate-600">
+                  <Flag iso2={n.country_iso2} className="h-3 w-4 rounded-[2px]" />{countryName(n.country_iso2)}
+                  {n.currency && <span className="rounded bg-slate-100 px-1 py-px font-mono text-[10px] text-slate-600">{n.currency}</span>}
+                </span>
+              )}
+              {n.rate_card
+                ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700 ring-1 ring-emerald-200"><Coins className="size-3" />{t("partners.cards.rateCard", { version: n.rate_card.version, currency: n.rate_card.currency })}</span>
+                : <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 font-medium text-red-700 ring-1 ring-red-200"><CircleAlert className="size-3" />{t("partners.cards.noRateCard")}</span>}
+            </div>
+          </div>
+        </div>
+        <div className="mt-4"><Progress n={n} wide /></div>
+        <dl className="mt-4 grid grid-cols-4 gap-2">
+          {stats.map((x) => (
+            <div key={x.label} className="rounded-xl bg-slate-50 px-2 py-2 text-center">
+              <dd className={cx("text-lg font-semibold tabular-nums", x.value ? "text-slate-900" : "text-slate-300")}>{x.value.toLocaleString()}</dd>
+              <dt className="flex items-center justify-center gap-1 truncate text-[11px] text-slate-500"><x.icon className="size-3 shrink-0" />{x.label}</dt>
+            </div>
+          ))}
+        </dl>
+      </Link>
+      {n.tier !== "reseller" && (
+        <div className="border-t border-slate-100 px-5 py-3">
+          <div className="mb-1.5 flex items-center justify-between text-xs">
+            <span className="font-semibold uppercase tracking-wide text-slate-500">{t("partners.cards.branch")}</span>
+            <span className="text-slate-400">{below ? t("partners.cards.accounts", { count: below }) : ""}</span>
+          </div>
+          {branch.length === 0 ? (
+            <p className="py-1 text-xs text-slate-400">{t("partners.cards.noBranch")}</p>
+          ) : (
+            <ul className="-mx-2">
+              {shown.map(({ n: c, level }) => (
+                <li key={c.id}>
+                  <Link to={`/network/${c.id}`} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-slate-50" style={{ paddingLeft: `${0.5 + (level - 1) * 1.25}rem` }}>
+                    {level > 1 && <span className="-ml-2 h-3 w-2 shrink-0 rounded-bl border-b border-l border-slate-300" />}
+                    <PartnerLogo name={c.name} url={c.logo_url} tier={c.tier} className="size-7 rounded-md text-[0.6rem]" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-slate-800">{c.name}</span>
+                      <span className="block truncate text-[11px] text-slate-500">{t(`partners.tier.${c.tier}`)}{c.code && <> · <span className="font-mono">{c.code}</span></>}</span>
+                    </span>
+                    <Progress n={c} />
+                    <span className={cx("size-2 shrink-0 rounded-full", c.status === "active" ? "bg-emerald-500" : c.status === "onboarding" ? "bg-amber-500" : "bg-red-500")} title={t(`partners.status.${c.status}`)} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          {branch.length > SHOWN && (
+            <button type="button" onClick={() => setAll(!all)} className="mt-1 text-xs font-medium text-brand hover:underline">
+              {all ? t("partners.cards.less") : t("partners.cards.more", { count: branch.length - SHOWN })}
+            </button>
+          )}
+        </div>
+      )}
+      <div className="mt-auto flex items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/50 px-5 py-2.5">
+        <Link to={`/network/${n.id}`} className="inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline">{t("partners.cards.open")}<ArrowRight className="size-4" /></Link>
+        {n.status === "onboarding" && (
+          <Link to={`/network/${n.id}/setup`} className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-800 hover:underline"><Rocket className="size-3.5" />{t("partners.cards.continue")}</Link>
+        )}
+      </div>
+    </article>
   );
 }
