@@ -2075,7 +2075,7 @@
       "dropFile": "Suelta aquí el archivo de tarifas o haz clic para elegirlo",
       "fileTypes": "CSV o Excel (.xlsx), hasta 5 MB",
       "fileSize": "{kb} KB",
-      "templateHint": "Las columnas se reconocen por su nombre. Empieza con la plantilla:",
+      "templateHint": "Incluye los países y redes de este proveedor con las tarifas de hoy. Rellena o cambia las tarifas y suelta el archivo aquí.",
       "effectiveHint": "Se usa en las filas sin Effective Date. Una columna de fecha en el archivo crea una versión por fecha.",
       "previewIntro": "Elige el archivo y pulsa Revisar archivo. Verás cada problema y exactamente qué cambiaría, antes de guardar nada.",
       "checkFile": "Revisar archivo",
@@ -2111,7 +2111,8 @@
       "warn": {
         "not_in_coverage": "No está en la cobertura de este proveedor",
         "service_not_offered": "Tiene tarifa para un servicio que el proveedor no ofrece",
-        "big_change": "Cambia un 50 % o más"
+        "big_change": "Cambia un 50 % o más",
+        "skipped_blank": "Esta fila no tiene tarifas, así que se omite"
       },
       "change": {
         "new": "Nueva",
@@ -2168,7 +2169,9 @@
       "split_one": "Una fila por red ({count})",
       "split_other": "Una fila por red ({count})",
       "splitHint": "Pon precio a cada red de este país en su propia fila",
-      "addNetwork": "Añadir una fila para otra red de este país"
+      "addNetwork": "Añadir una fila para otra red de este país",
+      "templateButton": "Plantilla de importación",
+      "templateTitle": "¿No conoces el formato? Empieza con la plantilla"
     },
     "compare": {
       "title": "Comparativa de tarifas",

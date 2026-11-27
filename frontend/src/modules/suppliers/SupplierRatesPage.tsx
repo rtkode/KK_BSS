@@ -11,7 +11,7 @@ import { AddRatesDialog, servedBy } from "./AddRatesDialog";
 import { ImportRatesDialog } from "./ImportRatesDialog";
 import { RateMap } from "./RateMap";
 import {
-  DownloadMenu, ModeChoice, RATE_FIELDS, Segmented, StateBadge, cardExportUrl, exportUrl, fmtDay, fmtRate, rateKeys, today,
+  DownloadMenu, ModeChoice, supplierTemplateUrl, RATE_FIELDS, Segmented, StateBadge, cardExportUrl, exportUrl, fmtDay, fmtRate, rateKeys, today,
   useEffectiveRates, useRateCards, useRateRights, type EffectiveLine, type RateField,
 } from "./rates";
 import { StatusBadge, useSupplier } from "./suppliers";
@@ -94,6 +94,7 @@ export function SupplierRatesPage() {
           <>
             <DownloadMenu href={exportUrl(s.id, on)} />
             {rights.manage && <Button variant="secondary" onClick={() => setCreating(true)}><FilePlus2 className="h-4 w-4" /> {t("suppliers.rates.newVersion")}</Button>}
+            {rights.manage && <DownloadMenu href={supplierTemplateUrl(s.id)} label={t("suppliers.rates.templateButton")} />}
             {rights.manage && <Button variant="secondary" onClick={() => setImporting(true)}><Upload className="h-4 w-4" /> {t("suppliers.rates.import")}</Button>}
             {rights.manage && <Button onClick={() => setAdding([])}><Plus className="h-4 w-4" /> {t("suppliers.rates.add.button")}</Button>}
           </>
@@ -156,6 +157,7 @@ export function SupplierRatesPage() {
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 <Button onClick={() => setAdding([])}><Plus className="h-4 w-4" /> {t("suppliers.rates.add.button")}</Button>
                 <Button variant="secondary" onClick={() => setImporting(true)}><Upload className="h-4 w-4" /> {t("suppliers.rates.import")}</Button>
+                <DownloadMenu href={supplierTemplateUrl(s.id)} label={t("suppliers.rates.templateButton")} />
               </div>
             )}
           </div>

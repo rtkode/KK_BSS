@@ -388,7 +388,7 @@ class OutLine:
     network: str
     mccmnc: str
     rates: dict[str, Decimal | None]
-    effective_from: date
+    effective_from: date | None  # None: left for the import dialog's date
     currency: str
     notes: str | None
 
@@ -408,7 +408,8 @@ def to_csv(lines: list[OutLine]) -> bytes:
     for ln in lines:
         w.writerow([ln.country, ln.iso2, ln.network, ln.mccmnc,
                     *(_num(ln.rates.get(r)) for r in RATES),
-                    ln.effective_from.isoformat(), ln.currency, ln.notes or ""])  # fmt: skip
+                    ln.effective_from.isoformat() if ln.effective_from else "",
+                    ln.currency, ln.notes or ""])  # fmt: skip
     return ("﻿" + buf.getvalue()).encode("utf-8")
 
 
@@ -463,6 +464,27 @@ def template_lines() -> list[OutLine]:
                 "sms": None, "voice_mo": None, "voice_mt": None}, d, "USD",
                 "Network line: overrides the country line for this network"),
     ]  # fmt: skip
+
+
+def supplier_template_lines(
+    coverage: list[tuple[str, str, list[dict[str, Any]]]],
+    current: dict[Key, dict[str, Decimal | None]],
+    currency: str,
+) -> list[OutLine]:
+    """A file to fill in for one supplier: a row per country it serves and per partner network
+    there, with today's rates already in where it has them and the effective date left blank."""
+    out: list[OutLine] = []
+    for iso2, name, networks in sorted(coverage, key=lambda c: c[1]):
+        out.append(OutLine(name, iso2, "", "", current.get(key_of(iso2, "", ""), {}), None,
+                           currency, None))  # fmt: skip
+        for n in networks:
+            net, mccmnc = str(n.get("name") or ""), str(n.get("mccmnc") or "")
+            k = key_of(iso2, mccmnc, net)
+            if net or mccmnc:
+                note = "Network line: only if this network costs something else"
+                rates = current.get(k, {})
+                out.append(OutLine(name, iso2, net, mccmnc, rates, None, currency, note))
+    return out
 
 
 # ---------------------------------------------------------------- import from tele2

@@ -1,12 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, FileSpreadsheet, UploadCloud } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, UploadCloud } from "lucide-react";
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { useT } from "@/i18n";
 import { Alert, Button, Modal, cx } from "@/ui";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
-import { ChangeChip, ModeChoice, RATE_FIELDS, RateCell, fmtDay, rateKeys, templateUrl, today, type ImportResult } from "./rates";
+import { ChangeChip, ModeChoice, RATE_FIELDS, RateCell, fmtDay, rateKeys, supplierTemplateUrl, today, type ImportResult } from "./rates";
 import type { Supplier } from "./suppliers";
 
 const FIELD_BY_LABEL: Record<string, string> = { "Data/MB": "data_per_mb", SMS: "sms", "Voice MO": "voice_mo", "Voice MT": "voice_mt" };
@@ -89,11 +89,21 @@ export function ImportRatesDialog({ supplier, onClose }: { supplier: Supplier; o
             <span className="text-xs text-slate-500">{file ? t("suppliers.rates.fileSize", { kb: Math.max(1, Math.round(file.size / 1024)) }) : t("suppliers.rates.fileTypes")}</span>
             <input ref={input} type="file" accept=".csv,.txt,.tsv,.xlsx,.xlsm" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
           </div>
-          <p className="text-xs text-slate-500">
-            {t("suppliers.rates.templateHint")}{" "}
-            <a className="font-medium text-brand-ink hover:underline" href={templateUrl("xlsx")}>{t("suppliers.rates.excel")}</a>{" · "}
-            <a className="font-medium text-brand-ink hover:underline" href={templateUrl("csv")}>{t("suppliers.rates.csv")}</a>
-          </p>
+          <div className="flex gap-3 rounded-xl bg-slate-50 px-4 py-3 ring-1 ring-slate-200">
+            <FileSpreadsheet className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+            <div className="min-w-0 flex-1 text-sm">
+              <div className="font-medium text-slate-800">{t("suppliers.rates.templateTitle")}</div>
+              <div className="mt-0.5 text-xs leading-snug text-slate-500">{t("suppliers.rates.templateHint")}</div>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {(["xlsx", "csv"] as const).map((f) => (
+                <a key={f} href={supplierTemplateUrl(supplier.id)(f)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-medium text-slate-800 ring-1 ring-slate-200 hover:bg-slate-50 hover:ring-slate-300">
+                  <Download className="h-3.5 w-3.5" /> {t(f === "xlsx" ? "suppliers.rates.excel" : "suppliers.rates.csv")}
+                </a>
+              ))}
+            </div>
+            </div>
+          </div>
           <ModeChoice value={form.mode} onChange={(m) => change("mode", m)} />
           <div className="grid grid-cols-2 gap-3">
             <label className="text-sm"><span className="mb-1 block font-medium text-slate-700">{t("suppliers.rates.effective")}</span>

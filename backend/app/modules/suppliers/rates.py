@@ -663,6 +663,34 @@ def export_effective(
     return _download(data, f"{sup.code}-rates-{day.isoformat()}", format)
 
 
+@router.get("/{supplier_id}/rates/template")
+def supplier_rate_template(
+    supplier_id: str, db: DbDep, ctx: ViewCtx, format: Annotated[Format, Query()] = "xlsx"
+) -> Response:
+    """The import file for this supplier, ready to fill in: a row per country it serves (and
+    per partner network there), today's rates already in where it has them."""
+    sup = _supplier(db, supplier_id)
+    names = _names(db)
+    cov = [(c.country_iso2, names.get(c.country_iso2, c.country_iso2), c.networks or [])
+           for c in sup.coverage if c.is_active]  # fmt: skip
+    state = svc.effective(_cards(db, sup.id), _today())
+    current = {k: svc.rates_of(e.line) for k, e in state.items()}
+    currency = sup.currency or next((e.card.currency for e in state.values()), "USD")
+    lines = svc.supplier_template_lines(cov, current, currency) if cov else svc.template_lines()
+    facts = [("Supplier", f"{sup.name} ({sup.code})"),
+             ("How to use", "Fill in the rates and import this file on the supplier's Rate card "
+              "page. Columns are found by name, so keep the header row."),
+             ("Rows", "One per country the supplier serves. A network row is only needed when "
+              "that network has its own price; delete it otherwise."),
+             ("Empty rates", "Leave a rate empty when the service is not offered. A row with no "
+              "rates at all is skipped."),
+             ("Units", f"{currency}. Data per MB, SMS per message, voice per minute"),
+             ("Effective date", "Leave empty to pick the date when importing, or fill one in "
+              "per row.")]  # fmt: skip
+    data = _write(format, lines, f"{sup.name} rate card template", facts)
+    return _download(data, f"{sup.code}-rate-card-template", format)
+
+
 @router.get("/{supplier_id}/rates/history", response_model=list[RateHistoryEntry])
 def rate_history(
     supplier_id: str,
@@ -798,7 +826,9 @@ def import_cards(
                 ln.errors.append("No effective date: add an Effective Date column or pick one.")
             ln.effective_from = effective_from
         if ln.empty and mode == "full" and ln.iso2 and not ln.errors:
-            ln.errors.append("No rates on this row.")
+            # A blank row in a full list (often one left unfilled in the template) is skipped:
+            # that country simply isn't in the new list.
+            ln.warnings.append("skipped_blank")
     seen: dict[tuple[date | None, svc.Key], int] = {}
     for ln in parsed:
         if not ln.iso2:
@@ -814,11 +844,11 @@ def import_cards(
     cards = _cards(db, sup.id)
     groups: dict[date, list[svc.ParsedLine]] = {}
     for ln in parsed:
-        if ln.effective_from and ln.iso2 and not ln.errors:
+        if ln.effective_from and ln.iso2 and not ln.errors and not (ln.empty and mode == "full"):
             groups.setdefault(ln.effective_from, []).append(ln)
     versions: list[ImportVersion] = []
     preview: list[RateLineOut] = []
-    warn_rows: dict[int, list[str]] = {}
+    warn_rows: dict[int, list[str]] = {ln.row: list(ln.warnings) for ln in parsed if ln.warnings}
     for d in sorted(groups):
         probe = SupplierRateCard(id="probe", status="draft", mode=mode, effective_from=d,
                                  currency=ccy, lines=[])  # fmt: skip
@@ -828,7 +858,7 @@ def import_cards(
             for ln in groups[d]], prior)  # fmt: skip
         for ln, item in zip(groups[d], items, strict=True):
             if item.warnings:
-                warn_rows[ln.row] = item.warnings
+                warn_rows[ln.row] = [*warn_rows.get(ln.row, []), *item.warnings]
         versions.append(ImportVersion(effective_from=d, mode=mode, lines=len(groups[d]),
                                       changes=counts))  # fmt: skip
         if len(preview) < 500:
