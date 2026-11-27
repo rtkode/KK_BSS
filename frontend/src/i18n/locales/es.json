@@ -2686,7 +2686,8 @@
       "onboarding": "En alta",
       "suspended": "Suspendidos",
       "countries": "Países",
-      "sims": "SIM entregadas"
+      "sims": "SIM entregadas",
+      "no_rate_card": "Sin tarifa"
     },
     "col": {
       "account": "Cuenta",
@@ -2695,12 +2696,14 @@
       "below": "Debajo",
       "users": "Usuarios",
       "sims": "SIM",
-      "modules": "Módulos"
+      "modules": "Módulos",
+      "rateCard": "Tarifa"
     },
     "status": {
       "active": "Activo",
       "onboarding": "En alta",
-      "suspended": "Suspendido"
+      "suspended": "Suspendido",
+      "no_rate_card": "Sin tarifa"
     },
     "tier": {
       "platform": "Plataforma",
@@ -2763,7 +2766,8 @@
       "email": "Correo de la empresa",
       "terms": "Plazo de pago para pospago",
       "admin": "Primer administrador",
-      "suppliers": "Al menos un proveedor (inventario de SIM activado)"
+      "suppliers": "Al menos un proveedor (inventario de SIM activado)",
+      "rate_card": "Una tarifa activa (lo que paga el socio)"
     },
     "steps": {
       "basics": {
@@ -2805,6 +2809,12 @@
         "title": "Revisar y activar",
         "hint": "Abrir el acceso",
         "intro": "Todo lo necesario para activar el partner. Al activarlo se crea su primer administrador, se le envía una contraseña temporal y se abre el acceso."
+      },
+      "rates": {
+        "title": "Tarifa",
+        "hint": "Lo que paga, con tu margen",
+        "intro": "Crea los precios que paga este socio a partir de las tarifas de sus proveedores, añade tu margen y activa la tarifa. Un socio no puede activarse sin una tarifa activa.",
+        "needed": "Activa una tarifa para continuar."
       }
     },
     "wizard": {
@@ -2938,7 +2948,8 @@
       "liveTitle": "{name} ya está activo",
       "liveText": "El acceso está abierto. El primer administrador puede entrar con la contraseña temporal y debe elegir la suya.",
       "tempPassword": "Contraseña temporal para {email}",
-      "open": "Abrir partner"
+      "open": "Abrir partner",
+      "rateCard": "Tarifa activa"
     },
     "tabs": {
       "overview": "Resumen",
@@ -2947,7 +2958,8 @@
       "stock": "Stock de SIM",
       "network": "Cuentas por debajo",
       "users": "Usuarios",
-      "api": "Acceso a la API"
+      "api": "Acceso a la API",
+      "rates": "Tarifas"
     },
     "page": {
       "continue": "Seguir con el alta",
@@ -3043,7 +3055,8 @@
       "inGroup_other": "{count} países",
       "count_one": "{count} de {total} países",
       "count_other": "{count} de {total} países"
-    }
+    },
+    "noRateCard": "Ninguna"
   },
   "dbp": {
     "subtitle": "Salud, velocidad, almacenamiento, copias de seguridad y alertas de la base de datos MySQL de la plataforma, en un solo lugar.",
@@ -3584,6 +3597,246 @@
       "takenBy": "Lo cubre {name}",
       "legendTaken": "Otro proveedor",
       "notServed": "{name} no da servicio aquí"
+    }
+  },
+  "prates": {
+    "status": {
+      "draft": "Borrador",
+      "active": "Activa",
+      "inactive": "Retirada"
+    },
+    "svc": {
+      "data_per_mb": "Datos/MB",
+      "sms": "SMS",
+      "voice_mo": "Voz saliente",
+      "voice_mt": "Voz entrante"
+    },
+    "kind": {
+      "pct": "% sobre coste",
+      "amount": "Importe fijo"
+    },
+    "band": {
+      "below": "Bajo coste",
+      "zero": "A coste",
+      "low": "Menos del 10%",
+      "mid": "10-20%",
+      "good": "20-35%",
+      "high": "35% o más",
+      "nocost": "Sin coste"
+    },
+    "round": {
+      "none": "Sin redondeo",
+      "pick": "Redondear a…",
+      "n_one": "{count} decimal",
+      "n_other": "{count} decimales"
+    },
+    "noCostShort": "sin coste",
+    "freeCost": "gratis",
+    "flag": {
+      "onboarding": "Aún sin tarifa: este socio no se puede activar hasta que tenga una activa.",
+      "live": "Este socio no tiene tarifa activa, así que no tiene precios de compra.",
+      "open": "Configurar tarifa"
+    },
+    "panel": {
+      "title": "Tarifas",
+      "build": "Crear tarifa",
+      "import": "Importar",
+      "open": "Abrir",
+      "change": "Cambiar precios",
+      "introSuppliers": "Los precios parten de las tarifas vigentes hoy de los proveedores del socio. Añade tu margen por línea, en porcentaje o importe fijo.",
+      "introParent": "Los precios parten de lo que paga el socio de esta cuenta (su tarifa activa). Añade tu margen por línea, en porcentaje o importe fijo.",
+      "noneOnboarding": "Aún no hay tarifa activa. Créala desde las tarifas de los proveedores o importa un archivo y actívala: el socio no puede activarse sin ella.",
+      "noneLive": "Este socio está activo pero no tiene tarifa activa. Crea o importa una y actívala.",
+      "noSuppliers": "Asigna antes un proveedor a este socio (pestaña Proveedores): sus tarifas son el punto de partida.",
+      "empty": "Aún no hay tarifas.",
+      "rules": "Solo hay una tarifa activa a la vez; activar otra la retira. Las tarifas activas y retiradas no cambian: usa Cambiar precios para empezar un borrador nuevo.",
+      "activeSince": "activa desde {date} por {who}",
+      "retired": "Retirada {date}",
+      "created": "Creada {date}"
+    },
+    "col": {
+      "card": "Tarifa",
+      "status": "Estado",
+      "lines": "Líneas",
+      "avg": "Margen medio",
+      "below": "Bajo coste",
+      "when": "Cuándo"
+    },
+    "source": {
+      "suppliers": "De {names}",
+      "parent": "Del socio superior",
+      "import": "Importada {file}",
+      "copy": "Copia"
+    },
+    "stat": {
+      "lines": "Líneas",
+      "prices": "Precios",
+      "linesN_one": "{count} línea",
+      "linesN_other": "{count} líneas",
+      "countries_one": "{count} país",
+      "countries_other": "{count} países",
+      "pricesIn_one": "en {count} país · {currency}",
+      "pricesIn_other": "en {count} países · {currency}",
+      "avg": "Margen medio",
+      "min": "Margen más bajo",
+      "below": "Bajo coste",
+      "atCost": "A coste",
+      "noCost": "Coste desconocido",
+      "changed": "Coste cambiado"
+    },
+    "build": {
+      "title": "Crear una tarifa para {name}",
+      "suppliers": "Partir de las tarifas de estos proveedores",
+      "parentSuppliers": "Proveedores incluidos",
+      "suppliersHint": "Sus tarifas vigentes hoy dan el coste de cada línea.",
+      "parentHint": "Los costes son lo que paga el socio de esta cuenta, para estos proveedores.",
+      "priced_one": "{count} país con precio · {currency}",
+      "priced_other": "{count} países con precio · {currency}",
+      "noRates": "sin tarifas vigentes",
+      "orderHint": "Si dos proveedores tienen precio para el mismo país, el que está más arriba da el coste.",
+      "up": "Subir",
+      "down": "Bajar",
+      "margin": "Margen inicial",
+      "value": "Margen",
+      "round": "Redondear precios",
+      "example": "Ejemplo: un coste de {cost} se vende a {sell}.",
+      "services": "Servicios a vender",
+      "servicesHint": "Los servicios no marcados empiezan sin vender; puedes ponerles precio después.",
+      "name": "Nombre",
+      "namePlaceholder": "p. ej. Precios de lanzamiento 2027",
+      "go": "Crear borrador"
+    },
+    "import": {
+      "title": "Importar una tarifa para {name}",
+      "intro": "Sube los precios de venta en CSV o Excel, con las mismas columnas que un archivo de tarifas de proveedor (Country Name, Network, MCCMNC, Data/MB Rate, Per SMS Rate, Voice Call Per Min Rate, Voice MT Per Min Rate). Los costes se completan desde los proveedores del socio para que veas el margen.",
+      "drop": "Suelta un archivo aquí o haz clic para elegirlo",
+      "costsFrom": "Costes de",
+      "lines": "Líneas",
+      "withCost": "Con coste",
+      "withoutCost": "Coste desconocido",
+      "below": "Bajo coste",
+      "errors_one": "{count} fila tiene un problema (no se guarda nada hasta corregirlo):",
+      "errors_other": "{count} filas tienen problemas (no se guarda nada hasta corregirlas):",
+      "warnings_one": "{count} fila para revisar:",
+      "warnings_other": "{count} filas para revisar:",
+      "row": "Fila {row}",
+      "belowCost": "vende bajo coste ({rates}).",
+      "notOffered": "con precio pero el proveedor no lo ofrece ({rates}).",
+      "noCost": "sin coste de proveedor para esta línea.",
+      "skipped": "sin precios, se omite.",
+      "check": "Comprobar archivo",
+      "save_one": "Guardar {count} línea como borrador",
+      "save_other": "Guardar {count} líneas como borrador",
+      "tip": "Consejo: descarga cualquier tarifa (Descargar) para obtener un archivo con este formato, edítalo e impórtalo."
+    },
+    "editor": {
+      "title": "Tarifa",
+      "back": "{name}: tarifas",
+      "subtitle": "{partner} · precios en {currency} · costes a {date}",
+      "activate": "Activar",
+      "save": "Guardar",
+      "refresh": "Actualizar costes",
+      "copy": "Cambiar precios (nuevo borrador)",
+      "delete": "Eliminar borrador",
+      "confirmDelete": "Sí, eliminar este borrador",
+      "saveFirst": "Guarda antes tus cambios",
+      "saved": "Guardado.",
+      "activated": "Esta es ahora la tarifa activa del socio.",
+      "refreshed": "Costes actualizados: {changed} línea(s) con coste nuevo, {repriced} precio(s) siguieron su margen, {lost} línea(s) ya no tienen coste.",
+      "activeNote": "En uso desde {date} por {who}. Las tarifas activas no cambian: usa Cambiar precios para empezar un borrador.",
+      "inactiveNote": "Retirada {date}. Se guarda como registro; se puede volver a activar o copiar.",
+      "draftNote": "Borrador: cambia lo que quieras y actívalo.",
+      "unsaved": "Cambios sin guardar",
+      "costsMovedDraft_one": "El coste de {count} línea ha cambiado desde que se creó este borrador. Actualiza los costes (los precios con margen lo siguen).",
+      "costsMovedDraft_other": "El coste de {count} líneas ha cambiado desde que se creó este borrador. Actualiza los costes (los precios con margen lo siguen).",
+      "costsMovedActive_one": "El coste de {count} línea ha cambiado desde que se creó esta tarifa: revisa su margen y usa Cambiar precios para actualizarla.",
+      "costsMovedActive_other": "El coste de {count} líneas ha cambiado desde que se creó esta tarifa: revisa sus márgenes y usa Cambiar precios para actualizarla.",
+      "showThem": "Mostrarlas",
+      "search": "País, red o MCC-MNC",
+      "region": "Región",
+      "allRegions": "Todas las regiones",
+      "supplier": "Proveedor",
+      "allSuppliers": "Todos los proveedores",
+      "marginFilter": "Margen",
+      "anyMargin": "Cualquier margen",
+      "costChanged": "Coste cambiado",
+      "sort": "Orden",
+      "sortCountry": "Por país",
+      "sortMargin": "Menor margen primero",
+      "services": "Servicios",
+      "allServices": "Todos los servicios",
+      "typeHint": "Escribe en una celda de precio: 20% para un margen sobre coste, +0.002 para sumar un importe al coste, 0.0045 para un precio fijo, o vacíala para dejar de vender. Marca filas para cambiar muchas a la vez.",
+      "selectShown": "Seleccionar todas las filas mostradas",
+      "wholeCountry": "Todo el país",
+      "notSoldPh": "no se vende",
+      "col": {
+        "where": "País / red",
+        "supplier": "Proveedor",
+        "cost": "Coste",
+        "sell": "Precio de venta",
+        "margin": "Margen",
+        "markup": "% sobre coste",
+        "how": "Cómo se fija"
+      },
+      "costNow": "coste hoy {value}",
+      "costNowHint": "El coste del proveedor hoy es distinto del coste con el que se creó esta línea.",
+      "noMatch": "Ninguna línea coincide con estos filtros.",
+      "showing": "Mostrando {shown} de {total} ({all} líneas en la tarifa)",
+      "showAll": "Mostrar las {count}",
+      "details": "Datos de la tarifa",
+      "notes": "Notas",
+      "costGone": "ya no se ofrece"
+    },
+    "how": {
+      "pct": "+{value}% sobre coste",
+      "amount": "+{value} sobre coste",
+      "typed": "Precio escrito",
+      "notSold": "No se vende"
+    },
+    "overview": {
+      "title": "Márgenes",
+      "allServices": "Todos los servicios",
+      "oneService": "Solo {name}",
+      "bar": "Cómo se reparten los precios por tramos de margen"
+    },
+    "bulk": {
+      "title": "Cambiar muchos precios",
+      "selected_one": "{count} fila marcada",
+      "selected_other": "{count} filas marcadas",
+      "shown_one": "la {count} fila mostrada",
+      "shown_other": "las {count} filas mostradas",
+      "clear": "quitar",
+      "action": "Cambio",
+      "apply": "Aplicar",
+      "undo": "Deshacer",
+      "nothing": "No cambiaría nada.",
+      "preview_one": "Cambia {count} precio · margen medio {before} → {after}",
+      "preview_other": "Cambian {count} precios · margen medio {before} → {after}",
+      "belowWarn_one": "{count} precio quedaría bajo coste",
+      "belowWarn_other": "{count} precios quedarían bajo coste",
+      "do": {
+        "markup": "Margen: % sobre coste",
+        "amount": "Margen: importe fijo sobre coste",
+        "price": "Fijar precio en",
+        "adjust_pct": "Subir / bajar precio en %",
+        "adjust_amount": "Subir / bajar precio en importe",
+        "at_cost": "Vender a coste",
+        "round": "Redondear precios",
+        "stop": "Dejar de vender"
+      }
+    },
+    "activate": {
+      "title": "Activar tarifa v{version}",
+      "replaces": "Esta tarifa sustituye a {card}, que se retira y se guarda como registro.",
+      "first": "Esta será la tarifa activa del socio.",
+      "firstOnboarding": "Esta será la tarifa del socio, así podrá activarse.",
+      "below_one": "{count} línea vende bajo coste.",
+      "below_other": "{count} líneas venden bajo coste.",
+      "accept_one": "Sé que {count} línea vende bajo coste y quiero activarla igualmente",
+      "accept_other": "Sé que {count} líneas venden bajo coste y quiero activarla igualmente",
+      "allAbove": "Todos los precios están a coste o por encima.",
+      "belowErr": "Algunas líneas venden bajo coste: confirma para activarla igualmente.",
+      "go": "Activar"
     }
   }
 }

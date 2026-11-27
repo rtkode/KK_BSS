@@ -10,6 +10,7 @@ import { useCatalog } from "@/i18n/catalog";
 import { LANGUAGES, useT } from "@/i18n";
 import { Alert, Button, Card, Field, SecretOnce, Select, Spinner, cx } from "@/ui";
 import { MarketsPicker, marketsSummary } from "./MarketsPicker";
+import { PartnerRatesPanel } from "./PartnerRatesPanel";
 import { Flag, useCountries, useGeoNames, type Country } from "@/modules/geo/geo";
 import {
   BILLING, CONTACT_ROLES, LevelPicker, SEGMENTS, STEPS, nul, partnerKeys, usePartner, usePartnerOptions, v,
@@ -97,6 +98,7 @@ function StepBody({ step, p, ...rest }: { step: StepKey; p: Partner | undefined;
     case "contacts": return <ContactsStep {...props} />;
     case "access": return <AccessStep {...props} />;
     case "suppliers": return <SuppliersStep {...props} />;
+    case "rates": return <RatesStep {...props} />;
     default: return <ReviewStep {...props} />;
   }
 }
@@ -680,7 +682,29 @@ function SuppliersStep({ p, index, onNext, onBack }: StepProps) {
   );
 }
 
-// ---------------------------------------------------------------- 8 review
+// ---------------------------------------------------------------- 8 rate card
+
+function RatesStep({ p, onNext, onBack }: StepProps) {
+  const t = useT();
+  const save = useSave(p, () => call(api.POST("/api/v1/partners/{tenant_id}/steps/rates", { params: { path: { tenant_id: p.id } } })), onNext);
+  const ok = !!p.rate_card;
+  return (
+    <div className="space-y-4">
+      <Card title={t("partners.steps.rates.title")}>
+        <p className="-mt-1 text-sm text-slate-500">{t("partners.steps.rates.intro")}</p>
+      </Card>
+      <PartnerRatesPanel p={p} compact />
+      <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur">
+        {save.error && <div className="mr-auto max-w-xl"><Alert>{save.error.message}</Alert></div>}
+        {!ok && <span className="mr-auto text-sm text-amber-700">{t("partners.steps.rates.needed")}</span>}
+        <Button type="button" variant="secondary" onClick={onBack}><ArrowLeft className="size-4" />{t("partners.wizard.back")}</Button>
+        <Button type="button" disabled={!ok} busy={save.isPending} onClick={() => save.mutate()}>{t("partners.wizard.saveNext")}<ArrowRight className="size-4" /></Button>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- 9 review
 
 function ReviewStep({ p, index, onBack, goTo }: StepProps) {
   const t = useT();
@@ -764,6 +788,7 @@ function ReviewStep({ p, index, onBack, goTo }: StepProps) {
         [t("partners.contacts.others"), pr.contacts.length ? String(pr.contacts.length) : ""]])}
       {block("access", [[t("partners.review.modules"), on.map((m) => `${cat.module(m.key, m.name)}${m.level === "view" ? ` (${t("partners.level.view")})` : ""}`).join(", ")]])}
       {block("suppliers", [[t("partners.review.suppliers"), p.suppliers.filter((s) => s.assigned).map((s) => s.name).join(", ") || t("common.none")]])}
+      {block("rates", [[t("partners.review.rateCard"), p.rate_card ? `v${p.rate_card.version}${p.rate_card.name ? ` · ${p.rate_card.name}` : ""} · ${t("prates.stat.linesN", { count: p.rate_card.lines })} · ${p.rate_card.currency}` : t("common.none")]])}
 
       <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur">
         {activate.error && <div className="mr-auto max-w-xl"><Alert>{activate.error.message}</Alert></div>}

@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from app.core import catalog
 from app.models import (
     Module,
+    PartnerRateCard,
     SimCard,
     SimEvent,
     Supplier,
@@ -37,7 +38,10 @@ from app.models.supplier import new_id
 
 LEVELS = ("off", "view", "full")
 RANK = {"off": 0, "view": 1, "full": 2}
-STEPS = ("basics", "market", "company", "commercial", "contacts", "access", "suppliers", "review")
+STEPS = (
+    "basics", "market", "company", "commercial", "contacts", "access", "suppliers", "rates",
+    "review",
+)  # fmt: skip
 CHUNK = 1000
 
 
@@ -301,7 +305,20 @@ def checklist(db: Session, tenant: Tenant, p: TenantProfile | None) -> list[Chec
         ),
         CheckItem("admin", "contacts", bool(p and p.admin_email)),
         CheckItem("suppliers", "suppliers", has_suppliers or not inventory_on),
+        # Revenue comes from the rate card: nobody goes live without one.
+        CheckItem("rate_card", "rates", has_rate_card(db, tenant.id)),
     ]
+
+
+def has_rate_card(db: Session, tenant_id: uuid.UUID) -> bool:
+    return (
+        db.scalar(
+            select(PartnerRateCard.id).where(
+                PartnerRateCard.tenant_id == tenant_id, PartnerRateCard.status == "active"
+            )
+        )
+        is not None
+    )
 
 
 # --- SIM stock -------------------------------------------------------------------------------

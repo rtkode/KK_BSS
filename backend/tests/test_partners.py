@@ -21,7 +21,19 @@ def _start(
     return dict(r.json())
 
 
-def _onboard(s: Session, pid: str, admin_email: str, **access: str) -> dict[str, Any]:
+def give_rate_card(s: Session, pid: str) -> None:
+    """Import a one-line selling rate card and make it active (needed to go live)."""
+    file = ("prices.csv", b"Country Name,Data/MB Rate\nIndia,0.01\n")
+    r = s.post(f"{API}/{pid}/rate-cards/import", data={"apply": "true"}, files={"file": file})
+    assert r.status_code == 200, r.text
+    card = r.json()["created"]["id"]
+    r = s.post(f"{API}/{pid}/rate-cards/{card}/activate", json={})
+    assert r.status_code == 200, r.text
+
+
+def _onboard(
+    s: Session, pid: str, admin_email: str, *, rate_card: bool = True, **access: str
+) -> dict[str, Any]:
     steps: list[tuple[str, dict[str, Any]]] = [
         (
             "market",
@@ -71,6 +83,9 @@ def _onboard(s: Session, pid: str, admin_email: str, **access: str) -> dict[str,
         r = s.put(f"{API}/{pid}/access", json={"modules": access})
         assert r.status_code == 200, r.text
         out = r.json()
+    if rate_card:
+        give_rate_card(s, pid)
+        out = s.get(f"{API}/{pid}").json()
     return out
 
 

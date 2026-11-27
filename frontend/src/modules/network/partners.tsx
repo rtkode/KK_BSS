@@ -15,7 +15,7 @@ export const partnerKeys = {
   one: (id: string) => ["partners", "one", id] as const,
 };
 
-export const STEPS = ["basics", "market", "company", "commercial", "contacts", "access", "suppliers", "review"] as const;
+export const STEPS = ["basics", "market", "company", "commercial", "contacts", "access", "suppliers", "rates", "review"] as const;
 export type StepKey = (typeof STEPS)[number];
 export const SEGMENTS = ["mvno", "mvne", "wholesale", "distributor", "retail", "travel", "enterprise", "affiliate"] as const;
 export const BILLING = ["prepaid", "postpaid", "wallet"] as const;

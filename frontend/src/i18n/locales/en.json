@@ -2552,7 +2552,8 @@
       "onboarding": "Being set up",
       "suspended": "Suspended",
       "countries": "Countries",
-      "sims": "SIMs given out"
+      "sims": "SIMs given out",
+      "no_rate_card": "No rate card"
     },
     "col": {
       "account": "Account",
@@ -2561,12 +2562,14 @@
       "below": "Below",
       "users": "Users",
       "sims": "SIMs",
-      "modules": "Modules"
+      "modules": "Modules",
+      "rateCard": "Rate card"
     },
     "status": {
       "active": "Active",
       "onboarding": "Being set up",
-      "suspended": "Suspended"
+      "suspended": "Suspended",
+      "no_rate_card": "No rate card"
     },
     "tier": {
       "platform": "Platform",
@@ -2629,7 +2632,8 @@
       "email": "Company email",
       "terms": "Payment terms for postpaid",
       "admin": "First admin to sign in",
-      "suppliers": "At least one supplier (SIM inventory is on)"
+      "suppliers": "At least one supplier (SIM inventory is on)",
+      "rate_card": "An active rate card (what the partner pays)"
     },
     "steps": {
       "basics": {
@@ -2671,6 +2675,12 @@
         "title": "Check and activate",
         "hint": "Open access",
         "intro": "Everything needed to activate the partner. Activating creates its first admin, emails them a temporary password and opens access."
+      },
+      "rates": {
+        "title": "Rate card",
+        "hint": "What it pays, with your margin",
+        "intro": "Build the prices this partner pays from its suppliers' rate cards, add your margin, and activate the card. A partner can't go live without an active rate card.",
+        "needed": "Activate a rate card to continue."
       }
     },
     "wizard": {
@@ -2804,7 +2814,8 @@
       "liveTitle": "{name} is live",
       "liveText": "Access is open. The first admin can sign in with the temporary password and must choose their own.",
       "tempPassword": "Temporary password for {email}",
-      "open": "Open partner"
+      "open": "Open partner",
+      "rateCard": "Active rate card"
     },
     "tabs": {
       "overview": "Overview",
@@ -2813,7 +2824,8 @@
       "stock": "SIM stock",
       "network": "Accounts below",
       "users": "Users",
-      "api": "API access"
+      "api": "API access",
+      "rates": "Rate cards"
     },
     "page": {
       "continue": "Continue setup",
@@ -2909,7 +2921,8 @@
       "inGroup_other": "{count} countries",
       "count_one": "{count} of {total} countries",
       "count_other": "{count} of {total} countries"
-    }
+    },
+    "noRateCard": "None"
   },
   "dbp": {
     "subtitle": "Health, speed, storage, backups and alerts for the platform's MySQL database, in one place.",
@@ -3450,6 +3463,246 @@
       "takenBy": "Served by {name}",
       "legendTaken": "Other supplier",
       "notServed": "Not served by {name}"
+    }
+  },
+  "prates": {
+    "status": {
+      "draft": "Draft",
+      "active": "Active",
+      "inactive": "Retired"
+    },
+    "svc": {
+      "data_per_mb": "Data/MB",
+      "sms": "SMS",
+      "voice_mo": "Voice out",
+      "voice_mt": "Voice in"
+    },
+    "kind": {
+      "pct": "% on cost",
+      "amount": "Fixed amount"
+    },
+    "band": {
+      "below": "Below cost",
+      "zero": "At cost",
+      "low": "Under 10%",
+      "mid": "10-20%",
+      "good": "20-35%",
+      "high": "35% and up",
+      "nocost": "No cost"
+    },
+    "round": {
+      "none": "No rounding",
+      "pick": "Round to…",
+      "n_one": "{count} decimal",
+      "n_other": "{count} decimals"
+    },
+    "noCostShort": "no cost",
+    "freeCost": "free",
+    "flag": {
+      "onboarding": "No rate card yet: this partner can't be activated until one is active.",
+      "live": "This partner has no active rate card, so it has no prices to buy at.",
+      "open": "Set up rate card"
+    },
+    "panel": {
+      "title": "Rate cards",
+      "build": "Build rate card",
+      "import": "Import",
+      "open": "Open",
+      "change": "Change prices",
+      "introSuppliers": "Prices start from the partner's suppliers' rate cards in force today. Add your margin per line, by percentage or a fixed amount.",
+      "introParent": "Prices start from what this account's partner pays (its active rate card). Add your margin per line, by percentage or a fixed amount.",
+      "noneOnboarding": "No active rate card yet. Build one from the suppliers' rates or import a file, then activate it: the partner can't go live without one.",
+      "noneLive": "This partner is live but has no active rate card. Build or import one and activate it.",
+      "noSuppliers": "Give this partner a supplier first (Suppliers tab): its rates are where prices start.",
+      "empty": "No rate cards yet.",
+      "rules": "Only one card is active at a time; activating another retires it. Active and retired cards never change: use Change prices to start a new draft from one.",
+      "activeSince": "active since {date} by {who}",
+      "retired": "Retired {date}",
+      "created": "Created {date}"
+    },
+    "col": {
+      "card": "Card",
+      "status": "Status",
+      "lines": "Lines",
+      "avg": "Avg margin",
+      "below": "Below cost",
+      "when": "When"
+    },
+    "source": {
+      "suppliers": "From {names}",
+      "parent": "From the partner above",
+      "import": "Imported {file}",
+      "copy": "Copy"
+    },
+    "stat": {
+      "lines": "Lines",
+      "prices": "Prices",
+      "linesN_one": "{count} line",
+      "linesN_other": "{count} lines",
+      "countries_one": "{count} country",
+      "countries_other": "{count} countries",
+      "pricesIn_one": "in {count} country · {currency}",
+      "pricesIn_other": "in {count} countries · {currency}",
+      "avg": "Average margin",
+      "min": "Lowest margin",
+      "below": "Below cost",
+      "atCost": "At cost",
+      "noCost": "No cost known",
+      "changed": "Cost changed"
+    },
+    "build": {
+      "title": "Build a rate card for {name}",
+      "suppliers": "Start from these suppliers' rates",
+      "parentSuppliers": "Suppliers to include",
+      "suppliersHint": "Their rate cards in force today give each line's cost.",
+      "parentHint": "Costs are what this account's partner pays, for these suppliers.",
+      "priced_one": "{count} country priced · {currency}",
+      "priced_other": "{count} countries priced · {currency}",
+      "noRates": "no rates in force",
+      "orderHint": "Where two suppliers price the same country, the one higher in the list gives the cost.",
+      "up": "Move up",
+      "down": "Move down",
+      "margin": "Starting margin",
+      "value": "Margin",
+      "round": "Round prices",
+      "example": "Example: a cost of {cost} sells at {sell}.",
+      "services": "Services to sell",
+      "servicesHint": "Services left out start unsold; you can price them later in the card.",
+      "name": "Name",
+      "namePlaceholder": "e.g. Launch prices 2027",
+      "go": "Build draft"
+    },
+    "import": {
+      "title": "Import a rate card for {name}",
+      "intro": "Upload the selling prices as CSV or Excel, with the same columns as a supplier rate file (Country Name, Network, MCCMNC, Data/MB Rate, Per SMS Rate, Voice Call Per Min Rate, Voice MT Per Min Rate). Costs are filled in from the partner's suppliers so you see the margin.",
+      "drop": "Drop a file here or click to choose",
+      "costsFrom": "Costs from",
+      "lines": "Lines",
+      "withCost": "With cost",
+      "withoutCost": "No cost known",
+      "below": "Below cost",
+      "errors_one": "{count} row has a problem (nothing is saved until it is fixed):",
+      "errors_other": "{count} rows have problems (nothing is saved until they are fixed):",
+      "warnings_one": "{count} row to look at:",
+      "warnings_other": "{count} rows to look at:",
+      "row": "Row {row}",
+      "belowCost": "sells below cost ({rates}).",
+      "notOffered": "priced but not offered by the supplier ({rates}).",
+      "noCost": "no supplier cost for this line.",
+      "skipped": "no prices, skipped.",
+      "check": "Check file",
+      "save_one": "Save {count} line as a draft",
+      "save_other": "Save {count} lines as a draft",
+      "tip": "Tip: download any card (Download) to get a file in this layout, edit it and import it back."
+    },
+    "editor": {
+      "title": "Rate card",
+      "back": "{name}: rate cards",
+      "subtitle": "{partner} · prices in {currency} · costs as of {date}",
+      "activate": "Activate",
+      "save": "Save",
+      "refresh": "Refresh costs",
+      "copy": "Change prices (new draft)",
+      "delete": "Delete draft",
+      "confirmDelete": "Yes, delete this draft",
+      "saveFirst": "Save your changes first",
+      "saved": "Saved.",
+      "activated": "This card is now the partner's active rate card.",
+      "refreshed": "Costs updated: {changed} line(s) had a new cost, {repriced} price(s) followed their margin, {lost} line(s) no longer have a cost.",
+      "activeNote": "In use since {date} by {who}. Active cards never change: use Change prices to start a new draft.",
+      "inactiveNote": "Retired {date}. Kept for the record; it can be activated again or copied.",
+      "draftNote": "Draft: change anything, then activate it.",
+      "unsaved": "Unsaved changes",
+      "costsMovedDraft_one": "{count} line's cost has changed since this draft was built. Refresh costs to update it (prices set by a margin follow).",
+      "costsMovedDraft_other": "{count} lines' costs have changed since this draft was built. Refresh costs to update them (prices set by a margin follow).",
+      "costsMovedActive_one": "{count} line's cost has changed since this card was built: check its margin, and use Change prices to update it.",
+      "costsMovedActive_other": "{count} lines' costs have changed since this card was built: check their margins, and use Change prices to update them.",
+      "showThem": "Show them",
+      "search": "Country, network or MCC-MNC",
+      "region": "Region",
+      "allRegions": "All regions",
+      "supplier": "Supplier",
+      "allSuppliers": "All suppliers",
+      "marginFilter": "Margin",
+      "anyMargin": "Any margin",
+      "costChanged": "Cost changed",
+      "sort": "Sort",
+      "sortCountry": "By country",
+      "sortMargin": "Lowest margin first",
+      "services": "Services",
+      "allServices": "All services",
+      "typeHint": "Type in a price cell: 20% for a margin on cost, +0.002 to add an amount to the cost, 0.0045 for a fixed price, or clear it to stop selling. Tick rows to change many at once.",
+      "selectShown": "Select every row shown",
+      "wholeCountry": "Whole country",
+      "notSoldPh": "not sold",
+      "col": {
+        "where": "Country / network",
+        "supplier": "Supplier",
+        "cost": "Cost",
+        "sell": "Selling price",
+        "margin": "Margin",
+        "markup": "% on cost",
+        "how": "How it's set"
+      },
+      "costNow": "cost now {value}",
+      "costNowHint": "The supplier's cost today is different from the cost this line was built on.",
+      "noMatch": "No lines match these filters.",
+      "showing": "Showing {shown} of {total} ({all} lines in the card)",
+      "showAll": "Show all {count}",
+      "details": "Card details",
+      "notes": "Notes",
+      "costGone": "no longer offered"
+    },
+    "how": {
+      "pct": "+{value}% on cost",
+      "amount": "+{value} on cost",
+      "typed": "Price typed in",
+      "notSold": "Not sold"
+    },
+    "overview": {
+      "title": "Margins",
+      "allServices": "All services",
+      "oneService": "{name} only",
+      "bar": "How prices spread across margin bands"
+    },
+    "bulk": {
+      "title": "Change many prices",
+      "selected_one": "{count} row ticked",
+      "selected_other": "{count} rows ticked",
+      "shown_one": "the {count} row shown",
+      "shown_other": "all {count} rows shown",
+      "clear": "clear",
+      "action": "Change",
+      "apply": "Apply",
+      "undo": "Undo",
+      "nothing": "Nothing would change.",
+      "preview_one": "{count} price changes · average margin {before} → {after}",
+      "preview_other": "{count} prices change · average margin {before} → {after}",
+      "belowWarn_one": "{count} price would be below cost",
+      "belowWarn_other": "{count} prices would be below cost",
+      "do": {
+        "markup": "Margin: % on cost",
+        "amount": "Margin: fixed amount on cost",
+        "price": "Set price to",
+        "adjust_pct": "Raise / lower price by %",
+        "adjust_amount": "Raise / lower price by amount",
+        "at_cost": "Sell at cost",
+        "round": "Round prices",
+        "stop": "Stop selling"
+      }
+    },
+    "activate": {
+      "title": "Activate rate card v{version}",
+      "replaces": "This card replaces {card}, which is retired and kept for the record.",
+      "first": "This becomes the partner's active rate card.",
+      "firstOnboarding": "This becomes the partner's rate card, so the partner can be activated.",
+      "below_one": "{count} line sells below cost.",
+      "below_other": "{count} lines sell below cost.",
+      "accept_one": "I know {count} line sells below cost and want to activate anyway",
+      "accept_other": "I know {count} lines sell below cost and want to activate anyway",
+      "allAbove": "Every price is at or above its cost.",
+      "belowErr": "Some lines sell below cost: confirm to activate anyway.",
+      "go": "Activate"
     }
   }
 }

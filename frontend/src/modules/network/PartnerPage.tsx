@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDownToLine, ArrowUpFromLine, Ban, Boxes, CardSim, Lock, Pencil, Plus, Rocket, RotateCcw, Trash2, Users } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Ban, Boxes, CardSim, Coins, Lock, Pencil, Plus, Rocket, RotateCcw, Trash2, Users } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, call } from "@/api/client";
@@ -16,8 +16,9 @@ import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
 import { useServiceName } from "@/modules/inventory/inventory";
 import { AccessEditor, SupplierPicker, accessDirty, accessOf, type AccessValue } from "./PartnerWizard";
 import { PartnerStatus, TierIcon, partnerKeys, tierOf, usePartner, type Partner } from "./partners";
+import { PartnerRatesPanel } from "./PartnerRatesPanel";
 
-const TABS = ["overview", "access", "suppliers", "stock", "network", "users", "api"] as const;
+const TABS = ["overview", "access", "suppliers", "rates", "stock", "network", "users", "api"] as const;
 type Tab = (typeof TABS)[number];
 
 export function PartnerPage() {
@@ -44,7 +45,7 @@ export function PartnerPage() {
   if (!p) return null;
   const parentType = p.path.length > 1 ? undefined : null;
   const tier = p.type === "platform" ? "platform" : tierOf(p.type, p.parent_name && parentType === undefined ? guessParentType(p) : null);
-  const tabs = TABS.filter((x) => (x !== "stock" || p.rights.allocate || p.stock.length > 0) && (x !== "network" || p.type !== "reseller") && (x !== "access" && x !== "suppliers" ? true : p.type !== "platform"));
+  const tabs = TABS.filter((x) => (x !== "stock" || p.rights.allocate || p.stock.length > 0) && (x !== "network" || p.type !== "reseller") && (x !== "access" && x !== "suppliers" && x !== "rates" ? true : p.type !== "platform") && (x !== "rates" || p.depth > 0));
   const tab: Tab = (tabs as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "overview";
   const pr = p.profile;
 
@@ -87,6 +88,13 @@ export function PartnerPage() {
         </div>
       )}
       {p.status === "suspended" && <div className="mb-5"><Alert>{t("network.suspendedNote")}</Alert></div>}
+      {p.depth > 0 && p.type !== "platform" && !p.rate_card && tab !== "rates" && (
+        <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-900 ring-1 ring-red-200">
+          <Coins className="size-4 shrink-0" />
+          <span className="flex-1">{p.status === "onboarding" ? t("prates.flag.onboarding") : t("prates.flag.live")}</span>
+          <button type="button" className="text-xs font-semibold underline" onClick={() => setParams({ tab: "rates" })}>{t("prates.flag.open")}</button>
+        </div>
+      )}
       {(setStatus.error || discard.error) && <div className="mb-4"><Alert>{(setStatus.error ?? discard.error)!.message}</Alert></div>}
 
       <div className="mb-5 flex gap-1 overflow-x-auto border-b border-slate-200">
@@ -101,6 +109,7 @@ export function PartnerPage() {
       {tab === "overview" && <Overview p={p} onSaved={onSaved} goTab={(x) => setParams({ tab: x })} />}
       {tab === "access" && <AccessTab p={p} onSaved={onSaved} />}
       {tab === "suppliers" && <SuppliersTab p={p} onSaved={onSaved} />}
+      {tab === "rates" && <PartnerRatesPanel p={p} />}
       {tab === "stock" && <StockTab p={p} onSaved={onSaved} />}
       {tab === "network" && <NetworkTab p={p} />}
       {tab === "users" && <Card><UsersPanel tenantId={p.id} /></Card>}

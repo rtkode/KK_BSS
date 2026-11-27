@@ -1911,6 +1911,177 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/partners/{tenant_id}/rate-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Cards
+         * @description The partner's cards (newest first) and where a new card's costs would come from.
+         */
+        get: operations["list_cards_api_v1_partners__tenant_id__rate_cards_get"];
+        put?: never;
+        /**
+         * Create Card
+         * @description A new draft with a line for every country / network the chosen suppliers price today,
+         *     selling at cost plus the starting margin on the chosen services.
+         */
+        post: operations["create_card_api_v1_partners__tenant_id__rate_cards_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partners/{tenant_id}/rate-cards/{card_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Card */
+        get: operations["get_card_api_v1_partners__tenant_id__rate_cards__card_id__get"];
+        /**
+         * Save Card
+         * @description Save a draft: its name, notes and every line's selling prices. Lines left out are
+         *     removed; costs stay as they were (a new line gets today's cost).
+         */
+        put: operations["save_card_api_v1_partners__tenant_id__rate_cards__card_id__put"];
+        post?: never;
+        /** Delete Card */
+        delete: operations["delete_card_api_v1_partners__tenant_id__rate_cards__card_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partners/{tenant_id}/rate-cards/{card_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activate Card
+         * @description Make this the partner's card. The card active until now is retired. Selling below cost
+         *     has to be confirmed.
+         */
+        post: operations["activate_card_api_v1_partners__tenant_id__rate_cards__card_id__activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partners/{tenant_id}/rate-cards/{card_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deactivate Card
+         * @description Switch the active card off. Only while the partner is not live: a live partner always
+         *     has an active card, so activate another one instead.
+         */
+        post: operations["deactivate_card_api_v1_partners__tenant_id__rate_cards__card_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partners/{tenant_id}/rate-cards/{card_id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy Card
+         * @description A new draft with the same lines and margins, on today's costs by default (prices set
+         *     by a margin follow the new costs; prices typed in stay as they are).
+         */
+        post: operations["copy_card_api_v1_partners__tenant_id__rate_cards__card_id__copy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partners/{tenant_id}/rate-cards/{card_id}/refresh-costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refresh Costs */
+        post: operations["refresh_costs_api_v1_partners__tenant_id__rate_cards__card_id__refresh_costs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partners/{tenant_id}/rate-cards/{card_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Card
+         * @description The selling prices, in the same layout the import reads (costs are never in it), ready
+         *     to send to the partner or to edit and import back.
+         */
+        get: operations["export_card_api_v1_partners__tenant_id__rate_cards__card_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partners/{tenant_id}/rate-cards/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Card
+         * @description Check a CSV / Excel file of selling prices (apply=false) or save it as a new draft
+         *     (apply=true; nothing is saved while a row has an error). Same columns as a supplier rate
+         *     file. Each line gets its cost from the partner's suppliers, so the margin shows.
+         */
+        post: operations["import_card_api_v1_partners__tenant_id__rate_cards_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partners/options": {
         parameters: {
             query?: never;
@@ -2086,6 +2257,26 @@ export interface paths {
         /** Save Suppliers */
         put: operations["save_suppliers_api_v1_partners__tenant_id__suppliers_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partners/{tenant_id}/steps/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rates Step Done
+         * @description Move on from the rate card step (the card itself is built on its own pages).
+         */
+        post: operations["rates_step_done_api_v1_partners__tenant_id__steps_rates_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2931,6 +3122,14 @@ export interface components {
             /** Rate Limit Per Minute */
             rate_limit_per_minute: number;
         };
+        /** ActivateIn */
+        ActivateIn: {
+            /**
+             * Accept Below Cost
+             * @default false
+             */
+            accept_below_cost: boolean;
+        };
         /** Activated */
         Activated: {
             partner: components["schemas"]["PartnerDetail"];
@@ -3271,6 +3470,24 @@ export interface components {
             /** Undone By */
             undone_by: string | null;
         };
+        /** Body_import_card_api_v1_partners__tenant_id__rate_cards_import_post */
+        Body_import_card_api_v1_partners__tenant_id__rate_cards_import_post: {
+            /** File */
+            file: string;
+            /** Supplier Ids */
+            supplier_ids?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Apply
+             * @default false
+             */
+            apply: boolean;
+        };
         /** Body_import_cards_api_v1_suppliers__supplier_id__rate_cards_import_post */
         Body_import_cards_api_v1_suppliers__supplier_id__rate_cards_import_post: {
             /** File */
@@ -3499,6 +3716,77 @@ export interface components {
              */
             publish: boolean;
         };
+        /** CardDetail */
+        CardDetail: {
+            /** Id */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Version */
+            version: number;
+            /** Name */
+            name: string | null;
+            /** Status */
+            status: string;
+            /** Currency */
+            currency: string;
+            /** Source */
+            source: string;
+            /** Supplier Ids */
+            supplier_ids: string[];
+            /** Supplier Names */
+            supplier_names: string[];
+            /** Source File */
+            source_file: string | null;
+            /** Costs On */
+            costs_on: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Created By */
+            created_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Activated At */
+            activated_at: string | null;
+            /** Activated By */
+            activated_by: string | null;
+            /** Retired At */
+            retired_at: string | null;
+            health: components["schemas"]["CardHealth"];
+            /** Lines */
+            lines: components["schemas"]["LineOut"][];
+            /** Cost Changes */
+            cost_changes: number;
+            /** Editable */
+            editable: boolean;
+        };
+        /** CardHealth */
+        CardHealth: {
+            /** Lines */
+            lines: number;
+            /** Countries */
+            countries: number;
+            /** Priced */
+            priced: number;
+            /** Below Cost */
+            below_cost: number;
+            /** At Cost */
+            at_cost: number;
+            /** No Cost */
+            no_cost: number;
+            /** Unpriced */
+            unpriced: number;
+            /** Avg Markup */
+            avg_markup: number | null;
+            /** Min Markup */
+            min_markup: number | null;
+        };
         /** CardSave */
         CardSave: {
             /** Name */
@@ -3523,6 +3811,50 @@ export interface components {
             notes?: string | null;
             /** Lines */
             lines?: components["schemas"]["LineForm"][];
+        };
+        /** CardSummary */
+        CardSummary: {
+            /** Id */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Version */
+            version: number;
+            /** Name */
+            name: string | null;
+            /** Status */
+            status: string;
+            /** Currency */
+            currency: string;
+            /** Source */
+            source: string;
+            /** Supplier Ids */
+            supplier_ids: string[];
+            /** Supplier Names */
+            supplier_names: string[];
+            /** Source File */
+            source_file: string | null;
+            /** Costs On */
+            costs_on: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Created By */
+            created_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Activated At */
+            activated_at: string | null;
+            /** Activated By */
+            activated_by: string | null;
+            /** Retired At */
+            retired_at: string | null;
+            health: components["schemas"]["CardHealth"];
         };
         /** CheckOut */
         CheckOut: {
@@ -3933,6 +4265,16 @@ export interface components {
             /** Contacts */
             contacts?: components["schemas"]["PartnerContact"][];
         };
+        /** CopyIn */
+        CopyIn: {
+            /** Name */
+            name?: string | null;
+            /**
+             * Refresh Costs
+             * @default true
+             */
+            refresh_costs: boolean;
+        };
         /** CountryDetail */
         CountryDetail: {
             /** Iso2 */
@@ -4128,6 +4470,18 @@ export interface components {
             is_active: boolean;
             /** Notes */
             notes: string | null;
+        };
+        /** CreateIn */
+        CreateIn: {
+            /** Name */
+            name?: string | null;
+            /** Supplier Ids */
+            supplier_ids?: string[];
+            margin?: components["schemas"]["Rule"];
+            /** Rates */
+            rates?: ("data_per_mb" | "sms" | "voice_mo" | "voice_mt")[];
+            /** Notes */
+            notes?: string | null;
         };
         /** CredentialCreate */
         CredentialCreate: {
@@ -4523,6 +4877,28 @@ export interface components {
             preview: components["schemas"]["PreviewRow"][];
             batch: components["schemas"]["BatchOut"] | null;
         };
+        /** ImportResult */
+        ImportResult: {
+            /** Applied */
+            applied: boolean;
+            /** Rows */
+            rows: number;
+            /** Lines */
+            lines: number;
+            /** With Cost */
+            with_cost: number;
+            /** Without Cost */
+            without_cost: number;
+            /** Below Cost */
+            below_cost: number;
+            /** Currency */
+            currency: string;
+            /** Errors */
+            errors: components["schemas"]["app__modules__partners__rates__RowIssue"][];
+            /** Warnings */
+            warnings: components["schemas"]["app__modules__partners__rates__RowIssue"][];
+            created?: components["schemas"]["CardDetail"] | null;
+        };
         /** ImportVersion */
         ImportVersion: {
             /**
@@ -4854,6 +5230,50 @@ export interface components {
             mccmnc: string;
             /** Notes */
             notes?: string | null;
+        };
+        /** LineIn */
+        LineIn: {
+            /** Country Iso2 */
+            country_iso2: string;
+            /**
+             * Network
+             * @default
+             */
+            network: string;
+            /**
+             * Mccmnc
+             * @default
+             */
+            mccmnc: string;
+            sell: components["schemas"]["RateValues"];
+            /** Rules */
+            rules?: {
+                [key: string]: components["schemas"]["Rule"] | null;
+            };
+            /** Notes */
+            notes?: string | null;
+        };
+        /** LineOut */
+        LineOut: {
+            /** Id */
+            id: string;
+            /** Country Iso2 */
+            country_iso2: string;
+            /** Network */
+            network: string;
+            /** Mccmnc */
+            mccmnc: string;
+            /** Supplier Id */
+            supplier_id: string | null;
+            cost: components["schemas"]["RateValues"];
+            sell: components["schemas"]["RateValues"];
+            /** Rules */
+            rules: {
+                [key: string]: components["schemas"]["Rule"];
+            };
+            /** Notes */
+            notes: string | null;
+            cost_now?: components["schemas"]["RateValues"] | null;
         };
         /** LiveApproval */
         LiveApproval: {
@@ -5520,6 +5940,7 @@ export interface components {
             /** Live Api Approved */
             live_api_approved: boolean;
             rights: components["schemas"]["PartnerRights"];
+            rate_card?: components["schemas"]["RateCardBadge"] | null;
         };
         /** PartnerKpis */
         PartnerKpis: {
@@ -5537,6 +5958,8 @@ export interface components {
             countries: number;
             /** Sims */
             sims: number;
+            /** No Rate Card */
+            no_rate_card: number;
         };
         /** PartnerList */
         PartnerList: {
@@ -5632,6 +6055,11 @@ export interface components {
             modules: boolean;
             /** Allocate */
             allocate: boolean;
+            /**
+             * Rates
+             * @default false
+             */
+            rates: boolean;
         };
         /** PartnerRow */
         PartnerRow: {
@@ -5671,6 +6099,7 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            rate_card?: components["schemas"]["RateCardBadge"] | null;
         };
         /** PartnerStockRow */
         PartnerStockRow: {
@@ -5923,6 +6352,24 @@ export interface components {
             /** High */
             high: number | null;
         };
+        /**
+         * RateCardBadge
+         * @description The partner's active rate card, in short.
+         */
+        RateCardBadge: {
+            /** Id */
+            id: string;
+            /** Version */
+            version: number;
+            /** Name */
+            name: string | null;
+            /** Currency */
+            currency: string;
+            /** Lines */
+            lines: number;
+            /** Activated At */
+            activated_at: string | null;
+        };
         /** RateCardDetail */
         RateCardDetail: {
             /** Id */
@@ -6025,6 +6472,20 @@ export interface components {
             /** Published By */
             published_by: string | null;
         };
+        /** RateCardsOut */
+        RateCardsOut: {
+            /** Cards */
+            cards: components["schemas"]["CardSummary"][];
+            /** Source */
+            source: string;
+            /** Suppliers */
+            suppliers: components["schemas"]["SourceSupplier"][];
+            /** Partner Currency */
+            partner_currency: string | null;
+            partner_status: components["schemas"]["TenantStatus"];
+            /** Can Manage */
+            can_manage: boolean;
+        };
         /** RateComparison */
         RateComparison: {
             /**
@@ -6116,6 +6577,16 @@ export interface components {
             voice_mo?: number | null;
             /** Voice Mt */
             voice_mt?: number | null;
+        };
+        /** Refreshed */
+        Refreshed: {
+            card: components["schemas"]["CardDetail"];
+            /** Changed */
+            changed: number;
+            /** Repriced */
+            repriced: number;
+            /** Lost Cost */
+            lost_cost: number;
         };
         /** RegionForm */
         RegionForm: {
@@ -6317,6 +6788,18 @@ export interface components {
              */
             grace_hours: number;
         };
+        /** Rule */
+        Rule: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pct" | "amount";
+            /** Value */
+            value: number;
+            /** Round */
+            round?: number | null;
+        };
         /** RuleIO */
         RuleIO: {
             /** Enabled */
@@ -6458,6 +6941,15 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** SaveIn */
+        SaveIn: {
+            /** Name */
+            name?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Lines */
+            lines: components["schemas"]["LineIn"][];
         };
         /** ScheduleIO */
         ScheduleIO: {
@@ -7044,6 +7536,21 @@ export interface components {
              */
             received_on: string;
             secrets?: components["schemas"]["SecretFields"] | null;
+        };
+        /** SourceSupplier */
+        SourceSupplier: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Code */
+            code: string;
+            /** Currency */
+            currency: string | null;
+            /** Lines */
+            lines: number;
+            /** Countries */
+            countries: number;
         };
         /** SpikeOut */
         SpikeOut: {
@@ -8049,6 +8556,15 @@ export interface components {
             row: number;
             /** Iccid */
             iccid: string | null;
+            /** Messages */
+            messages: string[];
+        };
+        /** RowIssue */
+        app__modules__partners__rates__RowIssue: {
+            /** Row */
+            row: number;
+            /** Country */
+            country: string;
             /** Messages */
             messages: string[];
         };
@@ -11918,6 +12434,375 @@ export interface operations {
             };
         };
     };
+    list_cards_api_v1_partners__tenant_id__rate_cards_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateCardsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_card_api_v1_partners__tenant_id__rate_cards_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_card_api_v1_partners__tenant_id__rate_cards__card_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_card_api_v1_partners__tenant_id__rate_cards__card_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_card_api_v1_partners__tenant_id__rate_cards__card_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activate_card_api_v1_partners__tenant_id__rate_cards__card_id__activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_card_api_v1_partners__tenant_id__rate_cards__card_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copy_card_api_v1_partners__tenant_id__rate_cards__card_id__copy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_costs_api_v1_partners__tenant_id__rate_cards__card_id__refresh_costs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refreshed"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_card_api_v1_partners__tenant_id__rate_cards__card_id__export_get: {
+        parameters: {
+            query?: {
+                format?: "csv" | "xlsx";
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_card_api_v1_partners__tenant_id__rate_cards_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_card_api_v1_partners__tenant_id__rate_cards_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     options_api_v1_partners_options_get: {
         parameters: {
             query?: never;
@@ -12275,6 +13160,37 @@ export interface operations {
                 "application/json": components["schemas"]["SuppliersIn"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rates_step_done_api_v1_partners__tenant_id__steps_rates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

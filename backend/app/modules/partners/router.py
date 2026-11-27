@@ -26,6 +26,7 @@ from app.models import (
     ApiCredential,
     Branding,
     GeoCountry,
+    PartnerRateCard,
     SimCard,
     Supplier,
     Tenant,
@@ -39,7 +40,7 @@ from app.models import (
 )
 from app.models.base import utcnow
 from app.models.partner import BILLING_MODELS, CONTACT_ROLES, SEGMENTS
-from app.services import audit, iam, partners, tenants
+from app.services import audit, iam, partner_rates, partners, tenants
 from app.services.tenancy import TenantRuleError, ancestor_ids, can_access
 
 router = APIRouter(prefix="/partners", tags=["partners"])
@@ -76,6 +77,18 @@ class PartnerKpis(BaseModel):
     suspended: int
     countries: int
     sims: int
+    no_rate_card: int
+
+
+class RateCardBadge(BaseModel):
+    """The partner's active rate card, in short."""
+
+    id: str
+    version: int
+    name: str | None
+    currency: str
+    lines: int
+    activated_at: datetime | None
 
 
 class PartnerRow(BaseModel):
@@ -95,6 +108,7 @@ class PartnerRow(BaseModel):
     sims: int
     modules_on: int
     created_at: datetime
+    rate_card: RateCardBadge | None = None
 
 
 class PartnerList(BaseModel):
@@ -222,6 +236,7 @@ class PartnerRights(BaseModel):
     manage: bool
     modules: bool
     allocate: bool
+    rates: bool = False
 
 
 class PartnerDetail(BaseModel):
@@ -245,6 +260,7 @@ class PartnerDetail(BaseModel):
     api_key_count: int
     live_api_approved: bool
     rights: PartnerRights
+    rate_card: RateCardBadge | None = None
 
 
 class ParentChoice(BaseModel):
@@ -668,8 +684,17 @@ def _detail(db: Session, ctx: SessionContext, t: Tenant) -> PartnerDetail:
             manage=below and "tenants.manage" in ctx.permissions,
             modules=below and "modules.manage" in ctx.permissions,
             allocate=below and platform and "inventory.manage" in ctx.permissions,
+            rates=below and "tenants.rates" in ctx.permissions,
         ),
+        rate_card=_badge(partner_rates.active_card(db, t.id)) if below else None,
     )
+
+
+def _badge(c: PartnerRateCard | None) -> RateCardBadge | None:
+    if c is None:
+        return None
+    return RateCardBadge(id=c.id, version=c.version, name=c.name, currency=c.currency,
+                         lines=len(c.lines), activated_at=c.activated_at)  # fmt: skip
 
 
 def _bump(p: TenantProfile, step: str) -> None:
@@ -795,6 +820,7 @@ def list_partners(db: DbDep, ctx: ViewCtx) -> PartnerList:
         .tuples()
         .all()
     )
+    cards = partner_rates.active_cards(db, [t.id for t, d in rows if d > 0])
     items = []
     for t, d in rows:
         p = profiles.get(t.id)
@@ -816,6 +842,7 @@ def list_partners(db: DbDep, ctx: ViewCtx) -> PartnerList:
                 sims=sims.get(t.id, 0),
                 modules_on=mods.get(t.id, 0),
                 created_at=t.created_at,
+                rate_card=_badge(cards.get(t.id)),
             )
         )
     below = [i for i in items if i.depth > 0]
@@ -844,6 +871,7 @@ def list_partners(db: DbDep, ctx: ViewCtx) -> PartnerList:
         suspended=sum(1 for i in below if i.status is TenantStatus.SUSPENDED),
         countries=len({i.country_iso2 for i in below if i.country_iso2}),
         sims=sum(i.sims for i in below),
+        no_rate_card=sum(1 for i in below if i.rate_card is None),
     )
     return PartnerList(items=items, kpis=kpis)
 
@@ -1056,6 +1084,17 @@ def save_suppliers(
             "partner.suppliers_changed",
             {"added": sorted(added), "removed": sorted(removed)},
         )
+    db.flush()
+    return _detail(db, ctx, t)
+
+
+@router.post("/{tenant_id}/steps/rates", response_model=PartnerDetail)
+def rates_step_done(tenant_id: uuid.UUID, db: DbDep, ctx: ManageCtx) -> PartnerDetail:
+    """Move on from the rate card step (the card itself is built on its own pages)."""
+    t, p = _editable(db, ctx, tenant_id)
+    if not partners.has_rate_card(db, t.id):
+        raise _bad("Activate a rate card for this partner first.")
+    _bump(p, "rates")
     db.flush()
     return _detail(db, ctx, t)
 

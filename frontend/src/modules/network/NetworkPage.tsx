@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, CircleDot, Globe2, Plus, Search, Users } from "lucide-react";
+import { ChevronDown, ChevronRight, CircleAlert, CircleDot, Coins, Globe2, Plus, Search, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { PageHeader } from "@/app/AdminLayout";
@@ -47,7 +47,7 @@ export function NetworkPage() {
     const keep = new Set<string>();
     const term = q.trim().toLowerCase();
     const walk = (n: Node, chain: Node[]): void => {
-      const hit = (status === "all" || n.status === status) && (tier === "all" || n.tier === tier)
+      const hit = (status === "all" || n.status === status || (status === "no_rate_card" && n.depth > 0 && !n.rate_card)) && (tier === "all" || n.tier === tier)
         && (!country || n.country_iso2 === country)
         && (!term || n.name.toLowerCase().includes(term) || (n.code ?? "").toLowerCase().includes(term));
       if (hit) { keep.add(n.id); chain.forEach((c) => keep.add(c.id)); }
@@ -66,6 +66,7 @@ export function NetworkPage() {
     { key: "resellers", value: k.resellers, tone: "text-violet-600" },
     { key: "onboarding", value: k.onboarding, tone: "text-amber-600", filter: "onboarding" },
     { key: "suspended", value: k.suspended, tone: "text-red-600", filter: "suspended" },
+    { key: "no_rate_card", value: k.no_rate_card, tone: k.no_rate_card ? "text-red-600" : "text-slate-800", filter: "no_rate_card" },
     { key: "countries", value: k.countries, tone: "text-slate-800" },
     { key: "sims", value: k.sims, tone: "text-slate-800" },
   ] : [];
@@ -88,7 +89,7 @@ export function NetworkPage() {
       {list.error && <Alert>{list.error.message}</Alert>}
       {list.isPending && <Spinner />}
       {k && (
-        <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
+        <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
           {tiles.map((x) => (
             <button key={x.key} type="button" disabled={!x.filter} onClick={() => x.filter && setStatus(status === x.filter ? "all" : x.filter)}
               className={cx("rounded-2xl bg-white px-4 py-3 text-left shadow-card ring-1 ring-slate-200/70 transition",
@@ -109,7 +110,7 @@ export function NetworkPage() {
                 className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/30" />
             </label>
             <div className="inline-flex rounded-lg bg-slate-100 p-0.5">
-              {["all", "active", "onboarding", "suspended"].map((s) => (
+              {["all", "active", "onboarding", "suspended", "no_rate_card"].map((s) => (
                 <button key={s} type="button" onClick={() => setStatus(s)}
                   className={cx("rounded-md px-3 py-1.5 text-xs font-medium", status === s ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800")}>
                   {s === "all" ? t("partners.all") : t(`partners.status.${s}`)}
@@ -135,6 +136,7 @@ export function NetworkPage() {
                   <th className="py-2 pl-6 pr-3">{t("partners.col.account")}</th>
                   <th className="px-3 py-2">{t("partners.col.market")}</th>
                   <th className="px-3 py-2">{t("partners.col.status")}</th>
+                  <th className="px-3 py-2">{t("partners.col.rateCard")}</th>
                   <th className="px-3 py-2 text-right">{t("partners.col.below")}</th>
                   <th className="px-3 py-2 text-right">{t("partners.col.users")}</th>
                   <th className="px-3 py-2 text-right">{t("partners.col.sims")}</th>
@@ -146,7 +148,7 @@ export function NetworkPage() {
                   const open = !closed.has(n.id) || filtering;
                   const kids = n.kids.filter((c) => visible.has(c.id)).length;
                   const dim = filtering && !(
-                    (status === "all" || n.status === status) && (tier === "all" || n.tier === tier) && (!country || n.country_iso2 === country)
+                    (status === "all" || n.status === status || (status === "no_rate_card" && n.depth > 0 && !n.rate_card)) && (tier === "all" || n.tier === tier) && (!country || n.country_iso2 === country)
                     && (!q.trim() || n.name.toLowerCase().includes(q.trim().toLowerCase()) || (n.code ?? "").toLowerCase().includes(q.trim().toLowerCase())));
                   return (
                     <tr key={n.id} className={cx("group border-b border-slate-100 last:border-0 hover:bg-slate-50/70", n.depth === 0 && "bg-slate-50/40", dim && "opacity-50")}>
@@ -201,6 +203,17 @@ export function NetworkPage() {
                           )}
                         </div>
                       </td>
+                      <td className="px-3 py-2">
+                        {n.depth === 0 ? <span className="text-slate-300">—</span> : n.rate_card ? (
+                          <Link to={`/network/${n.id}/rate-cards/${n.rate_card.id}`} className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200 hover:ring-emerald-300">
+                            <Coins className="size-3" />v{n.rate_card.version} · {n.rate_card.currency}
+                          </Link>
+                        ) : (
+                          <Link to={`/network/${n.id}?tab=rates`} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 ring-1 ring-red-200 hover:ring-red-300">
+                            <CircleAlert className="size-3" />{t("partners.noRateCard")}
+                          </Link>
+                        )}
+                      </td>
                       <td className="px-3 py-2 text-right tabular-nums text-slate-700">{n.children || <span className="text-slate-300">0</span>}</td>
                       <td className="px-3 py-2 text-right tabular-nums text-slate-700">{n.users || <span className="text-slate-300">0</span>}</td>
                       <td className="px-3 py-2 text-right tabular-nums text-slate-700">{n.sims ? n.sims.toLocaleString() : <span className="text-slate-300">0</span>}</td>
@@ -209,7 +222,7 @@ export function NetworkPage() {
                   );
                 })}
                 {rows.length === 0 && (
-                  <tr><td colSpan={7} className="py-10 text-center text-sm text-slate-500">{t("partners.noMatch")}</td></tr>
+                  <tr><td colSpan={8} className="py-10 text-center text-sm text-slate-500">{t("partners.noMatch")}</td></tr>
                 )}
               </tbody>
             </table>

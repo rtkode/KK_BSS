@@ -11,6 +11,7 @@ import { RolesPage, UsersPage } from "@/modules/iam/RolesPage";
 import { NetworkPage } from "@/modules/network/NetworkPage";
 import { PartnerPage } from "@/modules/network/PartnerPage";
 import { PartnerWizard } from "@/modules/network/PartnerWizard";
+import { PartnerRateCardPage } from "@/modules/network/PartnerRateCardPage";
 import { SetupPage } from "@/modules/setup/SetupPage";
 import { DatabasePage } from "@/modules/system/database/DatabasePage";
 import { SecurityPage } from "@/modules/system/SecurityPage";
@@ -57,6 +58,7 @@ export function App() {
         <Route path="network/new" element={<PartnerWizard />} />
         <Route path="network/:tenantId" element={<PartnerPage />} />
         <Route path="network/:tenantId/setup" element={<PartnerWizard />} />
+        <Route path="network/:tenantId/rate-cards/:cardId" element={<PartnerRateCardPage />} />
         <Route path="users" element={<UsersPage />} />
         <Route path="roles" element={<RolesPage />} />
         <Route path="api-keys" element={<ApiKeysPage />} />
