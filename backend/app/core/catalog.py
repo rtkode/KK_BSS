@@ -130,6 +130,8 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef(
         "catalogue.manage", "catalogue", "Create and change catalogues, bundles and their prices"
     ),
+    PermissionDef("promo.view", "catalogue", "View promotions, their codes and how they are used"),
+    PermissionDef("promo.manage", "catalogue", "Create, change and run promotions and promo codes"),
     PermissionDef("users.view", "iam", "View users"),
     PermissionDef("users.manage", "iam", "Create and change users and their roles"),
     PermissionDef("roles.manage", "iam", "Create and change custom roles"),
@@ -219,6 +221,13 @@ SUBMODULES: tuple[SubModuleDef, ...] = (
         ("inventory.view", "inventory.manage", "inventory.secrets"),
     ),
     SubModuleDef(
+        "catalogue.promos",
+        "catalogue",
+        "Promotions",
+        "Promo codes and discounts on catalogues and bundles",
+        ("promo.view", "promo.manage"),
+    ),
+    SubModuleDef(
         "partner_api.keys",
         "partner_api",
         "API keys",
@@ -241,7 +250,7 @@ _PARTNER_ADMIN = (
     "tenants.view", "tenants.manage", "modules.manage", "tenants.rates",
     "users.view", "users.manage", "roles.manage", "masters.view",
     "api.credentials.view", "api.credentials.manage", "api.live.approve",
-    "inventory.view", "catalogue.view", "catalogue.manage",
+    "inventory.view", "catalogue.view", "catalogue.manage", "promo.view", "promo.manage",
 )  # fmt: skip
 
 ROLES: tuple[RoleDef, ...] = (
@@ -272,6 +281,7 @@ ROLES: tuple[RoleDef, ...] = (
             "api.credentials.view",
             "inventory.view",
             "catalogue.view",
+            "promo.view",
         ),
         ("partner",),
     ),
@@ -293,6 +303,8 @@ ROLES: tuple[RoleDef, ...] = (
             "inventory.view",
             "catalogue.view",
             "catalogue.manage",
+            "promo.view",
+            "promo.manage",
         ),
         ("reseller",),
     ),

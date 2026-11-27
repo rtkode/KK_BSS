@@ -2217,6 +2217,215 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/promotions/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Accounts
+         * @description The accounts whose promotions the caller can see: its own (unless it is the platform)
+         *     and every partner, sub-partner and reseller below it.
+         */
+        get: operations["accounts_api_v1_promotions_accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promotions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List All */
+        get: operations["list_all_api_v1_promotions_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_v1_promotions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promotions/check-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check Code
+         * @description Is this code well formed and free in the account (for the editor, as you type)?
+         */
+        get: operations["check_code_api_v1_promotions_check_code_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promotions/suggest-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suggest Code */
+        get: operations["suggest_code_api_v1_promotions_suggest_code_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promotions/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview
+         * @description What a promotion being edited would do to each bundle it covers (nothing is saved).
+         */
+        post: operations["preview_api_v1_promotions_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promotions/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quote
+         * @description Try a code on a bundle as a customer would at checkout, now (nothing is recorded).
+         */
+        post: operations["quote_api_v1_promotions_quote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promotions/{promotion_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get One */
+        get: operations["get_one_api_v1_promotions__promotion_id__get"];
+        /** Save */
+        put: operations["save_api_v1_promotions__promotion_id__put"];
+        post?: never;
+        /** Delete */
+        delete: operations["delete_api_v1_promotions__promotion_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promotions/{promotion_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Status
+         * @description Go live (active), pause, back to draft, or end it for good (archived).
+         */
+        post: operations["set_status_api_v1_promotions__promotion_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promotions/{promotion_id}/codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * More Codes
+         * @description Add a batch of single-use codes to a "unique" promotion.
+         */
+        post: operations["more_codes_api_v1_promotions__promotion_id__codes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promotions/{promotion_id}/codes.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Codes */
+        get: operations["download_codes_api_v1_promotions__promotion_id__codes_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/promotions/{promotion_id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy */
+        post: operations["copy_api_v1_promotions__promotion_id__copy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partners/options": {
         parameters: {
             query?: never;
@@ -4459,10 +4668,33 @@ export interface components {
             /** Logo Url */
             logo_url?: string | null;
         };
+        /** CodeCheck */
+        CodeCheck: {
+            /** Code */
+            code: string;
+            /** Valid */
+            valid: boolean;
+            /** Available */
+            available: boolean;
+        };
         /** CodeForm */
         CodeForm: {
             /** Code */
             code: string;
+        };
+        /** CodeOut */
+        CodeOut: {
+            /** Code */
+            code: string;
+            /** Used */
+            used: number;
+            /** Max Uses */
+            max_uses: number | null;
+        };
+        /** CodesIn */
+        CodesIn: {
+            /** Count */
+            count: number;
         };
         /** ColumnMap */
         ColumnMap: {
@@ -5552,6 +5784,47 @@ export interface components {
             low: components["schemas"]["LowStock"][];
             /** Trend */
             trend: components["schemas"]["app__modules__dashboard__router__DayPoint"][];
+        };
+        /** ItemOut */
+        ItemOut: {
+            /** Catalogue Id */
+            catalogue_id: string;
+            /** Catalogue Name */
+            catalogue_name: string;
+            /** Bundle Id */
+            bundle_id: string;
+            /** Bundle Name */
+            bundle_name: string | null;
+            /**
+             * Service
+             * @enum {string}
+             */
+            service: "data" | "full";
+            /** Data Amount */
+            data_amount: number;
+            /**
+             * Data Unit
+             * @enum {string}
+             */
+            data_unit: "MB" | "GB";
+            /** Validity Days */
+            validity_days: number;
+            /** Price */
+            price: number;
+            /** Discount */
+            discount: number;
+            /** Final */
+            final: number;
+            /** Cost */
+            cost: number | null;
+            /** Margin */
+            margin: number | null;
+            /** Margin Before */
+            margin_before: number | null;
+            /** Extra Mb */
+            extra_mb: number;
+            /** Below Cost */
+            below_cost: boolean;
         };
         /** JobOut */
         JobOut: {
@@ -6871,15 +7144,6 @@ export interface components {
             /** Button Label */
             button_label?: string | null;
         };
-        /** PreviewOut */
-        PreviewOut: {
-            /** Subject */
-            subject: string;
-            /** Html */
-            html: string;
-            /** Text */
-            text: string;
-        };
         /** PreviewRow */
         PreviewRow: {
             /** Row */
@@ -6959,6 +7223,334 @@ export interface components {
             /** Suppliers */
             suppliers: components["schemas"]["SupplierPart"][];
         };
+        /** PromoAccount */
+        PromoAccount: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            status: components["schemas"]["TenantStatus"];
+            /** Parent Name */
+            parent_name: string | null;
+            /** Parent Type */
+            parent_type?: string | null;
+            /** Own */
+            own: boolean;
+            /** Logo Url */
+            logo_url?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /**
+             * Promotions
+             * @default 0
+             */
+            promotions: number;
+            /**
+             * Live
+             * @default 0
+             */
+            live: number;
+            /**
+             * Scheduled
+             * @default 0
+             */
+            scheduled: number;
+            /**
+             * Drafts
+             * @default 0
+             */
+            drafts: number;
+            /**
+             * Redemptions
+             * @default 0
+             */
+            redemptions: number;
+            /**
+             * Catalogues On Sale
+             * @default 0
+             */
+            catalogues_on_sale: number;
+        };
+        /** PromotionDetail */
+        PromotionDetail: {
+            /** Id */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Badge */
+            badge: string | null;
+            /** Color */
+            color: string | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "code" | "unique" | "auto";
+            /** Code */
+            code: string | null;
+            /** Code Prefix */
+            code_prefix: string | null;
+            /** Codes Total */
+            codes_total: number;
+            /** Codes Used */
+            codes_used: number;
+            /**
+             * Offer
+             * @enum {string}
+             */
+            offer: "percent" | "amount" | "price" | "bonus_data";
+            /** Value */
+            value: number;
+            /** Max Discount */
+            max_discount: number | null;
+            /** Min Price */
+            min_price: number | null;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "all" | "selected";
+            /** Catalogue Ids */
+            catalogue_ids: string[];
+            /** Bundle Ids */
+            bundle_ids: string[];
+            /** Service */
+            service: ("data" | "full") | null;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** Ends At */
+            ends_at: string | null;
+            /** Weekdays */
+            weekdays: number[];
+            /** Usage Limit */
+            usage_limit: number | null;
+            /** Per Customer */
+            per_customer: number | null;
+            /** New Customers */
+            new_customers: boolean;
+            /** Usage Count */
+            usage_count: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "active" | "paused" | "archived";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "paused" | "archived" | "scheduled" | "expired" | "used_up" | "live";
+            totals: components["schemas"]["Totals"];
+            /** Currency */
+            currency: string | null;
+            /** Created By */
+            created_by: string | null;
+            /** Updated By */
+            updated_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Items */
+            items: components["schemas"]["ItemOut"][];
+            usage: components["schemas"]["Usage"];
+            /** Codes */
+            codes: components["schemas"]["CodeOut"][];
+            /** Can Manage */
+            can_manage: boolean;
+        };
+        /** PromotionIn */
+        PromotionIn: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /** Badge */
+            badge?: string | null;
+            /** Color */
+            color?: string | null;
+            /**
+             * Mode
+             * @default code
+             * @enum {string}
+             */
+            mode: "code" | "unique" | "auto";
+            /** Code */
+            code?: string | null;
+            /** Code Prefix */
+            code_prefix?: string | null;
+            /** Code Count */
+            code_count?: number | null;
+            /**
+             * Offer
+             * @default percent
+             * @enum {string}
+             */
+            offer: "percent" | "amount" | "price" | "bonus_data";
+            /** Value */
+            value: number;
+            /** Max Discount */
+            max_discount?: number | null;
+            /** Min Price */
+            min_price?: number | null;
+            /**
+             * Scope
+             * @default all
+             * @enum {string}
+             */
+            scope: "all" | "selected";
+            /** Catalogue Ids */
+            catalogue_ids?: string[];
+            /** Bundle Ids */
+            bundle_ids?: string[];
+            /** Service */
+            service?: ("data" | "full") | null;
+            /** Starts At */
+            starts_at?: string | null;
+            /** Ends At */
+            ends_at?: string | null;
+            /** Weekdays */
+            weekdays?: number[];
+            /** Usage Limit */
+            usage_limit?: number | null;
+            /** Per Customer */
+            per_customer?: number | null;
+            /**
+             * New Customers
+             * @default false
+             */
+            new_customers: boolean;
+        };
+        /** PromotionSummary */
+        PromotionSummary: {
+            /** Id */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Badge */
+            badge: string | null;
+            /** Color */
+            color: string | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "code" | "unique" | "auto";
+            /** Code */
+            code: string | null;
+            /** Code Prefix */
+            code_prefix: string | null;
+            /** Codes Total */
+            codes_total: number;
+            /** Codes Used */
+            codes_used: number;
+            /**
+             * Offer
+             * @enum {string}
+             */
+            offer: "percent" | "amount" | "price" | "bonus_data";
+            /** Value */
+            value: number;
+            /** Max Discount */
+            max_discount: number | null;
+            /** Min Price */
+            min_price: number | null;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "all" | "selected";
+            /** Catalogue Ids */
+            catalogue_ids: string[];
+            /** Bundle Ids */
+            bundle_ids: string[];
+            /** Service */
+            service: ("data" | "full") | null;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** Ends At */
+            ends_at: string | null;
+            /** Weekdays */
+            weekdays: number[];
+            /** Usage Limit */
+            usage_limit: number | null;
+            /** Per Customer */
+            per_customer: number | null;
+            /** New Customers */
+            new_customers: boolean;
+            /** Usage Count */
+            usage_count: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "active" | "paused" | "archived";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "paused" | "archived" | "scheduled" | "expired" | "used_up" | "live";
+            totals: components["schemas"]["Totals"];
+            /** Currency */
+            currency: string | null;
+            /** Created By */
+            created_by: string | null;
+            /** Updated By */
+            updated_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** PromotionsOut */
+        PromotionsOut: {
+            account: components["schemas"]["PromoAccount"];
+            /** Currency */
+            currency: string | null;
+            /** Catalogues */
+            catalogues: components["schemas"]["ShelfCatalogue"][];
+            /** Promotions */
+            promotions: components["schemas"]["PromotionSummary"][];
+            /** Can Manage */
+            can_manage: boolean;
+        };
         /** QueriesOut */
         QueriesOut: {
             /** Statements */
@@ -6967,6 +7559,36 @@ export interface components {
             running: components["schemas"]["RunningOut"][] | null;
             /** Lock Waits */
             lock_waits: components["schemas"]["LockWaitOut"][] | null;
+        };
+        /** QuoteIn */
+        QuoteIn: {
+            /** Code */
+            code?: string | null;
+            /** Bundle Id */
+            bundle_id: string;
+            /** Customer Ref */
+            customer_ref?: string | null;
+            /**
+             * First Purchase
+             * @default false
+             */
+            first_purchase: boolean;
+        };
+        /** QuoteOut */
+        QuoteOut: {
+            /** Ok */
+            ok: boolean;
+            /** Reason */
+            reason: string | null;
+            /** Message */
+            message: string | null;
+            /** Promotion Id */
+            promotion_id: string | null;
+            /** Promotion Name */
+            promotion_name: string | null;
+            item: components["schemas"]["ItemOut"] | null;
+            /** Currency */
+            currency: string | null;
         };
         /** RangeOut */
         RangeOut: {
@@ -7832,6 +8454,56 @@ export interface components {
             /** Super Admin Configured */
             super_admin_configured: boolean;
         };
+        /** ShelfBundle */
+        ShelfBundle: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string | null;
+            /**
+             * Service
+             * @enum {string}
+             */
+            service: "data" | "full";
+            /** Data Amount */
+            data_amount: number;
+            /**
+             * Data Unit
+             * @enum {string}
+             */
+            data_unit: "MB" | "GB";
+            /** Voice Minutes */
+            voice_minutes: number | null;
+            /** Sms Count */
+            sms_count: number | null;
+            /** Validity Days */
+            validity_days: number;
+            /** Price */
+            price: number | null;
+            /** Cost */
+            cost: number | null;
+            /** Is Active */
+            is_active: boolean;
+        };
+        /** ShelfCatalogue */
+        ShelfCatalogue: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Kind */
+            kind: string;
+            /** Icon */
+            icon: string | null;
+            /** Image Url */
+            image_url: string | null;
+            /** Countries */
+            countries: string[];
+            /** Bundles */
+            bundles: components["schemas"]["ShelfBundle"][];
+        };
         /** SimCreate */
         SimCreate: {
             /** Msisdn */
@@ -8273,6 +8945,19 @@ export interface components {
              * @enum {string}
              */
             status: "draft" | "active" | "suspended" | "inactive";
+        };
+        /** StatusIn */
+        StatusIn: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "active" | "paused" | "archived";
+            /**
+             * Confirm Below Cost
+             * @default false
+             */
+            confirm_below_cost: boolean;
         };
         /**
          * Step
@@ -8901,6 +9586,23 @@ export interface components {
             /** Dst */
             dst: boolean;
         };
+        /** Totals */
+        Totals: {
+            /** Bundles */
+            bundles: number;
+            /** Catalogues */
+            catalogues: number;
+            /** Below Cost */
+            below_cost: number;
+            /** Avg Discount Pct */
+            avg_discount_pct: number | null;
+            /** Avg Margin */
+            avg_margin: number | null;
+            /** Avg Margin Before */
+            avg_margin_before: number | null;
+            /** Lowest Final */
+            lowest_final: number | null;
+        };
         /** TwoFactorForm */
         TwoFactorForm: {
             /** Password */
@@ -8933,6 +9635,17 @@ export interface components {
             voice_mo?: number | null;
             /** Voice Mt */
             voice_mt?: number | null;
+        };
+        /** Usage */
+        Usage: {
+            /** Redemptions */
+            redemptions: number;
+            /** Customers */
+            customers: number;
+            /** Discount */
+            discount: number;
+            /** Revenue */
+            revenue: number;
         };
         /** UserCreate */
         UserCreate: {
@@ -9216,6 +9929,15 @@ export interface components {
             /** Messages */
             messages: string[];
         };
+        /** PreviewOut */
+        app__modules__mail__router__PreviewOut: {
+            /** Subject */
+            subject: string;
+            /** Html */
+            html: string;
+            /** Text */
+            text: string;
+        };
         /** RowIssue */
         app__modules__partners__rates__RowIssue: {
             /** Row */
@@ -9224,6 +9946,14 @@ export interface components {
             country: string;
             /** Messages */
             messages: string[];
+        };
+        /** PreviewOut */
+        app__modules__promotions__router__PreviewOut: {
+            /** Items */
+            items: components["schemas"]["ItemOut"][];
+            totals: components["schemas"]["Totals"];
+            /** Currency */
+            currency: string | null;
         };
         /** RowIssue */
         app__modules__suppliers__rates__RowIssue: {
@@ -11843,7 +12573,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PreviewOut"];
+                    "application/json": components["schemas"]["app__modules__mail__router__PreviewOut"];
                 };
             };
             /** @description Validation Error */
@@ -13757,6 +14487,454 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CatalogueDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accounts_api_v1_promotions_accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoAccount"][];
+                };
+            };
+        };
+    };
+    list_all_api_v1_promotions_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_api_v1_promotions_post: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromotionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_code_api_v1_promotions_check_code_get: {
+        parameters: {
+            query: {
+                code: string;
+                tenant_id?: string | null;
+                promotion_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggest_code_api_v1_promotions_suggest_code_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+                prefix?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_v1_promotions_preview_post: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromotionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__modules__promotions__router__PreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    quote_api_v1_promotions_quote_post: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_one_api_v1_promotions__promotion_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                promotion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_api_v1_promotions__promotion_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                promotion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromotionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_api_v1_promotions__promotion_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                promotion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_status_api_v1_promotions__promotion_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                promotion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    more_codes_api_v1_promotions__promotion_id__codes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                promotion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_codes_api_v1_promotions__promotion_id__codes_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                promotion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copy_api_v1_promotions__promotion_id__copy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                promotion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionDetail"];
                 };
             };
             /** @description Validation Error */

@@ -38,6 +38,7 @@ from app.modules.partner_api.router import (
 from app.modules.partner_api.router import router as partner_api_router
 from app.modules.partners.rates import router as partner_rates_router
 from app.modules.partners.router import router as partners_router
+from app.modules.promotions.router import router as promotions_router
 from app.modules.setup.router import router as setup_router
 from app.modules.suppliers.rates import router as supplier_rates_router
 from app.modules.suppliers.router import router as suppliers_router
@@ -229,6 +230,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         supplier_rates_router,
         partner_rates_router,
         catalogues_router,
+        promotions_router,
         partners_router,
         s2p_router,
         suppliers_router,

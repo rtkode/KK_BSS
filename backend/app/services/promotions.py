@@ -1,0 +1,326 @@
+"""Promotions: which bundles a promotion covers, what it takes off, what that leaves over cost,
+and whether a code can be used right now (see app/models/promotion.py for the fields).
+
+Costs come from the account's active rate card exactly as for its catalogues
+(app/services/catalogues.py): what the account pays, never the costs above it. A promotion is
+"below cost" on a bundle when the discounted price is under that cost; for bonus data the price
+stays and the cost grows with the extra data.
+
+Days of the week and dates are checked in UTC.
+"""
+
+from __future__ import annotations
+
+import re
+import secrets
+import uuid
+from dataclasses import dataclass, field
+from datetime import datetime
+from decimal import ROUND_HALF_UP, Decimal
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.models import (
+    CatalogueBundle,
+    PartnerCatalogue,
+    PartnerRateCard,
+    PromoCode,
+    PromoRedemption,
+    Promotion,
+)
+from app.models.base import utcnow
+from app.services import catalogues as cat
+
+CENT = Decimal("0.01")
+CODE = re.compile(r"^[A-Z0-9][A-Z0-9_-]{2,39}$")
+PREFIX = re.compile(r"^[A-Z0-9][A-Z0-9_-]{0,11}$")
+# No 0/O, 1/I/L: generated codes are read out and typed by hand.
+ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
+MAX_BATCH = 10000
+
+
+class PromoError(ValueError):
+    pass
+
+
+def clean_code(raw: str | None) -> str:
+    return re.sub(r"\s+", "", (raw or "")).upper()
+
+
+def make_code(prefix: str | None) -> str:
+    body = "".join(secrets.choice(ALPHABET) for _ in range(8))
+    body = f"{body[:4]}-{body[4:]}"
+    return f"{prefix}-{body}" if prefix else body
+
+
+def short_code(prefix: str | None) -> str:
+    """A code to suggest in the editor: the prefix and 4 characters, or 6 characters."""
+    n = 4 if prefix else 6
+    return (prefix or "") + "".join(secrets.choice(ALPHABET) for _ in range(n))
+
+
+def code_taken(db: Session, tenant_id: uuid.UUID, code: str, promo_id: str | None = None) -> bool:
+    q = select(PromoCode.id).where(PromoCode.tenant_id == tenant_id, PromoCode.code == code)
+    if promo_id:
+        q = q.where(PromoCode.promotion_id != promo_id)
+    return db.scalar(q.limit(1)) is not None
+
+
+def add_codes(db: Session, p: Promotion, count: int) -> list[PromoCode]:
+    """A batch of new single-use codes for a "unique" promotion, none clashing with the
+    account's other codes."""
+    if not 1 <= count <= MAX_BATCH:
+        raise PromoError(f"Make between 1 and {MAX_BATCH} codes at a time.")
+    if len(p.codes) + count > 100000:
+        raise PromoError("A promotion holds at most 100,000 codes.")
+    taken = set(db.scalars(select(PromoCode.code).where(PromoCode.tenant_id == p.tenant_id)))
+    out: list[PromoCode] = []
+    while len(out) < count:
+        c = make_code(p.code_prefix)
+        if c in taken:
+            continue
+        taken.add(c)
+        out.append(PromoCode(tenant_id=p.tenant_id, code=c, max_uses=1, used=0))
+    p.codes.extend(out)
+    return out
+
+
+# ---------------------------------------------------------------- state
+
+
+def state(p: Promotion, now: datetime | None = None) -> str:
+    """draft, paused, archived, scheduled, expired, used_up or live."""
+    now = now or utcnow()
+    if p.status != "active":
+        return p.status
+    if p.ends_at is not None and p.ends_at <= now:
+        return "expired"
+    if p.usage_limit is not None and p.usage_count >= p.usage_limit:
+        return "used_up"
+    if (
+        p.mode == "unique"
+        and p.codes
+        and all(c.max_uses is not None and c.used >= c.max_uses for c in p.codes)
+    ):
+        return "used_up"
+    if p.starts_at > now:
+        return "scheduled"
+    return "live"
+
+
+# ---------------------------------------------------------------- the offer
+
+
+def q2(v: Decimal) -> Decimal:
+    return v.quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def discount(p: Promotion, price: Decimal) -> Decimal:
+    """What the promotion takes off a bundle sold at `price` (0 for bonus data)."""
+    value = Decimal(p.value)
+    if p.offer == "percent":
+        d = price * value / 100
+        if p.max_discount is not None:
+            d = min(d, Decimal(p.max_discount))
+    elif p.offer == "amount":
+        d = value
+    elif p.offer == "price":
+        d = price - value
+    else:
+        return Decimal(0)
+    return q2(max(Decimal(0), min(d, price)))
+
+
+@dataclass
+class Item:
+    """One bundle a promotion covers, with what it does to the price and margin."""
+
+    catalogue: PartnerCatalogue
+    bundle: CatalogueBundle
+    price: Decimal
+    discount: Decimal
+    final: Decimal
+    cost: Decimal | None  # today's cost, with the bonus data when there is some
+    cost_base: Decimal | None = None  # today's cost without it
+    extra_mb: Decimal = Decimal(0)
+
+    @property
+    def below_cost(self) -> bool:
+        return self.cost is not None and self.final < self.cost
+
+    @property
+    def margin(self) -> Decimal | None:
+        return cat.markup(self.cost, self.final)
+
+
+@dataclass
+class Shelf:
+    """An account's catalogues and the averaged rates to cost their bundles, loaded once."""
+
+    card: PartnerRateCard | None
+    catalogues: list[PartnerCatalogue]
+    avg: dict[str, dict[str, cat.Average] | None] = field(default_factory=dict)
+
+    @classmethod
+    def load(cls, db: Session, tenant_id: uuid.UUID) -> Shelf:
+        card = cat.active_rate_card(db, tenant_id)
+        table = cat.base_rates(card) if card else {}
+        rows = cat.list_catalogues(db, tenant_id)
+        avg: dict[str, dict[str, cat.Average] | None] = {}
+        for c in rows:
+            t = table.get(c.supplier_id or cat.NO_SUPPLIER)
+            avg[c.id] = cat.averages(t, list(c.countries)) if t and c.countries else None
+        return cls(card, rows, avg)
+
+    @property
+    def currency(self) -> str | None:
+        return self.card.currency if self.card else None
+
+    def bundles(self) -> dict[str, tuple[PartnerCatalogue, CatalogueBundle]]:
+        return {b.id: (c, b) for c in self.catalogues for b in c.bundles}
+
+    def cost(
+        self, c: PartnerCatalogue, b: CatalogueBundle, bonus: Decimal = Decimal(0)
+    ) -> Decimal | None:
+        avg = self.avg.get(c.id)
+        if avg is None:
+            return None
+        amount = b.data_amount * (1 + bonus / 100)
+        return cat.bundle_cost(avg, b.service, amount, b.data_unit, b.voice_minutes, b.sms_count)
+
+
+def covers(p: Promotion, c: PartnerCatalogue, b: CatalogueBundle) -> bool:
+    """Whether the promotion applies to this bundle (on sale, in a catalogue on sale)."""
+    if c.status != "active" or not b.is_active or b.price is None:
+        return False
+    if (
+        p.scope == "selected"
+        and c.id not in (p.catalogue_ids or [])
+        and b.id not in (p.bundle_ids or [])
+    ):
+        return False
+    if p.service in ("data", "full") and b.service != p.service:
+        return False
+    return not (p.min_price is not None and b.price < p.min_price)
+
+
+def item(p: Promotion, shelf: Shelf, c: PartnerCatalogue, b: CatalogueBundle) -> Item:
+    price = Decimal(b.price or 0)
+    d = discount(p, price)
+    bonus = Decimal(p.value) if p.offer == "bonus_data" else Decimal(0)
+    extra = cat.megabytes(b.data_amount, b.data_unit) * bonus / 100 if bonus else Decimal(0)
+    base = shelf.cost(c, b)
+    return Item(c, b, price, d, price - d, shelf.cost(c, b, bonus) if bonus else base, base, extra)
+
+
+def items(p: Promotion, shelf: Shelf) -> list[Item]:
+    return [item(p, shelf, c, b) for c in shelf.catalogues for b in c.bundles if covers(p, c, b)]
+
+
+# ---------------------------------------------------------------- checking a code
+
+
+@dataclass
+class Quote:
+    ok: bool
+    reason: str | None  # why not, as a code: see REASONS
+    promotion: Promotion | None = None
+    code: PromoCode | None = None
+    item: Item | None = None
+
+
+REASONS = {
+    "unknown_code": "There is no such code.",
+    "not_running": "This promotion isn't running.",
+    "scheduled": "This promotion hasn't started yet.",
+    "expired": "This promotion has ended.",
+    "used_up": "This promotion has been used up.",
+    "code_used": "This code has already been used.",
+    "wrong_day": "This promotion doesn't run today.",
+    "not_this_bundle": "This promotion doesn't cover that bundle.",
+    "unknown_bundle": "That bundle isn't on sale.",
+    "customer_limit": "This customer has used this promotion as many times as allowed.",
+    "new_customers": "This promotion is for a customer's first purchase only.",
+    "no_promotion": "No promotion applies to this bundle.",
+}
+
+
+def _check(
+    db: Session, p: Promotion, code: PromoCode | None, shelf: Shelf, bundle_id: str,
+    customer_ref: str | None, first_purchase: bool, now: datetime,
+) -> Quote:  # fmt: skip
+    st = state(p, now)
+    if st in ("draft", "paused", "archived"):
+        return Quote(False, "not_running", p, code)
+    if st != "live":
+        return Quote(False, st, p, code)
+    if code is not None and code.max_uses is not None and code.used >= code.max_uses:
+        return Quote(False, "code_used", p, code)
+    if p.weekdays and now.weekday() not in p.weekdays:
+        return Quote(False, "wrong_day", p, code)
+    found = shelf.bundles().get(bundle_id)
+    if found is None or found[0].status != "active" or not found[1].is_active:
+        return Quote(False, "unknown_bundle", p, code)
+    c, b = found
+    if not covers(p, c, b):
+        return Quote(False, "not_this_bundle", p, code)
+    if p.new_customers and not first_purchase:
+        return Quote(False, "new_customers", p, code)
+    if p.per_customer and customer_ref:
+        used = db.scalar(
+            select(func.count())
+            .select_from(PromoRedemption)
+            .where(
+                PromoRedemption.promotion_id == p.id, PromoRedemption.customer_ref == customer_ref
+            )
+        )
+        if (used or 0) >= p.per_customer:
+            return Quote(False, "customer_limit", p, code)
+    return Quote(True, None, p, code, item(p, shelf, c, b))
+
+
+def quote(
+    db: Session, tenant_id: uuid.UUID, code: str | None, bundle_id: str,
+    customer_ref: str | None = None, first_purchase: bool = False, now: datetime | None = None,
+) -> Quote:  # fmt: skip
+    """Can this code be used on this bundle now, and what does it take off? With no code, the
+    best automatic promotion running for the bundle."""
+    now = now or utcnow()
+    shelf = Shelf.load(db, tenant_id)
+    code = clean_code(code)
+    if code:
+        row = db.scalar(select(PromoCode).where(PromoCode.tenant_id == tenant_id,
+                                                PromoCode.code == code))  # fmt: skip
+        if row is None:
+            return Quote(False, "unknown_code")
+        return _check(db, row.promotion, row, shelf, bundle_id, customer_ref, first_purchase, now)
+    autos = db.scalars(
+        select(Promotion).where(
+            Promotion.tenant_id == tenant_id, Promotion.mode == "auto", Promotion.status == "active"
+        )
+    )
+    best: Quote | None = None
+    for p in autos:
+        q = _check(db, p, None, shelf, bundle_id, customer_ref, first_purchase, now)
+        if q.ok and q.item and (best is None or q.item.discount > best.item.discount):  # type: ignore[union-attr]
+            best = q
+    return best or Quote(False, "no_promotion")
+
+
+def redeem(
+    db: Session, q: Quote, customer_ref: str | None = None, order_ref: str | None = None
+) -> PromoRedemption:
+    """Record a use (for the orders module, once an order is paid)."""
+    if not q.ok or q.promotion is None or q.item is None:
+        raise PromoError("Only a valid quote can be redeemed.")
+    p = q.promotion
+    p.usage_count += 1
+    if q.code is not None:
+        q.code.used += 1
+    r = PromoRedemption(promotion_id=p.id, code_id=q.code.id if q.code else None,
+                        customer_ref=customer_ref, order_ref=order_ref, bundle_id=q.item.bundle.id,
+                        price=q.item.price, discount=q.item.discount)  # fmt: skip
+    db.add(r)
+    db.flush()
+    return r

@@ -3788,7 +3788,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PreviewOut"
+                  "$ref": "#/components/schemas/app__modules__mail__router__PreviewOut"
                 }
               }
             }
@@ -6675,6 +6675,713 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CatalogueDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/promotions/accounts": {
+      "get": {
+        "tags": [
+          "promotions"
+        ],
+        "summary": "Accounts",
+        "description": "The accounts whose promotions the caller can see: its own (unless it is the platform)\nand every partner, sub-partner and reseller below it.",
+        "operationId": "accounts_api_v1_promotions_accounts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PromoAccount"
+                  },
+                  "type": "array",
+                  "title": "Response Accounts Api V1 Promotions Accounts Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/promotions": {
+      "get": {
+        "tags": [
+          "promotions"
+        ],
+        "summary": "List All",
+        "operationId": "list_all_api_v1_promotions_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "promotions"
+        ],
+        "summary": "Create",
+        "operationId": "create_api_v1_promotions_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromotionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/promotions/check-code": {
+      "get": {
+        "tags": [
+          "promotions"
+        ],
+        "summary": "Check Code",
+        "description": "Is this code well formed and free in the account (for the editor, as you type)?",
+        "operationId": "check_code_api_v1_promotions_check_code_get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 60,
+              "title": "Code"
+            }
+          },
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "promotion_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Promotion Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeCheck"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/promotions/suggest-code": {
+      "get": {
+        "tags": [
+          "promotions"
+        ],
+        "summary": "Suggest Code",
+        "operationId": "suggest_code_api_v1_promotions_suggest_code_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "prefix",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 12,
+              "default": "",
+              "title": "Prefix"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeCheck"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/promotions/preview": {
+      "post": {
+        "tags": [
+          "promotions"
+        ],
+        "summary": "Preview",
+        "description": "What a promotion being edited would do to each bundle it covers (nothing is saved).",
+        "operationId": "preview_api_v1_promotions_preview_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromotionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__modules__promotions__router__PreviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/promotions/quote": {
+      "post": {
+        "tags": [
+          "promotions"
+        ],
+        "summary": "Quote",
+        "description": "Try a code on a bundle as a customer would at checkout, now (nothing is recorded).",
+        "operationId": "quote_api_v1_promotions_quote_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/promotions/{promotion_id}": {
+      "get": {
+        "tags": [
+          "promotions"
+        ],
+        "summary": "Get One",
+        "operationId": "get_one_api_v1_promotions__promotion_id__get",
+        "parameters": [
+          {
+            "name": "promotion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Promotion Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "promotions"
+        ],
+        "summary": "Save",
+        "operationId": "save_api_v1_promotions__promotion_id__put",
+        "parameters": [
+          {
+            "name": "promotion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Promotion Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromotionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "promotions"
+        ],
+        "summary": "Delete",
+        "operationId": "delete_api_v1_promotions__promotion_id__delete",
+        "parameters": [
+          {
+            "name": "promotion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Promotion Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/promotions/{promotion_id}/status": {
+      "post": {
+        "tags": [
+          "promotions"
+        ],
+        "summary": "Set Status",
+        "description": "Go live (active), pause, back to draft, or end it for good (archived).",
+        "operationId": "set_status_api_v1_promotions__promotion_id__status_post",
+        "parameters": [
+          {
+            "name": "promotion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Promotion Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/promotions/{promotion_id}/codes": {
+      "post": {
+        "tags": [
+          "promotions"
+        ],
+        "summary": "More Codes",
+        "description": "Add a batch of single-use codes to a \"unique\" promotion.",
+        "operationId": "more_codes_api_v1_promotions__promotion_id__codes_post",
+        "parameters": [
+          {
+            "name": "promotion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Promotion Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodesIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/promotions/{promotion_id}/codes.csv": {
+      "get": {
+        "tags": [
+          "promotions"
+        ],
+        "summary": "Download Codes",
+        "operationId": "download_codes_api_v1_promotions__promotion_id__codes_csv_get",
+        "parameters": [
+          {
+            "name": "promotion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Promotion Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/promotions/{promotion_id}/copy": {
+      "post": {
+        "tags": [
+          "promotions"
+        ],
+        "summary": "Copy",
+        "operationId": "copy_api_v1_promotions__promotion_id__copy_post",
+        "parameters": [
+          {
+            "name": "promotion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Promotion Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionDetail"
                 }
               }
             }
@@ -14128,6 +14835,29 @@
         ],
         "title": "ChildOut"
       },
+      "CodeCheck": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "valid": {
+            "type": "boolean",
+            "title": "Valid"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "valid",
+          "available"
+        ],
+        "title": "CodeCheck"
+      },
       "CodeForm": {
         "properties": {
           "code": {
@@ -14142,6 +14872,51 @@
           "code"
         ],
         "title": "CodeForm"
+      },
+      "CodeOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "used": {
+            "type": "integer",
+            "title": "Used"
+          },
+          "max_uses": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Uses"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "used",
+          "max_uses"
+        ],
+        "title": "CodeOut"
+      },
+      "CodesIn": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count"
+        ],
+        "title": "CodesIn"
       },
       "ColumnMap": {
         "properties": {
@@ -17829,6 +18604,130 @@
           "trend"
         ],
         "title": "InventoryOut"
+      },
+      "ItemOut": {
+        "properties": {
+          "catalogue_id": {
+            "type": "string",
+            "title": "Catalogue Id"
+          },
+          "catalogue_name": {
+            "type": "string",
+            "title": "Catalogue Name"
+          },
+          "bundle_id": {
+            "type": "string",
+            "title": "Bundle Id"
+          },
+          "bundle_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bundle Name"
+          },
+          "service": {
+            "type": "string",
+            "enum": [
+              "data",
+              "full"
+            ],
+            "title": "Service"
+          },
+          "data_amount": {
+            "type": "number",
+            "title": "Data Amount"
+          },
+          "data_unit": {
+            "type": "string",
+            "enum": [
+              "MB",
+              "GB"
+            ],
+            "title": "Data Unit"
+          },
+          "validity_days": {
+            "type": "integer",
+            "title": "Validity Days"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price"
+          },
+          "discount": {
+            "type": "number",
+            "title": "Discount"
+          },
+          "final": {
+            "type": "number",
+            "title": "Final"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "margin_before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Before"
+          },
+          "extra_mb": {
+            "type": "number",
+            "title": "Extra Mb"
+          },
+          "below_cost": {
+            "type": "boolean",
+            "title": "Below Cost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "catalogue_id",
+          "catalogue_name",
+          "bundle_id",
+          "bundle_name",
+          "service",
+          "data_amount",
+          "data_unit",
+          "validity_days",
+          "price",
+          "discount",
+          "final",
+          "cost",
+          "margin",
+          "margin_before",
+          "extra_mb",
+          "below_cost"
+        ],
+        "title": "ItemOut"
       },
       "JobOut": {
         "properties": {
@@ -21993,29 +22892,6 @@
         "type": "object",
         "title": "PreviewForm"
       },
-      "PreviewOut": {
-        "properties": {
-          "subject": {
-            "type": "string",
-            "title": "Subject"
-          },
-          "html": {
-            "type": "string",
-            "title": "Html"
-          },
-          "text": {
-            "type": "string",
-            "title": "Text"
-          }
-        },
-        "type": "object",
-        "required": [
-          "subject",
-          "html",
-          "text"
-        ],
-        "title": "PreviewOut"
-      },
       "PreviewRow": {
         "properties": {
           "row": {
@@ -22248,6 +23124,1075 @@
         "title": "ProfileServices",
         "description": "The suppliers in ICCID order, each with its countries."
       },
+      "PromoAccount": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TenantStatus"
+          },
+          "parent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Name"
+          },
+          "parent_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Type"
+          },
+          "own": {
+            "type": "boolean",
+            "title": "Own"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "promotions": {
+            "type": "integer",
+            "title": "Promotions",
+            "default": 0
+          },
+          "live": {
+            "type": "integer",
+            "title": "Live",
+            "default": 0
+          },
+          "scheduled": {
+            "type": "integer",
+            "title": "Scheduled",
+            "default": 0
+          },
+          "drafts": {
+            "type": "integer",
+            "title": "Drafts",
+            "default": 0
+          },
+          "redemptions": {
+            "type": "integer",
+            "title": "Redemptions",
+            "default": 0
+          },
+          "catalogues_on_sale": {
+            "type": "integer",
+            "title": "Catalogues On Sale",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "type",
+          "status",
+          "parent_name",
+          "own"
+        ],
+        "title": "PromoAccount"
+      },
+      "PromotionDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "badge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Badge"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "code",
+              "unique",
+              "auto"
+            ],
+            "title": "Mode"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "code_prefix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Prefix"
+          },
+          "codes_total": {
+            "type": "integer",
+            "title": "Codes Total"
+          },
+          "codes_used": {
+            "type": "integer",
+            "title": "Codes Used"
+          },
+          "offer": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "amount",
+              "price",
+              "bonus_data"
+            ],
+            "title": "Offer"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "max_discount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Discount"
+          },
+          "min_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Price"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "all",
+              "selected"
+            ],
+            "title": "Scope"
+          },
+          "catalogue_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Catalogue Ids"
+          },
+          "bundle_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Bundle Ids"
+          },
+          "service": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "data",
+                  "full"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "weekdays": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Weekdays"
+          },
+          "usage_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage Limit"
+          },
+          "per_customer": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Customer"
+          },
+          "new_customers": {
+            "type": "boolean",
+            "title": "New Customers"
+          },
+          "usage_count": {
+            "type": "integer",
+            "title": "Usage Count"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "paused",
+              "archived"
+            ],
+            "title": "Status"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "paused",
+              "archived",
+              "scheduled",
+              "expired",
+              "used_up",
+              "live"
+            ],
+            "title": "State"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/Totals"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/Usage"
+          },
+          "codes": {
+            "items": {
+              "$ref": "#/components/schemas/CodeOut"
+            },
+            "type": "array",
+            "title": "Codes"
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tenant_id",
+          "name",
+          "description",
+          "badge",
+          "color",
+          "mode",
+          "code",
+          "code_prefix",
+          "codes_total",
+          "codes_used",
+          "offer",
+          "value",
+          "max_discount",
+          "min_price",
+          "scope",
+          "catalogue_ids",
+          "bundle_ids",
+          "service",
+          "starts_at",
+          "ends_at",
+          "weekdays",
+          "usage_limit",
+          "per_customer",
+          "new_customers",
+          "usage_count",
+          "status",
+          "state",
+          "totals",
+          "currency",
+          "created_by",
+          "updated_by",
+          "created_at",
+          "updated_at",
+          "items",
+          "usage",
+          "codes",
+          "can_manage"
+        ],
+        "title": "PromotionDetail"
+      },
+      "PromotionIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "badge": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Badge"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "code",
+              "unique",
+              "auto"
+            ],
+            "title": "Mode",
+            "default": "code"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "code_prefix": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Prefix"
+          },
+          "code_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Count"
+          },
+          "offer": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "amount",
+              "price",
+              "bonus_data"
+            ],
+            "title": "Offer",
+            "default": "percent"
+          },
+          "value": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Value"
+          },
+          "max_discount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Discount"
+          },
+          "min_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Price"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "all",
+              "selected"
+            ],
+            "title": "Scope",
+            "default": "all"
+          },
+          "catalogue_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Catalogue Ids"
+          },
+          "bundle_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "title": "Bundle Ids"
+          },
+          "service": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "data",
+                  "full"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "weekdays": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "title": "Weekdays"
+          },
+          "usage_limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage Limit"
+          },
+          "per_customer": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Customer"
+          },
+          "new_customers": {
+            "type": "boolean",
+            "title": "New Customers",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "value"
+        ],
+        "title": "PromotionIn"
+      },
+      "PromotionSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "badge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Badge"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "code",
+              "unique",
+              "auto"
+            ],
+            "title": "Mode"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "code_prefix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Prefix"
+          },
+          "codes_total": {
+            "type": "integer",
+            "title": "Codes Total"
+          },
+          "codes_used": {
+            "type": "integer",
+            "title": "Codes Used"
+          },
+          "offer": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "amount",
+              "price",
+              "bonus_data"
+            ],
+            "title": "Offer"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "max_discount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Discount"
+          },
+          "min_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Price"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "all",
+              "selected"
+            ],
+            "title": "Scope"
+          },
+          "catalogue_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Catalogue Ids"
+          },
+          "bundle_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Bundle Ids"
+          },
+          "service": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "data",
+                  "full"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "weekdays": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Weekdays"
+          },
+          "usage_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage Limit"
+          },
+          "per_customer": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Customer"
+          },
+          "new_customers": {
+            "type": "boolean",
+            "title": "New Customers"
+          },
+          "usage_count": {
+            "type": "integer",
+            "title": "Usage Count"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "paused",
+              "archived"
+            ],
+            "title": "Status"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "paused",
+              "archived",
+              "scheduled",
+              "expired",
+              "used_up",
+              "live"
+            ],
+            "title": "State"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/Totals"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tenant_id",
+          "name",
+          "description",
+          "badge",
+          "color",
+          "mode",
+          "code",
+          "code_prefix",
+          "codes_total",
+          "codes_used",
+          "offer",
+          "value",
+          "max_discount",
+          "min_price",
+          "scope",
+          "catalogue_ids",
+          "bundle_ids",
+          "service",
+          "starts_at",
+          "ends_at",
+          "weekdays",
+          "usage_limit",
+          "per_customer",
+          "new_customers",
+          "usage_count",
+          "status",
+          "state",
+          "totals",
+          "currency",
+          "created_by",
+          "updated_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PromotionSummary"
+      },
+      "PromotionsOut": {
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/PromoAccount"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "catalogues": {
+            "items": {
+              "$ref": "#/components/schemas/ShelfCatalogue"
+            },
+            "type": "array",
+            "title": "Catalogues"
+          },
+          "promotions": {
+            "items": {
+              "$ref": "#/components/schemas/PromotionSummary"
+            },
+            "type": "array",
+            "title": "Promotions"
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account",
+          "currency",
+          "catalogues",
+          "promotions",
+          "can_manage"
+        ],
+        "title": "PromotionsOut"
+      },
       "QueriesOut": {
         "properties": {
           "statements": {
@@ -22300,6 +24245,133 @@
           "lock_waits"
         ],
         "title": "QueriesOut"
+      },
+      "QuoteIn": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "bundle_id": {
+            "type": "string",
+            "maxLength": 36,
+            "title": "Bundle Id"
+          },
+          "customer_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Ref"
+          },
+          "first_purchase": {
+            "type": "boolean",
+            "title": "First Purchase",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "bundle_id"
+        ],
+        "title": "QuoteIn"
+      },
+      "QuoteOut": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "promotion_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promotion Id"
+          },
+          "promotion_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promotion Name"
+          },
+          "item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "reason",
+          "message",
+          "promotion_id",
+          "promotion_name",
+          "item",
+          "currency"
+        ],
+        "title": "QuoteOut"
       },
       "RangeOut": {
         "properties": {
@@ -25319,6 +27391,180 @@
         ],
         "title": "SetupStatus"
       },
+      "ShelfBundle": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "service": {
+            "type": "string",
+            "enum": [
+              "data",
+              "full"
+            ],
+            "title": "Service"
+          },
+          "data_amount": {
+            "type": "number",
+            "title": "Data Amount"
+          },
+          "data_unit": {
+            "type": "string",
+            "enum": [
+              "MB",
+              "GB"
+            ],
+            "title": "Data Unit"
+          },
+          "voice_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Minutes"
+          },
+          "sms_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sms Count"
+          },
+          "validity_days": {
+            "type": "integer",
+            "title": "Validity Days"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "service",
+          "data_amount",
+          "data_unit",
+          "voice_minutes",
+          "sms_count",
+          "validity_days",
+          "price",
+          "cost",
+          "is_active"
+        ],
+        "title": "ShelfBundle"
+      },
+      "ShelfCatalogue": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries"
+          },
+          "bundles": {
+            "items": {
+              "$ref": "#/components/schemas/ShelfBundle"
+            },
+            "type": "array",
+            "title": "Bundles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "kind",
+          "icon",
+          "image_url",
+          "countries",
+          "bundles"
+        ],
+        "title": "ShelfCatalogue"
+      },
       "SimCreate": {
         "properties": {
           "msisdn": {
@@ -27076,6 +29322,30 @@
           "status"
         ],
         "title": "StatusForm"
+      },
+      "StatusIn": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "paused",
+              "archived"
+            ],
+            "title": "Status"
+          },
+          "confirm_below_cost": {
+            "type": "boolean",
+            "title": "Confirm Below Cost",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "StatusIn"
       },
       "Step": {
         "type": "string",
@@ -29122,6 +31392,77 @@
         ],
         "title": "Timezone"
       },
+      "Totals": {
+        "properties": {
+          "bundles": {
+            "type": "integer",
+            "title": "Bundles"
+          },
+          "catalogues": {
+            "type": "integer",
+            "title": "Catalogues"
+          },
+          "below_cost": {
+            "type": "integer",
+            "title": "Below Cost"
+          },
+          "avg_discount_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Discount Pct"
+          },
+          "avg_margin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Margin"
+          },
+          "avg_margin_before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Margin Before"
+          },
+          "lowest_final": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lowest Final"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bundles",
+          "catalogues",
+          "below_cost",
+          "avg_discount_pct",
+          "avg_margin",
+          "avg_margin_before",
+          "lowest_final"
+        ],
+        "title": "Totals"
+      },
       "TwoFactorForm": {
         "properties": {
           "password": {
@@ -29232,6 +31573,34 @@
         },
         "type": "object",
         "title": "UnitRates"
+      },
+      "Usage": {
+        "properties": {
+          "redemptions": {
+            "type": "integer",
+            "title": "Redemptions"
+          },
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "discount": {
+            "type": "number",
+            "title": "Discount"
+          },
+          "revenue": {
+            "type": "number",
+            "title": "Revenue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "redemptions",
+          "customers",
+          "discount",
+          "revenue"
+        ],
+        "title": "Usage"
       },
       "UserCreate": {
         "properties": {
@@ -30008,6 +32377,29 @@
         ],
         "title": "RowIssue"
       },
+      "app__modules__mail__router__PreviewOut": {
+        "properties": {
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "html": {
+            "type": "string",
+            "title": "Html"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject",
+          "html",
+          "text"
+        ],
+        "title": "PreviewOut"
+      },
       "app__modules__partners__rates__RowIssue": {
         "properties": {
           "row": {
@@ -30033,6 +32425,38 @@
           "messages"
         ],
         "title": "RowIssue"
+      },
+      "app__modules__promotions__router__PreviewOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/Totals"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "totals",
+          "currency"
+        ],
+        "title": "PreviewOut"
       },
       "app__modules__suppliers__rates__RowIssue": {
         "properties": {

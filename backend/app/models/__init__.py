@@ -31,6 +31,7 @@ from app.models.platform import (
     UserRole,
     UserStatus,
 )
+from app.models.promotion import PromoCode, PromoRedemption, Promotion
 from app.models.s2p import S2PProfileCountry, S2PProfileSupplier, SimIccid
 from app.models.sim_inventory import SimCard, SimEvent, SimImportBatch, SimStockLevel
 from app.models.supplier import (
@@ -69,6 +70,9 @@ __all__ = [
     "PartnerRate",
     "PartnerRateCard",
     "Permission",
+    "PromoCode",
+    "PromoRedemption",
+    "Promotion",
     "Role",
     "RolePermission",
     "S2PProfileCountry",
