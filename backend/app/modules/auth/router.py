@@ -79,7 +79,7 @@ class Me(BaseModel):
     csrf_token: str
 
 
-DashboardStyle = Literal["ivory", "pearl", "sage", "rose", "midnight"]
+DashboardStyle = Literal["ivory", "pearl", "sage", "rose", "midnight", "mono"]
 DashboardSize = Literal["full", "compact"]
 
 

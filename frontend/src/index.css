@@ -413,6 +413,18 @@ main table tbody tr:hover { background-color: color-mix(in srgb, var(--color-sla
   --s-btn: linear-gradient(180deg, #ecd9a8, #c9a96e 60%, #b08f55); --s-btn-text: #1a1610; --s-btn-shadow: 0 8px 22px -10px rgba(201, 169, 110, 0.8);
   --s-ok: #9fd3b1; --s-warn: #e2c07a; --s-bad: #e59a8c; --s-off: #8a8e99; --s-grain: 1;
 }
+/* Mono: plain black and white, no gradients or colour. Status is a shade of grey: the darker,
+   the more it needs you (light grey fine, mid grey a warning, black a problem). */
+.salon[data-look="mono"] {
+  --s-bg: #ffffff;
+  --s-shadow: 0 0 0 1px #d4d4d4;
+  --s-text: #0a0a0a; --s-muted: #525252; --s-faint: #8a8a8a; --s-accent: #0a0a0a; --s-icon: #262626;
+  --s-frame: transparent; --s-rule: #e5e5e5; --s-run: #0a0a0a;
+  --s-medal: #ffffff; --s-medal-ring: #d4d4d4; --s-medal-glow: transparent;
+  --s-btn: #0a0a0a; --s-btn-text: #ffffff; --s-btn-shadow: none;
+  --s-ok: #a3a3a3; --s-warn: #525252; --s-bad: #0a0a0a; --s-off: #e5e5e5; --s-grain: 0;
+}
+.salon[data-look="mono"] .salon-tile { box-shadow: none; }
 .salon-grain {
   background-image: radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
   background-size: 3px 3px;

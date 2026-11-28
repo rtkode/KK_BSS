@@ -3512,6 +3512,10 @@
       "midnight": {
         "name": "Midnight · Route",
         "text": "Ink and champagne gold. A route map running down the side."
+      },
+      "mono": {
+        "name": "Mono · Simple",
+        "text": "Black and white, no colour. Plain tiles with the figures."
       }
     },
     "bannerSize": "Banner size",

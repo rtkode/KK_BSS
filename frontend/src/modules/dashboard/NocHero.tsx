@@ -13,11 +13,12 @@ export type Quick = { key: string; to: string; icon: LucideIcon };
 const JEWEL: Record<Tone, string> = { ok: "var(--s-ok)", warn: "var(--s-warn)", bad: "var(--s-bad)", off: "var(--s-off)" };
 
 /**
- * Five looks for the dashboard's opening panel. Each has its own colours and its own layout:
+ * Six looks for the dashboard's opening panel. Each has its own colours and its own layout:
  * Ivory is a flow from supplier to subscriber, Pearl a row of tiles, Sage an editorial spread,
- * Rosé a centred composition with rings, Midnight a route map running down the side.
+ * Rosé a centred composition with rings, Midnight a route map running down the side, and Mono
+ * the plainest: black on white tiles with no colour.
  */
-export const BANNER_STYLES = ["ivory", "pearl", "sage", "rose", "midnight"] as const;
+export const BANNER_STYLES = ["ivory", "pearl", "sage", "rose", "midnight", "mono"] as const;
 export type BannerStyle = (typeof BANNER_STYLES)[number];
 /** Full shows the look's whole layout; compact folds it into one slim band. */
 export const BANNER_SIZES = ["full", "compact"] as const;
@@ -31,12 +32,12 @@ type Props = {
 export function NocHero(p: Props) {
   const look = p.look ?? "ivory";
   const compact = p.size === "compact";
-  const Layout = compact ? Compact : { ivory: Chain, pearl: Tiles, sage: Editorial, rose: Rings, midnight: Route }[look];
+  const Layout = compact ? Compact : { ivory: Chain, pearl: Tiles, sage: Editorial, rose: Rings, midnight: Route, mono: Tiles }[look];
   return (
     <section data-look={look} className={cx("salon relative overflow-hidden", compact ? "rounded-[20px]" : "rounded-[28px]")}>
       <div aria-hidden className="salon-grain absolute inset-0" />
       <div aria-hidden className={cx("pointer-events-none absolute ring-1 ring-[var(--s-frame)]", compact ? "inset-[6px] rounded-[15px]" : "inset-[10px] rounded-[20px]")} />
-      <Waves corner={look === "rose" ? "both" : look === "sage" ? "left" : "right"} small={compact} />
+      {look !== "mono" && <Waves corner={look === "rose" ? "both" : look === "sage" ? "left" : "right"} small={compact} />}
       <div className={cx("relative", compact ? "px-5 py-4 sm:px-7" : "px-6 pb-6 pt-7 sm:px-10 sm:pt-9")}>
         <Layout {...p} look={look} />
       </div>

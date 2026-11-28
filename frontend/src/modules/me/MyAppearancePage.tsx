@@ -111,7 +111,7 @@ export function MyAppearancePage() {
       <div className="mt-6">
         <Card title={t("myAppearance.banner")}>
           <p className="-mt-1 mb-5 text-sm text-slate-500">{t("myAppearance.bannerIntro")}</p>
-          <div role="radiogroup" aria-label={t("myAppearance.banner")} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div role="radiogroup" aria-label={t("myAppearance.banner")} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
             {BANNER_STYLES.map((id) => {
               const on = (look ?? "ivory") === id;
               return (

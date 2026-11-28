@@ -3658,6 +3658,10 @@
       "midnight": {
         "name": "Medianoche · Ruta",
         "text": "Tinta y oro champán. Un mapa de ruta a un lado."
+      },
+      "mono": {
+        "name": "Mono · Simple",
+        "text": "Blanco y negro, sin color. Mosaicos sencillos con las cifras."
       }
     },
     "bannerSize": "Tamaño del banner",
