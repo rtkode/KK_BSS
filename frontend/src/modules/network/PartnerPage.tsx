@@ -27,6 +27,11 @@ import { WalletPanel } from "@/modules/wallets/WalletsPage";
 
 const TABS = ["overview", "access", "suppliers", "rates", "catalogues", "promotions", "storefront", "payments", "wallet", "stock", "network", "users", "api"] as const;
 type Tab = (typeof TABS)[number];
+const TAB_GROUPS: { key: string; tabs: Tab[] }[] = [
+  { key: "account", tabs: ["overview", "access", "users", "network", "api"] },
+  { key: "commercial", tabs: ["suppliers", "rates", "wallet", "stock"] },
+  { key: "selling", tabs: ["catalogues", "promotions", "storefront", "payments"] },
+];
 
 export function PartnerPage() {
   const t = useT();
@@ -106,14 +111,25 @@ export function PartnerPage() {
       )}
       {(setStatus.error || discard.error) && <div className="mb-4"><Alert>{(setStatus.error ?? discard.error)!.message}</Alert></div>}
 
-      <div className="mb-5 flex gap-1 overflow-x-auto border-b border-slate-200">
-        {tabs.map((name) => (
-          <button key={name} type="button" onClick={() => setParams({ tab: name }, { replace: true })}
-            className={cx("-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium", tab === name ? "border-brand text-brand" : "border-transparent text-slate-500 hover:text-slate-800")}>
-            {t(`partners.tabs.${name}`)}
-          </button>
-        ))}
-      </div>
+      {/* Tabs in three labelled groups that wrap, so all of them fit without scrolling. */}
+      <nav aria-label={t("partners.tabGroups.label")} className="mb-6 flex flex-wrap gap-x-6 gap-y-3 rounded-2xl border border-slate-200/80 bg-white/70 p-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+        {TAB_GROUPS.map((g) => {
+          const items = g.tabs.filter((x) => (tabs as readonly string[]).includes(x));
+          if (!items.length) return null;
+          return (
+            <div key={g.key} className="flex min-w-0 flex-wrap items-center gap-1">
+              <span className="mr-1 px-1 text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-slate-400">{t(`partners.tabGroups.${g.key}`)}</span>
+              {items.map((name) => (
+                <button key={name} type="button" aria-current={tab === name ? "page" : undefined} onClick={() => setParams({ tab: name }, { replace: true })}
+                  className={cx("whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm font-medium transition",
+                    tab === name ? "brand-tile text-white shadow-sm" : "text-slate-600 hover:bg-slate-900/[0.05] hover:text-slate-900")}>
+                  {t(`partners.tabs.${name}`)}
+                </button>
+              ))}
+            </div>
+          );
+        })}
+      </nav>
 
       {tab === "overview" && <Overview p={p} onSaved={onSaved} goTab={(x) => setParams({ tab: x })} tabs={tabs} />}
       {tab === "access" && <AccessTab p={p} onSaved={onSaved} />}

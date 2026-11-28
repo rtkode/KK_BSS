@@ -3119,6 +3119,12 @@
       "noBranch": "No sub-partners or resellers yet.",
       "empty": "No partners yet. Add your first one.",
       "rateCard": "Rate card v{version}"
+    },
+    "tabGroups": {
+      "label": "Partner sections",
+      "account": "Account",
+      "commercial": "Commercial",
+      "selling": "Selling"
     }
   },
   "dbp": {

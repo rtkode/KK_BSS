@@ -3273,6 +3273,12 @@
       "noBranch": "Todavía sin subsocios ni revendedores.",
       "empty": "Todavía no hay socios. Añade el primero.",
       "rateCard": "Tarifa v{version}"
+    },
+    "tabGroups": {
+      "label": "Secciones del socio",
+      "account": "Cuenta",
+      "commercial": "Comercial",
+      "selling": "Ventas"
     }
   },
   "dbp": {
