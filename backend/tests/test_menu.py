@@ -48,8 +48,12 @@ def test_add_reorder_hide_and_delete(admin: Session) -> None:
     mod = r.json()
     assert mod["sequence"] == 51 and not mod["is_system"]
 
-    # A module with no pages stays out of the menu until it gets one.
-    assert "Catalogue" not in _by_label(admin.get(f"{API}/menu").json())
+    # A module with no pages yet: the Super Admin sees it, marked empty, so it can be set up
+    # from the sidebar; nobody else sees it until it gets a page.
+    empty = _by_label(admin.get(f"{API}/menu").json())["Catalogue"]
+    assert empty["empty"] is True and empty["pages"] == []
+    _, acme = partner_with_admin(admin, "Acme")
+    assert "Catalogue" not in _by_label(acme.get(f"{API}/menu").json())
 
     page = admin.post(
         ADMIN,
@@ -66,6 +70,7 @@ def test_add_reorder_hide_and_delete(admin: Session) -> None:
     ).json()
     cat = _by_label(admin.get(f"{API}/menu").json())["Catalogue"]
     assert [p["label"] for p in cat["pages"]] == ["Bundles", "Price lists"]
+    assert cat["empty"] is False
 
     # Bad input: pages need a route, no third level, unknown permission, odd route.
     assert admin.post(ADMIN, json={"parent_id": mod["id"], "label": "X"}).status_code == 422

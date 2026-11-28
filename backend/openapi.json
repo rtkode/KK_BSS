@@ -3941,7 +3941,7 @@
           "menu"
         ],
         "summary": "My Menu",
-        "description": "The menu for the signed-in user: active items they have permission for, in order.\nA module with no page of its own and no visible pages is left out.",
+        "description": "The menu for the signed-in user: active items they have permission for, in order.\nA module with no page of its own and no visible pages is left out, except for a Super\nAdmin, who sees it marked `empty` so a module just added in Settings > Menu appears.",
         "operationId": "my_menu_api_v1_menu_get",
         "responses": {
           "200": {
@@ -25452,6 +25452,11 @@
             },
             "type": "array",
             "title": "Pages"
+          },
+          "empty": {
+            "type": "boolean",
+            "title": "Empty",
+            "default": false
           }
         },
         "type": "object",

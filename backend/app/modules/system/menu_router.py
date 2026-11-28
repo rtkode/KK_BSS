@@ -41,6 +41,9 @@ class MenuModule(BaseModel):
     icon: str | None
     hint: str | None
     pages: list[MenuPage]
+    # True for a module with no page of its own and no visible pages yet. Only Super Admins
+    # (who edit the menu) get these, so a new module shows up while it is being set up.
+    empty: bool = False
 
 
 class MenuItemOut(BaseModel):
@@ -112,7 +115,8 @@ def _snapshot(m: MenuItem) -> dict[str, Any]:
 @router.get("/menu", response_model=list[MenuModule])
 def my_menu(db: DbDep, ctx: CurrentDep) -> list[MenuModule]:
     """The menu for the signed-in user: active items they have permission for, in order.
-    A module with no page of its own and no visible pages is left out."""
+    A module with no page of its own and no visible pages is left out, except for a Super
+    Admin, who sees it marked `empty` so a module just added in Settings > Menu appears."""
     items = [
         m for m in _all(db) if m.is_active and (not m.permission or m.permission in ctx.permissions)
     ]
@@ -127,10 +131,11 @@ def my_menu(db: DbDep, ctx: CurrentDep) -> list[MenuModule]:
         if m.parent_id is not None:
             continue
         mine = pages.get(m.id, [])
-        if not m.route_path and not mine:
+        empty = not m.route_path and not mine
+        if empty and not ctx.is_super_admin:
             continue
         out.append(MenuModule(id=m.id, label=m.label, route_path=m.route_path, icon=m.icon,
-                              hint=m.hint, pages=mine))  # fmt: skip
+                              hint=m.hint, pages=mine, empty=empty))  # fmt: skip
     return out
 
 

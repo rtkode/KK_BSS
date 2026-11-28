@@ -239,7 +239,7 @@ function SideGroup({ group, dark, active, open, onToggle }: { group: NavGroup; d
         className={cx(rowBase, "py-1 pl-1 pr-2", active && !open ? rowTone(true, dark) : rowTone(false, dark))}>
         <Tile icon={group.icon} active={active} dark={dark} />
         <span className="flex-1 truncate text-left">{group.label}</span>
-        {!open && <span className={cx("rounded-md px-1.5 text-[0.68rem] font-semibold", dark ? "bg-white/10 text-white/50" : "bg-slate-900/[0.05] text-slate-400")}>{group.items.length}</span>}
+        {!open && <span className={cx("rounded-md px-1.5 text-[0.68rem] font-semibold", dark ? "bg-white/10 text-white/50" : "bg-slate-900/[0.05] text-slate-400")}>{group.items.filter((i) => !i.setup).length}</span>}
         <ChevronDown className={cx("h-4 w-4 shrink-0 transition-transform duration-200", open ? "rotate-180" : "", dark ? "text-white/40" : "text-slate-400")} />
       </button>
       {/* Height animates via grid rows, so long modules still open smoothly. */}

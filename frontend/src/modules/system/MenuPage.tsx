@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, CornerDownRight, EyeOff, FolderPlus, Lock, Pencil, Plus, Search, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api, call, type Schemas } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { ICON_NAMES, iconFor } from "@/app/icons";
@@ -23,6 +24,14 @@ export function MenuPage() {
   const list = useQuery({ queryKey: keys.menuAdmin, queryFn: () => call(api.GET("/api/v1/system/menu")) });
   const [editing, setEditing] = useState<{ item: Item | null; parent: string | null } | null>(null);
   const [deleting, setDeleting] = useState<Item | null>(null);
+  // The sidebar's "Add a page…" link of an empty module lands here with ?add=<module id>.
+  const [params, setParams] = useSearchParams();
+  const addTo = params.get("add");
+  useEffect(() => {
+    if (!addTo || !list.data) return;
+    if (list.data.some((i) => i.id === addTo && !i.parent_id)) setEditing({ item: null, parent: addTo });
+    setParams({}, { replace: true });
+  }, [addTo, list.data, setParams]);
 
   const refresh = (items?: Item[]) => {
     if (items) qc.setQueryData(keys.menuAdmin, items);
@@ -65,7 +74,7 @@ export function MenuPage() {
         <ul className="-my-2 divide-y divide-slate-100">
           {tree.map(({ module: m, pages }, mi) => (
             <li key={m.id} className="py-2">
-              <Row item={m} isModule pageCount={pages.length}
+              <Row item={m} isModule pageCount={pages.length} empty={!m.route_path && !pages.some((p) => p.is_active)}
                 canUp={mi > 0} canDown={mi < tree.length - 1} busy={order.isPending}
                 onUp={() => move(modules, mi, -1)} onDown={() => move(modules, mi, 1)}
                 onEdit={() => setEditing({ item: m, parent: null })}
@@ -90,14 +99,18 @@ export function MenuPage() {
         {t("menuEditor.help")} {t("menuEditor.languageHelp")}
       </p>
 
-      {editing && <Editor item={editing.item} parent={editing.parent} modules={modules} onClose={() => setEditing(null)} onSaved={() => { refresh(); setEditing(null); }} />}
+      {editing && <Editor item={editing.item} parent={editing.parent} modules={modules} onClose={() => setEditing(null)} onSaved={(saved) => {
+        refresh();
+        // A new module without a route needs a page before it is useful: ask for one straight away.
+        setEditing(!editing.item && !saved.parent_id && !saved.route_path ? { item: null, parent: saved.id } : null);
+      }} />}
       {deleting && <DeleteDialog item={deleting} pages={tree.find((x) => x.module.id === deleting.id)?.pages.length ?? 0} onClose={() => setDeleting(null)} onDone={() => { refresh(); setDeleting(null); }} />}
     </>
   );
 }
 
-function Row({ item, isModule, pageCount, canUp, canDown, busy, onUp, onDown, onEdit, onDelete, onAddPage }: {
-  item: Item; isModule?: boolean; pageCount?: number; canUp: boolean; canDown: boolean; busy: boolean;
+function Row({ item, isModule, pageCount, empty, canUp, canDown, busy, onUp, onDown, onEdit, onDelete, onAddPage }: {
+  item: Item; isModule?: boolean; pageCount?: number; empty?: boolean; canUp: boolean; canDown: boolean; busy: boolean;
   onUp: () => void; onDown: () => void; onEdit: () => void; onDelete: () => void; onAddPage?: () => void;
 }) {
   const t = useT();
@@ -114,6 +127,7 @@ function Row({ item, isModule, pageCount, canUp, canDown, busy, onUp, onDown, on
           {!item.is_active && <Badge tone="amber"><EyeOff className="mr-1 h-3 w-3" />{t("menuEditor.hidden")}</Badge>}
           {item.is_system && <span title={t("menuEditor.builtIn")} className="text-slate-300"><Lock className="h-3.5 w-3.5" /></span>}
           {item.permission && <Badge>{item.permission}</Badge>}
+          {empty && item.is_active && <span title={t("menuEditor.noPagesYet")}><Badge tone="amber">{t("menuEditor.noPagesBadge")}</Badge></span>}
         </div>
         <p className="truncate text-xs text-slate-500">
           {item.route_path
@@ -134,7 +148,7 @@ function Row({ item, isModule, pageCount, canUp, canDown, busy, onUp, onDown, on
   );
 }
 
-function Editor({ item, parent, modules, onClose, onSaved }: { item: Item | null; parent: string | null; modules: Item[]; onClose: () => void; onSaved: () => void }) {
+function Editor({ item, parent, modules, onClose, onSaved }: { item: Item | null; parent: string | null; modules: Item[]; onClose: () => void; onSaved: (saved: Item) => void }) {
   const { t, tMenu } = useI18n();
   const cat = useCatalog();
   const perms = useQuery({ queryKey: keys.permissions, queryFn: () => call(api.GET("/api/v1/permissions")) });
