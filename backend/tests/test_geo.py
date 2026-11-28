@@ -51,6 +51,7 @@ def test_menu_has_master_data(admin: Session) -> None:
     assert [p["route_path"] for p in menu["Master data"]["pages"]] == [
         "/master-data/countries",
         "/master-data/regions",
+        "/master-data/payment-gateways",
     ]
 
 
