@@ -294,7 +294,7 @@ def test_builtin_templates_install_once(client: Any) -> None:
     db = client.app.state.database
     settings = client.app.state.settings
     with db.session() as s:
-        assert tpl.install_builtin(s, settings) == ["emosim 1.1.0", "lumen 1.1.0", "signal 1.1.0"]
+        assert tpl.install_builtin(s, settings) == ["emosim 1.1.1", "lumen 1.1.0", "signal 1.1.0"]
         s.commit()
         assert tpl.install_builtin(s, settings) == []
         v = s.scalar(select(StorefrontTemplate).where(StorefrontTemplate.key == "emosim")).latest
@@ -304,3 +304,35 @@ def test_builtin_templates_install_once(client: Any) -> None:
             t = s.scalar(select(StorefrontTemplate).where(StorefrontTemplate.key == key))
             assert t is not None and tpl.manifest_of(t.latest).preview == "preview.png"
         assert tpl.file_path(settings, v, "flags/in.svg") is not None
+
+        # A shop on an earlier shipped version moves up on the next start; one on an uploaded
+        # version stays.
+        from app.models import Storefront, StorefrontTemplateVersion, Tenant
+
+        old = StorefrontTemplateVersion(
+            id="old-shipped",
+            template_id=v.template_id,
+            version="0.9.0",
+            manifest=v.manifest,
+            created_by="system",
+        )
+        mine = StorefrontTemplateVersion(
+            id="old-mine",
+            template_id=v.template_id,
+            version="0.8.0",
+            manifest=v.manifest,
+            created_by="a@b.c",
+        )
+        s.add_all([old, mine])
+        tenants = list(s.scalars(select(Tenant).limit(2)))
+        s.add(Storefront(tenant_id=tenants[0].id, template_id=v.template_id, version_id=old.id))
+        if len(tenants) > 1:
+            s.add(
+                Storefront(tenant_id=tenants[1].id, template_id=v.template_id, version_id=mine.id)
+            )
+        s.commit()
+        assert tpl.install_builtin(s, settings) == []
+        s.commit()
+        assert s.get(Storefront, tenants[0].id).version_id == v.id
+        if len(tenants) > 1:
+            assert s.get(Storefront, tenants[1].id).version_id == "old-mine"

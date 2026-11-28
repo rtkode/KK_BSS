@@ -11,20 +11,28 @@ export function checkoutHref(slug: string, planId: string, step: CheckoutStep) {
   return `#/checkout/${slug}/${planId}/${step}`;
 }
 
-// Remembers progress for this browser tab so steps can't be skipped via the URL.
+// Remembers progress for this browser tab so steps can't be skipped via the URL. On the
+// platform's address the shop runs sandboxed, where sessionStorage is not allowed, so progress
+// is also kept in memory for this page view.
 const progressKey = (slug: string, planId: string) => `emosim-checkout:${slug}:${planId}`;
-function readProgress(key: string): { reviewed?: boolean; paid?: boolean } {
+type Progress = { reviewed?: boolean; paid?: boolean };
+const memory = new Map<string, Progress>();
+function readProgress(key: string): Progress {
+  let stored: Progress = {};
   try {
-    return JSON.parse(sessionStorage.getItem(key) || "{}");
+    stored = JSON.parse(sessionStorage.getItem(key) || "{}");
   } catch {
-    return {};
+    /* storage unavailable */
   }
+  return { ...stored, ...memory.get(key) };
 }
-function saveProgress(key: string, value: { reviewed?: boolean; paid?: boolean }) {
+function saveProgress(key: string, value: Progress) {
+  const next = { ...readProgress(key), ...value };
+  memory.set(key, next);
   try {
-    sessionStorage.setItem(key, JSON.stringify({ ...readProgress(key), ...value }));
+    sessionStorage.setItem(key, JSON.stringify(next));
   } catch {
-    /* storage unavailable: flow still works within this page view */
+    /* storage unavailable: the in-memory copy keeps the flow working */
   }
 }
 

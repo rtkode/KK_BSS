@@ -43,7 +43,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.models import StorefrontTemplate, StorefrontTemplateVersion
+from app.models import Storefront, StorefrontTemplate, StorefrontTemplateVersion
 from app.models.supplier import new_id
 
 MANIFEST = "storefront.json"
@@ -420,7 +420,9 @@ BUILTIN_DIR = Path(__file__).resolve().parent.parent / "storefront_builtin"
 
 def install_builtin(db: Session, settings: Settings) -> list[str]:
     """Templates shipped with the platform (app/storefront_builtin/*.zip): installed on startup
-    when missing, and a newer shipped version is added as a new version (shops stay on theirs)."""
+    when missing, and a newer shipped version is added as a new version. Shops on an earlier
+    shipped version move up to the newest one (shipped versions only bring fixes and features);
+    shops on a version someone uploaded stay on theirs."""
     added = []
     for z in sorted(BUILTIN_DIR.glob("*.zip")):
         data = z.read_bytes()
@@ -430,11 +432,32 @@ def install_builtin(db: Session, settings: Settings) -> list[str]:
             continue
         t = db.scalar(select(StorefrontTemplate).where(StorefrontTemplate.key == up.manifest.key))
         if (
-            t is not None
-            and t.latest is not None
-            and version_tuple(up.manifest.version) <= version_tuple(t.latest.version)
+            t is None
+            or t.latest is None
+            or version_tuple(up.manifest.version) > version_tuple(t.latest.version)
         ):
-            continue
-        install(db, settings, data, actor="system", notes="Shipped with the platform")
-        added.append(f"{up.manifest.key} {up.manifest.version}")
+            v = install(db, settings, data, actor="system", notes="Shipped with the platform")
+            added.append(f"{up.manifest.key} {up.manifest.version}")
+            t = v.template
+        _move_to_newest_shipped(db, t)
     return added
+
+
+def _move_to_newest_shipped(db: Session, t: StorefrontTemplate) -> None:
+    shipped = list(
+        db.scalars(
+            select(StorefrontTemplateVersion).where(
+                StorefrontTemplateVersion.template_id == t.id,
+                StorefrontTemplateVersion.created_by == "system",
+            )
+        )
+    )
+    if not shipped:
+        return
+    newest = max(shipped, key=lambda v: version_tuple(v.version))
+    older = [v.id for v in shipped if v.id != newest.id]
+    if not older:
+        return
+    for shop in db.scalars(select(Storefront).where(Storefront.version_id.in_(older))):
+        shop.version_id = newest.id
+    db.flush()
