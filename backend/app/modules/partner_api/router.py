@@ -4,7 +4,8 @@ This is a separate surface from the admin API (/api/v1). Requests carry
 `Authorization: Bearer kk_test_...` (sandbox) or `kk_live_...` (live). The key decides which
 data plane a request uses: sandbox keys only ever touch the sandbox database and simulated
 suppliers, live keys the real ones. Endpoint definitions are added module by module; for now
-there is a connectivity check (/ping) and the account the key belongs to (/account).
+there is a connectivity check (/ping), the account the key belongs to (/account), and its
+prepaid wallet (/wallet, /wallet/transactions).
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import text
@@ -23,9 +24,9 @@ from sqlalchemy.orm import Session
 
 from app.core.database import Database
 from app.core.deps import DbDep, client_ip
-from app.models import ApiCredential, ApiEnvironment, Tenant
+from app.models import ApiCredential, ApiEnvironment, Tenant, TenantProfile
 from app.models.base import utcnow
-from app.services import api_keys
+from app.services import api_keys, wallets
 from app.services.tenancy import is_active_chain
 from app.services.tenants import module_enabled
 
@@ -181,3 +182,69 @@ def account(
         scopes=list(partner.credential.scopes),
         rate_limit_per_minute=request.app.state.settings.partner_api_rate_limit_per_minute,
     )
+
+
+class WalletState(BaseModel):
+    billing: str  # wallet (sales are paid from the prepaid wallet) or the account's other terms
+    currency: str | None = None
+    balance: float | None = None
+    held: float | None = None  # held for payments in progress
+    available: float | None = None
+    low_balance_threshold: float | None = None
+    state: str | None = None  # ok, low, paused (new sales are turned away until a top-up)
+
+
+class WalletTransaction(BaseModel):
+    id: int
+    created_at: datetime
+    type: str  # top_up, sale, refund, adjustment
+    amount: float
+    balance_after: float
+    currency: str
+    order_number: str | None
+    description: str | None
+    reference: str | None
+
+
+WalletScope = Annotated[PartnerContext, Depends(require_scope("wallet.read"))]
+
+
+@router.get("/wallet", response_model=WalletState)
+def wallet(partner: WalletScope, db: DbDep) -> WalletState:
+    """The account's prepaid wallet: what is left for new sales. Always the real wallet, for
+    sandbox keys too (it is the account's billing, not test data)."""
+    tid = partner.tenant.id
+    if not wallets.on_wallet(db, tid):
+        p = db.get(TenantProfile, tid)
+        return WalletState(billing=p.billing_model if p is not None else "prepaid")
+    w = wallets.ensure(db, tid)
+    return WalletState(
+        billing="wallet", currency=w.currency, balance=float(wallets.cents(w.balance)),
+        held=float(wallets.cents(w.reserved)), available=float(wallets.available(w)),
+        low_balance_threshold=float(w.low_balance_threshold)
+        if w.low_balance_threshold is not None else None,
+        state=wallets.state(w),
+    )  # fmt: skip
+
+
+@router.get("/wallet/transactions", response_model=list[WalletTransaction])
+def wallet_transactions(
+    partner: WalletScope, db: DbDep,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    before: Annotated[int | None, Query(ge=1, description="Ids below this (next page)")] = None,
+) -> list[WalletTransaction]:  # fmt: skip
+    """The wallet's ledger, newest first. Page with `before` = the last id you got."""
+    return [
+        WalletTransaction(
+            id=e.id,
+            created_at=e.created_at,
+            type=e.kind,
+            amount=float(e.amount),
+            balance_after=float(e.balance_after),
+            currency=e.currency,
+            order_number=e.order_number,
+            description=e.description,
+            reference=e.reference,
+        )
+        for e in wallets.entries(db, partner.tenant.id, before=before, limit=limit)
+    ]

@@ -44,6 +44,7 @@ from app.models.supplier import (
     SupplierPortal,
 )
 from app.models.supplier_rate import SupplierRate, SupplierRateCard
+from app.models.wallet import Wallet, WalletEntry, WalletHold
 
 __all__ = [
     "ApiCredential",
@@ -109,4 +110,7 @@ __all__ = [
     "User",
     "UserRole",
     "UserStatus",
+    "Wallet",
+    "WalletEntry",
+    "WalletHold",
 ]

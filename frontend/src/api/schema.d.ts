@@ -2863,6 +2863,156 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/wallets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Wallets */
+        get: operations["list_wallets_api_v1_wallets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wallets/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Wallet
+         * @description The signed-in account's own wallet, for the notice at the top of every page. Only users
+         *     who can see the wallet learn its figures.
+         */
+        get: operations["my_wallet_api_v1_wallets_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wallets/{tenant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Wallet */
+        get: operations["get_wallet_api_v1_wallets__tenant_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wallets/{tenant_id}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Entries */
+        get: operations["list_entries_api_v1_wallets__tenant_id__entries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wallets/{tenant_id}/entries.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Entries Csv */
+        get: operations["entries_csv_api_v1_wallets__tenant_id__entries_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wallets/{tenant_id}/top-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Top Up
+         * @description Money received from the account: add it to its wallet (sales start again at once).
+         */
+        post: operations["top_up_api_v1_wallets__tenant_id__top_ups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wallets/{tenant_id}/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adjust
+         * @description A correction in (positive) or out (negative), with the reason, which the account sees.
+         */
+        post: operations["adjust_api_v1_wallets__tenant_id__adjustments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wallets/{tenant_id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Settings
+         * @description The low-balance alert level (empty: warn only when sales stop), and the currency while
+         *     the wallet has never been used.
+         */
+        put: operations["save_settings_api_v1_wallets__tenant_id__settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/meta": {
         parameters: {
             query?: never;
@@ -4057,6 +4207,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/partner-api/v1/wallet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Wallet
+         * @description The account's prepaid wallet: what is left for new sales. Always the real wallet, for
+         *     sandbox keys too (it is the account's billing, not test data).
+         */
+        get: operations["wallet_partner_api_v1_wallet_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/partner-api/v1/wallet/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Wallet Transactions
+         * @description The wallet's ledger, newest first. Page with `before` = the last id you got.
+         */
+        get: operations["wallet_transactions_partner_api_v1_wallet_transactions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/store-api/v1/domain-check": {
         parameters: {
             query?: never;
@@ -4194,6 +4385,10 @@ export interface paths {
          *
          *     The price is worked out here from the catalogue and the promo code, never taken from the
          *     browser. A shop seen through a preview link pays in test mode only.
+         *
+         *     When the shop or an account above it pays by prepaid wallet, the sale's cost is held from
+         *     each wallet before the payment page opens. A wallet that can't cover it turns the sale away
+         *     with a neutral "temporarily unavailable": the customer never learns why.
          */
         post: operations["checkout_store_api_v1_stores__slug__checkout_post"];
         delete?: never;
@@ -4397,6 +4592,13 @@ export interface components {
             action: string;
             /** Entity Type */
             entity_type: string | null;
+        };
+        /** AdjustIn */
+        AdjustIn: {
+            /** Amount */
+            amount: number | string;
+            /** Reason */
+            reason: string;
         };
         /** Alert */
         Alert: {
@@ -6614,6 +6816,38 @@ export interface components {
             /** Resend After */
             resend_after: number;
         };
+        /** EntryOut */
+        EntryOut: {
+            /** Id */
+            id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Kind */
+            kind: string;
+            /** Amount */
+            amount: number;
+            /** Balance After */
+            balance_after: number;
+            /** Currency */
+            currency: string;
+            /** Order Id */
+            order_id: string | null;
+            /** Order Number */
+            order_number: string | null;
+            /** Seller Name */
+            seller_name: string | null;
+            /** Description */
+            description: string | null;
+            /** Reference */
+            reference: string | null;
+            /** Note */
+            note: string | null;
+            /** Created By */
+            created_by: string | null;
+        };
         /** EventOut */
         EventOut: {
             /**
@@ -6796,6 +7030,20 @@ export interface components {
             alerts: components["schemas"]["AlertBrief"];
             /** Monitor Running */
             monitor_running: boolean;
+        };
+        /** HoldOut */
+        HoldOut: {
+            /** Order Id */
+            order_id: string;
+            /** Order Number */
+            order_number: string | null;
+            /** Amount */
+            amount: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** HourPoint */
         HourPoint: {
@@ -7504,6 +7752,24 @@ export interface components {
             status: "ok" | "password_change_required" | "mfa_enrollment_required" | "mfa_required";
             /** Csrf Token */
             csrf_token: string;
+        };
+        /** MeOut */
+        MeOut: {
+            /** On Wallet */
+            on_wallet: boolean;
+            /** State */
+            state?: ("ok" | "low" | "paused") | null;
+            /** Available */
+            available?: number | null;
+            /** Currency */
+            currency?: string | null;
+            /** Threshold */
+            threshold?: number | null;
+            /**
+             * Refused Sales
+             * @default 0
+             */
+            refused_sales: number;
         };
         /** MenuItemForm */
         MenuItemForm: {
@@ -8291,6 +8557,21 @@ export interface components {
             mode: string | null;
             /** Paid Orders */
             paid_orders: number;
+        };
+        /** Period */
+        Period: {
+            /** Days */
+            days: number;
+            /** Top Ups */
+            top_ups: number;
+            /** Sales */
+            sales: number;
+            /** Refunds */
+            refunds: number;
+            /** Adjustments */
+            adjustments: number;
+            /** Sale Count */
+            sale_count: number;
         };
         /** PermissionOut */
         PermissionOut: {
@@ -10080,6 +10361,13 @@ export interface components {
             /** Reply To */
             reply_to?: string | null;
         };
+        /** SettingsIn */
+        SettingsIn: {
+            /** Threshold */
+            threshold?: number | string | null;
+            /** Currency */
+            currency?: string | null;
+        };
         /** SettingsOut */
         SettingsOut: {
             /** Own */
@@ -11479,6 +11767,15 @@ export interface components {
             /** Dst */
             dst: boolean;
         };
+        /** TopUpIn */
+        TopUpIn: {
+            /** Amount */
+            amount: number | string;
+            /** Reference */
+            reference?: string | null;
+            /** Note */
+            note?: string | null;
+        };
         /** Totals */
         Totals: {
             /** Bundles */
@@ -11740,6 +12037,116 @@ export interface components {
             advice: string | null;
             /** Level */
             level: string;
+        };
+        /** WalletDetail */
+        WalletDetail: {
+            wallet: components["schemas"]["WalletOut"];
+            period: components["schemas"]["Period"];
+            /** Holds */
+            holds: components["schemas"]["HoldOut"][];
+            /** Entries */
+            entries: components["schemas"]["EntryOut"][];
+            /** More */
+            more: boolean;
+        };
+        /** WalletList */
+        WalletList: {
+            /** Wallets */
+            wallets: components["schemas"]["WalletOut"][];
+            /** Attention */
+            attention: number;
+            /** Can Manage */
+            can_manage: boolean;
+        };
+        /** WalletOut */
+        WalletOut: {
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Parent Name */
+            parent_name: string | null;
+            /** Own */
+            own: boolean;
+            /** On Wallet */
+            on_wallet: boolean;
+            /** Currency */
+            currency: string;
+            /** Balance */
+            balance: number;
+            /** Reserved */
+            reserved: number;
+            /** Available */
+            available: number;
+            /** Threshold */
+            threshold: number | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ok" | "low" | "paused";
+            /** Refused Sales */
+            refused_sales: number;
+            /** Paused Since */
+            paused_since: string | null;
+            /** Last Refused At */
+            last_refused_at: string | null;
+            /** Last Refusal Reason */
+            last_refusal_reason: string | null;
+            /** Last Top Up At */
+            last_top_up_at: string | null;
+            /** Can Manage */
+            can_manage: boolean;
+            /** Can Change Currency */
+            can_change_currency: boolean;
+        };
+        /** WalletState */
+        WalletState: {
+            /** Billing */
+            billing: string;
+            /** Currency */
+            currency?: string | null;
+            /** Balance */
+            balance?: number | null;
+            /** Held */
+            held?: number | null;
+            /** Available */
+            available?: number | null;
+            /** Low Balance Threshold */
+            low_balance_threshold?: number | null;
+            /** State */
+            state?: string | null;
+        };
+        /** WalletTransaction */
+        WalletTransaction: {
+            /** Id */
+            id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Type */
+            type: string;
+            /** Amount */
+            amount: number;
+            /** Balance After */
+            balance_after: number;
+            /** Currency */
+            currency: string;
+            /** Order Number */
+            order_number: string | null;
+            /** Description */
+            description: string | null;
+            /** Reference */
+            reference: string | null;
         };
         /** DayPoint */
         app__modules__dashboard__router__DayPoint: {
@@ -17731,6 +18138,253 @@ export interface operations {
             };
         };
     };
+    list_wallets_api_v1_wallets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletList"];
+                };
+            };
+        };
+    };
+    my_wallet_api_v1_wallets_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeOut"];
+                };
+            };
+        };
+    };
+    get_wallet_api_v1_wallets__tenant_id__get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_entries_api_v1_wallets__tenant_id__entries_get: {
+        parameters: {
+            query?: {
+                kind?: string | null;
+                before?: number | null;
+                start?: string | null;
+                end?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    entries_csv_api_v1_wallets__tenant_id__entries_csv_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    top_up_api_v1_wallets__tenant_id__top_ups_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TopUpIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adjust_api_v1_wallets__tenant_id__adjustments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_settings_api_v1_wallets__tenant_id__settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     meta_api_v1_reports_meta_get: {
         parameters: {
             query?: never;
@@ -20087,6 +20741,59 @@ export interface operations {
             };
         };
     };
+    wallet_partner_api_v1_wallet_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletState"];
+                };
+            };
+        };
+    };
+    wallet_transactions_partner_api_v1_wallet_transactions_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Ids below this (next page) */
+                before?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletTransaction"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     domain_check_store_api_v1_domain_check_get: {
         parameters: {
             query: {
@@ -20359,9 +21066,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

@@ -65,6 +65,9 @@ class Settings(BaseSettings):
     # Where providers send payment events (webhooks). Must be reachable from the internet over
     # https; without it, PUBLIC_BASE_URL. The path /store-api/v1/payments/... is added.
     payments_webhook_base_url: str | None = None
+    # Prepaid wallets only see live sales. Set to also hold and charge test-mode payments (to
+    # try wallets out end to end with a provider's test keys; never in production).
+    wallet_charge_test_orders: bool = False
     # Outgoing mail: refuse SMTP servers on private addresses for accounts below the platform
     # (stops a partner using the mail test to probe the internal network).
     mail_allow_private_hosts_for_partners: bool = False

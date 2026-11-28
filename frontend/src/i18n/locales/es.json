@@ -547,7 +547,9 @@
       "storefront_templates": "Subir plantillas de tienda y elegir cuáles se ofrecen",
       "payments_view": "Ver la pasarela de pago de la cuenta y los pagos de su tienda",
       "payments_manage": "Introducir las claves de la pasarela, verificarlas y activarla o apagarla",
-      "payments_gateways": "Configurar pasarelas de pago en los datos maestros y asignarlas a cuentas"
+      "payments_gateways": "Configurar pasarelas de pago en los datos maestros y asignarlas a cuentas",
+      "wallet_view": "Ver monederos prepago: su saldo y movimientos, y los de las cuentas por debajo",
+      "wallet_manage": "Recargar y corregir los monederos prepago de las cuentas por debajo y fijar sus avisos de saldo bajo"
     },
     "scopes": {
       "account_read": "Leer los datos de la cuenta y de la clave",
@@ -628,6 +630,10 @@
       "partner_api_live": {
         "name": "Aprobación real",
         "description": "Aprobar el acceso real a la API para las cuentas de abajo"
+      },
+      "billing_wallets": {
+        "name": "Monederos de cuentas por debajo",
+        "description": "Recargar y corregir los monederos prepago de las cuentas por debajo"
       }
     }
   },
@@ -1430,7 +1436,9 @@
     "Reports": "Informes",
     "Financial reports": "Informes financieros",
     "Sales, profit and loss and partner figures": "Ventas, pérdidas y ganancias y cifras de socios",
-    "Sales, profit and loss, products and partners": "Ventas, pérdidas y ganancias, productos y socios"
+    "Sales, profit and loss, products and partners": "Ventas, pérdidas y ganancias, productos y socios",
+    "Wallets": "Monederos",
+    "Prepaid wallets: balances, top-ups and transactions": "Monederos prepago: saldos, recargas y movimientos"
   },
   "server": {
     "Unknown language.": "Idioma desconocido.",
@@ -1516,7 +1524,13 @@
     "Assign this supplier to the partner first.": "Asigne antes este proveedor al partner.",
     "The partner is suspended.": "El partner está suspendido.",
     "Say how many SIMs to allocate.": "Indique cuántas SIM entregar.",
-    "Say how many SIMs to take back.": "Indique cuántas SIM recuperar."
+    "Say how many SIMs to take back.": "Indique cuántas SIM recuperar.",
+    "A top-up must be more than zero.": "Una recarga debe ser mayor que cero.",
+    "A correction can't be zero.": "Una corrección no puede ser cero.",
+    "Say why the wallet is being corrected.": "Indique por qué se corrige el monedero.",
+    "Use a 3-letter code.": "Use un código de 3 letras.",
+    "The currency can't change once the wallet has been used.": "La moneda no puede cambiar una vez usado el monedero.",
+    "This plan is temporarily unavailable. Please try again later.": "Este plan no está disponible temporalmente. Inténtelo de nuevo más tarde."
   },
   "geo": {
     "country": "País",
@@ -3045,7 +3059,8 @@
       "catalogues": "Catálogos",
       "promotions": "Promociones",
       "storefront": "Tienda",
-      "payments": "Pagos"
+      "payments": "Pagos",
+      "wallet": "Monedero"
     },
     "page": {
       "continue": "Seguir con el alta",
@@ -5071,6 +5086,141 @@
       "partner": "Socio",
       "reseller": "Revendedor",
       "platform": "Plataforma"
+    }
+  },
+  "wallets": {
+    "title": "Monederos",
+    "subtitle": "Saldos prepago. Cada venta se paga con el monedero del vendedor al precio de su tarifa.",
+    "oneSubtitle": "Monedero prepago: saldo, recargas y cada movimiento",
+    "backToList": "Todos los monederos",
+    "yourWallet": "Su monedero",
+    "belowTitle": "Cuentas por debajo",
+    "emptyTitle": "Aún no hay cuentas con facturación por monedero",
+    "emptyBody": "Ponga el modelo de facturación de un socio en Monedero (página del socio > Resumen > Condiciones comerciales). Su monedero aparecerá aquí, listo para la primera recarga.",
+    "kpi": {
+      "held": "Saldo en monederos",
+      "heldHint_one": "{count} cuenta con facturación por monedero",
+      "heldHint_other": "{count} cuentas con facturación por monedero",
+      "low": "Saldo bajo",
+      "lowHint": "Por debajo de su nivel de aviso",
+      "paused": "Ventas en pausa",
+      "pausedHint_one": "{count} venta rechazada",
+      "pausedHint_other": "{count} ventas rechazadas"
+    },
+    "search": "Buscar cuentas",
+    "filterAll": "Todas",
+    "filterAttention": "Requieren atención ({count})",
+    "noMatch": "Ningún monedero coincide.",
+    "heldWith": "Bajo {name}",
+    "type": {
+      "partner": "Socio",
+      "reseller": "Revendedor",
+      "platform": "Plataforma"
+    },
+    "notOnWallet": "Sin monedero",
+    "notOnWalletNote": "Esta cuenta ya no paga con monedero. Se conservan el monedero y su historial, pero las ventas no lo usan.",
+    "available": "Disponible para ventas",
+    "heldNow": "{amount} retenidos por pagos",
+    "balanceIs": "Saldo {amount}",
+    "alertAt": "Aviso en {amount}",
+    "noAlert": "Sin nivel de aviso",
+    "turnedAway_one": "{count} venta rechazada",
+    "turnedAway_other": "{count} ventas rechazadas",
+    "lastTopUp": "Recargado el {date}",
+    "neverTopped": "Nunca recargado",
+    "manage": "Gestionar",
+    "open": "Abrir",
+    "state": {
+      "ok": "Correcto",
+      "low": "Saldo bajo",
+      "paused": "Ventas en pausa"
+    },
+    "pausedTitle": "Las nuevas ventas están en pausa",
+    "pausedOwn": "Su monedero no cubre la próxima venta. Pida a {name} que lo recargue; las ventas se reanudan solas.",
+    "pausedBelow": "Este monedero no cubre la próxima venta. Recárguelo y las ventas se reanudan solas.",
+    "pausedCount_one": "{count} venta rechazada desde el {date}.",
+    "pausedCount_other": "{count} ventas rechazadas desde el {date}.",
+    "pausedCustomers": "Los clientes solo ven que el plan no está disponible temporalmente, nunca el motivo.",
+    "thePlatform": "la plataforma",
+    "lastRefusal": "Última venta rechazada el {date}: {reason}",
+    "alertLine": "Se envía un correo y un aviso cuando baje de {amount}.",
+    "noAlertLine": "Sin aviso de saldo bajo: solo se avisa cuando se detienen las ventas.",
+    "topUp": "Recargar",
+    "correct": "Corregir",
+    "alertLevel": "Nivel de aviso",
+    "howToTopUp": "Para añadir fondos, pague a {name} según lo acordado. Ellos recargan el monedero y usted recibe un recibo por correo.",
+    "balance": "Saldo",
+    "balanceHint": "Dinero ingresado, menos ventas",
+    "held": "Retenido",
+    "heldHint": "Retenido por clientes que están pagando ahora mismo",
+    "lastTopUpLabel": "Última recarga",
+    "currency": "Moneda",
+    "period": {
+      "topUps": "Recargado",
+      "sales_one": "Gastado en {count} venta",
+      "sales_other": "Gastado en {count} ventas",
+      "refunds": "Reembolsado",
+      "adjustments": "Correcciones",
+      "note": "Últimos {days} días."
+    },
+    "holdsTitle": "Retenido por pagos en curso",
+    "holdsHint": "Cuenta como no disponible hasta que el cliente paga (entonces es una venta) o no (entonces se libera).",
+    "ledger": {
+      "title": "Movimientos",
+      "hint": "Cada recarga, venta, reembolso y corrección, con el saldo resultante.",
+      "type": "Tipo",
+      "allTypes": "Todos los tipos",
+      "csv": "Descargar CSV",
+      "date": "Fecha",
+      "details": "Detalles",
+      "note": "Nota",
+      "amount": "Importe",
+      "balance": "Saldo",
+      "empty": "Aún no hay movimientos.",
+      "soldBy": "Vendido por {name}",
+      "ref": "Ref. {ref}",
+      "by": "Por {name}",
+      "more": "Ver anteriores"
+    },
+    "kind": {
+      "top_up": "Recarga",
+      "sale": "Venta",
+      "refund": "Reembolso",
+      "adjustment": "Corrección"
+    },
+    "dlg": {
+      "topUpTitle": "Recargar {name}",
+      "topUpIntro": "Indique el dinero recibido de esta cuenta. Queda disponible para ventas de inmediato.",
+      "amount": "Importe ({currency})",
+      "reference": "Referencia del pago",
+      "referenceHint": "Número de transferencia o de recibo. La cuenta lo ve en su extracto.",
+      "note": "Nota interna",
+      "noteHint": "Solo la ve su lado.",
+      "newBalance": "Nuevo saldo",
+      "resumes": "Las ventas se reanudan en cuanto el monedero las cubre.",
+      "addFunds": "Añadir fondos",
+      "adjustTitle": "Corregir el monedero",
+      "adjustIntro": "Para errores y abonos: una recarga introducida dos veces, un abono de cortesía. La cuenta ve el motivo.",
+      "out": "Retirar dinero",
+      "in": "Añadir dinero",
+      "reason": "Motivo",
+      "reasonHint": "Se muestra a la cuenta en su extracto y queda en el registro de auditoría.",
+      "saveCorrection": "Guardar corrección",
+      "settingsTitle": "Aviso de saldo bajo",
+      "threshold": "Avisar cuando lo disponible baje de ({currency})",
+      "thresholdHint": "Déjelo vacío para avisar solo cuando se detengan las ventas.",
+      "thresholdNone": "Sin aviso",
+      "whoTitle": "A quién se avisa",
+      "whoBody": "El contacto de facturación de la cuenta y sus usuarios que pueden ver el monedero reciben un correo y ven un aviso en la aplicación. Cuando se detienen las ventas, también se avisa a sus usuarios que recargan monederos.",
+      "currencyHint": "La moneda del monedero debe coincidir con la tarifa de la cuenta. Solo puede cambiar hasta el primer uso del monedero.",
+      "currencyFixed": "Moneda: {currency}. No puede cambiar una vez usado el monedero."
+    },
+    "banner": {
+      "low": "Saldo del monedero bajo:",
+      "lowRest": "quedan {amount}, por debajo de su nivel de aviso de {threshold}. Recargue pronto para seguir vendiendo sin interrupciones.",
+      "paused": "Ventas en pausa:",
+      "pausedRest": "a su monedero le quedan {amount}, que no cubren la próxima venta. Recárguelo y las ventas se reanudan solas.",
+      "open": "Abrir monedero"
     }
   }
 }

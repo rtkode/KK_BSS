@@ -11,6 +11,7 @@ import { BrandMark, useApplyBranding } from "./BrandingProvider";
 import { initials, useNav, type Nav, type NavEntry, type NavGroup, type NavItem } from "./nav";
 import { useCurrentBranding, useMe } from "./queries";
 import { ThemePreviewContext, themeDef, type AppearancePreview, type NavStyle } from "./themes";
+import { WalletBanner } from "@/modules/wallets/WalletBanner";
 
 type Me = ReturnType<typeof useMe>["data"];
 
@@ -88,6 +89,7 @@ export function AdminLayout() {
             <main className="flex-1">
               <div className={cx(CONTAINER, "relative pb-16 pt-6 lg:pt-8")}>
                 <TwoFactorOffBanner me={me} />
+                <WalletBanner me={me} />
                 <Outlet />
               </div>
             </main>

@@ -61,6 +61,26 @@
       "login_code": {
         "subject": "{{code}} es su código de acceso a {{platform_name}}",
         "body": "# Su código de acceso\n\nHola {{name}}, use este código para iniciar sesión en {{platform_name}}:\n\n**`{{code}}`**\n\nSolo funciona una vez y vence en {{minutes}} minutos. No lo comparta con nadie; nunca se lo pediremos.\n\nSi no acaba de intentar iniciar sesión, puede ignorar este correo. Puede que alguien haya escrito su dirección por error."
+      },
+      "wallet_low": {
+        "subject": "Su monedero de {{platform_name}} se está agotando",
+        "body": "# Saldo del monedero bajo\n\nHola {{name}}, el monedero prepago de **{{account_name}}** tiene **{{available}}**, por debajo del nivel de aviso de {{threshold}}.\n\nCada venta se paga con este monedero. Recárguelo pronto para que su tienda y su API sigan vendiendo sin interrupciones.\n\n{{button}}",
+        "button_label": "Abrir el monedero"
+      },
+      "wallet_paused": {
+        "subject": "Ventas en pausa: su monedero de {{platform_name}} necesita una recarga",
+        "body": "# Ventas en pausa\n\nHola {{name}}, al monedero prepago de **{{account_name}}** le quedan **{{available}}**, que no cubren la próxima venta. Las nuevas ventas de SIM quedan en pausa hasta que se recargue. Sus clientes solo ven que el plan no está disponible temporalmente.\n\nEn cuanto se recargue el monedero, las ventas se reanudan solas.\n\n{{button}}",
+        "button_label": "Abrir el monedero"
+      },
+      "wallet_paused_below": {
+        "subject": "El monedero de {{partner_name}} está vacío: ventas en pausa",
+        "body": "# Un monedero necesita una recarga\n\nHola {{name}}, al monedero prepago de **{{partner_name}}** le quedan **{{available}}**, que no cubren su próxima venta. Sus nuevas ventas de SIM quedan en pausa hasta que se recargue el monedero.\n\n{{button}}",
+        "button_label": "Recargar el monedero"
+      },
+      "wallet_topped_up": {
+        "subject": "Se añadieron {{amount}} a su monedero de {{platform_name}}",
+        "body": "# Monedero recargado\n\nHola {{name}}, se añadieron **{{amount}}** al monedero prepago de **{{account_name}}**.\n\n- Nuevo saldo: **{{balance}}**\n- Referencia: {{reference}}\n\n{{button}}",
+        "button_label": "Abrir el monedero"
       }
     }
   }

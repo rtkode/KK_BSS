@@ -237,6 +237,60 @@ TEMPLATES: tuple[TemplateDef, ...] = (
         (*_COMMON, "alert", "severity", "panel_url"),
     ),
     TemplateDef(
+        "wallet_low",
+        "Wallet balance low",
+        "Sent to an account on wallet billing (its billing contact and the users who can see the"
+        " wallet) when what is left drops below its alert level.",
+        "Your {{platform_name}} wallet is running low",
+        "# Wallet balance low\n\nHello {{name}}, the prepaid wallet of **{{account_name}}** is"
+        " down to **{{available}}**, below the alert level of {{threshold}}.\n\nEach sale is paid"
+        " from this wallet. Top it up soon so your shop and API keep selling without a break.\n\n"
+        "{{button}}",
+        "Open the wallet",
+        "wallet_url",
+        (*_COMMON, "available", "balance", "threshold", "wallet_url"),
+    ),
+    TemplateDef(
+        "wallet_paused",
+        "Wallet empty, sales paused",
+        "Sent to an account on wallet billing when its wallet no longer covers the next sale, so"
+        " new sales are turned away until it is topped up.",
+        "Sales are paused: your {{platform_name}} wallet needs a top-up",
+        "# Sales are paused\n\nHello {{name}}, the prepaid wallet of **{{account_name}}** has"
+        " **{{available}}** left, which doesn't cover the next sale. New SIM sales are paused until"
+        " it is topped up. Your customers only see that the"
+        " plan is temporarily unavailable.\n\nOnce the wallet is topped up, sales start again by"
+        " themselves.\n\n{{button}}",
+        "Open the wallet",
+        "wallet_url",
+        (*_COMMON, "available", "balance", "threshold", "wallet_url"),
+    ),
+    TemplateDef(
+        "wallet_paused_below",
+        "Wallet of an account below empty",
+        "Sent to the users who top up wallets when the wallet of an account below runs out and its"
+        " sales are paused.",
+        "{{partner_name}}'s wallet is empty: sales paused",
+        "# A wallet needs a top-up\n\nHello {{name}}, the prepaid wallet of **{{partner_name}}**"
+        " has **{{available}}** left, which doesn't cover its next sale. Its new SIM sales are"
+        " paused until the wallet is topped up.\n\n{{button}}",
+        "Top up the wallet",
+        "wallet_url",
+        (*_COMMON, "partner_name", "available", "balance", "wallet_url"),
+    ),
+    TemplateDef(
+        "wallet_topped_up",
+        "Wallet topped up",
+        "Receipt sent to an account on wallet billing when money is added to its wallet.",
+        "{{amount}} added to your {{platform_name}} wallet",
+        "# Wallet topped up\n\nHello {{name}}, **{{amount}}** was added to the prepaid wallet of"
+        " **{{account_name}}**.\n\n- New balance: **{{balance}}**\n- Reference: {{reference}}\n\n"
+        "{{button}}",
+        "Open the wallet",
+        "wallet_url",
+        (*_COMMON, "amount", "balance", "reference", "wallet_url"),
+    ),
+    TemplateDef(
         "test",
         "Test message",
         "Sent from the mail settings to check that sending works.",
@@ -260,6 +314,12 @@ SAMPLE_VALUES = {
     "created_by": "ops@acme.example.com",
     "code": "4821",
     "minutes": "10",
+    "available": "18.40 USD",
+    "balance": "18.40 USD",
+    "threshold": "100.00 USD",
+    "amount": "500.00 USD",
+    "reference": "Bank transfer 2026-1128",
+    "partner_name": "Acme Mobile",
 }
 
 

@@ -13,6 +13,7 @@ import { PromotionsPage } from "@/modules/promotions/PromotionsPage";
 import { GatewaysPage, GatewayWizard } from "@/modules/payments/GatewaysPage";
 import { AccountPaymentsPage, PaymentsPage } from "@/modules/payments/PaymentsPage";
 import { ReportsPage } from "@/modules/reports/ReportsPage";
+import { WalletPage, WalletsPage } from "@/modules/wallets/WalletsPage";
 import { StorefrontEditor } from "@/modules/storefronts/StorefrontEditor";
 import { StorefrontsPage } from "@/modules/storefronts/StorefrontsPage";
 import { DashboardPage } from "@/modules/dashboard/DashboardPage";
@@ -79,6 +80,8 @@ export function App() {
         <Route path="storefronts/:tenantId" element={<Need any={["storefront.view"]}><StorefrontEditor /></Need>} />
         <Route path="payments" element={<Need any={["payments.view", "payments.gateways"]}><PaymentsPage /></Need>} />
         <Route path="payments/:tenantId" element={<Need any={["payments.view"]}><AccountPaymentsPage /></Need>} />
+        <Route path="wallets" element={<Need any={["wallet.view"]}><WalletsPage /></Need>} />
+        <Route path="wallets/:tenantId" element={<Need any={["wallet.view"]}><WalletPage /></Need>} />
         <Route path="reports" element={<Need any={["reports.view"]}><ReportsPage /></Need>} />
         <Route path="users" element={<Need any={["users.view"]}><UsersPage /></Need>} />
         <Route path="roles" element={<Need any={["users.view"]}><RolesPage /></Need>} />

@@ -8697,6 +8697,463 @@
         }
       }
     },
+    "/api/v1/wallets": {
+      "get": {
+        "tags": [
+          "wallets"
+        ],
+        "summary": "List Wallets",
+        "operationId": "list_wallets_api_v1_wallets_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/wallets/me": {
+      "get": {
+        "tags": [
+          "wallets"
+        ],
+        "summary": "My Wallet",
+        "description": "The signed-in account's own wallet, for the notice at the top of every page. Only users\nwho can see the wallet learn its figures.",
+        "operationId": "my_wallet_api_v1_wallets_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/wallets/{tenant_id}": {
+      "get": {
+        "tags": [
+          "wallets"
+        ],
+        "summary": "Get Wallet",
+        "operationId": "get_wallet_api_v1_wallets__tenant_id__get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 366,
+              "minimum": 1,
+              "default": 30,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/wallets/{tenant_id}/entries": {
+      "get": {
+        "tags": [
+          "wallets"
+        ],
+        "summary": "List Entries",
+        "operationId": "list_entries_api_v1_wallets__tenant_id__entries_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 12
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EntryOut"
+                  },
+                  "title": "Response List Entries Api V1 Wallets  Tenant Id  Entries Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/wallets/{tenant_id}/entries.csv": {
+      "get": {
+        "tags": [
+          "wallets"
+        ],
+        "summary": "Entries Csv",
+        "operationId": "entries_csv_api_v1_wallets__tenant_id__entries_csv_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/wallets/{tenant_id}/top-ups": {
+      "post": {
+        "tags": [
+          "wallets"
+        ],
+        "summary": "Top Up",
+        "description": "Money received from the account: add it to its wallet (sales start again at once).",
+        "operationId": "top_up_api_v1_wallets__tenant_id__top_ups_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TopUpIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/wallets/{tenant_id}/adjustments": {
+      "post": {
+        "tags": [
+          "wallets"
+        ],
+        "summary": "Adjust",
+        "description": "A correction in (positive) or out (negative), with the reason, which the account sees.",
+        "operationId": "adjust_api_v1_wallets__tenant_id__adjustments_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/wallets/{tenant_id}/settings": {
+      "put": {
+        "tags": [
+          "wallets"
+        ],
+        "summary": "Save Settings",
+        "description": "The low-balance alert level (empty: warn only when sales stop), and the currency while\nthe wallet has never been used.",
+        "operationId": "save_settings_api_v1_wallets__tenant_id__settings_put",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/reports/meta": {
       "get": {
         "tags": [
@@ -13058,6 +13515,97 @@
         }
       }
     },
+    "/partner-api/v1/wallet": {
+      "get": {
+        "tags": [
+          "partner api"
+        ],
+        "summary": "Wallet",
+        "description": "The account's prepaid wallet: what is left for new sales. Always the real wallet, for\nsandbox keys too (it is the account's billing, not test data).",
+        "operationId": "wallet_partner_api_v1_wallet_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/partner-api/v1/wallet/transactions": {
+      "get": {
+        "tags": [
+          "partner api"
+        ],
+        "summary": "Wallet Transactions",
+        "description": "The wallet's ledger, newest first. Page with `before` = the last id you got.",
+        "operationId": "wallet_transactions_partner_api_v1_wallet_transactions_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Ids below this (next page)",
+              "title": "Before"
+            },
+            "description": "Ids below this (next page)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WalletTransaction"
+                  },
+                  "title": "Response Wallet Transactions Partner Api V1 Wallet Transactions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/store-api/v1/domain-check": {
       "get": {
         "tags": [
@@ -13512,7 +14060,7 @@
           "store"
         ],
         "summary": "Checkout",
-        "description": "Make the order and its payment page at the provider; the browser goes to `checkout_url`.\n\nThe price is worked out here from the catalogue and the promo code, never taken from the\nbrowser. A shop seen through a preview link pays in test mode only.",
+        "description": "Make the order and its payment page at the provider; the browser goes to `checkout_url`.\n\nThe price is worked out here from the catalogue and the promo code, never taken from the\nbrowser. A shop seen through a preview link pays in test mode only.\n\nWhen the shop or an account above it pays by prepaid wallet, the sale's cost is held from\neach wallet before the payment page opens. A wallet that can't cover it turns the sale away\nwith a neutral \"temporarily unavailable\": the customer never learns why.",
         "operationId": "checkout_store_api_v1_stores__slug__checkout_post",
         "parameters": [
           {
@@ -13557,11 +14105,7 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Checkout Store Api V1 Stores  Slug  Checkout Post"
-                }
+                "schema": {}
               }
             }
           },
@@ -14180,6 +14724,33 @@
           "entity_type"
         ],
         "title": "ActivityOut"
+      },
+      "AdjustIn": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Amount"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "reason"
+        ],
+        "title": "AdjustIn"
       },
       "Alert": {
         "properties": {
@@ -21851,6 +22422,129 @@
         ],
         "title": "EmailCodeSent"
       },
+      "EntryOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "balance_after": {
+            "type": "number",
+            "title": "Balance After"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "order_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Number"
+          },
+          "seller_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "kind",
+          "amount",
+          "balance_after",
+          "currency",
+          "order_id",
+          "order_number",
+          "seller_name",
+          "description",
+          "reference",
+          "note",
+          "created_by"
+        ],
+        "title": "EntryOut"
+      },
       "EventOut": {
         "properties": {
           "at": {
@@ -22442,6 +23136,42 @@
           "monitor_running"
         ],
         "title": "HealthOut"
+      },
+      "HoldOut": {
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "title": "Order Id"
+          },
+          "order_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Number"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "order_number",
+          "amount",
+          "created_at"
+        ],
+        "title": "HoldOut"
       },
       "HourPoint": {
         "properties": {
@@ -24416,6 +25146,73 @@
           "csrf_token"
         ],
         "title": "Me"
+      },
+      "MeOut": {
+        "properties": {
+          "on_wallet": {
+            "type": "boolean",
+            "title": "On Wallet"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "low",
+                  "paused"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "available": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          },
+          "refused_sales": {
+            "type": "integer",
+            "title": "Refused Sales",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "on_wallet"
+        ],
+        "title": "MeOut"
       },
       "MenuItemForm": {
         "properties": {
@@ -27112,6 +27909,44 @@
           "paid_orders"
         ],
         "title": "PayAccount"
+      },
+      "Period": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "top_ups": {
+            "type": "number",
+            "title": "Top Ups"
+          },
+          "sales": {
+            "type": "number",
+            "title": "Sales"
+          },
+          "refunds": {
+            "type": "number",
+            "title": "Refunds"
+          },
+          "adjustments": {
+            "type": "number",
+            "title": "Adjustments"
+          },
+          "sale_count": {
+            "type": "integer",
+            "title": "Sale Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "top_ups",
+          "sales",
+          "refunds",
+          "adjustments",
+          "sale_count"
+        ],
+        "title": "Period"
       },
       "PermissionOut": {
         "properties": {
@@ -33296,6 +34131,40 @@
         ],
         "title": "SettingsForm"
       },
+      "SettingsIn": {
+        "properties": {
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "title": "SettingsIn"
+      },
       "SettingsOut": {
         "properties": {
           "own": {
@@ -38296,6 +39165,51 @@
         ],
         "title": "Timezone"
       },
+      "TopUpIn": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Amount"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount"
+        ],
+        "title": "TopUpIn"
+      },
       "Totals": {
         "properties": {
           "bundles": {
@@ -39056,6 +39970,389 @@
           "level"
         ],
         "title": "VariableOut"
+      },
+      "WalletDetail": {
+        "properties": {
+          "wallet": {
+            "$ref": "#/components/schemas/WalletOut"
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "holds": {
+            "items": {
+              "$ref": "#/components/schemas/HoldOut"
+            },
+            "type": "array",
+            "title": "Holds"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/EntryOut"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "more": {
+            "type": "boolean",
+            "title": "More"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wallet",
+          "period",
+          "holds",
+          "entries",
+          "more"
+        ],
+        "title": "WalletDetail"
+      },
+      "WalletList": {
+        "properties": {
+          "wallets": {
+            "items": {
+              "$ref": "#/components/schemas/WalletOut"
+            },
+            "type": "array",
+            "title": "Wallets"
+          },
+          "attention": {
+            "type": "integer",
+            "title": "Attention"
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wallets",
+          "attention",
+          "can_manage"
+        ],
+        "title": "WalletList"
+      },
+      "WalletOut": {
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "parent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Name"
+          },
+          "own": {
+            "type": "boolean",
+            "title": "Own"
+          },
+          "on_wallet": {
+            "type": "boolean",
+            "title": "On Wallet"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "balance": {
+            "type": "number",
+            "title": "Balance"
+          },
+          "reserved": {
+            "type": "number",
+            "title": "Reserved"
+          },
+          "available": {
+            "type": "number",
+            "title": "Available"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "low",
+              "paused"
+            ],
+            "title": "State"
+          },
+          "refused_sales": {
+            "type": "integer",
+            "title": "Refused Sales"
+          },
+          "paused_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused Since"
+          },
+          "last_refused_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Refused At"
+          },
+          "last_refusal_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Refusal Reason"
+          },
+          "last_top_up_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Top Up At"
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage"
+          },
+          "can_change_currency": {
+            "type": "boolean",
+            "title": "Can Change Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tenant_id",
+          "name",
+          "type",
+          "logo_url",
+          "parent_name",
+          "own",
+          "on_wallet",
+          "currency",
+          "balance",
+          "reserved",
+          "available",
+          "threshold",
+          "state",
+          "refused_sales",
+          "paused_since",
+          "last_refused_at",
+          "last_refusal_reason",
+          "last_top_up_at",
+          "can_manage",
+          "can_change_currency"
+        ],
+        "title": "WalletOut"
+      },
+      "WalletState": {
+        "properties": {
+          "billing": {
+            "type": "string",
+            "title": "Billing"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "balance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance"
+          },
+          "held": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held"
+          },
+          "available": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available"
+          },
+          "low_balance_threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low Balance Threshold"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          }
+        },
+        "type": "object",
+        "required": [
+          "billing"
+        ],
+        "title": "WalletState"
+      },
+      "WalletTransaction": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "balance_after": {
+            "type": "number",
+            "title": "Balance After"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "order_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Number"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "amount",
+          "balance_after",
+          "currency",
+          "order_number",
+          "description",
+          "reference"
+        ],
+        "title": "WalletTransaction"
       },
       "app__modules__dashboard__router__DayPoint": {
         "properties": {

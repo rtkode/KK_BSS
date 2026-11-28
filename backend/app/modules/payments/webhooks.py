@@ -13,10 +13,10 @@ import logging
 
 from fastapi import APIRouter, HTTPException, Request, status
 
-from app.core.deps import DbDep, SettingsDep
+from app.core.deps import DbDep, MailerDep, SettingsDep
 from app.models import TenantPaymentGateway
 from app.services import payments as svc
-from app.services import stripe_api
+from app.services import stripe_api, wallets
 from app.services.stripe_api import StripeError
 
 log = logging.getLogger("app.payments")
@@ -25,8 +25,8 @@ MAX_EVENT_BYTES = 512 * 1024
 
 
 @router.post("/store-api/v1/payments/webhooks/stripe/{tg_id}", include_in_schema=False)
-async def stripe_webhook(tg_id: str, request: Request, db: DbDep,
-                         settings: SettingsDep) -> dict[str, str]:  # fmt: skip
+async def stripe_webhook(tg_id: str, request: Request, db: DbDep, settings: SettingsDep,
+                         mailer: MailerDep) -> dict[str, str]:  # fmt: skip
     tg = db.get(TenantPaymentGateway, tg_id[:36])
     if tg is None or tg.gateway.provider != "stripe":
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
@@ -45,4 +45,5 @@ async def stripe_webhook(tg_id: str, request: Request, db: DbDep,
     if bool(event.get("livemode")) != (tg.mode == "live"):
         return {"result": "ignored (other mode)"}
     result = svc.handle_event(db, tg, event)
+    wallets.send_alerts(db, mailer.send)  # a sale that took a wallet below its alert level
     return {"result": result}

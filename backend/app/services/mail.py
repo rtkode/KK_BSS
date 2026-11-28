@@ -182,6 +182,7 @@ def common_values(
         "account_name": tenant.name if tenant else "",
         "login_url": login_portal.login_url(settings, page, fallback_url),
         "api_url": f"{url}/api-keys",
+        "wallet_url": f"{url}/wallets",
         "year": str(utcnow().year),
     }
 

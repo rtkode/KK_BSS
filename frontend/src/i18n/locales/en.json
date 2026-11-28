@@ -547,7 +547,9 @@
       "storefront_templates": "Upload storefront templates and choose which are offered",
       "payments_view": "View the account's payment gateway and its shop's payments",
       "payments_manage": "Enter payment gateway keys, verify them and switch the gateway on or off",
-      "payments_gateways": "Set up payment gateways in master data and assign them to accounts"
+      "payments_gateways": "Set up payment gateways in master data and assign them to accounts",
+      "wallet_view": "View prepaid wallets: your own balance and transactions, and those of accounts below",
+      "wallet_manage": "Top up and correct the prepaid wallets of accounts below, set their low-balance alerts"
     },
     "scopes": {
       "account_read": "Read the account and key details",
@@ -628,6 +630,10 @@
       "partner_api_live": {
         "name": "Live approval",
         "description": "Approve live API access for accounts below"
+      },
+      "billing_wallets": {
+        "name": "Wallets of accounts below",
+        "description": "Top up and correct the prepaid wallets of accounts below"
       }
     }
   },
@@ -2899,7 +2905,8 @@
       "catalogues": "Catalogues",
       "promotions": "Promotions",
       "storefront": "Storefront",
-      "payments": "Payments"
+      "payments": "Payments",
+      "wallet": "Wallet"
     },
     "page": {
       "continue": "Continue setup",
@@ -4925,6 +4932,141 @@
       "partner": "Partner",
       "reseller": "Reseller",
       "platform": "Platform"
+    }
+  },
+  "wallets": {
+    "title": "Wallets",
+    "subtitle": "Prepaid balances. Each sale is paid from the seller's wallet at its rate card price.",
+    "oneSubtitle": "Prepaid wallet: balance, top-ups and every transaction",
+    "backToList": "All wallets",
+    "yourWallet": "Your wallet",
+    "belowTitle": "Accounts below you",
+    "emptyTitle": "No accounts on wallet billing yet",
+    "emptyBody": "Set a partner's billing model to Wallet (partner page > Overview > Commercial terms). Its wallet appears here, ready for its first top-up.",
+    "kpi": {
+      "held": "Held in wallets",
+      "heldHint_one": "{count} account on wallet billing",
+      "heldHint_other": "{count} accounts on wallet billing",
+      "low": "Running low",
+      "lowHint": "Below their alert level",
+      "paused": "Sales paused",
+      "pausedHint_one": "{count} sale turned away",
+      "pausedHint_other": "{count} sales turned away"
+    },
+    "search": "Search accounts",
+    "filterAll": "All",
+    "filterAttention": "Need attention ({count})",
+    "noMatch": "No wallets match.",
+    "heldWith": "Under {name}",
+    "type": {
+      "partner": "Partner",
+      "reseller": "Reseller",
+      "platform": "Platform"
+    },
+    "notOnWallet": "Not on wallet",
+    "notOnWalletNote": "This account no longer pays by wallet. Its wallet and history are kept, but sales don't use it.",
+    "available": "Available for sales",
+    "heldNow": "{amount} held for payments",
+    "balanceIs": "Balance {amount}",
+    "alertAt": "Alert at {amount}",
+    "noAlert": "No alert level",
+    "turnedAway_one": "{count} sale turned away",
+    "turnedAway_other": "{count} sales turned away",
+    "lastTopUp": "Topped up {date}",
+    "neverTopped": "Never topped up",
+    "manage": "Manage",
+    "open": "Open",
+    "state": {
+      "ok": "Healthy",
+      "low": "Low balance",
+      "paused": "Sales paused"
+    },
+    "pausedTitle": "New sales are paused",
+    "pausedOwn": "Your wallet doesn't cover the next sale. Ask {name} to top it up; sales start again by themselves.",
+    "pausedBelow": "This wallet doesn't cover the next sale. Top it up and sales start again by themselves.",
+    "pausedCount_one": "{count} sale turned away since {date}.",
+    "pausedCount_other": "{count} sales turned away since {date}.",
+    "pausedCustomers": "Customers only see that the plan is temporarily unavailable, never why.",
+    "thePlatform": "the platform",
+    "lastRefusal": "Last sale turned away on {date}: {reason}",
+    "alertLine": "An email and a notice go out when it drops below {amount}.",
+    "noAlertLine": "No low-balance alert set: a warning goes out only when sales stop.",
+    "topUp": "Top up",
+    "correct": "Correct",
+    "alertLevel": "Alert level",
+    "howToTopUp": "To add funds, pay {name} as agreed. They top up the wallet and you get a receipt by email.",
+    "balance": "Balance",
+    "balanceHint": "Money paid in, less sales",
+    "held": "Held",
+    "heldHint": "Held for customers on the payment page right now",
+    "lastTopUpLabel": "Last top-up",
+    "currency": "Currency",
+    "period": {
+      "topUps": "Topped up",
+      "sales_one": "Spent on {count} sale",
+      "sales_other": "Spent on {count} sales",
+      "refunds": "Refunded",
+      "adjustments": "Corrections",
+      "note": "Last {days} days."
+    },
+    "holdsTitle": "Held for payments in progress",
+    "holdsHint": "Counted against what's available until the customer pays (then it's a sale) or doesn't (then it's let go).",
+    "ledger": {
+      "title": "Transactions",
+      "hint": "Every top-up, sale, refund and correction, with the balance after it.",
+      "type": "Type",
+      "allTypes": "All types",
+      "csv": "Download CSV",
+      "date": "Date",
+      "details": "Details",
+      "note": "Note",
+      "amount": "Amount",
+      "balance": "Balance",
+      "empty": "No transactions yet.",
+      "soldBy": "Sold by {name}",
+      "ref": "Ref. {ref}",
+      "by": "By {name}",
+      "more": "Show older"
+    },
+    "kind": {
+      "top_up": "Top-up",
+      "sale": "Sale",
+      "refund": "Refund",
+      "adjustment": "Correction"
+    },
+    "dlg": {
+      "topUpTitle": "Top up {name}",
+      "topUpIntro": "Enter the money you have received from this account. It is available for sales straight away.",
+      "amount": "Amount ({currency})",
+      "reference": "Payment reference",
+      "referenceHint": "Bank transfer or receipt number. The account sees it on its statement.",
+      "note": "Internal note",
+      "noteHint": "Only your side sees this.",
+      "newBalance": "New balance",
+      "resumes": "Sales start again as soon as the wallet covers them.",
+      "addFunds": "Add funds",
+      "adjustTitle": "Correct the wallet",
+      "adjustIntro": "For mistakes and credits: a top-up entered twice, a goodwill credit. The account sees the reason.",
+      "out": "Take money out",
+      "in": "Add money",
+      "reason": "Reason",
+      "reasonHint": "Shown to the account on its statement and kept in the audit log.",
+      "saveCorrection": "Save correction",
+      "settingsTitle": "Low-balance alert",
+      "threshold": "Alert when available drops below ({currency})",
+      "thresholdHint": "Leave empty to warn only when sales stop.",
+      "thresholdNone": "No alert",
+      "whoTitle": "Who is told",
+      "whoBody": "The account's billing contact and its users who can see the wallet get an email, and see a notice in the app. When sales stop, your users who top up wallets are told too.",
+      "currencyHint": "The wallet's currency must match the account's rate card. It can change only until the wallet is first used.",
+      "currencyFixed": "Currency: {currency}. It can't change once the wallet has been used."
+    },
+    "banner": {
+      "low": "Wallet balance low:",
+      "lowRest": "{amount} left, below your alert level of {threshold}. Top up soon to keep selling without a break.",
+      "paused": "Sales are paused:",
+      "pausedRest": "your wallet has {amount} left, which doesn't cover the next sale. Top it up and sales start again by themselves.",
+      "open": "Open wallet"
     }
   }
 }

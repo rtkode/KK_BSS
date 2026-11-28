@@ -16,6 +16,7 @@ import json
 import logging
 import secrets
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
 from decimal import Decimal
@@ -35,7 +36,7 @@ from app.models import (
     TenantPaymentGateway,
 )
 from app.models.base import utcnow
-from app.services import finance, stripe_api
+from app.services import finance, stripe_api, wallets
 from app.services import payment_providers as providers
 from app.services import promotions as promos
 from app.services.stripe_api import StripeError
@@ -327,8 +328,11 @@ class Sale:
 def start_checkout(
     db: Session, settings: Settings, tenant: Tenant, tg: TenantPaymentGateway, sale: Sale,
     email: str, shop_name: str, return_url: str,
+    before_payment: Callable[[StoreOrder], None] | None = None,
 ) -> StoreOrder:  # fmt: skip
-    """Make the order and its payment page at the provider."""
+    """Make the order and its payment page at the provider. `before_payment` runs once the
+    order exists, before the provider is asked for the payment page (wallets hold the sale's
+    cost there)."""
     p = provider_of(tg)
     keys = read_secrets(settings, tg)
     q = sale.promo if sale.promo and sale.promo.ok else None
@@ -350,6 +354,8 @@ def start_checkout(
             finance.snapshot(db, order)
     except Exception:  # never stop a sale over reporting; it is costed later instead
         log.exception("Could not cost order %s", order.number)
+    if before_payment is not None:
+        before_payment(order)
     sep = "&" if "?" in return_url else "?"
     back = f"{return_url}{sep}order={order.id}&key={order.access_key}"
     desc = " · ".join(x for x in (sale.data_label, f"{sale.validity_days} days"
@@ -384,6 +390,7 @@ def start_checkout(
     except StripeError as e:
         order.status = "failed"
         order.failure_message = e.message[:500]
+        wallets.release(db, order)
         db.flush()
         raise PaymentError(e.message) from None
     order.provider_session_id = s.get("id")
@@ -401,6 +408,7 @@ def mark_paid(db: Session, order: StoreOrder, payment_id: str | None) -> bool:
     order.provider_payment_id = payment_id or order.provider_payment_id
     order.fulfilment = "waiting"
     order.failure_message = None
+    wallets.capture(db, order)  # the sale's cost leaves the prepaid wallets, if any
     if order.promotion_id:
         p = db.get(Promotion, order.promotion_id)
         code = db.get(PromoCode, order.promo_code_id) if order.promo_code_id else None
@@ -419,6 +427,7 @@ def apply_session(db: Session, order: StoreOrder, s: dict[str, Any]) -> None:
                   else (s.get("payment_intent") or {}).get("id"))  # fmt: skip
     elif s.get("status") == "expired" and order.status == "pending":
         order.status = "expired"
+        wallets.release(db, order)
         db.flush()
 
 
@@ -452,6 +461,7 @@ def handle_event(db: Session, tg: TenantPaymentGateway, event: dict[str, Any]) -
             if order.status == "pending":
                 order.status = "failed"
                 order.failure_message = "The payment did not go through."
+                wallets.release(db, order)
                 db.flush()
             return "failed"
         apply_session(db, order, obj)
@@ -462,6 +472,8 @@ def handle_event(db: Session, tg: TenantPaymentGateway, event: dict[str, Any]) -
             StoreOrder.tenant_id == tg.tenant_id, StoreOrder.provider_payment_id == pi
         )) if pi else None  # fmt: skip
         if order is not None and obj.get("refunded"):
+            if order.status != "refunded":
+                wallets.refund(db, order)
             order.status = "refunded"
             db.flush()
             return "refunded"

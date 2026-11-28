@@ -55,6 +55,7 @@ from app.modules.system.menu_router import router as menu_router
 from app.modules.system.router import router as system_router
 from app.modules.system.security_router import router as security_router
 from app.modules.tenants.router import router as tenants_router
+from app.modules.wallets.router import router as wallets_router
 from app.services import db_monitor, db_worker, sessions
 from app.services.bootstrap import bootstrap, start_sandbox
 from app.services.db_switch import SwitchState
@@ -243,6 +244,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         promotions_router,
         storefronts_router,
         payments_router,
+        wallets_router,
         reports_router,
         partners_router,
         s2p_router,

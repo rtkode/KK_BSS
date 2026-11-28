@@ -9,6 +9,7 @@ accounts above it or beside it).
 
 from __future__ import annotations
 
+import contextlib
 import re
 import uuid
 from datetime import date, datetime
@@ -48,7 +49,7 @@ from app.models import (
 )
 from app.models.base import utcnow
 from app.models.partner import BILLING_MODELS, CONTACT_ROLES, SEGMENTS
-from app.services import audit, iam, partner_rates, partners, tenants
+from app.services import audit, iam, partner_rates, partners, tenants, wallets
 from app.services.media import MediaError, media_url, save_image
 from app.services.tenancy import TenantRuleError, ancestor_ids, can_access
 
@@ -1038,6 +1039,15 @@ def save_company(
     return _detail(db, ctx, t)
 
 
+def _open_wallet(db: Session, ctx: SessionContext, t: Tenant) -> None:
+    """An account put on wallet billing gets its wallet, and the Payments and billing module so
+    its people can see the wallet (when the account above has the module)."""
+    wallets.ensure(db, t.id, ctx.user.email)
+    if not tenants.module_enabled(db, t.id, "billing"):
+        with contextlib.suppress(tenants.ModuleRuleError):
+            tenants.set_module(db, t, "billing", True)
+
+
 @router.put("/{tenant_id}/commercial", response_model=PartnerDetail)
 def save_commercial(
     tenant_id: uuid.UUID, form: CommercialIn, db: DbDep, meta: MetaDep, ctx: ManageCtx
@@ -1047,8 +1057,13 @@ def save_commercial(
         raise _bad("The contract can't end before it starts.")
     if form.billing_model == "postpaid" and not form.payment_terms_days:
         raise _bad("Postpaid partners need payment terms (days).")
+    was = p.billing_model
     for k, v in form.model_dump().items():
         setattr(p, k, str(v) if k == "billing_email" and v else v)
+    if p.billing_model == "wallet":
+        _open_wallet(db, ctx, t)
+        if was != "wallet":
+            _record(db, meta, ctx, t, "wallet.billing_on", {"previous": was})
     _bump(p, "commercial")
     _record(
         db,

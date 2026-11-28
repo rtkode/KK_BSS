@@ -173,6 +173,16 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Set up payment gateways in master data and assign them to accounts (platform only)",
     ),
     PermissionDef(
+        "wallet.view",
+        "billing",
+        "View prepaid wallets: your own balance and transactions, and those of accounts below",
+    ),
+    PermissionDef(
+        "wallet.manage",
+        "billing",
+        "Top up and correct the prepaid wallets of accounts below, set their low-balance alerts",
+    ),
+    PermissionDef(
         "reports.view",
         "reporting",
         "View financial reports: sales, profit and loss, products and partners",
@@ -280,6 +290,13 @@ SUBMODULES: tuple[SubModuleDef, ...] = (
         ("promo.view", "promo.manage"),
     ),
     SubModuleDef(
+        "billing.wallets",
+        "billing",
+        "Wallets of accounts below",
+        "Top up and correct the prepaid wallets of accounts below",
+        ("wallet.manage",),
+    ),
+    SubModuleDef(
         "partner_api.keys",
         "partner_api",
         "API keys",
@@ -324,6 +341,7 @@ _PARTNER_ADMIN = (
     "api.credentials.view", "api.credentials.manage", "api.live.approve",
     "inventory.view", "catalogue.view", "catalogue.manage", "promo.view", "promo.manage",
     "storefront.view", "storefront.manage", "payments.view", "payments.manage", "reports.view",
+    "wallet.view", "wallet.manage",
 )  # fmt: skip
 
 ROLES: tuple[RoleDef, ...] = (
@@ -358,6 +376,7 @@ ROLES: tuple[RoleDef, ...] = (
             "storefront.view",
             "payments.view",
             "reports.view",
+            "wallet.view",
         ),
         ("partner",),
     ),
@@ -386,6 +405,7 @@ ROLES: tuple[RoleDef, ...] = (
             "payments.view",
             "payments.manage",
             "reports.view",
+            "wallet.view",
         ),
         ("reseller",),
     ),

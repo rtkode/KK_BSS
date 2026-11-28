@@ -27,24 +27,32 @@ with an admin's session there.
 from __future__ import annotations
 
 import hmac
+import logging
 from decimal import Decimal
 from pathlib import PurePosixPath
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
+from fastapi.responses import (
+    FileResponse,
+    HTMLResponse,
+    JSONResponse,
+    RedirectResponse,
+    Response,
+)
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.core.deps import DbDep, SettingsDep
+from app.core.deps import DbDep, MailerDep, SettingsDep
 from app.models import Branding, StoreOrder
-from app.services import payments
+from app.services import payments, wallets
 from app.services import promotions as promos
 from app.services import storefront_templates as tpl
 from app.services import storefronts as svc
 from app.services.media import media_path
 
+log = logging.getLogger("app.store")
 STORE_API = "/store-api/v1"
 router = APIRouter(tags=["store"])
 
@@ -214,13 +222,18 @@ def _order_out(o: StoreOrder) -> dict[str, Any]:
     }  # fmt: skip
 
 
-@router.post(f"{STORE_API}/stores/{{slug}}/checkout")
+@router.post(f"{STORE_API}/stores/{{slug}}/checkout", response_model=None)
 def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
-             settings: SettingsDep, preview: str | None = Preview) -> dict[str, Any]:  # fmt: skip
+             settings: SettingsDep, mailer: MailerDep,
+             preview: str | None = Preview) -> dict[str, Any] | JSONResponse:  # fmt: skip
     """Make the order and its payment page at the provider; the browser goes to `checkout_url`.
 
     The price is worked out here from the catalogue and the promo code, never taken from the
-    browser. A shop seen through a preview link pays in test mode only."""
+    browser. A shop seen through a preview link pays in test mode only.
+
+    When the shop or an account above it pays by prepaid wallet, the sale's cost is held from
+    each wallet before the payment page opens. A wallet that can't cover it turns the sale away
+    with a neutral "temporarily unavailable": the customer never learns why."""
     shop = _shop(request, db, settings, slug, preview)
     _limit(request, "checkout")
     shelf = svc.Shelf.load(db, shop.tenant.id)
@@ -258,18 +271,38 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
     )  # fmt: skip
     name = shop.storefront.display_name or shop.tenant.name
     back = _return_url(settings, request, shop, body.return_url)
+    charges: list[wallets.Charge] = []
+    locked: dict[Any, Any] = {}
+    if wallets.charged(settings.wallet_charge_test_orders, tg.mode):
+        tenant_id = shop.tenant.id
+        try:
+            charges = wallets.charges_for(db, shop.tenant, o.catalogue, o.bundle, shelf.currency)
+            locked = wallets.reserve(db, charges)
+        except wallets.Refused as refused:
+            db.rollback()
+            wallets.note_refusal(db, refused)
+            wallets.send_alerts(db, mailer.send)
+            db.commit()
+            log.info("Sale in shop %s turned away by a wallet: %s", tenant_id, refused.reason)
+            # Returned, not raised, so the warning emails queued above still go out.
+            return JSONResponse({"detail": [wallets.UNAVAILABLE]}, status.HTTP_409_CONFLICT)
     try:
-        order = payments.start_checkout(db, settings, shop.tenant, tg, sale, email, name, back)
+        order = payments.start_checkout(
+            db, settings, shop.tenant, tg, sale, email, name, back,
+            before_payment=lambda order: wallets.hold(db, locked, charges, order),
+        )  # fmt: skip
     except payments.PaymentError as e:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, [f"The payment page couldn't be "
                                                           f"opened: {e}"]) from None  # fmt: skip
+    db.commit()  # the order (and what it holds) exists before the customer can pay
+    wallets.send_alerts(db, mailer.send)  # this sale took a wallet below its alert level
     return {"order_id": order.id, "key": order.access_key, "number": order.number,
             "checkout_url": order.checkout_url}  # fmt: skip
 
 
 @router.get(f"{STORE_API}/stores/{{slug}}/orders/{{order_id}}")
 def order_status(slug: str, order_id: str, request: Request, db: DbDep, settings: SettingsDep,
-                 key: str = Query(max_length=64)) -> dict[str, Any]:  # fmt: skip
+                 mailer: MailerDep, key: str = Query(max_length=64)) -> dict[str, Any]:  # fmt: skip
     """An order, for the customer coming back from the payment page (with the order's key)."""
     _limit(request)
     shop = svc.by_slug(db, slug)
@@ -278,6 +311,7 @@ def order_status(slug: str, order_id: str, request: Request, db: DbDep, settings
             or not hmac.compare_digest(o.access_key, key)):  # fmt: skip
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
     payments.sync_order(db, settings, o)
+    wallets.send_alerts(db, mailer.send)
     return _order_out(o)
 
 

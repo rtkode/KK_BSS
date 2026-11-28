@@ -148,6 +148,33 @@ def _q(v: Decimal | None) -> Decimal | None:
     return None if v is None else v.quantize(SIX, rounding=ROUND_HALF_UP)
 
 
+def chain_pays(
+    db: Session, accounts: list[Tenant], c: PartnerCatalogue | None, b: CatalogueBundle | None,
+    currency: str, supplier_id: str, problems: list[str] | None = None,
+) -> list[Decimal | None]:  # fmt: skip
+    """What each account in `accounts` (seller first) pays the account above it for the plan,
+    at its active rate card now. None where it can't be priced (the reason goes to `problems`)."""
+    problems = problems if problems is not None else []
+    pays: list[Decimal | None] = []
+    for t in accounts:
+        card = pr.active_card(db, t.id)
+        if c is None or b is None:
+            pays.append(None)
+            continue
+        if card is None:
+            problems.append(f"{t.name} has no active rate card.")
+            pays.append(None)
+            continue
+        if card.currency != currency:
+            problems.append(f"{t.name}'s rate card is in {card.currency}, the order in "
+                            f"{currency}.")  # fmt: skip
+        v = _cost(_card_table(card, supplier_id), c, b)
+        if v is None:
+            problems.append(f"{t.name}'s rate card doesn't price every country of this plan.")
+        pays.append(_q(v))
+    return pays
+
+
 def snapshot(db: Session, order: StoreOrder, *, estimated: bool = False,
              on: date | None = None) -> None:  # fmt: skip
     """Work out and keep how the order's money splits between the accounts it passed through.
@@ -166,23 +193,7 @@ def snapshot(db: Session, order: StoreOrder, *, estimated: bool = False,
     order.supplier_id = supplier_id or None
 
     # What each account in the chain pays the account above for this plan.
-    pays: list[Decimal | None] = []
-    for t in accounts:
-        card = pr.active_card(db, t.id)
-        if c is None or b is None:
-            pays.append(None)
-            continue
-        if card is None:
-            problems.append(f"{t.name} has no active rate card.")
-            pays.append(None)
-            continue
-        if card.currency != order.currency:
-            problems.append(f"{t.name}'s rate card is in {card.currency}, the order in "
-                            f"{order.currency}.")  # fmt: skip
-        v = _cost(_card_table(card, supplier_id), c, b)
-        if v is None:
-            problems.append(f"{t.name}'s rate card doesn't price every country of this plan.")
-        pays.append(_q(v))
+    pays = chain_pays(db, accounts, c, b, order.currency, supplier_id, problems)
     if c is None or b is None:
         problems.append("The plan was deleted before it could be costed.")
 
