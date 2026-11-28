@@ -6,6 +6,7 @@ from __future__ import annotations
 import io
 import json
 import zipfile
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import select
@@ -315,6 +316,7 @@ def test_builtin_templates_install_once(client: Any) -> None:
             version="0.9.0",
             manifest=v.manifest,
             created_by="system",
+            created_at=datetime(2020, 1, 1),
         )
         mine = StorefrontTemplateVersion(
             id="old-mine",
@@ -322,6 +324,7 @@ def test_builtin_templates_install_once(client: Any) -> None:
             version="0.8.0",
             manifest=v.manifest,
             created_by="a@b.c",
+            created_at=datetime(2020, 1, 1),
         )
         s.add_all([old, mine])
         tenants = list(s.scalars(select(Tenant).limit(2)))
