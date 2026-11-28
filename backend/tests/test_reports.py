@@ -177,3 +177,21 @@ def _supplier(admin: Session) -> str:
     rows = admin.get("/api/v1/suppliers").json()
     items = rows["items"] if isinstance(rows, dict) else rows
     return str(items[0]["id"])
+
+
+def test_dashboard_commerce(admin: Session, stripe: FakeStripe) -> None:  # noqa: F811
+    """The dashboard's sales and payments cards: own sales only, order counts for payments."""
+    _pid, slug, nova, hook = _selling_shop(admin)
+    plans = {p["data"]: p for p in admin.client.get(f"{STORE}/stores/{slug}/destinations/IN"
+                                                    ).json()["plans"]}  # fmt: skip
+    _buy(admin, slug, hook, plans["1 GB"], 1)
+    _buy(admin, slug, hook, plans["500 MB"], 2)
+    d = admin.get("/api/v1/dashboard/commerce").json()
+    s, p = d["sales"], d["payments"]
+    assert d["days"] == 30 and s["is_platform"]
+    assert s["orders"] == 0 and s["hidden_test"] == 2  # live payments only
+    assert (p["shops_open"], p["shops_test"], p["shops_live"], p["shops_without"]) == (1, 1, 0, 0)
+    assert p["checkouts"]["paid"] == 2 and p["conversion"] == 100.0
+    assert [g["account"] for g in p["gateways"]] == ["Nova Mobile"]
+    n = nova.get("/api/v1/dashboard/commerce").json()
+    assert n["sales"]["buys_from"] and n["sales"]["hidden_test"] == 2

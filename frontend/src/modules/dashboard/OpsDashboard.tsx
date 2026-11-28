@@ -8,6 +8,7 @@ import { Link } from "react-router-dom";
 import { api, call, type Me, type Schemas } from "@/api/client";
 import { useT } from "@/i18n";
 import { Alert, Spinner, cx } from "@/ui";
+import { CommerceSection } from "./CommerceSection";
 import { NocHero, type BannerSize, type BannerStyle, type Light } from "./NocHero";
 import { Columns, Dot, Kpi, Panel, Ring, Split, TONE, useFmt, type Tone } from "./widgets";
 
@@ -75,6 +76,8 @@ export function OpsDashboard({ me }: { me: Me }) {
         <Kpi icon={Users} accent="bg-amber-50 text-amber-700" label={t("dashboard.ops.kpi.users")} value={fmt.num(d.users.online)} to="/users"
           sub={t("dashboard.ops.kpi.usersSub", { logins: d.users.logins_24h, total: d.users.active })} />
       </div>
+
+      <CommerceSection />
 
       <div className="grid gap-5 xl:grid-cols-3">
         <div className="space-y-5 xl:col-span-2">

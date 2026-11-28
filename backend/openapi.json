@@ -12993,6 +12993,28 @@
         }
       }
     },
+    "/api/v1/dashboard/commerce": {
+      "get": {
+        "tags": [
+          "dashboard"
+        ],
+        "summary": "Commerce",
+        "description": "Sales and payments at a glance; each part only with its permission.",
+        "operationId": "commerce_api_v1_dashboard_commerce_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommerceOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/partner-api/v1/ping": {
       "get": {
         "tags": [
@@ -18142,6 +18164,537 @@
           "field"
         ],
         "title": "ColumnMap"
+      },
+      "CommerceDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "revenue": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revenue"
+          },
+          "profit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "revenue",
+          "profit",
+          "orders"
+        ],
+        "title": "CommerceDay"
+      },
+      "CommerceGateway": {
+        "properties": {
+          "account": {
+            "type": "string",
+            "title": "Account"
+          },
+          "own": {
+            "type": "boolean",
+            "title": "Own"
+          },
+          "gateway": {
+            "type": "string",
+            "title": "Gateway"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account",
+          "own",
+          "gateway",
+          "provider",
+          "mode"
+        ],
+        "title": "CommerceGateway"
+      },
+      "CommerceOut": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "sales": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CommerceSales"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payments": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CommercePayments"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "start",
+          "end",
+          "sales",
+          "payments"
+        ],
+        "title": "CommerceOut"
+      },
+      "CommercePayments": {
+        "properties": {
+          "shops_open": {
+            "type": "integer",
+            "title": "Shops Open"
+          },
+          "shops_live": {
+            "type": "integer",
+            "title": "Shops Live"
+          },
+          "shops_test": {
+            "type": "integer",
+            "title": "Shops Test"
+          },
+          "shops_without": {
+            "type": "integer",
+            "title": "Shops Without"
+          },
+          "without": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Without"
+          },
+          "gateways": {
+            "items": {
+              "$ref": "#/components/schemas/CommerceGateway"
+            },
+            "type": "array",
+            "title": "Gateways"
+          },
+          "attention": {
+            "type": "integer",
+            "title": "Attention"
+          },
+          "checkouts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Checkouts"
+          },
+          "conversion": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversion"
+          },
+          "own_shop": {
+            "type": "boolean",
+            "title": "Own Shop"
+          },
+          "own_gateway": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Own Gateway"
+          },
+          "own_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Own Mode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shops_open",
+          "shops_live",
+          "shops_test",
+          "shops_without",
+          "without",
+          "gateways",
+          "attention",
+          "checkouts",
+          "conversion",
+          "own_shop",
+          "own_gateway",
+          "own_mode"
+        ],
+        "title": "CommercePayments"
+      },
+      "CommerceSale": {
+        "properties": {
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "paid_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Paid At"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "own": {
+            "type": "boolean",
+            "title": "Own"
+          },
+          "sold_to": {
+            "type": "string",
+            "title": "Sold To"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "profit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "paid_at",
+          "status",
+          "plan_name",
+          "country",
+          "own",
+          "sold_to",
+          "amount",
+          "profit"
+        ],
+        "title": "CommerceSale"
+      },
+      "CommerceSales": {
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "currencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Currencies"
+          },
+          "is_platform": {
+            "type": "boolean",
+            "title": "Is Platform"
+          },
+          "buys_from": {
+            "type": "string",
+            "title": "Buys From"
+          },
+          "revenue": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revenue"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "profit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "refunds": {
+            "type": "integer",
+            "title": "Refunds"
+          },
+          "prev_revenue": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prev Revenue"
+          },
+          "prev_profit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prev Profit"
+          },
+          "prev_orders": {
+            "type": "integer",
+            "title": "Prev Orders"
+          },
+          "today_revenue": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Today Revenue"
+          },
+          "today_orders": {
+            "type": "integer",
+            "title": "Today Orders"
+          },
+          "under_cost": {
+            "type": "integer",
+            "title": "Under Cost"
+          },
+          "hidden_test": {
+            "type": "integer",
+            "title": "Hidden Test"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/CommerceDay"
+            },
+            "type": "array",
+            "title": "Series"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/CommerceSource"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/CommerceSale"
+            },
+            "type": "array",
+            "title": "Recent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "currencies",
+          "is_platform",
+          "buys_from",
+          "revenue",
+          "cost",
+          "profit",
+          "margin",
+          "orders",
+          "refunds",
+          "prev_revenue",
+          "prev_profit",
+          "prev_orders",
+          "today_revenue",
+          "today_orders",
+          "under_cost",
+          "hidden_test",
+          "series",
+          "sources",
+          "recent"
+        ],
+        "title": "CommerceSales"
+      },
+      "CommerceSource": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "revenue": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revenue"
+          },
+          "profit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "type",
+          "revenue",
+          "profit",
+          "orders"
+        ],
+        "title": "CommerceSource"
       },
       "CommercialIn": {
         "properties": {

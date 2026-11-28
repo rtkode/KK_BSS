@@ -7,6 +7,7 @@ import { useMe } from "@/app/queries";
 import { getLanguage, useT } from "@/i18n";
 import { useCatalog } from "@/i18n/catalog";
 import { cx } from "@/ui";
+import { CommerceSection } from "./CommerceSection";
 import { OpsDashboard } from "./OpsDashboard";
 
 function greeting(d = new Date()) {
@@ -24,6 +25,7 @@ export function DashboardPage() {
   return (
     <>
       {me && !ops && <div className="mb-8 max-w-xl"><WelcomeCard me={me} /></div>}
+      {me && !ops && <CommerceSection />}
       {me && ops && <OpsDashboard me={me} />}
 
       {shortcuts.length > 0 && (

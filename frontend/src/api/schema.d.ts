@@ -4000,6 +4000,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboard/commerce": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Commerce
+         * @description Sales and payments at a glance; each part only with its permission.
+         */
+        get: operations["commerce_api_v1_dashboard_commerce_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/partner-api/v1/ping": {
         parameters: {
             query?: never;
@@ -5537,6 +5557,161 @@ export interface components {
             heading: string;
             /** Field */
             field: string | null;
+        };
+        /** CommerceDay */
+        CommerceDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Revenue */
+            revenue: number | null;
+            /** Profit */
+            profit: number | null;
+            /** Orders */
+            orders: number;
+        };
+        /** CommerceGateway */
+        CommerceGateway: {
+            /** Account */
+            account: string;
+            /** Own */
+            own: boolean;
+            /** Gateway */
+            gateway: string;
+            /** Provider */
+            provider: string;
+            /** Mode */
+            mode: string;
+        };
+        /** CommerceOut */
+        CommerceOut: {
+            /** Days */
+            days: number;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            sales: components["schemas"]["CommerceSales"] | null;
+            payments: components["schemas"]["CommercePayments"] | null;
+        };
+        /** CommercePayments */
+        CommercePayments: {
+            /** Shops Open */
+            shops_open: number;
+            /** Shops Live */
+            shops_live: number;
+            /** Shops Test */
+            shops_test: number;
+            /** Shops Without */
+            shops_without: number;
+            /** Without */
+            without: string[];
+            /** Gateways */
+            gateways: components["schemas"]["CommerceGateway"][];
+            /** Attention */
+            attention: number;
+            /** Checkouts */
+            checkouts: {
+                [key: string]: number;
+            };
+            /** Conversion */
+            conversion: number | null;
+            /** Own Shop */
+            own_shop: boolean;
+            /** Own Gateway */
+            own_gateway: string | null;
+            /** Own Mode */
+            own_mode: string | null;
+        };
+        /** CommerceSale */
+        CommerceSale: {
+            /** Number */
+            number: string;
+            /**
+             * Paid At
+             * Format: date-time
+             */
+            paid_at: string;
+            /** Status */
+            status: string;
+            /** Plan Name */
+            plan_name: string;
+            /** Country */
+            country: string | null;
+            /** Own */
+            own: boolean;
+            /** Sold To */
+            sold_to: string;
+            /** Amount */
+            amount: number | null;
+            /** Profit */
+            profit: number | null;
+        };
+        /** CommerceSales */
+        CommerceSales: {
+            /** Currency */
+            currency: string | null;
+            /** Currencies */
+            currencies: string[];
+            /** Is Platform */
+            is_platform: boolean;
+            /** Buys From */
+            buys_from: string;
+            /** Revenue */
+            revenue: number | null;
+            /** Cost */
+            cost: number | null;
+            /** Profit */
+            profit: number | null;
+            /** Margin */
+            margin: number | null;
+            /** Orders */
+            orders: number;
+            /** Refunds */
+            refunds: number;
+            /** Prev Revenue */
+            prev_revenue: number | null;
+            /** Prev Profit */
+            prev_profit: number | null;
+            /** Prev Orders */
+            prev_orders: number;
+            /** Today Revenue */
+            today_revenue: number | null;
+            /** Today Orders */
+            today_orders: number;
+            /** Under Cost */
+            under_cost: number;
+            /** Hidden Test */
+            hidden_test: number;
+            /** Series */
+            series: components["schemas"]["CommerceDay"][];
+            /** Sources */
+            sources: components["schemas"]["CommerceSource"][];
+            /** Recent */
+            recent: components["schemas"]["CommerceSale"][];
+        };
+        /** CommerceSource */
+        CommerceSource: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string | null;
+            /** Revenue */
+            revenue: number | null;
+            /** Profit */
+            profit: number | null;
+            /** Orders */
+            orders: number;
         };
         /** CommercialIn */
         CommercialIn: {
@@ -19848,6 +20023,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DashboardOut"];
+                };
+            };
+        };
+    };
+    commerce_api_v1_dashboard_commerce_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommerceOut"];
                 };
             };
         };
