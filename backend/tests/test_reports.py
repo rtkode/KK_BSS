@@ -6,6 +6,8 @@ the platform (0.10 + 0.20) / 2 = 0.15:
 
     1 GB plan    supplier 122.88   Nova pays 153.60   customer pays 230.99
     500 MB plan  supplier  60.00   Nova pays  75.00   customer pays  60.00 (sold under cost)
+
+The platform's sale is what Nova pays; what the customer paid is Nova's revenue, seen only by Nova.
 """
 
 from __future__ import annotations
@@ -83,61 +85,65 @@ def test_reports_platform_and_partner(admin: Session, stripe: FakeStripe) -> Non
     o = admin.get(f"{REP}/overview").json()
     assert o["totals"]["orders"] == 0 and o["head"]["hidden_test"] == 3
 
-    # The platform: revenue from Nova, supplier costs, profit.
+    # The platform: its sale is what it billed Nova, never what Nova's customers paid.
     o = admin.get(f"{REP}/overview", params={"mode": "test"}).json()
     t = o["totals"]
     assert o["head"]["is_platform"] and o["head"]["currency"] == "USD"
-    assert (t["orders"], t["refunds"], t["refunded"]) == (2, 1, 230.99)
-    assert (t["sales"], t["revenue"], t["cost"], t["profit"]) == (290.99, 228.6, 182.88, 45.72)
-    assert t["below"] == 62.39  # Nova: 77.39 on the 1 GB plan, -15 on the 500 MB one
-    assert t["missing"] == 0 and t["estimated"] == 0
-    # The 500 MB plan sells under what Nova pays: Nova loses 15, the platform still earns 15.
-    assert (t["under_cost"], t["under_cost_loss"]) == (1, -15.0)
+    assert (t["orders"], t["refunds"], t["refunded"]) == (2, 1, 153.6)
+    assert (t["sales"], t["revenue"], t["cost"], t["profit"]) == (228.6, 228.6, 182.88, 45.72)
+    assert t["missing"] == 0 and t["estimated"] == 0 and t["own_orders"] == 0
+    # Nova selling under what it pays is Nova's business: the platform still earns 15.
+    assert t["under_cost"] == 0
     assert o["top_accounts"][0]["name"] == "Nova Mobile"
 
-    sales = admin.get(f"{REP}/sales", params={"mode": "test"}).json()
-    assert sorted(r["shop_profit"] for r in sales["rows"] if r["status"] == "paid") == [
-        -15.0,
-        77.39,
-    ]
-    assert sales["total_rows"] == 3
-    paid = [r for r in sales["rows"] if r["status"] == "paid"]
+    sales = admin.get(f"{REP}/sales", params={"mode": "test"})
+    assert "230.99" not in sales.text and "buyer1@example.com" not in sales.text
+    body = sales.json()
+    assert body["total_rows"] == 3
+    paid = [r for r in body["rows"] if r["status"] == "paid"]
+    assert {(r["own"], r["account_name"]) for r in paid} == {(False, "Nova Mobile")}
     assert sorted((r["total"], r["revenue"], r["cost"], r["profit"]) for r in paid) == [
-        (60.0, 75.0, 60.0, 15.0), (230.99, 153.6, 122.88, 30.72)]  # fmt: skip
+        (75.0, 75.0, 60.0, 15.0), (153.6, 153.6, 122.88, 30.72)]  # fmt: skip
 
-    # Nova: its shop sales, what it pays the platform, its profit. Never the supplier's rates.
+    # Nova: its shop's takings, what it pays the platform, its profit. Never the supplier's rates.
     n = nova.get(f"{REP}/overview", params={"mode": "test"}).json()
     nt = n["totals"]
     assert not n["head"]["is_platform"] and n["head"]["buys_from"]
     assert (nt["revenue"], nt["cost"], nt["profit"]) == (290.99, 228.6, 62.39)
-    assert nt["own_sales"] == 290.99 and nt["below"] == 0
-    rows = nova.get(f"{REP}/sales", params={"mode": "test"}).text
-    assert "122.88" not in rows
+    assert nt["own_sales"] == 290.99 and nt["refunded"] == 230.99
+    assert (nt["under_cost"], nt["under_cost_loss"]) == (1, -15.0)  # the 500 MB plan
+    rows = nova.get(f"{REP}/sales", params={"mode": "test"})
+    assert "122.88" not in rows.text
+    assert sorted(r["shop_loss"] for r in rows.json()["rows"] if r["status"] == "paid") == [
+        False, True]  # fmt: skip
 
     pnl = admin.get(f"{REP}/pnl", params={"mode": "test"}).json()
     lines = {ln["key"]: ln for ln in pnl["lines"]}
     assert lines["revenue"]["total"] == 228.6 and lines["cost"]["total"] == 182.88
-    assert lines["margin"]["total"] == 20.0 and "own_sales" not in lines
+    assert lines["resale"]["total"] == 228.6
+    assert lines["margin"]["total"] == 20.0 and "own_sales" not in lines and "sales" not in lines
     npnl = {
         ln["key"]: ln["total"]
         for ln in nova.get(f"{REP}/pnl", params={"mode": "test"}).json()["lines"]
     }
-    assert npnl["own_gross"] == 290.99 and npnl["profit"] == 62.39
+    assert npnl["own_gross"] == 290.99 and npnl["profit"] == 62.39 and "resale" not in npnl
 
     cons = admin.get(f"{REP}/consolidated", params={"mode": "test"}).json()
-    split = {p["key"]: p["amount"] for p in cons["split"]}
-    assert split == {"suppliers": 182.88, "you": 45.72, "direct": 62.39, "deeper": 0,
-                     "resellers": 0}  # fmt: skip
-    assert sum(split.values()) == cons["totals"]["sales"]
+    assert [(x["name"], x["revenue"], x["profit"], x["share"]) for x in cons["sources"]] == [
+        ("Nova Mobile", 228.6, 45.72, 100.0)]  # fmt: skip
+    assert round(sum(v or 0 for v in cons["sources"][0]["revenues"]), 2) == 228.6
+    ncons = nova.get(f"{REP}/consolidated", params={"mode": "test"}).json()
+    assert [(x["key"], x["revenue"], x["profit"]) for x in ncons["sources"]] == [
+        ("shop", 290.99, 62.39)]  # fmt: skip
 
     prods = admin.get(f"{REP}/products", params={"mode": "test", "by": "plan"}).json()
-    assert prods["rows"][0]["profit"] == 30.72
+    assert prods["rows"][0]["profit"] == 30.72 and prods["rows"][0]["sales"] == 153.6
     by_country = admin.get(f"{REP}/products", params={"mode": "test", "by": "country"}).json()
     assert by_country["rows"][0]["label"] == "India"
 
     accs = admin.get(f"{REP}/partners", params={"mode": "test"}).json()["rows"]
-    assert [(a["name"], a["its_profit"], a["your_profit"]) for a in accs] == [
-        ("Nova Mobile", 62.39, 45.72)]  # fmt: skip
+    assert [(a["name"], a["orders"], a["revenue"], a["profit"]) for a in accs] == [
+        ("Nova Mobile", 2, 228.6, 45.72)]  # fmt: skip
     assert nova.get(f"{REP}/partners", params={"mode": "test"}).json()["rows"] == []
 
     # Rate changes later never rewrite history: a dearer rate card for Nova, and a new sale.
@@ -156,7 +162,8 @@ def test_reports_platform_and_partner(admin: Session, stripe: FakeStripe) -> Non
 
     # CSV downloads, and filters checked.
     csv = admin.get(f"{REP}/sales", params={"mode": "test", "format": "csv"})
-    assert csv.headers["content-type"].startswith("text/csv") and "Customer paid" in csv.text
+    assert csv.headers["content-type"].startswith("text/csv") and "Your sale" in csv.text
+    assert "230.99" not in csv.text
     assert csv.text.count("\n") == 5
     assert admin.get(f"{REP}/pnl", params={"start": "2026-02-01", "end": "2026-01-01"}
                      ).status_code == 422  # fmt: skip

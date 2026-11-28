@@ -8,7 +8,7 @@ import { PartnerLogo } from "@/modules/network/partners";
 import {
   PRESETS, TABS, csvUrl, delta, fmtMoney, fmtPct, matchPreset, periodLabel, presetRange,
   useConsolidated, useOverview, usePartners, usePnl, useProducts, useReportsMeta, useSales,
-  type AccountRow, type Filters, type GroupBy, type GroupRow, type Head, type Interval, type Mode, type Period, type Preset, type ReportsMeta, type Tab, type Totals,
+  type AccountRow, type Filters, type Source, type GroupBy, type GroupRow, type Head, type Interval, type Mode, type Period, type Preset, type ReportsMeta, type Tab, type Totals,
 } from "./reports";
 
 /** Reports > Financial reports: sales, profit and loss, consolidated, products and partners. */
@@ -53,7 +53,7 @@ export function ReportsPage() {
       {tab === "overview" && <OverviewTab f={f} set={set} m={m} />}
       {tab === "sales" && <SalesTab f={f} set={set} m={m} />}
       {tab === "pnl" && <PnlTab f={f} set={set} />}
-      {tab === "consolidated" && <ConsolidatedTab f={f} set={set} m={m} />}
+      {tab === "consolidated" && <ConsolidatedTab f={f} set={set} />}
       {tab === "products" && <ProductsTab f={f} set={set} m={m} />}
       {tab === "partners" && <PartnersTab f={f} set={set} />}
     </div>
@@ -159,7 +159,7 @@ function Notices({ head, totals, set }: { head: Head; totals?: Totals; set: SetF
       )}
       {totals && totals.under_cost > 0 && (
         <div className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900"><CircleAlert className="mt-0.5 size-4 shrink-0" />
-          <span>{head.is_platform || totals.resale ? t("reports.n.underCostBelow", { count: totals.under_cost, amount: fmtMoney(totals.under_cost_loss, head.currency) }) : t("reports.n.underCostOwn", { count: totals.under_cost, amount: fmtMoney(totals.under_cost_loss, head.currency) })}</span>
+          <span>{t("reports.n.underCostOwn", { count: totals.under_cost, amount: fmtMoney(totals.under_cost_loss, head.currency) })}</span>
         </div>
       )}
       {totals && totals.estimated > 0 && (
@@ -233,10 +233,10 @@ function OverviewBody({ d, set, m }: { d: NonNullable<ReturnType<typeof useOverv
     <div className="space-y-5">
       <Notices head={d.head} totals={tt} set={set} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi icon={Receipt} label={t("reports.k.sales")} value={money(tt.sales)} sub={t("reports.k.orders", { count: tt.orders })} change={delta(tt.sales, p.sales)} />
         <Kpi icon={Wallet} label={revLabel(t, d.head)} value={money(tt.revenue)} sub={d.head.is_platform ? t("reports.k.revenueHintPlatform") : t("reports.k.revenueHintPartner")} change={delta(tt.revenue, p.revenue)} />
         <Kpi icon={Coins} label={costLabel(t, d.head)} value={money(tt.cost)} sub={d.head.is_platform ? t("reports.k.costHintPlatform") : t("reports.k.costHintPartner")} change={delta(tt.cost, p.cost)} invert />
         <Kpi icon={TrendingUp} label={t("reports.k.profit")} value={money(tt.profit)} sub={t("reports.k.margin", { pct: fmtPct(tt.margin) })} change={delta(tt.profit, p.profit)} strong />
+        <Kpi icon={Receipt} label={t("reports.k.avg")} value={money(tt.avg_order)} sub={t("reports.k.orders", { count: tt.orders })} change={delta(tt.orders, p.orders)} />
       </div>
       <p className="text-xs text-slate-500">
         {t("reports.k.compared", { from: d.previous_start, to: d.previous_end })}
@@ -253,7 +253,7 @@ function OverviewBody({ d, set, m }: { d: NonNullable<ReturnType<typeof useOverv
             </Panel>
             {m.accounts.length > 0 ? (
               <Panel title={m.is_platform ? t("reports.top.partners") : t("reports.top.accounts")} actions={<button type="button" onClick={() => set({ tab: "partners" })} className="text-xs font-medium text-brand hover:underline">{t("reports.top.all")}</button>}>
-                <TopList rows={d.top_accounts.map((a) => ({ key: a.id, label: a.name, sub: t(`reports.type.${a.type}`), value: a.your_profit, extra: money(a.branch_sales), logo: a.logo_url ?? null }))} money={money} logos />
+                <TopList rows={d.top_accounts.map((a) => ({ key: a.id, label: a.name, sub: t(`reports.type.${a.type}`), value: a.profit, extra: money(a.revenue), logo: a.logo_url ?? null }))} money={money} logos />
               </Panel>
             ) : (
               <Panel title={t("reports.how.title")}>
@@ -404,9 +404,9 @@ function SalesTab({ f, set, m }: { f: Filters; set: SetFn; m: ReportsMeta }) {
                 <table className="min-w-full">
                   <thead className="bg-slate-50/70"><tr>
                     <th className={th}>{t("reports.col.paid")}</th><th className={th}>{t("reports.col.order")}</th>
-                    {m.accounts.length > 0 && <th className={th}>{t("reports.col.account")}</th>}
+                    {m.accounts.length > 0 && <th className={th}>{t("reports.col.soldTo")}</th>}
                     <th className={th}>{t("reports.col.plan")}</th><th className={th}>{t("reports.col.country")}</th>
-                    <th className={thr}>{t("reports.col.customerPaid")}</th>{m.accounts.length > 0 && <th className={thr}>{t("reports.col.shopMargin")}</th>}<th className={thr}>{revLabel(t, d.head)}</th>
+                    <th className={thr}>{t("reports.col.yourSale")}</th>
                     <th className={thr}>{costLabel(t, d.head)}</th><th className={thr}>{t("reports.k.profit")}</th><th className={thr}>{t("reports.col.margin")}</th>
                   </tr></thead>
                   <tbody className="divide-y divide-slate-100">
@@ -418,22 +418,20 @@ function SalesTab({ f, set, m }: { f: Filters; set: SetFn; m: ReportsMeta }) {
                           {r.status === "refunded" && <span className="ml-2"><Badge tone="red">{t("reports.sales.refunded")}</Badge></span>}
                           {r.mode === "test" && <span className="ml-2"><Badge tone="blue">{t("reports.mode.test")}</Badge></span>}
                         </td>
-                        {m.accounts.length > 0 && <td className={td}>{r.account_name}</td>}
+                        {m.accounts.length > 0 && <td className={td}>{r.own ? <span className="text-slate-500">{t("reports.sales.ownShop")}</span> : r.account_name}</td>}
                         <td className={td}><span className="font-medium text-slate-800">{r.plan_name}</span><span className="block text-xs text-slate-500">{[r.catalogue_name, r.validity_days ? t("reports.days", { count: r.validity_days }) : null].filter(Boolean).join(" · ")}</span></td>
                         <td className={td}>{r.country_name ?? r.country ?? "—"}</td>
                         <td className={tdr}>
                           {money(r.total)}
-                          {!!r.discount && <span className="block text-[0.7rem] text-emerald-600">−{money(r.discount)}{r.promo_code ? ` · ${r.promo_code}` : ""}</span>}
+                          {r.own && !!r.discount && <span className="block text-[0.7rem] text-emerald-600">−{money(r.discount)}{r.promo_code ? ` · ${r.promo_code}` : ""}</span>}
                         </td>
-                        {m.accounts.length > 0 && (
-                          <td className={cx(tdr, (r.shop_profit ?? 0) < 0 ? "text-rose-600" : "")}>
-                            {r.status === "refunded" ? "—" : money(r.shop_profit)}
-                            {r.status !== "refunded" && (r.shop_profit ?? 0) < 0 && <span className="block text-[0.7rem] font-medium">{t("reports.sales.underCost")}</span>}
+                        <td className={tdr}>{r.status === "refunded" ? "—" : money(r.cost)}</td>
+                        {r.status === "refunded" ? <td className={tdr}>—</td> : (
+                          <td className={cx(tdr, "font-semibold", (r.profit ?? 0) < 0 ? "text-rose-600" : "text-slate-900")}>
+                            {money(r.profit)}
+                            {r.shop_loss && <span className="block text-[0.7rem] font-medium">{t("reports.sales.underCost")}</span>}
                           </td>
                         )}
-                        <td className={tdr}>{r.status === "refunded" ? "—" : money(r.revenue)}</td>
-                        <td className={tdr}>{r.status === "refunded" ? "—" : money(r.cost)}</td>
-                        {r.status === "refunded" ? <td className={tdr}>—</td> : <ProfitCell v={r.profit} money={money} />}
                         <td className={tdr}>
                           {r.status === "refunded" ? "—" : fmtPct(r.margin)}
                           {(r.missing || r.estimated) && <span title={r.problem ?? t("reports.sales.estimated")} className="ml-1 inline-block align-middle"><CircleAlert className={cx("size-3.5", r.missing ? "text-rose-500" : "text-slate-400")} /></span>}
@@ -443,7 +441,7 @@ function SalesTab({ f, set, m }: { f: Filters; set: SetFn; m: ReportsMeta }) {
                   </tbody>
                   <tfoot className="border-t-2 border-slate-200 bg-slate-50/70 font-semibold"><tr>
                     <td className={td} colSpan={m.accounts.length > 0 ? 5 : 4}>{t("reports.total")} · {t("reports.k.orders", { count: d.totals.orders })}</td>
-                    <td className={tdr}>{money(d.totals.sales)}</td>{m.accounts.length > 0 && <td className={tdr} />}<td className={tdr}>{money(d.totals.revenue)}</td><td className={tdr}>{money(d.totals.cost)}</td>
+                    <td className={tdr}>{money(d.totals.revenue)}</td><td className={tdr}>{money(d.totals.cost)}</td>
                     <ProfitCell v={d.totals.profit} money={money} /><td className={tdr}>{fmtPct(d.totals.margin)}</td>
                   </tr></tfoot>
                 </table>
@@ -460,7 +458,7 @@ function SalesTab({ f, set, m }: { f: Filters; set: SetFn; m: ReportsMeta }) {
 // ---------------------------------------------------------------- P&L
 
 const SUBTOTALS = new Set(["own_sales", "revenue", "profit"]);
-const MEMO = new Set(["orders", "refunds", "refunded", "sales", "below"]);
+const MEMO = new Set(["orders", "refunds", "refunded"]);
 
 function PnlTab({ f, set }: { f: Filters; set: SetFn }) {
   const t = useT();
@@ -526,11 +524,9 @@ function IntervalPicker({ value, set }: { value: string; set: (v: string) => voi
 
 // ---------------------------------------------------------------- consolidated
 
-const SPLIT_COLOURS: Record<string, string> = {
-  suppliers: "bg-slate-400", parent: "bg-slate-400", you: "bg-brand", direct: "bg-emerald-400", deeper: "bg-teal-300", resellers: "bg-amber-300",
-};
+const SOURCE_COLOURS = ["bg-brand", "bg-emerald-400", "bg-sky-400", "bg-amber-300", "bg-violet-400", "bg-teal-300", "bg-rose-300", "bg-lime-400"];
 
-function ConsolidatedTab({ f, set, m }: { f: Filters; set: SetFn; m: ReportsMeta }) {
+function ConsolidatedTab({ f, set }: { f: Filters; set: SetFn }) {
   const t = useT();
   const { lang } = useI18n();
   const q = useConsolidated(f);
@@ -538,9 +534,10 @@ function ConsolidatedTab({ f, set, m }: { f: Filters; set: SetFn; m: ReportsMeta
     <Loading q={q}>{() => {
       const d = q.data!;
       const money = (v: number | null | undefined) => fmtMoney(v, d.head.currency, lang);
-      const parts = d.split.filter((p) => p.key === "suppliers" || p.key === "parent" || p.key === "you" || (p.amount ?? 0) !== 0 || p.accounts > 0);
-      const total = d.totals.sales ?? 0;
-      const partLabel = (k: string) => k === "parent" ? t("reports.k.paidTo", { parent: d.head.buys_from }) : t(`reports.split.${k}`);
+      const total = d.totals.revenue ?? 0;
+      const name = (s: Source) => s.key === "shop" ? t("reports.sales.ownShop") : s.name;
+      const colour = (i: number) => SOURCE_COLOURS[i % SOURCE_COLOURS.length];
+      const shown = d.periods.map((p, i) => ({ p, i })).filter(({ p }) => p.orders > 0 || (p.refunded ?? 0) > 0);
       return (
         <div className="space-y-5">
           <Notices head={d.head} totals={d.totals} set={set} />
@@ -549,52 +546,67 @@ function ConsolidatedTab({ f, set, m }: { f: Filters; set: SetFn; m: ReportsMeta
               <Panel title={t("reports.cons.title")} hint={t("reports.cons.hint", { amount: money(total), count: d.totals.orders })}>
                 <div className="p-4">
                   <div className="flex h-9 w-full overflow-hidden rounded-xl bg-slate-100">
-                    {parts.map((p) => (p.amount ?? 0) > 0 && (
-                      <span key={p.key} className={cx("flex h-full items-center justify-center overflow-hidden text-[0.7rem] font-semibold text-white", SPLIT_COLOURS[p.key])}
-                        style={{ width: `${((p.amount ?? 0) / Math.max(total, 0.01)) * 100}%` }} title={`${partLabel(p.key)}: ${money(p.amount)}`}>
-                        {(p.share ?? 0) >= 8 ? fmtPct(p.share) : ""}
+                    {d.sources.map((s, i) => (s.revenue ?? 0) > 0 && (
+                      <span key={s.key} className={cx("flex h-full items-center justify-center overflow-hidden text-[0.7rem] font-semibold text-white", colour(i))}
+                        style={{ width: `${((s.revenue ?? 0) / Math.max(total, 0.01)) * 100}%` }} title={`${name(s)}: ${money(s.revenue)}`}>
+                        {total && (s.revenue ?? 0) / total >= 0.08 ? fmtPct(((s.revenue ?? 0) / total) * 100) : ""}
                       </span>
                     ))}
                   </div>
                   <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {parts.map((p) => (
-                      <li key={p.key} className="flex items-start gap-3 rounded-xl border border-slate-100 p-3">
-                        <span className={cx("mt-1 size-3 shrink-0 rounded", SPLIT_COLOURS[p.key])} />
+                    {d.sources.map((s, i) => (
+                      <li key={s.key} className="flex items-start gap-3 rounded-xl border border-slate-100 p-3">
+                        <span className={cx("mt-1 size-3 shrink-0 rounded", colour(i))} />
                         <div className="min-w-0">
-                          <p className="text-sm font-medium text-slate-800">{partLabel(p.key)}</p>
-                          <p className={cx("font-display text-xl tabular-nums", (p.amount ?? 0) < 0 ? "text-rose-600" : "text-slate-900")}>{money(p.amount)}</p>
-                          <p className="text-xs text-slate-500">{fmtPct(p.share)} {t("reports.cons.ofSales")}{p.accounts > 0 ? ` · ${t("reports.cons.accounts", { count: p.accounts })}` : ""}</p>
+                          <p className="truncate text-sm font-medium text-slate-800">{name(s)}{s.type && <span className="ml-1 text-xs font-normal text-slate-500">· {t(`reports.type.${s.type}`)}</span>}</p>
+                          <p className="font-display text-xl tabular-nums text-slate-900">{money(s.revenue)}</p>
+                          <p className="text-xs text-slate-500">
+                            {t("reports.k.profit")} <span className={cx("font-semibold", (s.profit ?? 0) < 0 ? "text-rose-600" : "text-slate-700")}>{money(s.profit)}</span>
+                            {" · "}{fmtPct(s.share)} {t("reports.cons.ofProfit")} · {t("reports.k.orders", { count: s.orders })}
+                          </p>
                         </div>
                       </li>
                     ))}
                   </ul>
-                  <p className="mt-3 text-xs text-slate-500">{m.is_platform ? t("reports.cons.notePlatform") : t("reports.cons.notePartner")}</p>
+                  <p className="mt-3 text-xs text-slate-500">{t("reports.cons.note")}</p>
                 </div>
               </Panel>
-              <Panel title={t("reports.cons.byPeriod")} actions={<IntervalPicker value={d.head.interval} set={(v) => set({ interval: v })} />}>
+              <Panel title={t("reports.cons.matrix")} hint={t("reports.cons.matrixHint")} actions={<IntervalPicker value={d.head.interval} set={(v) => set({ interval: v })} />}>
                 <div className="overflow-x-auto">
                   <table className="min-w-full">
                     <thead className="bg-slate-50/70"><tr>
-                      <th className={th}>{t("reports.col.period")}</th><th className={thr}>{t("reports.col.orders")}</th>
-                      <th className={thr}>{t("reports.col.listPrice")}</th><th className={thr}>{t("reports.col.discounts")}</th>
-                      <th className={thr}>{t("reports.k.sales")}</th><th className={thr}>{partLabel(d.head.is_platform ? "suppliers" : "parent")}</th>
-                      <th className={thr}>{t("reports.split.you")}</th>{m.accounts.length > 0 && <th className={thr}>{t("reports.col.below")}</th>}<th className={thr}>{t("reports.col.refunded")}</th>
+                      <th className={cx(th, "sticky left-0 bg-slate-50")}>{t("reports.col.source")}</th>
+                      {shown.map(({ p }) => <th key={p.period} className={thr}>{periodLabel(p.period, d.head.interval, lang)}</th>)}
+                      <th className={cx(thr, "bg-slate-100/70")}>{t("reports.total")}</th>
                     </tr></thead>
                     <tbody className="divide-y divide-slate-100">
-                      {d.periods.filter((p) => p.orders > 0 || (p.refunded ?? 0) > 0).map((p) => (
-                        <tr key={p.period}>
-                          <td className={td}>{periodLabel(p.period, d.head.interval, lang)}</td><td className={tdr}>{p.orders}</td>
-                          <td className={tdr}>{money(p.gross)}</td><td className={tdr}>{p.discounts ? `−${money(p.discounts)}` : money(0)}</td>
-                          <td className={cx(tdr, "font-medium text-slate-900")}>{money(p.sales)}</td><td className={tdr}>{money(p.cost)}</td>
-                          <ProfitCell v={p.profit} money={money} />{m.accounts.length > 0 && <td className={tdr}>{money(p.below)}</td>}<td className={tdr}>{money(p.refunded)}</td>
+                      {d.sources.map((s, si) => (
+                        <tr key={s.key}>
+                          <td className={cx(td, "sticky left-0 bg-white")}><span className={cx("mr-2 inline-block size-2.5 rounded-sm", colour(si))} /><span className="font-medium text-slate-800">{name(s)}</span></td>
+                          {shown.map(({ p, i }) => (
+                            <td key={p.period} className={tdr}>{money(s.revenues[i])}<span className={cx("block text-[0.7rem]", (s.profits[i] ?? 0) < 0 ? "text-rose-600" : "text-slate-500")}>{money(s.profits[i])}</span></td>
+                          ))}
+                          <td className={cx(tdr, "bg-slate-50 font-semibold")}>{money(s.revenue)}<span className={cx("block text-[0.7rem] font-normal", (s.profit ?? 0) < 0 ? "text-rose-600" : "text-slate-500")}>{money(s.profit)}</span></td>
                         </tr>
                       ))}
                     </tbody>
-                    <tfoot className="border-t-2 border-slate-200 bg-slate-50/70 font-semibold"><tr>
-                      <td className={td}>{t("reports.total")}</td><td className={tdr}>{d.totals.orders}</td><td className={tdr}>{money(d.totals.gross)}</td>
-                      <td className={tdr}>{d.totals.discounts ? `−${money(d.totals.discounts)}` : money(0)}</td><td className={tdr}>{money(d.totals.sales)}</td>
-                      <td className={tdr}>{money(d.totals.cost)}</td><ProfitCell v={d.totals.profit} money={money} />{m.accounts.length > 0 && <td className={tdr}>{money(d.totals.below)}</td>}<td className={tdr}>{money(d.totals.refunded)}</td>
-                    </tr></tfoot>
+                    <tfoot className="border-t-2 border-slate-200 bg-slate-50/70 font-semibold">
+                      <tr>
+                        <td className={cx(td, "sticky left-0 bg-slate-50")}>{revLabel(t, d.head)}</td>
+                        {shown.map(({ p }) => <td key={p.period} className={tdr}>{money(p.revenue)}</td>)}
+                        <td className={tdr}>{money(d.totals.revenue)}</td>
+                      </tr>
+                      <tr className="font-normal text-slate-500">
+                        <td className={cx(td, "sticky left-0 bg-slate-50 text-slate-500")}>{costLabel(t, d.head)}</td>
+                        {shown.map(({ p }) => <td key={p.period} className={cx(tdr, "text-slate-500")}>{p.cost ? "−" : ""}{money(p.cost)}</td>)}
+                        <td className={cx(tdr, "text-slate-500")}>{d.totals.cost ? "−" : ""}{money(d.totals.cost)}</td>
+                      </tr>
+                      <tr>
+                        <td className={cx(td, "sticky left-0 bg-slate-50")}>{t("reports.k.profit")}</td>
+                        {shown.map(({ p }) => <ProfitCell key={p.period} v={p.profit} money={money} />)}
+                        <ProfitCell v={d.totals.profit} money={money} />
+                      </tr>
+                    </tfoot>
                   </table>
                 </div>
               </Panel>
@@ -643,7 +655,7 @@ function GroupTable({ rows, totals, money, head }: { rows: GroupRow[]; totals: T
     <div className="overflow-x-auto">
       <table className="min-w-full">
         <thead className="bg-slate-50/70"><tr>
-          <th className={th}>{t("reports.col.name")}</th><th className={thr}>{t("reports.col.orders")}</th><th className={thr}>{t("reports.k.sales")}</th>
+          <th className={th}>{t("reports.col.name")}</th><th className={thr}>{t("reports.col.orders")}</th>
           <th className={thr}>{t("reports.col.avgPrice")}</th><th className={thr}>{revLabel(t, head)}</th><th className={thr}>{costLabel(t, head)}</th>
           <th className={thr}>{t("reports.k.profit")}</th><th className={thr}>{t("reports.col.margin")}</th><th className={th}>{t("reports.col.share")}</th>
         </tr></thead>
@@ -651,11 +663,11 @@ function GroupTable({ rows, totals, money, head }: { rows: GroupRow[]; totals: T
           {rows.map((r) => (
             <tr key={r.key}>
               <td className={td}>
-                <span className="font-medium text-slate-800">{r.label}</span>
+                <span className="font-medium text-slate-800">{r.key === "shop" ? t("reports.sales.ownShop") : r.label}</span>
                 {r.sub && <span className="block text-xs text-slate-500">{r.sub.length === 2 ? <span className={`fi fi-${r.sub.toLowerCase()} mr-1 rounded-sm`} /> : null}{r.sub.length === 2 ? r.sub : r.sub in { partner: 1, reseller: 1 } ? t(`reports.type.${r.sub}`) : r.sub}</span>}
               </td>
               <td className={tdr}>{r.orders}{r.refunds > 0 && <span className="block text-[0.7rem] text-rose-500">{t("reports.prod.refunds", { count: r.refunds })}</span>}</td>
-              <td className={tdr}>{money(r.sales)}</td><td className={tdr}>{money(r.avg_price)}</td>
+              <td className={tdr}>{money(r.avg_price)}</td>
               <td className={tdr}>{money(r.revenue)}</td><td className={tdr}>{money(r.cost)}</td>
               <ProfitCell v={r.profit} money={money} /><td className={tdr}>{fmtPct(r.margin)}</td>
               <td className={cx(td, "w-40")}>
@@ -668,7 +680,7 @@ function GroupTable({ rows, totals, money, head }: { rows: GroupRow[]; totals: T
           ))}
         </tbody>
         <tfoot className="border-t-2 border-slate-200 bg-slate-50/70 font-semibold"><tr>
-          <td className={td}>{t("reports.total")}</td><td className={tdr}>{totals.orders}</td><td className={tdr}>{money(totals.sales)}</td><td className={tdr}>{money(totals.avg_order)}</td>
+          <td className={td}>{t("reports.total")}</td><td className={tdr}>{totals.orders}</td><td className={tdr}>{money(totals.avg_order)}</td>
           <td className={tdr}>{money(totals.revenue)}</td><td className={tdr}>{money(totals.cost)}</td><ProfitCell v={totals.profit} money={money} /><td className={tdr}>{fmtPct(totals.margin)}</td><td className={td} />
         </tr></tfoot>
       </table>
@@ -681,7 +693,7 @@ function GroupTable({ rows, totals, money, head }: { rows: GroupRow[]; totals: T
 function PartnersTab({ f, set }: { f: Filters; set: SetFn }) {
   const t = useT();
   const q = usePartners(f);
-  const [sort, setSort] = useState<keyof AccountRow>("branch_sales");
+  const [sort, setSort] = useState<keyof AccountRow>("revenue");
   const rows = useMemo(() => [...(q.data?.rows ?? [])].sort((a, b) => {
     const x = a[sort], y = b[sort];
     if (typeof x === "string" || typeof y === "string") return String(x ?? "").localeCompare(String(y ?? ""));
@@ -703,12 +715,12 @@ function PartnersTab({ f, set }: { f: Filters; set: SetFn }) {
                 <table className="min-w-full">
                   <thead className="bg-slate-50/70"><tr>
                     <Sort k="name" right={false}>{t("reports.col.account")}</Sort>
-                    <Sort k="own_sales">{t("reports.col.shopSales")}</Sort>
-                    <Sort k="branch_sales">{t("reports.col.branchSales")}</Sort>
-                    <Sort k="its_profit">{t("reports.col.itsProfit")}</Sort>
-                    <Sort k="your_revenue">{t("reports.col.yourRevenue")}</Sort>
-                    <Sort k="your_profit">{t("reports.col.yourProfit")}</Sort>
+                    <Sort k="orders">{t("reports.col.orders")}</Sort>
+                    <Sort k="revenue">{t("reports.col.billed")}</Sort>
+                    <Sort k="cost">{costLabel(t, d.head)}</Sort>
+                    <Sort k="profit">{t("reports.col.yourProfit")}</Sort>
                     <Sort k="margin">{t("reports.col.margin")}</Sort>
+                    <Sort k="share">{t("reports.col.share")}</Sort>
                     <Sort k="last_sale">{t("reports.col.lastSale")}</Sort>
                     <th className={th} />
                   </tr></thead>
@@ -716,20 +728,20 @@ function PartnersTab({ f, set }: { f: Filters; set: SetFn }) {
                     {rows.map((r) => (
                       <tr key={r.id} className="group cursor-pointer hover:bg-slate-50" onClick={() => set({ account: r.id, tab: undefined })}>
                         <td className={td}>
-                          <div className="flex items-center gap-2.5" style={{ paddingLeft: `${(r.depth - 1) * 16}px` }}>
+                          <div className="flex items-center gap-2.5">
                             <PartnerLogo name={r.name} url={r.logo_url ?? null} className="size-8 rounded-lg text-xs" />
                             <div className="min-w-0">
                               <p className="truncate font-medium text-slate-800">{r.name}</p>
-                              <p className="truncate text-xs text-slate-500">{t(`reports.type.${r.type}`)}{r.parent_name ? ` · ${t("reports.acc.under", { name: r.parent_name })}` : ""}</p>
+                              <p className="truncate text-xs text-slate-500">{t(`reports.type.${r.type}`)}</p>
                             </div>
                           </div>
                         </td>
-                        <td className={tdr}>{money(r.own_sales)}<span className="block text-[0.7rem] text-slate-500">{t("reports.k.orders", { count: r.own_orders })}</span></td>
-                        <td className={tdr}>{money(r.branch_sales)}<span className="block text-[0.7rem] text-slate-500">{t("reports.k.orders", { count: r.branch_orders })}</span></td>
-                        <ProfitCell v={r.its_profit} money={money} />
-                        <td className={tdr}>{money(r.your_revenue)}</td>
-                        <ProfitCell v={r.your_profit} money={money} />
+                        <td className={tdr}>{r.orders}{r.refunds > 0 && <span className="block text-[0.7rem] text-rose-500">{t("reports.prod.refunds", { count: r.refunds })}</span>}</td>
+                        <td className={cx(tdr, "font-medium text-slate-900")}>{money(r.revenue)}</td>
+                        <td className={tdr}>{money(r.cost)}</td>
+                        <ProfitCell v={r.profit} money={money} />
                         <td className={tdr}>{fmtPct(r.margin)}</td>
+                        <td className={tdr}>{fmtPct(r.share)}</td>
                         <td className={td}>{r.last_sale ? new Date(r.last_sale).toLocaleDateString(undefined, { dateStyle: "medium", timeZone: "UTC" }) : "—"}</td>
                         <td className={td}><ChevronRight className="size-4 text-slate-300 group-hover:text-brand" /></td>
                       </tr>

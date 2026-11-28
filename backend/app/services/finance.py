@@ -24,9 +24,11 @@ estimated.
 
 **Reports** (`Scope` and the report functions below) count orders that were paid, by the day they
 were paid (UTC). Refunded orders show as refunds and earn nothing. Each account sees the orders
-of its own shop and of every account below it, from its own side: its revenue, its cost (what it
-paid the account above) and its profit. Nobody sees the figures of the accounts above them; the
-platform sees everything, with the supplier's rate as its cost.
+of its own shop and of every account below it, but only its own sale in each: for its shop, what
+the customer paid; for an order sold further down, the price it billed the account straight below
+it. Its cost is what it paid the account above (the platform: the supplier's rate). Nobody sees
+the prices of the accounts below them (what a partner charged its customers or the accounts under
+it is that partner's revenue), nor the figures of the accounts above them.
 """
 
 from __future__ import annotations
@@ -36,7 +38,7 @@ import io
 import uuid
 from collections import defaultdict
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
@@ -286,12 +288,11 @@ class Line:
     total: Decimal  # what the customer paid
     revenue: Decimal | None  # what the viewer received
     cost: Decimal | None  # what the viewer paid (the platform: the supplier)
-    below: Decimal | None  # profit of the accounts between the viewer and the shop, and the shop
     seller_profit: Decimal | None
     viewer_is_seller: bool
     estimated: bool
     missing: bool  # a cost or revenue couldn't be worked out
-    branch_of: dict[uuid.UUID, Decimal | None] = field(default_factory=dict)  # account -> profit
+    source: uuid.UUID | None = None  # the account straight below the viewer it came through
 
     @property
     def profit(self) -> Decimal | None:
@@ -302,6 +303,14 @@ class Line:
 
 def _sum(vals: Iterable[Decimal | None]) -> Decimal:
     return sum((v for v in vals if v is not None), ZERO)
+
+
+def source_of(s: Scope, tenant_id: uuid.UUID) -> uuid.UUID | None:
+    """The account straight below the viewer whose branch sold it (None: the viewer's shop)."""
+    t = s.tenants.get(tenant_id)
+    while t is not None and t.parent_id is not None and t.parent_id != s.viewer.id:
+        t = s.tenants.get(t.parent_id)
+    return None if t is None or t.id == s.viewer.id else t.id
 
 
 def load(db: Session, s: Scope) -> tuple[list[Line], list[str], int]:
@@ -327,31 +336,24 @@ def load(db: Session, s: Scope) -> tuple[list[Line], list[str], int]:
     for o in orders:
         if o.currency != cur:
             continue
-        shares = {sh.tenant_id: sh for sh in o.shares}
-        mine = shares.get(s.viewer.id)
-        refunded = o.status == "refunded"
-        vlevel = mine.level if mine is not None else -1
-        below = [sh for sh in o.shares if sh.level > vlevel and sh.tenant_id in s.tenants]
-        seller = next((sh for sh in o.shares if sh.is_seller), None)
-
-        def prof(sh: SaleShare | None) -> Decimal | None:
-            if sh is None or sh.revenue is None or sh.cost is None:
-                return None
-            return sh.revenue - sh.cost
-
-        below_profit: Decimal | None = None
-        if below and all(prof(sh) is not None for sh in below):
-            below_profit = _sum(prof(sh) for sh in below)
+        mine = next((sh for sh in o.shares if sh.tenant_id == s.viewer.id), None)
         revenue = mine.revenue if mine is not None else None
         cost = mine.cost if mine is not None else None
+        own = bool(mine and mine.is_seller)
+        # Each account sees its own sale only: the customer's price for its own shop, the
+        # price it billed the account below otherwise. Never the prices further down.
+        if own:
+            price, discount, total = Decimal(o.price), Decimal(o.discount), Decimal(o.total)
+        else:
+            price = total = revenue or ZERO
+            discount = ZERO
+        profit = None if revenue is None or cost is None else revenue - cost
         out.append(Line(
-            order=o, refunded=refunded, price=Decimal(o.price), discount=Decimal(o.discount),
-            total=Decimal(o.total), revenue=revenue, cost=cost, below=below_profit,
-            seller_profit=prof(seller), viewer_is_seller=bool(mine and mine.is_seller),
-            estimated=o.cost_estimated,
-            missing=mine is None or revenue is None or cost is None
-            or any(prof(sh) is None for sh in below),
-            branch_of={sh.tenant_id: prof(sh) for sh in o.shares if sh.tenant_id in s.tenants},
+            order=o, refunded=o.status == "refunded", price=price, discount=discount,
+            total=total, revenue=revenue, cost=cost,
+            seller_profit=profit if own else None, viewer_is_seller=own,
+            estimated=o.cost_estimated, missing=revenue is None or cost is None,
+            source=source_of(s, o.tenant_id),
         ))  # fmt: skip
     return out, currencies, hidden
 
@@ -374,12 +376,11 @@ class Totals:
     orders: int = 0
     gross: Decimal = ZERO  # list prices of paid orders
     discounts: Decimal = ZERO
-    sales: Decimal = ZERO  # what customers paid (paid orders)
+    sales: Decimal = ZERO  # the viewer's own sales: its shop's takings, and what it billed below
     refunds: int = 0
     refunded: Decimal = ZERO
     revenue: Decimal = ZERO
     cost: Decimal = ZERO
-    below: Decimal = ZERO
     own_gross: Decimal = ZERO  # the viewer's own shop
     own_discounts: Decimal = ZERO
     own_sales: Decimal = ZERO
@@ -401,7 +402,6 @@ class Totals:
         self.sales += ln.total
         self.revenue += ln.revenue or ZERO
         self.cost += ln.cost or ZERO
-        self.below += ln.below or ZERO
         if ln.viewer_is_seller:
             self.own_orders += 1
             self.own_gross += ln.price
@@ -425,7 +425,7 @@ class Totals:
             "sales": money(self.sales), "refunds": self.refunds, "refunded": money(self.refunded),
             "revenue": money(self.revenue), "cost": money(self.cost),
             "profit": money(self.profit), "margin": pct(self.profit, self.revenue),
-            "below": money(self.below), "own_orders": self.own_orders,
+            "own_orders": self.own_orders,
             "own_gross": money(self.own_gross), "own_discounts": money(self.own_discounts),
             "own_sales": money(self.own_sales), "resale": money(self.resale),
             "avg_order": money(self.sales / self.orders) if self.orders else None,

@@ -4,10 +4,11 @@ Every report takes the same filters: a date range (paid on, UTC, both days inclu
 test payments, a currency (orders in other currencies are counted separately), and optionally
 one account's branch. Each one can be downloaded as CSV (`format=csv`).
 
-Figures are from the caller's own side (see app/services/finance.py): the platform sees its
-revenue from partners, its supplier costs and its profit, plus everything below; a partner sees
-what its shop and the accounts below it sold, with what it pays the account above as its cost.
-Nobody sees the figures of the accounts above them.
+Figures are the caller's own sales only (see app/services/finance.py): for an order sold in its
+own shop, what the customer paid; for an order sold further down, the price it billed the account
+straight below it (the platform: what the partner pays at its rate card). Its cost is what it pays
+the account above (the platform: the supplier's rate). What a partner charges its customers, or
+the accounts under it, is that partner's revenue and shows only in its own reports.
 
 Permission `reports.view` (module Reports and analytics).
 """
@@ -85,7 +86,6 @@ class ReportTotals(BaseModel):
     cost: float | None
     profit: float | None
     margin: float | None
-    below: float | None
     own_orders: int
     own_gross: float | None
     own_discounts: float | None
@@ -105,7 +105,6 @@ class ReportPeriod(BaseModel):
     revenue: float | None
     cost: float | None
     profit: float | None
-    below: float | None
     gross: float | None
     discounts: float | None
     refunded: float | None
@@ -134,13 +133,11 @@ class ReportAccountRow(BaseModel):
     depth: int
     parent_name: str | None
     logo_url: str | None
-    own_orders: int
-    own_sales: float | None
-    branch_orders: int
-    branch_sales: float | None
-    its_profit: float | None
-    your_revenue: float | None
-    your_profit: float | None
+    orders: int  # sold in its branch
+    refunds: int
+    revenue: float | None  # what you billed it
+    cost: float | None  # what you paid for those
+    profit: float | None
     margin: float | None
     share: float | None
     last_sale: datetime | None
@@ -163,7 +160,8 @@ class ReportSaleRow(BaseModel):
     paid_at: datetime
     status: str
     mode: str
-    account_id: uuid.UUID
+    own: bool  # sold in your own shop (else: billed to the account below you)
+    account_id: uuid.UUID | None  # who you sold to: the account below you (None: your shop)
     account_name: str
     plan_name: str
     data_label: str | None
@@ -180,8 +178,7 @@ class ReportSaleRow(BaseModel):
     cost: float | None
     profit: float | None
     margin: float | None
-    below: float | None
-    shop_profit: float | None  # the selling shop's own margin (negative: sold under cost)
+    shop_loss: bool  # your shop sold it for less than you pay for it
     estimated: bool
     missing: bool
     problem: str | None
@@ -207,17 +204,24 @@ class ReportPnl(BaseModel):
     lines: list[ReportPnlLine]
 
 
-class ReportSplitPart(BaseModel):
-    key: str  # suppliers, parent, you, direct, deeper, resellers
-    amount: float | None
-    share: float | None  # of what customers paid
-    accounts: int
+class ReportSource(BaseModel):
+    key: str  # "shop" (your own shop) or the id of an account straight below you
+    name: str
+    type: str | None
+    orders: int
+    revenue: float | None
+    cost: float | None
+    profit: float | None
+    margin: float | None
+    share: float | None  # of your profit
+    revenues: list[float | None]  # per period
+    profits: list[float | None]
 
 
 class ReportConsolidated(BaseModel):
     head: ReportHead
     totals: ReportTotals
-    split: list[ReportSplitPart]
+    sources: list[ReportSource]
     periods: list[ReportPeriod]
 
 
@@ -324,7 +328,7 @@ def _totals(t: fin.Totals) -> ReportTotals:
 def _period(d: date, t: fin.Totals) -> ReportPeriod:
     o = t.out()
     return ReportPeriod(period=d, orders=t.orders, sales=o["sales"], revenue=o["revenue"],
-                     cost=o["cost"], profit=o["profit"], below=o["below"], gross=o["gross"],
+                     cost=o["cost"], profit=o["profit"], gross=o["gross"],
                      discounts=o["discounts"], refunded=o["refunded"])  # fmt: skip
 
 
@@ -353,7 +357,7 @@ def _groups(c: Ctx, by: str) -> tuple[list[ReportGroupRow], fin.Totals]:
             return o.country_iso2 or ""
         if by == "supplier":
             return o.supplier_id or ""
-        return str(o.tenant_id)
+        return str(ln.source) if ln.source else "shop"
 
     grouped = fin.group(lines, key)
     sample: dict[str, fin.Line] = {}
@@ -378,9 +382,11 @@ def _groups(c: Ctx, by: str) -> tuple[list[ReportGroupRow], fin.Totals]:
             sub = k or None
         elif by == "supplier":
             label = sups.get(k) or k or "(none)"
+        elif ln.source is None:
+            label = "Your shop"
         else:
-            acc = c.scope.tenants.get(o.tenant_id)
-            label = acc.name if acc else str(o.tenant_id)
+            acc = c.scope.tenants.get(ln.source)
+            label = acc.name if acc else str(ln.source)
             sub = acc.type.value if acc else None
         out = t.out()
         rows.append(ReportGroupRow(
@@ -393,7 +399,7 @@ def _groups(c: Ctx, by: str) -> tuple[list[ReportGroupRow], fin.Totals]:
     return rows, total
 
 
-GROUP_CSV = ["Name", "Detail", "Orders", "Refunds", "Customer sales", "Discounts",
+GROUP_CSV = ["Name", "Detail", "Orders", "Refunds", "Your sales", "Shop discounts",
              "Your revenue", "Your cost", "Your profit", "Margin %", "Share of profit %",
              "Average price"]  # fmt: skip
 
@@ -407,52 +413,34 @@ def _group_csv(rows: list[ReportGroupRow]) -> list[list[Any]]:
 
 
 def _accounts(c: Ctx) -> tuple[list[ReportAccountRow], fin.Totals]:
+    """The accounts straight below the viewer: what it billed each one (for every order sold in
+    its branch), what that cost the viewer and its profit. Never what they charged further down."""
     s = c.scope
-    viewer = s.viewer.id
-    # Each account's ancestors within the scope (below the viewer), itself first.
-    up: dict[uuid.UUID, list[uuid.UUID]] = {}
-    for tid, t in s.tenants.items():
-        path: list[uuid.UUID] = []
-        cur: Tenant | None = t
-        while cur is not None and cur.id != viewer and len(path) < 50:
-            path.append(cur.id)
-            cur = s.tenants.get(cur.parent_id) if cur.parent_id else None
-        up[tid] = path
-    own: dict[uuid.UUID, fin.Totals] = {}
-    br: dict[uuid.UUID, fin.Totals] = {}
-    its: dict[uuid.UUID, Decimal] = {}
+    per: dict[uuid.UUID, fin.Totals] = {}
     last: dict[uuid.UUID, datetime] = {}
     for ln in c.lines:
-        o = ln.order
-        own.setdefault(o.tenant_id, fin.Totals()).add(ln)
-        for a in up.get(o.tenant_id, []):
-            br.setdefault(a, fin.Totals()).add(ln)
-            if not ln.refunded:
-                its[a] = its.get(a, Decimal(0)) + (ln.branch_of.get(a) or Decimal(0))
-            if o.paid_at and (a not in last or o.paid_at > last[a]):
-                last[a] = o.paid_at
+        if ln.source is None:
+            continue
+        per.setdefault(ln.source, fin.Totals()).add(ln)
+        paid = ln.order.paid_at
+        if paid and (ln.source not in last or paid > last[ln.source]):
+            last[ln.source] = paid
     total = fin.totals(c.lines)
     rows: list[ReportAccountRow] = []
     for tid, t in s.tenants.items():
-        if tid == viewer or t.type is TenantType.PLATFORM:
+        if s.depth.get(tid) != 1 or t.type is TenantType.PLATFORM:
             continue
-        if s.account is not None and s.account not in up.get(tid, []):
+        if s.account is not None and tid not in per:
             continue
-        b = br.get(tid, fin.Totals())
-        mine = own.get(tid, fin.Totals())
-        parent = s.tenants.get(t.parent_id) if t.parent_id else None
+        b = per.get(tid, fin.Totals())
         rows.append(ReportAccountRow(
-            id=tid, name=t.name, type=t.type.value, depth=s.depth.get(tid, 0),
-            parent_name=parent.name if parent is not None and parent.id != viewer
-            and parent.type is not TenantType.PLATFORM else None,
-            logo_url=media_url(t.logo_file), own_orders=mine.orders, own_sales=_m(mine.sales),
-            branch_orders=b.orders, branch_sales=_m(b.sales), its_profit=_m(its.get(tid)),
-            your_revenue=_m(b.revenue), your_profit=_m(b.profit),
-            margin=fin.pct(b.profit, b.revenue), share=fin.pct(b.profit, total.profit)
-            if s.depth.get(tid) == 1 or s.account is not None else None,
+            id=tid, name=t.name, type=t.type.value, depth=1, parent_name=None,
+            logo_url=media_url(t.logo_file), orders=b.orders, refunds=b.refunds,
+            revenue=_m(b.revenue), cost=_m(b.cost), profit=_m(b.profit),
+            margin=fin.pct(b.profit, b.revenue), share=fin.pct(b.profit, total.profit),
             last_sale=last.get(tid),
         ))  # fmt: skip
-    rows.sort(key=lambda r: (-(r.branch_sales or 0), r.depth, r.name.lower()))
+    rows.sort(key=lambda r: (-(r.revenue or 0), r.name.lower()))
     return rows, total
 
 
@@ -500,21 +488,21 @@ def overview(db: DbDep, ctx: ViewCtx, f: FiltersDep) -> ReportOverview:
         prev_lines = []
     products, _ = _groups(c, "plan")
     accounts, _ = _accounts(c)
-    top = [a for a in accounts if a.branch_orders and (a.depth == 1 or c.scope.account)]
+    top = [a for a in accounts if a.orders]
     return ReportOverview(
         head=c.head(), totals=_totals(fin.totals(c.lines)),
         previous=_totals(fin.totals(prev_lines)),
         previous_start=p_start, previous_end=p_end,
         series=[_period(d, t) for d, t in fin.by_period(c.lines, c.scope, c.interval)],
         top_products=products[:5],
-        top_accounts=sorted(top, key=lambda a: -(a.your_profit or 0))[:5],
+        top_accounts=sorted(top, key=lambda a: -(a.profit or 0))[:5],
     )  # fmt: skip
 
 
-SALES_CSV = ["Paid at (UTC)", "Order", "Status", "Mode", "Account", "Plan", "Data", "Days",
+SALES_CSV = ["Paid at (UTC)", "Order", "Status", "Mode", "Sold to", "Plan", "Data", "Days",
              "Catalogue", "Country", "Supplier", "Promo code", "List price", "Discount",
-             "Customer paid", "Your revenue", "Your cost", "Your profit", "Margin %",
-             "Margins below you", "Shop margin", "Estimated", "Note"]  # fmt: skip
+             "Your sale", "Your cost", "Your profit", "Margin %", "Estimated",
+             "Note"]  # fmt: skip
 
 
 @router.get("/sales", response_model=ReportSales)
@@ -528,27 +516,30 @@ def sales(
     if q:
         needle = q.strip().lower()
         lines = [ln for ln in lines if needle in ln.order.number.lower()
-                 or needle in ln.order.plan_name.lower() or needle in ln.order.email.lower()
-                 or needle in (ln.order.promo_code or "").lower()]  # fmt: skip
+                 or needle in ln.order.plan_name.lower()
+                 or (ln.viewer_is_seller and (needle in ln.order.email.lower()
+                     or needle in (ln.order.promo_code or "").lower()))]  # fmt: skip
     cats = fin.catalogue_names(db, {ln.order.catalogue_id for ln in lines})
     countries = fin.country_names(db, {ln.order.country_iso2 or "" for ln in lines})
     sups = fin.supplier_names(db, {ln.order.supplier_id or "" for ln in lines})
     rows: list[ReportSaleRow] = []
     for ln in lines if f.format == "csv" else lines[:MAX_ROWS]:
         o = ln.order
-        acc = c.scope.tenants.get(o.tenant_id)
+        acc = c.scope.tenants.get(ln.source) if ln.source else None
+        own = ln.viewer_is_seller
         assert o.paid_at is not None
         rows.append(ReportSaleRow(
-            id=o.id, number=o.number, paid_at=o.paid_at, status=o.status, mode=o.mode,
-            account_id=o.tenant_id, account_name=acc.name if acc else "", plan_name=o.plan_name,
+            id=o.id, number=o.number, paid_at=o.paid_at, status=o.status, mode=o.mode, own=own,
+            account_id=ln.source, account_name=acc.name if acc else "Your shop",
+            plan_name=o.plan_name,
             data_label=o.data_label, validity_days=o.validity_days,
             catalogue_name=cats.get(o.catalogue_id), country=o.country_iso2,
             country_name=countries.get(o.country_iso2 or ""),
-            supplier_name=sups.get(o.supplier_id or ""), promo_code=o.promo_code,
+            supplier_name=sups.get(o.supplier_id or ""), promo_code=o.promo_code if own else None,
             price=_m(ln.price), discount=_m(ln.discount), total=_m(ln.total),
             revenue=_m(ln.revenue), cost=_m(ln.cost), profit=_m(ln.profit),
-            margin=fin.pct(ln.profit, ln.revenue), below=_m(ln.below),
-            shop_profit=_m(ln.seller_profit),
+            margin=fin.pct(ln.profit, ln.revenue),
+            shop_loss=own and ln.profit is not None and ln.profit < 0,
             estimated=ln.estimated, missing=ln.missing, problem=o.cost_problem,
         ))  # fmt: skip
     if f.format == "csv":
@@ -556,8 +547,7 @@ def sales(
             r.paid_at.strftime("%Y-%m-%d %H:%M"), r.number, r.status, r.mode, r.account_name,
             r.plan_name, r.data_label, r.validity_days, r.catalogue_name,
             r.country_name or r.country, r.supplier_name, r.promo_code, r.price, r.discount,
-            r.total, r.revenue, r.cost, r.profit, r.margin, r.below, r.shop_profit,
-            "yes" if r.estimated else "", r.problem,
+            r.total, r.cost, r.profit, r.margin, "yes" if r.estimated else "", r.problem,
         ] for r in rows])  # fmt: skip
     return ReportSales(head=c.head(), totals=_totals(fin.totals(lines)), rows=rows,
                     total_rows=len(lines))  # fmt: skip
@@ -568,16 +558,14 @@ PNL_KEYS: tuple[tuple[str, str, str], ...] = (
     ("own_gross", "money", "Shop sales at list price"),
     ("own_discounts", "money", "Less promotion discounts"),
     ("own_sales", "money", "Net shop sales"),
-    ("resale", "money", "Sales to accounts below"),
+    ("resale", "money", "Sales to partners below you"),
     ("revenue", "money", "Total revenue"),
     ("cost", "money", "Cost of sales"),
     ("profit", "money", "Gross profit"),
     ("margin", "pct", "Gross margin %"),
     ("orders", "count", "Orders"),
     ("refunds", "count", "Refunded orders"),
-    ("refunded", "money", "Refunded to customers"),
-    ("sales", "money", "Customer sales in your network"),
-    ("below", "money", "Margins kept below you"),
+    ("refunded", "money", "Refunded sales"),
 )
 
 
@@ -596,7 +584,7 @@ def pnl(db: DbDep, ctx: ViewCtx, f: FiltersDep) -> ReportPnl | Response:
     for key, kind, _ in PNL_KEYS:
         if key.startswith("own_") and not has_shop:
             continue
-        if key in ("resale", "below") and not has_below:
+        if key == "resale" and not has_below:
             continue
         lines.append(ReportPnlLine(key=key, kind=kind,
                              values=[o[key] for o in outs], total=total[key]))  # fmt: skip
@@ -613,41 +601,46 @@ def pnl(db: DbDep, ctx: ViewCtx, f: FiltersDep) -> ReportPnl | Response:
 
 @router.get("/consolidated", response_model=ReportConsolidated)
 def consolidated(db: DbDep, ctx: ViewCtx, f: FiltersDep) -> ReportConsolidated | Response:
-    """Where the customers' money went across the whole network: costs, your margin and the
-    margins of the accounts below, per period."""
+    """Your sales, costs and profit put together by where they came from (your own shop and each
+    account straight below you), per period."""
     c = _ctx(db, ctx, f)
     s = c.scope
     t = fin.totals(c.lines)
-    parts: dict[str, Decimal] = {"cost": Decimal(0), "you": Decimal(0), "direct": Decimal(0),
-                                 "deeper": Decimal(0), "resellers": Decimal(0)}  # fmt: skip
-    who: dict[str, set[uuid.UUID]] = {k: set() for k in parts}
+    periods = fin.by_period(c.lines, s, c.interval)
+    index = {d: i for i, (d, _) in enumerate(periods)}
+    by: dict[str, list[fin.Line]] = {}
     for ln in c.lines:
-        if ln.refunded:
-            continue
-        parts["cost"] += ln.cost or 0
-        parts["you"] += ln.profit or 0
-        for tid, p in ln.branch_of.items():
-            if tid == s.viewer.id:
-                continue
-            acc = s.tenants[tid]
-            k = "resellers" if acc.type is TenantType.RESELLER else \
-                "direct" if s.depth.get(tid) == 1 else "deeper"  # fmt: skip
-            parts[k] += p or 0
-            who[k].add(tid)
-    split = [ReportSplitPart(key="suppliers" if s.is_platform and k == "cost" else
-                       "parent" if k == "cost" else k, amount=_m(v), share=fin.pct(v, t.sales),
-                       accounts=len(who[k])) for k, v in parts.items()]  # fmt: skip
-    periods = [_period(d, x) for d, x in fin.by_period(c.lines, s, c.interval)]
+        by.setdefault(str(ln.source) if ln.source else "shop", []).append(ln)
+    sources: list[ReportSource] = []
+    for key, lines in by.items():
+        st = fin.totals(lines)
+        per = [fin.Totals() for _ in periods]
+        for ln in lines:
+            assert ln.order.paid_at is not None
+            i = index.get(fin.bucket(ln.order.paid_at.date(), c.interval))
+            if i is not None:
+                per[i].add(ln)
+        acc = s.tenants.get(uuid.UUID(key)) if key != "shop" else None
+        sources.append(ReportSource(
+            key=key, name=acc.name if acc else "Your shop", type=acc.type.value if acc else None,
+            orders=st.orders, revenue=_m(st.revenue), cost=_m(st.cost), profit=_m(st.profit),
+            margin=fin.pct(st.profit, st.revenue), share=fin.pct(st.profit, t.profit),
+            revenues=[_m(p.revenue) for p in per], profits=[_m(p.profit) for p in per],
+        ))  # fmt: skip
+    sources.sort(key=lambda r: (r.key != "shop", -(r.revenue or 0), r.name.lower()))
+    out = [_period(d, x) for d, x in periods]
     if f.format == "csv":
         cost_label = "Supplier costs" if s.is_platform else f"Paid to {c.buys_from}"
-        return c.csv("consolidated", ["Period", "Orders", "List price", "Discounts",
-                                      "Customer sales", cost_label, "Your margin",
-                                      "Margins below you", "Refunded"], [
-            [p.period.isoformat(), p.orders, p.gross, p.discounts, p.sales, p.cost, p.profit,
-             p.below, p.refunded] for p in periods
-        ] + [["Total", t.orders, _m(t.gross), _m(t.discounts), _m(t.sales), _m(t.cost),
-              _m(t.profit), _m(t.below), _m(t.refunded)]])  # fmt: skip
-    return ReportConsolidated(head=c.head(), totals=_totals(t), split=split, periods=periods)
+        rows: list[list[Any]] = []
+        for src in sources:
+            rows += [[src.name, "Sales", *src.revenues, src.revenue],
+                     [src.name, "Profit", *src.profits, src.profit]]  # fmt: skip
+        rows += [["Total", "Sales", *[p.revenue for p in out], _m(t.revenue)],
+                 ["Total", cost_label, *[p.cost for p in out], _m(t.cost)],
+                 ["Total", "Profit", *[p.profit for p in out], _m(t.profit)]]  # fmt: skip
+        return c.csv("consolidated", ["Source", "Line", *[p.period.isoformat() for p in out],
+                                      "Total"], rows)  # fmt: skip
+    return ReportConsolidated(head=c.head(), totals=_totals(t), sources=sources, periods=out)
 
 
 @router.get("/products", response_model=ReportGroups)
@@ -661,21 +654,18 @@ def products(db: DbDep, ctx: ViewCtx, f: FiltersDep,
     return ReportGroups(head=c.head(), by=by, totals=_totals(total), rows=rows)
 
 
-ACCOUNT_CSV = ["Account", "Type", "Under", "Shop orders", "Shop sales", "Branch orders",
-               "Branch sales", "Its profit", "Your revenue from branch", "Your profit from branch",
+ACCOUNT_CSV = ["Account", "Type", "Orders", "Refunds", "You billed", "Your cost", "Your profit",
                "Your margin %", "Share of your profit %", "Last sale (UTC)"]  # fmt: skip
 
 
 @router.get("/partners", response_model=ReportAccounts)
 def partners(db: DbDep, ctx: ViewCtx, f: FiltersDep) -> ReportAccounts | Response:
-    """Every account below the caller: what its shop and its branch sold, what it earned and
-    what the caller earned from it."""
+    """The accounts straight below the caller: what it billed each one, its cost and profit."""
     c = _ctx(db, ctx, f)
     rows, total = _accounts(c)
     if f.format == "csv":
         return c.csv("partners", ACCOUNT_CSV, [[
-            r.name, r.type, r.parent_name, r.own_orders, r.own_sales, r.branch_orders,
-            r.branch_sales, r.its_profit, r.your_revenue, r.your_profit, r.margin, r.share,
+            r.name, r.type, r.orders, r.refunds, r.revenue, r.cost, r.profit, r.margin, r.share,
             r.last_sale.strftime("%Y-%m-%d %H:%M") if r.last_sale else None,
         ] for r in rows])  # fmt: skip
     return ReportAccounts(head=c.head(), totals=_totals(total), rows=rows)

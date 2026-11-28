@@ -9197,7 +9197,7 @@
           "reports"
         ],
         "summary": "Consolidated",
-        "description": "Where the customers' money went across the whole network: costs, your margin and the\nmargins of the accounts below, per period.",
+        "description": "Your sales, costs and profit put together by where they came from (your own shop and each\naccount straight below you), per period.",
         "operationId": "consolidated_api_v1_reports_consolidated_get",
         "parameters": [
           {
@@ -9518,7 +9518,7 @@
           "reports"
         ],
         "summary": "Partners",
-        "description": "Every account below the caller: what its shop and its branch sold, what it earned and\nwhat the caller earned from it.",
+        "description": "The accounts straight below the caller: what it billed each one, its cost and profit.",
         "operationId": "partners_api_v1_reports_partners_get",
         "parameters": [
           {
@@ -29728,26 +29728,15 @@
             ],
             "title": "Logo Url"
           },
-          "own_orders": {
+          "orders": {
             "type": "integer",
-            "title": "Own Orders"
+            "title": "Orders"
           },
-          "own_sales": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Own Sales"
-          },
-          "branch_orders": {
+          "refunds": {
             "type": "integer",
-            "title": "Branch Orders"
+            "title": "Refunds"
           },
-          "branch_sales": {
+          "revenue": {
             "anyOf": [
               {
                 "type": "number"
@@ -29756,9 +29745,9 @@
                 "type": "null"
               }
             ],
-            "title": "Branch Sales"
+            "title": "Revenue"
           },
-          "its_profit": {
+          "cost": {
             "anyOf": [
               {
                 "type": "number"
@@ -29767,9 +29756,9 @@
                 "type": "null"
               }
             ],
-            "title": "Its Profit"
+            "title": "Cost"
           },
-          "your_revenue": {
+          "profit": {
             "anyOf": [
               {
                 "type": "number"
@@ -29778,18 +29767,7 @@
                 "type": "null"
               }
             ],
-            "title": "Your Revenue"
-          },
-          "your_profit": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Your Profit"
+            "title": "Profit"
           },
           "margin": {
             "anyOf": [
@@ -29834,13 +29812,11 @@
           "depth",
           "parent_name",
           "logo_url",
-          "own_orders",
-          "own_sales",
-          "branch_orders",
-          "branch_sales",
-          "its_profit",
-          "your_revenue",
-          "your_profit",
+          "orders",
+          "refunds",
+          "revenue",
+          "cost",
+          "profit",
           "margin",
           "share",
           "last_sale"
@@ -29879,12 +29855,12 @@
           "totals": {
             "$ref": "#/components/schemas/ReportTotals"
           },
-          "split": {
+          "sources": {
             "items": {
-              "$ref": "#/components/schemas/ReportSplitPart"
+              "$ref": "#/components/schemas/ReportSource"
             },
             "type": "array",
-            "title": "Split"
+            "title": "Sources"
           },
           "periods": {
             "items": {
@@ -29898,7 +29874,7 @@
         "required": [
           "head",
           "totals",
-          "split",
+          "sources",
           "periods"
         ],
         "title": "ReportConsolidated"
@@ -30255,17 +30231,6 @@
             ],
             "title": "Profit"
           },
-          "below": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Below"
-          },
           "gross": {
             "anyOf": [
               {
@@ -30308,7 +30273,6 @@
           "revenue",
           "cost",
           "profit",
-          "below",
           "gross",
           "discounts",
           "refunded"
@@ -30417,9 +30381,20 @@
             "type": "string",
             "title": "Mode"
           },
+          "own": {
+            "type": "boolean",
+            "title": "Own"
+          },
           "account_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Account Id"
           },
           "account_name": {
@@ -30584,27 +30559,9 @@
             ],
             "title": "Margin"
           },
-          "below": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Below"
-          },
-          "shop_profit": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Shop Profit"
+          "shop_loss": {
+            "type": "boolean",
+            "title": "Shop Loss"
           },
           "estimated": {
             "type": "boolean",
@@ -30633,6 +30590,7 @@
           "paid_at",
           "status",
           "mode",
+          "own",
           "account_id",
           "account_name",
           "plan_name",
@@ -30650,8 +30608,7 @@
           "cost",
           "profit",
           "margin",
-          "below",
-          "shop_profit",
+          "shop_loss",
           "estimated",
           "missing",
           "problem"
@@ -30687,13 +30644,32 @@
         ],
         "title": "ReportSales"
       },
-      "ReportSplitPart": {
+      "ReportSource": {
         "properties": {
           "key": {
             "type": "string",
             "title": "Key"
           },
-          "amount": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "revenue": {
             "anyOf": [
               {
                 "type": "number"
@@ -30702,7 +30678,40 @@
                 "type": "null"
               }
             ],
-            "title": "Amount"
+            "title": "Revenue"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "profit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
           },
           "share": {
             "anyOf": [
@@ -30715,19 +30724,50 @@
             ],
             "title": "Share"
           },
-          "accounts": {
-            "type": "integer",
-            "title": "Accounts"
+          "revenues": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Revenues"
+          },
+          "profits": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Profits"
           }
         },
         "type": "object",
         "required": [
           "key",
-          "amount",
+          "name",
+          "type",
+          "orders",
+          "revenue",
+          "cost",
+          "profit",
+          "margin",
           "share",
-          "accounts"
+          "revenues",
+          "profits"
         ],
-        "title": "ReportSplitPart"
+        "title": "ReportSource"
       },
       "ReportTotals": {
         "properties": {
@@ -30827,17 +30867,6 @@
             ],
             "title": "Margin"
           },
-          "below": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Below"
-          },
           "own_orders": {
             "type": "integer",
             "title": "Own Orders"
@@ -30933,7 +30962,6 @@
           "cost",
           "profit",
           "margin",
-          "below",
           "own_orders",
           "own_gross",
           "own_discounts",

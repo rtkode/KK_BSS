@@ -2949,8 +2949,8 @@ export interface paths {
         };
         /**
          * Consolidated
-         * @description Where the customers' money went across the whole network: costs, your margin and the
-         *     margins of the accounts below, per period.
+         * @description Your sales, costs and profit put together by where they came from (your own shop and each
+         *     account straight below you), per period.
          */
         get: operations["consolidated_api_v1_reports_consolidated_get"];
         put?: never;
@@ -2990,8 +2990,7 @@ export interface paths {
         };
         /**
          * Partners
-         * @description Every account below the caller: what its shop and its branch sold, what it earned and
-         *     what the caller earned from it.
+         * @description The accounts straight below the caller: what it billed each one, its cost and profit.
          */
         get: operations["partners_api_v1_reports_partners_get"];
         put?: never;
@@ -9084,20 +9083,16 @@ export interface components {
             parent_name: string | null;
             /** Logo Url */
             logo_url: string | null;
-            /** Own Orders */
-            own_orders: number;
-            /** Own Sales */
-            own_sales: number | null;
-            /** Branch Orders */
-            branch_orders: number;
-            /** Branch Sales */
-            branch_sales: number | null;
-            /** Its Profit */
-            its_profit: number | null;
-            /** Your Revenue */
-            your_revenue: number | null;
-            /** Your Profit */
-            your_profit: number | null;
+            /** Orders */
+            orders: number;
+            /** Refunds */
+            refunds: number;
+            /** Revenue */
+            revenue: number | null;
+            /** Cost */
+            cost: number | null;
+            /** Profit */
+            profit: number | null;
             /** Margin */
             margin: number | null;
             /** Share */
@@ -9116,8 +9111,8 @@ export interface components {
         ReportConsolidated: {
             head: components["schemas"]["ReportHead"];
             totals: components["schemas"]["ReportTotals"];
-            /** Split */
-            split: components["schemas"]["ReportSplitPart"][];
+            /** Sources */
+            sources: components["schemas"]["ReportSource"][];
             /** Periods */
             periods: components["schemas"]["ReportPeriod"][];
         };
@@ -9227,8 +9222,6 @@ export interface components {
             cost: number | null;
             /** Profit */
             profit: number | null;
-            /** Below */
-            below: number | null;
             /** Gross */
             gross: number | null;
             /** Discounts */
@@ -9273,11 +9266,10 @@ export interface components {
             status: string;
             /** Mode */
             mode: string;
-            /**
-             * Account Id
-             * Format: uuid
-             */
-            account_id: string;
+            /** Own */
+            own: boolean;
+            /** Account Id */
+            account_id: string | null;
             /** Account Name */
             account_name: string;
             /** Plan Name */
@@ -9310,10 +9302,8 @@ export interface components {
             profit: number | null;
             /** Margin */
             margin: number | null;
-            /** Below */
-            below: number | null;
-            /** Shop Profit */
-            shop_profit: number | null;
+            /** Shop Loss */
+            shop_loss: boolean;
             /** Estimated */
             estimated: boolean;
             /** Missing */
@@ -9330,16 +9320,30 @@ export interface components {
             /** Total Rows */
             total_rows: number;
         };
-        /** ReportSplitPart */
-        ReportSplitPart: {
+        /** ReportSource */
+        ReportSource: {
             /** Key */
             key: string;
-            /** Amount */
-            amount: number | null;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string | null;
+            /** Orders */
+            orders: number;
+            /** Revenue */
+            revenue: number | null;
+            /** Cost */
+            cost: number | null;
+            /** Profit */
+            profit: number | null;
+            /** Margin */
+            margin: number | null;
             /** Share */
             share: number | null;
-            /** Accounts */
-            accounts: number;
+            /** Revenues */
+            revenues: (number | null)[];
+            /** Profits */
+            profits: (number | null)[];
         };
         /** ReportTotals */
         ReportTotals: {
@@ -9363,8 +9367,6 @@ export interface components {
             profit: number | null;
             /** Margin */
             margin: number | null;
-            /** Below */
-            below: number | null;
             /** Own Orders */
             own_orders: number;
             /** Own Gross */

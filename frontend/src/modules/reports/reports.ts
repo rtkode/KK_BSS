@@ -12,6 +12,7 @@ export type SaleRow = Schemas["ReportSaleRow"];
 export type Sales = Schemas["ReportSales"];
 export type Pnl = Schemas["ReportPnl"];
 export type Consolidated = Schemas["ReportConsolidated"];
+export type Source = Schemas["ReportSource"];
 export type Groups = Schemas["ReportGroups"];
 export type Accounts = Schemas["ReportAccounts"];
 

@@ -4678,8 +4678,8 @@
   },
   "reports": {
     "title": "Financial reports",
-    "subtitlePlatform": "Sales across your partner network, what partners pay you, what suppliers cost you and your profit. Figures are frozen at each sale.",
-    "subtitlePartner": "What your shop and the accounts below you sold, what you pay {parent} and your profit. Figures are frozen at each sale.",
+    "subtitlePlatform": "What you billed partners at their rate cards, what suppliers cost you and your profit. Figures are frozen at each sale.",
+    "subtitlePartner": "Your shop's sales, what you billed the accounts below you, what you pay {parent} and your profit. Figures are frozen at each sale.",
     "utc": "Dates in UTC",
     "csv": "Download CSV",
     "total": "Total",
@@ -4736,8 +4736,6 @@
       "missing_other": "{count} orders have a cost that couldn't be worked out (a rate card is missing a country, or the plan was deleted). They count as zero.",
       "estimated_one": "{count} order was sold before costs were recorded; its cost is estimated from the rates in force when it was first reported.",
       "estimated_other": "{count} orders were sold before costs were recorded; their costs are estimated from the rates in force when they were first reported.",
-      "underCostBelow_one": "{count} order was sold in a shop for less than the shop pays at its rate card (the shop lost {amount}). The shop still owes its rate card price, so your revenue can be higher than what the customer paid. Check that shop's catalogue prices.",
-      "underCostBelow_other": "{count} orders were sold in shops for less than the shops pay at their rate cards (the shops lost {amount}). Shops still owe their rate card price, so your revenue can be higher than what customers paid. Check those shops' catalogue prices.",
       "underCostOwn_one": "{count} order was sold for less than you pay at your rate card (a loss of {amount}). Check your catalogue prices.",
       "underCostOwn_other": "{count} orders were sold for less than you pay at your rate card (a loss of {amount}). Check your catalogue prices."
     },
@@ -4746,8 +4744,7 @@
       "hint": "Paid shop orders show here. Try a longer period, or switch to test payments."
     },
     "k": {
-      "sales": "Customer sales",
-      "revenue": "Your revenue",
+      "revenue": "Your sales",
       "profit": "Your profit",
       "supplierCost": "Supplier costs",
       "paidTo": "Paid to {parent}",
@@ -4755,17 +4752,18 @@
       "orders_other": "{count} orders",
       "margin": "{pct} margin",
       "revenueHintPlatform": "What partners pay at their rate cards",
-      "revenueHintPartner": "Your shop's sales and what accounts below pay you",
+      "revenueHintPartner": "Your shop's takings and what you billed accounts below you",
       "costHintPlatform": "At the suppliers' rates",
       "costHintPartner": "At your rate card",
       "compared": "Changes are against {from} to {to}.",
       "refunds_one": "{count} refund ({amount}), not counted in the figures",
       "refunds_other": "{count} refunds ({amount}), not counted in the figures",
-      "revenuePlatform": "Billed to partners"
+      "revenuePlatform": "Billed to partners",
+      "avg": "Average sale"
     },
     "chart": {
-      "title": "Revenue and profit",
-      "hint": "Each column is your revenue: {cost} below, your profit on top.",
+      "title": "Sales and profit",
+      "hint": "Each column is your sales: {cost} below, your profit on top.",
       "loss": "Loss",
       "hover": "Point at a column for its figures",
       "max": "Top of the scale: {amount}"
@@ -4779,33 +4777,30 @@
     },
     "how": {
       "title": "How your profit is worked out",
-      "partner": "For each sale in your shop, your profit is what the customer paid (after any promotion) less what you pay {parent} for that plan at your rate card. When accounts below you sell, you earn the difference between their rate card and yours.",
-      "platform": "Your profit on each sale is what the partner pays for the plan at its rate card, less the supplier's rate for it. Partners keep the difference between their selling price and their rate card. Both are taken when the order is placed, so changing a rate card later doesn't change past figures."
+      "partner": "For each sale in your shop, your profit is what the customer paid (after any promotion) less what you pay {parent} for that plan at your rate card. When an account below you sells, your sale is what you billed it for the plan at its rate card; what it charges its own customers is its revenue, not yours.",
+      "platform": "Your sale on each order is what the partner pays for the plan at its rate card, and your cost is the supplier's rate for it. What the partner charges its customers is the partner's revenue and shows only in its own reports. Both are taken when the order is placed, so changing a rate card later doesn't change past figures."
     },
     "col": {
       "paid": "Paid",
       "order": "Order",
-      "account": "Account",
       "plan": "Plan",
       "country": "Country",
-      "customerPaid": "Customer paid",
       "margin": "Margin",
       "period": "Period",
       "orders": "Orders",
       "listPrice": "List price",
       "discounts": "Discounts",
-      "below": "Margins below you",
       "refunded": "Refunded",
       "name": "Name",
       "avgPrice": "Avg price",
       "share": "Share of profit",
-      "shopSales": "Shop sales",
-      "branchSales": "Branch sales",
-      "itsProfit": "Its profit",
-      "yourRevenue": "Your revenue",
       "yourProfit": "Your profit",
       "lastSale": "Last sale",
-      "shopMargin": "Shop margin"
+      "soldTo": "Sold to",
+      "yourSale": "Your sale",
+      "billed": "You billed",
+      "source": "Source",
+      "account": "Account"
     },
     "sales": {
       "title": "Transactions",
@@ -4815,48 +4810,38 @@
       "refunded": "Refunded",
       "estimated": "Cost estimated",
       "more": "Showing the first {shown} of {count}. Download the CSV for all of them.",
-      "underCost": "Sold under cost"
+      "underCost": "Sold under your cost",
+      "ownShop": "Your shop"
     },
     "pnl": {
       "title": "Profit and loss",
       "hintPlatform": "Revenue from partners at their rate cards, less supplier costs.",
-      "hintPartner": "Your shop's sales and sales to accounts below you, less what you pay {parent}.",
+      "hintPartner": "Your shop's sales and what you billed the accounts below you, less what you pay {parent}.",
       "memo": "For reference",
       "own_gross": "Shop sales at list price",
       "own_discounts": "Less promotion discounts",
       "own_sales": "Net shop sales",
-      "resale": "Sales to accounts below",
+      "resale": "Sales to partners below you",
       "revenue": "Total revenue",
       "cost": "Cost of sales",
       "profit": "Gross profit",
       "margin": "Gross margin",
       "orders": "Orders",
       "refunds": "Refunded orders",
-      "refunded": "Refunded to customers",
-      "sales": "Customer sales in your network",
-      "below": "Margins kept by accounts below"
-    },
-    "split": {
-      "suppliers": "Supplier costs",
-      "you": "Your margin",
-      "direct": "Partners straight below you",
-      "deeper": "Sub-partners further down",
-      "resellers": "Resellers"
+      "refunded": "Refunded sales"
     },
     "cons": {
-      "title": "Where the customers' money went",
-      "hint_one": "{amount} paid by customers for {count} order, split across the chain.",
-      "hint_other": "{amount} paid by customers for {count} orders, split across the chain.",
-      "ofSales": "of sales",
-      "accounts_one": "{count} account",
-      "accounts_other": "{count} accounts",
-      "notePlatform": "Supplier costs + your margin + the margins of every partner, sub-partner and reseller add up to what customers paid.",
-      "notePartner": "What you pay the account above + your margin + the margins of the accounts below you add up to what customers paid.",
-      "byPeriod": "By period"
+      "title": "Your sales by source",
+      "hint_one": "{amount} of your sales from {count} order: your own shop, and what you billed each account straight below you.",
+      "hint_other": "{amount} of your sales from {count} orders: your own shop, and what you billed each account straight below you.",
+      "ofProfit": "of your profit",
+      "note": "Only your own sales are counted. For an order sold further down, that is what you billed the account below you; what it charged its customers is its own revenue.",
+      "matrix": "Sales and profit by source",
+      "matrixHint": "Each cell is your sales, with your profit under it."
     },
     "prod": {
       "title": "Product performance",
-      "hint": "How each plan sells and what it earns you. Switch to see it by catalogue, country, supplier or selling account.",
+      "hint": "How each plan sells and what it earns you. Switch to see it by catalogue, country, supplier or who you sold to.",
       "refunds_one": "{count} refunded",
       "refunds_other": "{count} refunded"
     },
@@ -4865,14 +4850,13 @@
       "catalogue": "Catalogue",
       "country": "Country",
       "supplier": "Supplier",
-      "account": "Selling account"
+      "account": "Sold to"
     },
     "acc": {
       "titlePlatform": "Partner performance",
       "titlePartner": "Accounts below you",
-      "hint": "Each account's own shop and its whole branch (itself and the accounts below it). Click one to see every report for its branch.",
-      "none": "No accounts below you yet.",
-      "under": "under {name}"
+      "hint": "What you billed each account straight below you for the orders sold in its branch, what those cost you and your profit. Click one to see every report for its branch.",
+      "none": "No accounts below you yet."
     },
     "type": {
       "partner": "Partner",
