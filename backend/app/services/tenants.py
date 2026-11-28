@@ -26,9 +26,15 @@ def enabled_modules(db: Session, tenant_id: uuid.UUID) -> set[str]:
     )
 
 
-def module_enabled(db: Session, tenant_id: uuid.UUID, module_key: str) -> bool:
+def module_enabled(
+    db: Session, tenant_id: uuid.UUID, module_key: str, part: str | None = None
+) -> bool:
+    """The module is on for the account (at any level), and so is `part` of it if given.
+
+    Also used where no signed-in user is involved (the public shop, checkout), so that what the
+    account above has switched off stops there too."""
     row = db.get(TenantModule, (tenant_id, module_key))
-    return bool(row and row.enabled)
+    return bool(row and row.enabled and (part is None or part not in (row.parts_off or ())))
 
 
 def create_child(

@@ -644,7 +644,9 @@ def _detail(db: Session, ctx: SessionContext, t: Tenant) -> PartnerDetail:
         for m in sorted(catalog.MODULES, key=lambda m: m.sort_order)
     ]
     assigned = partners.assigned_supplier_ids(db, t.id)
-    choices = partners.available_suppliers(db, parent) if parent else []
+    # Looking at your own account you see the suppliers you were given, not the full list the
+    # account above you could choose from.
+    choices = partners.available_suppliers(db, parent) if parent and below else []
     choice_ids = {s.id for s in choices}
     extra = [
         s
@@ -697,7 +699,8 @@ def _detail(db: Session, ctx: SessionContext, t: Tenant) -> PartnerDetail:
         status=t.status,
         created_at=t.created_at,
         path=crumbs,
-        profile=_profile_out(p),
+        # The account above's internal notes about you stay with it.
+        profile=_profile_out(p) if below else _profile_out(p).model_copy(update={"notes": None}),
         modules=modules,
         suppliers=suppliers,
         checklist=[CheckOut(key=c.key, step=c.step, ok=c.ok) for c in partners.checklist(db, t, p)],

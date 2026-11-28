@@ -41,6 +41,7 @@ from app.services import storefronts as svc
 from app.services.login_portal import clean_host
 from app.services.media import MediaError, media_url, save_image
 from app.services.tenancy import is_active_chain
+from app.services.tenants import module_enabled
 
 router = APIRouter(prefix="/storefronts", tags=["storefronts"])
 
@@ -286,6 +287,11 @@ def _checks(db: Session, t: Tenant, sf: Storefront | None, on_sale: int) -> list
         ShopCheckOut(key="template", label="A template is picked", done=bool(sf and sf.version_id)),
         ShopCheckOut(key="catalogues", label="At least one catalogue is on sale", done=on_sale > 0),
         ShopCheckOut(key="account", label="The account is active", done=is_active_chain(db, t.id)),
+        ShopCheckOut(
+            key="module",
+            label="The Storefronts module is on for the account",
+            done=module_enabled(db, t.id, "storefront"),
+        ),
     ]
 
 

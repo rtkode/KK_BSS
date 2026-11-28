@@ -597,6 +597,10 @@
         "name": "Acceso a módulos",
         "description": "Activar o desactivar módulos para las cuentas de abajo"
       },
+      "tenants_rates": {
+        "name": "Tarifas",
+        "description": "Crear y activar las tarifas a las que compran las cuentas de abajo"
+      },
       "iam_users": {
         "name": "Usuarios",
         "description": "Ver, añadir y cambiar usuarios"
@@ -841,6 +845,10 @@
         "expired": "Abandonado"
       }
     }
+  },
+  "noAccess": {
+    "title": "No puedes abrir esta página",
+    "body": "Tu rol no incluye esta página o está desactivada para tu cuenta. Pide acceso a tu administrador si lo necesitas."
   },
   "comingSoon": {
     "onItsWay": "{page} llegará pronto",
@@ -4642,7 +4650,8 @@
     "checks": {
       "template": "Hay una plantilla elegida",
       "catalogues": "Hay al menos un catálogo a la venta",
-      "account": "La cuenta está activa"
+      "account": "La cuenta está activa",
+      "module": "El módulo de tiendas está activado para la cuenta"
     },
     "preview": "Vista previa",
     "saveFirst": "Guarda antes tus cambios",

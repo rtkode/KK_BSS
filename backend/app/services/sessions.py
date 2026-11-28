@@ -170,7 +170,7 @@ def inert_permissions(db: Session, user: User) -> set[str]:
     if tenant is None or tenant.type is TenantType.PLATFORM:
         return set()
     access = module_access(db, user.tenant_id)
-    every = set(_PERMISSION_MODULE)
+    every = set(_PERMISSION_MODULE) - catalog.PLATFORM_ONLY_PERMISSIONS
     return every - allowed_by_modules(every, access)
 
 
@@ -185,8 +185,11 @@ def user_permissions(db: Session, user: User) -> set[str]:
         )
     )
     tenant = db.get(Tenant, user.tenant_id)
-    if tenant is None or tenant.type is TenantType.PLATFORM:
+    if tenant is None:
+        return set()
+    if tenant.type is TenantType.PLATFORM:
         return rows
+    rows -= catalog.PLATFORM_ONLY_PERMISSIONS
     return allowed_by_modules(rows, module_access(db, user.tenant_id))
 
 

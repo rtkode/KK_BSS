@@ -16,7 +16,7 @@ from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
 from app.core import catalog
-from app.models import Permission, Role, RolePermission, Tenant, User, UserRole
+from app.models import Permission, Role, RolePermission, Tenant, TenantType, User, UserRole
 from app.services.tenancy import ancestor_ids
 
 _ROLE_DEFS = {r.key: r for r in catalog.ROLES}
@@ -41,11 +41,15 @@ def assignable_roles(db: Session, tenant: Tenant) -> list[Role]:
         .order_by(Role.is_system.desc(), Role.name)
     )
     out: list[Role] = []
+    platform = tenant.type is TenantType.PLATFORM
     for role in rows:
         if role.is_system:
             spec = _ROLE_DEFS.get(role.key)
             if spec is None or tenant.type.value not in spec.tenant_types:
                 continue
+        elif not platform and role_permissions(db, role.id) & catalog.PLATFORM_ONLY_PERMISSIONS:
+            # A platform role with platform-only rights can't be given to a partner's user.
+            continue
         out.append(role)
     return out
 
@@ -83,7 +87,11 @@ def set_user_roles(
     return [r.key for r in roles]
 
 
-def validate_permissions(keys: list[str], granter_permissions: set[str], db: Session) -> list[str]:
+def validate_permissions(
+    keys: list[str], granter_permissions: set[str], db: Session, owner: Tenant | None = None
+) -> list[str]:
+    """The permissions for a custom role owned by `owner` (checked against what the granter
+    holds, and against what an account of that type can ever use)."""
     known = set(db.scalars(select(Permission.key)))
     wanted = list(dict.fromkeys(keys))
     if unknown := [k for k in wanted if k not in known]:
@@ -92,6 +100,11 @@ def validate_permissions(keys: list[str], granter_permissions: set[str], db: Ses
         raise IamRuleError(f"You can't give permissions you don't hold: {', '.join(over)}")
     if "platform.settings.manage" in wanted or "platform.settings.view" in wanted:
         raise IamRuleError("Platform settings permissions are reserved for the Super Admin role.")
+    only = sorted(k for k in wanted if k in catalog.PLATFORM_ONLY_PERMISSIONS)
+    if only and owner is not None and owner.type is not TenantType.PLATFORM:
+        raise IamRuleError(
+            f"Only the platform's own users can hold these permissions: {', '.join(only)}"
+        )
     return wanted
 
 

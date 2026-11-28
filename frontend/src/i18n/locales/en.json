@@ -597,6 +597,10 @@
         "name": "Module access",
         "description": "Switch modules on or off for accounts below"
       },
+      "tenants_rates": {
+        "name": "Rate cards",
+        "description": "Build and activate the rate cards accounts below buy at"
+      },
       "iam_users": {
         "name": "Users",
         "description": "See, add and change users"
@@ -841,6 +845,10 @@
         "expired": "Abandoned"
       }
     }
+  },
+  "noAccess": {
+    "title": "You can't open this page",
+    "body": "Your role doesn't include this page, or it's switched off for your account. Ask your administrator if you need it."
   },
   "comingSoon": {
     "onItsWay": "{page} is on its way",
@@ -4496,7 +4504,8 @@
     "checks": {
       "template": "A template is picked",
       "catalogues": "At least one catalogue is on sale",
-      "account": "The account is active"
+      "account": "The account is active",
+      "module": "The Storefronts module is on for the account"
     },
     "preview": "Preview",
     "saveFirst": "Save your changes first",

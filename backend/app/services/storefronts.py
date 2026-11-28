@@ -40,6 +40,7 @@ from app.services import catalogues as cat
 from app.services import storefront_templates as tpl
 from app.services.login_portal import RESERVED_LABELS, clean_host
 from app.services.tenancy import is_active_chain
+from app.services.tenants import module_enabled
 
 PREVIEW_TTL = 4 * 3600
 CENT = Decimal("0.01")
@@ -82,8 +83,15 @@ def by_host(db: Session, settings: Settings, host: str | None) -> Shop | None:
 
 
 def is_open(db: Session, shop: Shop) -> bool:
+    """Open to customers: switched on, has a template, the account and those above it are active,
+    and the Storefronts module is still on for the account (taking it away closes the shop)."""
     sf = shop.storefront
-    return bool(sf.enabled and sf.version_id and is_active_chain(db, shop.tenant.id))
+    return bool(
+        sf.enabled
+        and sf.version_id
+        and is_active_chain(db, shop.tenant.id)
+        and module_enabled(db, shop.tenant.id, "storefront")
+    )
 
 
 # ---------------------------------------------------------------- addresses
@@ -174,8 +182,10 @@ class Shelf:
     @classmethod
     def load(cls, db: Session, tenant_id: uuid.UUID) -> Shelf:
         card = cat.active_rate_card(db, tenant_id)
+        # With the Catalogue module switched off for the account, nothing is on sale.
+        on = module_enabled(db, tenant_id, "catalogue")
         rows = [
-            c for c in cat.list_catalogues(db, tenant_id)
+            c for c in (cat.list_catalogues(db, tenant_id) if on else [])
             if c.status == "active" and any(_sellable(b) for b in c.bundles)
         ]  # fmt: skip
         isos = {i for c in rows for i in (c.countries or [])}

@@ -221,7 +221,9 @@ def test_account_keys_verify_webhook_and_activate(admin: Session, stripe: FakeSt
     assert not v["ok"] and "live payments" in v["message"]
 
     # The audit log never holds a key.
-    logs = admin.get("/api/v1/audit", params={"limit": 50}).text
+    r = admin.get("/api/v1/audit-logs", params={"limit": 200})
+    assert r.status_code == 200 and "payment.credentials_changed" in r.text
+    logs = r.text
     assert GOOD not in logs and LIVE not in logs and "whsec_fake" not in logs
 
     # A partner admin manages its own payments but can't assign gateways.

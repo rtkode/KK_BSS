@@ -31,6 +31,10 @@ def _live_partner(admin: Session) -> tuple[str, str]:
     card = _create(admin, pid, supplier_ids=[sid], margin={"kind": "pct", "value": 25})
     r = admin.post(f"{PARTNERS}/{pid}/rate-cards/{card['id']}/activate", json={})
     assert r.status_code == 200, r.text
+    # What it sells with: catalogues, a shop and payments.
+    r = admin.put(f"{PARTNERS}/{pid}/access", json={"modules": {
+        "catalogue": "full", "storefront": "full", "billing": "full"}})  # fmt: skip
+    assert r.status_code == 200, r.text
     return pid, sid
 
 

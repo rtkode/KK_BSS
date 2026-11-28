@@ -477,7 +477,7 @@ def _custom_role(db: DbDep, ctx: SessionContext, role_id: uuid.UUID) -> Role:
 def create_role(form: RoleForm, db: DbDep, meta: MetaDep, ctx: RolesManage) -> RoleOut:
     tenant: Tenant = tenant_in_scope(db, ctx, form.tenant_id)
     try:
-        perms = iam.validate_permissions(form.permissions, ctx.grantable, db)
+        perms = iam.validate_permissions(form.permissions, ctx.grantable, db, tenant)
     except iam.IamRuleError as exc:
         raise _bad(exc) from None
     role = Role(
@@ -514,7 +514,9 @@ def update_role(
     if current - ctx.grantable:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "role_outranks_you")
     try:
-        perms = iam.validate_permissions(form.permissions, ctx.grantable, db)
+        perms = iam.validate_permissions(
+            form.permissions, ctx.grantable, db, db.get(Tenant, role.tenant_id)
+        )
     except iam.IamRuleError as exc:
         raise _bad(exc) from None
     before = {"name": role.name, "description": role.description, "permissions": sorted(current)}

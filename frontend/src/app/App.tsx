@@ -30,6 +30,7 @@ import { ComingSoonPage } from "@/modules/system/ComingSoonPage";
 import { MailPage } from "@/modules/mail/MailPage";
 import { AdminLayout } from "./AdminLayout";
 import { Gate } from "./Gate";
+import { Need } from "./Need";
 import { CountriesPage } from "@/modules/geo/CountriesPage";
 import { RegionsPage } from "@/modules/geo/RegionsPage";
 import { SuppliersPage } from "@/modules/suppliers/SuppliersPage";
@@ -59,51 +60,51 @@ export function App() {
       <Route element={<Gate area="app"><AdminLayout /></Gate>}>
         <Route index element={<DashboardPage />} />
         <Route path="settings" element={<SettingsHomePage />} />
-        <Route path="settings/appearance" element={<AppearancePage />} />
-        <Route path="settings/branding" element={<BrandingPage />} />
+        <Route path="settings/appearance" element={<Need any={["branding.view"]}><AppearancePage /></Need>} />
+        <Route path="settings/branding" element={<Need any={["branding.view"]}><BrandingPage /></Need>} />
         <Route path="me/appearance" element={<MyAppearancePage />} />
-        <Route path="audit" element={<AuditPage />} />
-        <Route path="network" element={<NetworkPage />} />
-        <Route path="network/new" element={<PartnerWizard />} />
-        <Route path="network/:tenantId" element={<PartnerPage />} />
-        <Route path="network/:tenantId/setup" element={<PartnerWizard />} />
-        <Route path="network/:tenantId/rate-cards/:cardId" element={<PartnerRateCardPage />} />
-        <Route path="catalogues" element={<CataloguesPage />} />
-        <Route path="catalogues/new" element={<CatalogueEditor />} />
-        <Route path="catalogues/:catalogueId" element={<CatalogueEditor />} />
-        <Route path="promotions" element={<PromotionsPage />} />
-        <Route path="promotions/new" element={<PromotionEditor />} />
-        <Route path="promotions/:promotionId" element={<PromotionEditor />} />
-        <Route path="storefronts" element={<StorefrontsPage />} />
-        <Route path="storefronts/:tenantId" element={<StorefrontEditor />} />
-        <Route path="payments" element={<PaymentsPage />} />
-        <Route path="payments/:tenantId" element={<AccountPaymentsPage />} />
-        <Route path="reports" element={<ReportsPage />} />
-        <Route path="users" element={<UsersPage />} />
-        <Route path="roles" element={<RolesPage />} />
-        <Route path="api-keys" element={<ApiKeysPage />} />
-        <Route path="settings/database" element={<DatabasePage />} />
-        <Route path="settings/security" element={<SecurityPage />} />
-        <Route path="settings/mail" element={<MailPage />} />
-        <Route path="settings/menu" element={<MenuPage />} />
-        <Route path="master-data/countries" element={<CountriesPage />} />
-        <Route path="master-data/regions" element={<RegionsPage />} />
-        <Route path="master-data/payment-gateways" element={<GatewaysPage />} />
-        <Route path="master-data/payment-gateways/new" element={<GatewayWizard />} />
-        <Route path="master-data/payment-gateways/:gatewayId" element={<GatewayWizard />} />
-        <Route path="suppliers" element={<SuppliersPage />} />
-        <Route path="suppliers/new" element={<SupplierWizard />} />
-        <Route path="suppliers/:supplierId" element={<SupplierPage />} />
-        <Route path="suppliers/:supplierId/setup" element={<SupplierWizard />} />
-        <Route path="suppliers/rates" element={<RateCardsPage />} />
-        <Route path="suppliers/rates/compare" element={<RateComparisonPage />} />
-        <Route path="suppliers/:supplierId/rates" element={<SupplierRatesPage />} />
-        <Route path="suppliers/:supplierId/rates/:cardId" element={<RateCardPage />} />
-        <Route path="s2p" element={<S2PListPage />} />
-        <Route path="s2p/:s2pId" element={<S2PPage />} />
-        <Route path="s2p/:s2pId/profiles/:profileId" element={<ProfileEditor />} />
-        <Route path="inventory" element={<InventoryPage />} />
-        <Route path="inventory/sims/:simId" element={<SimPage />} />
+        <Route path="audit" element={<Need any={["audit.view"]}><AuditPage /></Need>} />
+        <Route path="network" element={<Need any={["tenants.view"]}><NetworkPage /></Need>} />
+        <Route path="network/new" element={<Need any={["tenants.manage"]}><PartnerWizard /></Need>} />
+        <Route path="network/:tenantId" element={<Need any={["tenants.view"]}><PartnerPage /></Need>} />
+        <Route path="network/:tenantId/setup" element={<Need any={["tenants.manage"]}><PartnerWizard /></Need>} />
+        <Route path="network/:tenantId/rate-cards/:cardId" element={<Need any={["tenants.view"]}><PartnerRateCardPage /></Need>} />
+        <Route path="catalogues" element={<Need any={["catalogue.view"]}><CataloguesPage /></Need>} />
+        <Route path="catalogues/new" element={<Need any={["catalogue.manage"]}><CatalogueEditor /></Need>} />
+        <Route path="catalogues/:catalogueId" element={<Need any={["catalogue.view"]}><CatalogueEditor /></Need>} />
+        <Route path="promotions" element={<Need any={["promo.view"]}><PromotionsPage /></Need>} />
+        <Route path="promotions/new" element={<Need any={["promo.manage"]}><PromotionEditor /></Need>} />
+        <Route path="promotions/:promotionId" element={<Need any={["promo.view"]}><PromotionEditor /></Need>} />
+        <Route path="storefronts" element={<Need any={["storefront.view"]}><StorefrontsPage /></Need>} />
+        <Route path="storefronts/:tenantId" element={<Need any={["storefront.view"]}><StorefrontEditor /></Need>} />
+        <Route path="payments" element={<Need any={["payments.view", "payments.gateways"]}><PaymentsPage /></Need>} />
+        <Route path="payments/:tenantId" element={<Need any={["payments.view"]}><AccountPaymentsPage /></Need>} />
+        <Route path="reports" element={<Need any={["reports.view"]}><ReportsPage /></Need>} />
+        <Route path="users" element={<Need any={["users.view"]}><UsersPage /></Need>} />
+        <Route path="roles" element={<Need any={["users.view"]}><RolesPage /></Need>} />
+        <Route path="api-keys" element={<Need any={["api.credentials.view"]}><ApiKeysPage /></Need>} />
+        <Route path="settings/database" element={<Need any={["platform.settings.manage"]} platform><DatabasePage /></Need>} />
+        <Route path="settings/security" element={<Need any={["platform.settings.manage"]} platform><SecurityPage /></Need>} />
+        <Route path="settings/mail" element={<Need any={["mail.manage"]}><MailPage /></Need>} />
+        <Route path="settings/menu" element={<Need any={["platform.settings.manage"]} platform><MenuPage /></Need>} />
+        <Route path="master-data/countries" element={<Need any={["masters.view"]}><CountriesPage /></Need>} />
+        <Route path="master-data/regions" element={<Need any={["masters.view"]}><RegionsPage /></Need>} />
+        <Route path="master-data/payment-gateways" element={<Need any={["payments.gateways"]} platform><GatewaysPage /></Need>} />
+        <Route path="master-data/payment-gateways/new" element={<Need any={["payments.gateways"]} platform><GatewayWizard /></Need>} />
+        <Route path="master-data/payment-gateways/:gatewayId" element={<Need any={["payments.gateways"]} platform><GatewayWizard /></Need>} />
+        <Route path="suppliers" element={<Need any={["suppliers.view"]} platform><SuppliersPage /></Need>} />
+        <Route path="suppliers/new" element={<Need any={["suppliers.view"]} platform><SupplierWizard /></Need>} />
+        <Route path="suppliers/:supplierId" element={<Need any={["suppliers.view"]} platform><SupplierPage /></Need>} />
+        <Route path="suppliers/:supplierId/setup" element={<Need any={["suppliers.view"]} platform><SupplierWizard /></Need>} />
+        <Route path="suppliers/rates" element={<Need any={["suppliers.view"]} platform><RateCardsPage /></Need>} />
+        <Route path="suppliers/rates/compare" element={<Need any={["suppliers.view"]} platform><RateComparisonPage /></Need>} />
+        <Route path="suppliers/:supplierId/rates" element={<Need any={["suppliers.view"]} platform><SupplierRatesPage /></Need>} />
+        <Route path="suppliers/:supplierId/rates/:cardId" element={<Need any={["suppliers.view"]} platform><RateCardPage /></Need>} />
+        <Route path="s2p" element={<Need any={["suppliers.view"]} platform><S2PListPage /></Need>} />
+        <Route path="s2p/:s2pId" element={<Need any={["suppliers.view"]} platform><S2PPage /></Need>} />
+        <Route path="s2p/:s2pId/profiles/:profileId" element={<Need any={["suppliers.view"]} platform><ProfileEditor /></Need>} />
+        <Route path="inventory" element={<Need any={["inventory.view"]}><InventoryPage /></Need>} />
+        <Route path="inventory/sims/:simId" element={<Need any={["inventory.view"]}><SimPage /></Need>} />
         <Route path="*" element={<ComingSoonPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

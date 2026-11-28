@@ -235,7 +235,14 @@ SUBMODULES: tuple[SubModuleDef, ...] = (
         "tenants",
         "Partners and resellers",
         "See, add and change accounts below",
-        ("tenants.view", "tenants.manage", "tenants.rates"),
+        ("tenants.view", "tenants.manage"),
+    ),
+    SubModuleDef(
+        "tenants.rates",
+        "tenants",
+        "Rate cards",
+        "Build and activate the rate cards accounts below buy at",
+        ("tenants.rates",),
     ),
     SubModuleDef(
         "tenants.modules",
@@ -286,6 +293,26 @@ SUBMODULES: tuple[SubModuleDef, ...] = (
         "Approve live API access for accounts below",
         ("api.live.approve",),
     ),
+)
+
+# Permissions that only ever work for the platform's own users. A partner or reseller user never
+# holds them, whatever role they are given: they are dropped from the user's rights, can't be put
+# into a role owned by a partner, and a role that carries them can't be given to a partner's user.
+# The screens behind them also check for the platform; this is the second line.
+PLATFORM_ONLY_PERMISSIONS = frozenset(
+    {
+        "platform.settings.view",
+        "platform.settings.manage",
+        "masters.manage",
+        "suppliers.view",
+        "suppliers.manage",
+        "suppliers.secrets",
+        "suppliers.rates",
+        "inventory.manage",
+        "inventory.secrets",
+        "storefront.templates",
+        "payments.gateways",
+    }
 )
 
 SUPER_ADMIN_ROLE = "super_admin"

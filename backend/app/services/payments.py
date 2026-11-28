@@ -22,7 +22,7 @@ from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from app.core.config import Settings
 from app.core.crypto import Encryptor
@@ -39,6 +39,7 @@ from app.services import finance, stripe_api
 from app.services import payment_providers as providers
 from app.services import promotions as promos
 from app.services.stripe_api import StripeError
+from app.services.tenants import module_enabled
 
 log = logging.getLogger(__name__)
 WEBHOOK_PATH = "/store-api/v1/payments/webhooks"
@@ -258,11 +259,16 @@ def activation_problems(settings: Settings, tg: TenantPaymentGateway) -> list[st
         out.append(f"Missing: {', '.join(missing)}.")
     if tg.verified_at is None or tg.status == "setup":
         out.append("Verify the keys first.")
+    if not module_enabled(object_session(tg), tg.tenant_id, "billing"):  # type: ignore[arg-type]
+        out.append("Switch on the Payments module for the account first.")
     return out
 
 
 def active_gateway(db: Session, tenant_id: uuid.UUID) -> TenantPaymentGateway | None:
-    """The gateway the account's shop takes payments with (at most one is active)."""
+    """The gateway the account's shop takes payments with (at most one is active). None while the
+    Payments module is switched off for the account: its shop can't take payments then."""
+    if not module_enabled(db, tenant_id, "billing"):
+        return None
     tg = db.scalar(
         select(TenantPaymentGateway).where(
             TenantPaymentGateway.tenant_id == tenant_id, TenantPaymentGateway.status == "active"

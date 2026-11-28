@@ -31,6 +31,7 @@ from app.models import (
 )
 from app.models.base import utcnow
 from app.services import catalogues as cat
+from app.services.tenants import module_enabled
 
 CENT = Decimal("0.01")
 CODE = re.compile(r"^[A-Z0-9][A-Z0-9_-]{2,39}$")
@@ -287,8 +288,11 @@ def quote(
     """Can this code be used on this bundle now, and what does it take off? With no code, the
     best automatic promotion running for the bundle."""
     now = now or utcnow()
-    shelf = Shelf.load(db, tenant_id)
     code = clean_code(code)
+    if not module_enabled(db, tenant_id, "catalogue", "catalogue.promos"):
+        # Promotions switched off for the account: its codes and offers stop working.
+        return Quote(False, "unknown_code" if code else "no_promotion")
+    shelf = Shelf.load(db, tenant_id)
     if code:
         row = db.scalar(select(PromoCode).where(PromoCode.tenant_id == tenant_id,
                                                 PromoCode.code == code))  # fmt: skip
