@@ -5917,7 +5917,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ActivateIn"
+                "$ref": "#/components/schemas/app__modules__partners__rates__ActivateIn"
               }
             }
           }
@@ -7880,6 +7880,806 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StorefrontOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/providers": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "List Providers",
+        "description": "Every provider the platform knows, with what each one needs.",
+        "operationId": "list_providers_api_v1_payments_providers_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Providers Api V1 Payments Providers Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/gateways": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "List Gateways",
+        "operationId": "list_gateways_api_v1_payments_gateways_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GatewayOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Gateways Api V1 Payments Gateways Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Create Gateway",
+        "description": "Step 1: the provider, a name and a code. The gateway starts as a draft.",
+        "operationId": "create_gateway_api_v1_payments_gateways_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GatewayIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/gateways/{gateway_id}": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Get Gateway",
+        "operationId": "get_gateway_api_v1_payments_gateways__gateway_id__get",
+        "parameters": [
+          {
+            "name": "gateway_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gateway Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Update Gateway",
+        "description": "Save a step. The furthest step reached is kept, so a set-up can be finished later.",
+        "operationId": "update_gateway_api_v1_payments_gateways__gateway_id__put",
+        "parameters": [
+          {
+            "name": "gateway_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gateway Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GatewayUpdateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Delete Gateway",
+        "operationId": "delete_gateway_api_v1_payments_gateways__gateway_id__delete",
+        "parameters": [
+          {
+            "name": "gateway_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gateway Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/gateways/{gateway_id}/accounts": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Gateway Accounts",
+        "description": "The accounts the gateway is assigned to.",
+        "operationId": "gateway_accounts_api_v1_payments_gateways__gateway_id__accounts_get",
+        "parameters": [
+          {
+            "name": "gateway_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gateway Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssignedAccount"
+                  },
+                  "title": "Response Gateway Accounts Api V1 Payments Gateways  Gateway Id  Accounts Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/gateways/{gateway_id}/status": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Set Gateway Status",
+        "description": "Activate (offer it to accounts) or take it off (accounts using it keep it).",
+        "operationId": "set_gateway_status_api_v1_payments_gateways__gateway_id__status_post",
+        "parameters": [
+          {
+            "name": "gateway_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gateway Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GatewayStatusIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/accounts": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Accounts",
+        "description": "The caller's account (unless it is the platform) and every account below it.",
+        "operationId": "accounts_api_v1_payments_accounts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PayAccount"
+                  },
+                  "type": "array",
+                  "title": "Response Accounts Api V1 Payments Accounts Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/accounts/{tenant_id}": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Account Payments",
+        "operationId": "account_payments_api_v1_payments_accounts__tenant_id__get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountPaymentsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/accounts/{tenant_id}/orders": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Account Orders",
+        "operationId": "account_orders_api_v1_payments_accounts__tenant_id__orders_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrderOut"
+                  },
+                  "title": "Response Account Orders Api V1 Payments Accounts  Tenant Id  Orders Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/accounts/{tenant_id}/gateways": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Assign Gateway",
+        "description": "Give an account a gateway; the account then enters its own keys for it.",
+        "operationId": "assign_gateway_api_v1_payments_accounts__tenant_id__gateways_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountPaymentsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/accounts/{tenant_id}/gateways/{tg_id}": {
+      "delete": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Unassign Gateway",
+        "operationId": "unassign_gateway_api_v1_payments_accounts__tenant_id__gateways__tg_id__delete",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "tg_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tg Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountPaymentsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/accounts/{tenant_id}/gateways/{tg_id}/credentials": {
+      "put": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Save Credentials",
+        "description": "The mode and keys. New keys need verifying again (and switch an active gateway off until\nthey are).",
+        "operationId": "save_credentials_api_v1_payments_accounts__tenant_id__gateways__tg_id__credentials_put",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "tg_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tg Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CredentialsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountGatewayOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/accounts/{tenant_id}/gateways/{tg_id}/verify": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Verify Gateway",
+        "description": "Ask the provider who the keys belong to and if the account can take payments.",
+        "operationId": "verify_gateway_api_v1_payments_accounts__tenant_id__gateways__tg_id__verify_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "tg_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tg Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__modules__payments__router__CheckOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/accounts/{tenant_id}/gateways/{tg_id}/webhook": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Connect Webhook",
+        "description": "Create the webhook at the provider with the account's key and keep its signing secret.",
+        "operationId": "connect_webhook_api_v1_payments_accounts__tenant_id__gateways__tg_id__webhook_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "tg_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tg Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__modules__payments__router__CheckOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/accounts/{tenant_id}/gateways/{tg_id}/status": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Set Active",
+        "description": "Switch the gateway on for the shop (any other one is switched off), or off.",
+        "operationId": "set_active_api_v1_payments_accounts__tenant_id__gateways__tg_id__status_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "tg_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tg Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__modules__payments__router__ActivateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountPaymentsOut"
                 }
               }
             }
@@ -11716,6 +12516,142 @@
           }
         }
       }
+    },
+    "/store-api/v1/stores/{slug}/checkout": {
+      "post": {
+        "tags": [
+          "store"
+        ],
+        "summary": "Checkout",
+        "description": "Make the order and its payment page at the provider; the browser goes to `checkout_url`.\n\nThe price is worked out here from the catalogue and the promo code, never taken from the\nbrowser. A shop seen through a preview link pays in test mode only.",
+        "operationId": "checkout_store_api_v1_stores__slug__checkout_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Preview"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreCheckoutIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Checkout Store Api V1 Stores  Slug  Checkout Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/v1/stores/{slug}/orders/{order_id}": {
+      "get": {
+        "tags": [
+          "store"
+        ],
+        "summary": "Order Status",
+        "description": "An order, for the customer coming back from the payment page (with the order's key).",
+        "operationId": "order_status_store_api_v1_stores__slug__orders__order_id__get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          },
+          {
+            "name": "key",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "title": "Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Order Status Store Api V1 Stores  Slug  Orders  Order Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -11788,6 +12724,280 @@
           "rate_limit_per_minute"
         ],
         "title": "Account"
+      },
+      "AccountGatewayOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "gateway": {
+            "$ref": "#/components/schemas/GatewayOut"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldValueOut"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "account_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Name"
+          },
+          "account_country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Country"
+          },
+          "default_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Currency"
+          },
+          "charges_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charges Enabled"
+          },
+          "webhook": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "manual"
+            ],
+            "title": "Webhook"
+          },
+          "webhook_connected": {
+            "type": "boolean",
+            "title": "Webhook Connected"
+          },
+          "webhook_url": {
+            "type": "string",
+            "title": "Webhook Url"
+          },
+          "webhook_events": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Webhook Events"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          },
+          "last_check_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Check At"
+          },
+          "last_check_ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Check Ok"
+          },
+          "last_check_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Check Message"
+          },
+          "activated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems"
+          },
+          "currency_ok": {
+            "type": "boolean",
+            "title": "Currency Ok"
+          },
+          "assigned_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned By"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "gateway",
+          "mode",
+          "status",
+          "fields",
+          "account_id",
+          "account_name",
+          "account_country",
+          "default_currency",
+          "charges_enabled",
+          "webhook",
+          "webhook_connected",
+          "webhook_url",
+          "webhook_events",
+          "verified_at",
+          "last_check_at",
+          "last_check_ok",
+          "last_check_message",
+          "activated_at",
+          "problems",
+          "currency_ok",
+          "assigned_by",
+          "updated_at",
+          "updated_by"
+        ],
+        "title": "AccountGatewayOut"
+      },
+      "AccountPaymentsOut": {
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/PayAccount"
+          },
+          "gateways": {
+            "items": {
+              "$ref": "#/components/schemas/AccountGatewayOut"
+            },
+            "type": "array",
+            "title": "Gateways"
+          },
+          "can_assign": {
+            "items": {
+              "$ref": "#/components/schemas/GatewayOut"
+            },
+            "type": "array",
+            "title": "Can Assign"
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage"
+          },
+          "can_set_up_gateways": {
+            "type": "boolean",
+            "title": "Can Set Up Gateways"
+          },
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/OrderOut"
+            },
+            "type": "array",
+            "title": "Orders"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account",
+          "gateways",
+          "can_assign",
+          "can_manage",
+          "can_set_up_gateways",
+          "orders"
+        ],
+        "title": "AccountPaymentsOut"
       },
       "AccountRow": {
         "properties": {
@@ -11897,17 +13107,6 @@
           "catalogues"
         ],
         "title": "AccountRow"
-      },
-      "ActivateIn": {
-        "properties": {
-          "accept_below_cost": {
-            "type": "boolean",
-            "title": "Accept Below Cost",
-            "default": false
-          }
-        },
-        "type": "object",
-        "title": "ActivateIn"
       },
       "Activated": {
         "properties": {
@@ -12521,6 +13720,54 @@
           "theme"
         ],
         "title": "AppearanceUpdate"
+      },
+      "AssignIn": {
+        "properties": {
+          "gateway_id": {
+            "type": "string",
+            "maxLength": 36,
+            "title": "Gateway Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gateway_id"
+        ],
+        "title": "AssignIn"
+      },
+      "AssignedAccount": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "type",
+          "status",
+          "mode"
+        ],
+        "title": "AssignedAccount"
       },
       "AuditEntry": {
         "properties": {
@@ -15748,29 +16995,6 @@
         ],
         "title": "CataloguesOut"
       },
-      "CheckOut": {
-        "properties": {
-          "key": {
-            "type": "string",
-            "title": "Key"
-          },
-          "step": {
-            "type": "string",
-            "title": "Step"
-          },
-          "ok": {
-            "type": "boolean",
-            "title": "Ok"
-          }
-        },
-        "type": "object",
-        "required": [
-          "key",
-          "step",
-          "ok"
-        ],
-        "title": "CheckOut"
-      },
       "ChildOut": {
         "properties": {
           "id": {
@@ -15820,6 +17044,29 @@
           "code"
         ],
         "title": "ChildOut"
+      },
+      "ChoiceOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "note"
+        ],
+        "title": "ChoiceOut"
       },
       "CodeCheck": {
         "properties": {
@@ -18187,6 +19434,60 @@
         ],
         "title": "CredentialCreate"
       },
+      "CredentialFieldOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "secret": {
+            "type": "boolean",
+            "title": "Secret"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required"
+          },
+          "prefixes": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Prefixes"
+          },
+          "help": {
+            "type": "string",
+            "title": "Help"
+          },
+          "where": {
+            "type": "string",
+            "title": "Where"
+          },
+          "automatic": {
+            "type": "boolean",
+            "title": "Automatic"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "secret",
+          "required",
+          "prefixes",
+          "help",
+          "where",
+          "automatic"
+        ],
+        "title": "CredentialFieldOut"
+      },
       "CredentialIssued": {
         "properties": {
           "credential": {
@@ -18353,6 +19654,37 @@
         },
         "type": "object",
         "title": "CredentialUpdate"
+      },
+      "CredentialsIn": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "test",
+              "live"
+            ],
+            "title": "Mode"
+          },
+          "values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "title": "CredentialsIn"
       },
       "Crumb": {
         "properties": {
@@ -19049,6 +20381,86 @@
         ],
         "title": "EventOut"
       },
+      "FieldValueOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "secret": {
+            "type": "boolean",
+            "title": "Secret"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required"
+          },
+          "automatic": {
+            "type": "boolean",
+            "title": "Automatic"
+          },
+          "help": {
+            "type": "string",
+            "title": "Help"
+          },
+          "where": {
+            "type": "string",
+            "title": "Where"
+          },
+          "prefixes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Prefixes"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "is_set": {
+            "type": "boolean",
+            "title": "Is Set"
+          },
+          "hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hint"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "secret",
+          "required",
+          "automatic",
+          "help",
+          "where",
+          "prefixes",
+          "value",
+          "is_set",
+          "hint"
+        ],
+        "title": "FieldValueOut"
+      },
       "FontOption": {
         "properties": {
           "key": {
@@ -19066,6 +20478,326 @@
           "label"
         ],
         "title": "FontOption"
+      },
+      "GatewayIn": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Provider"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 2,
+            "title": "Code"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "name",
+          "code"
+        ],
+        "title": "GatewayIn"
+      },
+      "GatewayOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "provider_name": {
+            "type": "string",
+            "title": "Provider Name"
+          },
+          "provider_available": {
+            "type": "boolean",
+            "title": "Provider Available"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "setup_step": {
+            "type": "integer",
+            "title": "Setup Step"
+          },
+          "allow_test": {
+            "type": "boolean",
+            "title": "Allow Test"
+          },
+          "allow_live": {
+            "type": "boolean",
+            "title": "Allow Live"
+          },
+          "currencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Currencies"
+          },
+          "payment_methods": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Payment Methods"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "accounts": {
+            "type": "integer",
+            "title": "Accounts"
+          },
+          "active_accounts": {
+            "type": "integer",
+            "title": "Active Accounts"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "activated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "provider",
+          "provider_name",
+          "provider_available",
+          "description",
+          "status",
+          "setup_step",
+          "allow_test",
+          "allow_live",
+          "currencies",
+          "payment_methods",
+          "notes",
+          "accounts",
+          "active_accounts",
+          "created_by",
+          "created_at",
+          "updated_at",
+          "activated_at"
+        ],
+        "title": "GatewayOut"
+      },
+      "GatewayStatusIn": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "inactive"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "GatewayStatusIn"
+      },
+      "GatewayUpdateIn": {
+        "properties": {
+          "step": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 1.0,
+            "title": "Step"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "allow_test": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allow Test"
+          },
+          "allow_live": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allow Live"
+          },
+          "currencies": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currencies"
+          },
+          "payment_methods": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Methods"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "step"
+        ],
+        "title": "GatewayUpdateIn",
+        "description": "Any step's fields; only the ones sent are changed. `step` is the step just saved."
       },
       "HTTPValidationError": {
         "properties": {
@@ -22273,6 +24005,172 @@
         ],
         "title": "OrderForm"
       },
+      "OrderOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "fulfilment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfilment"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "country_iso2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Iso2"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "data_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Label"
+          },
+          "validity_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validity Days"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "price": {
+            "type": "string",
+            "title": "Price"
+          },
+          "discount": {
+            "type": "string",
+            "title": "Discount"
+          },
+          "total": {
+            "type": "string",
+            "title": "Total"
+          },
+          "promo_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promo Code"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "provider_payment_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Payment Id"
+          },
+          "failure_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Message"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "status",
+          "fulfilment",
+          "email",
+          "country_iso2",
+          "plan_name",
+          "data_label",
+          "validity_days",
+          "currency",
+          "price",
+          "discount",
+          "total",
+          "promo_code",
+          "provider",
+          "mode",
+          "provider_payment_id",
+          "failure_message",
+          "created_at",
+          "paid_at"
+        ],
+        "title": "OrderOut"
+      },
       "OverviewItem": {
         "properties": {
           "id": {
@@ -22673,7 +24571,7 @@
           },
           "checklist": {
             "items": {
-              "$ref": "#/components/schemas/CheckOut"
+              "$ref": "#/components/schemas/app__modules__partners__router__CheckOut"
             },
             "type": "array",
             "title": "Checklist"
@@ -23572,6 +25470,127 @@
           "temporary_password"
         ],
         "title": "PasswordReset"
+      },
+      "PayAccount": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "parent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Name"
+          },
+          "own": {
+            "type": "boolean",
+            "title": "Own"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "module_on": {
+            "type": "boolean",
+            "title": "Module On"
+          },
+          "gateways": {
+            "type": "integer",
+            "title": "Gateways"
+          },
+          "active_gateway": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Gateway"
+          },
+          "active_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Provider"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mode"
+          },
+          "paid_orders": {
+            "type": "integer",
+            "title": "Paid Orders"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "type",
+          "status",
+          "parent_name",
+          "own",
+          "logo_url",
+          "currency",
+          "module_on",
+          "gateways",
+          "active_gateway",
+          "active_provider",
+          "mode",
+          "paid_orders"
+        ],
+        "title": "PayAccount"
       },
       "PermissionOut": {
         "properties": {
@@ -25178,6 +27197,113 @@
           "can_manage"
         ],
         "title": "PromotionsOut"
+      },
+      "ProviderOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "website": {
+            "type": "string",
+            "title": "Website"
+          },
+          "docs_url": {
+            "type": "string",
+            "title": "Docs Url"
+          },
+          "dashboard_url": {
+            "type": "string",
+            "title": "Dashboard Url"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "requirements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Requirements"
+          },
+          "credentials": {
+            "items": {
+              "$ref": "#/components/schemas/CredentialFieldOut"
+            },
+            "type": "array",
+            "title": "Credentials"
+          },
+          "payment_methods": {
+            "items": {
+              "$ref": "#/components/schemas/ChoiceOut"
+            },
+            "type": "array",
+            "title": "Payment Methods"
+          },
+          "currencies": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currencies"
+          },
+          "webhook": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "manual"
+            ],
+            "title": "Webhook"
+          },
+          "webhook_events": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Webhook Events"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Steps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "summary",
+          "website",
+          "docs_url",
+          "dashboard_url",
+          "available",
+          "requirements",
+          "credentials",
+          "payment_methods",
+          "currencies",
+          "webhook",
+          "webhook_events",
+          "steps"
+        ],
+        "title": "ProviderOut"
       },
       "QueriesOut": {
         "properties": {
@@ -30950,6 +33076,62 @@
         ],
         "title": "StockSummary"
       },
+      "StoreCheckoutIn": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "maxLength": 36,
+            "title": "Plan Id"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "return_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_id",
+          "email"
+        ],
+        "title": "StoreCheckoutIn"
+      },
       "StoreQuoteIn": {
         "properties": {
           "plan_id": {
@@ -34216,6 +36398,17 @@
         ],
         "title": "PreviewOut"
       },
+      "app__modules__partners__rates__ActivateIn": {
+        "properties": {
+          "accept_below_cost": {
+            "type": "boolean",
+            "title": "Accept Below Cost",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "ActivateIn"
+      },
       "app__modules__partners__rates__RowIssue": {
         "properties": {
           "row": {
@@ -34241,6 +36434,64 @@
           "messages"
         ],
         "title": "RowIssue"
+      },
+      "app__modules__partners__router__CheckOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "step": {
+            "type": "string",
+            "title": "Step"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "step",
+          "ok"
+        ],
+        "title": "CheckOut"
+      },
+      "app__modules__payments__router__ActivateIn": {
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "active"
+        ],
+        "title": "ActivateIn"
+      },
+      "app__modules__payments__router__CheckOut": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "gateway": {
+            "$ref": "#/components/schemas/AccountGatewayOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "message",
+          "gateway"
+        ],
+        "title": "CheckOut"
       },
       "app__modules__promotions__router__PreviewOut": {
         "properties": {

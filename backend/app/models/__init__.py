@@ -4,6 +4,7 @@ from app.models.db_monitor import DbAlert, DbBackup, DbMetricSample
 from app.models.geo import GeoCountry, GeoNetwork, GeoRegion, GeoRegionCountry
 from app.models.partner import TenantProfile, TenantSupplier
 from app.models.partner_rate import PartnerRate, PartnerRateCard
+from app.models.payment import PaymentGateway, StoreOrder, TenantPaymentGateway
 from app.models.platform import (
     ApiCredential,
     ApiCredentialStatus,
@@ -70,6 +71,7 @@ __all__ = [
     "PartnerCatalogue",
     "PartnerRate",
     "PartnerRateCard",
+    "PaymentGateway",
     "Permission",
     "PromoCode",
     "PromoRedemption",
@@ -83,6 +85,7 @@ __all__ = [
     "SimIccid",
     "SimImportBatch",
     "SimStockLevel",
+    "StoreOrder",
     "Storefront",
     "StorefrontTemplate",
     "StorefrontTemplateVersion",
@@ -96,6 +99,7 @@ __all__ = [
     "SystemSetting",
     "Tenant",
     "TenantModule",
+    "TenantPaymentGateway",
     "TenantProfile",
     "TenantStatus",
     "TenantSupplier",

@@ -10,6 +10,8 @@ import { CatalogueEditor } from "@/modules/catalogues/CatalogueEditor";
 import { CataloguesPage } from "@/modules/catalogues/CataloguesPage";
 import { PromotionEditor } from "@/modules/promotions/PromotionEditor";
 import { PromotionsPage } from "@/modules/promotions/PromotionsPage";
+import { GatewaysPage, GatewayWizard } from "@/modules/payments/GatewaysPage";
+import { AccountPaymentsPage, PaymentsPage } from "@/modules/payments/PaymentsPage";
 import { StorefrontEditor } from "@/modules/storefronts/StorefrontEditor";
 import { StorefrontsPage } from "@/modules/storefronts/StorefrontsPage";
 import { DashboardPage } from "@/modules/dashboard/DashboardPage";
@@ -73,6 +75,8 @@ export function App() {
         <Route path="promotions/:promotionId" element={<PromotionEditor />} />
         <Route path="storefronts" element={<StorefrontsPage />} />
         <Route path="storefronts/:tenantId" element={<StorefrontEditor />} />
+        <Route path="payments" element={<PaymentsPage />} />
+        <Route path="payments/:tenantId" element={<AccountPaymentsPage />} />
         <Route path="users" element={<UsersPage />} />
         <Route path="roles" element={<RolesPage />} />
         <Route path="api-keys" element={<ApiKeysPage />} />
@@ -82,6 +86,9 @@ export function App() {
         <Route path="settings/menu" element={<MenuPage />} />
         <Route path="master-data/countries" element={<CountriesPage />} />
         <Route path="master-data/regions" element={<RegionsPage />} />
+        <Route path="master-data/payment-gateways" element={<GatewaysPage />} />
+        <Route path="master-data/payment-gateways/new" element={<GatewayWizard />} />
+        <Route path="master-data/payment-gateways/:gatewayId" element={<GatewayWizard />} />
         <Route path="suppliers" element={<SuppliersPage />} />
         <Route path="suppliers/new" element={<SupplierWizard />} />
         <Route path="suppliers/:supplierId" element={<SupplierPage />} />

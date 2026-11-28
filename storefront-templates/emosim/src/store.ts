@@ -25,6 +25,7 @@ export type StoreInfo = {
   settings: StoreSettings;
   open: boolean;
   checkout: boolean;
+  payment?: { provider: string; mode: "test" | "live" } | null;
 };
 
 type Config = { api: string; preview: string | null; store: StoreInfo };
@@ -73,8 +74,9 @@ export async function refreshStore(): Promise<StoreInfo> {
 }
 
 export class ApiError extends Error {
-  constructor(public status: number) {
-    super(`Store API ${status}`);
+  /** The server's reason, when it gave one people can read. */
+  constructor(public status: number, public detail: string | null = null) {
+    super(detail ?? `Store API ${status}`);
   }
 }
 
@@ -89,7 +91,16 @@ export async function api<T>(path: string, init?: { method?: string; body?: unkn
     body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
     credentials: "omit",
   });
-  if (!res.ok) throw new ApiError(res.status);
+  if (!res.ok) {
+    let detail: string | null = null;
+    try {
+      const d = ((await res.json()) as { detail?: unknown }).detail;
+      if (Array.isArray(d) && typeof d[0] === "string") detail = d[0];
+    } catch {
+      /* no body */
+    }
+    throw new ApiError(res.status, detail);
+  }
   return (await res.json()) as T;
 }
 

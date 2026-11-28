@@ -1,7 +1,7 @@
 {
   "key": "signal",
   "name": "Signal",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Bold mobile-operator style: promo bar, plan finder, deal cards with ribbons, coverage by continent and a full footer. Built to sell.",
   "author": "KK BSS",
   "entry": "index.html",
@@ -286,6 +286,14 @@
       "group": "Plans",
       "default": "Online payment is coming soon. You can check your plan, price and promo code now.",
       "max_length": 200
+    },
+    {
+      "key": "order_paid_title",
+      "label": "Headline after a paid order",
+      "type": "text",
+      "group": "Plans",
+      "default": "Payment received — you're connected!",
+      "max_length": 80
     },
     {
       "key": "support_phone",

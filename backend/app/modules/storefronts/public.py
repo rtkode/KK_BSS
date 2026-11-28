@@ -1,6 +1,6 @@
 """The customer side of the shops: the Store API and the template's pages.
 
-Store API (`/store-api/v1/stores/<short name>/...`), public and read-only for now:
+Store API (`/store-api/v1/stores/<short name>/...`), public:
 
 - `GET  /stores/{slug}`                      the shop's name, look, currency and texts
 - `GET  /stores/{slug}/destinations`         countries on sale, plans and lowest price each
@@ -9,6 +9,9 @@ Store API (`/store-api/v1/stores/<short name>/...`), public and read-only for no
 - `GET  /stores/{slug}/catalogues`           every catalogue on sale with its plans
 - `GET  /stores/{slug}/plans/{plan_id}`      one plan and the countries it covers
 - `POST /stores/{slug}/quote`                a promo code (or the best automatic offer) on a plan
+- `POST /stores/{slug}/checkout`              an order and its payment page at the provider
+                                             (Stripe Checkout); the browser goes there
+- `GET  /stores/{slug}/orders/{id}?key=`     an order's state when the customer is back
 - `GET  /domain-check?domain=`               200 when the domain is a shop's (for automatic
                                              certificates, e.g. Caddy's on-demand TLS "ask")
 
@@ -23,17 +26,20 @@ with an admin's session there.
 
 from __future__ import annotations
 
+import hmac
+from decimal import Decimal
 from pathlib import PurePosixPath
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.deps import DbDep, SettingsDep
-from app.models import Branding
+from app.models import Branding, StoreOrder
+from app.services import payments
 from app.services import promotions as promos
 from app.services import storefront_templates as tpl
 from app.services import storefronts as svc
@@ -54,13 +60,21 @@ class StoreQuoteIn(BaseModel):
     code: str | None = Field(default=None, max_length=60)
 
 
+class StoreCheckoutIn(BaseModel):
+    plan_id: str = Field(max_length=36)
+    email: EmailStr
+    code: str | None = Field(default=None, max_length=60)
+    country: str | None = Field(default=None, max_length=2)
+    # The shop page to come back to (checked against the shop's own addresses).
+    return_url: str | None = Field(default=None, max_length=2000)
+
+
 def _limit(request: Request, bucket: str = "store") -> None:
     ip = request.client.host if request.client else "-"
-    limiter = (
-        request.app.state.store_quote_limiter
-        if bucket == "quote"
-        else request.app.state.store_limiter
-    )
+    limiter = {
+        "quote": request.app.state.store_quote_limiter,
+        "checkout": request.app.state.store_checkout_limiter,
+    }.get(bucket, request.app.state.store_limiter)
     if not limiter.allow(ip):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "rate_limited")
 
@@ -171,6 +185,100 @@ def quote(slug: str, body: StoreQuoteIn, request: Request, db: DbDep, settings: 
             {"name": q.promotion.name, "badge": q.promotion.badge} if q.promotion else None
         ),
     }  # fmt: skip
+
+
+def _return_url(settings: Settings, request: Request, shop: svc.Shop, raw: str | None) -> str:
+    """Where the payment page sends the customer back: the page they came from, when it is one
+    of the shop's own addresses, else the shop's main address."""
+    known = svc.addresses(settings, shop, str(request.base_url))
+    url = (raw or "").split("#", 1)[0].strip()
+    if url:
+        base, _, query = url.partition("?")
+        keep = [kv for kv in query.split("&") if kv and kv.split("=", 1)[0] == "preview"]
+        url = base + (f"?{'&'.join(keep)}" if keep else "")
+        if any(url == k or url.startswith(k) for k in known):
+            return url
+    return known[0]
+
+
+def _order_out(o: StoreOrder) -> dict[str, Any]:
+    return {
+        "id": o.id, "number": o.number, "status": o.status, "fulfilment": o.fulfilment,
+        "email": o.email, "plan_name": o.plan_name, "data": o.data_label,
+        "validity_days": o.validity_days, "country": o.country_iso2,
+        "price": svc.money(o.price), "discount": svc.money(o.discount),
+        "total": svc.money(o.total), "currency": o.currency, "promo_code": o.promo_code,
+        "mode": o.mode, "paid_at": o.paid_at.isoformat() if o.paid_at else None,
+        "created_at": o.created_at.isoformat(), "checkout_url": o.checkout_url
+        if o.status == "pending" else None,
+    }  # fmt: skip
+
+
+@router.post(f"{STORE_API}/stores/{{slug}}/checkout")
+def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
+             settings: SettingsDep, preview: str | None = Preview) -> dict[str, Any]:  # fmt: skip
+    """Make the order and its payment page at the provider; the browser goes to `checkout_url`.
+
+    The price is worked out here from the catalogue and the promo code, never taken from the
+    browser. A shop seen through a preview link pays in test mode only."""
+    shop = _shop(request, db, settings, slug, preview)
+    _limit(request, "checkout")
+    shelf = svc.Shelf.load(db, shop.tenant.id)
+    info = svc.checkout_info(db, shop, shelf.currency)
+    tg = payments.active_gateway(db, shop.tenant.id)
+    if not info["checkout"] or tg is None or not shelf.currency:
+        raise HTTPException(status.HTTP_409_CONFLICT, "checkout_closed")
+    o = shelf.offer(body.plan_id)
+    if o is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    email = str(body.email).strip().lower()
+    q = promos.quote(db, shop.tenant.id, body.code, o.bundle.id, customer_ref=email,
+                     first_purchase=payments.first_purchase(db, shop.tenant.id, email))  # fmt: skip
+    if promos.clean_code(body.code) and not q.ok:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            [promos.REASONS.get(q.reason or "", "That code doesn't apply.")],
+        )
+    price = Decimal(o.bundle.price or 0).quantize(svc.CENT)
+    use = q if q.ok and q.item is not None else None
+    discount = Decimal(use.item.discount).quantize(svc.CENT) if use and use.item else Decimal(0)
+    total = price - discount
+    if total <= 0:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, ["Free orders can't be paid online yet."]
+        )
+    country = (body.country or "").strip().upper()[:2] or None
+    if country and country not in (o.catalogue.countries or []):
+        country = None
+    sale = payments.Sale(
+        bundle_id=o.bundle.id, catalogue_id=o.catalogue.id,
+        plan_name=o.bundle.name or svc.data_label(o.bundle), data_label=svc.data_label(o.bundle),
+        validity_days=o.bundle.validity_days, currency=shelf.currency, price=price,
+        discount=discount, total=total, promo=use, country_iso2=country,
+    )  # fmt: skip
+    name = shop.storefront.display_name or shop.tenant.name
+    back = _return_url(settings, request, shop, body.return_url)
+    try:
+        order = payments.start_checkout(db, settings, shop.tenant, tg, sale, email, name, back)
+    except payments.PaymentError as e:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, [f"The payment page couldn't be "
+                                                          f"opened: {e}"]) from None  # fmt: skip
+    return {"order_id": order.id, "key": order.access_key, "number": order.number,
+            "checkout_url": order.checkout_url}  # fmt: skip
+
+
+@router.get(f"{STORE_API}/stores/{{slug}}/orders/{{order_id}}")
+def order_status(slug: str, order_id: str, request: Request, db: DbDep, settings: SettingsDep,
+                 key: str = Query(max_length=64)) -> dict[str, Any]:  # fmt: skip
+    """An order, for the customer coming back from the payment page (with the order's key)."""
+    _limit(request)
+    shop = svc.by_slug(db, slug)
+    o = db.get(StoreOrder, order_id[:36])
+    if (shop is None or o is None or o.tenant_id != shop.tenant.id
+            or not hmac.compare_digest(o.access_key, key)):  # fmt: skip
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    payments.sync_order(db, settings, o)
+    return _order_out(o)
 
 
 @router.get(f"{STORE_API}/stores/{{slug}}/logo", include_in_schema=False)

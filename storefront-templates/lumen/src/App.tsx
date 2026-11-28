@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { live, logoUrl, on, rows, store, text } from "@kit/store";
 import {
-  checkoutOpen, countryPlans, extras, featured, flagUrl, hashQuery, money, quote, search,
-  useDestinations, useRoute, type Destination, type Plan, type Quote,
+  checkoutOpen, countryPlans, extras, featured, flagUrl, hashQuery, money, quote, search, startCheckout, testMode,
+  useDestinations, useOrder, useRoute, type Destination, type Plan, type Quote,
 } from "@kit/shop";
 
 export default function App() {
@@ -14,6 +14,7 @@ export default function App() {
       {page === "destinations" ? <Destinations />
         : page === "d" && a ? <Country code={a} />
         : page === "checkout" && a && b ? <Checkout code={a} planId={b} />
+        : page === "order" && a && b ? <OrderPage id={a} orderKey={b} cancelled={route[3] === "cancelled"} />
         : <Home />}
       <Footer />
     </>
@@ -366,6 +367,8 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
   const [promo, setPromo] = useState("");
   const [q, setQ] = useState<Quote | null>(null);
   const [busy, setBusy] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [error, setError] = useState("");
   useEffect(() => {
     countryPlans(code).then((p) => setPlan(p.find((x) => x.id === planId) ?? null)).catch(() => setPlan(null));
   }, [code, planId]);
@@ -381,6 +384,17 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
   };
   const total = q && q.ok ? q.final : plan.price;
   const open = checkoutOpen();
+  const pay = async (e: FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setPaying(true);
+    try {
+      await startCheckout({ planId: plan.id, email, code: q && q.ok && promo.trim() ? promo.trim() : null, country: code });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setPaying(false);
+    }
+  };
   return (
     <main className="page">
       <div className="wrap checkout">
@@ -400,7 +414,7 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
             {q && q.promotion && q.discount > 0 && <p className="ok">{q.promotion.badge || q.promotion.name} applied.</p>}
             <label className="field">
               <span>Email for your QR code</span>
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+              <input type="email" form="pay" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" />
             </label>
           </div>
           <aside className="summary">
@@ -408,13 +422,67 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
             {q && q.discount > 0 && <p className="strike">{money(q.price, q.currency)}</p>}
             <p className="summary-price">{money(total, plan.currency)}</p>
             {open ? (
-              <button className="pill block" disabled={!email.includes("@")}>Pay {money(total, plan.currency)}</button>
+              <form id="pay" onSubmit={pay}>
+                <button className="pill block" disabled={paying || !email.includes("@")}>{paying ? "Opening secure payment…" : `Pay ${money(total, plan.currency)}`}</button>
+                {error && <p className="warn" role="alert">{error}</p>}
+                <p className="fine">{testMode() ? "Test mode: use card 4242 4242 4242 4242, any future date and any CVC." : "You’ll pay on a secure page, then come back here."}</p>
+              </form>
             ) : (
               <>
                 <p className="notice">{text("checkout_notice", "Online payment opens soon. Your plan and price are shown as they will be.")}</p>
                 <button className="pill block" disabled>Payment opens soon</button>
               </>
             )}
+          </aside>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+/* ------------------------------------------------------------------ order (back from paying) */
+
+function OrderPage({ id, orderKey, cancelled }: { id: string; orderKey: string; cancelled: boolean }) {
+  const order = useOrder(id, orderKey);
+  if (order === "missing") return <NotFound />;
+  if (!order) return <main className="page"><div className="wrap"><p className="muted">Loading your order…</p></div></main>;
+  const paid = order.status === "paid";
+  const waiting = order.status === "pending" && !cancelled;
+  return (
+    <main className="page">
+      <div className="wrap checkout">
+        <div className="order-head">
+          <span className={`order-mark ${paid ? "is-paid" : waiting ? "is-wait" : "is-off"}`} aria-hidden="true">{paid ? "✓" : waiting ? "…" : "!"}</span>
+          <h1 className="page-title">
+            {paid ? text("order_paid_title", "You’re all set.")
+              : waiting ? "Confirming your payment…"
+              : order.status === "refunded" ? "This order was refunded."
+              : "Payment not completed."}
+          </h1>
+          <p className="lede">
+            {paid ? <>We’ve got your payment. Your eSIM QR code will be sent to <strong>{order.email}</strong> shortly.</>
+              : waiting ? "This takes a few seconds. You can keep this page open."
+              : "No money was taken. You can try again whenever you like."}
+          </p>
+        </div>
+        <div className="buy">
+          <div className="panel">
+            <Row k="Order" v={order.number} />
+            <Row k="Plan" v={`${order.plan_name}${order.validity_days ? ` · ${order.validity_days} days` : ""}`} />
+            {order.promo_code && <Row k="Promo code" v={order.promo_code} />}
+            <Row k="Email" v={order.email} />
+          </div>
+          <aside className="summary">
+            <p className="summary-k">{paid ? "Paid" : "Total"}</p>
+            {order.discount > 0 && <p className="strike">{money(order.price, order.currency)}</p>}
+            <p className="summary-price">{money(order.total, order.currency)}</p>
+            {order.mode === "test" && <p className="fine">Test payment: no real money was charged.</p>}
+            {!paid && !waiting && order.status !== "refunded" && (
+              order.checkout_url
+                ? <a className="pill block" href={order.checkout_url}>Try paying again</a>
+                : <a className="pill block" href="#/destinations">Choose a plan</a>
+            )}
+            {paid && <a className="pill block ghost-pill" href="#/">Back to the shop</a>}
           </aside>
         </div>
       </div>

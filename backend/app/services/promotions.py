@@ -314,13 +314,29 @@ def redeem(
     """Record a use (for the orders module, once an order is paid)."""
     if not q.ok or q.promotion is None or q.item is None:
         raise PromoError("Only a valid quote can be redeemed.")
-    p = q.promotion
+    return record_use(
+        db,
+        q.promotion,
+        q.code,
+        customer_ref=customer_ref,
+        order_ref=order_ref,
+        bundle_id=q.item.bundle.id,
+        price=q.item.price,
+        discount=q.item.discount,
+    )
+
+
+def record_use(
+    db: Session, p: Promotion, code: PromoCode | None, *, customer_ref: str | None,
+    order_ref: str | None, bundle_id: str, price: Decimal, discount: Decimal,
+) -> PromoRedemption:  # fmt: skip
+    """Count one use of a promotion (and its code) for a paid order."""
     p.usage_count += 1
-    if q.code is not None:
-        q.code.used += 1
-    r = PromoRedemption(promotion_id=p.id, code_id=q.code.id if q.code else None,
-                        customer_ref=customer_ref, order_ref=order_ref, bundle_id=q.item.bundle.id,
-                        price=q.item.price, discount=q.item.discount)  # fmt: skip
+    if code is not None:
+        code.used += 1
+    r = PromoRedemption(promotion_id=p.id, code_id=code.id if code else None,
+                        customer_ref=customer_ref, order_ref=order_ref, bundle_id=bundle_id,
+                        price=price, discount=discount)  # fmt: skip
     db.add(r)
     db.flush()
     return r

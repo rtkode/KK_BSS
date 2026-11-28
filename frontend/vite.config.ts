@@ -10,6 +10,9 @@ export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: {
     port: 5173,
+    // Leave CORS to the API: the shop pages run sandboxed (origin "null") and their Store API
+    // preflights must reach the backend, not be answered by Vite for localhost only.
+    cors: false,
     proxy: {
       "/api": { target: process.env.VITE_API_TARGET ?? "http://127.0.0.1:8000" },
       "/partner-api": { target: process.env.VITE_API_TARGET ?? "http://127.0.0.1:8000" },

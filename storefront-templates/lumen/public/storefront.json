@@ -1,7 +1,7 @@
 {
   "key": "lumen",
   "name": "Lumen",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Quiet and elegant: big type, lots of white space, one accent colour. A calm, premium shop that lets the product speak.",
   "author": "KK BSS",
   "entry": "index.html",
@@ -234,6 +234,14 @@
       "group": "Plans",
       "default": "Online payment opens soon. Your plan and price are shown as they will be.",
       "max_length": 200
+    },
+    {
+      "key": "order_paid_title",
+      "label": "Headline after a paid order",
+      "type": "text",
+      "group": "Plans",
+      "default": "You’re all set.",
+      "max_length": 80
     },
     {
       "key": "contact_email",

@@ -95,7 +95,13 @@ MODULES: tuple[ModuleDef, ...] = (
         110,
     ),
     ModuleDef("orders", "Orders", "Orders, coupons and fulfilment", False, 120),
-    ModuleDef("billing", "Billing and wallets", "Payments, wallets, invoices", False, 130),
+    ModuleDef(
+        "billing",
+        "Payments and billing",
+        "Payment gateways for the shop, then wallets and invoices",
+        False,
+        130,
+    ),
     ModuleDef("support", "Customer care", "Customers and tickets", False, 140),
     ModuleDef("notifications", "Notifications", "Push and email campaigns", False, 150),
     ModuleDef("reporting", "Reports and analytics", "Sales, usage and margin reports", False, 160),
@@ -114,6 +120,7 @@ AVAILABLE_MODULES = frozenset(
         "inventory",
         "catalogue",
         "storefront",
+        "billing",
     }
 )
 
@@ -150,6 +157,19 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "storefront.templates",
         "storefront",
         "Upload storefront templates and their new versions (platform only)",
+    ),
+    PermissionDef(
+        "payments.view", "billing", "View payment gateway settings and the shop's payments"
+    ),
+    PermissionDef(
+        "payments.manage",
+        "billing",
+        "Enter payment gateway keys, verify them and switch the gateway on or off",
+    ),
+    PermissionDef(
+        "payments.gateways",
+        "billing",
+        "Set up payment gateways in master data and assign them to accounts (platform only)",
     ),
     PermissionDef("users.view", "iam", "View users"),
     PermissionDef("users.manage", "iam", "Create and change users and their roles"),
@@ -270,7 +290,7 @@ _PARTNER_ADMIN = (
     "users.view", "users.manage", "roles.manage", "masters.view",
     "api.credentials.view", "api.credentials.manage", "api.live.approve",
     "inventory.view", "catalogue.view", "catalogue.manage", "promo.view", "promo.manage",
-    "storefront.view", "storefront.manage",
+    "storefront.view", "storefront.manage", "payments.view", "payments.manage",
 )  # fmt: skip
 
 ROLES: tuple[RoleDef, ...] = (
@@ -303,6 +323,7 @@ ROLES: tuple[RoleDef, ...] = (
             "catalogue.view",
             "promo.view",
             "storefront.view",
+            "payments.view",
         ),
         ("partner",),
     ),
@@ -328,6 +349,8 @@ ROLES: tuple[RoleDef, ...] = (
             "promo.manage",
             "storefront.view",
             "storefront.manage",
+            "payments.view",
+            "payments.manage",
         ),
         ("reseller",),
     ),

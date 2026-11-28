@@ -38,6 +38,8 @@ from app.modules.partner_api.router import (
 from app.modules.partner_api.router import router as partner_api_router
 from app.modules.partners.rates import router as partner_rates_router
 from app.modules.partners.router import router as partners_router
+from app.modules.payments.router import router as payments_router
+from app.modules.payments.webhooks import router as payment_webhooks_router
 from app.modules.promotions.router import router as promotions_router
 from app.modules.setup.router import router as setup_router
 from app.modules.storefronts.public import router as store_public_router
@@ -157,6 +159,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.partner_limiter = RateLimiter(settings.partner_api_rate_limit_per_minute)
     app.state.store_limiter = RateLimiter(settings.store_rate_limit_per_minute)
     app.state.store_quote_limiter = RateLimiter(30)
+    app.state.store_checkout_limiter = RateLimiter(10)
 
     if settings.cors_origins:
         app.add_middleware(
@@ -237,6 +240,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         catalogues_router,
         promotions_router,
         storefronts_router,
+        payments_router,
         partners_router,
         s2p_router,
         suppliers_router,
@@ -247,6 +251,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.include_router(router, prefix=API_PREFIX)
     app.include_router(partner_api_router)
     app.include_router(store_public_router)
+    app.include_router(payment_webhooks_router)
 
     @app.middleware("http")
     async def store_api_cors(

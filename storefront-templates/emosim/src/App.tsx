@@ -3,7 +3,24 @@ import { LoginPage, SignupPage } from "./Auth";
 import DestinationSearch from "./DestinationSearch";
 import DestinationsPage from "./DestinationsPage";
 import CountryPlansPage from "./CountryPlansPage";
-import CheckoutPage, { type CheckoutStep } from "./CheckoutPage";
+import CheckoutPage, { OrderPage, type CheckoutStep } from "./CheckoutPage";
+
+/** Back from the payment page with ?order=&key= (and &cancelled=1): open the order page. */
+(() => {
+  const q = new URLSearchParams(window.location.search);
+  const order = q.get("order");
+  const key = q.get("key");
+  if (!order || !key) return;
+  const route = `#/order/${encodeURIComponent(order)}/${encodeURIComponent(key)}${q.get("cancelled") ? "/cancelled" : ""}`;
+  try {
+    const url = new URL(window.location.href);
+    for (const k of ["order", "key", "cancelled"]) url.searchParams.delete(k);
+    url.hash = route;
+    window.history.replaceState(null, "", url.toString());
+  } catch {
+    window.location.hash = route; // sandboxed page: the address can't be rewritten
+  }
+})();
 import HeroVisual from "./HeroVisual";
 import { ShopLogo } from "./Brand";
 import { live, setting, store } from "./store";
@@ -523,6 +540,7 @@ function useRoute() {
     if (h.startsWith("#/login")) return "login";
     if (h.startsWith("#/signup")) return "signup";
     if (h.startsWith("#/checkout/")) return "checkout";
+    if (h.startsWith("#/order/")) return "order";
     if (h.startsWith("#/destinations/")) return "country";
     if (h.startsWith("#/destinations")) return "destinations";
     return "home";
@@ -559,6 +577,10 @@ export default function App() {
       .map(decodeURIComponent);
     const step: CheckoutStep = rawStep === "pay" || rawStep === "done" ? rawStep : "review";
     return <CheckoutPage key={`${slug}/${planId}`} slug={slug} planId={planId} step={step} />;
+  }
+  if (route === "order") {
+    const [id = "", key = "", flag = ""] = window.location.hash.slice("#/order/".length).split("/").map(decodeURIComponent);
+    return <OrderPage key={id} id={id} orderKey={key} cancelled={flag === "cancelled"} />;
   }
   if (route === "country") {
     const slug = decodeURIComponent(window.location.hash.slice("#/destinations/".length).split("?")[0]);

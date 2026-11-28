@@ -277,7 +277,22 @@ def store_info(db: Session, settings: Settings, shop: Shop, api_base: str) -> di
         "template": {"key": v.template.key, "version": v.version} if v else None,
         "settings": tpl.effective_settings(m, sf.settings) if m else {},
         "open": is_open(db, shop),
-        "checkout": False,  # orders and payment come with the next phase
+        **checkout_info(db, shop, card.currency if card else None),
+    }
+
+
+def checkout_info(db: Session, shop: Shop, currency: str | None) -> dict[str, Any]:
+    """Whether the shop takes payments: a gateway switched on that charges in its currency. A
+    shop that isn't open yet (seen through a preview link) only pays in test mode."""
+    from app.services import payments
+
+    tg = payments.active_gateway(db, shop.tenant.id)
+    ok = tg is not None and payments.can_charge(tg, currency)
+    if ok and tg is not None and tg.mode == "live" and not is_open(db, shop):
+        ok = False
+    return {
+        "checkout": ok,
+        "payment": {"provider": tg.gateway.provider, "mode": tg.mode} if ok and tg else None,
     }
 
 

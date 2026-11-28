@@ -2588,6 +2588,281 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Providers
+         * @description Every provider the platform knows, with what each one needs.
+         */
+        get: operations["list_providers_api_v1_payments_providers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/gateways": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Gateways */
+        get: operations["list_gateways_api_v1_payments_gateways_get"];
+        put?: never;
+        /**
+         * Create Gateway
+         * @description Step 1: the provider, a name and a code. The gateway starts as a draft.
+         */
+        post: operations["create_gateway_api_v1_payments_gateways_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/gateways/{gateway_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Gateway */
+        get: operations["get_gateway_api_v1_payments_gateways__gateway_id__get"];
+        /**
+         * Update Gateway
+         * @description Save a step. The furthest step reached is kept, so a set-up can be finished later.
+         */
+        put: operations["update_gateway_api_v1_payments_gateways__gateway_id__put"];
+        post?: never;
+        /** Delete Gateway */
+        delete: operations["delete_gateway_api_v1_payments_gateways__gateway_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/gateways/{gateway_id}/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gateway Accounts
+         * @description The accounts the gateway is assigned to.
+         */
+        get: operations["gateway_accounts_api_v1_payments_gateways__gateway_id__accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/gateways/{gateway_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Gateway Status
+         * @description Activate (offer it to accounts) or take it off (accounts using it keep it).
+         */
+        post: operations["set_gateway_status_api_v1_payments_gateways__gateway_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Accounts
+         * @description The caller's account (unless it is the platform) and every account below it.
+         */
+        get: operations["accounts_api_v1_payments_accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/accounts/{tenant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Account Payments */
+        get: operations["account_payments_api_v1_payments_accounts__tenant_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/accounts/{tenant_id}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Account Orders */
+        get: operations["account_orders_api_v1_payments_accounts__tenant_id__orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/accounts/{tenant_id}/gateways": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assign Gateway
+         * @description Give an account a gateway; the account then enters its own keys for it.
+         */
+        post: operations["assign_gateway_api_v1_payments_accounts__tenant_id__gateways_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/accounts/{tenant_id}/gateways/{tg_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Unassign Gateway */
+        delete: operations["unassign_gateway_api_v1_payments_accounts__tenant_id__gateways__tg_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/accounts/{tenant_id}/gateways/{tg_id}/credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Credentials
+         * @description The mode and keys. New keys need verifying again (and switch an active gateway off until
+         *     they are).
+         */
+        put: operations["save_credentials_api_v1_payments_accounts__tenant_id__gateways__tg_id__credentials_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/accounts/{tenant_id}/gateways/{tg_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Gateway
+         * @description Ask the provider who the keys belong to and if the account can take payments.
+         */
+        post: operations["verify_gateway_api_v1_payments_accounts__tenant_id__gateways__tg_id__verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/accounts/{tenant_id}/gateways/{tg_id}/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connect Webhook
+         * @description Create the webhook at the provider with the account's key and keep its signing secret.
+         */
+        post: operations["connect_webhook_api_v1_payments_accounts__tenant_id__gateways__tg_id__webhook_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/accounts/{tenant_id}/gateways/{tg_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Active
+         * @description Switch the gateway on for the shop (any other one is switched off), or off.
+         */
+        post: operations["set_active_api_v1_payments_accounts__tenant_id__gateways__tg_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partners/options": {
         parameters: {
             query?: never;
@@ -3746,6 +4021,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/store-api/v1/stores/{slug}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Checkout
+         * @description Make the order and its payment page at the provider; the browser goes to `checkout_url`.
+         *
+         *     The price is worked out here from the catalogue and the promo code, never taken from the
+         *     browser. A shop seen through a preview link pays in test mode only.
+         */
+        post: operations["checkout_store_api_v1_stores__slug__checkout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/v1/stores/{slug}/orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Order Status
+         * @description An order, for the customer coming back from the payment page (with the order's key).
+         */
+        get: operations["order_status_store_api_v1_stores__slug__orders__order_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3777,6 +4095,76 @@ export interface components {
             scopes: string[];
             /** Rate Limit Per Minute */
             rate_limit_per_minute: number;
+        };
+        /** AccountGatewayOut */
+        AccountGatewayOut: {
+            /** Id */
+            id: string;
+            gateway: components["schemas"]["GatewayOut"];
+            /** Mode */
+            mode: string;
+            /** Status */
+            status: string;
+            /** Fields */
+            fields: components["schemas"]["FieldValueOut"][];
+            /** Account Id */
+            account_id: string | null;
+            /** Account Name */
+            account_name: string | null;
+            /** Account Country */
+            account_country: string | null;
+            /** Default Currency */
+            default_currency: string | null;
+            /** Charges Enabled */
+            charges_enabled: boolean | null;
+            /**
+             * Webhook
+             * @enum {string}
+             */
+            webhook: "auto" | "manual";
+            /** Webhook Connected */
+            webhook_connected: boolean;
+            /** Webhook Url */
+            webhook_url: string;
+            /** Webhook Events */
+            webhook_events: string[];
+            /** Verified At */
+            verified_at: string | null;
+            /** Last Check At */
+            last_check_at: string | null;
+            /** Last Check Ok */
+            last_check_ok: boolean | null;
+            /** Last Check Message */
+            last_check_message: string | null;
+            /** Activated At */
+            activated_at: string | null;
+            /** Problems */
+            problems: string[];
+            /** Currency Ok */
+            currency_ok: boolean;
+            /** Assigned By */
+            assigned_by: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Updated By */
+            updated_by: string | null;
+        };
+        /** AccountPaymentsOut */
+        AccountPaymentsOut: {
+            account: components["schemas"]["PayAccount"];
+            /** Gateways */
+            gateways: components["schemas"]["AccountGatewayOut"][];
+            /** Can Assign */
+            can_assign: components["schemas"]["GatewayOut"][];
+            /** Can Manage */
+            can_manage: boolean;
+            /** Can Set Up Gateways */
+            can_set_up_gateways: boolean;
+            /** Orders */
+            orders: components["schemas"]["OrderOut"][];
         };
         /** AccountRow */
         AccountRow: {
@@ -3827,14 +4215,6 @@ export interface components {
             below_cost: number;
             /** Logo Url */
             logo_url?: string | null;
-        };
-        /** ActivateIn */
-        ActivateIn: {
-            /**
-             * Accept Below Cost
-             * @default false
-             */
-            accept_below_cost: boolean;
         };
         /** Activated */
         Activated: {
@@ -4000,6 +4380,27 @@ export interface components {
             /** Font Heading */
             font_heading?: ("inter" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
             login_custom?: components["schemas"]["LoginCustom"] | null;
+        };
+        /** AssignIn */
+        AssignIn: {
+            /** Gateway Id */
+            gateway_id: string;
+        };
+        /** AssignedAccount */
+        AssignedAccount: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            /** Status */
+            status: string;
+            /** Mode */
+            mode: string;
         };
         /** AuditEntry */
         AuditEntry: {
@@ -4939,15 +5340,6 @@ export interface components {
             /** Can Manage */
             can_manage: boolean;
         };
-        /** CheckOut */
-        CheckOut: {
-            /** Key */
-            key: string;
-            /** Step */
-            step: string;
-            /** Ok */
-            ok: boolean;
-        };
         /** ChildOut */
         ChildOut: {
             /**
@@ -4963,6 +5355,15 @@ export interface components {
             code: string | null;
             /** Logo Url */
             logo_url?: string | null;
+        };
+        /** ChoiceOut */
+        ChoiceOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Note */
+            note: string;
         };
         /** CodeCheck */
         CodeCheck: {
@@ -5624,6 +6025,27 @@ export interface components {
             /** Expires At */
             expires_at?: string | null;
         };
+        /** CredentialFieldOut */
+        CredentialFieldOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Secret */
+            secret: boolean;
+            /** Required */
+            required: boolean;
+            /** Prefixes */
+            prefixes: {
+                [key: string]: string[];
+            };
+            /** Help */
+            help: string;
+            /** Where */
+            where: string;
+            /** Automatic */
+            automatic: boolean;
+        };
         /** CredentialIssued */
         CredentialIssued: {
             credential: components["schemas"]["CredentialOut"];
@@ -5674,6 +6096,18 @@ export interface components {
             name?: string | null;
             /** Ip Allowlist */
             ip_allowlist?: string[] | null;
+        };
+        /** CredentialsIn */
+        CredentialsIn: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "test" | "live";
+            /** Values */
+            values?: {
+                [key: string]: string | null;
+            };
         };
         /** Crumb */
         Crumb: {
@@ -5888,12 +6322,129 @@ export interface components {
             /** Link */
             link?: string | null;
         };
+        /** FieldValueOut */
+        FieldValueOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Secret */
+            secret: boolean;
+            /** Required */
+            required: boolean;
+            /** Automatic */
+            automatic: boolean;
+            /** Help */
+            help: string;
+            /** Where */
+            where: string;
+            /** Prefixes */
+            prefixes: string[];
+            /** Value */
+            value: string | null;
+            /** Is Set */
+            is_set: boolean;
+            /** Hint */
+            hint: string | null;
+        };
         /** FontOption */
         FontOption: {
             /** Key */
             key: string;
             /** Label */
             label: string;
+        };
+        /** GatewayIn */
+        GatewayIn: {
+            /** Provider */
+            provider: string;
+            /** Name */
+            name: string;
+            /** Code */
+            code: string;
+            /** Description */
+            description?: string | null;
+        };
+        /** GatewayOut */
+        GatewayOut: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Provider */
+            provider: string;
+            /** Provider Name */
+            provider_name: string;
+            /** Provider Available */
+            provider_available: boolean;
+            /** Description */
+            description: string | null;
+            /** Status */
+            status: string;
+            /** Setup Step */
+            setup_step: number;
+            /** Allow Test */
+            allow_test: boolean;
+            /** Allow Live */
+            allow_live: boolean;
+            /** Currencies */
+            currencies: string[];
+            /** Payment Methods */
+            payment_methods: string[];
+            /** Notes */
+            notes: string | null;
+            /** Accounts */
+            accounts: number;
+            /** Active Accounts */
+            active_accounts: number;
+            /** Created By */
+            created_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Activated At */
+            activated_at: string | null;
+        };
+        /** GatewayStatusIn */
+        GatewayStatusIn: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "inactive";
+        };
+        /**
+         * GatewayUpdateIn
+         * @description Any step's fields; only the ones sent are changed. `step` is the step just saved.
+         */
+        GatewayUpdateIn: {
+            /** Step */
+            step: number;
+            /** Name */
+            name?: string | null;
+            /** Code */
+            code?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Allow Test */
+            allow_test?: boolean | null;
+            /** Allow Live */
+            allow_live?: boolean | null;
+            /** Currencies */
+            currencies?: string[] | null;
+            /** Payment Methods */
+            payment_methods?: string[] | null;
+            /** Notes */
+            notes?: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -6970,6 +7521,52 @@ export interface components {
             /** Items */
             items: components["schemas"]["OrderEntry"][];
         };
+        /** OrderOut */
+        OrderOut: {
+            /** Id */
+            id: string;
+            /** Number */
+            number: string;
+            /** Status */
+            status: string;
+            /** Fulfilment */
+            fulfilment: string | null;
+            /** Email */
+            email: string;
+            /** Country Iso2 */
+            country_iso2: string | null;
+            /** Plan Name */
+            plan_name: string;
+            /** Data Label */
+            data_label: string | null;
+            /** Validity Days */
+            validity_days: number | null;
+            /** Currency */
+            currency: string;
+            /** Price */
+            price: string;
+            /** Discount */
+            discount: string;
+            /** Total */
+            total: string;
+            /** Promo Code */
+            promo_code: string | null;
+            /** Provider */
+            provider: string;
+            /** Mode */
+            mode: string;
+            /** Provider Payment Id */
+            provider_payment_id: string | null;
+            /** Failure Message */
+            failure_message: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Paid At */
+            paid_at: string | null;
+        };
         /**
          * OverviewItem
          * @description One supplier's rate card at a glance.
@@ -7104,7 +7701,7 @@ export interface components {
             /** Suppliers */
             suppliers: components["schemas"]["SupplierChoice"][];
             /** Checklist */
-            checklist: components["schemas"]["CheckOut"][];
+            checklist: components["schemas"]["app__modules__partners__router__CheckOut"][];
             /** Stock */
             stock: components["schemas"]["PartnerStockRow"][];
             /** Children */
@@ -7347,6 +7944,40 @@ export interface components {
              * @default false
              */
             emailed: boolean;
+        };
+        /** PayAccount */
+        PayAccount: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            /** Status */
+            status: string;
+            /** Parent Name */
+            parent_name: string | null;
+            /** Own */
+            own: boolean;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Module On */
+            module_on: boolean;
+            /** Gateways */
+            gateways: number;
+            /** Active Gateway */
+            active_gateway: string | null;
+            /** Active Provider */
+            active_provider: string | null;
+            /** Mode */
+            mode: string | null;
+            /** Paid Orders */
+            paid_orders: number;
         };
         /** PermissionOut */
         PermissionOut: {
@@ -7846,6 +8477,40 @@ export interface components {
             promotions: components["schemas"]["PromotionSummary"][];
             /** Can Manage */
             can_manage: boolean;
+        };
+        /** ProviderOut */
+        ProviderOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Summary */
+            summary: string;
+            /** Website */
+            website: string;
+            /** Docs Url */
+            docs_url: string;
+            /** Dashboard Url */
+            dashboard_url: string;
+            /** Available */
+            available: boolean;
+            /** Requirements */
+            requirements: string[];
+            /** Credentials */
+            credentials: components["schemas"]["CredentialFieldOut"][];
+            /** Payment Methods */
+            payment_methods: components["schemas"]["ChoiceOut"][];
+            /** Currencies */
+            currencies: string[] | null;
+            /**
+             * Webhook
+             * @enum {string}
+             */
+            webhook: "auto" | "manual";
+            /** Webhook Events */
+            webhook_events: string[];
+            /** Steps */
+            steps: string[];
         };
         /** QueriesOut */
         QueriesOut: {
@@ -9466,6 +10131,22 @@ export interface components {
             /** Levels */
             levels: components["schemas"]["LevelOut"][];
         };
+        /** StoreCheckoutIn */
+        StoreCheckoutIn: {
+            /** Plan Id */
+            plan_id: string;
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Code */
+            code?: string | null;
+            /** Country */
+            country?: string | null;
+            /** Return Url */
+            return_url?: string | null;
+        };
         /** StoreQuoteIn */
         StoreQuoteIn: {
             /** Plan Id */
@@ -10476,6 +11157,14 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** ActivateIn */
+        app__modules__partners__rates__ActivateIn: {
+            /**
+             * Accept Below Cost
+             * @default false
+             */
+            accept_below_cost: boolean;
+        };
         /** RowIssue */
         app__modules__partners__rates__RowIssue: {
             /** Row */
@@ -10484,6 +11173,28 @@ export interface components {
             country: string;
             /** Messages */
             messages: string[];
+        };
+        /** CheckOut */
+        app__modules__partners__router__CheckOut: {
+            /** Key */
+            key: string;
+            /** Step */
+            step: string;
+            /** Ok */
+            ok: boolean;
+        };
+        /** ActivateIn */
+        app__modules__payments__router__ActivateIn: {
+            /** Active */
+            active: boolean;
+        };
+        /** CheckOut */
+        app__modules__payments__router__CheckOut: {
+            /** Ok */
+            ok: boolean;
+            /** Message */
+            message: string;
+            gateway: components["schemas"]["AccountGatewayOut"];
         };
         /** PreviewOut */
         app__modules__promotions__router__PreviewOut: {
@@ -14535,7 +15246,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ActivateIn"];
+                "application/json": components["schemas"]["app__modules__partners__rates__ActivateIn"];
             };
         };
         responses: {
@@ -15811,6 +16522,528 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StorefrontOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_providers_api_v1_payments_providers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderOut"][];
+                };
+            };
+        };
+    };
+    list_gateways_api_v1_payments_gateways_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewayOut"][];
+                };
+            };
+        };
+    };
+    create_gateway_api_v1_payments_gateways_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GatewayIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_gateway_api_v1_payments_gateways__gateway_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gateway_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_gateway_api_v1_payments_gateways__gateway_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gateway_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GatewayUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_gateway_api_v1_payments_gateways__gateway_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gateway_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    gateway_accounts_api_v1_payments_gateways__gateway_id__accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gateway_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignedAccount"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_gateway_status_api_v1_payments_gateways__gateway_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gateway_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GatewayStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accounts_api_v1_payments_accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayAccount"][];
+                };
+            };
+        };
+    };
+    account_payments_api_v1_payments_accounts__tenant_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountPaymentsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    account_orders_api_v1_payments_accounts__tenant_id__orders_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_gateway_api_v1_payments_accounts__tenant_id__gateways_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountPaymentsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unassign_gateway_api_v1_payments_accounts__tenant_id__gateways__tg_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                tg_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountPaymentsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_credentials_api_v1_payments_accounts__tenant_id__gateways__tg_id__credentials_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                tg_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CredentialsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountGatewayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_gateway_api_v1_payments_accounts__tenant_id__gateways__tg_id__verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                tg_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__modules__payments__router__CheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connect_webhook_api_v1_payments_accounts__tenant_id__gateways__tg_id__webhook_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                tg_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__modules__payments__router__CheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_active_api_v1_payments_accounts__tenant_id__gateways__tg_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                tg_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__payments__router__ActivateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountPaymentsOut"];
                 };
             };
             /** @description Validation Error */
@@ -18142,6 +19375,81 @@ export interface operations {
                 "application/json": components["schemas"]["StoreQuoteIn"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    checkout_store_api_v1_stores__slug__checkout_post: {
+        parameters: {
+            query?: {
+                preview?: string | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreCheckoutIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    order_status_store_api_v1_stores__slug__orders__order_id__get: {
+        parameters: {
+            query: {
+                key: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

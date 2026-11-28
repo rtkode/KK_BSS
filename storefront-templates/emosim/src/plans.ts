@@ -1,5 +1,5 @@
 import type { Destination } from "./destinations";
-import { api, live, store } from "./store";
+import { ApiError, api, live, store } from "./store";
 
 export type Plan = {
   id: string;
@@ -92,26 +92,66 @@ export async function quote(planId: string, code: string | null): Promise<Quote>
   return api<Quote>("/quote", { method: "POST", body: { plan_id: planId, code } });
 }
 
-export type PaymentRequest = {
-  planId: string;
-  country: string;
+/** Online payment: on for a real shop when a payment gateway is switched on; the demo pretends. */
+export const checkoutOpen = () => !live || store.checkout;
+/** Test payments (test cards, no real money). */
+export const testMode = () => !live || store.payment?.mode === "test";
+
+export type Order = {
+  id: string;
+  number: string;
+  status: "pending" | "paid" | "failed" | "expired" | "refunded";
+  fulfilment: string | null;
   email: string;
-  nameOnCard: string;
-  cardNumber: string;
-  expiry: string;
-  cvc: string;
+  plan_name: string;
+  data: string | null;
+  validity_days: number | null;
+  country: string | null;
+  price: number;
+  discount: number;
+  total: number;
+  currency: string;
+  promo_code: string | null;
+  mode: "test" | "live";
+  paid_at: string | null;
+  checkout_url: string | null;
 };
 
-/** Online payment is not switched on yet (store.checkout); the demo pretends it worked. */
-export const checkoutOpen = () => !live || store.checkout;
-
 /**
- * Placeholder payment for the demo: waits a moment and succeeds.
- * Real payment goes through KK BSS and the shop's payment provider (next phase);
- * card details are never kept in the browser.
+ * Pay on the payment provider's own secure page (Stripe Checkout): KK BSS makes the order and
+ * the browser goes there. Card details are never typed into the shop. The customer comes back
+ * with ?order=<id>&key=<key>, which opens the order page. The demo goes straight to it.
  */
-export async function submitPayment(_request: PaymentRequest): Promise<{ orderId: string }> {
-  if (live) throw new Error("Online payment isn't open yet.");
-  await new Promise((resolve) => setTimeout(resolve, 900));
-  return { orderId: `EMO-${Date.now().toString(36).toUpperCase()}` };
+export async function startCheckout(o: { planId: string; email: string; code: string | null; country: string }) {
+  if (!live) {
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    window.location.hash = "#/order/demo/demo";
+    return;
+  }
+  const back = new URL(window.location.href);
+  back.hash = "";
+  for (const k of ["order", "key", "cancelled"]) back.searchParams.delete(k);
+  try {
+    const r = await api<{ checkout_url: string }>("/checkout", {
+      method: "POST",
+      body: { plan_id: o.planId, email: o.email.trim(), code: o.code, country: o.country, return_url: back.toString() },
+    });
+    window.location.assign(r.checkout_url);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 422 && !e.detail) throw new Error("Check your email address.");
+    if (e instanceof ApiError && e.status === 409) throw new Error("Online payment isn’t open right now.");
+    if (e instanceof ApiError && e.status === 429) throw new Error("Too many tries. Wait a minute and try again.");
+    throw new Error(e instanceof ApiError && e.detail ? e.detail : "The payment page couldn’t be opened. Please try again.");
+  }
+}
+
+const DEMO_ORDER: Order = {
+  id: "demo", number: "EMO-7K3M9Q", status: "paid", fulfilment: "waiting", email: "you@example.com",
+  plan_name: "5 GB", data: "5 GB", validity_days: 30, country: null, price: 12, discount: 0, total: 12,
+  currency: "USD", promo_code: null, mode: "test", paid_at: new Date().toISOString(), checkout_url: null,
+};
+
+export async function getOrder(id: string, key: string): Promise<Order> {
+  if (!live || id === "demo") return DEMO_ORDER;
+  return api<Order>(`/orders/${encodeURIComponent(id)}?key=${encodeURIComponent(key)}`);
 }

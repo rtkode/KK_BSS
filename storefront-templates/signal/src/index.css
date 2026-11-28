@@ -167,6 +167,14 @@ img.flag.big { width: 72px; height: 54px; border-radius: 10px; box-shadow: 0 6px
 .notice { background: color-mix(in srgb, var(--brand-2) 10%, #fff); border-left: 4px solid var(--brand-2); padding: 12px 14px; border-radius: 8px; font-size: 14px; line-height: 1.5; margin: 20px 0 0; }
 .ok { color: #12805c; font-weight: 600; font-size: 14px; margin: 10px 0 0; }
 .warn { color: #c0262d; font-weight: 600; font-size: 14px; margin: 10px 0 0; }
+.order-card { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.order-card h2 { font-size: clamp(24px, 3vw, 32px); line-height: 1.15; margin: 4px 0 0; }
+.order-card .lede { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.55; }
+.order-card .lede b { color: var(--ink); }
+.order-mark { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; font-size: 26px; font-weight: 800; color: #fff; background: var(--brand-2); }
+.order-card.is-wait .order-mark { background: var(--tint); color: var(--brand); animation: blink 1.2s ease-in-out infinite; }
+.order-card.is-off .order-mark { background: var(--hot); }
+@keyframes blink { 50% { opacity: .45; } }
 
 /* footer */
 .footer { background: var(--night); color: rgba(255,255,255,.75); padding: 64px 0 28px; font-size: 14px; }

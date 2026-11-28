@@ -1,0 +1,143 @@
+"""Payment gateways: the master list, each account's own gateway settings, and shop orders.
+
+A **payment gateway** (Master data > Payment gateways) is set up once by the platform's admins,
+step by step: which provider it uses (Stripe first), what every account must supply to use it
+(keys, webhook secret ...), and the options it allows (test and live mode, currencies, payment
+methods). It stays a draft until it is activated.
+
+A gateway is then **assigned** to an account (`TenantPaymentGateway`). The account enters its
+own keys from its provider account, the platform checks them with the provider (verify), sets up
+the webhook, and the account activates it. Money goes straight to the account's own provider
+account; the platform never sees a card. Secrets are encrypted at rest and only sent back masked.
+
+A **shop order** (`StoreOrder`) is one purchase in a customer shop: the plan as it was sold, the
+price paid, the promo code, and the payment at the provider. Delivering the eSIM is the next
+phase; an order records that it is waiting for it.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from decimal import Decimal
+from typing import Any
+
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.models.base import Base, TimestampMixin, UTCDateTime, UUIDBin
+from app.models.supplier import SupplierId, new_id
+
+
+class PaymentGateway(TimestampMixin, Base):
+    __tablename__ = "payment_gateways"
+
+    id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
+    # Short unique code shown in lists and reports: "STRIPE", "STRIPE-EU".
+    code: Mapped[str] = mapped_column(String(20), nullable=False, unique=True)
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    # The integration it uses: "stripe" (see app/services/payment_providers.py).
+    provider: Mapped[str] = mapped_column(String(20), nullable=False)
+    # Shown to accounts when they set it up.
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # draft (being set up), active (can be assigned and used), inactive (no longer offered;
+    # accounts that use it keep working until it is taken away from them).
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="draft", index=True)
+    setup_step: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    allow_test: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    allow_live: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # ISO 4217 codes the gateway may charge in; empty means every currency the provider takes.
+    currencies: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    # Payment methods offered at checkout; empty means the ones switched on at the provider.
+    payment_methods: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)  # for the platform's admins
+    created_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    activated_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+
+
+class TenantPaymentGateway(TimestampMixin, Base):
+    """A gateway assigned to an account, with the account's own keys for it."""
+
+    __tablename__ = "tenant_payment_gateways"
+    __table_args__ = (UniqueConstraint("tenant_id", "gateway_id"),)
+
+    id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    gateway_id: Mapped[str] = mapped_column(
+        SupplierId, ForeignKey("payment_gateways.id", ondelete="RESTRICT"), nullable=False,
+        index=True,
+    )  # fmt: skip
+    mode: Mapped[str] = mapped_column(String(10), nullable=False, default="test")  # test, live
+    # setup (keys missing or changed), verified (keys checked with the provider),
+    # active (the shop takes payments with it), disabled (switched off by the account).
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="setup")
+    # Values that are not secret: a publishable key, and what the provider told us about the
+    # account (id, name, country, currency, whether it can take payments), the webhook's id.
+    public: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    # Secrets as one encrypted JSON object ({"secret_key": ..., "webhook_secret": ...}).
+    secrets_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # The last four characters of each long secret, to recognise it.
+    secret_hints: Mapped[dict[str, str]] = mapped_column(JSON, nullable=False, default=dict)
+    verified_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    last_check_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    last_check_ok: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    last_check_message: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    activated_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    assigned_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    updated_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
+
+    gateway: Mapped[PaymentGateway] = relationship(lazy="joined")
+
+
+class StoreOrder(TimestampMixin, Base):
+    __tablename__ = "store_orders"
+
+    id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
+    # Shown to the customer and on the provider's receipt: "WAN-7K3M9Q".
+    number: Mapped[str] = mapped_column(String(24), nullable=False, unique=True)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    # A random key the customer's browser holds, so an order's page can't be guessed.
+    access_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    # pending (sent to pay), paid, failed, expired (not paid in time), refunded
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending", index=True)
+    # waiting (paid, eSIM not sent yet: the next phase), delivered
+    fulfilment: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    email: Mapped[str] = mapped_column(String(254), nullable=False, index=True)
+    country_iso2: Mapped[str | None] = mapped_column(String(2), nullable=True)
+    # The plan as it was sold (names and amounts are copied, in case the catalogue changes).
+    bundle_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    catalogue_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    plan_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    data_label: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    validity_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    price: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    discount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=0)
+    total: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    promo_code: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    promotion_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    promo_code_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    # The payment at the provider.
+    gateway_id: Mapped[str | None] = mapped_column(
+        SupplierId, ForeignKey("tenant_payment_gateways.id", ondelete="SET NULL"), nullable=True
+    )
+    provider: Mapped[str] = mapped_column(String(20), nullable=False)
+    mode: Mapped[str] = mapped_column(String(10), nullable=False)
+    provider_session_id: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
+    provider_payment_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    checkout_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    paid_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    failure_message: Mapped[str | None] = mapped_column(String(500), nullable=True)

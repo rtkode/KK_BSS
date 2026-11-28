@@ -151,6 +151,19 @@ img.flag.big { width: 64px; height: 46px; border-radius: 8px; }
 .field span { display: block; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
 .ok { color: #1a7f37; font-size: 14px; margin: 10px 0 0; }
 .warn { color: #b3261e; font-size: 14px; margin: 10px 0 0; }
+.fine { font-size: 12px; line-height: 1.5; color: var(--muted); margin: 12px 0 0; text-align: center; }
+a.pill.block { box-sizing: border-box; }
+.ghost-pill { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+/* order page */
+.order-head { margin-bottom: 36px; max-width: 640px; }
+.order-head .page-title { margin: 18px 0 12px; font-size: clamp(34px, 5vw, 56px); }
+.order-head .lede { font-size: 19px; line-height: 1.5; color: var(--muted); margin: 0; }
+.order-head .lede strong { color: var(--ink); font-weight: 600; }
+.order-mark { display: inline-flex; width: 56px; height: 56px; border-radius: 50%; align-items: center; justify-content: center; font-size: 26px; font-weight: 600; }
+.order-mark.is-paid { background: color-mix(in srgb, #1a7f37 14%, var(--bg)); color: #1a7f37; }
+.order-mark.is-wait { background: var(--surface); color: var(--muted); animation: pulse 1.4s ease-in-out infinite; }
+.order-mark.is-off { background: color-mix(in srgb, #b3261e 10%, var(--bg)); color: #b3261e; }
 
 /* footer */
 .footer { background: var(--surface); border-top: 1px solid var(--line); padding: 28px 0 40px; font-size: 12px; color: var(--muted); }

@@ -1,5 +1,5 @@
 import { FormEvent, ReactNode, useEffect, useState } from "react";
-import { checkoutOpen, extras, formatPrice, getCountryPlans, quote, submitPayment, type Plan, type Quote } from "./plans";
+import { checkoutOpen, extras, formatPrice, getCountryPlans, getOrder, quote, startCheckout, testMode, type Order, type Plan, type Quote } from "./plans";
 import { countryHref, useCountry } from "./search";
 import { live, setting, store } from "./store";
 
@@ -111,7 +111,7 @@ export default function CheckoutPage({ slug, planId, step }: Props) {
             }} />
           )}
           {step === "pay" && (
-            <PaymentStep plan={plan} country={country.name} onPaid={() => {
+            <PaymentStep plan={plan} country={country.code} onPaid={() => {
               saveProgress(key, { paid: true });
               window.location.hash = checkoutHref(slug, planId, "done");
             }} />
@@ -240,93 +240,182 @@ function PaymentSoon({ plan }: { plan: Plan }) {
   );
 }
 
-function PaymentForm({ plan, country, onPaid }: { plan: Plan; country: string; onPaid: () => void }) {
-  const [card, setCard] = useState("");
-  const [expiry, setExpiry] = useState("");
-  const [cvc, setCvc] = useState("");
-  const [status, setStatus] = useState<"idle" | "paying" | "error">("idle");
+function PaymentForm({ plan, country }: { plan: Plan; country: string; onPaid: () => void }) {
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [result, setResult] = useState<Quote | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [status, setStatus] = useState<"idle" | "paying">("idle");
   const [error, setError] = useState("");
+  const total = result?.ok ? result.final : plan.price;
+
+  const check = async () => {
+    if (!code.trim()) return;
+    setChecking(true);
+    try {
+      setResult(await quote(plan.id, code.trim()));
+    } catch {
+      setResult({ ok: false, message: "That code couldn’t be checked. Please try again.", price: plan.price, discount: 0, final: plan.price, currency: plan.currency, promotion: null });
+    } finally {
+      setChecking(false);
+    }
+  };
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const form = new FormData(e.currentTarget);
-    const digits = card.replace(/\D/g, "");
-    if (digits.length < 13) return setError("Enter a valid card number.");
-    const [mm, yy] = expiry.split("/").map((v) => parseInt(v, 10));
-    const now = new Date();
-    const expired = !mm || mm > 12 || !yy || 2000 + yy < now.getFullYear() ||
-      (2000 + yy === now.getFullYear() && mm < now.getMonth() + 1);
-    if (expired) return setError("Enter a valid expiry date (MM/YY).");
-    if (cvc.length < 3) return setError("Enter the 3 or 4 digit security code.");
+    if (!/^\S+@\S+\.\S+$/.test(email)) return setError("Enter the email address your eSIM should go to.");
     setError("");
     setStatus("paying");
     try {
-      await submitPayment({
-        planId: plan.id,
-        country,
-        email: String(form.get("email")),
-        nameOnCard: String(form.get("name")),
-        cardNumber: digits,
-        expiry,
-        cvc,
-      });
-      onPaid();
-    } catch {
-      setStatus("error");
-      setError("Payment didn’t go through. Please check your details and try again.");
+      await startCheckout({ planId: plan.id, email, code: result?.ok && code.trim() ? code.trim() : null, country });
+    } catch (err) {
+      setStatus("idle");
+      setError(err instanceof Error ? err.message : "Payment didn’t start. Please try again.");
     }
   };
 
   return (
     <form onSubmit={submit} onInput={() => error && setError("")}>
-      <h2>Payment details</h2>
+      <h2>Payment</h2>
+      <p className="checkout-text">You’ll pay on a secure payment page, then come straight back here.</p>
       <div className="checkout-fields">
-        <input name="email" type="email" required placeholder="Email address" aria-label="Email address" autoComplete="email" />
-        <input name="name" required placeholder="Name on card" aria-label="Name on card" autoComplete="cc-name" />
-        <input
-          required
-          placeholder="Card number"
-          aria-label="Card number"
-          inputMode="numeric"
-          autoComplete="cc-number"
-          value={card}
-          onChange={(e) =>
-            setCard(e.target.value.replace(/\D/g, "").slice(0, 19).replace(/(\d{4})(?=\d)/g, "$1 "))
-          }
-        />
-        <div className="checkout-split">
-          <input
-            required
-            placeholder="Expiry date"
-            aria-label="Expiry date (MM/YY)"
-            inputMode="numeric"
-            autoComplete="cc-exp"
-            value={expiry}
-            onChange={(e) => {
-              const d = e.target.value.replace(/\D/g, "").slice(0, 4);
-              setExpiry(d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d);
-            }}
-          />
-          <input
-            required
-            placeholder="Security code"
-            aria-label="Security code"
-            inputMode="numeric"
-            autoComplete="cc-csc"
-            value={cvc}
-            onChange={(e) => setCvc(e.target.value.replace(/\D/g, "").slice(0, 4))}
-          />
-        </div>
+        <input name="email" type="email" required placeholder="Email address for your eSIM" aria-label="Email address" autoComplete="email"
+          value={email} onChange={(e) => setEmail(e.target.value)} />
       </div>
+      <div className="checkout-promo">
+        <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Promo code" aria-label="Promo code" maxLength={40} />
+        <button type="button" disabled={checking || !code.trim()} onClick={check}>
+          {checking ? "Checking…" : "Apply"}
+        </button>
+      </div>
+      {result && (
+        <p className={`checkout-promo-result ${result.ok ? "ok" : "bad"}`} role="status">
+          {result.ok
+            ? `${result.promotion?.name ?? "Offer"}: ${formatPrice(result.final, result.currency)} instead of ${formatPrice(result.price, result.currency)}`
+            : (result.message ?? "That code doesn’t apply to this plan.")}
+        </p>
+      )}
+      {testMode() && (
+        <div className="checkout-notice" role="note">
+          <b>Test mode</b>
+          Pay with card 4242 4242 4242 4242, any future date and any security code. No real money is charged.
+        </div>
+      )}
       {error && (
         <p className="checkout-error" role="alert">
           {error}
         </p>
       )}
       <button className="checkout-button" type="submit" disabled={status === "paying"}>
-        {status === "paying" ? "Processing…" : `Pay ${formatPrice(plan.price, plan.currency)}`}
+        {status === "paying" ? "Opening secure payment…" : `Pay ${formatPrice(total, plan.currency)}`}
       </button>
     </form>
+  );
+}
+
+/** Back from the payment page: the order, checked again for a little while until the payment
+ * is confirmed. */
+export function OrderPage({ id, orderKey, cancelled }: { id: string; orderKey: string; cancelled: boolean }) {
+  const [order, setOrder] = useState<Order | null | "missing">(null);
+  useEffect(() => {
+    let tries = 0;
+    let stop = false;
+    let timer: number | undefined;
+    const load = () => {
+      getOrder(id, orderKey)
+        .then((o) => {
+          if (stop) return;
+          setOrder(o);
+          if (o.status === "pending" && tries++ < 15) timer = window.setTimeout(load, 2000);
+        })
+        .catch(() => !stop && setOrder("missing"));
+    };
+    load();
+    return () => {
+      stop = true;
+      window.clearTimeout(timer);
+    };
+  }, [id, orderKey]);
+
+  if (order === "missing") {
+    return (
+      <main className="checkout-page">
+        <h1>We couldn’t find that order.</h1>
+        <div className="checkout-panel">
+          <a className="checkout-button" href="#/destinations">Explore plans</a>
+        </div>
+      </main>
+    );
+  }
+  if (!order) {
+    return (
+      <main className="checkout-page" aria-busy="true">
+        <div className="checkout-skeleton" />
+      </main>
+    );
+  }
+  const paid = order.status === "paid";
+  const waiting = order.status === "pending" && !cancelled;
+  return (
+    <main className="checkout-page">
+      <a className="checkout-back" href="#/">← Home</a>
+      <ol className="checkout-steps" aria-label="Checkout progress">
+        {["Review", "Payment", "Install"].map((label, i) => (
+          <li key={label} className={i < (paid ? 2 : 1) ? "done" : i === (paid ? 2 : 1) ? "current" : ""}>
+            <span>{i + 1}</span>
+            {label}
+          </li>
+        ))}
+      </ol>
+      <div className="checkout-grid">
+        <div className="checkout-panel">
+          {paid ? (
+            <div>
+              <h2>Purchase confirmed</h2>
+              <p className="checkout-text">
+                Order <b>{order.number}</b>. Your eSIM QR code is on its way to <b>{order.email}</b>.
+              </p>
+              <ol className="checkout-guide">
+                <li>Connect your device to Wi-Fi.</li>
+                <li>Open the email and the eSIM installation guide.</li>
+                <li>Add your eSIM using the QR code.</li>
+                <li>Switch it on when you arrive.</li>
+              </ol>
+              <a className="checkout-button" href="#/destinations">Explore more plans</a>
+            </div>
+          ) : waiting ? (
+            <div>
+              <h2>Confirming your payment…</h2>
+              <p className="checkout-text">This only takes a few seconds.</p>
+            </div>
+          ) : (
+            <div>
+              <h2>{order.status === "refunded" ? "This order was refunded" : "Payment not completed"}</h2>
+              <p className="checkout-text">No money was taken. You can try again whenever you like.</p>
+              {order.status !== "refunded" &&
+                (order.checkout_url ? (
+                  <a className="checkout-button" href={order.checkout_url}>Try paying again</a>
+                ) : (
+                  <a className="checkout-button" href="#/destinations">Choose a plan</a>
+                ))}
+            </div>
+          )}
+        </div>
+        <aside className="checkout-summary" aria-label="Order summary">
+          <h2>Order {order.number}</h2>
+          <p className="summary-plan">
+            {order.plan_name}
+            {order.validity_days ? ` • ${order.validity_days} days` : ""}
+          </p>
+          {order.discount > 0 && <p className="summary-meta">Saved {formatPrice(order.discount, order.currency)}{order.promo_code ? ` with ${order.promo_code}` : ""}</p>}
+          <p className="summary-price">{formatPrice(order.total, order.currency)}</p>
+          <p className="summary-note">
+            <span>{paid ? "Paid" : "Not paid yet"}</span>
+            <span>{order.mode === "test" ? "Test payment: no real money charged." : "One-time purchase"}</span>
+          </p>
+        </aside>
+      </div>
+    </main>
   );
 }
 

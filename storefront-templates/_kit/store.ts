@@ -19,7 +19,9 @@ export type StoreInfo = {
   language: string;
   settings: Record<string, unknown>;
   open: boolean;
+  /** The shop takes payments (a gateway is switched on). */
   checkout: boolean;
+  payment?: { provider: string; mode: "test" | "live" } | null;
 };
 
 type Config = { api: string; preview: string | null; store: StoreInfo };
@@ -27,7 +29,7 @@ type Config = { api: string; preview: string | null; store: StoreInfo };
 const DEMO: StoreInfo = {
   slug: "demo", name: "Demo Mobile", logo_url: null, favicon_url: null, primary_color: null,
   accent_color: null, support_email: "help@example.com", currency: "USD", language: "en",
-  settings: {}, open: true, checkout: false,
+  settings: {}, open: true, checkout: true, payment: { provider: "stripe", mode: "test" },
 };
 
 function readConfig(): Config | null {
@@ -57,8 +59,9 @@ export async function loadStore(): Promise<StoreInfo> {
 }
 
 export class ApiError extends Error {
-  constructor(public status: number) {
-    super(`Store API ${status}`);
+  /** The server's reason, when it gave one people can read. */
+  constructor(public status: number, public detail: string | null = null) {
+    super(detail ?? `Store API ${status}`);
   }
 }
 
@@ -72,7 +75,16 @@ export async function api<T>(path: string, init?: { method?: string; body?: unkn
     body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
     credentials: "omit",
   });
-  if (!res.ok) throw new ApiError(res.status);
+  if (!res.ok) {
+    let detail: string | null = null;
+    try {
+      const d = ((await res.json()) as { detail?: unknown }).detail;
+      if (Array.isArray(d) && typeof d[0] === "string") detail = d[0];
+    } catch {
+      /* no body */
+    }
+    throw new ApiError(res.status, detail);
+  }
   return (await res.json()) as T;
 }
 

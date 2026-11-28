@@ -73,7 +73,7 @@ KK BSS adds this to the entry page's `<head>`:
 
 `store` holds `slug`, `name`, `logo_url` (the shop's own logo if one was uploaded on its set-up
 page, else the account's branding logo; it changes with every upload), `favicon_url`, `primary_color`, `accent_color`,
-`support_email`, `currency`, `language`, `template`, `open`, `checkout` and `settings` (every
+`support_email`, `currency`, `language`, `template`, `open`, `checkout` (true when the shop can take payment), `payment` (`{provider, mode}` or null; mode `test` means no real money) and `settings` (every
 setting from the manifest, the shop's value or the default). Without the script (opening the
 template on its own) a template should run as a demo; see `emosim/src/store.ts`.
 
@@ -89,10 +89,21 @@ Public, no cookies, CORS open. Add `?preview=<token>` to every call while the sh
 | `GET {api}/catalogues` | the catalogues on sale with their plans |
 | `GET {api}/plans/{id}` | one plan |
 | `POST {api}/quote` `{plan_id, code}` | the price with a promo code, or the best automatic offer |
+| `POST {api}/checkout` `{plan_id, email, code?, country?, return_url}` | `{order_id, key, number, checkout_url}`: send the customer to `checkout_url` |
+| `GET {api}/orders/{id}?key=` | the order: number, status (`pending`, `paid`, `failed`, `expired`, `refunded`), plan, totals, email, mode |
 | `GET {api}/logo`, `{api}/favicon` | the account's images |
 
-Plans carry the account's selling prices only, never costs. Checkout (`checkout: true`) comes in
-the next phase.
+Plans carry the account's selling prices only, never costs.
+
+### Checkout and the order page
+
+1. Call `checkout` with the plan, the customer's email and `return_url` (the shop's own address;
+   only its `preview` query value is kept). Then `window.location.assign(checkout_url)`.
+2. After paying (or cancelling) the customer comes back to `return_url?order=<id>&key=<key>`
+   (`&cancelled=1` when cancelled). Read these on load, replace them in the address bar and show
+   an order page, polling `orders/{id}` every 2 seconds while the status is `pending`.
+3. Keep the order key secret: it is the only way to read the order. `_kit/shop.ts` does all of
+   this (`startCheckout`, `useOrder`, the `order` route).
 
 ## Building a template
 

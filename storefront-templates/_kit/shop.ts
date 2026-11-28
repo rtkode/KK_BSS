@@ -1,7 +1,7 @@
 /** What the shop sells, from the Store API (or sample data in the demo). */
 import { useEffect, useState } from "react";
 import { DEMO_COUNTRIES, demoPlans } from "./demo";
-import { api, live, store } from "./store";
+import { ApiError, api, live, store } from "./store";
 
 export type Destination = {
   code: string;
@@ -68,8 +68,86 @@ export async function quote(planId: string, code: string | null): Promise<Quote>
   return api<Quote>("/quote", { method: "POST", body: { plan_id: planId, code } });
 }
 
-/** Online payment is not open yet for real shops (store.checkout). */
+/** The shop takes payments online (a payment gateway is switched on). */
 export const checkoutOpen = () => store.checkout;
+/** Payments are test payments (test cards, no real money). */
+export const testMode = () => store.payment?.mode === "test";
+
+export type Order = {
+  id: string;
+  number: string;
+  status: "pending" | "paid" | "failed" | "expired" | "refunded";
+  fulfilment: string | null;
+  email: string;
+  plan_name: string;
+  data: string | null;
+  validity_days: number | null;
+  country: string | null;
+  price: number;
+  discount: number;
+  total: number;
+  currency: string;
+  promo_code: string | null;
+  mode: "test" | "live";
+  paid_at: string | null;
+  checkout_url: string | null;
+};
+
+/** Start paying: the order is made and the browser goes to the payment page (Stripe). It
+ *  comes back to this page with ?order=<id>&key=<key>, which opens the order page. */
+export async function startCheckout(o: { planId: string; email: string; code: string | null; country: string | null }) {
+  if (!live) {
+    window.location.hash = "#/order/demo/demo";
+    return;
+  }
+  const back = new URL(window.location.href);
+  back.hash = "";
+  for (const k of ["order", "key", "cancelled"]) back.searchParams.delete(k);
+  try {
+    const r = await api<{ checkout_url: string }>("/checkout", {
+      method: "POST",
+      body: { plan_id: o.planId, email: o.email.trim(), code: o.code, country: o.country, return_url: back.toString() },
+    });
+    window.location.assign(r.checkout_url);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 422 && !e.detail) throw new Error("Check your email address.");
+    if (e instanceof ApiError && e.status === 409) throw new Error("Online payment isn't open right now.");
+    if (e instanceof ApiError && e.status === 429) throw new Error("Too many tries. Wait a minute and try again.");
+    throw new Error(e instanceof ApiError && e.detail ? e.detail : "The payment page couldn't be opened. Please try again.");
+  }
+}
+
+const DEMO_ORDER: Order = {
+  id: "demo", number: "DEMO-7K3M9Q", status: "paid", fulfilment: "waiting", email: "you@example.com",
+  plan_name: "5 GB", data: "5 GB", validity_days: 30, country: "US", price: 12, discount: 0, total: 12, currency: "USD",
+  promo_code: null, mode: "test", paid_at: new Date().toISOString(), checkout_url: null,
+};
+
+export async function getOrder(id: string, key: string): Promise<Order> {
+  if (!live || id === "demo") return DEMO_ORDER;
+  return api<Order>(`/orders/${encodeURIComponent(id)}?key=${encodeURIComponent(key)}`);
+}
+
+/** An order, checked again every 2 seconds for a little while if the payment isn't confirmed
+ *  yet (the provider can take a moment). null while loading, "missing" when not found. */
+export function useOrder(id: string, key: string) {
+  const [order, setOrder] = useState<Order | null | "missing">(null);
+  useEffect(() => {
+    let tries = 0;
+    let stop = false;
+    let timer: number | undefined;
+    const load = () => {
+      getOrder(id, key).then((o) => {
+        if (stop) return;
+        setOrder(o);
+        if (o.status === "pending" && tries++ < 15) timer = window.setTimeout(load, 2000);
+      }).catch(() => !stop && setOrder("missing"));
+    };
+    load();
+    return () => { stop = true; window.clearTimeout(timer); };
+  }, [id, key]);
+  return order;
+}
 
 export function money(amount: number | null | undefined, currency?: string | null) {
   if (amount == null) return "";
@@ -121,9 +199,29 @@ export function featured(all: Destination[], wanted: string, n: number) {
   return pick.slice(0, n);
 }
 
-/** Hash routes: #/ , #/destinations?q= , #/d/<code> , #/checkout/<code>/<plan id> */
+/** Back from the payment page (?order=&key=, and &cancelled=1 when the customer gave up):
+ *  read once when the page loads, then the order page shows it. */
+const returned = (() => {
+  const q = new URLSearchParams(window.location.search);
+  const order = q.get("order");
+  const key = q.get("key");
+  if (!order || !key) return null;
+  const route = `#/order/${encodeURIComponent(order)}/${encodeURIComponent(key)}${q.get("cancelled") ? "/cancelled" : ""}`;
+  try {
+    const url = new URL(window.location.href);
+    for (const k of ["order", "key", "cancelled"]) url.searchParams.delete(k);
+    url.hash = route;
+    window.history.replaceState(null, "", url.toString());
+  } catch {
+    window.location.hash = route; // sandboxed page: the address can't be rewritten
+  }
+  return route;
+})();
+
+/** Hash routes: #/ , #/destinations?q= , #/d/<code> , #/checkout/<code>/<plan id> ,
+ *  #/order/<id>/<key>[/cancelled] */
 export function useRoute(): string[] {
-  const read = () => window.location.hash.replace(/^#\/?/, "").split("?")[0].split("/").filter(Boolean).map(decodeURIComponent);
+  const read = () => (window.location.hash || returned || "").replace(/^#\/?/, "").split("?")[0].split("/").filter(Boolean).map(decodeURIComponent);
   const [parts, setParts] = useState(read);
   useEffect(() => {
     const on = () => {
