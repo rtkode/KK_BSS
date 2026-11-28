@@ -13,6 +13,7 @@ export const KNOWN_ROUTES: { path: string; label: string }[] = [
   { path: "/inventory", label: "SIM inventory" },
   { path: "/storefronts", label: "Storefronts" },
   { path: "/payments", label: "Payments" },
+  { path: "/reports", label: "Financial reports" },
   { path: "/api-keys", label: "API access" },
   { path: "/audit", label: "Audit log" },
   { path: "/settings", label: "All settings" },

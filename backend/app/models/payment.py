@@ -139,5 +139,47 @@ class StoreOrder(TimestampMixin, Base):
     provider_session_id: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
     provider_payment_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     checkout_url: Mapped[str | None] = mapped_column(Text, nullable=True)
-    paid_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    paid_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True, index=True)
     failure_message: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # Costing, taken when the order is made (see app/services/finance.py): the supplier the plan
+    # comes from, when the costs were taken, whether they were worked out later from the rates
+    # in force then (orders made before costing existed), and why a cost is missing, if one is.
+    supplier_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    costed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    cost_estimated: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    cost_problem: Mapped[str | None] = mapped_column(String(300), nullable=True)
+
+    shares: Mapped[list[SaleShare]] = relationship(
+        back_populates="order", cascade="all, delete-orphan", lazy="selectin",
+        order_by="SaleShare.level",
+    )  # fmt: skip
+
+
+class SaleShare(Base):
+    """How one order's money splits between the accounts it passed through, frozen at the sale.
+
+    One row per account in the chain from the platform (level 0) down to the account whose shop
+    sold it. `revenue` is what the account received (the customer's payment for the seller, the
+    account below's buying price for the others) and `cost` what it paid: the account above's
+    selling price on its active rate card, or for the platform the supplier's rate. Later rate
+    changes never rewrite these.
+    """
+
+    __tablename__ = "store_order_shares"
+
+    order_id: Mapped[str] = mapped_column(
+        SupplierId, ForeignKey("store_orders.id", ondelete="CASCADE"), primary_key=True
+    )
+    level: Mapped[int] = mapped_column(Integer, primary_key=True)  # 0 = platform
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    is_seller: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    revenue: Mapped[Decimal | None] = mapped_column(Numeric(14, 6), nullable=True)
+    cost: Mapped[Decimal | None] = mapped_column(Numeric(14, 6), nullable=True)
+    # Where the cost came from: supplier (supplier rate card in force), card (rate card line
+    # costs, when the supplier's rates were not found) or rate_card (the account above's price).
+    cost_source: Mapped[str | None] = mapped_column(String(12), nullable=True)
+
+    order: Mapped[StoreOrder] = relationship(back_populates="shares")

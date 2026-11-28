@@ -1368,7 +1368,11 @@
     "Payment gateways": "Pasarelas de pago",
     "Payment providers accounts can take shop payments with": "Proveedores de pago con los que las cuentas cobran en su tienda",
     "Payments": "Pagos",
-    "Payment gateway settings and shop payments": "Pasarelas de pago y pagos de la tienda"
+    "Payment gateway settings and shop payments": "Pasarelas de pago y pagos de la tienda",
+    "Reports": "Informes",
+    "Financial reports": "Informes financieros",
+    "Sales, profit and loss and partner figures": "Ventas, pérdidas y ganancias y cifras de socios",
+    "Sales, profit and loss, products and partners": "Ventas, pérdidas y ganancias, productos y socios"
   },
   "server": {
     "Unknown language.": "Idioma desconocido.",
@@ -4816,6 +4820,203 @@
         "expired": "No pagado",
         "refunded": "Reembolsado"
       }
+    }
+  },
+  "reports": {
+    "title": "Informes financieros",
+    "subtitlePlatform": "Ventas en toda tu red de socios, lo que te pagan los socios, lo que te cuestan los proveedores y tu beneficio. Las cifras se fijan en cada venta.",
+    "subtitlePartner": "Lo que vendieron tu tienda y las cuentas por debajo, lo que pagas a {parent} y tu beneficio. Las cifras se fijan en cada venta.",
+    "utc": "Fechas en UTC",
+    "csv": "Descargar CSV",
+    "total": "Total",
+    "days_one": "{count} día",
+    "days_other": "{count} días",
+    "tabs": {
+      "overview": "Resumen",
+      "sales": "Ventas",
+      "pnl": "Pérdidas y ganancias",
+      "consolidated": "Consolidado",
+      "products": "Productos",
+      "partners": "Socios"
+    },
+    "f": {
+      "period": "Periodo",
+      "from": "Desde",
+      "to": "Hasta",
+      "account": "Cuenta",
+      "allPartners": "Toda la red",
+      "allAccounts": "{name} y todos por debajo",
+      "payments": "Pagos"
+    },
+    "mode": {
+      "live": "Reales",
+      "test": "Prueba",
+      "all": "Todos"
+    },
+    "preset": {
+      "today": "Hoy",
+      "7d": "Últimos 7 días",
+      "30d": "Últimos 30 días",
+      "90d": "Últimos 90 días",
+      "thisMonth": "Este mes",
+      "lastMonth": "Mes pasado",
+      "thisQuarter": "Este trimestre",
+      "thisYear": "Este año",
+      "lastYear": "Año pasado",
+      "custom": "Personalizado"
+    },
+    "interval": {
+      "day": "Diario",
+      "week": "Semanal",
+      "month": "Mensual"
+    },
+    "n": {
+      "branch": "Solo se muestra {name} y las cuentas por debajo.",
+      "showAll": "Mostrar todo",
+      "hiddenTest_one": "{count} pago de {mode} en este periodo no se cuenta.",
+      "hiddenTest_other": "{count} pagos de {mode} en este periodo no se cuentan.",
+      "showTest": "Mostrar pagos de prueba",
+      "showLive": "Mostrar pagos reales",
+      "currencies": "Hay ventas en más de una moneda. Se muestra:",
+      "missing_one": "{count} pedido tiene un coste que no se pudo calcular (falta un país en una tarifa o se eliminó el plan). Cuenta como cero.",
+      "missing_other": "{count} pedidos tienen un coste que no se pudo calcular (falta un país en una tarifa o se eliminó el plan). Cuentan como cero.",
+      "estimated_one": "{count} pedido se vendió antes de registrar costes; su coste se estima con las tarifas vigentes cuando se informó por primera vez.",
+      "estimated_other": "{count} pedidos se vendieron antes de registrar costes; sus costes se estiman con las tarifas vigentes cuando se informaron por primera vez."
+    },
+    "empty": {
+      "title": "No hay ventas en este periodo",
+      "hint": "Aquí aparecen los pedidos pagados de la tienda. Prueba un periodo más largo o cambia a pagos de prueba."
+    },
+    "k": {
+      "sales": "Ventas a clientes",
+      "revenue": "Tus ingresos",
+      "profit": "Tu beneficio",
+      "supplierCost": "Costes de proveedores",
+      "paidTo": "Pagado a {parent}",
+      "orders_one": "{count} pedido",
+      "orders_other": "{count} pedidos",
+      "margin": "margen {pct}",
+      "revenueHintPlatform": "Lo que pagan los socios según sus tarifas",
+      "revenueHintPartner": "Ventas de tu tienda y lo que te pagan las cuentas por debajo",
+      "costHintPlatform": "A las tarifas de los proveedores",
+      "costHintPartner": "A tu tarifa",
+      "compared": "Los cambios se comparan con {from} a {to}.",
+      "refunds_one": "{count} reembolso ({amount}), no se cuenta en las cifras",
+      "refunds_other": "{count} reembolsos ({amount}), no se cuentan en las cifras"
+    },
+    "chart": {
+      "title": "Ingresos y beneficio",
+      "hint": "Cada columna son tus ingresos: {cost} abajo y tu beneficio encima.",
+      "loss": "Pérdida",
+      "hover": "Señala una columna para ver sus cifras",
+      "max": "Máximo de la escala: {amount}"
+    },
+    "top": {
+      "plans": "Planes más rentables",
+      "partners": "Socios que más te hacen ganar",
+      "accounts": "Cuentas por debajo que más te hacen ganar",
+      "all": "Ver todo",
+      "none": "Aún no se ha vendido nada."
+    },
+    "how": {
+      "title": "Cómo se calcula tu beneficio",
+      "partner": "En cada venta de tu tienda, tu beneficio es lo que pagó el cliente (tras cualquier promoción) menos lo que pagas a {parent} por ese plan según tu tarifa. Cuando venden las cuentas por debajo, ganas la diferencia entre su tarifa y la tuya.",
+      "platform": "Tu beneficio en cada venta es lo que el socio paga por el plan según su tarifa, menos la tarifa del proveedor. Los socios se quedan la diferencia entre su precio de venta y su tarifa. Ambos se fijan al hacer el pedido, así que cambiar una tarifa después no cambia las cifras pasadas."
+    },
+    "col": {
+      "paid": "Pagado",
+      "order": "Pedido",
+      "account": "Cuenta",
+      "plan": "Plan",
+      "country": "País",
+      "customerPaid": "Pagó el cliente",
+      "margin": "Margen",
+      "period": "Periodo",
+      "orders": "Pedidos",
+      "listPrice": "Precio de lista",
+      "discounts": "Descuentos",
+      "below": "Márgenes por debajo",
+      "refunded": "Reembolsado",
+      "name": "Nombre",
+      "avgPrice": "Precio medio",
+      "share": "Parte del beneficio",
+      "shopSales": "Ventas de la tienda",
+      "branchSales": "Ventas de la rama",
+      "itsProfit": "Su beneficio",
+      "yourRevenue": "Tus ingresos",
+      "yourProfit": "Tu beneficio",
+      "lastSale": "Última venta"
+    },
+    "sales": {
+      "title": "Transacciones",
+      "hint_one": "{count} pedido, los más recientes primero",
+      "hint_other": "{count} pedidos, los más recientes primero",
+      "search": "Pedido, plan, email o código",
+      "refunded": "Reembolsado",
+      "estimated": "Coste estimado",
+      "more": "Se muestran los primeros {shown} de {count}. Descarga el CSV para verlos todos."
+    },
+    "pnl": {
+      "title": "Pérdidas y ganancias",
+      "hintPlatform": "Ingresos de los socios según sus tarifas, menos los costes de proveedores.",
+      "hintPartner": "Ventas de tu tienda y ventas a las cuentas por debajo, menos lo que pagas a {parent}.",
+      "memo": "Como referencia",
+      "own_gross": "Ventas de la tienda a precio de lista",
+      "own_discounts": "Menos descuentos de promociones",
+      "own_sales": "Ventas netas de la tienda",
+      "resale": "Ventas a cuentas por debajo",
+      "revenue": "Ingresos totales",
+      "cost": "Coste de ventas",
+      "profit": "Beneficio bruto",
+      "margin": "Margen bruto",
+      "orders": "Pedidos",
+      "refunds": "Pedidos reembolsados",
+      "refunded": "Reembolsado a clientes",
+      "sales": "Ventas a clientes en tu red",
+      "below": "Márgenes de las cuentas por debajo"
+    },
+    "split": {
+      "suppliers": "Costes de proveedores",
+      "you": "Tu margen",
+      "direct": "Socios justo por debajo",
+      "deeper": "Subsocios más abajo",
+      "resellers": "Revendedores"
+    },
+    "cons": {
+      "title": "A dónde fue el dinero de los clientes",
+      "hint_one": "{amount} pagados por clientes en {count} pedido, repartidos en la cadena.",
+      "hint_other": "{amount} pagados por clientes en {count} pedidos, repartidos en la cadena.",
+      "ofSales": "de las ventas",
+      "accounts_one": "{count} cuenta",
+      "accounts_other": "{count} cuentas",
+      "notePlatform": "Costes de proveedores + tu margen + los márgenes de cada socio, subsocio y revendedor suman lo que pagaron los clientes.",
+      "notePartner": "Lo que pagas a la cuenta superior + tu margen + los márgenes de las cuentas por debajo suman lo que pagaron los clientes.",
+      "byPeriod": "Por periodo"
+    },
+    "prod": {
+      "title": "Rendimiento de productos",
+      "hint": "Cómo se vende cada plan y lo que te hace ganar. Cambia para verlo por catálogo, país, proveedor o cuenta vendedora.",
+      "refunds_one": "{count} reembolsado",
+      "refunds_other": "{count} reembolsados"
+    },
+    "by": {
+      "plan": "Plan",
+      "catalogue": "Catálogo",
+      "country": "País",
+      "supplier": "Proveedor",
+      "account": "Cuenta vendedora"
+    },
+    "acc": {
+      "titlePlatform": "Rendimiento de socios",
+      "titlePartner": "Cuentas por debajo",
+      "hint": "La tienda de cada cuenta y toda su rama (ella y las cuentas por debajo). Haz clic en una para ver todos los informes de su rama.",
+      "none": "Aún no hay cuentas por debajo.",
+      "under": "bajo {name}"
+    },
+    "type": {
+      "partner": "Socio",
+      "reseller": "Revendedor",
+      "platform": "Plataforma"
     }
   }
 }

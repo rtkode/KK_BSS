@@ -4675,5 +4675,202 @@
         "refunded": "Refunded"
       }
     }
+  },
+  "reports": {
+    "title": "Financial reports",
+    "subtitlePlatform": "Sales across your partner network, what partners pay you, what suppliers cost you and your profit. Figures are frozen at each sale.",
+    "subtitlePartner": "What your shop and the accounts below you sold, what you pay {parent} and your profit. Figures are frozen at each sale.",
+    "utc": "Dates in UTC",
+    "csv": "Download CSV",
+    "total": "Total",
+    "days_one": "{count} day",
+    "days_other": "{count} days",
+    "tabs": {
+      "overview": "Overview",
+      "sales": "Sales",
+      "pnl": "Profit and loss",
+      "consolidated": "Consolidated",
+      "products": "Products",
+      "partners": "Partners"
+    },
+    "f": {
+      "period": "Period",
+      "from": "From",
+      "to": "To",
+      "account": "Account",
+      "allPartners": "Whole network",
+      "allAccounts": "{name} and everyone below",
+      "payments": "Payments"
+    },
+    "mode": {
+      "live": "Live",
+      "test": "Test",
+      "all": "All"
+    },
+    "preset": {
+      "today": "Today",
+      "7d": "Last 7 days",
+      "30d": "Last 30 days",
+      "90d": "Last 90 days",
+      "thisMonth": "This month",
+      "lastMonth": "Last month",
+      "thisQuarter": "This quarter",
+      "thisYear": "This year",
+      "lastYear": "Last year",
+      "custom": "Custom"
+    },
+    "interval": {
+      "day": "Daily",
+      "week": "Weekly",
+      "month": "Monthly"
+    },
+    "n": {
+      "branch": "Showing only {name} and the accounts below it.",
+      "showAll": "Show everything",
+      "hiddenTest_one": "{count} {mode} payment in this period is not counted.",
+      "hiddenTest_other": "{count} {mode} payments in this period are not counted.",
+      "showTest": "Show test payments",
+      "showLive": "Show live payments",
+      "currencies": "Sales in more than one currency. Showing:",
+      "missing_one": "{count} order has a cost that couldn't be worked out (a rate card is missing a country, or the plan was deleted). It counts as zero.",
+      "missing_other": "{count} orders have a cost that couldn't be worked out (a rate card is missing a country, or the plan was deleted). They count as zero.",
+      "estimated_one": "{count} order was sold before costs were recorded; its cost is estimated from the rates in force when it was first reported.",
+      "estimated_other": "{count} orders were sold before costs were recorded; their costs are estimated from the rates in force when they were first reported."
+    },
+    "empty": {
+      "title": "No sales in this period",
+      "hint": "Paid shop orders show here. Try a longer period, or switch to test payments."
+    },
+    "k": {
+      "sales": "Customer sales",
+      "revenue": "Your revenue",
+      "profit": "Your profit",
+      "supplierCost": "Supplier costs",
+      "paidTo": "Paid to {parent}",
+      "orders_one": "{count} order",
+      "orders_other": "{count} orders",
+      "margin": "{pct} margin",
+      "revenueHintPlatform": "What partners pay at their rate cards",
+      "revenueHintPartner": "Your shop's sales and what accounts below pay you",
+      "costHintPlatform": "At the suppliers' rates",
+      "costHintPartner": "At your rate card",
+      "compared": "Changes are against {from} to {to}.",
+      "refunds_one": "{count} refund ({amount}), not counted in the figures",
+      "refunds_other": "{count} refunds ({amount}), not counted in the figures"
+    },
+    "chart": {
+      "title": "Revenue and profit",
+      "hint": "Each column is your revenue: {cost} below, your profit on top.",
+      "loss": "Loss",
+      "hover": "Point at a column for its figures",
+      "max": "Top of the scale: {amount}"
+    },
+    "top": {
+      "plans": "Most profitable plans",
+      "partners": "Partners earning you the most",
+      "accounts": "Accounts below earning you the most",
+      "all": "See all",
+      "none": "Nothing sold yet."
+    },
+    "how": {
+      "title": "How your profit is worked out",
+      "partner": "For each sale in your shop, your profit is what the customer paid (after any promotion) less what you pay {parent} for that plan at your rate card. When accounts below you sell, you earn the difference between their rate card and yours.",
+      "platform": "Your profit on each sale is what the partner pays for the plan at its rate card, less the supplier's rate for it. Partners keep the difference between their selling price and their rate card. Both are taken when the order is placed, so changing a rate card later doesn't change past figures."
+    },
+    "col": {
+      "paid": "Paid",
+      "order": "Order",
+      "account": "Account",
+      "plan": "Plan",
+      "country": "Country",
+      "customerPaid": "Customer paid",
+      "margin": "Margin",
+      "period": "Period",
+      "orders": "Orders",
+      "listPrice": "List price",
+      "discounts": "Discounts",
+      "below": "Margins below you",
+      "refunded": "Refunded",
+      "name": "Name",
+      "avgPrice": "Avg price",
+      "share": "Share of profit",
+      "shopSales": "Shop sales",
+      "branchSales": "Branch sales",
+      "itsProfit": "Its profit",
+      "yourRevenue": "Your revenue",
+      "yourProfit": "Your profit",
+      "lastSale": "Last sale"
+    },
+    "sales": {
+      "title": "Transactions",
+      "hint_one": "{count} order, newest first",
+      "hint_other": "{count} orders, newest first",
+      "search": "Order, plan, email or code",
+      "refunded": "Refunded",
+      "estimated": "Cost estimated",
+      "more": "Showing the first {shown} of {count}. Download the CSV for all of them."
+    },
+    "pnl": {
+      "title": "Profit and loss",
+      "hintPlatform": "Revenue from partners at their rate cards, less supplier costs.",
+      "hintPartner": "Your shop's sales and sales to accounts below you, less what you pay {parent}.",
+      "memo": "For reference",
+      "own_gross": "Shop sales at list price",
+      "own_discounts": "Less promotion discounts",
+      "own_sales": "Net shop sales",
+      "resale": "Sales to accounts below",
+      "revenue": "Total revenue",
+      "cost": "Cost of sales",
+      "profit": "Gross profit",
+      "margin": "Gross margin",
+      "orders": "Orders",
+      "refunds": "Refunded orders",
+      "refunded": "Refunded to customers",
+      "sales": "Customer sales in your network",
+      "below": "Margins kept by accounts below"
+    },
+    "split": {
+      "suppliers": "Supplier costs",
+      "you": "Your margin",
+      "direct": "Partners straight below you",
+      "deeper": "Sub-partners further down",
+      "resellers": "Resellers"
+    },
+    "cons": {
+      "title": "Where the customers' money went",
+      "hint_one": "{amount} paid by customers for {count} order, split across the chain.",
+      "hint_other": "{amount} paid by customers for {count} orders, split across the chain.",
+      "ofSales": "of sales",
+      "accounts_one": "{count} account",
+      "accounts_other": "{count} accounts",
+      "notePlatform": "Supplier costs + your margin + the margins of every partner, sub-partner and reseller add up to what customers paid.",
+      "notePartner": "What you pay the account above + your margin + the margins of the accounts below you add up to what customers paid.",
+      "byPeriod": "By period"
+    },
+    "prod": {
+      "title": "Product performance",
+      "hint": "How each plan sells and what it earns you. Switch to see it by catalogue, country, supplier or selling account.",
+      "refunds_one": "{count} refunded",
+      "refunds_other": "{count} refunded"
+    },
+    "by": {
+      "plan": "Plan",
+      "catalogue": "Catalogue",
+      "country": "Country",
+      "supplier": "Supplier",
+      "account": "Selling account"
+    },
+    "acc": {
+      "titlePlatform": "Partner performance",
+      "titlePartner": "Accounts below you",
+      "hint": "Each account's own shop and its whole branch (itself and the accounts below it). Click one to see every report for its branch.",
+      "none": "No accounts below you yet.",
+      "under": "under {name}"
+    },
+    "type": {
+      "partner": "Partner",
+      "reseller": "Reseller",
+      "platform": "Platform"
+    }
   }
 }

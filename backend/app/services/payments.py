@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import logging
 import secrets
 import uuid
 from dataclasses import dataclass
@@ -34,11 +35,12 @@ from app.models import (
     TenantPaymentGateway,
 )
 from app.models.base import utcnow
+from app.services import finance, stripe_api
 from app.services import payment_providers as providers
 from app.services import promotions as promos
-from app.services import stripe_api
 from app.services.stripe_api import StripeError
 
+log = logging.getLogger(__name__)
 WEBHOOK_PATH = "/store-api/v1/payments/webhooks"
 CHECKOUT_MINUTES = 30  # Stripe's shortest allowed life for a Checkout Session
 ORDER_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
@@ -337,6 +339,11 @@ def start_checkout(
     )  # fmt: skip
     db.add(order)
     db.flush()
+    try:  # costs as they are at the sale, for the financial reports
+        with db.begin_nested():
+            finance.snapshot(db, order)
+    except Exception:  # never stop a sale over reporting; it is costed later instead
+        log.exception("Could not cost order %s", order.number)
     sep = "&" if "?" in return_url else "?"
     back = f"{return_url}{sep}order={order.id}&key={order.access_key}"
     desc = " · ".join(x for x in (sale.data_label, f"{sale.validity_days} days"

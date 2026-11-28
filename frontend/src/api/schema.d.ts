@@ -2863,6 +2863,145 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/meta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Meta */
+        get: operations["meta_api_v1_reports_meta_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Overview
+         * @description Headline figures against the period before, a trend, and the top plans and accounts.
+         */
+        get: operations["overview_api_v1_reports_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sales
+         * @description Every paid (and refunded) order in the period, newest first.
+         */
+        get: operations["sales_api_v1_reports_sales_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/pnl": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pnl
+         * @description Profit and loss statement per period: revenue, cost of sales and gross profit.
+         */
+        get: operations["pnl_api_v1_reports_pnl_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/consolidated": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consolidated
+         * @description Where the customers' money went across the whole network: costs, your margin and the
+         *     margins of the accounts below, per period.
+         */
+        get: operations["consolidated_api_v1_reports_consolidated_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Products
+         * @description How each plan (or catalogue, country, supplier, selling account) sells and earns.
+         */
+        get: operations["products_api_v1_reports_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/partners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Partners
+         * @description Every account below the caller: what its shop and its branch sold, what it earned and
+         *     what the caller earned from it.
+         */
+        get: operations["partners_api_v1_reports_partners_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partners/options": {
         parameters: {
             query?: never;
@@ -8909,6 +9048,358 @@ export interface components {
              * @default false
              */
             apply: boolean;
+        };
+        /** ReportAccount */
+        ReportAccount: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            /** Depth */
+            depth: number;
+            /** Parent Id */
+            parent_id: string | null;
+            /** Logo Url */
+            logo_url: string | null;
+        };
+        /** ReportAccountRow */
+        ReportAccountRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            /** Depth */
+            depth: number;
+            /** Parent Name */
+            parent_name: string | null;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Own Orders */
+            own_orders: number;
+            /** Own Sales */
+            own_sales: number | null;
+            /** Branch Orders */
+            branch_orders: number;
+            /** Branch Sales */
+            branch_sales: number | null;
+            /** Its Profit */
+            its_profit: number | null;
+            /** Your Revenue */
+            your_revenue: number | null;
+            /** Your Profit */
+            your_profit: number | null;
+            /** Margin */
+            margin: number | null;
+            /** Share */
+            share: number | null;
+            /** Last Sale */
+            last_sale: string | null;
+        };
+        /** ReportAccounts */
+        ReportAccounts: {
+            head: components["schemas"]["ReportHead"];
+            totals: components["schemas"]["ReportTotals"];
+            /** Rows */
+            rows: components["schemas"]["ReportAccountRow"][];
+        };
+        /** ReportConsolidated */
+        ReportConsolidated: {
+            head: components["schemas"]["ReportHead"];
+            totals: components["schemas"]["ReportTotals"];
+            /** Split */
+            split: components["schemas"]["ReportSplitPart"][];
+            /** Periods */
+            periods: components["schemas"]["ReportPeriod"][];
+        };
+        /** ReportGroupRow */
+        ReportGroupRow: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Sub */
+            sub?: string | null;
+            /** Orders */
+            orders: number;
+            /** Refunds */
+            refunds: number;
+            /** Sales */
+            sales: number | null;
+            /** Discounts */
+            discounts: number | null;
+            /** Revenue */
+            revenue: number | null;
+            /** Cost */
+            cost: number | null;
+            /** Profit */
+            profit: number | null;
+            /** Margin */
+            margin: number | null;
+            /** Share */
+            share: number | null;
+            /** Avg Price */
+            avg_price: number | null;
+        };
+        /** ReportGroups */
+        ReportGroups: {
+            head: components["schemas"]["ReportHead"];
+            /** By */
+            by: string;
+            totals: components["schemas"]["ReportTotals"];
+            /** Rows */
+            rows: components["schemas"]["ReportGroupRow"][];
+        };
+        /** ReportHead */
+        ReportHead: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Mode */
+            mode: string;
+            /** Currency */
+            currency: string | null;
+            /** Currencies */
+            currencies: string[];
+            /** Hidden Test */
+            hidden_test: number;
+            /** Interval */
+            interval: string;
+            /** Is Platform */
+            is_platform: boolean;
+            /** Buys From */
+            buys_from: string;
+            /** Account Name */
+            account_name: string | null;
+        };
+        /** ReportOverview */
+        ReportOverview: {
+            head: components["schemas"]["ReportHead"];
+            totals: components["schemas"]["ReportTotals"];
+            previous: components["schemas"]["ReportTotals"];
+            /**
+             * Previous Start
+             * Format: date
+             */
+            previous_start: string;
+            /**
+             * Previous End
+             * Format: date
+             */
+            previous_end: string;
+            /** Series */
+            series: components["schemas"]["ReportPeriod"][];
+            /** Top Products */
+            top_products: components["schemas"]["ReportGroupRow"][];
+            /** Top Accounts */
+            top_accounts: components["schemas"]["ReportAccountRow"][];
+        };
+        /** ReportPeriod */
+        ReportPeriod: {
+            /**
+             * Period
+             * Format: date
+             */
+            period: string;
+            /** Orders */
+            orders: number;
+            /** Sales */
+            sales: number | null;
+            /** Revenue */
+            revenue: number | null;
+            /** Cost */
+            cost: number | null;
+            /** Profit */
+            profit: number | null;
+            /** Below */
+            below: number | null;
+            /** Gross */
+            gross: number | null;
+            /** Discounts */
+            discounts: number | null;
+            /** Refunded */
+            refunded: number | null;
+        };
+        /** ReportPnl */
+        ReportPnl: {
+            head: components["schemas"]["ReportHead"];
+            /** Periods */
+            periods: string[];
+            /** Lines */
+            lines: components["schemas"]["ReportPnlLine"][];
+        };
+        /** ReportPnlLine */
+        ReportPnlLine: {
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "money" | "count" | "pct";
+            /** Values */
+            values: (number | null)[];
+            /** Total */
+            total: number | null;
+        };
+        /** ReportSaleRow */
+        ReportSaleRow: {
+            /** Id */
+            id: string;
+            /** Number */
+            number: string;
+            /**
+             * Paid At
+             * Format: date-time
+             */
+            paid_at: string;
+            /** Status */
+            status: string;
+            /** Mode */
+            mode: string;
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Account Name */
+            account_name: string;
+            /** Plan Name */
+            plan_name: string;
+            /** Data Label */
+            data_label: string | null;
+            /** Validity Days */
+            validity_days: number | null;
+            /** Catalogue Name */
+            catalogue_name: string | null;
+            /** Country */
+            country: string | null;
+            /** Country Name */
+            country_name: string | null;
+            /** Supplier Name */
+            supplier_name: string | null;
+            /** Promo Code */
+            promo_code: string | null;
+            /** Price */
+            price: number | null;
+            /** Discount */
+            discount: number | null;
+            /** Total */
+            total: number | null;
+            /** Revenue */
+            revenue: number | null;
+            /** Cost */
+            cost: number | null;
+            /** Profit */
+            profit: number | null;
+            /** Margin */
+            margin: number | null;
+            /** Below */
+            below: number | null;
+            /** Estimated */
+            estimated: boolean;
+            /** Missing */
+            missing: boolean;
+            /** Problem */
+            problem: string | null;
+        };
+        /** ReportSales */
+        ReportSales: {
+            head: components["schemas"]["ReportHead"];
+            totals: components["schemas"]["ReportTotals"];
+            /** Rows */
+            rows: components["schemas"]["ReportSaleRow"][];
+            /** Total Rows */
+            total_rows: number;
+        };
+        /** ReportSplitPart */
+        ReportSplitPart: {
+            /** Key */
+            key: string;
+            /** Amount */
+            amount: number | null;
+            /** Share */
+            share: number | null;
+            /** Accounts */
+            accounts: number;
+        };
+        /** ReportTotals */
+        ReportTotals: {
+            /** Orders */
+            orders: number;
+            /** Gross */
+            gross: number | null;
+            /** Discounts */
+            discounts: number | null;
+            /** Sales */
+            sales: number | null;
+            /** Refunds */
+            refunds: number;
+            /** Refunded */
+            refunded: number | null;
+            /** Revenue */
+            revenue: number | null;
+            /** Cost */
+            cost: number | null;
+            /** Profit */
+            profit: number | null;
+            /** Margin */
+            margin: number | null;
+            /** Below */
+            below: number | null;
+            /** Own Orders */
+            own_orders: number;
+            /** Own Gross */
+            own_gross: number | null;
+            /** Own Discounts */
+            own_discounts: number | null;
+            /** Own Sales */
+            own_sales: number | null;
+            /** Resale */
+            resale: number | null;
+            /** Avg Order */
+            avg_order: number | null;
+            /** Missing */
+            missing: number;
+            /** Estimated */
+            estimated: number;
+        };
+        /** ReportsMeta */
+        ReportsMeta: {
+            /** Is Platform */
+            is_platform: boolean;
+            /**
+             * Viewer Id
+             * Format: uuid
+             */
+            viewer_id: string;
+            /** Viewer Name */
+            viewer_name: string;
+            /** Buys From */
+            buys_from: string;
+            /** Accounts */
+            accounts: components["schemas"]["ReportAccount"][];
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
         };
         /** RequestLogOut */
         RequestLogOut: {
@@ -17044,6 +17535,250 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccountPaymentsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    meta_api_v1_reports_meta_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportsMeta"];
+                };
+            };
+        };
+    };
+    overview_api_v1_reports_overview_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+                mode?: "live" | "test" | "all";
+                currency?: string | null;
+                account?: string | null;
+                interval?: ("day" | "week" | "month") | null;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sales_api_v1_reports_sales_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                start?: string | null;
+                end?: string | null;
+                mode?: "live" | "test" | "all";
+                currency?: string | null;
+                account?: string | null;
+                interval?: ("day" | "week" | "month") | null;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSales"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pnl_api_v1_reports_pnl_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+                mode?: "live" | "test" | "all";
+                currency?: string | null;
+                account?: string | null;
+                interval?: ("day" | "week" | "month") | null;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportPnl"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    consolidated_api_v1_reports_consolidated_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+                mode?: "live" | "test" | "all";
+                currency?: string | null;
+                account?: string | null;
+                interval?: ("day" | "week" | "month") | null;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportConsolidated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    products_api_v1_reports_products_get: {
+        parameters: {
+            query?: {
+                by?: "plan" | "catalogue" | "country" | "supplier" | "account";
+                start?: string | null;
+                end?: string | null;
+                mode?: "live" | "test" | "all";
+                currency?: string | null;
+                account?: string | null;
+                interval?: ("day" | "week" | "month") | null;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportGroups"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    partners_api_v1_reports_partners_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+                mode?: "live" | "test" | "all";
+                currency?: string | null;
+                account?: string | null;
+                interval?: ("day" | "week" | "month") | null;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportAccounts"];
                 };
             };
             /** @description Validation Error */

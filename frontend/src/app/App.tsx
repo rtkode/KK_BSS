@@ -12,6 +12,7 @@ import { PromotionEditor } from "@/modules/promotions/PromotionEditor";
 import { PromotionsPage } from "@/modules/promotions/PromotionsPage";
 import { GatewaysPage, GatewayWizard } from "@/modules/payments/GatewaysPage";
 import { AccountPaymentsPage, PaymentsPage } from "@/modules/payments/PaymentsPage";
+import { ReportsPage } from "@/modules/reports/ReportsPage";
 import { StorefrontEditor } from "@/modules/storefronts/StorefrontEditor";
 import { StorefrontsPage } from "@/modules/storefronts/StorefrontsPage";
 import { DashboardPage } from "@/modules/dashboard/DashboardPage";
@@ -77,6 +78,7 @@ export function App() {
         <Route path="storefronts/:tenantId" element={<StorefrontEditor />} />
         <Route path="payments" element={<PaymentsPage />} />
         <Route path="payments/:tenantId" element={<AccountPaymentsPage />} />
+        <Route path="reports" element={<ReportsPage />} />
         <Route path="users" element={<UsersPage />} />
         <Route path="roles" element={<RolesPage />} />
         <Route path="api-keys" element={<ApiKeysPage />} />

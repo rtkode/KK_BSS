@@ -1,0 +1,731 @@
+import { ArrowDownRight, ArrowUpRight, CircleAlert, Download, FlaskConical, Info, Search, TrendingUp, Wallet, Receipt, Coins, ChevronRight } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
+import { PageHeader } from "@/app/AdminLayout";
+import { useI18n, useT } from "@/i18n";
+import { Alert, Badge, Spinner, cx } from "@/ui";
+import { PartnerLogo } from "@/modules/network/partners";
+import {
+  PRESETS, TABS, csvUrl, delta, fmtMoney, fmtPct, matchPreset, periodLabel, presetRange,
+  useConsolidated, useOverview, usePartners, usePnl, useProducts, useReportsMeta, useSales,
+  type AccountRow, type Filters, type GroupBy, type GroupRow, type Head, type Interval, type Mode, type Period, type Preset, type ReportsMeta, type Tab, type Totals,
+} from "./reports";
+
+/** Reports > Financial reports: sales, profit and loss, consolidated, products and partners. */
+export function ReportsPage() {
+  const t = useT();
+  const meta = useReportsMeta();
+  const [sp, setSp] = useSearchParams();
+  if (meta.isPending) return <Spinner />;
+  if (meta.error) return <Alert>{meta.error.message}</Alert>;
+  const m = meta.data;
+  const tabs = TABS.filter((k) => k !== "partners" || m.accounts.length > 0);
+  const tab = (tabs as readonly string[]).includes(sp.get("tab") ?? "") ? (sp.get("tab") as Tab) : "overview";
+  const def = presetRange("30d", m.today);
+  const f: Filters = {
+    start: sp.get("start") || def.start,
+    end: sp.get("end") || def.end,
+    mode: (["live", "test", "all"].includes(sp.get("mode") ?? "") ? sp.get("mode") : "live") as Mode,
+    currency: sp.get("currency") || undefined,
+    account: sp.get("account") || undefined,
+    interval: (["day", "week", "month"].includes(sp.get("interval") ?? "") ? sp.get("interval") : undefined) as Interval | undefined,
+  };
+  const set = (changes: Record<string, string | undefined>) => {
+    const next = new URLSearchParams(sp);
+    for (const [k, v] of Object.entries(changes)) {
+      if (v) next.set(k, v); else next.delete(k);
+    }
+    setSp(next, { replace: true });
+  };
+  return (
+    <div>
+      <PageHeader title={t("reports.title")} subtitle={m.is_platform ? t("reports.subtitlePlatform") : t("reports.subtitlePartner", { parent: m.buys_from })} />
+      <FilterBar m={m} f={f} set={set} tab={tab} />
+      <div className="mb-5 flex gap-1 overflow-x-auto border-b border-slate-200" role="tablist">
+        {tabs.map((k) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => set({ tab: k === "overview" ? undefined : k })}
+            className={cx("-mb-px shrink-0 border-b-2 px-4 py-2.5 text-sm font-medium transition",
+              tab === k ? "border-brand text-slate-900" : "border-transparent text-slate-500 hover:text-slate-800")}>
+            {t(`reports.tabs.${k}`)}
+          </button>
+        ))}
+      </div>
+      {tab === "overview" && <OverviewTab f={f} set={set} m={m} />}
+      {tab === "sales" && <SalesTab f={f} set={set} m={m} />}
+      {tab === "pnl" && <PnlTab f={f} set={set} />}
+      {tab === "consolidated" && <ConsolidatedTab f={f} set={set} m={m} />}
+      {tab === "products" && <ProductsTab f={f} set={set} m={m} />}
+      {tab === "partners" && <PartnersTab f={f} set={set} />}
+    </div>
+  );
+}
+
+type SetFn = (changes: Record<string, string | undefined>) => void;
+
+// ---------------------------------------------------------------- filters
+
+const input = "rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-brand focus:ring-4 focus:ring-brand/15";
+
+function FilterBar({ m, f, set, tab }: { m: ReportsMeta; f: Filters; set: SetFn; tab: Tab }) {
+  const t = useT();
+  const [sp] = useSearchParams();
+  const preset = matchPreset(f.start, f.end, m.today);
+  const csv: Record<Tab, string | null> = { overview: null, sales: "sales", pnl: "pnl", consolidated: "consolidated", products: "products", partners: "partners" };
+  const path = csv[tab];
+  const extra: Record<string, string> = {};
+  const by = sp.get("by");
+  if (tab === "products" && by) extra.by = by;
+  return (
+    <div className="shadow-card mb-5 flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200/80 bg-white p-3">
+      <label className="flex flex-col gap-1 text-xs font-medium text-slate-500">
+        {t("reports.f.period")}
+        <select className={input} value={preset ?? "custom"} onChange={(e) => {
+          if (e.target.value !== "custom") set(presetRange(e.target.value as Preset, m.today));
+        }}>
+          {PRESETS.map((p) => <option key={p} value={p}>{t(`reports.preset.${p}`)}</option>)}
+          <option value="custom">{t("reports.preset.custom")}</option>
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-xs font-medium text-slate-500">
+        {t("reports.f.from")}
+        <input type="date" className={input} value={f.start} max={f.end} onChange={(e) => e.target.value && set({ start: e.target.value })} />
+      </label>
+      <label className="flex flex-col gap-1 text-xs font-medium text-slate-500">
+        {t("reports.f.to")}
+        <input type="date" className={input} value={f.end} min={f.start} onChange={(e) => e.target.value && set({ end: e.target.value })} />
+      </label>
+      {m.accounts.length > 0 && (
+        <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-500">
+          {t("reports.f.account")}
+          <select className={cx(input, "max-w-[16rem]")} value={f.account ?? ""} onChange={(e) => set({ account: e.target.value || undefined })}>
+            <option value="">{m.is_platform ? t("reports.f.allPartners") : t("reports.f.allAccounts", { name: m.viewer_name })}</option>
+            {m.accounts.map((a) => <option key={a.id} value={a.id}>{"  ".repeat(Math.max(0, a.depth - 1))}{a.name}</option>)}
+          </select>
+        </label>
+      )}
+      <div className="flex flex-col gap-1 text-xs font-medium text-slate-500">
+        {t("reports.f.payments")}
+        <div className="inline-flex rounded-lg bg-slate-100 p-0.5" role="radiogroup">
+          {(["live", "test", "all"] as const).map((x) => (
+            <button key={x} type="button" role="radio" aria-checked={f.mode === x} onClick={() => set({ mode: x === "live" ? undefined : x })}
+              className={cx("rounded-md px-3 py-1 text-sm font-medium transition", f.mode === x ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800")}>
+              {t(`reports.mode.${x}`)}
+            </button>
+          ))}
+        </div>
+      </div>
+      <span className="grow" />
+      <p className="self-center text-[0.7rem] text-slate-400">{t("reports.utc")}</p>
+      {path && (
+        <a href={csvUrl(path, f, extra)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+          <Download className="size-4" /> {t("reports.csv")}
+        </a>
+      )}
+    </div>
+  );
+}
+
+/** Notes every report shows above its figures: test payments left out, other currencies,
+ * costs that couldn't be worked out or were estimated. */
+function Notices({ head, totals, set }: { head: Head; totals?: Totals; set: SetFn }) {
+  const t = useT();
+  return (
+    <div className="mb-4 space-y-2 empty:hidden">
+      {head.account_name && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-brand/5 px-3 py-2 text-sm text-slate-700">
+          <Info className="size-4 text-brand" />{t("reports.n.branch", { name: head.account_name })}
+          <button type="button" onClick={() => set({ account: undefined })} className="font-medium text-brand hover:underline">{t("reports.n.showAll")}</button>
+        </div>
+      )}
+      {head.hidden_test > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-sky-50 px-3 py-2 text-sm text-sky-900">
+          <FlaskConical className="size-4" />{t("reports.n.hiddenTest", { count: head.hidden_test, mode: t(`reports.mode.${head.mode === "live" ? "test" : "live"}`).toLowerCase() })}
+          <button type="button" onClick={() => set({ mode: head.mode === "live" ? "test" : undefined })} className="font-medium underline-offset-2 hover:underline">
+            {head.mode === "live" ? t("reports.n.showTest") : t("reports.n.showLive")}
+          </button>
+        </div>
+      )}
+      {head.currencies.length > 1 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <Coins className="size-4" />{t("reports.n.currencies")}
+          {head.currencies.map((c) => (
+            <button key={c} type="button" onClick={() => set({ currency: c })}
+              className={cx("rounded-md px-2 py-0.5 text-xs font-semibold", c === head.currency ? "bg-amber-600 text-white" : "bg-white text-amber-800 ring-1 ring-amber-200")}>{c}</button>
+          ))}
+        </div>
+      )}
+      {totals && totals.missing > 0 && (
+        <div className="flex items-center gap-2 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-900"><CircleAlert className="size-4" />{t("reports.n.missing", { count: totals.missing })}</div>
+      )}
+      {totals && totals.estimated > 0 && (
+        <div className="flex items-center gap-2 rounded-xl bg-slate-100 px-3 py-2 text-sm text-slate-700"><Info className="size-4" />{t("reports.n.estimated", { count: totals.estimated })}</div>
+      )}
+    </div>
+  );
+}
+
+function Loading({ q, children }: { q: { isPending: boolean; error: Error | null; isFetching?: boolean }; children: () => ReactNode }) {
+  if (q.isPending) return <Spinner />;
+  if (q.error) return <Alert>{q.error.message}</Alert>;
+  return <div className={cx("transition-opacity", q.isFetching && "opacity-60")}>{children()}</div>;
+}
+
+function Panel({ title, hint, actions, children, className }: { title?: string; hint?: string; actions?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section className={cx("shadow-card rounded-2xl border border-slate-200/80 bg-white", className)}>
+      {(title || actions) && (
+        <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 px-4 py-3">
+          <div>
+            {title && <h3 className="font-semibold text-slate-900">{title}</h3>}
+            {hint && <p className="mt-0.5 text-xs text-slate-500">{hint}</p>}
+          </div>
+          {actions}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}
+
+function Empty() {
+  const t = useT();
+  return (
+    <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
+      <Receipt className="mx-auto size-8 text-slate-400" />
+      <p className="mt-2 font-medium text-slate-800">{t("reports.empty.title")}</p>
+      <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">{t("reports.empty.hint")}</p>
+    </div>
+  );
+}
+
+function useMoney(head: Head) {
+  const { lang } = useI18n();
+  return (v: number | null | undefined) => fmtMoney(v, head.currency, lang);
+}
+
+function costLabel(t: (k: string, v?: Record<string, string | number>) => string, head: Head) {
+  return head.is_platform ? t("reports.k.supplierCost") : t("reports.k.paidTo", { parent: head.buys_from });
+}
+
+// ---------------------------------------------------------------- overview
+
+function OverviewTab({ f, set, m }: { f: Filters; set: SetFn; m: ReportsMeta }) {
+  const q = useOverview(f);
+  return <Loading q={q}>{() => <OverviewBody d={q.data!} set={set} m={m} />}</Loading>;
+}
+
+function OverviewBody({ d, set, m }: { d: NonNullable<ReturnType<typeof useOverview>["data"]>; set: SetFn; m: ReportsMeta }) {
+  const t = useT();
+  const money = useMoney(d.head);
+  const tt = d.totals;
+  const p = d.previous;
+  const has = tt.orders + tt.refunds > 0;
+  return (
+    <div className="space-y-5">
+      <Notices head={d.head} totals={tt} set={set} />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi icon={Receipt} label={t("reports.k.sales")} value={money(tt.sales)} sub={t("reports.k.orders", { count: tt.orders })} change={delta(tt.sales, p.sales)} />
+        <Kpi icon={Wallet} label={t("reports.k.revenue")} value={money(tt.revenue)} sub={d.head.is_platform ? t("reports.k.revenueHintPlatform") : t("reports.k.revenueHintPartner")} change={delta(tt.revenue, p.revenue)} />
+        <Kpi icon={Coins} label={costLabel(t, d.head)} value={money(tt.cost)} sub={d.head.is_platform ? t("reports.k.costHintPlatform") : t("reports.k.costHintPartner")} change={delta(tt.cost, p.cost)} invert />
+        <Kpi icon={TrendingUp} label={t("reports.k.profit")} value={money(tt.profit)} sub={t("reports.k.margin", { pct: fmtPct(tt.margin) })} change={delta(tt.profit, p.profit)} strong />
+      </div>
+      <p className="text-xs text-slate-500">
+        {t("reports.k.compared", { from: d.previous_start, to: d.previous_end })}
+        {tt.refunds > 0 && <> · {t("reports.k.refunds", { count: tt.refunds, amount: money(tt.refunded) })}</>}
+      </p>
+      {!has ? <Empty /> : (
+        <>
+          <Panel title={t("reports.chart.title")} hint={t("reports.chart.hint", { cost: costLabel(t, d.head).toLowerCase() })}>
+            <div className="p-4"><ProfitChart series={d.series} interval={d.head.interval} money={money} costName={costLabel(t, d.head)} /></div>
+          </Panel>
+          <div className="grid gap-5 lg:grid-cols-2">
+            <Panel title={t("reports.top.plans")} actions={<button type="button" onClick={() => set({ tab: "products" })} className="text-xs font-medium text-brand hover:underline">{t("reports.top.all")}</button>}>
+              <TopList rows={d.top_products.map((r) => ({ key: r.key, label: r.label, sub: r.sub, value: r.profit, extra: t("reports.k.orders", { count: r.orders }) }))} money={money} />
+            </Panel>
+            {m.accounts.length > 0 ? (
+              <Panel title={m.is_platform ? t("reports.top.partners") : t("reports.top.accounts")} actions={<button type="button" onClick={() => set({ tab: "partners" })} className="text-xs font-medium text-brand hover:underline">{t("reports.top.all")}</button>}>
+                <TopList rows={d.top_accounts.map((a) => ({ key: a.id, label: a.name, sub: t(`reports.type.${a.type}`), value: a.your_profit, extra: money(a.branch_sales), logo: a.logo_url ?? null }))} money={money} logos />
+              </Panel>
+            ) : (
+              <Panel title={t("reports.how.title")}>
+                <p className="p-4 text-sm leading-relaxed text-slate-600">{t("reports.how.partner", { parent: d.head.buys_from })}</p>
+              </Panel>
+            )}
+          </div>
+          {m.is_platform && <p className="text-xs leading-relaxed text-slate-500"><Info className="mr-1 inline size-3.5" />{t("reports.how.platform")}</p>}
+        </>
+      )}
+    </div>
+  );
+}
+
+function Kpi({ icon: Icon, label, value, sub, change, invert, strong }: {
+  icon: typeof Receipt; label: string; value: string; sub: string; change: number | null; invert?: boolean; strong?: boolean;
+}) {
+  const up = change !== null && change >= 0;
+  const good = change === null ? null : invert ? !up : up;
+  return (
+    <div className={cx("shadow-card flex min-w-0 flex-col rounded-2xl border bg-white p-4", strong ? "border-brand/40 ring-1 ring-brand/15" : "border-slate-200/80")}>
+      <div className="flex items-center justify-between gap-2">
+        <p className="min-w-0 text-[0.7rem] font-semibold uppercase leading-tight tracking-[0.12em] text-slate-500">{label}</p>
+        <span className={cx("flex size-8 shrink-0 items-center justify-center rounded-lg", strong ? "bg-brand/10 text-brand" : "bg-slate-100 text-slate-500")}><Icon className="size-4" /></span>
+      </div>
+      <p className="font-display mt-2 truncate text-[1.6rem] leading-none tabular-nums text-slate-900">{value}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+        {change !== null && (
+          <span className={cx("inline-flex items-center font-semibold tabular-nums", good ? "text-emerald-600" : "text-rose-600")}>
+            {up ? <ArrowUpRight className="size-3.5" /> : <ArrowDownRight className="size-3.5" />}{Math.abs(change).toFixed(0)} %
+          </span>
+        )}
+        <span className="truncate">{sub}</span>
+      </div>
+    </div>
+  );
+}
+
+function TopList({ rows, money, logos }: { rows: { key: string; label: string; sub?: string | null; value: number | null; extra: string; logo?: string | null }[]; money: (v: number | null) => string; logos?: boolean }) {
+  const t = useT();
+  const max = Math.max(1, ...rows.map((r) => Math.abs(r.value ?? 0)));
+  if (rows.length === 0) return <p className="p-6 text-center text-sm text-slate-500">{t("reports.top.none")}</p>;
+  return (
+    <ol className="divide-y divide-slate-100">
+      {rows.map((r) => (
+        <li key={r.key} className="flex items-center gap-3 px-4 py-2.5">
+          {logos && <PartnerLogo name={r.label} url={r.logo ?? null} className="size-8 rounded-lg text-xs" />}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="truncate text-sm font-medium text-slate-800">{r.label}</p>
+              <p className={cx("shrink-0 text-sm font-semibold tabular-nums", (r.value ?? 0) < 0 ? "text-rose-600" : "text-slate-900")}>{money(r.value)}</p>
+            </div>
+            <div className="mt-1 flex items-center gap-2">
+              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                <span className={cx("block h-full rounded-full", (r.value ?? 0) < 0 ? "bg-rose-400" : "bg-brand")} style={{ width: `${(Math.abs(r.value ?? 0) / max) * 100}%` }} />
+              </span>
+              <span className="w-40 shrink-0 truncate text-right text-[0.7rem] text-slate-500">{[r.sub, r.extra].filter(Boolean).join(" · ")}</span>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Columns per period: cost (grey) and profit (brand) stacked to the revenue; a loss in red. */
+function ProfitChart({ series, interval, money, costName }: { series: Period[]; interval: string; money: (v: number | null) => string; costName: string }) {
+  const t = useT();
+  const { lang } = useI18n();
+  const [hover, setHover] = useState<number | null>(null);
+  const H = 200;
+  const max = Math.max(1, ...series.map((p) => Math.max(p.revenue ?? 0, p.cost ?? 0)));
+  const n = series.length;
+  const step = Math.max(1, Math.ceil(n / 12));
+  const h = hover !== null ? series[hover] : null;
+  return (
+    <div>
+      <div className="mb-3 flex flex-wrap items-center gap-4 text-xs text-slate-600">
+        <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-slate-300" />{costName}</span>
+        <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-brand" />{t("reports.k.profit")}</span>
+        <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-rose-400" />{t("reports.chart.loss")}</span>
+        <span className="grow" />
+        {h ? (
+          <span className="tabular-nums text-slate-700">
+            <b>{periodLabel(h.period, interval, lang)}</b> · {t("reports.k.revenue")} {money(h.revenue)} · {t("reports.k.profit")} {money(h.profit)} · {t("reports.k.orders", { count: h.orders })}
+          </span>
+        ) : <span className="text-slate-400">{t("reports.chart.hover")}</span>}
+      </div>
+      <div className="relative flex h-[200px] items-end gap-[3px] border-b border-slate-200" onMouseLeave={() => setHover(null)}>
+        {[0.25, 0.5, 0.75, 1].map((g) => <span key={g} className="pointer-events-none absolute inset-x-0 border-t border-dashed border-slate-100" style={{ bottom: `${g * 100}%` }} />)}
+        {series.map((p, i) => {
+          const rev = p.revenue ?? 0;
+          const cost = p.cost ?? 0;
+          const profit = rev - cost;
+          const costH = (Math.min(cost, rev) / max) * H;
+          const profitH = (Math.max(0, profit) / max) * H;
+          const lossH = (Math.max(0, -profit) / max) * H;
+          return (
+            <button key={p.period} type="button" onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} aria-label={`${periodLabel(p.period, interval, lang)}: ${money(p.profit)}`}
+              className={cx("relative flex h-full min-w-0 flex-1 flex-col justify-end rounded-t", hover === i && "bg-slate-50")}>
+              {lossH > 0 && <span className="w-full rounded-t-sm bg-rose-400" style={{ height: lossH }} />}
+              {profitH > 0 && <span className="w-full rounded-t-sm bg-brand" style={{ height: profitH }} />}
+              <span className={cx("w-full bg-slate-300", profitH <= 0 && lossH <= 0 && "rounded-t-sm")} style={{ height: costH }} />
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-1.5 flex gap-[3px] text-[0.65rem] text-slate-400">
+        {series.map((p, i) => <span key={p.period} className="min-w-0 flex-1 truncate text-center">{i % step === 0 ? periodLabel(p.period, interval, lang) : ""}</span>)}
+      </div>
+      <p className="mt-2 text-right text-[0.65rem] text-slate-400">{t("reports.chart.max", { amount: money(max) })}</p>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- tables
+
+const th = "whitespace-nowrap px-3 py-2 text-left text-[0.7rem] font-semibold uppercase tracking-wide text-slate-500";
+const thr = cx(th, "text-right");
+const td = "whitespace-nowrap px-3 py-2 text-sm text-slate-700";
+const tdr = cx(td, "text-right tabular-nums");
+
+function ProfitCell({ v, money }: { v: number | null | undefined; money: (v: number | null | undefined) => string }) {
+  return <td className={cx(tdr, "font-semibold", (v ?? 0) < 0 ? "text-rose-600" : "text-slate-900")}>{money(v)}</td>;
+}
+
+function SalesTab({ f, set, m }: { f: Filters; set: SetFn; m: ReportsMeta }) {
+  const t = useT();
+  const [search, setSearch] = useState("");
+  const [q, setQ] = useState("");
+  const s = useSales(f, q);
+  return (
+    <Loading q={s}>{() => {
+      const d = s.data!;
+      const money = (v: number | null | undefined) => fmtMoney(v, d.head.currency);
+      return (
+        <div>
+          <Notices head={d.head} totals={d.totals} set={set} />
+          <Panel title={t("reports.sales.title")} hint={t("reports.sales.hint", { count: d.total_rows })}
+            actions={
+              <form className="relative" onSubmit={(e) => { e.preventDefault(); setQ(search.trim()); }}>
+                <Search className="pointer-events-none absolute left-2.5 top-2 size-4 text-slate-400" />
+                <input value={search} onChange={(e) => setSearch(e.target.value)} onBlur={() => setQ(search.trim())} placeholder={t("reports.sales.search")} className={cx(input, "w-60 pl-8")} />
+              </form>
+            }>
+            {d.rows.length === 0 ? <Empty /> : (
+              <div className="overflow-x-auto">
+                <table className="min-w-full">
+                  <thead className="bg-slate-50/70"><tr>
+                    <th className={th}>{t("reports.col.paid")}</th><th className={th}>{t("reports.col.order")}</th>
+                    {m.accounts.length > 0 && <th className={th}>{t("reports.col.account")}</th>}
+                    <th className={th}>{t("reports.col.plan")}</th><th className={th}>{t("reports.col.country")}</th>
+                    <th className={thr}>{t("reports.col.customerPaid")}</th><th className={thr}>{t("reports.k.revenue")}</th>
+                    <th className={thr}>{costLabel(t, d.head)}</th><th className={thr}>{t("reports.k.profit")}</th><th className={thr}>{t("reports.col.margin")}</th>
+                  </tr></thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {d.rows.map((r) => (
+                      <tr key={r.id} className={cx(r.status === "refunded" && "bg-rose-50/40 text-slate-400")}>
+                        <td className={td}>{new Date(r.paid_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })}</td>
+                        <td className={td}>
+                          <span className="font-mono text-xs">{r.number}</span>
+                          {r.status === "refunded" && <span className="ml-2"><Badge tone="red">{t("reports.sales.refunded")}</Badge></span>}
+                          {r.mode === "test" && <span className="ml-2"><Badge tone="blue">{t("reports.mode.test")}</Badge></span>}
+                        </td>
+                        {m.accounts.length > 0 && <td className={td}>{r.account_name}</td>}
+                        <td className={td}><span className="font-medium text-slate-800">{r.plan_name}</span><span className="block text-xs text-slate-500">{[r.catalogue_name, r.validity_days ? t("reports.days", { count: r.validity_days }) : null].filter(Boolean).join(" · ")}</span></td>
+                        <td className={td}>{r.country_name ?? r.country ?? "—"}</td>
+                        <td className={tdr}>
+                          {money(r.total)}
+                          {!!r.discount && <span className="block text-[0.7rem] text-emerald-600">−{money(r.discount)}{r.promo_code ? ` · ${r.promo_code}` : ""}</span>}
+                        </td>
+                        <td className={tdr}>{r.status === "refunded" ? "—" : money(r.revenue)}</td>
+                        <td className={tdr}>{r.status === "refunded" ? "—" : money(r.cost)}</td>
+                        {r.status === "refunded" ? <td className={tdr}>—</td> : <ProfitCell v={r.profit} money={money} />}
+                        <td className={tdr}>
+                          {r.status === "refunded" ? "—" : fmtPct(r.margin)}
+                          {(r.missing || r.estimated) && <span title={r.problem ?? t("reports.sales.estimated")} className="ml-1 inline-block align-middle"><CircleAlert className={cx("size-3.5", r.missing ? "text-rose-500" : "text-slate-400")} /></span>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot className="border-t-2 border-slate-200 bg-slate-50/70 font-semibold"><tr>
+                    <td className={td} colSpan={m.accounts.length > 0 ? 5 : 4}>{t("reports.total")} · {t("reports.k.orders", { count: d.totals.orders })}</td>
+                    <td className={tdr}>{money(d.totals.sales)}</td><td className={tdr}>{money(d.totals.revenue)}</td><td className={tdr}>{money(d.totals.cost)}</td>
+                    <ProfitCell v={d.totals.profit} money={money} /><td className={tdr}>{fmtPct(d.totals.margin)}</td>
+                  </tr></tfoot>
+                </table>
+                {d.total_rows > d.rows.length && <p className="px-4 py-3 text-xs text-slate-500">{t("reports.sales.more", { shown: d.rows.length, count: d.total_rows })}</p>}
+              </div>
+            )}
+          </Panel>
+        </div>
+      );
+    }}</Loading>
+  );
+}
+
+// ---------------------------------------------------------------- P&L
+
+const SUBTOTALS = new Set(["own_sales", "revenue", "profit"]);
+const MEMO = new Set(["orders", "refunds", "refunded", "sales", "below"]);
+
+function PnlTab({ f, set }: { f: Filters; set: SetFn }) {
+  const t = useT();
+  const { lang } = useI18n();
+  const pf = { ...f, interval: f.interval ?? "month" };
+  const q = usePnl(pf);
+  return (
+    <Loading q={q}>{() => {
+      const d = q.data!;
+      const money = (v: number | null | undefined) => fmtMoney(v, d.head.currency, lang);
+      const fmt = (kind: string, v: number | null | undefined) => kind === "money" ? money(v) : kind === "pct" ? fmtPct(v) : (v ?? 0).toString();
+      const main = d.lines.filter((l) => !MEMO.has(l.key));
+      const memo = d.lines.filter((l) => MEMO.has(l.key));
+      const label = (key: string) => key === "cost" ? costLabel(t, d.head) : t(`reports.pnl.${key}`);
+      return (
+        <div>
+          <Notices head={d.head} set={set} />
+          <Panel title={t("reports.pnl.title")} hint={d.head.is_platform ? t("reports.pnl.hintPlatform") : t("reports.pnl.hintPartner", { parent: d.head.buys_from })}
+            actions={<IntervalPicker value={pf.interval} set={(v) => set({ interval: v })} />}>
+            <div className="overflow-x-auto">
+              <table className="min-w-full">
+                <thead className="bg-slate-50/70"><tr>
+                  <th className={cx(th, "sticky left-0 bg-slate-50")}>&nbsp;</th>
+                  {d.periods.map((p) => <th key={p} className={thr}>{periodLabel(p, d.head.interval, lang)}</th>)}
+                  <th className={cx(thr, "bg-slate-100/70")}>{t("reports.total")}</th>
+                </tr></thead>
+                <tbody>
+                  {main.map((l) => (
+                    <tr key={l.key} className={cx(SUBTOTALS.has(l.key) ? "border-t border-slate-200 font-semibold" : "", l.key === "profit" && "bg-brand/5")}>
+                      <td className={cx(td, "sticky left-0 bg-white", SUBTOTALS.has(l.key) ? "font-semibold text-slate-900" : l.key.endsWith("discounts") || l.key === "cost" ? "pl-6" : "", l.key === "profit" && "bg-brand/5")}>{label(l.key)}</td>
+                      {l.values.map((v, i) => <td key={i} className={cx(tdr, l.key === "profit" && (v ?? 0) < 0 && "text-rose-600", (l.key.endsWith("discounts") || l.key === "cost") && "text-slate-500")}>{(l.key.endsWith("discounts") || l.key === "cost") && v ? "−" : ""}{fmt(l.kind, v)}</td>)}
+                      <td className={cx(tdr, "bg-slate-50 font-semibold")}>{(l.key.endsWith("discounts") || l.key === "cost") && l.total ? "−" : ""}{fmt(l.kind, l.total)}</td>
+                    </tr>
+                  ))}
+                  <tr><td colSpan={d.periods.length + 2} className="px-3 pb-1 pt-5 text-[0.7rem] font-semibold uppercase tracking-wide text-slate-400">{t("reports.pnl.memo")}</td></tr>
+                  {memo.map((l) => (
+                    <tr key={l.key} className="text-slate-500">
+                      <td className={cx(td, "sticky left-0 bg-white text-slate-500")}>{label(l.key)}</td>
+                      {l.values.map((v, i) => <td key={i} className={cx(tdr, "text-slate-500")}>{fmt(l.kind, v)}</td>)}
+                      <td className={cx(tdr, "bg-slate-50 text-slate-600")}>{fmt(l.kind, l.total)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
+        </div>
+      );
+    }}</Loading>
+  );
+}
+
+function IntervalPicker({ value, set }: { value: string; set: (v: string) => void }) {
+  const t = useT();
+  return (
+    <div className="inline-flex rounded-lg bg-slate-100 p-0.5">
+      {(["day", "week", "month"] as const).map((x) => (
+        <button key={x} type="button" onClick={() => set(x)} className={cx("rounded-md px-2.5 py-1 text-xs font-medium", value === x ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800")}>{t(`reports.interval.${x}`)}</button>
+      ))}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- consolidated
+
+const SPLIT_COLOURS: Record<string, string> = {
+  suppliers: "bg-slate-400", parent: "bg-slate-400", you: "bg-brand", direct: "bg-emerald-400", deeper: "bg-teal-300", resellers: "bg-amber-300",
+};
+
+function ConsolidatedTab({ f, set, m }: { f: Filters; set: SetFn; m: ReportsMeta }) {
+  const t = useT();
+  const { lang } = useI18n();
+  const q = useConsolidated(f);
+  return (
+    <Loading q={q}>{() => {
+      const d = q.data!;
+      const money = (v: number | null | undefined) => fmtMoney(v, d.head.currency, lang);
+      const parts = d.split.filter((p) => p.key === "suppliers" || p.key === "parent" || p.key === "you" || (p.amount ?? 0) !== 0 || p.accounts > 0);
+      const total = d.totals.sales ?? 0;
+      const partLabel = (k: string) => k === "parent" ? t("reports.k.paidTo", { parent: d.head.buys_from }) : t(`reports.split.${k}`);
+      return (
+        <div className="space-y-5">
+          <Notices head={d.head} totals={d.totals} set={set} />
+          {d.totals.orders === 0 ? <Empty /> : (
+            <>
+              <Panel title={t("reports.cons.title")} hint={t("reports.cons.hint", { amount: money(total), count: d.totals.orders })}>
+                <div className="p-4">
+                  <div className="flex h-9 w-full overflow-hidden rounded-xl bg-slate-100">
+                    {parts.map((p) => (p.amount ?? 0) > 0 && (
+                      <span key={p.key} className={cx("flex h-full items-center justify-center overflow-hidden text-[0.7rem] font-semibold text-white", SPLIT_COLOURS[p.key])}
+                        style={{ width: `${((p.amount ?? 0) / Math.max(total, 0.01)) * 100}%` }} title={`${partLabel(p.key)}: ${money(p.amount)}`}>
+                        {(p.share ?? 0) >= 8 ? fmtPct(p.share) : ""}
+                      </span>
+                    ))}
+                  </div>
+                  <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {parts.map((p) => (
+                      <li key={p.key} className="flex items-start gap-3 rounded-xl border border-slate-100 p-3">
+                        <span className={cx("mt-1 size-3 shrink-0 rounded", SPLIT_COLOURS[p.key])} />
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-slate-800">{partLabel(p.key)}</p>
+                          <p className={cx("font-display text-xl tabular-nums", (p.amount ?? 0) < 0 ? "text-rose-600" : "text-slate-900")}>{money(p.amount)}</p>
+                          <p className="text-xs text-slate-500">{fmtPct(p.share)} {t("reports.cons.ofSales")}{p.accounts > 0 ? ` · ${t("reports.cons.accounts", { count: p.accounts })}` : ""}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-3 text-xs text-slate-500">{m.is_platform ? t("reports.cons.notePlatform") : t("reports.cons.notePartner")}</p>
+                </div>
+              </Panel>
+              <Panel title={t("reports.cons.byPeriod")} actions={<IntervalPicker value={d.head.interval} set={(v) => set({ interval: v })} />}>
+                <div className="overflow-x-auto">
+                  <table className="min-w-full">
+                    <thead className="bg-slate-50/70"><tr>
+                      <th className={th}>{t("reports.col.period")}</th><th className={thr}>{t("reports.col.orders")}</th>
+                      <th className={thr}>{t("reports.col.listPrice")}</th><th className={thr}>{t("reports.col.discounts")}</th>
+                      <th className={thr}>{t("reports.k.sales")}</th><th className={thr}>{partLabel(d.head.is_platform ? "suppliers" : "parent")}</th>
+                      <th className={thr}>{t("reports.split.you")}</th>{m.accounts.length > 0 && <th className={thr}>{t("reports.col.below")}</th>}<th className={thr}>{t("reports.col.refunded")}</th>
+                    </tr></thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {d.periods.filter((p) => p.orders > 0 || (p.refunded ?? 0) > 0).map((p) => (
+                        <tr key={p.period}>
+                          <td className={td}>{periodLabel(p.period, d.head.interval, lang)}</td><td className={tdr}>{p.orders}</td>
+                          <td className={tdr}>{money(p.gross)}</td><td className={tdr}>{p.discounts ? `−${money(p.discounts)}` : money(0)}</td>
+                          <td className={cx(tdr, "font-medium text-slate-900")}>{money(p.sales)}</td><td className={tdr}>{money(p.cost)}</td>
+                          <ProfitCell v={p.profit} money={money} />{m.accounts.length > 0 && <td className={tdr}>{money(p.below)}</td>}<td className={tdr}>{money(p.refunded)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot className="border-t-2 border-slate-200 bg-slate-50/70 font-semibold"><tr>
+                      <td className={td}>{t("reports.total")}</td><td className={tdr}>{d.totals.orders}</td><td className={tdr}>{money(d.totals.gross)}</td>
+                      <td className={tdr}>{d.totals.discounts ? `−${money(d.totals.discounts)}` : money(0)}</td><td className={tdr}>{money(d.totals.sales)}</td>
+                      <td className={tdr}>{money(d.totals.cost)}</td><ProfitCell v={d.totals.profit} money={money} />{m.accounts.length > 0 && <td className={tdr}>{money(d.totals.below)}</td>}<td className={tdr}>{money(d.totals.refunded)}</td>
+                    </tr></tfoot>
+                  </table>
+                </div>
+              </Panel>
+            </>
+          )}
+        </div>
+      );
+    }}</Loading>
+  );
+}
+
+// ---------------------------------------------------------------- products
+
+function ProductsTab({ f, set, m }: { f: Filters; set: SetFn; m: ReportsMeta }) {
+  const t = useT();
+  const [sp] = useSearchParams();
+  const options: GroupBy[] = ["plan", "catalogue", "country", "supplier", ...(m.accounts.length > 0 ? ["account" as const] : [])];
+  const by = (options as string[]).includes(sp.get("by") ?? "") ? (sp.get("by") as GroupBy) : "plan";
+  const q = useProducts(f, by);
+  return (
+    <Loading q={q}>{() => {
+      const d = q.data!;
+      const money = (v: number | null | undefined) => fmtMoney(v, d.head.currency);
+      return (
+        <div>
+          <Notices head={d.head} totals={d.totals} set={set} />
+          <Panel title={t("reports.prod.title")} hint={t("reports.prod.hint")}
+            actions={
+              <div className="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5">
+                {options.map((x) => (
+                  <button key={x} type="button" onClick={() => set({ by: x === "plan" ? undefined : x })} className={cx("rounded-md px-2.5 py-1 text-xs font-medium", by === x ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800")}>{t(`reports.by.${x}`)}</button>
+                ))}
+              </div>
+            }>
+            {d.rows.length === 0 ? <Empty /> : <GroupTable rows={d.rows} totals={d.totals} money={money} head={d.head} />}
+          </Panel>
+        </div>
+      );
+    }}</Loading>
+  );
+}
+
+function GroupTable({ rows, totals, money, head }: { rows: GroupRow[]; totals: Totals; money: (v: number | null | undefined) => string; head: Head }) {
+  const t = useT();
+  return (
+    <div className="overflow-x-auto">
+      <table className="min-w-full">
+        <thead className="bg-slate-50/70"><tr>
+          <th className={th}>{t("reports.col.name")}</th><th className={thr}>{t("reports.col.orders")}</th><th className={thr}>{t("reports.k.sales")}</th>
+          <th className={thr}>{t("reports.col.avgPrice")}</th><th className={thr}>{t("reports.k.revenue")}</th><th className={thr}>{costLabel(t, head)}</th>
+          <th className={thr}>{t("reports.k.profit")}</th><th className={thr}>{t("reports.col.margin")}</th><th className={th}>{t("reports.col.share")}</th>
+        </tr></thead>
+        <tbody className="divide-y divide-slate-100">
+          {rows.map((r) => (
+            <tr key={r.key}>
+              <td className={td}>
+                <span className="font-medium text-slate-800">{r.label}</span>
+                {r.sub && <span className="block text-xs text-slate-500">{r.sub.length === 2 ? <span className={`fi fi-${r.sub.toLowerCase()} mr-1 rounded-sm`} /> : null}{r.sub.length === 2 ? r.sub : r.sub in { partner: 1, reseller: 1 } ? t(`reports.type.${r.sub}`) : r.sub}</span>}
+              </td>
+              <td className={tdr}>{r.orders}{r.refunds > 0 && <span className="block text-[0.7rem] text-rose-500">{t("reports.prod.refunds", { count: r.refunds })}</span>}</td>
+              <td className={tdr}>{money(r.sales)}</td><td className={tdr}>{money(r.avg_price)}</td>
+              <td className={tdr}>{money(r.revenue)}</td><td className={tdr}>{money(r.cost)}</td>
+              <ProfitCell v={r.profit} money={money} /><td className={tdr}>{fmtPct(r.margin)}</td>
+              <td className={cx(td, "w-40")}>
+                <div className="flex items-center gap-2">
+                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100"><span className={cx("block h-full rounded-full", (r.share ?? 0) < 0 ? "bg-rose-400" : "bg-brand")} style={{ width: `${Math.min(100, Math.abs(r.share ?? 0))}%` }} /></span>
+                  <span className="w-12 text-right text-xs tabular-nums text-slate-500">{fmtPct(r.share)}</span>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot className="border-t-2 border-slate-200 bg-slate-50/70 font-semibold"><tr>
+          <td className={td}>{t("reports.total")}</td><td className={tdr}>{totals.orders}</td><td className={tdr}>{money(totals.sales)}</td><td className={tdr}>{money(totals.avg_order)}</td>
+          <td className={tdr}>{money(totals.revenue)}</td><td className={tdr}>{money(totals.cost)}</td><ProfitCell v={totals.profit} money={money} /><td className={tdr}>{fmtPct(totals.margin)}</td><td className={td} />
+        </tr></tfoot>
+      </table>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- partners
+
+function PartnersTab({ f, set }: { f: Filters; set: SetFn }) {
+  const t = useT();
+  const q = usePartners(f);
+  const [sort, setSort] = useState<keyof AccountRow>("branch_sales");
+  const rows = useMemo(() => [...(q.data?.rows ?? [])].sort((a, b) => {
+    const x = a[sort], y = b[sort];
+    if (typeof x === "string" || typeof y === "string") return String(x ?? "").localeCompare(String(y ?? ""));
+    return Number(y ?? -Infinity) - Number(x ?? -Infinity);
+  }), [q.data, sort]);
+  return (
+    <Loading q={q}>{() => {
+      const d = q.data!;
+      const money = (v: number | null | undefined) => fmtMoney(v, d.head.currency);
+      const Sort = ({ k, children, right = true }: { k: keyof AccountRow; children: ReactNode; right?: boolean }) => (
+        <th className={right ? thr : th}><button type="button" onClick={() => setSort(k)} className={cx("uppercase", sort === k ? "text-slate-900" : "hover:text-slate-800")}>{children}{sort === k ? " ↓" : ""}</button></th>
+      );
+      return (
+        <div>
+          <Notices head={d.head} totals={d.totals} set={set} />
+          <Panel title={d.head.is_platform ? t("reports.acc.titlePlatform") : t("reports.acc.titlePartner")} hint={t("reports.acc.hint")}>
+            {rows.length === 0 ? <p className="p-8 text-center text-sm text-slate-500">{t("reports.acc.none")}</p> : (
+              <div className="overflow-x-auto">
+                <table className="min-w-full">
+                  <thead className="bg-slate-50/70"><tr>
+                    <Sort k="name" right={false}>{t("reports.col.account")}</Sort>
+                    <Sort k="own_sales">{t("reports.col.shopSales")}</Sort>
+                    <Sort k="branch_sales">{t("reports.col.branchSales")}</Sort>
+                    <Sort k="its_profit">{t("reports.col.itsProfit")}</Sort>
+                    <Sort k="your_revenue">{t("reports.col.yourRevenue")}</Sort>
+                    <Sort k="your_profit">{t("reports.col.yourProfit")}</Sort>
+                    <Sort k="margin">{t("reports.col.margin")}</Sort>
+                    <Sort k="last_sale">{t("reports.col.lastSale")}</Sort>
+                    <th className={th} />
+                  </tr></thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {rows.map((r) => (
+                      <tr key={r.id} className="group cursor-pointer hover:bg-slate-50" onClick={() => set({ account: r.id, tab: undefined })}>
+                        <td className={td}>
+                          <div className="flex items-center gap-2.5" style={{ paddingLeft: `${(r.depth - 1) * 16}px` }}>
+                            <PartnerLogo name={r.name} url={r.logo_url ?? null} className="size-8 rounded-lg text-xs" />
+                            <div className="min-w-0">
+                              <p className="truncate font-medium text-slate-800">{r.name}</p>
+                              <p className="truncate text-xs text-slate-500">{t(`reports.type.${r.type}`)}{r.parent_name ? ` · ${t("reports.acc.under", { name: r.parent_name })}` : ""}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className={tdr}>{money(r.own_sales)}<span className="block text-[0.7rem] text-slate-500">{t("reports.k.orders", { count: r.own_orders })}</span></td>
+                        <td className={tdr}>{money(r.branch_sales)}<span className="block text-[0.7rem] text-slate-500">{t("reports.k.orders", { count: r.branch_orders })}</span></td>
+                        <ProfitCell v={r.its_profit} money={money} />
+                        <td className={tdr}>{money(r.your_revenue)}</td>
+                        <ProfitCell v={r.your_profit} money={money} />
+                        <td className={tdr}>{fmtPct(r.margin)}</td>
+                        <td className={td}>{r.last_sale ? new Date(r.last_sale).toLocaleDateString(undefined, { dateStyle: "medium", timeZone: "UTC" }) : "—"}</td>
+                        <td className={td}><ChevronRight className="size-4 text-slate-300 group-hover:text-brand" /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Panel>
+        </div>
+      );
+    }}</Loading>
+  );
+}

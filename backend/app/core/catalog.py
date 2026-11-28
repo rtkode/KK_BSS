@@ -121,6 +121,7 @@ AVAILABLE_MODULES = frozenset(
         "catalogue",
         "storefront",
         "billing",
+        "reporting",
     }
 )
 
@@ -170,6 +171,11 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "payments.gateways",
         "billing",
         "Set up payment gateways in master data and assign them to accounts (platform only)",
+    ),
+    PermissionDef(
+        "reports.view",
+        "reporting",
+        "View financial reports: sales, profit and loss, products and partners",
     ),
     PermissionDef("users.view", "iam", "View users"),
     PermissionDef("users.manage", "iam", "Create and change users and their roles"),
@@ -290,7 +296,7 @@ _PARTNER_ADMIN = (
     "users.view", "users.manage", "roles.manage", "masters.view",
     "api.credentials.view", "api.credentials.manage", "api.live.approve",
     "inventory.view", "catalogue.view", "catalogue.manage", "promo.view", "promo.manage",
-    "storefront.view", "storefront.manage", "payments.view", "payments.manage",
+    "storefront.view", "storefront.manage", "payments.view", "payments.manage", "reports.view",
 )  # fmt: skip
 
 ROLES: tuple[RoleDef, ...] = (
@@ -324,6 +330,7 @@ ROLES: tuple[RoleDef, ...] = (
             "promo.view",
             "storefront.view",
             "payments.view",
+            "reports.view",
         ),
         ("partner",),
     ),
@@ -351,6 +358,7 @@ ROLES: tuple[RoleDef, ...] = (
             "storefront.manage",
             "payments.view",
             "payments.manage",
+            "reports.view",
         ),
         ("reseller",),
     ),

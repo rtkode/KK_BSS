@@ -1,0 +1,166 @@
+"""Financial reports: costs frozen on each shop order, and the platform's and a partner's view.
+
+The shop partner (Nova Mobile) buys at its rate card: the supplier's rates + 25 %. Its catalogue
+covers India and China, so per MB the supplier charges (0.08 + 0.16) / 2 = 0.12 and Nova pays
+the platform (0.10 + 0.20) / 2 = 0.15:
+
+    1 GB plan    supplier 122.88   Nova pays 153.60   customer pays 230.99
+    500 MB plan  supplier  60.00   Nova pays  75.00   customer pays  60.00 (sold under cost)
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from app.services import stripe_api
+from tests.conftest import Session, sign_in_new_user
+from tests.test_payments import GOOD, PAY, FakeStripe, _gateway, stripe  # noqa: F401
+from tests.test_storefronts import API as SHOPS
+from tests.test_storefronts import PARTNERS, STORE, _shop_partner, make_zip, upload
+
+REP = "/api/v1/reports"
+WHSEC = "whsec_fake_signing_0001"
+
+
+def _selling_shop(admin: Session) -> tuple[str, str, Session, str]:
+    """Nova's shop open and taking test payments; returns (partner id, shop slug, Nova's admin
+    session, the webhook path)."""
+    g = _gateway(admin)
+    pid, _ = _shop_partner(admin)
+    t = upload(admin, make_zip()).json()
+    assert admin.put(f"{SHOPS}/{pid}", json={"template_id": t["id"]}).status_code == 200
+    act = admin.post(f"{PARTNERS}/{pid}/activate").json()
+    r = admin.put(f"{PARTNERS}/{pid}/access", json={"modules": {"reporting": "full"}})
+    assert r.status_code == 200, r.text
+    assert admin.post(f"{SHOPS}/{pid}/status", json={"enabled": True}).status_code == 200
+    slug = admin.get(f"/api/v1/tenants/{pid}").json()["slug"]
+    tg = admin.post(f"{PAY}/accounts/{pid}/gateways", json={"gateway_id": g["id"]}).json()
+    tg_id = tg["gateways"][0]["id"]
+    base = f"{PAY}/accounts/{pid}/gateways/{tg_id}"
+    admin.put(f"{base}/credentials", json={"mode": "test", "values": {"secret_key": GOOD}})
+    admin.post(f"{base}/verify")
+    admin.post(f"{base}/webhook")
+    assert admin.post(f"{base}/status", json={"active": True}).status_code == 200
+    nova = sign_in_new_user(admin.client, act["admin_email"], act["admin_temporary_password"])
+    return pid, slug, nova, f"/store-api/v1/payments/webhooks/stripe/{tg_id}"
+
+
+def _buy(admin: Session, slug: str, hook: str, plan: dict[str, Any], n: int) -> str:
+    c = admin.client
+    body = {"plan_id": plan["id"], "email": f"buyer{n}@example.com", "country": "IN"}
+    out = c.post(f"{STORE}/stores/{slug}/checkout", json=body).json()
+    event = {"id": f"evt_{n}", "type": "checkout.session.completed", "livemode": False,
+             "data": {"object": {"id": "cs_test_1", "payment_status": "paid", "status": "complete",
+                                 "payment_intent": f"pi_{n}",
+                                 "metadata": {"order_id": out["order_id"]}}}}  # fmt: skip
+    payload = json.dumps(event).encode()
+    r = c.post(hook, content=payload, headers={"stripe-signature": stripe_api.sign(payload, WHSEC)})
+    assert r.json()["result"] == "paid", r.text
+    return str(out["number"])
+
+
+def _refund(admin: Session, hook: str, n: int) -> None:
+    payload = json.dumps({"type": "charge.refunded", "livemode": False, "data": {"object": {
+        "payment_intent": f"pi_{n}", "refunded": True}}}).encode()  # fmt: skip
+    sig = stripe_api.sign(payload, WHSEC)
+    assert admin.client.post(hook, content=payload, headers={"stripe-signature": sig}
+                             ).json()["result"] == "refunded"  # fmt: skip
+
+
+def test_reports_platform_and_partner(admin: Session, stripe: FakeStripe) -> None:  # noqa: F811
+    pid, slug, nova, hook = _selling_shop(admin)
+    plans = {p["data"]: p for p in admin.client.get(f"{STORE}/stores/{slug}/destinations/IN"
+                                                    ).json()["plans"]}  # fmt: skip
+    big, small = plans["1 GB"], plans["500 MB"]
+    assert big["price"] == 230.99 and small["price"] == 60
+    _buy(admin, slug, hook, big, 1)
+    _buy(admin, slug, hook, small, 2)
+    _buy(admin, slug, hook, big, 3)
+    _refund(admin, hook, 3)
+
+    # Live is the default: the test payments are counted as left out.
+    o = admin.get(f"{REP}/overview").json()
+    assert o["totals"]["orders"] == 0 and o["head"]["hidden_test"] == 3
+
+    # The platform: revenue from Nova, supplier costs, profit.
+    o = admin.get(f"{REP}/overview", params={"mode": "test"}).json()
+    t = o["totals"]
+    assert o["head"]["is_platform"] and o["head"]["currency"] == "USD"
+    assert (t["orders"], t["refunds"], t["refunded"]) == (2, 1, 230.99)
+    assert (t["sales"], t["revenue"], t["cost"], t["profit"]) == (290.99, 228.6, 182.88, 45.72)
+    assert t["below"] == 62.39  # Nova: 77.39 on the 1 GB plan, -15 on the 500 MB one
+    assert t["missing"] == 0 and t["estimated"] == 0
+    assert o["top_accounts"][0]["name"] == "Nova Mobile"
+
+    sales = admin.get(f"{REP}/sales", params={"mode": "test"}).json()
+    assert sales["total_rows"] == 3
+    paid = [r for r in sales["rows"] if r["status"] == "paid"]
+    assert sorted((r["total"], r["revenue"], r["cost"], r["profit"]) for r in paid) == [
+        (60.0, 75.0, 60.0, 15.0), (230.99, 153.6, 122.88, 30.72)]  # fmt: skip
+
+    # Nova: its shop sales, what it pays the platform, its profit. Never the supplier's rates.
+    n = nova.get(f"{REP}/overview", params={"mode": "test"}).json()
+    nt = n["totals"]
+    assert not n["head"]["is_platform"] and n["head"]["buys_from"]
+    assert (nt["revenue"], nt["cost"], nt["profit"]) == (290.99, 228.6, 62.39)
+    assert nt["own_sales"] == 290.99 and nt["below"] == 0
+    rows = nova.get(f"{REP}/sales", params={"mode": "test"}).text
+    assert "122.88" not in rows
+
+    pnl = admin.get(f"{REP}/pnl", params={"mode": "test"}).json()
+    lines = {ln["key"]: ln for ln in pnl["lines"]}
+    assert lines["revenue"]["total"] == 228.6 and lines["cost"]["total"] == 182.88
+    assert lines["margin"]["total"] == 20.0 and "own_sales" not in lines
+    npnl = {
+        ln["key"]: ln["total"]
+        for ln in nova.get(f"{REP}/pnl", params={"mode": "test"}).json()["lines"]
+    }
+    assert npnl["own_gross"] == 290.99 and npnl["profit"] == 62.39
+
+    cons = admin.get(f"{REP}/consolidated", params={"mode": "test"}).json()
+    split = {p["key"]: p["amount"] for p in cons["split"]}
+    assert split == {"suppliers": 182.88, "you": 45.72, "direct": 62.39, "deeper": 0,
+                     "resellers": 0}  # fmt: skip
+    assert sum(split.values()) == cons["totals"]["sales"]
+
+    prods = admin.get(f"{REP}/products", params={"mode": "test", "by": "plan"}).json()
+    assert prods["rows"][0]["profit"] == 30.72
+    by_country = admin.get(f"{REP}/products", params={"mode": "test", "by": "country"}).json()
+    assert by_country["rows"][0]["label"] == "India"
+
+    accs = admin.get(f"{REP}/partners", params={"mode": "test"}).json()["rows"]
+    assert [(a["name"], a["its_profit"], a["your_profit"]) for a in accs] == [
+        ("Nova Mobile", 62.39, 45.72)]  # fmt: skip
+    assert nova.get(f"{REP}/partners", params={"mode": "test"}).json()["rows"] == []
+
+    # Rate changes later never rewrite history: a dearer rate card for Nova, and a new sale.
+    from tests.test_partner_rates import _create
+
+    card = _create(admin, pid, supplier_ids=[_supplier(admin)],
+                   margin={"kind": "pct", "value": 50})  # fmt: skip
+    r = admin.post(f"{PARTNERS}/{pid}/rate-cards/{card['id']}/activate",
+                   json={"confirm_below_cost": True})  # fmt: skip
+    assert r.status_code == 200, r.text
+    again = admin.get(f"{REP}/overview", params={"mode": "test"}).json()["totals"]
+    assert (again["revenue"], again["profit"]) == (228.6, 45.72)
+    _buy(admin, slug, hook, big, 4)
+    after = admin.get(f"{REP}/overview", params={"mode": "test"}).json()["totals"]
+    assert after["revenue"] == round(228.6 + 0.18 * 1024, 2)  # Nova now pays 0.18/MB
+
+    # CSV downloads, and filters checked.
+    csv = admin.get(f"{REP}/sales", params={"mode": "test", "format": "csv"})
+    assert csv.headers["content-type"].startswith("text/csv") and "Customer paid" in csv.text
+    assert csv.text.count("\n") == 5
+    assert admin.get(f"{REP}/pnl", params={"start": "2026-02-01", "end": "2026-01-01"}
+                     ).status_code == 422  # fmt: skip
+    assert nova.get(f"{REP}/overview", params={"account": admin.get("/api/v1/auth/me").json()[
+        "tenant_id"]}).status_code == 404  # fmt: skip
+    meta = admin.get(f"{REP}/meta").json()
+    assert meta["is_platform"] and [a["name"] for a in meta["accounts"]] == ["Nova Mobile"]
+
+
+def _supplier(admin: Session) -> str:
+    rows = admin.get("/api/v1/suppliers").json()
+    items = rows["items"] if isinstance(rows, dict) else rows
+    return str(items[0]["id"])

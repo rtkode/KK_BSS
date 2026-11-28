@@ -41,6 +41,7 @@ from app.modules.partners.router import router as partners_router
 from app.modules.payments.router import router as payments_router
 from app.modules.payments.webhooks import router as payment_webhooks_router
 from app.modules.promotions.router import router as promotions_router
+from app.modules.reports.router import router as reports_router
 from app.modules.setup.router import router as setup_router
 from app.modules.storefronts.public import router as store_public_router
 from app.modules.storefronts.router import router as storefronts_router
@@ -241,6 +242,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         promotions_router,
         storefronts_router,
         payments_router,
+        reports_router,
         partners_router,
         s2p_router,
         suppliers_router,

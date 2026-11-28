@@ -4,7 +4,7 @@ from app.models.db_monitor import DbAlert, DbBackup, DbMetricSample
 from app.models.geo import GeoCountry, GeoNetwork, GeoRegion, GeoRegionCountry
 from app.models.partner import TenantProfile, TenantSupplier
 from app.models.partner_rate import PartnerRate, PartnerRateCard
-from app.models.payment import PaymentGateway, StoreOrder, TenantPaymentGateway
+from app.models.payment import PaymentGateway, SaleShare, StoreOrder, TenantPaymentGateway
 from app.models.platform import (
     ApiCredential,
     ApiCredentialStatus,
@@ -80,6 +80,7 @@ __all__ = [
     "RolePermission",
     "S2PProfileCountry",
     "S2PProfileSupplier",
+    "SaleShare",
     "SimCard",
     "SimEvent",
     "SimIccid",
