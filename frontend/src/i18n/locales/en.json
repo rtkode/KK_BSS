@@ -4735,7 +4735,11 @@
       "missing_one": "{count} order has a cost that couldn't be worked out (a rate card is missing a country, or the plan was deleted). It counts as zero.",
       "missing_other": "{count} orders have a cost that couldn't be worked out (a rate card is missing a country, or the plan was deleted). They count as zero.",
       "estimated_one": "{count} order was sold before costs were recorded; its cost is estimated from the rates in force when it was first reported.",
-      "estimated_other": "{count} orders were sold before costs were recorded; their costs are estimated from the rates in force when they were first reported."
+      "estimated_other": "{count} orders were sold before costs were recorded; their costs are estimated from the rates in force when they were first reported.",
+      "underCostBelow_one": "{count} order was sold in a shop for less than the shop pays at its rate card (the shop lost {amount}). The shop still owes its rate card price, so your revenue can be higher than what the customer paid. Check that shop's catalogue prices.",
+      "underCostBelow_other": "{count} orders were sold in shops for less than the shops pay at their rate cards (the shops lost {amount}). Shops still owe their rate card price, so your revenue can be higher than what customers paid. Check those shops' catalogue prices.",
+      "underCostOwn_one": "{count} order was sold for less than you pay at your rate card (a loss of {amount}). Check your catalogue prices.",
+      "underCostOwn_other": "{count} orders were sold for less than you pay at your rate card (a loss of {amount}). Check your catalogue prices."
     },
     "empty": {
       "title": "No sales in this period",
@@ -4756,7 +4760,8 @@
       "costHintPartner": "At your rate card",
       "compared": "Changes are against {from} to {to}.",
       "refunds_one": "{count} refund ({amount}), not counted in the figures",
-      "refunds_other": "{count} refunds ({amount}), not counted in the figures"
+      "refunds_other": "{count} refunds ({amount}), not counted in the figures",
+      "revenuePlatform": "Billed to partners"
     },
     "chart": {
       "title": "Revenue and profit",
@@ -4799,7 +4804,8 @@
       "itsProfit": "Its profit",
       "yourRevenue": "Your revenue",
       "yourProfit": "Your profit",
-      "lastSale": "Last sale"
+      "lastSale": "Last sale",
+      "shopMargin": "Shop margin"
     },
     "sales": {
       "title": "Transactions",
@@ -4808,7 +4814,8 @@
       "search": "Order, plan, email or code",
       "refunded": "Refunded",
       "estimated": "Cost estimated",
-      "more": "Showing the first {shown} of {count}. Download the CSV for all of them."
+      "more": "Showing the first {shown} of {count}. Download the CSV for all of them.",
+      "underCost": "Sold under cost"
     },
     "pnl": {
       "title": "Profit and loss",

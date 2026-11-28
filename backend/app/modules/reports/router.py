@@ -94,6 +94,8 @@ class ReportTotals(BaseModel):
     avg_order: float | None
     missing: int
     estimated: int
+    under_cost: int
+    under_cost_loss: float | None
 
 
 class ReportPeriod(BaseModel):
@@ -179,6 +181,7 @@ class ReportSaleRow(BaseModel):
     profit: float | None
     margin: float | None
     below: float | None
+    shop_profit: float | None  # the selling shop's own margin (negative: sold under cost)
     estimated: bool
     missing: bool
     problem: str | None
@@ -511,7 +514,7 @@ def overview(db: DbDep, ctx: ViewCtx, f: FiltersDep) -> ReportOverview:
 SALES_CSV = ["Paid at (UTC)", "Order", "Status", "Mode", "Account", "Plan", "Data", "Days",
              "Catalogue", "Country", "Supplier", "Promo code", "List price", "Discount",
              "Customer paid", "Your revenue", "Your cost", "Your profit", "Margin %",
-             "Margins below you", "Estimated", "Note"]  # fmt: skip
+             "Margins below you", "Shop margin", "Estimated", "Note"]  # fmt: skip
 
 
 @router.get("/sales", response_model=ReportSales)
@@ -545,6 +548,7 @@ def sales(
             price=_m(ln.price), discount=_m(ln.discount), total=_m(ln.total),
             revenue=_m(ln.revenue), cost=_m(ln.cost), profit=_m(ln.profit),
             margin=fin.pct(ln.profit, ln.revenue), below=_m(ln.below),
+            shop_profit=_m(ln.seller_profit),
             estimated=ln.estimated, missing=ln.missing, problem=o.cost_problem,
         ))  # fmt: skip
     if f.format == "csv":
@@ -552,7 +556,7 @@ def sales(
             r.paid_at.strftime("%Y-%m-%d %H:%M"), r.number, r.status, r.mode, r.account_name,
             r.plan_name, r.data_label, r.validity_days, r.catalogue_name,
             r.country_name or r.country, r.supplier_name, r.promo_code, r.price, r.discount,
-            r.total, r.revenue, r.cost, r.profit, r.margin, r.below,
+            r.total, r.revenue, r.cost, r.profit, r.margin, r.below, r.shop_profit,
             "yes" if r.estimated else "", r.problem,
         ] for r in rows])  # fmt: skip
     return ReportSales(head=c.head(), totals=_totals(fin.totals(lines)), rows=rows,

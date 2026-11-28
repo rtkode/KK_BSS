@@ -9312,6 +9312,8 @@ export interface components {
             margin: number | null;
             /** Below */
             below: number | null;
+            /** Shop Profit */
+            shop_profit: number | null;
             /** Estimated */
             estimated: boolean;
             /** Missing */
@@ -9379,6 +9381,10 @@ export interface components {
             missing: number;
             /** Estimated */
             estimated: number;
+            /** Under Cost */
+            under_cost: number;
+            /** Under Cost Loss */
+            under_cost_loss: number | null;
         };
         /** ReportsMeta */
         ReportsMeta: {

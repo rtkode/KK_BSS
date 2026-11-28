@@ -386,6 +386,8 @@ class Totals:
     own_orders: int = 0
     resale: Decimal = ZERO  # revenue from accounts below
     missing: int = 0
+    under_cost: int = 0  # sold by the shop for less than it pays at its rate card
+    under_cost_loss: Decimal = ZERO
     estimated: int = 0
 
     def add(self, ln: Line) -> None:
@@ -408,6 +410,9 @@ class Totals:
         else:
             self.resale += ln.revenue or ZERO
         self.missing += ln.missing
+        if ln.seller_profit is not None and ln.seller_profit < 0:
+            self.under_cost += 1
+            self.under_cost_loss += ln.seller_profit
         self.estimated += ln.estimated
 
     @property
@@ -425,6 +430,7 @@ class Totals:
             "own_sales": money(self.own_sales), "resale": money(self.resale),
             "avg_order": money(self.sales / self.orders) if self.orders else None,
             "missing": self.missing, "estimated": self.estimated,
+            "under_cost": self.under_cost, "under_cost_loss": money(self.under_cost_loss),
         }  # fmt: skip
 
 

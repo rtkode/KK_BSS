@@ -157,6 +157,11 @@ function Notices({ head, totals, set }: { head: Head; totals?: Totals; set: SetF
       {totals && totals.missing > 0 && (
         <div className="flex items-center gap-2 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-900"><CircleAlert className="size-4" />{t("reports.n.missing", { count: totals.missing })}</div>
       )}
+      {totals && totals.under_cost > 0 && (
+        <div className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900"><CircleAlert className="mt-0.5 size-4 shrink-0" />
+          <span>{head.is_platform || totals.resale ? t("reports.n.underCostBelow", { count: totals.under_cost, amount: fmtMoney(totals.under_cost_loss, head.currency) }) : t("reports.n.underCostOwn", { count: totals.under_cost, amount: fmtMoney(totals.under_cost_loss, head.currency) })}</span>
+        </div>
+      )}
       {totals && totals.estimated > 0 && (
         <div className="flex items-center gap-2 rounded-xl bg-slate-100 px-3 py-2 text-sm text-slate-700"><Info className="size-4" />{t("reports.n.estimated", { count: totals.estimated })}</div>
       )}
@@ -203,6 +208,10 @@ function useMoney(head: Head) {
   return (v: number | null | undefined) => fmtMoney(v, head.currency, lang);
 }
 
+function revLabel(t: (k: string) => string, head: Head) {
+  return head.is_platform ? t("reports.k.revenuePlatform") : t("reports.k.revenue");
+}
+
 function costLabel(t: (k: string, v?: Record<string, string | number>) => string, head: Head) {
   return head.is_platform ? t("reports.k.supplierCost") : t("reports.k.paidTo", { parent: head.buys_from });
 }
@@ -225,7 +234,7 @@ function OverviewBody({ d, set, m }: { d: NonNullable<ReturnType<typeof useOverv
       <Notices head={d.head} totals={tt} set={set} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi icon={Receipt} label={t("reports.k.sales")} value={money(tt.sales)} sub={t("reports.k.orders", { count: tt.orders })} change={delta(tt.sales, p.sales)} />
-        <Kpi icon={Wallet} label={t("reports.k.revenue")} value={money(tt.revenue)} sub={d.head.is_platform ? t("reports.k.revenueHintPlatform") : t("reports.k.revenueHintPartner")} change={delta(tt.revenue, p.revenue)} />
+        <Kpi icon={Wallet} label={revLabel(t, d.head)} value={money(tt.revenue)} sub={d.head.is_platform ? t("reports.k.revenueHintPlatform") : t("reports.k.revenueHintPartner")} change={delta(tt.revenue, p.revenue)} />
         <Kpi icon={Coins} label={costLabel(t, d.head)} value={money(tt.cost)} sub={d.head.is_platform ? t("reports.k.costHintPlatform") : t("reports.k.costHintPartner")} change={delta(tt.cost, p.cost)} invert />
         <Kpi icon={TrendingUp} label={t("reports.k.profit")} value={money(tt.profit)} sub={t("reports.k.margin", { pct: fmtPct(tt.margin) })} change={delta(tt.profit, p.profit)} strong />
       </div>
@@ -397,7 +406,7 @@ function SalesTab({ f, set, m }: { f: Filters; set: SetFn; m: ReportsMeta }) {
                     <th className={th}>{t("reports.col.paid")}</th><th className={th}>{t("reports.col.order")}</th>
                     {m.accounts.length > 0 && <th className={th}>{t("reports.col.account")}</th>}
                     <th className={th}>{t("reports.col.plan")}</th><th className={th}>{t("reports.col.country")}</th>
-                    <th className={thr}>{t("reports.col.customerPaid")}</th><th className={thr}>{t("reports.k.revenue")}</th>
+                    <th className={thr}>{t("reports.col.customerPaid")}</th>{m.accounts.length > 0 && <th className={thr}>{t("reports.col.shopMargin")}</th>}<th className={thr}>{revLabel(t, d.head)}</th>
                     <th className={thr}>{costLabel(t, d.head)}</th><th className={thr}>{t("reports.k.profit")}</th><th className={thr}>{t("reports.col.margin")}</th>
                   </tr></thead>
                   <tbody className="divide-y divide-slate-100">
@@ -416,6 +425,12 @@ function SalesTab({ f, set, m }: { f: Filters; set: SetFn; m: ReportsMeta }) {
                           {money(r.total)}
                           {!!r.discount && <span className="block text-[0.7rem] text-emerald-600">−{money(r.discount)}{r.promo_code ? ` · ${r.promo_code}` : ""}</span>}
                         </td>
+                        {m.accounts.length > 0 && (
+                          <td className={cx(tdr, (r.shop_profit ?? 0) < 0 ? "text-rose-600" : "")}>
+                            {r.status === "refunded" ? "—" : money(r.shop_profit)}
+                            {r.status !== "refunded" && (r.shop_profit ?? 0) < 0 && <span className="block text-[0.7rem] font-medium">{t("reports.sales.underCost")}</span>}
+                          </td>
+                        )}
                         <td className={tdr}>{r.status === "refunded" ? "—" : money(r.revenue)}</td>
                         <td className={tdr}>{r.status === "refunded" ? "—" : money(r.cost)}</td>
                         {r.status === "refunded" ? <td className={tdr}>—</td> : <ProfitCell v={r.profit} money={money} />}
@@ -428,7 +443,7 @@ function SalesTab({ f, set, m }: { f: Filters; set: SetFn; m: ReportsMeta }) {
                   </tbody>
                   <tfoot className="border-t-2 border-slate-200 bg-slate-50/70 font-semibold"><tr>
                     <td className={td} colSpan={m.accounts.length > 0 ? 5 : 4}>{t("reports.total")} · {t("reports.k.orders", { count: d.totals.orders })}</td>
-                    <td className={tdr}>{money(d.totals.sales)}</td><td className={tdr}>{money(d.totals.revenue)}</td><td className={tdr}>{money(d.totals.cost)}</td>
+                    <td className={tdr}>{money(d.totals.sales)}</td>{m.accounts.length > 0 && <td className={tdr} />}<td className={tdr}>{money(d.totals.revenue)}</td><td className={tdr}>{money(d.totals.cost)}</td>
                     <ProfitCell v={d.totals.profit} money={money} /><td className={tdr}>{fmtPct(d.totals.margin)}</td>
                   </tr></tfoot>
                 </table>
@@ -629,7 +644,7 @@ function GroupTable({ rows, totals, money, head }: { rows: GroupRow[]; totals: T
       <table className="min-w-full">
         <thead className="bg-slate-50/70"><tr>
           <th className={th}>{t("reports.col.name")}</th><th className={thr}>{t("reports.col.orders")}</th><th className={thr}>{t("reports.k.sales")}</th>
-          <th className={thr}>{t("reports.col.avgPrice")}</th><th className={thr}>{t("reports.k.revenue")}</th><th className={thr}>{costLabel(t, head)}</th>
+          <th className={thr}>{t("reports.col.avgPrice")}</th><th className={thr}>{revLabel(t, head)}</th><th className={thr}>{costLabel(t, head)}</th>
           <th className={thr}>{t("reports.k.profit")}</th><th className={thr}>{t("reports.col.margin")}</th><th className={th}>{t("reports.col.share")}</th>
         </tr></thead>
         <tbody className="divide-y divide-slate-100">

@@ -4881,7 +4881,11 @@
       "missing_one": "{count} pedido tiene un coste que no se pudo calcular (falta un país en una tarifa o se eliminó el plan). Cuenta como cero.",
       "missing_other": "{count} pedidos tienen un coste que no se pudo calcular (falta un país en una tarifa o se eliminó el plan). Cuentan como cero.",
       "estimated_one": "{count} pedido se vendió antes de registrar costes; su coste se estima con las tarifas vigentes cuando se informó por primera vez.",
-      "estimated_other": "{count} pedidos se vendieron antes de registrar costes; sus costes se estiman con las tarifas vigentes cuando se informaron por primera vez."
+      "estimated_other": "{count} pedidos se vendieron antes de registrar costes; sus costes se estiman con las tarifas vigentes cuando se informaron por primera vez.",
+      "underCostBelow_one": "{count} pedido se vendió en una tienda por menos de lo que la tienda paga según su tarifa (la tienda perdió {amount}). La tienda sigue debiendo el precio de su tarifa, así que tus ingresos pueden superar lo que pagó el cliente. Revisa los precios del catálogo de esa tienda.",
+      "underCostBelow_other": "{count} pedidos se vendieron en tiendas por menos de lo que pagan según sus tarifas (las tiendas perdieron {amount}). Las tiendas siguen debiendo el precio de su tarifa, así que tus ingresos pueden superar lo que pagaron los clientes. Revisa los precios del catálogo de esas tiendas.",
+      "underCostOwn_one": "{count} pedido se vendió por menos de lo que pagas según tu tarifa (una pérdida de {amount}). Revisa los precios de tu catálogo.",
+      "underCostOwn_other": "{count} pedidos se vendieron por menos de lo que pagas según tu tarifa (una pérdida de {amount}). Revisa los precios de tu catálogo."
     },
     "empty": {
       "title": "No hay ventas en este periodo",
@@ -4902,7 +4906,8 @@
       "costHintPartner": "A tu tarifa",
       "compared": "Los cambios se comparan con {from} a {to}.",
       "refunds_one": "{count} reembolso ({amount}), no se cuenta en las cifras",
-      "refunds_other": "{count} reembolsos ({amount}), no se cuentan en las cifras"
+      "refunds_other": "{count} reembolsos ({amount}), no se cuentan en las cifras",
+      "revenuePlatform": "Facturado a socios"
     },
     "chart": {
       "title": "Ingresos y beneficio",
@@ -4945,7 +4950,8 @@
       "itsProfit": "Su beneficio",
       "yourRevenue": "Tus ingresos",
       "yourProfit": "Tu beneficio",
-      "lastSale": "Última venta"
+      "lastSale": "Última venta",
+      "shopMargin": "Margen de la tienda"
     },
     "sales": {
       "title": "Transacciones",
@@ -4954,7 +4960,8 @@
       "search": "Pedido, plan, email o código",
       "refunded": "Reembolsado",
       "estimated": "Coste estimado",
-      "more": "Se muestran los primeros {shown} de {count}. Descarga el CSV para verlos todos."
+      "more": "Se muestran los primeros {shown} de {count}. Descarga el CSV para verlos todos.",
+      "underCost": "Vendido bajo coste"
     },
     "pnl": {
       "title": "Pérdidas y ganancias",

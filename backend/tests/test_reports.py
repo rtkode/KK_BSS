@@ -91,9 +91,15 @@ def test_reports_platform_and_partner(admin: Session, stripe: FakeStripe) -> Non
     assert (t["sales"], t["revenue"], t["cost"], t["profit"]) == (290.99, 228.6, 182.88, 45.72)
     assert t["below"] == 62.39  # Nova: 77.39 on the 1 GB plan, -15 on the 500 MB one
     assert t["missing"] == 0 and t["estimated"] == 0
+    # The 500 MB plan sells under what Nova pays: Nova loses 15, the platform still earns 15.
+    assert (t["under_cost"], t["under_cost_loss"]) == (1, -15.0)
     assert o["top_accounts"][0]["name"] == "Nova Mobile"
 
     sales = admin.get(f"{REP}/sales", params={"mode": "test"}).json()
+    assert sorted(r["shop_profit"] for r in sales["rows"] if r["status"] == "paid") == [
+        -15.0,
+        77.39,
+    ]
     assert sales["total_rows"] == 3
     paid = [r for r in sales["rows"] if r["status"] == "paid"]
     assert sorted((r["total"], r["revenue"], r["cost"], r["profit"]) for r in paid) == [

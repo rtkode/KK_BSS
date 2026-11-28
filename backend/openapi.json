@@ -30595,6 +30595,17 @@
             ],
             "title": "Below"
           },
+          "shop_profit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shop Profit"
+          },
           "estimated": {
             "type": "boolean",
             "title": "Estimated"
@@ -30640,6 +30651,7 @@
           "profit",
           "margin",
           "below",
+          "shop_profit",
           "estimated",
           "missing",
           "problem"
@@ -30892,6 +30904,21 @@
           "estimated": {
             "type": "integer",
             "title": "Estimated"
+          },
+          "under_cost": {
+            "type": "integer",
+            "title": "Under Cost"
+          },
+          "under_cost_loss": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Under Cost Loss"
           }
         },
         "type": "object",
@@ -30914,7 +30941,9 @@
           "resale",
           "avg_order",
           "missing",
-          "estimated"
+          "estimated",
+          "under_cost",
+          "under_cost_loss"
         ],
         "title": "ReportTotals"
       },
