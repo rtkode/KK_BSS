@@ -431,11 +431,21 @@ def install_builtin(db: Session, settings: Settings) -> list[str]:
         except TemplateError:
             continue
         t = db.scalar(select(StorefrontTemplate).where(StorefrontTemplate.key == up.manifest.key))
-        if (
-            t is None
-            or t.latest is None
-            or version_tuple(up.manifest.version) > version_tuple(t.latest.version)
-        ):
+        # Compare with the highest version held, not the newest row: an older version can be
+        # added later (by hand or by a test), and created_at only has one-second precision.
+        held = (
+            list(
+                db.scalars(
+                    select(StorefrontTemplateVersion.version).where(
+                        StorefrontTemplateVersion.template_id == t.id
+                    )
+                )
+            )
+            if t is not None
+            else []
+        )
+        top = max((version_tuple(x) for x in held), default=None)
+        if t is None or top is None or version_tuple(up.manifest.version) > top:
             v = install(db, settings, data, actor="system", notes="Shipped with the platform")
             added.append(f"{up.manifest.key} {up.manifest.version}")
             t = v.template
