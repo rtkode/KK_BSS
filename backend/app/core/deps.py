@@ -15,7 +15,7 @@ from app.core import catalog
 from app.core.config import Settings
 from app.core.database import Database
 from app.models import AuthSession, Tenant, User
-from app.services import mail, security, sessions
+from app.services import mail, security, sessions, view_as
 from app.services.audit import RequestMeta
 from app.services.tenancy import can_access
 
@@ -65,6 +65,11 @@ class SessionContext:
     # Permissions that are inert in the caller's account (module off or view-only): see
     # sessions.inert_permissions. Used only when checking what the caller may grant.
     inert: frozenset[str] = frozenset()
+    # Set while the session views the app as an account below (services/view_as). Then `user`
+    # is a read-only stand-in in the viewed account, and `viewer` is the real signed-in user.
+    view: view_as.ViewState | None = None
+    viewer: User | None = None
+    viewer_permissions: set[str] | None = None
 
     @property
     def grantable(self) -> set[str]:
@@ -103,13 +108,38 @@ def get_session_context(request: Request, db: DbDep, settings: SettingsDep) -> S
         sent = request.headers.get("x-csrf-token", "")
         if not secrets.compare_digest(sent, active.session.csrf_token):
             raise HTTPException(status.HTTP_403_FORBIDDEN, "csrf_failed")
+    permissions = sessions.user_permissions(db, active.user)
+    two_factor_on = security.two_factor_enabled(db)
+    view = None
+    if active.session.view_tenant_id is not None:
+        view = view_as.current(db, active.session, active.user, permissions, get_meta(request))
+    if view is None:
+        return SessionContext(
+            session=active.session,
+            user=active.user,
+            permissions=permissions,
+            roles=sessions.user_role_keys(db, active.user),
+            two_factor_on=two_factor_on,
+            inert=frozenset(sessions.inert_permissions(db, active.user)),
+        )
+    # Viewing as an account below: read-only, scoped to that account.
+    path = request.url.path.removeprefix(request.scope.get("root_path", ""))
+    path = path.removeprefix("/api/v1")
+    if request.method not in SAFE_METHODS and (request.method, path) not in (
+        view_as.ALLOWED_WRITES
+    ):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "view_as_read_only")
+    if (request.method, path) not in {("POST", "/view-as/stop"), ("POST", "/auth/logout")}:
+        view_as.guard_session(db)
     return SessionContext(
         session=active.session,
-        user=active.user,
-        permissions=sessions.user_permissions(db, active.user),
-        roles=sessions.user_role_keys(db, active.user),
-        two_factor_on=security.two_factor_enabled(db),
-        inert=frozenset(sessions.inert_permissions(db, active.user)),
+        user=view_as.ViewedUser(active.user, view.tenant),  # type: ignore[arg-type]
+        permissions=view.permissions,
+        roles=view.roles,
+        two_factor_on=two_factor_on,
+        view=view,
+        viewer=active.user,
+        viewer_permissions=permissions,
     )
 
 

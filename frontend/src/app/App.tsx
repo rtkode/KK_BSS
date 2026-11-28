@@ -29,6 +29,7 @@ import { SettingsHomePage } from "@/modules/system/SettingsHomePage";
 import { MenuPage } from "@/modules/system/MenuPage";
 import { ComingSoonPage } from "@/modules/system/ComingSoonPage";
 import { MailPage } from "@/modules/mail/MailPage";
+import { ViewAsPage } from "@/modules/viewAs/ViewAs";
 import { AdminLayout } from "./AdminLayout";
 import { Gate } from "./Gate";
 import { Need } from "./Need";
@@ -64,6 +65,7 @@ export function App() {
         <Route path="settings/appearance" element={<Need any={["branding.view"]}><AppearancePage /></Need>} />
         <Route path="settings/branding" element={<Need any={["branding.view"]}><BrandingPage /></Need>} />
         <Route path="me/appearance" element={<MyAppearancePage />} />
+        <Route path="view-as" element={<Need any={["tenants.view_as"]}><ViewAsPage /></Need>} />
         <Route path="audit" element={<Need any={["audit.view"]}><AuditPage /></Need>} />
         <Route path="network" element={<Need any={["tenants.view"]}><NetworkPage /></Need>} />
         <Route path="network/new" element={<Need any={["tenants.manage"]}><PartnerWizard /></Need>} />

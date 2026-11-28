@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
+import { ViewAsButton, canViewAs } from "@/modules/viewAs/ViewAs";
 import { keys, useMe } from "@/app/queries";
 import { CopyLine } from "@/modules/branding/BrandingPage";
 import { ApiKeysPanel } from "@/modules/api/ApiKeysPanel";
@@ -64,9 +65,10 @@ export function PartnerPage() {
       </nav>
       <PageHeader title={p.name} icon={<PartnerLogo name={p.name} url={p.logo_url} tier={tier} className="size-12 rounded-2xl text-base sm:size-14" />}
         subtitle={[t(`partners.tier.${tier}`), pr.code, pr.segment ? t(`partners.segment.${pr.segment}`) : null].filter(Boolean).join(" · ")}
-        actions={p.rights.manage ? (
+        actions={p.rights.manage || canViewAs(me, p.id, p.type) ? (
           <div className="flex flex-wrap gap-2">
-            {p.status === "onboarding" ? (
+            <ViewAsButton tenantId={p.id} tenantName={p.name} tenantType={p.type} />
+            {!p.rights.manage ? null : p.status === "onboarding" ? (
               <>
                 <Button variant="danger" onClick={() => setConfirm("discard")}><Trash2 className="size-4" />{t("partners.page.discard")}</Button>
                 <Button onClick={() => nav(`/network/${p.id}/setup`)}><Rocket className="size-4" />{t("partners.page.continue")}</Button>

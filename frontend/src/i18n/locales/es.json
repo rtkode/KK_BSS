@@ -88,7 +88,10 @@
     "code_taken": "Ese código ya está en uso.",
     "network_exists": "Esa red ya está en la lista de este país.",
     "wrong_login_page": "Esta no es tu página de inicio de sesión.",
-    "portal_not_found": "Esta dirección de inicio de sesión no está en uso."
+    "portal_not_found": "Esta dirección de inicio de sesión no está en uso.",
+    "view_as_read_only": "Estás viendo como un socio, así que no se puede cambiar nada. Sal de la vista para hacer cambios.",
+    "already_viewing": "Ya estás viendo como un socio. Sal primero de esa vista.",
+    "user_not_found": "Esa persona no está en esta cuenta."
   },
   "_meta": {
     "name": "Español"
@@ -5221,6 +5224,42 @@
       "paused": "Ventas en pausa:",
       "pausedRest": "a su monedero le quedan {amount}, que no cubren la próxima venta. Recárguelo y las ventas se reanudan solas.",
       "open": "Abrir monedero"
+    }
+  },
+  "viewAs": {
+    "menu": "Ver como un socio",
+    "button": "Ver como socio",
+    "start": "Empezar a ver",
+    "exit": "Salir de la vista",
+    "banner": {
+      "asAccount": "Viendo como {account}",
+      "asUser": "Viendo como {user} en {account}",
+      "readOnly": "solo lectura, no se puede cambiar nada",
+      "until": "termina a las {time}"
+    },
+    "dialog": {
+      "title": "Ver como {account}",
+      "intro": "Abre la aplicación tal como la ve esta cuenta: su menú, módulos, catálogos, monedero e informes, con sus propios precios y nada de lo que hay por encima. Úsalo para revisar una configuración o atender una consulta de soporte.",
+      "asAdmin": "Como administrador de la cuenta",
+      "asAdminHint": "Todo lo que permiten los módulos de la cuenta",
+      "disabled": "Desactivado",
+      "ruleReadOnly": "Solo lectura: guardar, activar y enviar están bloqueados mientras ves.",
+      "ruleSame": "Nunca ves más de lo que puedes ver tú, y se aplican las reglas de la cuenta (no ve los costes de arriba).",
+      "ruleLogged": "El inicio y el final quedan en tu registro de auditoría. La vista termina sola a las 2 horas."
+    },
+    "page": {
+      "title": "Ver como socio",
+      "subtitle": "Abre la aplicación como la ve un socio, subsocio o revendedor por debajo de ti, en solo lectura.",
+      "search": "Buscar por nombre o por la cuenta de arriba",
+      "account": "Cuenta",
+      "below": "Bajo",
+      "status": "Estado",
+      "none": "No se encontraron cuentas."
+    },
+    "status": {
+      "active": "Activo",
+      "suspended": "Suspendido",
+      "onboarding": "En configuración"
     }
   }
 }

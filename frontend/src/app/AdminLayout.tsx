@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, CornerDownLeft, LayoutDashboard, LogOut, Menu as MenuIcon, Palette, Search, ShieldAlert, ShieldCheck, X } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, CornerDownLeft, Eye, LayoutDashboard, LogOut, Menu as MenuIcon, Palette, Search, ShieldAlert, ShieldCheck, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -12,6 +12,7 @@ import { initials, useNav, type Nav, type NavEntry, type NavGroup, type NavItem 
 import { useCurrentBranding, useMe } from "./queries";
 import { ThemePreviewContext, themeDef, type AppearancePreview, type NavStyle } from "./themes";
 import { WalletBanner } from "@/modules/wallets/WalletBanner";
+import { VIEW_AS, ViewAsBanner } from "@/modules/viewAs/ViewAs";
 
 type Me = ReturnType<typeof useMe>["data"];
 
@@ -76,6 +77,7 @@ export function AdminLayout() {
   return (
     <ThemePreviewContext.Provider value={setPreview}>
       <div className="app-canvas min-h-screen">
+        <ViewAsBanner me={me} />
         {/* One tree for every theme, so switching menu styles never remounts the page. */}
         <div className={cx("flex min-h-screen", nav === "topbar" && "flex-col")}>
           {nav === "topbar" ? (
@@ -475,6 +477,7 @@ function AccountMenu({ me, onSignOut, placement, compact, dark }: { me: Me; onSi
         <div className="my-1 h-px bg-slate-100" />
         <MenuRow to="/me/appearance" icon={<Palette className="h-4 w-4" />}>{t("layout.myAppearance")}</MenuRow>
         {canSecurity && <MenuRow to="/settings/security" icon={<ShieldCheck className="h-4 w-4" />}>{t("layout.security")}</MenuRow>}
+        {me?.permissions.includes(VIEW_AS) && <MenuRow to="/view-as" icon={<Eye className="h-4 w-4" />}>{t("viewAs.menu")}</MenuRow>}
         <div className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-sm text-slate-700">
           <span>{t("language.label")}</span>
           <LanguagePicker className="[&_select]:max-w-[9.5rem] [&_svg]:hidden" />

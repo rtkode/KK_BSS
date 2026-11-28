@@ -55,8 +55,9 @@ from app.modules.system.menu_router import router as menu_router
 from app.modules.system.router import router as system_router
 from app.modules.system.security_router import router as security_router
 from app.modules.tenants.router import router as tenants_router
+from app.modules.view_as.router import router as view_as_router
 from app.modules.wallets.router import router as wallets_router
-from app.services import db_monitor, db_worker, sessions
+from app.services import db_monitor, db_worker, sessions, view_as
 from app.services.bootstrap import bootstrap, start_sandbox
 from app.services.db_switch import SwitchState
 
@@ -252,6 +253,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         inventory_router,
         dashboard_router,
         commerce_router,
+        view_as_router,
     )
     for router in admin_routers:
         app.include_router(router, prefix=API_PREFIX)
@@ -277,6 +279,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response.headers["Access-Control-Max-Age"] = "600"
         response.headers.setdefault("Cache-Control", "no-store")
         return response
+
+    @app.exception_handler(view_as.ReadOnlyViolation)
+    async def view_as_read_only(request: Request, exc: view_as.ReadOnlyViolation) -> Response:
+        """A write slipped past the request check while viewing as a partner: refuse it."""
+        log.warning("Refused a write while viewing as a partner: %s %s (%s)",
+                    request.method, request.url.path, exc)  # fmt: skip
+        return JSONResponse({"detail": "view_as_read_only"}, status_code=403)
 
     @app.exception_handler(PartnerApiError)
     async def partner_api_error(request: Request, exc: PartnerApiError) -> Response:

@@ -33,6 +33,7 @@ from app.core.security import (
 from app.models import AuthSession, Branding, User, UserStatus
 from app.models.base import utcnow
 from app.modules.branding.router import Font, Theme
+from app.modules.view_as.router import ViewAsState, state_of
 from app.services import audit, email_code, login_portal, security, sessions
 from app.services.login_portal import Portal
 from app.services.tenancy import is_active_chain
@@ -77,6 +78,9 @@ class Me(BaseModel):
     login_url: str  # this person's sign-in page (where signing out goes)
     status: AuthStep
     csrf_token: str
+    # Set while viewing the app as an account below (read-only): the account and tenant fields
+    # above are then the viewed account's, and permissions are what it would have.
+    view_as: ViewAsState | None = None
 
 
 DashboardStyle = Literal["ivory", "pearl", "sage", "rose", "midnight", "mono"]
@@ -310,7 +314,8 @@ def logout(
 @router.get("/me", response_model=Me)
 def me(ctx: SessionDep, db: DbDep, settings: SettingsDep, request: Request) -> Me:
     u = ctx.user
-    page = login_portal.portal_for_tenant(db, u.tenant_id)
+    # Signing out goes to the real person's own sign-in page, also while viewing as a partner.
+    page = login_portal.portal_for_tenant(db, (ctx.viewer or u).tenant_id)
     return Me(
         login_url=login_portal.login_url(settings, page, str(request.base_url)),
         id=str(u.id),
@@ -332,6 +337,7 @@ def me(ctx: SessionDep, db: DbDep, settings: SettingsDep, request: Request) -> M
         appearance=_my_appearance(u),
         status=ctx.pending_step(settings) or "ok",
         csrf_token=ctx.session.csrf_token,
+        view_as=state_of(ctx),
     )
 
 

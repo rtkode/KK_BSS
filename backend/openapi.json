@@ -13472,6 +13472,137 @@
         }
       }
     },
+    "/api/v1/view-as/targets": {
+      "get": {
+        "tags": [
+          "view-as"
+        ],
+        "summary": "Targets",
+        "description": "Every account below the caller's own, which they may view as.",
+        "operationId": "targets_api_v1_view_as_targets_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Target"
+                  },
+                  "type": "array",
+                  "title": "Response Targets Api V1 View As Targets Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/view-as/targets/{tenant_id}/users": {
+      "get": {
+        "tags": [
+          "view-as"
+        ],
+        "summary": "Target Users",
+        "description": "The people of an account below, to view as one of them. Needs `users.view` too.",
+        "operationId": "target_users_api_v1_view_as_targets__tenant_id__users_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TargetUser"
+                  },
+                  "title": "Response Target Users Api V1 View As Targets  Tenant Id  Users Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/view-as/start": {
+      "post": {
+        "tags": [
+          "view-as"
+        ],
+        "summary": "Start",
+        "description": "Switch this session to a read-only view as an account below (or one of its users).",
+        "operationId": "start_api_v1_view_as_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewAsState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/view-as/stop": {
+      "post": {
+        "tags": [
+          "view-as"
+        ],
+        "summary": "Stop",
+        "description": "Leave the view and return to your own account. Does nothing if not viewing.",
+        "operationId": "stop_api_v1_view_as_stop_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
     "/partner-api/v1/ping": {
       "get": {
         "tags": [
@@ -25120,6 +25251,16 @@
           "csrf_token": {
             "type": "string",
             "title": "Csrf Token"
+          },
+          "view_as": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ViewAsState"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -36379,6 +36520,32 @@
         ],
         "title": "SpikeOut"
       },
+      "StartForm": {
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tenant_id"
+        ],
+        "title": "StartForm"
+      },
       "StatementOut": {
         "properties": {
           "digest": {
@@ -38470,6 +38637,87 @@
         ],
         "title": "TableOut"
       },
+      "Target": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "parent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Name"
+          },
+          "tier": {
+            "type": "string",
+            "title": "Tier"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "type",
+          "status",
+          "parent_name",
+          "tier"
+        ],
+        "title": "Target"
+      },
+      "TargetUser": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Roles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "full_name",
+          "email",
+          "status",
+          "roles"
+        ],
+        "title": "TargetUser"
+      },
       "TemplateForm": {
         "properties": {
           "enabled": {
@@ -39970,6 +40218,92 @@
           "level"
         ],
         "title": "VariableOut"
+      },
+      "ViewAsState": {
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "title": "Tenant Id"
+          },
+          "tenant_name": {
+            "type": "string",
+            "title": "Tenant Name"
+          },
+          "tenant_type": {
+            "type": "string",
+            "title": "Tenant Type"
+          },
+          "tenant_status": {
+            "type": "string",
+            "title": "Tenant Status"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
+          "user_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Name"
+          },
+          "user_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Email"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "viewer_name": {
+            "type": "string",
+            "title": "Viewer Name"
+          },
+          "viewer_email": {
+            "type": "string",
+            "title": "Viewer Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tenant_id",
+          "tenant_name",
+          "tenant_type",
+          "tenant_status",
+          "user_id",
+          "user_name",
+          "user_email",
+          "started_at",
+          "expires_at",
+          "viewer_name",
+          "viewer_email"
+        ],
+        "title": "ViewAsState"
       },
       "WalletDetail": {
         "properties": {

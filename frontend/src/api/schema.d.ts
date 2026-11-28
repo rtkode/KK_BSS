@@ -4170,6 +4170,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/view-as/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Targets
+         * @description Every account below the caller's own, which they may view as.
+         */
+        get: operations["targets_api_v1_view_as_targets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/view-as/targets/{tenant_id}/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Target Users
+         * @description The people of an account below, to view as one of them. Needs `users.view` too.
+         */
+        get: operations["target_users_api_v1_view_as_targets__tenant_id__users_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/view-as/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start
+         * @description Switch this session to a read-only view as an account below (or one of its users).
+         */
+        post: operations["start_api_v1_view_as_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/view-as/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop
+         * @description Leave the view and return to your own account. Does nothing if not viewing.
+         */
+        post: operations["stop_api_v1_view_as_stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/partner-api/v1/ping": {
         parameters: {
             query?: never;
@@ -7752,6 +7832,7 @@ export interface components {
             status: "ok" | "password_change_required" | "mfa_enrollment_required" | "mfa_required";
             /** Csrf Token */
             csrf_token: string;
+            view_as?: components["schemas"]["ViewAsState"] | null;
         };
         /** MeOut */
         MeOut: {
@@ -10929,6 +11010,16 @@ export interface components {
             /** Kind */
             kind: string;
         };
+        /** StartForm */
+        StartForm: {
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** User Id */
+            user_id?: string | null;
+        };
         /** StatementOut */
         StatementOut: {
             /** Digest */
@@ -11536,6 +11627,34 @@ export interface components {
             /** Unused Indexes */
             unused_indexes: string[];
         };
+        /** Target */
+        Target: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            /** Status */
+            status: string;
+            /** Parent Name */
+            parent_name: string | null;
+            /** Tier */
+            tier: string;
+        };
+        /** TargetUser */
+        TargetUser: {
+            /** Id */
+            id: string;
+            /** Full Name */
+            full_name: string;
+            /** Email */
+            email: string;
+            /** Status */
+            status: string;
+            /** Roles */
+            roles: string[];
+        };
         /** TemplateForm */
         TemplateForm: {
             /**
@@ -12037,6 +12156,37 @@ export interface components {
             advice: string | null;
             /** Level */
             level: string;
+        };
+        /** ViewAsState */
+        ViewAsState: {
+            /** Tenant Id */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Tenant Type */
+            tenant_type: string;
+            /** Tenant Status */
+            tenant_status: string;
+            /** User Id */
+            user_id: string | null;
+            /** User Name */
+            user_name: string | null;
+            /** User Email */
+            user_email: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Viewer Name */
+            viewer_name: string;
+            /** Viewer Email */
+            viewer_email: string;
         };
         /** WalletDetail */
         WalletDetail: {
@@ -20698,6 +20848,108 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CommerceOut"];
                 };
+            };
+        };
+    };
+    targets_api_v1_view_as_targets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Target"][];
+                };
+            };
+        };
+    };
+    target_users_api_v1_view_as_targets__tenant_id__users_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetUser"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_api_v1_view_as_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ViewAsState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_api_v1_view_as_stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

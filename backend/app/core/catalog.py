@@ -136,6 +136,11 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef("tenants.manage", "tenants", "Create, change and suspend partners and resellers"),
     PermissionDef("modules.manage", "tenants", "Switch modules on or off for partners below you"),
     PermissionDef(
+        "tenants.view_as",
+        "tenants",
+        "View the app as a partner or reseller below you sees it (read-only, logged)",
+    ),
+    PermissionDef(
         "tenants.rates",
         "tenants",
         "Build, import and activate the rate cards partners below you buy at",
@@ -245,7 +250,7 @@ SUBMODULES: tuple[SubModuleDef, ...] = (
         "tenants",
         "Partners and resellers",
         "See, add and change accounts below",
-        ("tenants.view", "tenants.manage"),
+        ("tenants.view", "tenants.manage", "tenants.view_as"),
     ),
     SubModuleDef(
         "tenants.rates",
@@ -336,7 +341,7 @@ SUPER_ADMIN_ROLE = "super_admin"
 
 _PARTNER_ADMIN = (
     "branding.view", "branding.manage", "mail.manage", "audit.view",
-    "tenants.view", "tenants.manage", "modules.manage", "tenants.rates",
+    "tenants.view", "tenants.manage", "modules.manage", "tenants.rates", "tenants.view_as",
     "users.view", "users.manage", "roles.manage", "masters.view",
     "api.credentials.view", "api.credentials.manage", "api.live.approve",
     "inventory.view", "catalogue.view", "catalogue.manage", "promo.view", "promo.manage",

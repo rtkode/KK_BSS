@@ -88,7 +88,10 @@
     "code_taken": "That code is already used.",
     "network_exists": "That network is already listed for this country.",
     "wrong_login_page": "This isn't your sign-in page.",
-    "portal_not_found": "This sign-in address isn't in use."
+    "portal_not_found": "This sign-in address isn't in use.",
+    "view_as_read_only": "You're viewing as a partner, so nothing can be changed. Exit the view to make changes.",
+    "already_viewing": "You're already viewing as a partner. Exit that view first.",
+    "user_not_found": "That person isn't in this account."
   },
   "_meta": {
     "name": "English"
@@ -5067,6 +5070,42 @@
       "paused": "Sales are paused:",
       "pausedRest": "your wallet has {amount} left, which doesn't cover the next sale. Top it up and sales start again by themselves.",
       "open": "Open wallet"
+    }
+  },
+  "viewAs": {
+    "menu": "View as a partner",
+    "button": "View as partner",
+    "start": "Start viewing",
+    "exit": "Exit view",
+    "banner": {
+      "asAccount": "Viewing as {account}",
+      "asUser": "Viewing as {user} at {account}",
+      "readOnly": "read-only, nothing can be changed",
+      "until": "ends at {time}"
+    },
+    "dialog": {
+      "title": "View as {account}",
+      "intro": "Open the app exactly as this account sees it: its menu, modules, catalogues, wallet and reports, with its own prices and nothing from above it. Use it to check a set-up or follow a support question.",
+      "asAdmin": "As the account's admin",
+      "asAdminHint": "Everything the account's modules allow",
+      "disabled": "Disabled",
+      "ruleReadOnly": "Read-only: saving, switching and sending are all blocked while you view.",
+      "ruleSame": "You never see more than you can see yourself, and the account's own rules apply (it doesn't see the costs above it).",
+      "ruleLogged": "Starting and ending are written to your audit log. The view ends by itself after 2 hours."
+    },
+    "page": {
+      "title": "View as partner",
+      "subtitle": "Open the app as a partner, sub-partner or reseller below you sees it, read-only.",
+      "search": "Search by name or the account above it",
+      "account": "Account",
+      "below": "Under",
+      "status": "Status",
+      "none": "No accounts found."
+    },
+    "status": {
+      "active": "Active",
+      "suspended": "Suspended",
+      "onboarding": "Being set up"
     }
   }
 }
