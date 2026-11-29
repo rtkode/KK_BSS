@@ -5280,6 +5280,26 @@
     }
   },
   "customers": {
+    "geo": {
+      "title": "De dónde sacan las tiendas el país del visitante",
+      "mode_ip": "Búsqueda por IP",
+      "mode_ipHint": "La dirección IP del visitante se busca en una base de datos de países gratuita (DB-IP Lite) guardada en este servidor. Funciona en cualquier alojamiento.",
+      "mode_cdn": "Cabecera de la CDN",
+      "mode_cdnHint": "La CDN o el proxy delante (Cloudflare, CloudFront…) envía el país en cada petición. Úsalo cuando las tiendas estén detrás de una.",
+      "mode_auto": "Cabecera de la CDN, si no, búsqueda por IP",
+      "mode_autoHint": "La cabecera cuando la hay; la búsqueda por IP cuando no.",
+      "headers": "Cabeceras con el país (gana la primera que aparezca)",
+      "dbReady": "Base de datos de países lista (actualizada el {date}). Se actualiza sola cada mes.",
+      "dbMissing": "La base de datos de países aún no está en este servidor. Se descarga al arrancar; o actualízala ahora.",
+      "dbUpdate": "Actualizar ahora",
+      "dbUpdated": "Base de datos de países actualizada.",
+      "save": "Guardar origen de la ubicación",
+      "saved": "Origen de la ubicación guardado.",
+      "platformOnly": "Lo fija la plataforma para todas las tiendas.",
+      "fromIp": "búsqueda por IP",
+      "unknownIp": "Ahora mismo las tiendas no saben dónde estás por tu dirección IP: en localhost y redes privadas no hay una dirección pública que buscar, o la base de datos de países no está lista.",
+      "testCountry": "GEO_TEST_COUNTRY={country} está configurado en este servidor: todo visitante se trata como si estuviera en {country}. Quítalo en producción."
+    },
     "title": "Clientes",
     "subtitle": "Quién compra en tu tienda, los eSIM y planes que tiene y qué datos le pide la tienda",
     "kpi": {

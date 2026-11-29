@@ -27,13 +27,15 @@ from app.core.deps import (
     MetaDep,
     SessionContext,
     SettingsDep,
+    client_ip,
     require,
     tenant_in_scope,
 )
 from app.models import Customer, CustomerService, MailLog, StoreOrder, Tenant
 from app.models.base import utcnow
 from app.models.customer import CUSTOMER_FIELDS, KYC_DOCUMENTS, SERVICE_STATUSES
-from app.services import audit, partners
+from app.models.platform import TenantType
+from app.services import audit, geoip, partners
 from app.services import customers as svc
 from app.services import fulfilment as ful
 
@@ -218,9 +220,22 @@ class ServiceStatusIn(BaseModel):
 
 
 class LocationOut(BaseModel):
+    """Where the shops' visitors' country comes from (set by the platform), and what it gives
+    for the person looking now."""
+
+    mode: Literal["auto", "ip", "cdn"]
+    headers: list[str]
+    database_ready: bool
+    database_updated_at: datetime | None
+    test_country: str | None
     country: str | None
     source: str | None
-    headers: list[str]
+    can_edit: bool
+
+
+class LocationIn(BaseModel):
+    mode: Literal["auto", "ip", "cdn"]
+    headers: list[str] = Field(default_factory=list, max_length=10)
 
 
 class ActionOut(BaseModel):
@@ -483,12 +498,60 @@ def get_settings(db: DbDep, ctx: ViewCtx, tenant_id: uuid.UUID | None = None) ->
     return _settings_out(db, ctx, tenant_in_scope(db, ctx, tenant_id))
 
 
+def _platform(db: Session, ctx: SessionContext) -> bool:
+    t = db.get(Tenant, ctx.user.tenant_id)
+    return t is not None and t.type is TenantType.PLATFORM
+
+
+def _location_out(db: Session, settings: SettingsDep, request: Request,
+                  ctx: SessionContext) -> LocationOut:  # fmt: skip
+    src = svc.geo_source(db, settings)
+    st = geoip.status(settings)
+    country, source = svc.locate(db, settings, request.headers, client_ip(request))
+    return LocationOut(
+        mode=src.source, headers=src.headers, database_ready=st.ready,
+        database_updated_at=st.updated_at, test_country=settings.geo_test_country or None,
+        country=country, source=source,
+        can_edit=_platform(db, ctx) and "customers.settings" in ctx.permissions,
+    )  # fmt: skip
+
+
 @router.get("/settings/location", response_model=LocationOut)
-def my_location(request: Request, settings: SettingsDep, ctx: ViewCtx) -> LocationOut:
-    """The country the shops would see for you now, to check the location settings."""
-    country, source = svc.locate(settings, request.headers)
-    names = [h.strip() for h in settings.geo_country_headers.split(",") if h.strip()]
-    return LocationOut(country=country, source=source, headers=names)
+def get_location(request: Request, db: DbDep, settings: SettingsDep, ctx: ViewCtx) -> LocationOut:
+    """Where visitors' country comes from, and the country the shops see for you now."""
+    return _location_out(db, settings, request, ctx)
+
+
+@router.put("/settings/location", response_model=LocationOut)
+def save_location(body: LocationIn, request: Request, db: DbDep, settings: SettingsDep,
+                  meta: MetaDep, ctx: SettingsCtx) -> LocationOut:  # fmt: skip
+    """Platform only: IP lookup, CDN header, or the header with the IP as fallback."""
+    if not _platform(db, ctx):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "platform_only")
+    before = svc.geo_source(db, settings)
+    try:
+        after = svc.save_geo_source(db, settings, body.mode, body.headers)
+    except svc.CustomerError as e:
+        raise _bad(str(e)) from None
+    _record(db, meta, ctx, "customers.location_source_saved", "system", svc.GEO_KEY,
+            {"mode": before.source, "headers": before.headers},
+            {"mode": after.source, "headers": after.headers})  # fmt: skip
+    return _location_out(db, settings, request, ctx)
+
+
+@router.post("/settings/location/database", response_model=LocationOut)
+def update_location_database(request: Request, db: DbDep, settings: SettingsDep,
+                             meta: MetaDep, ctx: SettingsCtx) -> LocationOut:  # fmt: skip
+    """Platform only: download the IP to country database now (it also updates monthly)."""
+    if not _platform(db, ctx):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "platform_only")
+    try:
+        geoip.update(settings)
+    except Exception as e:
+        raise _bad(str(e)) from None
+    _record(db, meta, ctx, "customers.location_database_updated", "system", svc.GEO_KEY,
+            None, None)  # fmt: skip
+    return _location_out(db, settings, request, ctx)
 
 
 @router.put("/settings", response_model=DataSettingsOut)

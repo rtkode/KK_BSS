@@ -23,9 +23,10 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.crypto import Encryptor
-from app.models import Customer, CustomerDataSettings, GeoCountry, StoreOrder, Tenant
+from app.models import Customer, CustomerDataSettings, GeoCountry, StoreOrder, SystemSetting, Tenant
 from app.models.base import utcnow
 from app.models.customer import CUSTOMER_FIELDS, FIELD_MODES, KYC_DOCUMENTS, SERVICES
+from app.services import geoip
 from app.services.tenancy import ancestor_ids
 
 LABELS = {
@@ -217,20 +218,69 @@ def form_out(eff: Effective, db: Session) -> dict[str, Any]:
     }  # fmt: skip
 
 
-def visitor_country(settings: Settings, headers: Any) -> str | None:
-    """The visitor's country from the CDN's or proxy's header (None when not known)."""
-    return locate(settings, headers)[0]
+# How the platform finds a shop visitor's country (Customers > Settings > Location source, platform
+# only; every shop uses it). ip: the visitor's address in the country database (services/geoip);
+# cdn: a header set by the CDN or proxy in front (Cloudflare's CF-IPCountry...); auto: the header
+# when there is one, else the IP.
+GEO_KEY = "customers.geo_source"
+GEO_SOURCES = ("auto", "ip", "cdn")
 
 
-def locate(settings: Settings, headers: Any) -> tuple[str | None, str | None]:
-    """The visitor's country and where it came from (a header name or GEO_TEST_COUNTRY)."""
+@dataclass
+class GeoSource:
+    source: str
+    headers: list[str]
+
+
+def geo_source(db: Session, settings: Settings) -> GeoSource:
+    row = db.get(SystemSetting, GEO_KEY)
+    v = row.value if row is not None and isinstance(row.value, dict) else {}
+    src = str(v["source"]) if v.get("source") in GEO_SOURCES else "auto"
+    raw = v.get("headers") or settings.geo_country_headers
+    names = [h.strip().lower() for h in str(raw).split(",") if h.strip()]
+    return GeoSource(src, names)
+
+
+def save_geo_source(db: Session, settings: Settings, source: str, headers: list[str]) -> GeoSource:
+    if source not in GEO_SOURCES:
+        raise CustomerError("Pick where the visitor's country comes from.")
+    names = [h.strip().lower() for h in headers if h.strip()]
+    if any(not re.fullmatch(r"[a-z0-9\-]{1,60}", h) for h in names):
+        raise CustomerError("Header names: letters, digits and dashes only.")
+    if source != "ip" and not names:
+        raise CustomerError("Name at least one header for the CDN to send the country in.")
+    value = {"source": source, "headers": ",".join(names)}
+    row = db.get(SystemSetting, GEO_KEY)
+    if row is None:
+        db.add(SystemSetting(key=GEO_KEY, value=value))
+    else:
+        row.value = value
+    db.flush()
+    return geo_source(db, settings)
+
+
+def visitor_country(db: Session, settings: Settings, headers: Any, ip: str | None) -> str | None:
+    """The visitor's country (None when not known)."""
+    return locate(db, settings, headers, ip)[0]
+
+
+def locate(db: Session, settings: Settings, headers: Any,
+           ip: str | None) -> tuple[str | None, str | None]:  # fmt: skip
+    """The visitor's country and where it came from: GEO_TEST_COUNTRY, a header's name, or
+    "ip" (the visitor's address in the country database)."""
     if settings.geo_test_country:
         return (settings.geo_test_country.strip().upper()[:2] or None), "GEO_TEST_COUNTRY"
-    for name in (h.strip() for h in settings.geo_country_headers.split(",")):
+    src = geo_source(db, settings)
+    if src.source == "ip":
+        c = geoip.country(settings, ip)
+        return (c, "ip") if c else (None, None)
+    for name in src.headers:
         v = (headers.get(name) or "").strip().upper() if name else ""
         # XX / T1 (Tor) and the like mean "unknown".
         if re.fullmatch(r"[A-Z]{2}", v) and v not in ("XX", "ZZ", "T1", "A1", "A2", "O1"):
             return v, name
+    if src.source == "auto" and (c := geoip.country(settings, ip)) is not None:
+        return c, "ip"
     return None, None
 
 

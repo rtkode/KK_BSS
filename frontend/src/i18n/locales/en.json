@@ -5124,6 +5124,26 @@
     }
   },
   "customers": {
+    "geo": {
+      "title": "Where the shops get the visitor's country",
+      "mode_ip": "IP lookup",
+      "mode_ipHint": "The visitor's IP address is looked up in a free country database (DB-IP Lite) kept on this server. Works on any hosting.",
+      "mode_cdn": "CDN header",
+      "mode_cdnHint": "The CDN or proxy in front (Cloudflare, CloudFront…) sends the country with every request. Use this once the shops run behind one.",
+      "mode_auto": "CDN header, else IP lookup",
+      "mode_autoHint": "The header when there is one, the IP lookup when not.",
+      "headers": "Headers holding the country (first one found wins)",
+      "dbReady": "Country database ready (updated {date}). It updates itself monthly.",
+      "dbMissing": "The country database isn't on this server yet. It downloads on startup; or update it now.",
+      "dbUpdate": "Update now",
+      "dbUpdated": "Country database updated.",
+      "save": "Save location source",
+      "saved": "Location source saved.",
+      "platformOnly": "Set by the platform for every shop.",
+      "fromIp": "IP lookup",
+      "unknownIp": "Right now the shops can't tell where you are from your IP address: on localhost and private networks there is no public address to look up, or the country database isn't ready.",
+      "testCountry": "GEO_TEST_COUNTRY={country} is set on this server: every visitor is treated as being in {country}. Remove it in production."
+    },
     "title": "Customers",
     "subtitle": "Who buys from your shop, the eSIMs and plans they hold, and what your shop asks them",
     "kpi": {

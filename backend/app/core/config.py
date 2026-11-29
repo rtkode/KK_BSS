@@ -75,6 +75,11 @@ class Settings(BaseSettings):
     # For trying location rules on a laptop (no CDN in front): every visitor is in this country.
     # Never set it in production.
     geo_test_country: str | None = None
+    # Without a CDN header, the visitor's IP is looked up in a free country database (DB-IP
+    # Lite, CC BY 4.0), kept as <instance_dir>/geoip-country.mmdb. It is downloaded on startup
+    # when missing or older than 35 days, and by `python -m app.cli geoip-update`. Off: header only.
+    geoip_auto_update: bool = True
+    geoip_url: str = "https://download.db-ip.com/free/dbip-country-lite-{year}-{month}.mmdb.gz"
     # Outgoing mail: refuse SMTP servers on private addresses for accounts below the platform
     # (stops a partner using the mail test to probe the internal network).
     mail_allow_private_hosts_for_partners: bool = False

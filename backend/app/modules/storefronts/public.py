@@ -182,7 +182,7 @@ def visitor(slug: str, request: Request, db: DbDep, settings: SettingsDep,
     only). The checkout checks again; this lets the page say so before the form is filled."""
     shop = _shop(request, db, settings, slug, preview)
     eff = customers.settings_for(db, shop.tenant.id)
-    country = customers.visitor_country(settings, request.headers)
+    country = customers.visitor_country(db, settings, request.headers, client_ip(request))
     problem = customers.location_problem(eff, country)
     return {"country": country, "allowed": problem is None, "message": problem}
 
@@ -286,7 +286,7 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
     # What the shop asks the customer, checked against the account's customer data settings for
     # this kind of plan, and where the buyer is (shops that sell to some countries only).
     eff = customers.settings_for(db, shop.tenant.id)
-    buyer_country = customers.visitor_country(settings, request.headers)
+    buyer_country = customers.visitor_country(db, settings, request.headers, client_ip(request))
     try:
         answers = customers.clean_answers(
             eff, o.bundle.service, body.customer, body.kyc, marketing=body.marketing,

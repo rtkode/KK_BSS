@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, IdCard, MapPin, Mail, RotateCcw, Search, ShieldCheck, Smartphone, Users } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -285,17 +285,73 @@ const editable = (s: DataSettingsOut): DataSettings => ({
   require_terms: s.require_terms, terms_url: s.terms_url, ask_marketing: s.ask_marketing, send_how_to: s.send_how_to,
 });
 
-/** The country the shops see for the person setting this up, so a location check can be tested. */
-function WhereSeen({ block }: { block: boolean }) {
+/** Where the shops get a visitor's country (set once by the platform for every shop), and the
+ *  country they see for the person looking now, so a location check can be tested. */
+function LocationSource({ block }: { block: boolean }) {
   const t = useT();
+  const qc = useQueryClient();
   const q = useQuery({ queryKey: ["customers", "location"], queryFn: () => call(api.GET("/api/v1/customers/settings/location")) });
+  const [mode, setMode] = useState<"auto" | "ip" | "cdn">("auto");
+  const [headers, setHeaders] = useState("");
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  useEffect(() => {
+    if (q.data) { setMode(q.data.mode); setHeaders(q.data.headers.join(", ")); }
+  }, [q.data]);
+  const done = (d: unknown, text: string) => { qc.setQueryData(["customers", "location"], d); setNote({ ok: true, text }); };
+  const save = useMutation({
+    mutationFn: () => call(api.PUT("/api/v1/customers/settings/location", { body: { mode, headers: headers.split(",").map((h) => h.trim()).filter(Boolean) } })),
+    onSuccess: (d) => done(d, t("customers.geo.saved")),
+    onError: (e) => setNote({ ok: false, text: e.message }),
+  });
+  const refresh = useMutation({
+    mutationFn: () => call(api.POST("/api/v1/customers/settings/location/database")),
+    onSuccess: (d) => done(d, t("customers.geo.dbUpdated")),
+    onError: (e) => setNote({ ok: false, text: e.message }),
+  });
   if (!q.data) return null;
   const d = q.data;
-  return d.country ? (
-    <p className="ml-7 flex items-center gap-1.5 text-xs text-slate-500"><MapPin className="size-3.5" />{t("customers.set.whereSeen", { country: d.country, source: d.source ?? "" })}</p>
-  ) : (
-    <div className={cx("ml-7 rounded-lg border px-3 py-2 text-xs", block ? "border-amber-200 bg-amber-50 text-amber-900" : "border-slate-200 bg-slate-50 text-slate-600")}>
-      {t("customers.set.whereUnknown", { headers: d.headers.join(", ") })}{block ? ` ${t("customers.set.whereUnknownBlocked")}` : ""}
+  const ro = !d.can_edit;
+  const dirty = mode !== d.mode || headers !== d.headers.join(", ");
+  return (
+    <div className="ml-7 space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-sm">
+      <div className="font-medium text-slate-800">{t("customers.geo.title")}</div>
+      <div className="space-y-1.5">
+        {(["ip", "cdn", "auto"] as const).map((m) => (
+          <label key={m} className={cx("flex items-start gap-2", ro && "opacity-80")}>
+            <input type="radio" name="geo-mode" className="mt-1" disabled={ro} checked={mode === m} onChange={() => setMode(m)} />
+            <span><span className="font-medium text-slate-700">{t(`customers.geo.mode_${m}`)}</span>
+              <span className="block text-xs text-slate-500">{t(`customers.geo.mode_${m}Hint`)}</span></span>
+          </label>
+        ))}
+      </div>
+      {mode !== "ip" && (
+        <label className="block text-xs font-medium text-slate-600">{t("customers.geo.headers")}
+          <input disabled={ro} value={headers} onChange={(e) => setHeaders(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 font-mono text-xs font-normal" />
+        </label>
+      )}
+      {mode !== "cdn" && (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+          {d.database_ready
+            ? t("customers.geo.dbReady", { date: d.database_updated_at ? fmtDate(d.database_updated_at) : "" })
+            : <span className="text-amber-700">{t("customers.geo.dbMissing")}</span>}
+          {d.can_edit && <Button variant="secondary" className="!px-2 !py-1 text-xs" busy={refresh.isPending} onClick={() => refresh.mutate()}>{t("customers.geo.dbUpdate")}</Button>}
+        </div>
+      )}
+      {d.can_edit && dirty && <Button className="text-xs" busy={save.isPending} onClick={() => save.mutate()}>{t("customers.geo.save")}</Button>}
+      {ro && <p className="text-xs text-slate-500">{t("customers.geo.platformOnly")}</p>}
+      {note && <p className={cx("text-xs", note.ok ? "text-emerald-700" : "text-red-700")}>{note.text}</p>}
+      <div className="border-t border-slate-200 pt-2 text-xs">
+        {d.country ? (
+          <p className="flex items-center gap-1.5 text-slate-600"><MapPin className="size-3.5" />
+            {t("customers.set.whereSeen", { country: d.country, source: d.source === "ip" ? t("customers.geo.fromIp") : (d.source ?? "") })}</p>
+        ) : (
+          <p className={block ? "text-amber-800" : "text-slate-600"}>
+            {t(d.mode === "ip" ? "customers.geo.unknownIp" : "customers.set.whereUnknown", { headers: d.headers.join(", ") })}{block ? ` ${t("customers.set.whereUnknownBlocked")}` : ""}
+          </p>
+        )}
+        {d.test_country && <p className="mt-1 text-amber-700">{t("customers.geo.testCountry", { country: d.test_country })}</p>}
+      </div>
     </div>
   );
 }
@@ -392,7 +448,7 @@ function SettingsTab({ tenant, canEdit }: { tenant: string; canEdit: boolean }) 
               </select>
             </label>
           )}
-          {form.check_location && <WhereSeen block={form.unknown_location === "block"} />}
+          <LocationSource block={!!form.check_location && form.unknown_location === "block"} />
           <Check disabled={ro} label={t("customers.set.checkAddress")} hint={t("customers.set.checkAddressHint")} checked={form.check_address ?? false} onChange={(v) => patch({ check_address: v })} />
           <label className="block text-sm font-medium text-slate-700">{t("customers.set.blockedMessage")}
             <input disabled={ro} value={form.blocked_message ?? ""} placeholder={t("customers.set.blockedPlaceholder")} onChange={(e) => patch({ blocked_message: e.target.value || null })}

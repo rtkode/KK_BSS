@@ -14034,9 +14034,71 @@
         "tags": [
           "customers"
         ],
-        "summary": "My Location",
-        "description": "The country the shops would see for you now, to check the location settings.",
-        "operationId": "my_location_api_v1_customers_settings_location_get",
+        "summary": "Get Location",
+        "description": "Where visitors' country comes from, and the country the shops see for you now.",
+        "operationId": "get_location_api_v1_customers_settings_location_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Save Location",
+        "description": "Platform only: IP lookup, CDN header, or the header with the IP as fallback.",
+        "operationId": "save_location_api_v1_customers_settings_location_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/customers/settings/location/database": {
+      "post": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Update Location Database",
+        "description": "Platform only: download the IP to country database now (it also updates monthly).",
+        "operationId": "update_location_database_api_v1_customers_settings_location_database_post",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -26804,8 +26866,77 @@
         ],
         "title": "LiveApproval"
       },
+      "LocationIn": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "ip",
+              "cdn"
+            ],
+            "title": "Mode"
+          },
+          "headers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Headers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "title": "LocationIn"
+      },
       "LocationOut": {
         "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "ip",
+              "cdn"
+            ],
+            "title": "Mode"
+          },
+          "headers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Headers"
+          },
+          "database_ready": {
+            "type": "boolean",
+            "title": "Database Ready"
+          },
+          "database_updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Database Updated At"
+          },
+          "test_country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Country"
+          },
           "country": {
             "anyOf": [
               {
@@ -26828,21 +26959,24 @@
             ],
             "title": "Source"
           },
-          "headers": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Headers"
+          "can_edit": {
+            "type": "boolean",
+            "title": "Can Edit"
           }
         },
         "type": "object",
         "required": [
+          "mode",
+          "headers",
+          "database_ready",
+          "database_updated_at",
+          "test_country",
           "country",
           "source",
-          "headers"
+          "can_edit"
         ],
-        "title": "LocationOut"
+        "title": "LocationOut",
+        "description": "Where the shops' visitors' country comes from (set by the platform), and what it gives\nfor the person looking now."
       },
       "LockWaitOut": {
         "properties": {

@@ -58,7 +58,7 @@ from app.modules.system.security_router import router as security_router
 from app.modules.tenants.router import router as tenants_router
 from app.modules.view_as.router import router as view_as_router
 from app.modules.wallets.router import router as wallets_router
-from app.services import db_monitor, db_worker, sessions, view_as
+from app.services import db_monitor, db_worker, geoip, sessions, view_as
 from app.services.bootstrap import bootstrap, start_sandbox
 from app.services.db_switch import SwitchState
 
@@ -133,6 +133,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         _start_database(app, settings)
+        geoip.update_in_background(settings)
         worker = None
         if settings.db_monitor and settings.app_env != "test" and app.state.db_config is not None:
             worker = db_worker.Worker(app.state, settings)

@@ -236,9 +236,10 @@ def test_location_check_and_inheritance(admin: Session, stripe: FakeStripe,  # n
     assert c.get(f"{STORE}/stores/{slug}/visitor").json()["allowed"] is True  # unknown: allow
     # What the admin sees about their own location (no header here: unknown).
     loc = admin.get(f"{CUST}/settings/location").json()
-    assert loc["country"] is None and "cf-ipcountry" in loc["headers"]
-    assert admin.get(f"{CUST}/settings/location", headers={"cf-ipcountry": "IN"}).json() == {
-        "country": "IN", "source": "cf-ipcountry", "headers": loc["headers"]}  # fmt: skip
+    assert loc["country"] is None and "cf-ipcountry" in loc["headers"] and loc["mode"] == "auto"
+    assert loc["can_edit"] is True and loc["database_ready"] is False
+    loc = admin.get(f"{CUST}/settings/location", headers={"cf-ipcountry": "IN"}).json()
+    assert (loc["country"], loc["source"]) == ("IN", "cf-ipcountry")
     r = c.post(f"{STORE}/stores/{slug}/checkout", json=body, headers={"cf-ipcountry": "IN"})
     assert r.status_code == 200, r.text
     _sim(admin, shop["sid"], 3)
@@ -286,3 +287,58 @@ def test_esim_email_has_a_qr_code(admin: Session) -> None:
     keys = [t["key"] for t in admin.get("/api/v1/mail/templates").json()]
     assert {"customer_order", "customer_esim", "customer_how_to",
             "customer_kyc_rejected"} <= set(keys)  # fmt: skip
+
+
+def test_location_source_ip_or_cdn(admin: Session, stripe: FakeStripe,  # noqa: F811
+                                   monkeypatch: Any) -> None:  # fmt: skip
+    """The platform picks where the country comes from: IP lookup, CDN header, or both."""
+    from app.services import geoip
+
+    shop = _shop(admin)
+    slug, c = shop["slug"], admin.client
+    r = admin.put(f"{CUST}/settings", json={
+        "fields": {}, "allowed_countries": ["IN"], "check_location": True,
+        "unknown_location": "block"})  # fmt: skip
+    assert r.status_code == 200, r.text
+    # Every visitor's address is in India for this test (the real lookup needs the database).
+    monkeypatch.setattr(geoip, "country", lambda settings, ip: "IN")
+    us = {"cf-ipcountry": "US"}
+
+    # auto (default): the header wins, the IP is the fallback.
+    assert c.get(f"{STORE}/stores/{slug}/visitor", headers=us).json()["allowed"] is False
+    assert c.get(f"{STORE}/stores/{slug}/visitor").json()["country"] == "IN"
+
+    # ip: the header is ignored.
+    r = admin.put(f"{CUST}/settings/location", json={"mode": "ip"})
+    assert r.status_code == 200 and r.json()["mode"] == "ip", r.text
+    v = c.get(f"{STORE}/stores/{slug}/visitor", headers=us).json()
+    assert v["country"] == "IN" and v["allowed"] is True
+    assert admin.get(f"{CUST}/settings/location").json()["source"] == "ip"
+
+    # cdn: only the header, and only the ones named.
+    r = admin.put(f"{CUST}/settings/location", json={"mode": "cdn", "headers": ["X-My-Country"]})
+    assert r.status_code == 200 and r.json()["headers"] == ["x-my-country"], r.text
+    assert c.get(f"{STORE}/stores/{slug}/visitor").json()["country"] is None
+    assert c.get(f"{STORE}/stores/{slug}/visitor", headers=us).json()["country"] is None
+    v = c.get(f"{STORE}/stores/{slug}/visitor", headers={"x-my-country": "in"}).json()
+    assert v["country"] == "IN" and v["allowed"] is True
+    bad = admin.put(f"{CUST}/settings/location", json={"mode": "cdn", "headers": []})
+    assert bad.status_code == 422
+
+    # Only the platform sets it; partners see it.
+    gid, acme = partner_with_admin(admin, "Geoco")
+    admin.put(f"{PARTNERS}/{gid}/access", json={"modules": {"support": "full"}})
+    assert acme.get(f"{CUST}/settings/location").json()["can_edit"] is False
+    assert acme.put(f"{CUST}/settings/location", json={"mode": "ip"}).status_code == 403
+
+
+def test_geoip_lookup_without_database(settings: Settings) -> None:
+    from app.services import geoip
+
+    assert geoip.country(settings, None) is None
+    assert geoip.country(settings, "10.0.0.1") is None  # private
+    assert geoip.country(settings, "not-an-ip") is None
+    assert (
+        geoip.country(settings, "8.8.8.8") is None
+        or len(geoip.country(settings, "8.8.8.8") or "") == 2
+    )

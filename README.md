@@ -96,10 +96,19 @@ fulfilled on its own: the buyer's eSIM is taken from stock (the seller's, then t
 above, then unassigned stock) and emailed with its QR code. eSIMs need an activation code in
 their secret fields to be issued.
 
-Selling to some countries only uses the visitor's country from a CDN or proxy header:
-`GEO_COUNTRY_HEADERS` lists the headers to read (default
-`cf-ipcountry,x-country-code,x-geo-country,cloudfront-viewer-country`). Locally there is no such
-header, so set `GEO_TEST_COUNTRY=GB` (any ISO code) to try it.
+Selling to some countries only needs the visitor's country. The platform picks where it comes
+from in Customers > Settings > "Where the shops get the visitor's country":
+
+- **IP lookup**: the visitor's IP in a free country database (DB-IP Lite, CC BY 4.0) kept as
+  `instance/geoip-country.mmdb`. It downloads on startup when missing or older than 35 days
+  (`GEOIP_AUTO_UPDATE=false` to stop that), from the settings page ("Update now"), or with
+  `uv run python -m app.cli geoip-update`. Behind the bundled nginx the real client IP is used.
+- **CDN header**: the CDN or proxy in front sends the country (Cloudflare's `CF-IPCountry` and
+  others; the header names can be changed on the same page).
+- **CDN header, else IP lookup** (the default).
+
+On localhost there is no public IP to look up and no CDN, so set `GEO_TEST_COUNTRY=IN` (any ISO
+code, in `backend/.env` or the environment) to try the rules. Never set it in production.
 
 ## Tests and checks
 

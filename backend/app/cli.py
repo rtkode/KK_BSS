@@ -42,6 +42,9 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser(
         "two-factor", help="switch two-factor sign-in on or off for everyone"
     ).add_argument("state", choices=["on", "off"])
+    sub.add_parser(
+        "geoip-update", help="download the IP to country database for shop location checks"
+    )
     args = parser.parse_args(argv)
 
     if args.cmd == "openapi":
@@ -54,6 +57,11 @@ def main(argv: list[str] | None = None) -> None:
         return
 
     settings = get_settings()
+    if args.cmd == "geoip-update":
+        from app.services import geoip
+
+        print(f"Saved {geoip.update(settings)}")
+        return
     database = _database(settings)
     with database.session() as db:
         if args.cmd == "migrate":

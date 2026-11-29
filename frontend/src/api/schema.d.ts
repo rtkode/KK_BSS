@@ -4338,12 +4338,36 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * My Location
-         * @description The country the shops would see for you now, to check the location settings.
+         * Get Location
+         * @description Where visitors' country comes from, and the country the shops see for you now.
          */
-        get: operations["my_location_api_v1_customers_settings_location_get"];
-        put?: never;
+        get: operations["get_location_api_v1_customers_settings_location_get"];
+        /**
+         * Save Location
+         * @description Platform only: IP lookup, CDN header, or the header with the IP as fallback.
+         */
+        put: operations["save_location_api_v1_customers_settings_location_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/settings/location/database": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Update Location Database
+         * @description Platform only: download the IP to country database now (it also updates monthly).
+         */
+        post: operations["update_location_database_api_v1_customers_settings_location_database_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8284,14 +8308,41 @@ export interface components {
             /** Approved */
             approved: boolean;
         };
-        /** LocationOut */
+        /** LocationIn */
+        LocationIn: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "auto" | "ip" | "cdn";
+            /** Headers */
+            headers?: string[];
+        };
+        /**
+         * LocationOut
+         * @description Where the shops' visitors' country comes from (set by the platform), and what it gives
+         *     for the person looking now.
+         */
         LocationOut: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "auto" | "ip" | "cdn";
+            /** Headers */
+            headers: string[];
+            /** Database Ready */
+            database_ready: boolean;
+            /** Database Updated At */
+            database_updated_at: string | null;
+            /** Test Country */
+            test_country: string | null;
             /** Country */
             country: string | null;
             /** Source */
             source: string | null;
-            /** Headers */
-            headers: string[];
+            /** Can Edit */
+            can_edit: boolean;
         };
         /** LockWaitOut */
         LockWaitOut: {
@@ -21921,7 +21972,60 @@ export interface operations {
             };
         };
     };
-    my_location_api_v1_customers_settings_location_get: {
+    get_location_api_v1_customers_settings_location_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationOut"];
+                };
+            };
+        };
+    };
+    save_location_api_v1_customers_settings_location_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_location_database_api_v1_customers_settings_location_database_post: {
         parameters: {
             query?: never;
             header?: never;
