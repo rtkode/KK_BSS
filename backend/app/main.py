@@ -45,6 +45,7 @@ from app.modules.payments.webhooks import router as payment_webhooks_router
 from app.modules.promotions.router import router as promotions_router
 from app.modules.reports.router import router as reports_router
 from app.modules.setup.router import router as setup_router
+from app.modules.storefronts.account import router as store_account_router
 from app.modules.storefronts.public import router as store_public_router
 from app.modules.storefronts.router import router as storefronts_router
 from app.modules.suppliers.rates import router as supplier_rates_router
@@ -262,6 +263,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.include_router(router, prefix=API_PREFIX)
     app.include_router(partner_api_router)
     app.include_router(store_public_router)
+    app.include_router(store_account_router)
     app.include_router(payment_webhooks_router)
 
     @app.middleware("http")

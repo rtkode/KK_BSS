@@ -94,7 +94,17 @@ What a shop asks its buyers (names, address, country, identity check, terms) is 
 under Customers > Settings and inherited down the partner tree. After payment the order is
 fulfilled on its own: the buyer's eSIM is taken from stock (the seller's, then the accounts
 above, then unassigned stock) and emailed with its QR code. eSIMs need an activation code in
-their secret fields to be issued.
+their secret fields to be issued. Each eSIM goes to one customer only, even when many people
+pay at the same moment: the SIM is claimed with a locked, conditional update, and the
+`customer_sims` table (the SIM is its key) makes the database refuse a second owner.
+
+Shop customers can **sign in** (Sign in / My account in the shop's header) with their email and
+a 6-digit code sent by email; a new email makes an account, and there is no password. Signed in,
+they see their eSIMs (status, ICCID, data used, days left, "Email my eSIM again"), their orders,
+their details and a help page, and can buy another plan. The code email is the "Customer sign-in
+code" template under Mail templates, with the account's branding. Sign-in follows the Customers
+module: when it is off for an account, its shops hide the link. Blocking a customer or changing
+their email signs them out everywhere.
 
 Selling to some countries only needs the visitor's country. The platform picks where it comes
 from in Customers > Settings > "Where the shops get the visitor's country":

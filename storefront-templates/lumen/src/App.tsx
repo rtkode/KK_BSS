@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { live, logoUrl, on, rows, store, text } from "@kit/store";
+import { accountClient, live, logoUrl, on, rows, store, text } from "@kit/store";
+import { CustomerArea, signedInEmail, useSignedIn } from "@kit/account";
+import "@kit/account.css";
 import { CustomerFields, asksMore, deliveryText, missing, useAnswers, useVisitor } from "@kit/customer";
 import {
   checkoutOpen, countryPlans, customerForm, extras, featured, flagUrl, getVisitor, hashQuery, money, quote, search, startCheckout, testMode,
@@ -15,6 +17,7 @@ export default function App() {
       {page === "destinations" ? <Destinations />
         : page === "d" && a ? <Country code={a} />
         : page === "checkout" && a && b ? <Checkout code={a} planId={b} />
+        : page === "account" && store.accounts ? <Account />
         : page === "order" && a && b ? <OrderPage id={a} orderKey={b} cancelled={route[3] === "cancelled"} />
         : <Home />}
       <Footer />
@@ -49,6 +52,7 @@ function Nav() {
           <a href="#/destinations">Destinations</a>
           {on("show_how") && <a href="#/" onClick={() => setTimeout(() => document.getElementById("how")?.scrollIntoView({ behavior: "smooth" }), 50)}>How it works</a>}
           {on("show_faq") && <a href="#/" onClick={() => setTimeout(() => document.getElementById("faq")?.scrollIntoView({ behavior: "smooth" }), 50)}>Help</a>}
+          {store.accounts && <AccountLink />}
         </nav>
         <a className="pill small" href="#/destinations">{text("nav_button", "Get an eSIM")}</a>
         <button className="menu" aria-label="Menu" onClick={() => setOpen(!open)}><span /><span /></button>
@@ -364,7 +368,7 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
   const all = useDestinations();
   const d = all?.find((x) => x.code.toLowerCase() === code.toLowerCase());
   const [plan, setPlan] = useState<Plan | null | undefined>(undefined);
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(() => (store.accounts && signedInEmail(store.slug)) || "");
   const [promo, setPromo] = useState("");
   const [q, setQ] = useState<Quote | null>(null);
   const [busy, setBusy] = useState(false);
@@ -508,4 +512,19 @@ function OrderPage({ id, orderKey, cancelled }: { id: string; orderKey: string; 
 
 function Row({ k, v }: { k: string; v: ReactNode }) {
   return <div className="row"><span>{k}</span><strong>{v}</strong></div>;
+}
+
+/* ------------------------------------------------------------------ customer area */
+
+function AccountLink() {
+  const signedIn = useSignedIn(store.slug);
+  return <a href="#/account">{signedIn ? "My account" : "Sign in"}</a>;
+}
+
+function Account() {
+  return (
+    <CustomerArea client={accountClient} classes={{ button: "pill", ghost: "pill ghost-pill" }}
+      onBuy={() => { window.location.hash = "#/destinations"; }}
+      orderHref={(o) => `#/order/${encodeURIComponent(o.id)}/${encodeURIComponent(o.key)}`} />
+  );
 }

@@ -27,7 +27,7 @@ from decimal import Decimal
 from typing import Any
 from urllib.parse import quote
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
@@ -35,6 +35,7 @@ from app.models import (
     CatalogueBundle,
     Customer,
     CustomerService,
+    CustomerSim,
     PartnerCatalogue,
     SimCard,
     SimEvent,
@@ -202,11 +203,35 @@ def find_sim(db: Session, supplier_id: str | None, service: str,
 
 def issue(db: Session, settings: Settings, service: CustomerService, order: StoreOrder | None,
           customer: Customer) -> SimCard | None:  # fmt: skip
-    """Give the service an eSIM from stock. None (and "awaiting_stock") when none is left."""
+    """Give the service an eSIM from stock. None (and "awaiting_stock") when none is left.
+
+    One eSIM goes to one customer only, whatever runs at the same time (the webhook, the order
+    page, an admin's "Issue now"): the service row is locked so it is issued once, the SIM row is
+    picked with FOR UPDATE SKIP LOCKED so two sales never wait on or take the same SIM, and the
+    SIM is claimed with a conditional UPDATE (only while still available and unowned), so even a
+    change made outside this code can't hand it out twice. A unique index on the original
+    service per SIM (migration 0035) backs this up in the database."""
+    db.refresh(service, with_for_update=True)
     if service.sim_id:
         return db.get(SimCard, service.sim_id)
-    sim = find_sim(db, service.supplier_id, service.service, service.tenant_id)
     now = utcnow()
+    sim = None
+    for _ in range(5):
+        sim = find_sim(db, service.supplier_id, service.service, service.tenant_id)
+        if sim is None:
+            break
+        claimed = db.execute(
+            update(SimCard)
+            .where(SimCard.id == sim.id, SimCard.status == "available", SimCard.tenant_id.is_(None))
+            .values(status="assigned", tenant_id=service.tenant_id)
+            .execution_options(synchronize_session=False)
+        ).rowcount  # type: ignore[attr-defined]
+        if claimed == 1:
+            break
+        log.warning("eSIM %s was taken by another sale; trying the next one", sim.iccid)
+        sim = None
+    if sim is not None:
+        db.refresh(sim)
     if sim is None:
         service.status = "awaiting_stock"
         service.status_note = "No matching eSIM in stock. Load stock, then issue it again."
@@ -222,6 +247,9 @@ def issue(db: Session, settings: Settings, service: CustomerService, order: Stor
     sim.subscriber_id = customer.id[:50]
     sim.assigned_to = customer.full_name[:200]
     sim.order_ref = order.number if order else sim.order_ref
+    # The owner record: its primary key is the SIM, so a second owner fails in the database.
+    db.add(CustomerSim(sim_id=sim.id, customer_id=customer.id, tenant_id=service.tenant_id,
+                       iccid=sim.iccid, assigned_at=now))  # fmt: skip
     db.add(SimEvent(
         id=str(uuid.uuid4()), sim_id=sim.id, at=now, action="assigned", from_status="available",
         to_status="assigned", changes={"customer": customer.email, "order": sim.order_ref},

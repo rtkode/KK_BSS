@@ -291,6 +291,8 @@ def store_info(db: Session, settings: Settings, shop: Shop, api_base: str) -> di
         **checkout_info(db, shop, card.currency if card else None),
         # What checkout asks the customer, per kind of plan (data / full service).
         "customer_form": customers.form_out(customers.settings_for(db, t.id), db),
+        # Customers can sign in to see their eSIMs and orders (the Customers module is on).
+        "accounts": module_enabled(db, t.id, "support"),
     }
 
 

@@ -129,6 +129,31 @@ sentence to show when something is missing, or when the buyer's location isn't a
 (`missing`) and builds the body (`checkoutBody`); `useVisitor` calls `visitor` so the page can say
 up front that the shop doesn't sell where the visitor is.
 
+### Customer accounts
+
+When `store.accounts` is true (the account has the Customers module), customers can sign in with
+their email and a 6-digit code sent by email; a new email makes an account. There is no password.
+Send the session token as `Authorization: Bearer <token>` (no cookies: the shop may run in a
+sandboxed frame). Codes last 10 minutes, allow 5 wrong tries, and at most 5 are sent per email in
+15 minutes; a session lasts 30 days.
+
+| Call | Returns |
+| --- | --- |
+| `POST {api}/account/code` `{email}` | `{sent: true}` (always, so it never says whether an email has an account) |
+| `POST {api}/account/verify` `{email, code, first_name?, last_name?}` | `{token, created, customer, services, orders, help}`; 400 with a sentence when the code is wrong |
+| `GET {api}/account` | `{customer, services, orders, help}` |
+| `PUT {api}/account` `{first_name?, last_name?, phone?, marketing_opt_in?}` | the same, after saving |
+| `POST {api}/account/services/{id}/resend` | `{message}`: emails the eSIM QR code again |
+| `POST {api}/account/sign-out` | `{ok: true}` |
+
+401 `signed_out` means the token is missing, expired or ended (sign in again); 404 `accounts_off`
+means the account switched customer accounts off. `services` are the customer's eSIM plans
+(status, ICCID, data used, expiry, days left); `orders` link to the order page with `id` and `key`.
+`_kit/account.tsx` (React only) is the whole customer area: `CustomerArea` takes a `client`
+(`accountClient` from `_kit/store.ts`), the template's button classes and an `onBuy` callback;
+`useSignedIn` drives a "Sign in" / "My account" link and `signedInEmail` fills in the checkout.
+Style it with `_kit/account.css` and the `--kk-acc-*` variables.
+
 ## Building a template
 
 ```bash

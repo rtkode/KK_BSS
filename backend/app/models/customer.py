@@ -32,6 +32,7 @@ from sqlalchemy import (
     Boolean,
     Date,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
@@ -145,6 +146,8 @@ class Customer(TimestampMixin, Base):
     first_order_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     last_order_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Signed in to the shop's customer area (email + one-time code).
+    last_login_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     # Answers to fields a later version adds, so nothing a shop asked is lost.
     extra: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
 
@@ -214,3 +217,63 @@ class CustomerService(TimestampMixin, Base):
     how_to_sent_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
 
     customer: Mapped[Customer] = relationship(back_populates="services")
+
+
+class CustomerLoginCode(Base):
+    """A one-time code emailed to sign in to a shop's customer area (hash only, short-lived)."""
+
+    __tablename__ = "customer_login_codes"
+
+    id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+    )
+    email: Mapped[str] = mapped_column(String(254), nullable=False)
+    code_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+
+    __table_args__ = (Index("ix_customer_login_codes_lookup", "tenant_id", "email", "created_at"),)
+
+
+class CustomerSession(Base):
+    """A signed-in customer in one shop. The token is in the shop page only (sent as a Bearer
+    header; shop pages can be sandboxed, so no cookies); only its SHA-256 is stored."""
+
+    __tablename__ = "customer_sessions"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    customer_id: Mapped[str] = mapped_column(
+        SupplierId, ForeignKey("customers.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
+    last_seen_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, index=True)
+    ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
+    user_agent: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
+
+class CustomerSim(Base):
+    """Which customer owns an eSIM. The SIM is the primary key, so the database itself refuses
+    a second owner for one ICCID, whatever runs at the same time. Renewals and top-ups of the
+    same eSIM are more services for the same owner."""
+
+    __tablename__ = "customer_sims"
+
+    sim_id: Mapped[str] = mapped_column(
+        SupplierId, ForeignKey("sim_cards.id", ondelete="CASCADE"), primary_key=True
+    )
+    customer_id: Mapped[str] = mapped_column(
+        SupplierId, ForeignKey("customers.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    iccid: Mapped[str] = mapped_column(String(22), nullable=False, unique=True)
+    assigned_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)

@@ -1,4 +1,5 @@
 import { FormEvent, ReactNode, useEffect, useState } from "react";
+import { signedInEmail } from "@kit/account";
 import { CustomerFields, asksMore, deliveryText, missing, useAnswers, useVisitor } from "@kit/customer";
 import { checkoutOpen, customerForm, extras, formatPrice, getCountryPlans, getOrder, getVisitor, quote, startCheckout, testMode, type Order, type Plan, type Quote } from "./plans";
 import { countryHref, useCountry } from "./search";
@@ -250,7 +251,7 @@ function PaymentSoon({ plan }: { plan: Plan }) {
 }
 
 function PaymentForm({ plan, country }: { plan: Plan; country: string; onPaid: () => void }) {
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(() => (store.accounts && signedInEmail(store.slug)) || "");
   const [code, setCode] = useState("");
   const [result, setResult] = useState<Quote | null>(null);
   const [checking, setChecking] = useState(false);

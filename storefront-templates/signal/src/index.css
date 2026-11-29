@@ -215,3 +215,6 @@ img.flag.big { width: 72px; height: 54px; border-radius: 10px; box-shadow: 0 6px
   .deals, .perks { grid-template-columns: 1fr; }
   .header .btn { display: none; }
 }
+
+/* customer area (_kit/account.css) */
+.kk-acc { --kk-acc-accent: var(--brand); --kk-acc-ink: var(--ink); --kk-acc-muted: var(--muted); --kk-acc-line: var(--line); --kk-acc-card: #fff; --kk-acc-radius: 16px; }

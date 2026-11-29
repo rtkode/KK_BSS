@@ -366,6 +366,21 @@ TEMPLATES: tuple[TemplateDef, ...] = (
         (*_CUSTOMER, "reason"),
     ),
     TemplateDef(
+        "customer_login_code",
+        "Customer: sign-in code",
+        "Sent when a shop's customer signs in or creates an account on the shop: the one-time"
+        " code to type in. Only the code is needed; keep {{code}} in the message.",
+        "{{code}} is your {{shop_name}} sign-in code",
+        "# Your sign-in code\n\nHello, use this code to sign in to your account at"
+        " **{{shop_name}}**:\n\n## {{code}}\n\nIt works once, for {{minutes}} minutes. In your"
+        " account you can see your eSIMs and plans, buy another plan and look back at your"
+        " orders.\n\nIf you didn't ask for this code, you can ignore this email: nobody can sign"
+        " in without it.",
+        None,
+        None,
+        ("email", "platform_name", "account_name", "support_email", "shop_name", "code", "minutes"),
+    ),
+    TemplateDef(
         "test",
         "Test message",
         "Sent from the mail settings to check that sending works.",

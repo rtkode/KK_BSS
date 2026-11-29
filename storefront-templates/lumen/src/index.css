@@ -197,3 +197,7 @@ a.pill.block { box-sizing: border-box; }
   .buy { grid-template-columns: 1fr; }
   .summary { position: static; }
 }
+
+/* customer area (_kit/account.css) */
+.kk-acc { --kk-acc-accent: var(--accent); --kk-acc-ink: var(--ink); --kk-acc-muted: var(--muted); --kk-acc-line: var(--line); --kk-acc-card: var(--bg); --kk-acc-radius: 18px; }
+.kk-acc .pill.ghost-pill { padding: 10px 18px; font-size: 14px; }

@@ -35,7 +35,7 @@ from app.models import Customer, CustomerService, MailLog, StoreOrder, Tenant
 from app.models.base import utcnow
 from app.models.customer import CUSTOMER_FIELDS, KYC_DOCUMENTS, SERVICE_STATUSES
 from app.models.platform import TenantType
-from app.services import audit, geoip, partners
+from app.services import audit, customer_auth, geoip, partners
 from app.services import customers as svc
 from app.services import fulfilment as ful
 
@@ -659,6 +659,8 @@ def update_customer(customer_id: str, body: CustomerUpdate, db: DbDep, meta: Met
         if k in ("country", "nationality") and v:
             v = v.upper()
         setattr(c, "country_iso2" if k == "country" else k, v)
+    if c.status == "blocked" or c.email != before.get("email"):
+        customer_auth.end_sessions(db, c.id)  # signed out of the shop
     db.flush()
     _record(db, meta, ctx, "customers.updated", "customer", c.id, before, _snap(c))
     return _detail(db, c)

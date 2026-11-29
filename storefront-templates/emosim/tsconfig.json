@@ -22,5 +22,5 @@
     "strict": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "../_kit/customer.tsx"]
+  "include": ["src", "../_kit/customer.tsx", "../_kit/account.tsx"]
 }

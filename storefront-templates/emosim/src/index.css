@@ -2548,3 +2548,22 @@ footer nav a {
 .checkout-promo-result.bad {
   color: #9b1c1c;
 }
+
+/* customer area (../_kit/account.css) */
+.kk-acc-card-wide { width: min(880px, 100%); }
+.kk-acc-inner-wide .auth-back { align-self: auto; }
+.kk-acc-inner-wide .kk-acc.kk-acc-signin { margin: 0 auto; width: min(420px, 100%); }
+.kk-acc-inner-wide { width: min(760px, 100%); }
+.auth-inner .kk-acc { --kk-acc-accent: var(--blue); --kk-acc-ink: var(--navy); --kk-acc-muted: #4a5568; --kk-acc-line: #dfe5ee; --kk-acc-card: #fff; --kk-acc-radius: 14px; padding: 0; max-width: none; width: 100%; margin: 0; font-family: "Montserrat:Regular", "Montserrat", sans-serif; }
+.kk-acc .kk-acc-title { color: var(--navy); font-family: "Montserrat:Bold", sans-serif; }
+.kk-acc .field { display: block; margin-top: 16px; }
+.kk-acc .field span { display: block; margin-bottom: 6px; font: 600 12px/1.3 "Montserrat:SemiBold", sans-serif; color: var(--navy); }
+.kk-acc .field input { width: 100%; height: 48px; border: 1px solid #dfe5ee; border-radius: 8px; padding: 0 14px; font: inherit; font-size: 15px; color: var(--navy); outline: none; background: #fff; }
+.kk-acc .field input:focus { border-color: var(--blue); }
+.kk-acc .field input:disabled { background: #f4f6f9; color: #4a5568; }
+.kk-acc .auth-submit { width: auto; min-width: 160px; padding: 0 22px; margin-top: 18px; }
+.kk-acc-head .auth-submit, .kk-acc-empty .auth-submit { margin-top: 0; }
+.kk-acc .kk-check { margin-top: 16px; }
+.kk-acc-ghost { height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--navy); background: #fff; color: var(--navy); font: 600 13px/1 "Montserrat:SemiBold", sans-serif; cursor: pointer; }
+.kk-acc-ghost:disabled { opacity: .5; cursor: default; }
+.kk-acc-signin .auth-submit { width: 100%; }

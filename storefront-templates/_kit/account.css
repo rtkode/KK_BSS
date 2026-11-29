@@ -1,0 +1,58 @@
+/* The customer area (_kit/account.tsx). Each template sets these variables to its own colours;
+   form fields (.field, .kk-row, .kk-check) and buttons use the template's own styles. */
+.kk-acc {
+  --acc-accent: var(--kk-acc-accent, #0a66ff);
+  --acc-ink: var(--kk-acc-ink, #1d1d1f);
+  --acc-muted: var(--kk-acc-muted, #6e6e73);
+  --acc-line: var(--kk-acc-line, #e5e5ea);
+  --acc-card: var(--kk-acc-card, #fff);
+  --acc-radius: var(--kk-acc-radius, 16px);
+  max-width: 820px; margin: 0 auto; padding: 48px 20px 80px; color: var(--acc-ink); box-sizing: border-box;
+}
+.kk-acc *, .kk-acc *::before, .kk-acc *::after { box-sizing: border-box; }
+.kk-acc-signin { max-width: 460px; }
+.kk-acc-title { margin: 0 0 6px; font-size: clamp(26px, 4vw, 34px); line-height: 1.15; }
+.kk-acc-sub { margin: 28px 0 4px; font-size: 17px; }
+.kk-acc-muted { color: var(--acc-muted); margin: 0; }
+.kk-acc-small { font-size: 13px; }
+.kk-acc-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; letter-spacing: .02em; }
+.kk-acc-error { color: #c62828; font-size: 14px; margin: 12px 0 0; }
+.kk-acc-ok { color: #1b7f3b; font-size: 14px; margin: 12px 0 0; }
+.kk-acc form > button[type="submit"], .kk-acc form > button:not([type]) { margin-top: 18px; }
+.kk-acc-code { font-size: 22px !important; letter-spacing: .3em; text-align: center; }
+.kk-acc-new { margin-top: 16px; font-size: 14px; color: var(--acc-muted); }
+.kk-acc-new summary { cursor: pointer; }
+.kk-acc-link { background: none; border: 0; padding: 0; font: inherit; color: var(--acc-accent); cursor: pointer; text-decoration: underline; }
+.kk-acc-link:disabled { opacity: .5; cursor: default; }
+.kk-acc-head { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between; }
+.kk-acc-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.kk-acc-tabs { display: flex; gap: 4px; margin: 28px 0 18px; border-bottom: 1px solid var(--acc-line); overflow-x: auto; }
+.kk-acc-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 14px; font: inherit; font-size: 15px; color: var(--acc-muted); cursor: pointer; white-space: nowrap; margin-bottom: -1px; }
+.kk-acc-tabs button.on { color: var(--acc-ink); border-bottom-color: var(--acc-accent); font-weight: 600; }
+.kk-acc-list { display: grid; gap: 14px; }
+.kk-acc-card { background: var(--acc-card); border: 1px solid var(--acc-line); border-radius: var(--acc-radius); padding: 18px 20px; }
+.kk-acc-empty { text-align: center; display: grid; gap: 14px; justify-items: center; padding: 36px 20px; }
+.kk-acc-esim.is-off { opacity: .72; }
+.kk-acc-esim-top { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; }
+.kk-acc-plan { font-size: 17px; }
+.kk-acc-badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px; white-space: nowrap; }
+.kk-acc-badge.is-ok { background: #e3f6e8; color: #1b7f3b; }
+.kk-acc-badge.is-wait { background: #fff4d6; color: #8a5a00; }
+.kk-acc-badge.is-off { background: #eeeef0; color: #5f5f66; }
+.kk-acc-meter { height: 8px; border-radius: 99px; background: var(--acc-line); margin: 14px 0 4px; overflow: hidden; }
+.kk-acc-meter > div { height: 100%; background: var(--acc-accent); border-radius: inherit; }
+.kk-acc-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 18px; margin: 14px 0 0; }
+.kk-acc-facts dt { font-size: 12px; color: var(--acc-muted); text-transform: uppercase; letter-spacing: .04em; }
+.kk-acc-facts dd { margin: 2px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+.kk-acc-row-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 14px; }
+.kk-acc-order { display: flex; justify-content: space-between; gap: 14px; align-items: center; }
+.kk-acc-right { text-align: right; display: grid; gap: 4px; justify-items: end; }
+.kk-acc-help ul { padding-left: 20px; line-height: 1.6; }
+.kk-acc-help li { margin: 6px 0; }
+.kk-acc-help a { color: var(--acc-accent); }
+.kk-acc-profile .field:first-child { margin-top: 0; }
+@media (max-width: 560px) {
+  .kk-acc { padding-top: 28px; }
+  .kk-acc-order { flex-direction: column; align-items: flex-start; }
+  .kk-acc-right { text-align: left; justify-items: start; }
+}

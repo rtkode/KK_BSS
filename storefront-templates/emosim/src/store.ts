@@ -30,6 +30,8 @@ export type StoreInfo = {
   payment?: { provider: string; mode: "test" | "live" } | null;
   /** What the checkout asks the buyer (set in KK BSS, Customers > Settings). Missing on older servers. */
   customer_form?: CustomerForm;
+  /** Customers can sign in (email + code) to see their eSIMs and orders. */
+  accounts?: boolean;
 };
 
 type Config = { api: string; preview: string | null; store: StoreInfo };
@@ -61,6 +63,7 @@ const DEMO: StoreInfo = {
   settings: {},
   open: true,
   checkout: false,
+  accounts: true,
 };
 
 const config = readConfig();
@@ -85,13 +88,17 @@ export class ApiError extends Error {
 }
 
 /** Call the shop's Store API: `api("/destinations")`. */
-export async function api<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+export async function api<T>(path: string, init?: { method?: string; body?: unknown; token?: string | null }): Promise<T> {
   if (!config) throw new Error("No shop: the page runs as a demo.");
   const url = new URL(config.api + path, window.location.href);
   if (config.preview) url.searchParams.set("preview", config.preview);
   const res = await fetch(url.toString(), {
     method: init?.method ?? "GET",
-    headers: init?.body !== undefined ? { "content-type": "application/json" } : undefined,
+    headers: {
+      ...(init?.body !== undefined ? { "content-type": "application/json" } : {}),
+      // A signed-in customer (the customer area): see _kit/account.tsx.
+      ...(init?.token ? { authorization: `Bearer ${init.token}` } : {}),
+    },
     body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
     credentials: "omit",
   });
@@ -100,6 +107,8 @@ export async function api<T>(path: string, init?: { method?: string; body?: unkn
     try {
       const d = ((await res.json()) as { detail?: unknown }).detail;
       if (Array.isArray(d) && typeof d[0] === "string") detail = d[0];
+      // A sentence (not a code like "not_found") is meant for people.
+      else if (typeof d === "string" && d.includes(" ")) detail = d;
     } catch {
       /* no body */
     }

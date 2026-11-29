@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import { LoginPage, SignupPage } from "./Auth";
+import { AccountPage, useAccountLabel } from "./Auth";
 import DestinationSearch from "./DestinationSearch";
 import DestinationsPage from "./DestinationsPage";
 import CountryPlansPage from "./CountryPlansPage";
@@ -59,8 +59,8 @@ function Icon({ name, className = "" }: { name: keyof typeof icons; className?: 
   return <img className={className} src={`${A}${icons[name]}`} alt="" aria-hidden="true" />;
 }
 
-/** Customer accounts come with online payment: until then a real shop hides the button. */
-const accountsOpen = () => !live || store.checkout;
+/** Customer accounts: the shop has them on (the Customers module). */
+const accountsOpen = () => !!store.accounts;
 
 /** Text from a setting, with line breaks kept ("Stay Connected\nRoam without limits."). */
 function Lines({ text }: { text: string }) {
@@ -78,14 +78,15 @@ function Lines({ text }: { text: string }) {
 }
 
 function Header() {
+  const accountLabel = useAccountLabel();
   return (
     <header className="topbar">
       <a href="#" aria-label={`${store.name} home`}>
         <ShopLogo />
       </a>
       {accountsOpen() ? (
-        <a className="login-button" href="#/login">
-          Login/Signup
+        <a className="login-button" href="#/account">
+          {accountLabel}
         </a>
       ) : (
         <a className="login-button" href="#/destinations">
@@ -537,8 +538,7 @@ function Footer() {
 function useRoute() {
   const read = () => {
     const h = window.location.hash;
-    if (h.startsWith("#/login")) return "login";
-    if (h.startsWith("#/signup")) return "signup";
+    if (h.startsWith("#/login") || h.startsWith("#/signup") || h.startsWith("#/account")) return "account";
     if (h.startsWith("#/checkout/")) return "checkout";
     if (h.startsWith("#/order/")) return "order";
     if (h.startsWith("#/destinations/")) return "country";
@@ -567,8 +567,7 @@ function useRoute() {
 
 export default function App() {
   const route = useRoute();
-  if (route === "login") return <LoginPage />;
-  if (route === "signup") return <SignupPage />;
+  if (route === "account" && accountsOpen()) return <AccountPage />;
   if (route === "checkout") {
     const [slug = "", planId = "", rawStep = "review"] = window.location.hash
       .slice("#/checkout/".length)
