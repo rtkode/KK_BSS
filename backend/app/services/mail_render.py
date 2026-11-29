@@ -322,8 +322,15 @@ TEMPLATES: tuple[TemplateDef, ...] = (
         " network. Order {{order_number}}.",
         "Install on iPhone",
         "install_url",
-        (*_CUSTOMER, "qr_code", "activation_code", "smdp_address", "matching_id", "iccid",
-         "install_url"),
+        (
+            *_CUSTOMER,
+            "qr_code",
+            "activation_code",
+            "smdp_address",
+            "matching_id",
+            "iccid",
+            "install_url",
+        ),
     ),
     TemplateDef(
         "customer_how_to",
@@ -334,7 +341,7 @@ TEMPLATES: tuple[TemplateDef, ...] = (
         "# Getting connected\n\nHello {{name}}, a few tips to get the most from your"
         " **{{plan_name}}** eSIM.\n\n**Before you travel**\n\n- Install the eSIM from our"
         " previous email while you have Wi-Fi.\n- Give it a name you'll recognise, like"
-        " \"Travel\".\n\n**When you arrive**\n\n- Switch the eSIM on and choose it for mobile"
+        ' "Travel".\n\n**When you arrive**\n\n- Switch the eSIM on and choose it for mobile'
         " data.\n- Turn on **data roaming** for the eSIM.\n- Keep your usual SIM on for calls and"
         " texts if you like, but switch its data off to avoid charges.\n\n{{service_tips}}\n\n"
         "**Not connecting?** Restart your phone, check data roaming is on, and pick a network by"

@@ -309,6 +309,7 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
         order.buyer_ip = buyer_ip
         order.buyer_country = buyer_country
         wallets.hold(db, locked, charges, order)
+
     sale = payments.Sale(
         bundle_id=o.bundle.id, catalogue_id=o.catalogue.id,
         plan_name=o.bundle.name or svc.data_label(o.bundle), data_label=svc.data_label(o.bundle),

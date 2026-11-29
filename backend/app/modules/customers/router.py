@@ -632,8 +632,11 @@ def issue_esim(service_id: str, db: DbDep, meta: MetaDep, settings: SettingsDep,
     if ok:
         _record(db, meta, ctx, "customers.esim_issued", "customer_service", s.id, None,
                 {"iccid": s.iccid})  # fmt: skip
-    msg = (f"eSIM {s.iccid} issued and emailed to {s.customer.email}." if ok else
-           "Still no matching eSIM in stock. Load stock for this supplier and try again.")
+    msg = (
+        f"eSIM {s.iccid} issued and emailed to {s.customer.email}."
+        if ok
+        else "Still no matching eSIM in stock. Load stock for this supplier and try again."
+    )
     return ActionOut(ok=ok, message=msg, service=_one_service(db, s))
 
 
@@ -651,9 +654,12 @@ def resend_esim(service_id: str, db: DbDep, meta: MetaDep, settings: SettingsDep
         raise _bad(str(e)) from None
     _record(db, meta, ctx, "customers.esim_resent", "customer_service", s.id, None,
             {"to": s.customer.email})  # fmt: skip
-    msg = (f"The eSIM email is on its way to {s.customer.email}." if sent else
-           "The email couldn't be sent: check Settings > Email (mail server, and that the eSIM"
-           " message is switched on).")
+    msg = (
+        f"The eSIM email is on its way to {s.customer.email}."
+        if sent
+        else "The email couldn't be sent: check Settings > Email (mail server, and that the eSIM"
+        " message is switched on)."
+    )
     return ActionOut(ok=sent, message=msg, service=_one_service(db, s))
 
 
