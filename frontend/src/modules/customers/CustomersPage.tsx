@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { CircleAlert, IdCard, MapPin, Mail, RotateCcw, Search, ShieldCheck, Smartphone, Users } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -285,6 +285,21 @@ const editable = (s: DataSettingsOut): DataSettings => ({
   require_terms: s.require_terms, terms_url: s.terms_url, ask_marketing: s.ask_marketing, send_how_to: s.send_how_to,
 });
 
+/** The country the shops see for the person setting this up, so a location check can be tested. */
+function WhereSeen({ block }: { block: boolean }) {
+  const t = useT();
+  const q = useQuery({ queryKey: ["customers", "location"], queryFn: () => call(api.GET("/api/v1/customers/settings/location")) });
+  if (!q.data) return null;
+  const d = q.data;
+  return d.country ? (
+    <p className="ml-7 flex items-center gap-1.5 text-xs text-slate-500"><MapPin className="size-3.5" />{t("customers.set.whereSeen", { country: d.country, source: d.source ?? "" })}</p>
+  ) : (
+    <div className={cx("ml-7 rounded-lg border px-3 py-2 text-xs", block ? "border-amber-200 bg-amber-50 text-amber-900" : "border-slate-200 bg-slate-50 text-slate-600")}>
+      {t("customers.set.whereUnknown", { headers: d.headers.join(", ") })}{block ? ` ${t("customers.set.whereUnknownBlocked")}` : ""}
+    </div>
+  );
+}
+
 function SettingsTab({ tenant, canEdit }: { tenant: string; canEdit: boolean }) {
   const t = useT();
   const q = useDataSettings(tenant);
@@ -377,6 +392,7 @@ function SettingsTab({ tenant, canEdit }: { tenant: string; canEdit: boolean }) 
               </select>
             </label>
           )}
+          {form.check_location && <WhereSeen block={form.unknown_location === "block"} />}
           <Check disabled={ro} label={t("customers.set.checkAddress")} hint={t("customers.set.checkAddressHint")} checked={form.check_address ?? false} onChange={(v) => patch({ check_address: v })} />
           <label className="block text-sm font-medium text-slate-700">{t("customers.set.blockedMessage")}
             <input disabled={ro} value={form.blocked_message ?? ""} placeholder={t("customers.set.blockedPlaceholder")} onChange={(e) => patch({ blocked_message: e.target.value || null })}

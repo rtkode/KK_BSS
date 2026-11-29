@@ -4330,6 +4330,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/customers/settings/location": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Location
+         * @description The country the shops would see for you now, to check the location settings.
+         */
+        get: operations["my_location_api_v1_customers_settings_location_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/customers/{customer_id}": {
         parameters: {
             query?: never;
@@ -8263,6 +8283,15 @@ export interface components {
         LiveApproval: {
             /** Approved */
             approved: boolean;
+        };
+        /** LocationOut */
+        LocationOut: {
+            /** Country */
+            country: string | null;
+            /** Source */
+            source: string | null;
+            /** Headers */
+            headers: string[];
         };
         /** LockWaitOut */
         LockWaitOut: {
@@ -21888,6 +21917,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_location_api_v1_customers_settings_location_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationOut"];
                 };
             };
         };

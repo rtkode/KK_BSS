@@ -44,6 +44,10 @@ DOCUMENT_LABELS = {
     "driving_licence": "Driving licence", "residence_permit": "Residence permit",
 }  # fmt: skip
 DEFAULT_BLOCKED = "Sorry, this shop doesn't sell to your location."
+UNKNOWN_LOCATION = (
+    "We couldn't confirm where you are, so this shop can't sell to you right now. "
+    "Try another network (switch off any VPN), or contact the shop."
+)
 
 
 class CustomerError(ValueError):
@@ -215,14 +219,19 @@ def form_out(eff: Effective, db: Session) -> dict[str, Any]:
 
 def visitor_country(settings: Settings, headers: Any) -> str | None:
     """The visitor's country from the CDN's or proxy's header (None when not known)."""
+    return locate(settings, headers)[0]
+
+
+def locate(settings: Settings, headers: Any) -> tuple[str | None, str | None]:
+    """The visitor's country and where it came from (a header name or GEO_TEST_COUNTRY)."""
     if settings.geo_test_country:
-        return settings.geo_test_country.strip().upper()[:2] or None
+        return (settings.geo_test_country.strip().upper()[:2] or None), "GEO_TEST_COUNTRY"
     for name in (h.strip() for h in settings.geo_country_headers.split(",")):
         v = (headers.get(name) or "").strip().upper() if name else ""
         # XX / T1 (Tor) and the like mean "unknown".
         if re.fullmatch(r"[A-Z]{2}", v) and v not in ("XX", "ZZ", "T1", "A1", "A2", "O1"):
-            return v
-    return None
+            return v, name
+    return None, None
 
 
 def location_problem(eff: Effective, country: str | None) -> str | None:
@@ -230,7 +239,7 @@ def location_problem(eff: Effective, country: str | None) -> str | None:
     if not eff.check_location or not eff.allowed_countries:
         return None
     if country is None:
-        return None if eff.unknown_location == "allow" else (eff.blocked_message or DEFAULT_BLOCKED)
+        return None if eff.unknown_location == "allow" else UNKNOWN_LOCATION
     return None if country in eff.allowed_countries else (eff.blocked_message or DEFAULT_BLOCKED)
 
 

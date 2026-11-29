@@ -234,6 +234,11 @@ def test_location_check_and_inheritance(admin: Session, stripe: FakeStripe,  # n
     r = c.post(f"{STORE}/stores/{slug}/checkout", json=body, headers=us)
     assert r.status_code == 422 and "Only for India." in r.text
     assert c.get(f"{STORE}/stores/{slug}/visitor").json()["allowed"] is True  # unknown: allow
+    # What the admin sees about their own location (no header here: unknown).
+    loc = admin.get(f"{CUST}/settings/location").json()
+    assert loc["country"] is None and "cf-ipcountry" in loc["headers"]
+    assert admin.get(f"{CUST}/settings/location", headers={"cf-ipcountry": "IN"}).json() == {
+        "country": "IN", "source": "cf-ipcountry", "headers": loc["headers"]}  # fmt: skip
     r = c.post(f"{STORE}/stores/{slug}/checkout", json=body, headers={"cf-ipcountry": "IN"})
     assert r.status_code == 200, r.text
     _sim(admin, shop["sid"], 3)
@@ -242,6 +247,14 @@ def test_location_check_and_inheritance(admin: Session, stripe: FakeStripe,  # n
     assert svc[0]["status"] == "ready"  # no KYC: issued straight away
     d = admin.get(f"{CUST}/{svc[0]['customer_id']}").json()
     assert d["orders"][0]["buyer_country"] == "IN" and d["last_ip_country"] == "IN"
+
+    # Unknown location set to block: a clear message, not "doesn't sell to your location".
+    s_block = {"fields": {}, "allowed_countries": ["IN"], "check_location": True,
+               "unknown_location": "block", "blocked_message": "Only for India."}  # fmt: skip
+    assert admin.put(f"{CUST}/settings", json=s_block).status_code == 200
+    v = c.get(f"{STORE}/stores/{slug}/visitor").json()
+    assert v["allowed"] is False and "couldn't confirm where you are" in v["message"]
+    assert c.get(f"{STORE}/stores/{slug}/visitor", headers={"cf-ipcountry": "IN"}).json()["allowed"]
 
     # The partner's own settings win; resetting goes back to the platform's.
     admin.put(f"{CUST}/settings", params={"tenant_id": pid}, json={"fields": {}})

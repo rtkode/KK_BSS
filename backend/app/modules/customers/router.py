@@ -16,7 +16,7 @@ import uuid
 from datetime import date, datetime, timedelta
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
@@ -215,6 +215,12 @@ class DocumentOut(BaseModel):
 class ServiceStatusIn(BaseModel):
     status: Literal["active", "suspended", "expired", "cancelled"]
     note: str | None = Field(None, max_length=300)
+
+
+class LocationOut(BaseModel):
+    country: str | None
+    source: str | None
+    headers: list[str]
 
 
 class ActionOut(BaseModel):
@@ -475,6 +481,14 @@ def _settings_out(db: Session, ctx: SessionContext, t: Tenant) -> DataSettingsOu
 @router.get("/settings", response_model=DataSettingsOut)
 def get_settings(db: DbDep, ctx: ViewCtx, tenant_id: uuid.UUID | None = None) -> DataSettingsOut:
     return _settings_out(db, ctx, tenant_in_scope(db, ctx, tenant_id))
+
+
+@router.get("/settings/location", response_model=LocationOut)
+def my_location(request: Request, settings: SettingsDep, ctx: ViewCtx) -> LocationOut:
+    """The country the shops would see for you now, to check the location settings."""
+    country, source = svc.locate(settings, request.headers)
+    names = [h.strip() for h in settings.geo_country_headers.split(",") if h.strip()]
+    return LocationOut(country=country, source=source, headers=names)
 
 
 @router.put("/settings", response_model=DataSettingsOut)

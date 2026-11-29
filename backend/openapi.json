@@ -14029,6 +14029,28 @@
         }
       }
     },
+    "/api/v1/customers/settings/location": {
+      "get": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "My Location",
+        "description": "The country the shops would see for you now, to check the location settings.",
+        "operationId": "my_location_api_v1_customers_settings_location_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/customers/{customer_id}": {
       "get": {
         "tags": [
@@ -26781,6 +26803,46 @@
           "approved"
         ],
         "title": "LiveApproval"
+      },
+      "LocationOut": {
+        "properties": {
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "headers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Headers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "country",
+          "source",
+          "headers"
+        ],
+        "title": "LocationOut"
       },
       "LockWaitOut": {
         "properties": {
