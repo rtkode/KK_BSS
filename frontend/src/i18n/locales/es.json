@@ -254,6 +254,8 @@
     "noMatch": "Nada coincide con «{q}».",
     "endSession": "Terminar esta sesión",
     "overview": "Resumen",
+    "addFirstPage": "Añadir una página…",
+    "addFirstPageHint": "Este módulo aún no tiene páginas. Solo lo ven los Super Admins.",
     "action": "Acción",
     "toMove": "para moverte",
     "toOpen": "para abrir",
@@ -1122,6 +1124,8 @@
     "switchWarning": "Quiero que la plataforma use el nuevo servidor a partir de ahora. La base de datos actual se conservará sin cambios."
   },
   "menuEditor": {
+    "noPagesBadge": "Sin páginas aún",
+    "noPagesYet": "Sin páginas aún: los demás no verán este módulo hasta que tenga una.",
     "title": "Menú",
     "subtitle": "Añade módulos y páginas, enlaza cada página a una pantalla por su ruta, elige iconos, decide quién ve qué y fija el orden. Los cambios aparecen en el menú al instante.",
     "addModule": "Añadir módulo",

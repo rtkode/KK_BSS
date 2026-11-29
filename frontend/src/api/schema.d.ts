@@ -1383,7 +1383,8 @@ export interface paths {
         /**
          * My Menu
          * @description The menu for the signed-in user: active items they have permission for, in order.
-         *     A module with no page of its own and no visible pages is left out.
+         *     A module with no page of its own and no visible pages is left out, except for a Super
+         *     Admin, who sees it marked `empty` so a module just added in Settings > Menu appears.
          */
         get: operations["my_menu_api_v1_menu_get"];
         put?: never;
@@ -7917,6 +7918,11 @@ export interface components {
             hint: string | null;
             /** Pages */
             pages: components["schemas"]["MenuPage"][];
+            /**
+             * Empty
+             * @default false
+             */
+            empty: boolean;
         };
         /** MenuPage */
         MenuPage: {

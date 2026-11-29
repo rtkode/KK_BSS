@@ -254,6 +254,8 @@
     "noMatch": "Nothing matches “{q}”.",
     "endSession": "End this session",
     "overview": "Overview",
+    "addFirstPage": "Add a page…",
+    "addFirstPageHint": "This module has no pages yet. Only Super Admins see it.",
     "action": "Action",
     "toMove": "to move",
     "toOpen": "to open",
@@ -1122,6 +1124,8 @@
     "switchWarning": "I want the platform to use the new server from now on. The current database will be kept, unchanged."
   },
   "menuEditor": {
+    "noPagesBadge": "No pages yet",
+    "noPagesYet": "No pages yet: others will not see this module until it has one.",
     "title": "Menu",
     "subtitle": "Add modules and pages, link each page to a screen by its route path, choose icons, decide who sees what, and set the order. Changes show in the menu straight away.",
     "addModule": "Add module",

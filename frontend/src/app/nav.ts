@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { LucideIcon } from "lucide-react";
+import { Plus, type LucideIcon } from "lucide-react";
 import { useMemo } from "react";
 import { api, call, type Schemas } from "@/api/client";
 import { useI18n } from "@/i18n";
@@ -12,8 +12,8 @@ import { keys } from "./queries";
  * what the user has no permission for, and hidden items.
  */
 
-/** One page in the menu. */
-export type NavItem = { id: string; to: string; label: string; hint: string; icon: LucideIcon };
+/** One page in the menu. `setup` marks the "Add a page" link of a module that has none yet. */
+export type NavItem = { id: string; to: string; label: string; hint: string; icon: LucideIcon; setup?: boolean };
 
 /** A module that opens to show its pages. */
 export type NavGroup = { id: string; label: string; icon: LucideIcon; items: NavItem[] };
@@ -23,8 +23,14 @@ export type NavEntry = { kind: "link"; item: NavItem } | { kind: "group"; group:
 type MenuModule = Schemas["MenuModule"];
 
 /** Built-in labels and hints are translated; ones an admin wrote are shown as written. */
-function toEntries(modules: MenuModule[], tr: (english: string) => string, overview: string): NavEntry[] {
+function toEntries(modules: MenuModule[], tr: (english: string) => string, overview: string, addPage: { label: string; hint: string }): NavEntry[] {
   return modules.map((m): NavEntry => {
+    // A module just added in Settings > Menu, with no pages yet (only Super Admins get these):
+    // it shows with one link that adds its first page.
+    if (m.empty) {
+      const add: NavItem = { id: `${m.id}:add`, to: `/settings/menu?add=${m.id}`, label: addPage.label, hint: addPage.hint, icon: Plus, setup: true };
+      return { kind: "group", group: { id: m.id, label: tr(m.label), icon: iconFor(m.icon), items: [add] } };
+    }
     const own: NavItem | null = m.route_path
       ? { id: m.id, to: m.route_path, label: tr(m.label), hint: tr(m.hint ?? ""), icon: iconFor(m.icon) }
       : null;
@@ -51,8 +57,9 @@ export function useNav(): Nav {
   const q = useQuery({ queryKey: keys.menu, queryFn: () => call(api.GET("/api/v1/menu")), staleTime: 5 * 60_000 });
   const { tMenu, t } = useI18n();
   return useMemo(() => {
-    const menu = toEntries(q.data ?? [], tMenu, t("layout.overview"));
-    const pages = menu.flatMap((e) => (e.kind === "link" ? [{ item: e.item }] : e.group.items.map((item) => ({ item, group: e.group }))));
+    const menu = toEntries(q.data ?? [], tMenu, t("layout.overview"), { label: t("layout.addFirstPage"), hint: t("layout.addFirstPageHint") });
+    // Quick search and page titles skip the "Add a page" links of empty modules.
+    const pages = menu.flatMap((e) => (e.kind === "link" ? [{ item: e.item }] : e.group.items.filter((item) => !item.setup).map((item) => ({ item, group: e.group }))));
     const byLength = [...pages].sort((a, b) => b.item.to.length - a.item.to.length);
     return { menu, pages, loading: q.isPending, find: (pathname: string) => byLength.find((p) => matches(p.item.to, pathname)) };
   }, [q.data, q.isPending, tMenu, t]);
