@@ -1,5 +1,6 @@
 from app.models.base import Base
 from app.models.catalogue import CatalogueBundle, PartnerCatalogue
+from app.models.customer import Customer, CustomerDataSettings, CustomerService
 from app.models.db_monitor import DbAlert, DbBackup, DbMetricSample
 from app.models.geo import GeoCountry, GeoNetwork, GeoRegion, GeoRegionCountry
 from app.models.partner import TenantProfile, TenantSupplier
@@ -56,6 +57,9 @@ __all__ = [
     "Base",
     "Branding",
     "CatalogueBundle",
+    "Customer",
+    "CustomerDataSettings",
+    "CustomerService",
     "DbAlert",
     "DbBackup",
     "DbMetricSample",

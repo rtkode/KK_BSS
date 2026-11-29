@@ -156,6 +156,17 @@ img.flag.big { width: 72px; height: 54px; border-radius: 10px; box-shadow: 0 6px
 .card { border: 2px solid var(--line); border-radius: 20px; padding: 28px; background: #fff; }
 .card h2 { font-size: 22px; margin: 0 0 20px; }
 .field { display: block; margin-bottom: 18px; }
+/* customer details (from @kit/customer) */
+.field select { width: 100%; height: 52px; border: 2px solid var(--line); border-radius: 12px; padding: 0 12px; font: inherit; font-size: 16px; background: #fff; outline: none; }
+.field select:focus { border-color: var(--brand); }
+.kk-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.kk-kyc { border: 0; padding: 0; margin: 8px 0 0; }
+.kk-kyc legend { font-weight: 800; font-size: 16px; padding: 0; }
+.kk-note { font-size: 13px; line-height: 1.5; color: var(--muted); margin: 6px 0 14px; }
+.kk-check { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 14px; font-size: 14px; line-height: 1.45; cursor: pointer; }
+.kk-check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--brand); flex: none; }
+.kk-check a { color: var(--brand); font-weight: 700; }
+@media (max-width: 560px) { .kk-row { grid-template-columns: 1fr; gap: 0; } }
 .promo { display: flex; gap: 10px; align-items: flex-end; }
 .promo .field { flex: 1; margin-bottom: 0; }
 .promo .btn { height: 52px; }

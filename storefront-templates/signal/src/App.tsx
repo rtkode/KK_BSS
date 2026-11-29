@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { live, logoUrl, on, rows, store, text } from "@kit/store";
+import { CustomerFields, asksMore, deliveryText, missing, useAnswers, useVisitor } from "@kit/customer";
 import {
-  checkoutOpen, countryPlans, extras, featured, flagUrl, hashQuery, money, quote, search, startCheckout, testMode,
+  checkoutOpen, countryPlans, customerForm, getVisitor, extras, featured, flagUrl, hashQuery, money, quote, search, startCheckout, testMode,
   useDestinations, useOrder, useRoute, type Destination, type Plan, type Quote,
 } from "@kit/shop";
 
@@ -410,6 +411,9 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
   const [busy, setBusy] = useState(false);
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState("");
+  const form = customerForm();
+  const [answers, setAnswers] = useAnswers(form);
+  const visitor = useVisitor(getVisitor);
   useEffect(() => {
     countryPlans(code).then((p) => setPlan(p.find((x) => x.id === planId) ?? null)).catch(() => setPlan(null));
   }, [code, planId]);
@@ -424,12 +428,16 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
     try { setQ(await quote(plan.id, promo.trim() || null)); } catch { setQ(null); } finally { setBusy(false); }
   };
   const total = q && q.ok ? q.final : plan.price;
-  const open = checkoutOpen();
+  const blocked = !!visitor && !visitor.allowed;
+  const open = checkoutOpen() && !blocked;
+  const gaps = missing(form, plan.service, answers);
   const pay = async () => {
     setError("");
+    if (gaps.length) return setError(`Still needed: ${gaps.join(", ")}.`);
     setPaying(true);
     try {
-      await startCheckout({ planId: plan.id, email, code: q && q.ok && promo.trim() ? promo.trim() : null, country: code });
+      await startCheckout({ planId: plan.id, email, code: q && q.ok && promo.trim() ? promo.trim() : null, country: code,
+        service: plan.service, answers });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
       setPaying(false);
@@ -446,6 +454,7 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
             <label className="field"><span>Email address</span>
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="We send your eSIM QR code here" autoComplete="email" />
             </label>
+            {asksMore(form, plan.service) && <CustomerFields form={form} service={plan.service} answers={answers} onChange={setAnswers} />}
             <form className="promo" onSubmit={apply}>
               <label className="field"><span>Promo code</span>
                 <input value={promo} onChange={(e) => setPromo(e.target.value.toUpperCase())} placeholder="e.g. WELCOME10" />
@@ -454,7 +463,8 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
             </form>
             {q && q.message && <p className={q.ok ? "ok" : "warn"}>{q.message}</p>}
             {q && q.promotion && q.discount > 0 && <p className="ok">✓ {q.promotion.badge || q.promotion.name} applied</p>}
-            {!open && <p className="notice">{text("checkout_notice", "Online payment is coming soon. You can check your plan, price and promo code now.")}</p>}
+            {blocked && <p className="notice" role="alert">{visitor?.message}</p>}
+            {!open && !blocked && <p className="notice">{text("checkout_notice", "Online payment is coming soon. You can check your plan, price and promo code now.")}</p>}
             {open && testMode() && <p className="notice">Test mode: pay with card 4242 4242 4242 4242, any future date and any CVC. No real money is charged.</p>}
           </div>
           <aside className="card summary">
@@ -466,7 +476,7 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
             {q && q.discount > 0 && <Line k="Discount" v={`− ${money(q.discount, q.currency)}`} />}
             <div className="total"><span>Total</span><b>{money(total, plan.currency)}</b></div>
             <button className="btn block" disabled={!open || paying || !/^\S+@\S+\.\S+$/.test(email)} onClick={pay}>
-              {!open ? "Payment coming soon" : paying ? "Opening secure payment…" : `Pay ${money(total, plan.currency)}`}
+              {blocked ? "Not available here" : !open ? "Payment coming soon" : paying ? "Opening secure payment…" : `Pay ${money(total, plan.currency)}`}
             </button>
             {error && <p className="warn" role="alert">{error}</p>}
             <p className="fine center">Secure payment page · eSIM by email</p>
@@ -485,19 +495,21 @@ function OrderPage({ id, orderKey, cancelled }: { id: string; orderKey: string; 
   if (!order) return <main className="section"><div className="wrap"><p className="muted">Loading your order…</p></div></main>;
   const paid = order.status === "paid";
   const waiting = order.status === "pending" && !cancelled;
+  const next = deliveryText(order.fulfilment, order.email);
+  const tone = paid ? (next.tone === "ok" ? "is-paid" : next.tone === "wait" ? "is-wait" : "is-off") : waiting ? "is-wait" : "is-off";
   return (
     <main className="section">
       <div className="wrap">
         <ol className="stepper"><li className="done">Plan</li><li className="done">Your details</li><li className={paid ? "done" : "on"}>Payment</li></ol>
         <div className="checkout">
-          <div className={`card order-card ${paid ? "is-paid" : waiting ? "is-wait" : "is-off"}`}>
-            <span className="order-mark" aria-hidden="true">{paid ? "✓" : waiting ? "…" : "!"}</span>
-            <h2>{paid ? text("order_paid_title", "Payment received — you're connected!")
+          <div className={`card order-card ${tone}`}>
+            <span className="order-mark" aria-hidden="true">{paid ? (next.tone === "off" ? "!" : "✓") : waiting ? "…" : "!"}</span>
+            <h2>{paid ? (order.fulfilment === "delivered" ? text("order_paid_title", "Payment received — you're connected!") : next.title)
               : waiting ? "Confirming your payment…"
               : order.status === "refunded" ? "This order was refunded"
               : "Payment not completed"}</h2>
             <p className="lede">
-              {paid ? <>Your eSIM QR code is on its way to <b>{order.email}</b>. Install it before you travel and switch it on when you land.</>
+              {paid ? (order.fulfilment === "delivered" ? <>Your eSIM QR code is on its way to <b>{order.email}</b>. Install it before you travel and switch it on when you land.</> : next.body)
                 : waiting ? "This only takes a few seconds."
                 : "No money was taken. You can try again any time."}
             </p>

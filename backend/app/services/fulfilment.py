@@ -1,0 +1,476 @@
+"""After a shop order is paid: the customer, their service, the eSIM, and the emails.
+
+  paid order (fulfilment "waiting")
+    -> the customer is made or updated from the checkout answers
+    -> a customer service holds the plan as sold (data, voice, SMS, validity)
+    -> identity check needed and not approved yet (and the account holds eSIMs until then)?
+         service "pending_kyc", order "kyc_pending"; issued once someone approves the check
+    -> otherwise an eSIM is taken from stock: same supplier as the plan, data-only or full
+       service as the plan needs, from the seller's own allocated stock first, then each account
+       above it, then the platform's free stock. None left: "awaiting_stock" until a retry.
+    -> emails, in the seller's branding and wording (Settings > Email > Messages):
+         customer_order   at once
+         customer_esim    when the eSIM is issued (QR code, SM-DP+ address, activation code)
+         customer_how_to  right after, if the account's customer data settings send it
+
+Everything here can run more than once: the order row is locked and its state says what is
+left to do, so the payment webhook and the customer's order page can both call `run`.
+"""
+
+from __future__ import annotations
+
+import logging
+import uuid
+from collections.abc import Callable
+from datetime import date, timedelta
+from decimal import Decimal
+from typing import Any
+from urllib.parse import quote
+
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
+
+from app.core.config import Settings
+from app.models import (
+    CatalogueBundle,
+    Customer,
+    CustomerService,
+    PartnerCatalogue,
+    SimCard,
+    SimEvent,
+    Storefront,
+    StoreOrder,
+    Tenant,
+)
+from app.models.base import utcnow
+from app.services import customers as cust
+from app.services import sim_inventory
+from app.services import storefronts as shops
+from app.services.tenancy import ancestor_ids
+
+log = logging.getLogger(__name__)
+
+# Mailer.send(tenant_id, key, [(email, name)], values) -> bool
+Send = Callable[[uuid.UUID, str, list[tuple[str, str]], dict[str, str]], bool]
+ACTOR = "shop"
+
+
+class FulfilmentError(ValueError):
+    pass
+
+
+# ---------------------------------------------------------------- entry points
+
+
+def run(db: Session, settings: Settings, send: Send, fallback_url: str, *,
+        tenant_id: uuid.UUID | None = None, order_id: str | None = None) -> int:  # fmt: skip
+    """Handle paid orders not handled yet (one order, or an account's). Returns how many."""
+    stmt = select(StoreOrder.id).where(StoreOrder.status == "paid",
+                                       StoreOrder.fulfilment == "waiting")  # fmt: skip
+    if order_id:
+        stmt = stmt.where(StoreOrder.id == order_id)
+    if tenant_id:
+        stmt = stmt.where(StoreOrder.tenant_id == tenant_id)
+    done = 0
+    for oid in list(db.scalars(stmt.limit(25))):
+        try:
+            with db.begin_nested():
+                done += fulfil(db, settings, send, oid, fallback_url)
+        except Exception:  # never fail a webhook or the order page over this; retried later
+            log.exception("Could not fulfil order %s", oid)
+    _refunded(db, tenant_id=tenant_id, order_id=order_id)
+    return done
+
+
+def fulfil(db: Session, settings: Settings, send: Send, order_id: str, fallback_url: str) -> int:
+    order = db.scalar(select(StoreOrder).where(StoreOrder.id == order_id).with_for_update())
+    if order is None or order.status != "paid" or order.fulfilment != "waiting":
+        return 0
+    customer = cust.upsert_customer(db, settings, order)
+    service = _service_for(db, order, customer)
+    eff = cust.settings_for(db, order.tenant_id)
+    needs_check = eff.kyc_for(service.service) and customer.kyc_status != "approved"
+    if needs_check and eff.kyc_hold:
+        service.status = "pending_kyc"
+        service.status_note = "Waiting for the identity check."
+        order.fulfilment = "kyc_pending"
+        order.fulfilment_note = "Waiting for the identity check."
+        if customer.kyc_status == "rejected":
+            customer.kyc_status = "submitted"  # a new order is a new try
+        db.flush()
+        _send_order(db, settings, send, order, customer, fallback_url,
+                    "We'll check your details first, then email your eSIM. This usually takes"
+                    " a few hours.")  # fmt: skip
+        return 1
+    sim = issue(db, settings, service, order, customer)
+    _send_order(db, settings, send, order, customer, fallback_url,
+                "Your eSIM is on its way: look out for a second email with the QR code."
+                if sim is not None else
+                "We're preparing your eSIM and will email the QR code shortly.")  # fmt: skip
+    if sim is not None:
+        send_esim(db, settings, send, service, customer, order)
+    return 1
+
+
+def _refunded(db: Session, *, tenant_id: uuid.UUID | None, order_id: str | None) -> None:
+    """A refund before the eSIM was issued cancels the service that was waiting for it."""
+    stmt = (
+        select(CustomerService).join(StoreOrder, StoreOrder.id == CustomerService.order_id)
+        .where(StoreOrder.status == "refunded",
+               CustomerService.status.in_(("pending_kyc", "awaiting_stock")))
+    )  # fmt: skip
+    if order_id:
+        stmt = stmt.where(StoreOrder.id == order_id)
+    if tenant_id:
+        stmt = stmt.where(StoreOrder.tenant_id == tenant_id)
+    for s in db.scalars(stmt.limit(50)):
+        s.status = "cancelled"
+        s.status_note = "Order refunded."
+        s.ended_at = utcnow()
+        o = db.get(StoreOrder, s.order_id) if s.order_id else None
+        if o is not None:
+            o.fulfilment = "cancelled"
+            o.fulfilment_note = "Refunded before the eSIM was issued."
+    db.flush()
+
+
+# ---------------------------------------------------------------- the service
+
+
+def data_mb(b: CatalogueBundle | None) -> Decimal | None:
+    if b is None:
+        return None
+    amount = Decimal(b.data_amount or 0)
+    return amount * 1024 if b.data_unit == "GB" else amount
+
+
+def _service_for(db: Session, order: StoreOrder, customer: Customer) -> CustomerService:
+    s = db.scalar(select(CustomerService).where(CustomerService.order_id == order.id))
+    if s is not None:
+        return s
+    b = db.get(CatalogueBundle, order.bundle_id)
+    c = db.get(PartnerCatalogue, order.catalogue_id)
+    s = CustomerService(
+        id=str(uuid.uuid4()), tenant_id=order.tenant_id, customer_id=customer.id,
+        order_id=order.id, catalogue_id=order.catalogue_id, bundle_id=order.bundle_id,
+        supplier_id=order.supplier_id or (c.supplier_id if c else None),
+        plan_name=order.plan_name, service=b.service if b else "data", data_mb=data_mb(b),
+        voice_minutes=b.voice_minutes if b and b.service == "full" else None,
+        sms_count=b.sms_count if b and b.service == "full" else None,
+        validity_days=order.validity_days, countries=list(c.countries or []) if c else [],
+        status="awaiting_stock",
+        billing_type=b.billing_type if b else "one_time",
+        billing_period=b.billing_period if b else None,
+    )  # fmt: skip
+    db.add(s)
+    db.flush()
+    return s
+
+
+# ---------------------------------------------------------------- taking an eSIM from stock
+
+
+def _owners(db: Session, tenant_id: uuid.UUID) -> list[uuid.UUID | None]:
+    """Whose stock a sale may use, in order: the seller's, each account above, then free."""
+    return [tenant_id, *ancestor_ids(db, tenant_id), None]
+
+
+def find_sim(db: Session, supplier_id: str | None, service: str,
+             tenant_id: uuid.UUID) -> SimCard | None:  # fmt: skip
+    """The eSIM to give: matching supplier and kind (a full-service SIM can carry a data plan
+    when no data-only SIM is left), soonest to expire first. Locked until the sale commits."""
+    if not supplier_id:
+        return None
+    kinds = ("F",) if service == "full" else ("D", "F")
+    today = date.today()
+    for owner in _owners(db, tenant_id):
+        for kind in kinds:
+            stmt = select(SimCard).where(
+                SimCard.status == "available", SimCard.form_factor == "esim",
+                SimCard.supplier_id == supplier_id, SimCard.service_type == kind,
+                SimCard.tenant_id.is_(None),
+                func.json_contains(SimCard.secret_fields, '"activation_code"') == 1,
+                or_(SimCard.expires_on.is_(None), SimCard.expires_on >= today),
+                SimCard.partner_id == owner if owner is not None else SimCard.partner_id.is_(None),
+            ).order_by(SimCard.expires_on.is_(None), SimCard.expires_on, SimCard.received_on,
+                       SimCard.iccid)  # fmt: skip
+            sim = db.scalar(stmt.limit(1).with_for_update(skip_locked=True))
+            if sim is not None:
+                return sim
+    return None
+
+
+def issue(db: Session, settings: Settings, service: CustomerService, order: StoreOrder | None,
+          customer: Customer) -> SimCard | None:  # fmt: skip
+    """Give the service an eSIM from stock. None (and "awaiting_stock") when none is left."""
+    if service.sim_id:
+        return db.get(SimCard, service.sim_id)
+    sim = find_sim(db, service.supplier_id, service.service, service.tenant_id)
+    now = utcnow()
+    if sim is None:
+        service.status = "awaiting_stock"
+        service.status_note = "No matching eSIM in stock. Load stock, then issue it again."
+        if order is not None:
+            order.fulfilment = "awaiting_stock"
+            order.fulfilment_note = service.status_note
+        db.flush()
+        return None
+    sim.status = "assigned"
+    sim.status_changed_at = now
+    sim.assigned_at = sim.assigned_at or now
+    sim.tenant_id = service.tenant_id
+    sim.subscriber_id = customer.id[:50]
+    sim.assigned_to = customer.full_name[:200]
+    sim.order_ref = order.number if order else sim.order_ref
+    db.add(SimEvent(
+        id=str(uuid.uuid4()), sim_id=sim.id, at=now, action="assigned", from_status="available",
+        to_status="assigned", changes={"customer": customer.email, "order": sim.order_ref},
+        note=f"Issued for shop order {sim.order_ref}" if sim.order_ref else "Issued to a customer",
+        actor=ACTOR,
+    ))  # fmt: skip
+    service.sim_id = sim.id
+    service.iccid = sim.iccid
+    service.msisdn = sim.msisdn
+    service.status = "ready"
+    service.status_note = None
+    service.issued_at = now
+    if order is not None:
+        order.fulfilment = "delivered"
+        order.fulfilment_note = None
+    db.flush()
+    return sim
+
+
+# ---------------------------------------------------------------- emails
+
+
+def _shop(db: Session, tenant_id: uuid.UUID) -> tuple[str, shops.Shop | None]:
+    t = db.get(Tenant, tenant_id)
+    sf = db.get(Storefront, tenant_id)
+    name = (sf.display_name if sf else None) or (t.name if t else "")
+    return name, shops.Shop(sf, t) if sf is not None and t is not None else None
+
+
+def first_name(c: Customer) -> str:
+    return c.first_name or c.email.split("@", 1)[0]
+
+
+def _base_values(db: Session, order: StoreOrder | None, service: CustomerService | None,
+                 customer: Customer) -> dict[str, str]:  # fmt: skip
+    shop_name, _ = _shop(db, customer.tenant_id)
+    plan = order.plan_name if order else (service.plan_name if service else "")
+    data = order.data_label if order else None
+    if data is None and service and service.data_mb is not None:
+        mb = Decimal(service.data_mb)
+        data = f"{mb / 1024:g} GB" if mb >= 1024 else f"{mb:g} MB"
+    days = (order.validity_days if order else None) or (service.validity_days if service else None)
+    kind = service.service if service else "data"
+    return {
+        "shop_name": shop_name,
+        "order_number": order.number if order else "",
+        "plan_name": plan,
+        "data": data or "",
+        "validity_days": str(days or ""),
+        "service": "Data, calls and texts" if kind == "full" else "Data only",
+    }
+
+
+def _send(send: Send, customer: Customer, key: str, values: dict[str, str]) -> bool:
+    try:
+        return send(customer.tenant_id, key, [(customer.email, first_name(customer))], values)
+    except Exception:
+        log.exception("Could not queue email %s", key)
+        return False
+
+
+def _send_order(db: Session, settings: Settings, send: Send, order: StoreOrder,
+                customer: Customer, fallback_url: str, next_step: str) -> None:  # fmt: skip
+    if order.confirmation_sent_at is not None:
+        return
+    _, shop = _shop(db, order.tenant_id)
+    url = ""
+    if shop is not None:
+        base = shops.addresses(settings, shop, fallback_url)[0]
+        url = f"{base}?order={order.id}&key={order.access_key}"
+    values = {
+        **_base_values(db, order, None, customer),
+        "total": f"{Decimal(order.total):.2f} {order.currency}",
+        "next_step": next_step,
+        "order_url": url,
+    }
+    _send(send, customer, "customer_order", values)
+    order.confirmation_sent_at = utcnow()
+
+
+def split_code(code: str) -> tuple[str, str]:
+    """(SM-DP+ address, matching id) from an LPA activation code: LPA:1$smdp.example$MATCH."""
+    parts = code.split("$")
+    if len(parts) >= 3 and parts[0].upper().startswith("LPA:"):
+        return parts[1], parts[2]
+    return "", code
+
+
+def esim_values(settings: Settings, sim: SimCard) -> dict[str, str]:
+    secrets = sim_inventory.unseal(sim_inventory.crypto(settings), sim.secrets_enc)
+    code = secrets.get("activation_code") or ""
+    smdp, matching = split_code(code)
+    return {
+        "activation_code": code,
+        "smdp_address": smdp or (sim.smdp_address or ""),
+        "matching_id": matching,
+        "iccid": sim.iccid,
+        "install_url": "https://esimsetup.apple.com/esim_qrcode_provisioning?carddata="
+        + quote(code, safe=""),
+    }
+
+
+def service_tips(service: CustomerService) -> str:
+    if service.service == "full":
+        number = f" Your number is {service.msisdn}." if service.msisdn else ""
+        return (f"This plan includes {service.voice_minutes or 0} minutes of calls and"
+                f" {service.sms_count or 0} texts.{number}")  # fmt: skip
+    return "This plan is data only: use WhatsApp, FaceTime or other apps for calls and messages."
+
+
+def send_esim(db: Session, settings: Settings, send: Send, service: CustomerService,
+              customer: Customer, order: StoreOrder | None, *,
+              how_to: bool = True) -> bool:  # fmt: skip
+    """The eSIM email (and the how-to guide after it, when the account sends one)."""
+    sim = db.get(SimCard, service.sim_id) if service.sim_id else None
+    if sim is None:
+        raise FulfilmentError("No eSIM has been issued for this service yet.")
+    base = _base_values(db, order, service, customer)
+    values = {**base, **esim_values(settings, sim)}
+    if not values["activation_code"]:
+        raise FulfilmentError("This eSIM has no activation code in stock.")
+    sent = _send(send, customer, "customer_esim", values)
+    service.esim_sent_at = utcnow()
+    if how_to and cust.settings_for(db, service.tenant_id).send_how_to:
+        _send(send, customer, "customer_how_to",
+              {**base, "iccid": sim.iccid, "service_tips": service_tips(service)})  # fmt: skip
+        service.how_to_sent_at = utcnow()
+    db.flush()
+    return sent
+
+
+# ---------------------------------------------------------------- later steps, by people
+
+
+def _order_of(db: Session, s: CustomerService) -> StoreOrder | None:
+    return db.get(StoreOrder, s.order_id) if s.order_id else None
+
+
+def review_kyc(db: Session, settings: Settings, send: Send, customer: Customer, *,
+               approve: bool, note: str | None, actor: str) -> int:  # fmt: skip
+    """Approve or reject a customer's identity check. Approving issues the eSIMs that waited for
+    it; rejecting cancels them and tells the customer. Returns how many services changed."""
+    if customer.kyc_status == "none":
+        raise FulfilmentError("This customer hasn't sent identity details.")
+    now = utcnow()
+    customer.kyc_status = "approved" if approve else "rejected"
+    customer.kyc_reviewed_at = now
+    customer.kyc_reviewed_by = actor
+    customer.kyc_note = (note or "").strip()[:500] or None
+    waiting = [s for s in customer.services if s.status == "pending_kyc"]
+    for s in waiting:
+        order = _order_of(db, s)
+        if approve:
+            if issue(db, settings, s, order, customer) is not None:
+                send_esim(db, settings, send, s, customer, order)
+        else:
+            s.status = "cancelled"
+            s.status_note = "Identity check not passed."
+            s.ended_at = now
+            if order is not None:
+                order.fulfilment = "cancelled"
+                order.fulfilment_note = "Identity check not passed. Refund the payment if due."
+            _send(send, customer, "customer_kyc_rejected", {
+                **_base_values(db, order, s, customer),
+                "reason": customer.kyc_note or "",
+            })  # fmt: skip
+    db.flush()
+    return len(waiting)
+
+
+def retry(db: Session, settings: Settings, send: Send, service: CustomerService) -> bool:
+    """Try again to issue an eSIM for a service waiting for stock."""
+    if service.status != "awaiting_stock":
+        raise FulfilmentError("Only a service waiting for stock can be issued again.")
+    customer = service.customer
+    order = _order_of(db, service)
+    sim = issue(db, settings, service, order, customer)
+    if sim is None:
+        return False
+    send_esim(db, settings, send, service, customer, order)
+    return True
+
+
+MOVES: dict[str, tuple[str, ...]] = {
+    "ready": ("active", "suspended", "cancelled"),
+    "active": ("suspended", "expired", "cancelled"),
+    "suspended": ("active", "cancelled"),
+    "expired": ("cancelled",),
+    "pending_kyc": ("cancelled",),
+    "awaiting_stock": ("cancelled",),
+    "cancelled": (),
+}
+SIM_STATUS = {"active": "active", "suspended": "suspended", "cancelled": "terminated",
+              "expired": "terminated"}  # fmt: skip
+
+
+def set_status(db: Session, service: CustomerService, to: str, note: str | None,
+               actor: str) -> None:  # fmt: skip
+    """Change a service by hand (switched on, paused, ended), and its SIM with it."""
+    if to not in MOVES.get(service.status, ()):
+        raise FulfilmentError(f"A {service.status.replace('_', ' ')} service can't be set to"
+                              f" {to.replace('_', ' ')}.")  # fmt: skip
+    now = utcnow()
+    before = service.status
+    service.status = to
+    service.status_note = (note or "").strip()[:300] or None
+    if to == "active" and service.activated_at is None:
+        service.activated_at = now
+        if service.validity_days:
+            service.expires_at = now + timedelta(days=service.validity_days)
+    if to in ("cancelled", "expired"):
+        service.ended_at = now
+    sim = db.get(SimCard, service.sim_id) if service.sim_id else None
+    new = SIM_STATUS.get(to)
+    if sim is not None and new and sim.status != new and sim.status != "terminated":
+        db.add(SimEvent(
+            id=str(uuid.uuid4()), sim_id=sim.id, at=now, action="status", from_status=sim.status,
+            to_status=new, changes={"service": service.id}, note=f"Customer service {to}",
+            actor=actor,
+        ))  # fmt: skip
+        sim.status = new
+        sim.status_changed_at = now
+        if new == "active" and sim.activated_at is None:
+            sim.activated_at = now
+        if new == "terminated":
+            sim.terminated_at = now
+    log.info("Service %s: %s -> %s by %s", service.id, before, to, actor)
+    db.flush()
+
+
+def refresh_expired(db: Session, tenant_ids: list[uuid.UUID] | None) -> int:
+    """Active services past their end date become expired (checked when lists are read)."""
+    stmt = select(CustomerService).where(CustomerService.status == "active",
+                                         CustomerService.expires_at < utcnow())  # fmt: skip
+    if tenant_ids is not None:
+        stmt = stmt.where(CustomerService.tenant_id.in_(tenant_ids))
+    n = 0
+    for s in db.scalars(stmt.limit(500)):
+        set_status(db, s, "expired", "Validity ended.", "system")
+        n += 1
+    return n
+
+
+def summary_values(s: CustomerService) -> dict[str, Any]:
+    """Used by the admin screens: how much of the plan is left, as far as is known."""
+    left = None
+    if s.data_mb is not None and s.data_used_mb is not None:
+        left = max(Decimal(s.data_mb) - Decimal(s.data_used_mb), Decimal(0))
+    days_left = None
+    if s.expires_at is not None:
+        days_left = max((s.expires_at - utcnow()).days, 0)
+    return {"data_left_mb": float(left) if left is not None else None, "days_left": days_left}

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { live, logoUrl, on, rows, store, text } from "@kit/store";
+import { CustomerFields, asksMore, deliveryText, missing, useAnswers, useVisitor } from "@kit/customer";
 import {
-  checkoutOpen, countryPlans, extras, featured, flagUrl, hashQuery, money, quote, search, startCheckout, testMode,
+  checkoutOpen, countryPlans, customerForm, extras, featured, flagUrl, getVisitor, hashQuery, money, quote, search, startCheckout, testMode,
   useDestinations, useOrder, useRoute, type Destination, type Plan, type Quote,
 } from "@kit/shop";
 
@@ -369,6 +370,9 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
   const [busy, setBusy] = useState(false);
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState("");
+  const form = customerForm();
+  const [answers, setAnswers] = useAnswers(form);
+  const visitor = useVisitor(getVisitor);
   useEffect(() => {
     countryPlans(code).then((p) => setPlan(p.find((x) => x.id === planId) ?? null)).catch(() => setPlan(null));
   }, [code, planId]);
@@ -383,13 +387,17 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
     try { setQ(await quote(plan.id, promo.trim() || null)); } catch { setQ(null); } finally { setBusy(false); }
   };
   const total = q && q.ok ? q.final : plan.price;
-  const open = checkoutOpen();
+  const blocked = visitor && !visitor.allowed;
+  const open = checkoutOpen() && !blocked;
+  const gaps = missing(form, plan.service, answers);
   const pay = async (e: FormEvent) => {
     e.preventDefault();
     setError("");
+    if (gaps.length) return setError(`Still needed: ${gaps.join(", ")}.`);
     setPaying(true);
     try {
-      await startCheckout({ planId: plan.id, email, code: q && q.ok && promo.trim() ? promo.trim() : null, country: code });
+      await startCheckout({ planId: plan.id, email, code: q && q.ok && promo.trim() ? promo.trim() : null, country: code,
+        service: plan.service, answers });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
       setPaying(false);
@@ -416,6 +424,7 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
               <span>Email for your QR code</span>
               <input type="email" form="pay" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" />
             </label>
+            {asksMore(form, plan.service) && <CustomerFields form={form} service={plan.service} answers={answers} onChange={setAnswers} formId="pay" />}
           </div>
           <aside className="summary">
             <p className="summary-k">Total</p>
@@ -427,6 +436,11 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
                 {error && <p className="warn" role="alert">{error}</p>}
                 <p className="fine">{testMode() ? "Test mode: use card 4242 4242 4242 4242, any future date and any CVC." : "You’ll pay on a secure page, then come back here."}</p>
               </form>
+            ) : blocked ? (
+              <>
+                <p className="notice" role="alert">{visitor?.message}</p>
+                <button className="pill block" disabled>Not available here</button>
+              </>
             ) : (
               <>
                 <p className="notice">{text("checkout_notice", "Online payment opens soon. Your plan and price are shown as they will be.")}</p>
@@ -448,19 +462,21 @@ function OrderPage({ id, orderKey, cancelled }: { id: string; orderKey: string; 
   if (!order) return <main className="page"><div className="wrap"><p className="muted">Loading your order…</p></div></main>;
   const paid = order.status === "paid";
   const waiting = order.status === "pending" && !cancelled;
+  const next = deliveryText(order.fulfilment, order.email);
+  const mark = paid ? (next.tone === "ok" ? "is-paid" : next.tone === "wait" ? "is-wait" : "is-off") : waiting ? "is-wait" : "is-off";
   return (
     <main className="page">
       <div className="wrap checkout">
         <div className="order-head">
-          <span className={`order-mark ${paid ? "is-paid" : waiting ? "is-wait" : "is-off"}`} aria-hidden="true">{paid ? "✓" : waiting ? "…" : "!"}</span>
+          <span className={`order-mark ${mark}`} aria-hidden="true">{paid ? (next.tone === "off" ? "!" : "✓") : waiting ? "…" : "!"}</span>
           <h1 className="page-title">
-            {paid ? text("order_paid_title", "You’re all set.")
+            {paid ? (order.fulfilment === "delivered" ? text("order_paid_title", "You’re all set.") : next.title)
               : waiting ? "Confirming your payment…"
               : order.status === "refunded" ? "This order was refunded."
               : "Payment not completed."}
           </h1>
           <p className="lede">
-            {paid ? <>We’ve got your payment. Your eSIM QR code will be sent to <strong>{order.email}</strong> shortly.</>
+            {paid ? next.body
               : waiting ? "This takes a few seconds. You can keep this page open."
               : "No money was taken. You can try again whenever you like."}
           </p>

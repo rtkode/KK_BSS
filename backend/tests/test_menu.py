@@ -28,7 +28,8 @@ def test_seeded_menu_follows_permissions(admin: Session) -> None:
     ]  # fmt: skip
     partners = [p["route_path"] for p in _by_label(menu)["Partners"]["pages"]]
     assert partners == [
-        "/network", "/catalogues", "/promotions", "/storefronts", "/payments", "/wallets"
+        "/network", "/catalogues", "/promotions", "/storefronts", "/customers", "/payments",
+        "/wallets",
     ]  # fmt: skip
     assert "/settings/menu" in [p["route_path"] for p in settings["pages"]]
 

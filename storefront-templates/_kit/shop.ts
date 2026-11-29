@@ -1,6 +1,7 @@
 /** What the shop sells, from the Store API (or sample data in the demo). */
 import { useEffect, useState } from "react";
 import { DEMO_COUNTRIES, demoPlans } from "./demo";
+import { NO_FORM, type Answers, type CustomerForm, type Service, type Visitor, checkoutBody } from "./customer";
 import { ApiError, api, live, store } from "./store";
 
 export type Destination = {
@@ -68,6 +69,15 @@ export async function quote(planId: string, code: string | null): Promise<Quote>
   return api<Quote>("/quote", { method: "POST", body: { plan_id: planId, code } });
 }
 
+/** What the checkout asks the buyer, per kind of plan. */
+export const customerForm = (): CustomerForm => store.customer_form ?? NO_FORM;
+
+/** Whether this visitor may buy here (shops that sell to some countries only). */
+export function getVisitor(): Promise<Visitor> {
+  if (!live) return Promise.resolve({ country: null, allowed: true, message: null });
+  return api<Visitor>("/visitor");
+}
+
 /** The shop takes payments online (a payment gateway is switched on). */
 export const checkoutOpen = () => store.checkout;
 /** Payments are test payments (test cards, no real money). */
@@ -95,7 +105,8 @@ export type Order = {
 
 /** Start paying: the order is made and the browser goes to the payment page (Stripe). It
  *  comes back to this page with ?order=<id>&key=<key>, which opens the order page. */
-export async function startCheckout(o: { planId: string; email: string; code: string | null; country: string | null }) {
+export async function startCheckout(o: { planId: string; email: string; code: string | null; country: string | null;
+  service?: Service; answers?: Answers }) {
   if (!live) {
     window.location.hash = "#/order/demo/demo";
     return;
@@ -106,7 +117,10 @@ export async function startCheckout(o: { planId: string; email: string; code: st
   try {
     const r = await api<{ checkout_url: string }>("/checkout", {
       method: "POST",
-      body: { plan_id: o.planId, email: o.email.trim(), code: o.code, country: o.country, return_url: back.toString() },
+      body: {
+        plan_id: o.planId, email: o.email.trim(), code: o.code, country: o.country, return_url: back.toString(),
+        ...(o.answers ? checkoutBody(customerForm(), o.service ?? "data", o.answers) : {}),
+      },
     });
     window.location.assign(r.checkout_url);
   } catch (e) {
@@ -140,7 +154,8 @@ export function useOrder(id: string, key: string) {
       getOrder(id, key).then((o) => {
         if (stop) return;
         setOrder(o);
-        if (o.status === "pending" && tries++ < 15) timer = window.setTimeout(load, 2000);
+        const busy = o.status === "pending" || (o.status === "paid" && (o.fulfilment ?? "waiting") === "waiting");
+        if (busy && tries++ < 15) timer = window.setTimeout(load, 2000);
       }).catch(() => !stop && setOrder("missing"));
     };
     load();

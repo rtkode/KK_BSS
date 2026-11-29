@@ -97,6 +97,9 @@ class TemplateDef:
 
 
 _COMMON = ("name", "email", "platform_name", "account_name", "login_url", "support_email")
+# Emails to a shop's customers (sent in the name and branding of the account that sold).
+_CUSTOMER = ("name", "email", "platform_name", "account_name", "support_email", "shop_name",
+             "order_number", "plan_name", "data", "validity_days", "service")  # fmt: skip
 
 TEMPLATES: tuple[TemplateDef, ...] = (
     TemplateDef(
@@ -291,6 +294,71 @@ TEMPLATES: tuple[TemplateDef, ...] = (
         (*_COMMON, "amount", "balance", "reference", "wallet_url"),
     ),
     TemplateDef(
+        "customer_order",
+        "Customer: order received",
+        "Sent to a shop's customer as soon as their payment goes through: the order and what"
+        " happens next.",
+        "Your {{shop_name}} order {{order_number}}",
+        "# Thank you for your order\n\nHello {{name}}, we've received your payment for"
+        " **{{plan_name}}**.\n\n- Order: **{{order_number}}**\n- Plan: {{plan_name}}"
+        " ({{data}}, {{validity_days}} days)\n- Paid: **{{total}}**\n\n{{next_step}}\n\n"
+        "{{button}}\n\nQuestions? Reply to this email or write to {{support_email}}.",
+        "View your order",
+        "order_url",
+        (*_CUSTOMER, "total", "next_step", "order_url"),
+    ),
+    TemplateDef(
+        "customer_esim",
+        "Customer: your eSIM is ready",
+        "Sent to a shop's customer when an eSIM is issued for their plan: the QR code to scan and"
+        " the codes to type in by hand.",
+        "Your eSIM for {{plan_name}} is ready",
+        "# Your eSIM is ready\n\nHello {{name}}, here is the eSIM for your **{{plan_name}}** plan"
+        " ({{data}}, {{validity_days}} days). Scan this QR code with the phone you'll use:\n\n"
+        "{{qr_code}}\n\nOn an iPhone you can also tap the button to install it.\n\n{{button}}\n\n"
+        "Can't scan? Enter these by hand:\n\n- SM-DP+ address: `{{smdp_address}}`\n"
+        "- Activation code: `{{matching_id}}`\n- ICCID: {{iccid}}\n\nInstall it before you"
+        " travel, while you're on Wi-Fi. Your plan's validity starts when it first connects to a"
+        " network. Order {{order_number}}.",
+        "Install on iPhone",
+        "install_url",
+        (*_CUSTOMER, "qr_code", "activation_code", "smdp_address", "matching_id", "iccid",
+         "install_url"),
+    ),
+    TemplateDef(
+        "customer_how_to",
+        "Customer: how to use your eSIM",
+        "Sent after the eSIM email (when switched on in Customers > Data settings): how to"
+        " install and switch on the eSIM, and what to do if it doesn't connect.",
+        "How to use your {{plan_name}} eSIM",
+        "# Getting connected\n\nHello {{name}}, a few tips to get the most from your"
+        " **{{plan_name}}** eSIM.\n\n**Before you travel**\n\n- Install the eSIM from our"
+        " previous email while you have Wi-Fi.\n- Give it a name you'll recognise, like"
+        " \"Travel\".\n\n**When you arrive**\n\n- Switch the eSIM on and choose it for mobile"
+        " data.\n- Turn on **data roaming** for the eSIM.\n- Keep your usual SIM on for calls and"
+        " texts if you like, but switch its data off to avoid charges.\n\n{{service_tips}}\n\n"
+        "**Not connecting?** Restart your phone, check data roaming is on, and pick a network by"
+        " hand in the mobile network settings. Still stuck? Write to {{support_email}} with your"
+        " order number {{order_number}}.",
+        None,
+        None,
+        (*_CUSTOMER, "service_tips", "iccid"),
+    ),
+    TemplateDef(
+        "customer_kyc_rejected",
+        "Customer: identity check not passed",
+        "Sent to a shop's customer when their identity check is rejected and the eSIM can't be"
+        " issued.",
+        "We couldn't verify your details for order {{order_number}}",
+        "# We couldn't verify your details\n\nHello {{name}}, we're sorry: we couldn't confirm"
+        " your identity for order **{{order_number}}** ({{plan_name}}), so we can't issue the"
+        " eSIM.\n\n{{reason}}\n\nReply to this email or write to {{support_email}} and we'll"
+        " help you sort it out.",
+        None,
+        None,
+        (*_CUSTOMER, "reason"),
+    ),
+    TemplateDef(
         "test",
         "Test message",
         "Sent from the mail settings to check that sending works.",
@@ -320,6 +388,22 @@ SAMPLE_VALUES = {
     "amount": "500.00 USD",
     "reference": "Bank transfer 2026-1128",
     "partner_name": "Acme Mobile",
+    "shop_name": "Acme Travel eSIM",
+    "order_number": "ACME-7K3M9Q",
+    "plan_name": "Japan 5 GB",
+    "data": "5 GB",
+    "validity_days": "30",
+    "service": "Data only",
+    "total": "12.00 USD",
+    "next_step": "Your eSIM is on its way: we'll email the QR code in a few minutes.",
+    "order_url": "https://shop.example.com/?order=demo&key=demo",
+    "activation_code": "LPA:1$smdp.example.com$K2-4F7H2-1QWERT",
+    "smdp_address": "smdp.example.com",
+    "matching_id": "K2-4F7H2-1QWERT",
+    "iccid": "8944500102198304826",
+    "install_url": "https://esimsetup.apple.com/esim_qrcode_provisioning?carddata=LPA:1$smdp.example.com$K2-4F7H2-1QWERT",
+    "service_tips": "This plan is data only: use WhatsApp, FaceTime or other apps for calls.",
+    "reason": "The document number didn't match the name on the order.",
 }
 
 
@@ -333,6 +417,7 @@ def sample_values(key: str) -> dict[str, str]:
 _VAR_RE = re.compile(r"\{\{\s*([a-z_]+)\s*\}\}")
 # Internal markers that survive escaping and variable filling.
 _BUTTON = "%%KK-BUTTON%%"
+_QR = "%%KK-QR%%"
 _SUBJECT = "%%KK-SUBJECT%%"
 
 
@@ -400,6 +485,9 @@ def body_html(text: str, st: Style, button_html: str) -> str:
             blocks.append(button_html)
             placed = True
             continue
+        if block.replace(" ", "") == "{{qr_code}}":
+            blocks.append(_QR)
+            continue
         lines = block.split("\n")
         if all(line.lstrip().startswith("- ") for line in lines):
             items = "".join(
@@ -435,6 +523,10 @@ def plain_text(text: str, values: dict[str, str], button: tuple[str, str] | None
             if button:
                 out.append(f"{button[0]}: {button[1]}")
             continue
+        if block.replace(" ", "") == "{{qr_code}}":
+            if values.get("activation_code"):
+                out.append(f"eSIM activation code (for the QR code): {values['activation_code']}")
+            continue
         block = re.sub(r"^# ", "", block)
         block = re.sub(r"\*\*([^*\n]+)\*\*", r"\1", block)
         block = re.sub(r"`([^`\n]+)`", r"\1", block)
@@ -463,8 +555,10 @@ def render(
     button_label: str | None,
     button_url: str | None,
     values: dict[str, str],
+    qr_src: str | None = None,
 ) -> tuple[str, str, str]:
-    """Return (subject, html, text) with every variable filled."""
+    """Return (subject, html, text) with every variable filled. qr_src: the eSIM QR code
+    picture ("cid:qr" when sending, a data: address in previews) for a {{qr_code}} block."""
     primary = brand.primary_color
     st = Style(
         font=FONTS[layout.font_family][1],
@@ -493,6 +587,16 @@ def render(
         )
     content = fill_html(body_html(body, st, _BUTTON if button_html else ""), values)
     content = content.replace(_BUTTON, button_html)
+    qr_html = ""
+    if qr_src:
+        qr_html = (
+            '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:4px 0 20px'
+            ' 0"><tr><td style="background:#FFFFFF;padding:12px;border:1px solid #E2E8F0;'
+            f'border-radius:12px"><img src="{html.escape(qr_src, quote=True)}" width="220"'
+            ' height="220" alt="eSIM QR code" style="display:block;border:0;width:220px;'
+            'height:220px"></td></tr></table>'
+        )
+    content = content.replace(_QR, qr_html)
 
     header_bg = layout.header_background or brand.accent_color
     header_text = fill_plain(layout.header_text, values) if layout.header_text else None

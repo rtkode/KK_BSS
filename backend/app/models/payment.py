@@ -113,8 +113,22 @@ class StoreOrder(TimestampMixin, Base):
     access_key: Mapped[str] = mapped_column(String(64), nullable=False)
     # pending (sent to pay), paid, failed, expired (not paid in time), refunded
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending", index=True)
-    # waiting (paid, eSIM not sent yet: the next phase), delivered
-    fulfilment: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # After payment (see app/services/fulfilment.py): waiting (paid, not handled yet),
+    # kyc_pending (identity check first), awaiting_stock (no eSIM in stock yet), delivered (eSIM
+    # issued and emailed), cancelled (identity check rejected, or refunded before delivery).
+    fulfilment: Mapped[str | None] = mapped_column(String(20), nullable=True, index=True)
+    fulfilment_note: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    # The customer, once the order is paid; until then their details wait in customer_data
+    # (identity document number encrypted in kyc_enc).
+    customer_id: Mapped[str | None] = mapped_column(
+        SupplierId, ForeignKey("customers.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    customer_data: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    kyc_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Where the buyer was: internet address and the country it maps to (None: unknown).
+    buyer_ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
+    buyer_country: Mapped[str | None] = mapped_column(String(2), nullable=True)
+    confirmation_sent_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     email: Mapped[str] = mapped_column(String(254), nullable=False, index=True)
     country_iso2: Mapped[str | None] = mapped_column(String(2), nullable=True)
     # The plan as it was sold (names and amounts are copied, in case the catalogue changes).

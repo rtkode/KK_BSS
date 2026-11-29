@@ -6,6 +6,7 @@
  * Without it (the template opened on its own with `npm run dev`) the page runs as a demo.
  * `?store=<shop>` in dev loads a real shop through the Vite proxy.
  */
+import type { CustomerForm } from "./customer";
 
 export type StoreInfo = {
   slug: string;
@@ -22,6 +23,8 @@ export type StoreInfo = {
   /** The shop takes payments (a gateway is switched on). */
   checkout: boolean;
   payment?: { provider: string; mode: "test" | "live" } | null;
+  /** What the checkout asks the buyer (set in KK BSS, Customers > Settings). Missing on older servers. */
+  customer_form?: CustomerForm;
 };
 
 type Config = { api: string; preview: string | null; store: StoreInfo };
@@ -30,6 +33,23 @@ const DEMO: StoreInfo = {
   slug: "demo", name: "Demo Mobile", logo_url: null, favicon_url: null, primary_color: null,
   accent_color: null, support_email: "help@example.com", currency: "USD", language: "en",
   settings: {}, open: true, checkout: true, payment: { provider: "stripe", mode: "test" },
+  customer_form: {
+    fields: {
+      data: [
+        { key: "first_name", label: "First name", type: "text", required: true },
+        { key: "last_name", label: "Last name", type: "text", required: true },
+      ],
+      full: [
+        { key: "first_name", label: "First name", type: "text", required: true },
+        { key: "last_name", label: "Last name", type: "text", required: true },
+        { key: "country", label: "Country", type: "country", required: true },
+      ],
+    },
+    kyc: { data: false, full: false, documents: [{ key: "passport", label: "Passport" }] },
+    allowed_countries: null,
+    terms: { required: true, url: null },
+    marketing: true,
+  },
 };
 
 function readConfig(): Config | null {

@@ -68,6 +68,13 @@ class Settings(BaseSettings):
     # Prepaid wallets only see live sales. Set to also hold and charge test-mode payments (to
     # try wallets out end to end with a provider's test keys; never in production).
     wallet_charge_test_orders: bool = False
+    # Where a shop's visitor is, for shops that only sell to some countries: request headers
+    # holding the visitor's country code, set by the CDN or proxy in front (Cloudflare sends
+    # CF-IPCountry; nginx with the GeoIP2 module can set X-Country-Code). First one found wins.
+    geo_country_headers: str = "cf-ipcountry,x-country-code,x-geo-country,cloudfront-viewer-country"
+    # For trying location rules on a laptop (no CDN in front): every visitor is in this country.
+    # Never set it in production.
+    geo_test_country: str | None = None
     # Outgoing mail: refuse SMTP servers on private addresses for accounts below the platform
     # (stops a partner using the mail test to probe the internal network).
     mail_allow_private_hosts_for_partners: bool = False

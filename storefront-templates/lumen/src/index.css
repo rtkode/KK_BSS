@@ -149,6 +149,17 @@ img.flag.big { width: 64px; height: 46px; border-radius: 8px; }
 .promo input:focus, .field input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
 .field { display: block; margin-top: 22px; }
 .field span { display: block; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+/* customer details (from @kit/customer) */
+.field select { width: 100%; height: 46px; border-radius: 12px; border: 1px solid var(--line); padding: 0 12px; font: inherit; font-size: 16px; color: inherit; background: var(--bg); outline: none; }
+.field select:focus { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
+.kk-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.kk-kyc { border: 0; padding: 0; margin: 28px 0 0; }
+.kk-kyc legend { font-weight: 600; font-size: 16px; padding: 0; }
+.kk-note { font-size: 13px; line-height: 1.5; color: var(--muted); margin: 6px 0 0; }
+.kk-check { display: flex; gap: 10px; align-items: flex-start; margin-top: 18px; font-size: 14px; line-height: 1.45; color: var(--muted); cursor: pointer; }
+.kk-check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--accent); flex: none; }
+.kk-check a { color: var(--accent); }
+@media (max-width: 560px) { .kk-row { grid-template-columns: 1fr; gap: 0; } }
 .ok { color: #1a7f37; font-size: 14px; margin: 10px 0 0; }
 .warn { color: #b3261e; font-size: 14px; margin: 10px 0 0; }
 .fine { font-size: 12px; line-height: 1.5; color: var(--muted); margin: 12px 0 0; text-align: center; }

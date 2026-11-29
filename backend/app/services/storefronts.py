@@ -37,6 +37,7 @@ from app.models import (
     TenantType,
 )
 from app.services import catalogues as cat
+from app.services import customers
 from app.services import storefront_templates as tpl
 from app.services.login_portal import RESERVED_LABELS, clean_host
 from app.services.tenancy import is_active_chain
@@ -288,6 +289,8 @@ def store_info(db: Session, settings: Settings, shop: Shop, api_base: str) -> di
         "settings": tpl.effective_settings(m, sf.settings) if m else {},
         "open": is_open(db, shop),
         **checkout_info(db, shop, card.currency if card else None),
+        # What checkout asks the customer, per kind of plan (data / full service).
+        "customer_form": customers.form_out(customers.settings_for(db, t.id), db),
     }
 
 

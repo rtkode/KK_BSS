@@ -8,6 +8,8 @@ import { AppearancePage } from "@/modules/branding/AppearancePage";
 import { BrandingPage } from "@/modules/branding/BrandingPage";
 import { CatalogueEditor } from "@/modules/catalogues/CatalogueEditor";
 import { CataloguesPage } from "@/modules/catalogues/CataloguesPage";
+import { CustomerPage } from "@/modules/customers/CustomerPage";
+import { CustomersPage } from "@/modules/customers/CustomersPage";
 import { PromotionEditor } from "@/modules/promotions/PromotionEditor";
 import { PromotionsPage } from "@/modules/promotions/PromotionsPage";
 import { GatewaysPage, GatewayWizard } from "@/modules/payments/GatewaysPage";
@@ -80,6 +82,8 @@ export function App() {
         <Route path="promotions/:promotionId" element={<Need any={["promo.view"]}><PromotionEditor /></Need>} />
         <Route path="storefronts" element={<Need any={["storefront.view"]}><StorefrontsPage /></Need>} />
         <Route path="storefronts/:tenantId" element={<Need any={["storefront.view"]}><StorefrontEditor /></Need>} />
+        <Route path="customers" element={<Need any={["customers.view"]}><CustomersPage /></Need>} />
+        <Route path="customers/:customerId" element={<Need any={["customers.view"]}><CustomerPage /></Need>} />
         <Route path="payments" element={<Need any={["payments.view", "payments.gateways"]}><PaymentsPage /></Need>} />
         <Route path="payments/:tenantId" element={<Need any={["payments.view"]}><AccountPaymentsPage /></Need>} />
         <Route path="wallets" element={<Need any={["wallet.view"]}><WalletsPage /></Need>} />

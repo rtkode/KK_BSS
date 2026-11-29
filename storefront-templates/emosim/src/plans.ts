@@ -1,4 +1,5 @@
 import type { Destination } from "./destinations";
+import { NO_FORM, checkoutBody, type Answers, type CustomerForm, type Service, type Visitor } from "@kit/customer";
 import { ApiError, api, live, store } from "./store";
 
 export type Plan = {
@@ -12,6 +13,8 @@ export type Plan = {
   currency: string | null;
   /** Regional and global plans cover more countries than the one picked. */
   kind: "single" | "regional" | "global";
+  /** data: data only; full: with minutes and SMS (the shop may ask more details for these). */
+  service: "data" | "full";
   catalogue: string;
   countries: number;
 };
@@ -38,7 +41,7 @@ const samplePlans: Plan[] = [
   { id: "5gb-30d", days: 30, data: "5 GB", minutes: 30, sms: 30, price: 35 },
   { id: "10gb-30d", days: 30, data: "10 GB", minutes: 100, sms: 100, price: 56 },
   { id: "20gb-30d", days: 30, data: "20 GB", minutes: 200, sms: 200, price: 89.1 },
-].map((p) => ({ ...p, currency: "USD", kind: "single" as const, catalogue: "", countries: 1 }));
+].map((p) => ({ ...p, currency: "USD", kind: "single" as const, service: "full" as const, catalogue: "", countries: 1 }));
 
 function fromApi(p: ApiPlan): Plan {
   return {
@@ -50,6 +53,7 @@ function fromApi(p: ApiPlan): Plan {
     price: p.price,
     currency: p.currency,
     kind: p.kind,
+    service: p.service,
     catalogue: p.catalogue_name,
     countries: p.countries,
   };
@@ -122,7 +126,17 @@ export type Order = {
  * the browser goes there. Card details are never typed into the shop. The customer comes back
  * with ?order=<id>&key=<key>, which opens the order page. The demo goes straight to it.
  */
-export async function startCheckout(o: { planId: string; email: string; code: string | null; country: string }) {
+/** What the checkout asks the buyer, per kind of plan. */
+export const customerForm = (): CustomerForm => store.customer_form ?? NO_FORM;
+
+/** Whether this visitor may buy here (shops that sell to some countries only). */
+export function getVisitor(): Promise<Visitor> {
+  if (!live) return Promise.resolve({ country: null, allowed: true, message: null });
+  return api<Visitor>("/visitor");
+}
+
+export async function startCheckout(o: { planId: string; email: string; code: string | null; country: string;
+  service?: Service; answers?: Answers }) {
   if (!live) {
     await new Promise((resolve) => setTimeout(resolve, 600));
     window.location.hash = "#/order/demo/demo";
@@ -134,7 +148,10 @@ export async function startCheckout(o: { planId: string; email: string; code: st
   try {
     const r = await api<{ checkout_url: string }>("/checkout", {
       method: "POST",
-      body: { plan_id: o.planId, email: o.email.trim(), code: o.code, country: o.country, return_url: back.toString() },
+      body: {
+        plan_id: o.planId, email: o.email.trim(), code: o.code, country: o.country, return_url: back.toString(),
+        ...(o.answers ? checkoutBody(customerForm(), o.service ?? "data", o.answers) : {}),
+      },
     });
     window.location.assign(r.checkout_url);
   } catch (e) {

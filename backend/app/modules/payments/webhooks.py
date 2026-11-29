@@ -15,8 +15,8 @@ from fastapi import APIRouter, HTTPException, Request, status
 
 from app.core.deps import DbDep, MailerDep, SettingsDep
 from app.models import TenantPaymentGateway
+from app.services import fulfilment, stripe_api, wallets
 from app.services import payments as svc
-from app.services import stripe_api, wallets
 from app.services.stripe_api import StripeError
 
 log = logging.getLogger("app.payments")
@@ -46,4 +46,6 @@ async def stripe_webhook(tg_id: str, request: Request, db: DbDep, settings: Sett
         return {"result": "ignored (other mode)"}
     result = svc.handle_event(db, tg, event)
     wallets.send_alerts(db, mailer.send)  # a sale that took a wallet below its alert level
+    # Paid orders: the customer, an eSIM from stock and the customer's emails.
+    fulfilment.run(db, settings, mailer.send, mailer.fallback_url, tenant_id=tg.tenant_id)
     return {"result": result}

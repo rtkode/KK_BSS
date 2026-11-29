@@ -10,6 +10,8 @@
  * through the Vite proxy instead.
  */
 
+import type { CustomerForm } from "@kit/customer";
+
 export type StoreSettings = Record<string, unknown>;
 
 export type StoreInfo = {
@@ -26,6 +28,8 @@ export type StoreInfo = {
   open: boolean;
   checkout: boolean;
   payment?: { provider: string; mode: "test" | "live" } | null;
+  /** What the checkout asks the buyer (set in KK BSS, Customers > Settings). Missing on older servers. */
+  customer_form?: CustomerForm;
 };
 
 type Config = { api: string; preview: string | null; store: StoreInfo };

@@ -8,7 +8,8 @@ import { defineConfig } from "vite";
 export default defineConfig({
   base: "./",
   plugins: [react(), tailwindcss()],
-  resolve: { alias: { "@": path.resolve(__dirname, "./src") } },
+  // @kit: the shared customer form (../_kit/customer.tsx), also used by the other templates.
+  resolve: { alias: { "@": path.resolve(__dirname, "./src"), "@kit": path.resolve(__dirname, "../_kit") }, dedupe: ["react", "react-dom"] },
   build: { outDir: "dist", emptyOutDir: true, assetsDir: "build" },
   server: {
     port: 5174,

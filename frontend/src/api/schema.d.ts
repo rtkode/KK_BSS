@@ -4251,6 +4251,201 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/customers/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Accounts
+         * @description The caller's account and every account below it, with what needs attention.
+         */
+        get: operations["accounts_api_v1_customers_accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Customers */
+        get: operations["list_customers_api_v1_customers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Services
+         * @description Every service, for monitoring: who holds which eSIM, on which plan, until when.
+         */
+        get: operations["list_services_api_v1_customers_services_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["get_settings_api_v1_customers_settings_get"];
+        /** Save Settings */
+        put: operations["save_settings_api_v1_customers_settings_put"];
+        post?: never;
+        /**
+         * Reset Settings
+         * @description Drop the account's own settings: it uses the account above's (or the defaults) again.
+         */
+        delete: operations["reset_settings_api_v1_customers_settings_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{customer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Customer */
+        get: operations["get_customer_api_v1_customers__customer_id__get"];
+        /** Update Customer */
+        put: operations["update_customer_api_v1_customers__customer_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{customer_id}/kyc": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review Kyc
+         * @description Approve (issues the eSIMs that waited for it) or reject (cancels them, emails the
+         *     customer) an identity check.
+         */
+        post: operations["review_kyc_api_v1_customers__customer_id__kyc_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{customer_id}/kyc/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show Document
+         * @description The identity document number in full (written to the audit log).
+         */
+        post: operations["show_document_api_v1_customers__customer_id__kyc_document_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/services/{service_id}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue Esim
+         * @description Try again to issue an eSIM for a service waiting for stock.
+         */
+        post: operations["issue_esim_api_v1_customers_services__service_id__issue_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/services/{service_id}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resend Esim
+         * @description Email the eSIM (QR code and codes) to the customer again.
+         */
+        post: operations["resend_esim_api_v1_customers_services__service_id__resend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/services/{service_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change Service */
+        post: operations["change_service_api_v1_customers_services__service_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/partner-api/v1/ping": {
         parameters: {
             query?: never;
@@ -4423,6 +4618,27 @@ export interface paths {
         };
         /** Plan */
         get: operations["plan_store_api_v1_stores__slug__plans__plan_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/v1/stores/{slug}/visitor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Visitor
+         * @description Whether this visitor may buy here, by where they are (shops that sell to some countries
+         *     only). The checkout checks again; this lets the page say so before the form is filled.
+         */
+        get: operations["visitor_store_api_v1_stores__slug__visitor_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4649,6 +4865,14 @@ export interface components {
             below_cost: number;
             /** Logo Url */
             logo_url?: string | null;
+        };
+        /** ActionOut */
+        ActionOut: {
+            /** Ok */
+            ok: boolean;
+            /** Message */
+            message: string;
+            service?: components["schemas"]["ServiceOut"] | null;
         };
         /** Activated */
         Activated: {
@@ -6724,6 +6948,232 @@ export interface components {
             /** Symbol */
             symbol?: string | null;
         };
+        /** CustomerAccount */
+        CustomerAccount: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            /** Own */
+            own: boolean;
+            /** Customers */
+            customers: number;
+            /** Kyc Waiting */
+            kyc_waiting: number;
+            /** Awaiting Stock */
+            awaiting_stock: number;
+            /** Active Services */
+            active_services: number;
+        };
+        /** CustomerDetail */
+        CustomerDetail: {
+            /** Id */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Email */
+            email: string;
+            /** Title */
+            title: string | null;
+            /** First Name */
+            first_name: string | null;
+            /** Last Name */
+            last_name: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Date Of Birth */
+            date_of_birth: string | null;
+            /** Nationality */
+            nationality: string | null;
+            /** Address Line1 */
+            address_line1: string | null;
+            /** Address Line2 */
+            address_line2: string | null;
+            /** City */
+            city: string | null;
+            /** State */
+            state: string | null;
+            /** Postcode */
+            postcode: string | null;
+            /** Country */
+            country: string | null;
+            /** Status */
+            status: string;
+            /** Kyc Status */
+            kyc_status: string;
+            /** Kyc Document Type */
+            kyc_document_type: string | null;
+            /** Kyc Document Country */
+            kyc_document_country: string | null;
+            /** Kyc Document Expiry */
+            kyc_document_expiry: string | null;
+            /** Kyc Document Hint */
+            kyc_document_hint: string | null;
+            /** Kyc Submitted At */
+            kyc_submitted_at: string | null;
+            /** Kyc Reviewed At */
+            kyc_reviewed_at: string | null;
+            /** Kyc Reviewed By */
+            kyc_reviewed_by: string | null;
+            /** Kyc Note */
+            kyc_note: string | null;
+            /** Marketing Opt In */
+            marketing_opt_in: boolean;
+            /** Terms Accepted At */
+            terms_accepted_at: string | null;
+            /** Last Ip */
+            last_ip: string | null;
+            /** Last Ip Country */
+            last_ip_country: string | null;
+            /** First Order At */
+            first_order_at: string | null;
+            /** Last Order At */
+            last_order_at: string | null;
+            /** Notes */
+            notes: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Services */
+            services: components["schemas"]["ServiceOut"][];
+            /** Orders */
+            orders: components["schemas"]["CustomerOrder"][];
+            /** Emails */
+            emails: components["schemas"]["CustomerMail"][];
+        };
+        /** CustomerMail */
+        CustomerMail: {
+            /** Template Key */
+            template_key: string;
+            /** Subject */
+            subject: string;
+            /** Status */
+            status: string;
+            /** Error */
+            error: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** CustomerOrder */
+        CustomerOrder: {
+            /** Id */
+            id: string;
+            /** Number */
+            number: string;
+            /** Status */
+            status: string;
+            /** Fulfilment */
+            fulfilment: string | null;
+            /** Fulfilment Note */
+            fulfilment_note: string | null;
+            /** Plan Name */
+            plan_name: string;
+            /** Total */
+            total: number;
+            /** Currency */
+            currency: string;
+            /** Mode */
+            mode: string;
+            /** Buyer Country */
+            buyer_country: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Paid At */
+            paid_at: string | null;
+        };
+        /** CustomerPage */
+        CustomerPage: {
+            /** Items */
+            items: components["schemas"]["CustomerRow"][];
+            /** Total */
+            total: number;
+        };
+        /** CustomerRow */
+        CustomerRow: {
+            /** Id */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string | null;
+            /** Country */
+            country: string | null;
+            /** Kyc Status */
+            kyc_status: string;
+            /** Status */
+            status: string;
+            /** Services */
+            services: number;
+            /** Active Services */
+            active_services: number;
+            /** Last Order At */
+            last_order_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** CustomerUpdate */
+        CustomerUpdate: {
+            /** Email */
+            email?: string | null;
+            /** Title */
+            title?: string | null;
+            /** First Name */
+            first_name?: string | null;
+            /** Last Name */
+            last_name?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Date Of Birth */
+            date_of_birth?: string | null;
+            /** Nationality */
+            nationality?: string | null;
+            /** Address Line1 */
+            address_line1?: string | null;
+            /** Address Line2 */
+            address_line2?: string | null;
+            /** City */
+            city?: string | null;
+            /** State */
+            state?: string | null;
+            /** Postcode */
+            postcode?: string | null;
+            /** Country */
+            country?: string | null;
+            /** Status */
+            status?: ("active" | "blocked") | null;
+            /** Notes */
+            notes?: string | null;
+        };
         /** DashboardOut */
         DashboardOut: {
             /**
@@ -6742,6 +7192,156 @@ export interface components {
             events: components["schemas"]["EventOut"][];
             /** Activity */
             activity: components["schemas"]["ActivityOut"][];
+        };
+        /** DataSettings */
+        DataSettings: {
+            /** Fields */
+            fields: {
+                [key: string]: components["schemas"]["FieldModes"];
+            };
+            /** Titles */
+            titles?: string[];
+            /** Allowed Countries */
+            allowed_countries?: string[];
+            /**
+             * Check Location
+             * @default false
+             */
+            check_location: boolean;
+            /**
+             * Check Address
+             * @default false
+             */
+            check_address: boolean;
+            /**
+             * Unknown Location
+             * @default allow
+             * @enum {string}
+             */
+            unknown_location: "allow" | "block";
+            /** Blocked Message */
+            blocked_message?: string | null;
+            /**
+             * Kyc Data
+             * @default false
+             */
+            kyc_data: boolean;
+            /**
+             * Kyc Full
+             * @default false
+             */
+            kyc_full: boolean;
+            /** Kyc Documents */
+            kyc_documents?: ("passport" | "national_id" | "driving_licence" | "residence_permit")[];
+            /**
+             * Kyc Hold
+             * @default true
+             */
+            kyc_hold: boolean;
+            /**
+             * Require Terms
+             * @default false
+             */
+            require_terms: boolean;
+            /** Terms Url */
+            terms_url?: string | null;
+            /**
+             * Ask Marketing
+             * @default false
+             */
+            ask_marketing: boolean;
+            /**
+             * Send How To
+             * @default true
+             */
+            send_how_to: boolean;
+        };
+        /** DataSettingsOut */
+        DataSettingsOut: {
+            /** Fields */
+            fields: {
+                [key: string]: components["schemas"]["FieldModes"];
+            };
+            /** Titles */
+            titles?: string[];
+            /** Allowed Countries */
+            allowed_countries?: string[];
+            /**
+             * Check Location
+             * @default false
+             */
+            check_location: boolean;
+            /**
+             * Check Address
+             * @default false
+             */
+            check_address: boolean;
+            /**
+             * Unknown Location
+             * @default allow
+             * @enum {string}
+             */
+            unknown_location: "allow" | "block";
+            /** Blocked Message */
+            blocked_message?: string | null;
+            /**
+             * Kyc Data
+             * @default false
+             */
+            kyc_data: boolean;
+            /**
+             * Kyc Full
+             * @default false
+             */
+            kyc_full: boolean;
+            /** Kyc Documents */
+            kyc_documents?: ("passport" | "national_id" | "driving_licence" | "residence_permit")[];
+            /**
+             * Kyc Hold
+             * @default true
+             */
+            kyc_hold: boolean;
+            /**
+             * Require Terms
+             * @default false
+             */
+            require_terms: boolean;
+            /** Terms Url */
+            terms_url?: string | null;
+            /**
+             * Ask Marketing
+             * @default false
+             */
+            ask_marketing: boolean;
+            /**
+             * Send How To
+             * @default true
+             */
+            send_how_to: boolean;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "own" | "inherited" | "default";
+            /** Source Name */
+            source_name: string | null;
+            /** Updated At */
+            updated_at: string | null;
+            /** Updated By */
+            updated_by: string | null;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Field Keys */
+            field_keys: string[];
+            /** Documents */
+            documents: string[];
         };
         /** DatabaseForm */
         DatabaseForm: {
@@ -6840,6 +7440,11 @@ export interface components {
             v: number | null;
             /** Flag */
             flag: boolean;
+        };
+        /** DocumentOut */
+        DocumentOut: {
+            /** Document Number */
+            document_number: string | null;
         };
         /** EffectiveLine */
         EffectiveLine: {
@@ -6949,6 +7554,21 @@ export interface components {
             };
             /** Link */
             link?: string | null;
+        };
+        /** FieldModes */
+        FieldModes: {
+            /**
+             * Data
+             * @default hidden
+             * @enum {string}
+             */
+            data: "required" | "optional" | "hidden";
+            /**
+             * Full
+             * @default hidden
+             * @enum {string}
+             */
+            full: "required" | "optional" | "hidden";
         };
         /** FieldValueOut */
         FieldValueOut: {
@@ -7338,6 +7958,16 @@ export interface components {
              * @default false
              */
             connection: boolean;
+        };
+        /** KycReview */
+        KycReview: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "reject";
+            /** Note */
+            note?: string | null;
         };
         /** Language */
         Language: {
@@ -10357,6 +10987,103 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** ServiceOut */
+        ServiceOut: {
+            /** Id */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Customer Id */
+            customer_id: string;
+            /** Customer Email */
+            customer_email: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Order Id */
+            order_id: string | null;
+            /** Order Number */
+            order_number: string | null;
+            /** Sim Id */
+            sim_id: string | null;
+            /** Iccid */
+            iccid: string | null;
+            /** Msisdn */
+            msisdn: string | null;
+            /** Plan Name */
+            plan_name: string;
+            /** Service */
+            service: string;
+            /** Data Mb */
+            data_mb: number | null;
+            /** Voice Minutes */
+            voice_minutes: number | null;
+            /** Sms Count */
+            sms_count: number | null;
+            /** Validity Days */
+            validity_days: number | null;
+            /** Countries */
+            countries: string[];
+            /** Status */
+            status: string;
+            /** Status Note */
+            status_note: string | null;
+            /** Billing Type */
+            billing_type: string;
+            /** Billing Period */
+            billing_period: string | null;
+            /** Auto Renew */
+            auto_renew: boolean;
+            /** Renews At */
+            renews_at: string | null;
+            /** Cycle */
+            cycle: number;
+            /** Issued At */
+            issued_at: string | null;
+            /** Activated At */
+            activated_at: string | null;
+            /** Expires At */
+            expires_at: string | null;
+            /** Ended At */
+            ended_at: string | null;
+            /** Data Used Mb */
+            data_used_mb: number | null;
+            /** Voice Used Minutes */
+            voice_used_minutes: number | null;
+            /** Sms Used */
+            sms_used: number | null;
+            /** Usage Updated At */
+            usage_updated_at: string | null;
+            /** Data Left Mb */
+            data_left_mb: number | null;
+            /** Days Left */
+            days_left: number | null;
+            /** Esim Sent At */
+            esim_sent_at: string | null;
+            /** How To Sent At */
+            how_to_sent_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Moves */
+            moves: string[];
+        };
+        /** ServiceStatusIn */
+        ServiceStatusIn: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "suspended" | "expired" | "cancelled";
+            /** Note */
+            note?: string | null;
+        };
         /** ServicesForm */
         ServicesForm: {
             /** Services */
@@ -11205,6 +11932,24 @@ export interface components {
             country?: string | null;
             /** Return Url */
             return_url?: string | null;
+            /** Customer */
+            customer?: {
+                [key: string]: string | null;
+            } | null;
+            /** Kyc */
+            kyc?: {
+                [key: string]: string | null;
+            } | null;
+            /**
+             * Accept Terms
+             * @default false
+             */
+            accept_terms: boolean;
+            /**
+             * Marketing
+             * @default false
+             */
+            marketing: boolean;
         };
         /** StoreQuoteIn */
         StoreQuoteIn: {
@@ -20959,6 +21704,423 @@ export interface operations {
             };
         };
     };
+    accounts_api_v1_customers_accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAccount"][];
+                };
+            };
+        };
+    };
+    list_customers_api_v1_customers_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+                q?: string | null;
+                kyc?: string | null;
+                status?: string | null;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_services_api_v1_customers_services_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+                status?: string | null;
+                q?: string | null;
+                expiring_days?: number | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_api_v1_customers_settings_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_settings_api_v1_customers_settings_put: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DataSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_settings_api_v1_customers_settings_delete: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_customer_api_v1_customers__customer_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_customer_api_v1_customers__customer_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_kyc_api_v1_customers__customer_id__kyc_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KycReview"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    show_document_api_v1_customers__customer_id__kyc_document_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    issue_esim_api_v1_customers_services__service_id__issue_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resend_esim_api_v1_customers_services__service_id__resend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_service_api_v1_customers_services__service_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ping_partner_api_v1_ping_get: {
         parameters: {
             query?: never;
@@ -21235,6 +22397,41 @@ export interface operations {
             path: {
                 slug: string;
                 plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    visitor_store_api_v1_stores__slug__visitor_get: {
+        parameters: {
+            query?: {
+                preview?: string | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
             };
             cookie?: never;
         };

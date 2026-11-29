@@ -102,7 +102,13 @@ MODULES: tuple[ModuleDef, ...] = (
         False,
         130,
     ),
-    ModuleDef("support", "Customer care", "Customers and tickets", False, 140),
+    ModuleDef(
+        "support",
+        "Customers",
+        "Shop customers, their data and identity checks, their eSIMs and services",
+        False,
+        140,
+    ),
     ModuleDef("notifications", "Notifications", "Push and email campaigns", False, 150),
     ModuleDef("reporting", "Reports and analytics", "Sales, usage and margin reports", False, 160),
 )
@@ -122,6 +128,7 @@ AVAILABLE_MODULES = frozenset(
         "storefront",
         "billing",
         "reporting",
+        "support",
     }
 )
 
@@ -191,6 +198,21 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "reports.view",
         "reporting",
         "View financial reports: sales, profit and loss, products and partners",
+    ),
+    PermissionDef(
+        "customers.view",
+        "support",
+        "View shop customers, their details, eSIMs and services",
+    ),
+    PermissionDef(
+        "customers.manage",
+        "support",
+        "Change customers, review identity checks, issue and resend eSIMs, change services",
+    ),
+    PermissionDef(
+        "customers.settings",
+        "support",
+        "Set what the shop asks customers, where they may buy from and when an ID check is needed",
     ),
     PermissionDef("users.view", "iam", "View users"),
     PermissionDef("users.manage", "iam", "Create and change users and their roles"),
@@ -346,7 +368,7 @@ _PARTNER_ADMIN = (
     "api.credentials.view", "api.credentials.manage", "api.live.approve",
     "inventory.view", "catalogue.view", "catalogue.manage", "promo.view", "promo.manage",
     "storefront.view", "storefront.manage", "payments.view", "payments.manage", "reports.view",
-    "wallet.view", "wallet.manage",
+    "wallet.view", "wallet.manage", "customers.view", "customers.manage", "customers.settings",
 )  # fmt: skip
 
 ROLES: tuple[RoleDef, ...] = (
@@ -382,6 +404,7 @@ ROLES: tuple[RoleDef, ...] = (
             "payments.view",
             "reports.view",
             "wallet.view",
+            "customers.view",
         ),
         ("partner",),
     ),
@@ -411,6 +434,9 @@ ROLES: tuple[RoleDef, ...] = (
             "payments.manage",
             "reports.view",
             "wallet.view",
+            "customers.view",
+            "customers.manage",
+            "customers.settings",
         ),
         ("reseller",),
     ),

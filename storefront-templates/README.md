@@ -73,7 +73,7 @@ KK BSS adds this to the entry page's `<head>`:
 
 `store` holds `slug`, `name`, `logo_url` (the shop's own logo if one was uploaded on its set-up
 page, else the account's branding logo; it changes with every upload), `favicon_url`, `primary_color`, `accent_color`,
-`support_email`, `currency`, `language`, `template`, `open`, `checkout` (true when the shop can take payment), `payment` (`{provider, mode}` or null; mode `test` means no real money) and `settings` (every
+`support_email`, `currency`, `language`, `template`, `open`, `checkout` (true when the shop can take payment), `payment` (`{provider, mode}` or null; mode `test` means no real money), `customer_form` (what the checkout must ask, see below) and `settings` (every
 setting from the manifest, the shop's value or the default). Without the script (opening the
 template on its own) a template should run as a demo; see `emosim/src/store.ts`.
 
@@ -89,8 +89,9 @@ Public, no cookies, CORS open. Add `?preview=<token>` to every call while the sh
 | `GET {api}/catalogues` | the catalogues on sale with their plans |
 | `GET {api}/plans/{id}` | one plan |
 | `POST {api}/quote` `{plan_id, code}` | the price with a promo code, or the best automatic offer |
-| `POST {api}/checkout` `{plan_id, email, code?, country?, return_url}` | `{order_id, key, number, checkout_url}`: send the customer to `checkout_url` |
-| `GET {api}/orders/{id}?key=` | the order: number, status (`pending`, `paid`, `failed`, `expired`, `refunded`), plan, totals, email, mode |
+| `GET {api}/visitor` | `{country, allowed, message}`: whether this visitor may buy here, by where they are |
+| `POST {api}/checkout` `{plan_id, email, code?, country?, return_url, customer?, kyc?, accept_terms?, marketing?}` | `{order_id, key, number, checkout_url}`: send the customer to `checkout_url` |
+| `GET {api}/orders/{id}?key=` | the order: number, status (`pending`, `paid`, `failed`, `expired`, `refunded`), `fulfilment` (`waiting`, `kyc_pending`, `awaiting_stock`, `delivered`, `cancelled`), plan, totals, email, mode |
 | `GET {api}/logo`, `{api}/favicon` | the account's images |
 
 Plans carry the account's selling prices only, never costs.
@@ -104,6 +105,29 @@ Plans carry the account's selling prices only, never costs.
    an order page, polling `orders/{id}` every 2 seconds while the status is `pending`.
 3. Keep the order key secret: it is the only way to read the order. `_kit/shop.ts` does all of
    this (`startCheckout`, `useOrder`, the `order` route).
+4. Once paid, `fulfilment` says how far the eSIM has got; `_kit/customer.tsx` has `deliveryText`
+   for the words. Keep polling while it is `waiting`.
+
+### Customer details
+
+Each account decides in KK BSS (Customers > Settings) what a buyer must give, separately for
+data-only plans (`service: "data"`) and plans with minutes and SMS (`"full"`). `store.customer_form`:
+
+```json
+{ "fields": { "data": [{"key": "first_name", "label": "First name", "type": "text", "required": true}], "full": [...] },
+  "kyc": { "data": false, "full": true, "documents": [{"key": "passport", "label": "Passport"}] },
+  "allowed_countries": ["GB", "IE"] | null,
+  "terms": { "required": true, "url": "https://..." }, "marketing": true }
+```
+
+Field types are `text`, `tel`, `date`, `select` (with `options`) and `country` (ISO 3166 alpha-2).
+Send the answers with `checkout`: `customer` (`{key: value}`), `kyc`
+(`{document_type, document_number, document_country?, document_expiry?}` when `kyc[service]`),
+`accept_terms` and `marketing`. The server checks everything again and answers 422 with a
+sentence to show when something is missing, or when the buyer's location isn't allowed.
+`_kit/customer.tsx` (React only, no other imports) renders the form (`CustomerFields`), checks it
+(`missing`) and builds the body (`checkoutBody`); `useVisitor` calls `visitor` so the page can say
+up front that the shop doesn't sell where the visitor is.
 
 ## Building a template
 

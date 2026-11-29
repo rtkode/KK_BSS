@@ -41,12 +41,13 @@ from fastapi.responses import (
     Response,
 )
 from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.core.deps import DbDep, MailerDep, SettingsDep
-from app.models import Branding, StoreOrder
-from app.services import payments, wallets
+from app.core.deps import DbDep, MailerDep, SettingsDep, client_ip
+from app.models import Branding, Customer, StoreOrder
+from app.services import customers, fulfilment, payments, wallets
 from app.services import promotions as promos
 from app.services import storefront_templates as tpl
 from app.services import storefronts as svc
@@ -75,6 +76,13 @@ class StoreCheckoutIn(BaseModel):
     country: str | None = Field(default=None, max_length=2)
     # The shop page to come back to (checked against the shop's own addresses).
     return_url: str | None = Field(default=None, max_length=2000)
+    # What the shop asks the customer (see GET {api} -> customer_form): field key -> answer.
+    customer: dict[str, str | None] | None = Field(default=None, max_length=20)
+    # Identity check, when the plan needs one: document_type, document_number,
+    # document_country, document_expiry.
+    kyc: dict[str, str | None] | None = Field(default=None, max_length=6)
+    accept_terms: bool = False
+    marketing: bool = False
 
 
 def _limit(request: Request, bucket: str = "store") -> None:
@@ -165,6 +173,18 @@ def plan(slug: str, plan_id: str, request: Request, db: DbDep, settings: Setting
         svc.country_out(shelf.countries.get(i), i) for i in o.catalogue.countries or []
     ]
     return out
+
+
+@router.get(f"{STORE_API}/stores/{{slug}}/visitor")
+def visitor(slug: str, request: Request, db: DbDep, settings: SettingsDep,
+            preview: str | None = Preview) -> dict[str, Any]:  # fmt: skip
+    """Whether this visitor may buy here, by where they are (shops that sell to some countries
+    only). The checkout checks again; this lets the page say so before the form is filled."""
+    shop = _shop(request, db, settings, slug, preview)
+    eff = customers.settings_for(db, shop.tenant.id)
+    country = customers.visitor_country(settings, request.headers)
+    problem = customers.location_problem(eff, country)
+    return {"country": country, "allowed": problem is None, "message": problem}
 
 
 @router.post(f"{STORE_API}/stores/{{slug}}/quote")
@@ -263,6 +283,32 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
     country = (body.country or "").strip().upper()[:2] or None
     if country and country not in (o.catalogue.countries or []):
         country = None
+    # What the shop asks the customer, checked against the account's customer data settings for
+    # this kind of plan, and where the buyer is (shops that sell to some countries only).
+    eff = customers.settings_for(db, shop.tenant.id)
+    buyer_country = customers.visitor_country(settings, request.headers)
+    try:
+        answers = customers.clean_answers(
+            eff, o.bundle.service, body.customer, body.kyc, marketing=body.marketing,
+            terms=body.accept_terms, ip_country=buyer_country,
+        )  # fmt: skip
+    except customers.CustomerError as e:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, [str(e)]) from None
+    known = db.scalar(select(Customer).where(Customer.tenant_id == shop.tenant.id,
+                                             Customer.email == email))  # fmt: skip
+    if known is not None and known.status == "blocked":
+        raise HTTPException(status.HTTP_409_CONFLICT, [wallets.UNAVAILABLE])
+    kyc_enc = (customers.crypto(settings).encrypt(answers.document_number)
+               if answers.document_number else None)  # fmt: skip
+    buyer_ip = client_ip(request)
+
+    def before_payment(order: StoreOrder) -> None:
+        order.customer_data = {"details": answers.details, "kyc": answers.kyc,
+                               "marketing": answers.marketing, "terms": answers.terms}  # fmt: skip
+        order.kyc_enc = kyc_enc
+        order.buyer_ip = buyer_ip
+        order.buyer_country = buyer_country
+        wallets.hold(db, locked, charges, order)
     sale = payments.Sale(
         bundle_id=o.bundle.id, catalogue_id=o.catalogue.id,
         plan_name=o.bundle.name or svc.data_label(o.bundle), data_label=svc.data_label(o.bundle),
@@ -289,7 +335,7 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
     try:
         order = payments.start_checkout(
             db, settings, shop.tenant, tg, sale, email, name, back,
-            before_payment=lambda order: wallets.hold(db, locked, charges, order),
+            before_payment=before_payment,
         )  # fmt: skip
     except payments.PaymentError as e:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, [f"The payment page couldn't be "
@@ -312,6 +358,8 @@ def order_status(slug: str, order_id: str, request: Request, db: DbDep, settings
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
     payments.sync_order(db, settings, o)
     wallets.send_alerts(db, mailer.send)
+    if o.status == "paid" and o.fulfilment == "waiting":
+        fulfilment.run(db, settings, mailer.send, mailer.fallback_url, order_id=o.id)
     return _order_out(o)
 
 

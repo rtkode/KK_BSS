@@ -1,5 +1,6 @@
 import { FormEvent, ReactNode, useEffect, useState } from "react";
-import { checkoutOpen, extras, formatPrice, getCountryPlans, getOrder, quote, startCheckout, testMode, type Order, type Plan, type Quote } from "./plans";
+import { CustomerFields, asksMore, deliveryText, missing, useAnswers, useVisitor } from "@kit/customer";
+import { checkoutOpen, customerForm, extras, formatPrice, getCountryPlans, getOrder, getVisitor, quote, startCheckout, testMode, type Order, type Plan, type Quote } from "./plans";
 import { countryHref, useCountry } from "./search";
 import { live, setting, store } from "./store";
 
@@ -255,6 +256,10 @@ function PaymentForm({ plan, country }: { plan: Plan; country: string; onPaid: (
   const [checking, setChecking] = useState(false);
   const [status, setStatus] = useState<"idle" | "paying">("idle");
   const [error, setError] = useState("");
+  const form = customerForm();
+  const [answers, setAnswers] = useAnswers(form);
+  const visitor = useVisitor(getVisitor);
+  const blocked = !!visitor && !visitor.allowed;
   const total = result?.ok ? result.final : plan.price;
 
   const check = async () => {
@@ -272,10 +277,13 @@ function PaymentForm({ plan, country }: { plan: Plan; country: string; onPaid: (
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!/^\S+@\S+\.\S+$/.test(email)) return setError("Enter the email address your eSIM should go to.");
+    const gaps = missing(form, plan.service, answers);
+    if (gaps.length) return setError(`Still needed: ${gaps.join(", ")}.`);
     setError("");
     setStatus("paying");
     try {
-      await startCheckout({ planId: plan.id, email, code: result?.ok && code.trim() ? code.trim() : null, country });
+      await startCheckout({ planId: plan.id, email, code: result?.ok && code.trim() ? code.trim() : null, country,
+        service: plan.service, answers });
     } catch (err) {
       setStatus("idle");
       setError(err instanceof Error ? err.message : "Payment didn’t start. Please try again.");
@@ -289,6 +297,7 @@ function PaymentForm({ plan, country }: { plan: Plan; country: string; onPaid: (
       <div className="checkout-fields">
         <input name="email" type="email" required placeholder="Email address for your eSIM" aria-label="Email address" autoComplete="email"
           value={email} onChange={(e) => setEmail(e.target.value)} />
+        {asksMore(form, plan.service) && <CustomerFields form={form} service={plan.service} answers={answers} onChange={setAnswers} />}
       </div>
       <div className="checkout-promo">
         <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Promo code" aria-label="Promo code" maxLength={40} />
@@ -314,8 +323,13 @@ function PaymentForm({ plan, country }: { plan: Plan; country: string; onPaid: (
           {error}
         </p>
       )}
-      <button className="checkout-button" type="submit" disabled={status === "paying"}>
-        {status === "paying" ? "Opening secure payment…" : `Pay ${formatPrice(total, plan.currency)}`}
+      {blocked && (
+        <p className="checkout-error" role="alert">
+          {visitor?.message}
+        </p>
+      )}
+      <button className="checkout-button" type="submit" disabled={status === "paying" || blocked}>
+        {blocked ? "Not available here" : status === "paying" ? "Opening secure payment…" : `Pay ${formatPrice(total, plan.currency)}`}
       </button>
     </form>
   );
@@ -334,7 +348,8 @@ export function OrderPage({ id, orderKey, cancelled }: { id: string; orderKey: s
         .then((o) => {
           if (stop) return;
           setOrder(o);
-          if (o.status === "pending" && tries++ < 15) timer = window.setTimeout(load, 2000);
+          const busy = o.status === "pending" || (o.status === "paid" && (o.fulfilment ?? "waiting") === "waiting");
+          if (busy && tries++ < 15) timer = window.setTimeout(load, 2000);
         })
         .catch(() => !stop && setOrder("missing"));
     };
@@ -364,6 +379,7 @@ export function OrderPage({ id, orderKey, cancelled }: { id: string; orderKey: s
   }
   const paid = order.status === "paid";
   const waiting = order.status === "pending" && !cancelled;
+  const next = deliveryText(order.fulfilment, order.email);
   return (
     <main className="checkout-page">
       <a className="checkout-back" href="#/">← Home</a>
@@ -379,16 +395,17 @@ export function OrderPage({ id, orderKey, cancelled }: { id: string; orderKey: s
         <div className="checkout-panel">
           {paid ? (
             <div>
-              <h2>Purchase confirmed</h2>
+              <h2>{order.fulfilment === "delivered" ? "Purchase confirmed" : next.title}</h2>
               <p className="checkout-text">
-                Order <b>{order.number}</b>. Your eSIM QR code is on its way to <b>{order.email}</b>.
+                Order <b>{order.number}</b>.{" "}
+                {order.fulfilment === "delivered" ? <>Your eSIM QR code is on its way to <b>{order.email}</b>.</> : next.body}
               </p>
-              <ol className="checkout-guide">
+              {next.tone !== "off" && <ol className="checkout-guide">
                 <li>Connect your device to Wi-Fi.</li>
                 <li>Open the email and the eSIM installation guide.</li>
                 <li>Add your eSIM using the QR code.</li>
                 <li>Switch it on when you arrive.</li>
-              </ol>
+              </ol>}
               <a className="checkout-button" href="#/destinations">Explore more plans</a>
             </div>
           ) : waiting ? (

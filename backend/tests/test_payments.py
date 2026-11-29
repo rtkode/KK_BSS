@@ -287,7 +287,9 @@ def test_shop_checkout_with_stripe(admin: Session, stripe: FakeStripe,
     assert r.status_code == 200 and r.json()["result"] == "paid", r.text
     assert c.post(hook, content=payload, headers={"stripe-signature": sig}).status_code == 200
     o = c.get(order_url, params={"key": out["key"]}).json()
-    assert o["status"] == "paid" and o["fulfilment"] == "waiting" and o["checkout_url"] is None
+    assert o["status"] == "paid" and o["checkout_url"] is None
+    # No eSIM in stock for the plan: the order waits for stock (see test_customers.py).
+    assert o["fulfilment"] == "awaiting_stock"
 
     orders = admin.get(f"{PAY}/accounts/{pid}/orders").json()
     assert [(x["number"], x["status"]) for x in orders] == [(o["number"], "paid")]

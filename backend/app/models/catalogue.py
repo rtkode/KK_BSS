@@ -87,5 +87,9 @@ class CatalogueBundle(TimestampMixin, Base):
     price_rule: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # one_time (sold once) or recurring (renews every billing_period). Only one-time plans are
+    # sold today; the shape is here so subscriptions can follow without reshaping the data.
+    billing_type: Mapped[str] = mapped_column(String(10), nullable=False, default="one_time")
+    billing_period: Mapped[str | None] = mapped_column(String(10), nullable=True)
 
     catalogue: Mapped[PartnerCatalogue] = relationship(back_populates="bundles")

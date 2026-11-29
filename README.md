@@ -88,6 +88,19 @@ docker compose up -d --build
 
 The app is on http://localhost:8080. Put it behind HTTPS before real use. Customer shops on their own domain or `<shop>.<STORE_DOMAIN>` are served on port 8081 (point that host name there); `/s/<shop>/` always works on the app's own address.
 
+### Shop customers and eSIM delivery
+
+What a shop asks its buyers (names, address, country, identity check, terms) is set per account
+under Customers > Settings and inherited down the partner tree. After payment the order is
+fulfilled on its own: the buyer's eSIM is taken from stock (the seller's, then the accounts
+above, then unassigned stock) and emailed with its QR code. eSIMs need an activation code in
+their secret fields to be issued.
+
+Selling to some countries only uses the visitor's country from a CDN or proxy header:
+`GEO_COUNTRY_HEADERS` lists the headers to read (default
+`cf-ipcountry,x-country-code,x-geo-country,cloudfront-viewer-country`). Locally there is no such
+header, so set `GEO_TEST_COUNTRY=GB` (any ISO code) to try it.
+
 ## Tests and checks
 
 ```bash

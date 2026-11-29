@@ -12,6 +12,8 @@ Resolution for an email to someone in account A:
 
 from __future__ import annotations
 
+import base64
+import io
 import ipaddress
 import logging
 import smtplib
@@ -24,6 +26,7 @@ from datetime import datetime
 from email.message import EmailMessage, MIMEPart
 from email.utils import formataddr, formatdate, make_msgid
 
+import segno
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -193,6 +196,7 @@ class Rendered:
     html: str
     text: str
     logo: tuple[bytes, str] | None  # bytes and image subtype for the inline logo
+    qr: bytes | None = None  # the eSIM QR code (PNG), inline as cid:qr
 
 
 def render_for(
@@ -221,6 +225,13 @@ def render_for(
             logo_src = "cid:logo"
     brand = brand_for(db, tenant_id, logo_src=logo_src)
     button_url = values.get(spec.button_url) if spec.button_url else None
+    qr: bytes | None = None
+    qr_src: str | None = None
+    if "qr_code" in spec.variables and values.get("activation_code"):
+        qr = qr_png(values["activation_code"])
+        # Previews show the picture inline; a sent email carries it as an attachment.
+        qr_src = ("data:image/png;base64," + base64.b64encode(qr).decode()
+                  if logo_url is not None else "cid:qr")  # fmt: skip
     subject, html_body, text = render(
         layout,
         brand,
@@ -229,8 +240,16 @@ def render_for(
         button_label=wording.button_label,
         button_url=button_url,
         values=values,
+        qr_src=qr_src,
     )
-    return Rendered(subject, html_body, text, logo)
+    return Rendered(subject, html_body, text, logo, qr)
+
+
+def qr_png(data: str) -> bytes:
+    """A QR code picture for an eSIM activation code (LPA:1$...)."""
+    buf = io.BytesIO()
+    segno.make(data, error="m").save(buf, kind="png", scale=8, border=2)
+    return buf.getvalue()
 
 
 def build_message(
@@ -253,6 +272,11 @@ def build_message(
         html_part = msg.get_body(preferencelist=("html",))
         assert isinstance(html_part, MIMEPart)
         html_part.add_related(data, maintype="image", subtype=subtype, cid="<logo>")
+    if rendered.qr is not None:
+        html_part = msg.get_body(preferencelist=("html",))
+        assert isinstance(html_part, MIMEPart)
+        html_part.add_related(rendered.qr, maintype="image", subtype="png", cid="<qr>",
+                              filename="esim-qr-code.png")  # fmt: skip
     return msg
 
 
