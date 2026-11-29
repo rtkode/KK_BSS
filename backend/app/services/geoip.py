@@ -102,7 +102,7 @@ def update(settings: Settings, *, timeout: float = 60) -> Path:
         tried.append(url)
         try:
             # DB-IP refuses Python's default User-Agent with a 403.
-            req = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept": "*/*"})
+            req = urllib.request.Request(url, headers={"User-Agent": AGENT})  # noqa: S310
             with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 - https URL
                 data = gzip.decompress(resp.read())
         except Exception as e:
@@ -121,8 +121,9 @@ def update(settings: Settings, *, timeout: float = 60) -> Path:
         log.info("geoip: updated from %s", url)
         return p
     raise RuntimeError(
-        "Couldn't download the country database (" + ", ".join(tried) + "). Download the MMDB file "
-        f"from https://db-ip.com/db/download/ip-to-country-lite, unzip it and save it as {path(settings)}."
+        "Couldn't download the country database (" + ", ".join(tried) + "). Download the "
+        "MMDB file from https://db-ip.com/db/download/ip-to-country-lite, unzip it and save "
+        f"it as {path(settings)}."
     )
 
 
