@@ -4568,7 +4568,14 @@
     "replace": "Replace",
     "uploading": "Uploading…",
     "useAccount": "Use the account's",
-    "openButIncomplete": "The shop is open, but customers see no plans until every item above is ticked. Switch modules on under Partners > (the partner) > Access."
+    "openButIncomplete": "The shop is open, but customers see no plans until every item above is ticked. Switch modules on under Partners > (the partner) > Access.",
+    "livePreview": "Live preview",
+    "previewDesktop": "Desktop",
+    "previewPhone": "Phone",
+    "previewReplay": "Replay",
+    "previewOpen": "Open in a new tab",
+    "previewNeedsTemplate": "Save the shop with a template to see the preview.",
+    "previewHint": "Shows your choice before you save it, with sample offers in your shop's colours."
   },
   "payments": {
     "back": "Back",

@@ -1,5 +1,5 @@
-import { useMutation } from "@tanstack/react-query";
-import { Check as CheckIcon, Circle, Copy, ExternalLink, Eye, ImageUp, Plus, Power, Store, Trash2, X } from "lucide-react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Check as CheckIcon, Circle, Copy, ExternalLink, Eye, ImageUp, Monitor, Plus, Power, RotateCcw, Smartphone, Store, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { api, call } from "@/api/client";
@@ -126,6 +126,7 @@ export function ShopSetup({ tenantId }: { tenantId: string }) {
         {s.template_id && !switched ? (
           s.settings_schema.length > 0 && (
             <SettingsForm fields={s.settings_schema} values={draft.settings} disabled={!edit}
+              tenantId={tenantId} canPreview={!!s.version_id}
               onChange={(key, v) => set({ settings: { ...draft.settings, [key]: v } })} />
           )
         ) : (
@@ -234,14 +235,18 @@ function Address({ url, live }: { url: string; live: boolean }) {
   );
 }
 
-function SettingsForm({ fields, values, disabled, onChange }: {
+function SettingsForm({ fields, values, disabled, onChange, tenantId, canPreview }: {
   fields: SettingField[]; values: Record<string, unknown>; disabled: boolean; onChange: (key: string, v: unknown) => void;
+  tenantId: string; canPreview: boolean;
 }) {
   const t = useT();
   const groups = groupFields(fields, t("storefronts.otherSettings"));
   const [open, setOpen] = useState(groups[0]?.[0] ?? "");
   const current = groups.find(([g]) => g === open) ?? groups[0];
   if (!current) return null;
+  // A setting can name a page of the template that shows it at work: shown beside the group.
+  const route = current[1].find((f) => f.preview)?.preview ?? null;
+  const inputs = current[1].map((f) => <SettingInput key={f.key} f={f} value={values[f.key]} disabled={disabled} onChange={(v) => onChange(f.key, v)} />);
   return (
     <Card title={t("storefronts.content")}>
       <p className="-mt-1 mb-4 text-sm text-slate-500">{t("storefronts.contentHint")}</p>
@@ -253,10 +258,81 @@ function SettingsForm({ fields, values, disabled, onChange }: {
           </button>
         ))}
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
-        {current[1].map((f) => <SettingInput key={f.key} f={f} value={values[f.key]} disabled={disabled} onChange={(v) => onChange(f.key, v)} />)}
-      </div>
+      {route ? (
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+          <div className="grid content-start gap-4">{inputs}</div>
+          <LivePreview tenantId={tenantId} route={route} values={values} enabled={canPreview} />
+        </div>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">{inputs}</div>
+      )}
     </Card>
+  );
+}
+
+/** The shop's own page for a setting (a preview link, framed), sent the unsaved values as they
+ *  change, so a partner sees a choice before saving it. */
+function LivePreview({ tenantId, route, values, enabled }: {
+  tenantId: string; route: string; values: Record<string, unknown>; enabled: boolean;
+}) {
+  const t = useT();
+  const [device, setDevice] = useState<"desktop" | "phone">("desktop");
+  const frame = useRef<HTMLIFrameElement>(null);
+  const link = useQuery({
+    queryKey: ["storefront-preview-link", tenantId],
+    queryFn: () => call(api.POST("/api/v1/storefronts/{tenant_id}/preview", { params: { path: { tenant_id: tenantId } } })),
+    enabled, staleTime: 30 * 60_000, retry: false,
+  });
+  const [src, tab] = useMemo(() => {
+    if (!link.data) return [null, null];
+    const u = new URL(link.data.url, window.location.origin);
+    u.hash = route;
+    const own = u.toString();
+    u.searchParams.set("embed", "1");
+    return [u.toString(), own];
+  }, [link.data, route]);
+  const send = (msg: Record<string, unknown>) => frame.current?.contentWindow?.postMessage(msg, "*");
+  const push = () => send({ type: "kk-preview-settings", settings: values });
+  useEffect(push, [values]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const seg = (on: boolean) => cx("inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition",
+    on ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800");
+  return (
+    <div className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-slate-50">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-3 py-2">
+        <span className="mr-auto inline-flex items-center gap-1.5 text-sm font-medium text-slate-700">
+          <span className="size-2 rounded-full bg-green-500" />{t("storefronts.livePreview")}
+        </span>
+        <div className="inline-flex rounded-lg bg-slate-200/70 p-0.5">
+          <button type="button" className={seg(device === "desktop")} onClick={() => setDevice("desktop")}><Monitor className="size-3.5" />{t("storefronts.previewDesktop")}</button>
+          <button type="button" className={seg(device === "phone")} onClick={() => setDevice("phone")}><Smartphone className="size-3.5" />{t("storefronts.previewPhone")}</button>
+        </div>
+        <button type="button" title={t("storefronts.previewReplay")} disabled={!src} onClick={() => send({ type: "kk-preview-replay" })}
+          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 hover:bg-white hover:text-slate-900 disabled:opacity-40">
+          <RotateCcw className="size-3.5" />{t("storefronts.previewReplay")}
+        </button>
+        {tab && (
+          <a href={tab} target="_blank" rel="noreferrer" title={t("storefronts.previewOpen")}
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-white hover:text-slate-900"><ExternalLink className="size-3.5" /></a>
+        )}
+      </div>
+      <div className="flex flex-1 justify-center p-3">
+        {!enabled ? (
+          <p className="self-center py-16 text-center text-sm text-slate-500">{t("storefronts.previewNeedsTemplate")}</p>
+        ) : link.error ? (
+          <Alert>{link.error.message}</Alert>
+        ) : !src ? (
+          <div className="self-center py-16"><Spinner /></div>
+        ) : (
+          <div className={cx("overflow-hidden bg-white transition-all duration-300",
+            device === "phone" ? "w-[390px] max-w-full rounded-[28px] border-[6px] border-slate-800 shadow-lg" : "w-full rounded-xl border border-slate-200")}>
+            <iframe ref={frame} src={src} title={t("storefronts.livePreview")} onLoad={push}
+              className="block h-[640px] w-full" sandbox="allow-scripts" />
+          </div>
+        )}
+      </div>
+      <p className="border-t border-slate-200 px-3 py-2 text-xs text-slate-500">{t("storefronts.previewHint")}</p>
+    </div>
   );
 }
 
@@ -291,6 +367,31 @@ function SettingInput({ f, value, disabled, onChange }: { f: SettingField; value
         </div>
         {help}
       </label>
+    );
+  }
+  if (f.type === "select" && Object.keys(f.option_help ?? {}).length > 0) {
+    return (
+      <div role="radiogroup" aria-label={f.label}>{label}
+        <div className="grid gap-2 sm:grid-cols-2">
+          {f.options.map((o) => {
+            const on = (text || (typeof f.default === "string" ? f.default : "")) === o;
+            return (
+              <button key={o} type="button" role="radio" aria-checked={on} disabled={disabled} onClick={() => onChange(o)}
+                className={cx("flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition disabled:cursor-not-allowed",
+                  on ? "border-brand bg-brand/5 ring-4 ring-brand/10" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50")}>
+                <span className={cx("mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border", on ? "border-brand bg-brand" : "border-slate-300")}>
+                  {on && <span className="size-1.5 rounded-full bg-white" />}
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium text-slate-900">{o}</span>
+                  {f.option_help?.[o] && <span className="mt-0.5 block text-xs text-slate-500">{f.option_help[o]}</span>}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        {help}
+      </div>
     );
   }
   if (f.type === "select") {

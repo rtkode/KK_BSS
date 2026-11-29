@@ -72,6 +72,8 @@ class SettingFieldOut(BaseModel):
     max_length: int | None = None
     fields: list[SubFieldOut] = []
     max_items: int = 20
+    option_help: dict[str, str] = {}
+    preview: str | None = None
 
 
 class TemplateVersionOut(BaseModel):

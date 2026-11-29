@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { accountClient, logoUrl, offersClient, offersLook, on, rows, store, text } from "@kit/store";
-import { CheckoutOffers, OffersStrip, useCheckoutOffers } from "@kit/offers";
+import { CheckoutOffers, OffersLookPreview, OffersStrip, useCheckoutOffers } from "@kit/offers";
 import "@kit/offers.css";
 import { CustomerArea, signedInEmail, useSignedIn } from "@kit/account";
 import "@kit/account.css";
@@ -13,6 +13,10 @@ import {
 export default function App() {
   const route = useRoute();
   const [page, a, b] = route;
+  // The admin shows this beside the "How offers look" setting.
+  if (page === "offers-look") {
+    return <OffersLookPreview money={money} currency={store.currency} classes={{ ghost: "btn ghost" }} initial={offersLook()} />;
+  }
   return (
     <>
       {on("show_top_bar") && <TopBar />}

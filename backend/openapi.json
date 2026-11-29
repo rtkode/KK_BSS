@@ -37501,6 +37501,25 @@
             "type": "integer",
             "title": "Max Items",
             "default": 20
+          },
+          "option_help": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Option Help",
+            "default": {}
+          },
+          "preview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview"
           }
         },
         "type": "object",

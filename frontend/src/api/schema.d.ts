@@ -11381,6 +11381,15 @@ export interface components {
              * @default 20
              */
             max_items: number;
+            /**
+             * Option Help
+             * @default {}
+             */
+            option_help: {
+                [key: string]: string;
+            };
+            /** Preview */
+            preview?: string | null;
         };
         /** SettingsForm */
         SettingsForm: {

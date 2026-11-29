@@ -31,7 +31,8 @@ MANIFEST: dict[str, Any] = {
         {"key": "hero_title", "label": "Headline", "type": "text", "default": "Travel light"},
         {"key": "brand_color", "label": "Main colour", "type": "color", "default": "#0047FF"},
         {"key": "show_faq", "label": "Show questions", "type": "boolean", "default": True},
-        {"key": "layout", "label": "Layout", "type": "select", "options": ["wide", "narrow"]},
+        {"key": "layout", "label": "Layout", "type": "select", "options": ["wide", "narrow"],
+         "option_help": {"wide": "Full width"}, "preview": "#/layout-look"},
         {"key": "faq", "label": "Questions", "type": "list", "max_items": 3,
          "fields": [{"key": "q", "label": "Question"},
                     {"key": "a", "label": "Answer", "type": "textarea"}]},
@@ -103,6 +104,34 @@ def test_template_upload_checks_and_versions(admin: Session) -> None:
             ),
             "no options",
         ),
+        (
+            make_zip(
+                {
+                    **MANIFEST,
+                    "version": "2.0.0",
+                    "settings": [
+                        {
+                            "key": "x",
+                            "label": "X",
+                            "type": "select",
+                            "options": ["a"],
+                            "option_help": {"b": "?"},
+                        }
+                    ],
+                }
+            ),
+            "options it doesn't have",
+        ),
+        (
+            make_zip(
+                {
+                    **MANIFEST,
+                    "version": "2.0.0",
+                    "settings": [{"key": "x", "label": "X", "preview": "https://evil.example/"}],
+                }
+            ),
+            "preview",
+        ),
         (b"not a zip", ".zip"),
     ]
     for data, msg in bad:
@@ -135,6 +164,8 @@ def test_shop_setup_preview_open_and_store_api(admin: Session) -> None:
     assert r.status_code == 200, r.text
     shop = r.json()
     assert shop["domain"] == "shop.nova.example" and shop["template"]["key"] == "breeze"
+    layout = next(f for f in shop["settings_schema"] if f["key"] == "layout")
+    assert layout["option_help"] == {"wide": "Full width"} and layout["preview"] == "#/layout-look"
     assert shop["settings"] == {
         "hero_title": "Fly far",
         "brand_color": "#112233",
@@ -159,6 +190,13 @@ def test_shop_setup_preview_open_and_store_api(admin: Session) -> None:
     assert page.status_code == 200 and 'id="kk-store"' in page.text
     assert "sandbox allow-scripts" in page.headers["content-security-policy"]
     assert admin.client.get(f"/s/{slug}/", params={"preview": "forged"}).status_code == 404
+    # Not framed, except a preview link the admin shows beside a setting (embed=1).
+    assert page.headers["x-frame-options"] == "DENY"
+    assert "frame-ancestors" not in page.headers["content-security-policy"]
+    framed = admin.client.get(f"/s/{slug}/", params={"preview": token, "embed": "1"})
+    assert "frame-ancestors 'self'" in framed.headers["content-security-policy"]
+    assert "sandbox allow-scripts" in framed.headers["content-security-policy"]
+    assert framed.headers["x-frame-options"] == "SAMEORIGIN"
     # The template's own files are served even while closed (they hold no shop data).
     js = admin.client.get(f"/s/{slug}/assets/app.js")
     assert js.status_code == 200 and js.headers["content-type"].startswith("text/javascript")
@@ -295,7 +333,7 @@ def test_builtin_templates_install_once(client: Any) -> None:
     db = client.app.state.database
     settings = client.app.state.settings
     with db.session() as s:
-        assert tpl.install_builtin(s, settings) == ["emosim 1.5.0", "lumen 1.5.0", "signal 1.5.0"]
+        assert tpl.install_builtin(s, settings) == ["emosim 1.6.0", "lumen 1.6.0", "signal 1.6.0"]
         s.commit()
         assert tpl.install_builtin(s, settings) == []
         v = s.scalar(select(StorefrontTemplate).where(StorefrontTemplate.key == "emosim")).latest

@@ -4724,7 +4724,14 @@
     "replace": "Cambiar",
     "uploading": "Subiendo…",
     "useAccount": "Usar el de la cuenta",
-    "openButIncomplete": "La tienda está abierta, pero los clientes no ven planes hasta que todos los puntos de arriba estén marcados. Activa los módulos en Socios > (el socio) > Acceso."
+    "openButIncomplete": "La tienda está abierta, pero los clientes no ven planes hasta que todos los puntos de arriba estén marcados. Activa los módulos en Socios > (el socio) > Acceso.",
+    "livePreview": "Vista previa en vivo",
+    "previewDesktop": "Escritorio",
+    "previewPhone": "Móvil",
+    "previewReplay": "Repetir",
+    "previewOpen": "Abrir en una pestaña nueva",
+    "previewNeedsTemplate": "Guarda la tienda con una plantilla para ver la vista previa.",
+    "previewHint": "Muestra tu elección antes de guardarla, con ofertas de ejemplo en los colores de tu tienda."
   },
   "payments": {
     "back": "Atrás",

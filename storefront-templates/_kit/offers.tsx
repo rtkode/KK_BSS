@@ -267,13 +267,13 @@ function elapsed(o: ShopOffer, now: number) {
 /** The offers box for the checkout: "2 offers available", the one applied with Remove, each
  *  offer with Details and Apply, and a promo code field. `look` picks one of five styles;
  *  `animate` (default on) adds gentle motion, never for people who ask for reduced motion. */
-export function CheckoutOffers({ state, money, currency, classes = {}, showCode = true, look = "ticket", animate = true }: {
+export function CheckoutOffers({ state, money, currency, classes = {}, showCode = true, look = "ticket", animate = true, defaultOpen = false }: {
   state: CheckoutOffersState; money: Money; currency: string | null; classes?: Classes; showCode?: boolean;
-  look?: OfferLook; animate?: boolean;
+  look?: OfferLook; animate?: boolean; defaultOpen?: boolean;
 }) {
   const { offers, usable, applied, choice, busy, error } = state;
   const now = useNow(look === "detailed" ? 1000 : 30000);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [details, setDetails] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [codeOpen, setCodeOpen] = useState(false);
@@ -509,4 +509,61 @@ export function OffersStrip({ client, money, currency, look = "ticket", animate 
       {cd && <span className="kk-off-clock">{cd.map(([v, u]) => <span key={u}><b>{v}</b><small>{u}</small></span>)}</span>}
     </div>
   );
+}
+
+// ---------------------------------------------------------------- look preview
+
+const SAMPLE: OffersClient = { live: false, call: () => Promise.reject(new Error("sample")) };
+
+/** The page the admin shows beside the "How offers look" setting (route #/offers-look): sample
+ *  offers on a sample plan, in the shop's own colours and fonts, as the plan pages and the
+ *  checkout show them. The admin sends the unsaved settings with postMessage
+ *  ({type: "kk-preview-settings", settings}) and {type: "kk-preview-replay"} to play the motion
+ *  again; nothing here reaches the Store API. */
+export function OffersLookPreview({ money, currency, classes, initial, plan = "Japan · 5 GB · 30 days", price = 18.88 }: {
+  money: Money; currency: string | null; classes?: Classes; initial: { look: OfferLook; animate: boolean };
+  plan?: string; price?: number;
+}) {
+  const [view, setView] = useState(initial);
+  const [run, setRun] = useState(0);
+  useEffect(() => {
+    const on = (e: MessageEvent) => {
+      const d = e.data as { type?: string; settings?: Record<string, unknown> } | null;
+      if (d?.type === "kk-preview-settings" && d.settings) {
+        const next = {
+          look: offerLook(String(d.settings.offers_look ?? "ticket").toLowerCase()),
+          animate: d.settings.offers_animate !== false,
+        };
+        setView((v) => {
+          if (v.look === next.look && v.animate === next.animate) return v;
+          setRun((r) => r + 1);
+          return next;
+        });
+      } else if (d?.type === "kk-preview-replay") setRun((r) => r + 1);
+    };
+    window.addEventListener("message", on);
+    return () => window.removeEventListener("message", on);
+  }, []);
+  const sample = useMemo(() => ({ id: "sample-plan", price, currency }), [price, currency]);
+  return (
+    <div className="kk-off-preview" key={run}>
+      <p className="kk-off-preview-label">On the plan pages</p>
+      <OffersStrip client={SAMPLE} money={money} currency={currency} look={view.look} animate={view.animate} />
+      <p className="kk-off-preview-label">At checkout</p>
+      <div className="kk-off-preview-plan">
+        <span>{plan}</span>
+        <b>{money(price, currency)}</b>
+      </div>
+      <PreviewCheckout plan={sample} money={money} currency={currency} classes={classes} look={view.look} animate={view.animate} />
+      <p className="kk-off-preview-note">Sample offers. Your customers see the offers you run in Promotions.</p>
+    </div>
+  );
+}
+
+function PreviewCheckout({ plan, money, currency, classes, look, animate }: {
+  plan: { id: string; price: number; currency: string | null }; money: Money; currency: string | null;
+  classes?: Classes; look: OfferLook; animate: boolean;
+}) {
+  const state = useCheckoutOffers(SAMPLE, plan);
+  return <CheckoutOffers state={state} money={money} currency={currency} classes={classes} look={look} animate={animate} defaultOpen />;
 }

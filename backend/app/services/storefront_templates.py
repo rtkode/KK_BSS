@@ -122,6 +122,11 @@ class SettingField(BaseModel):
     max_length: int | None = Field(default=None, ge=1, le=10000)
     fields: list[SubField] = Field(default_factory=list, max_length=10)
     max_items: int = Field(default=20, ge=1, le=100)
+    # A select's options can each carry a short line, shown on the option in the admin.
+    option_help: dict[str, str] = Field(default_factory=dict, max_length=50)
+    # A page of the template that shows this setting at work (a hash route such as
+    # "#/offers-look"): the admin shows it beside the setting and sends it the unsaved values.
+    preview: str | None = Field(default=None, max_length=80, pattern=r"^#/[a-z0-9][a-z0-9/-]*$")
 
     @field_validator("key")
     @classmethod
@@ -130,8 +135,17 @@ class SettingField(BaseModel):
             raise ValueError(f"'{v}' is not a valid setting key (a-z, 0-9 and _).")
         return v
 
+    @field_validator("option_help")
+    @classmethod
+    def _option_help(cls, v: dict[str, str]) -> dict[str, str]:
+        if any(len(x) > 120 for x in v.values()):
+            raise ValueError("An option's help is at most 120 characters.")
+        return v
+
     @model_validator(mode="after")
     def _shape(self) -> SettingField:
+        if set(self.option_help) - set(self.options):
+            raise ValueError(f"The setting '{self.key}' has help for options it doesn't have.")
         if self.type == "select" and not self.options:
             raise ValueError(f"The setting '{self.key}' is a select with no options.")
         if self.type == "list" and not self.fields:

@@ -493,8 +493,15 @@ def _serve(request: Request, db: Session, settings: Settings, shop: svc.Shop | N
     ok_preview = preview if preview and not svc.is_open(db, shop) else None
     html = svc.inject(entry.read_text("utf-8"), svc.config_script(info, base, ok_preview))
     headers["Cache-Control"] = "no-store"
-    if sandboxed:
-        headers["Content-Security-Policy"] = PAGE_SANDBOX
+    csp = [PAGE_SANDBOX] if sandboxed else []
+    # The admin shows a preview link inside its own page (a setting's live preview); only a
+    # valid preview link may be framed, and only by the platform's own pages.
+    embed = request.query_params.get("embed") == "1"
+    if embed and svc.check_preview(settings, preview, shop.tenant.id):
+        csp.append("frame-ancestors " + " ".join(["'self'", *settings.cors_origins]))
+        headers["X-Frame-Options"] = "SAMEORIGIN"
+    if csp:
+        headers["Content-Security-Policy"] = "; ".join(csp)
     return HTMLResponse(html, headers=headers)
 
 

@@ -125,6 +125,14 @@ offer) or `minimal` (plain text lines). The built-in templates read it from the 
 and it is always off for visitors who ask their device for reduced motion. In the demo,
 `?offers=elegant` previews a look.
 
+A setting can carry `option_help` (a short line per select option, shown on the option cards in
+the admin) and `preview`, a hash route of the template that shows the setting at work. The
+admin frames that page beside the setting through a preview link (`?preview=…&embed=1`, the only
+way a shop page may be framed) and posts the unsaved values to it as
+`{type: "kk-preview-settings", settings}` (and `{type: "kk-preview-replay"}` to play the motion
+again). The built-in templates use `#/offers-look`, which renders `OffersLookPreview` from
+`_kit/offers.tsx`: sample offers on a sample plan, in the shop's own colours.
+
 ### Customer details
 
 Each account decides in KK BSS (Customers > Settings) what a buyer must give, separately for

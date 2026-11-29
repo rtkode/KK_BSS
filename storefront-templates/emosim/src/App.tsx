@@ -4,6 +4,9 @@ import DestinationSearch from "./DestinationSearch";
 import DestinationsPage from "./DestinationsPage";
 import CountryPlansPage from "./CountryPlansPage";
 import CheckoutPage, { OrderPage, type CheckoutStep } from "./CheckoutPage";
+import { OffersLookPreview } from "@kit/offers";
+import "@kit/offers.css";
+import { formatPrice, offersLook } from "./plans";
 
 /** Back from the payment page with ?order=&key= (and &cancelled=1): open the order page. */
 (() => {
@@ -540,6 +543,7 @@ function useRoute() {
     const h = window.location.hash;
     if (h.startsWith("#/login") || h.startsWith("#/signup") || h.startsWith("#/account")) return "account";
     if (h.startsWith("#/checkout/")) return "checkout";
+    if (h.startsWith("#/offers-look")) return "offers-look";
     if (h.startsWith("#/order/")) return "order";
     if (h.startsWith("#/destinations/")) return "country";
     if (h.startsWith("#/destinations")) return "destinations";
@@ -568,6 +572,13 @@ function useRoute() {
 export default function App() {
   const route = useRoute();
   if (route === "account" && accountsOpen()) return <AccountPage />;
+  // The admin shows this beside the "How offers look" setting.
+  if (route === "offers-look") {
+    return (
+      <OffersLookPreview money={(a, c) => (a == null ? "" : formatPrice(a, c))} currency={store.currency}
+        classes={{ input: "", ghost: "checkout-offers-apply" }} initial={offersLook()} />
+    );
+  }
   if (route === "checkout") {
     const [slug = "", planId = "", rawStep = "review"] = window.location.hash
       .slice("#/checkout/".length)

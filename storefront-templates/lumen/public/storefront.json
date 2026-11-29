@@ -1,7 +1,7 @@
 {
   "key": "lumen",
   "name": "Lumen",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Quiet and elegant: big type, lots of white space, one accent colour. A calm, premium shop that lets the product speak.",
   "author": "KK BSS",
   "entry": "index.html",
@@ -335,7 +335,15 @@
         "Compact",
         "Minimal"
       ],
-      "help": "How Black Friday, New Year and other offers show at checkout and on the plan pages. Ticket: coupon cards. Elegant: quiet cards with a large serif headline. Detailed: everything on show with a live countdown. Compact: one row each, tap to apply. Minimal: plain lines."
+      "help": "How Black Friday, New Year and other offers show at checkout and on the plan pages. The preview beside it shows each look with sample offers.",
+      "option_help": {
+        "Ticket": "Coupon cards with a tear-off stub",
+        "Elegant": "Quiet cards, large serif headline",
+        "Detailed": "Live countdown, time-left bar, every condition",
+        "Compact": "One row per offer, tap to apply",
+        "Minimal": "Plain text lines"
+      },
+      "preview": "#/offers-look"
     },
     {
       "key": "offers_animate",
@@ -343,7 +351,8 @@
       "type": "boolean",
       "group": "Offers",
       "default": true,
-      "help": "Gentle motion: cards slide in, a light sweep, the countdown pulses near the end. Never shown to visitors who ask for less motion."
+      "help": "Gentle motion: cards slide in, a light sweep, the countdown pulses near the end. Never shown to visitors who ask for less motion.",
+      "preview": "#/offers-look"
     }
   ]
 }
