@@ -1,4 +1,5 @@
 import type { Destination } from "./destinations";
+import type { OfferChoice } from "@kit/offers";
 import { NO_FORM, checkoutBody, type Answers, type CustomerForm, type Service, type Visitor } from "@kit/customer";
 import { ApiError, api, live, store } from "./store";
 
@@ -136,7 +137,7 @@ export function getVisitor(): Promise<Visitor> {
 }
 
 export async function startCheckout(o: { planId: string; email: string; code: string | null; country: string;
-  service?: Service; answers?: Answers }) {
+  service?: Service; answers?: Answers; offer?: OfferChoice }) {
   if (!live) {
     await new Promise((resolve) => setTimeout(resolve, 600));
     window.location.hash = "#/order/demo/demo";
@@ -149,7 +150,8 @@ export async function startCheckout(o: { planId: string; email: string; code: st
     const r = await api<{ checkout_url: string }>("/checkout", {
       method: "POST",
       body: {
-        plan_id: o.planId, email: o.email.trim(), code: o.code, country: o.country, return_url: back.toString(),
+        plan_id: o.planId, email: o.email.trim(), code: o.offer?.code ?? o.code, offer_id: o.offer?.offer_id ?? null,
+        no_offer: o.offer?.no_offer ?? false, country: o.country, return_url: back.toString(),
         ...(o.answers ? checkoutBody(customerForm(), o.service ?? "data", o.answers) : {}),
       },
     });
@@ -172,3 +174,6 @@ export async function getOrder(id: string, key: string): Promise<Order> {
   if (!live || id === "demo") return DEMO_ORDER;
   return api<Order>(`/orders/${encodeURIComponent(id)}?key=${encodeURIComponent(key)}`);
 }
+
+/** The offers at checkout's link to the Store API (see _kit/offers.tsx). */
+export const offersClient = { live, call: api };

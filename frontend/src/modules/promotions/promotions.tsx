@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { CalendarClock, Gift, Infinity as Forever, Percent, Sparkles, Tag, Ticket, Wifi, Zap, type LucideIcon } from "lucide-react";
+import { CalendarClock, Gift, Infinity as Forever, Percent, Sparkles, Store, Tag, Ticket, Wifi, Zap, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api, call, type Schemas } from "@/api/client";
 import { getLanguage, useT } from "@/i18n";
@@ -134,6 +134,7 @@ export function PromoTicket({ p, currency, to, className }: { p: PromoTicketData
               <ModeIcon className="size-3" />{p.mode === "unique" ? t("promos.codesN", { count: p.codes_total }) : t("promos.mode.auto")}
             </span>
           )}
+          {p.in_shop && <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700"><Store className="size-3" />{t("promos.inShop")}</span>}
           {p.new_customers && <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{t("promos.firstOnly")}</span>}
           {p.totals.below_cost > 0 && <span className="rounded-md bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">{t("promos.belowN", { count: p.totals.below_cost })}</span>}
         </div>
@@ -154,7 +155,7 @@ export function PromoTicket({ p, currency, to, className }: { p: PromoTicketData
 
 export type PromoTicketData = Pick<PromoSummary,
   "name" | "badge" | "color" | "mode" | "code" | "codes_total" | "offer" | "value" | "max_discount" | "scope" | "catalogue_ids" | "bundle_ids" |
-  "starts_at" | "ends_at" | "usage_limit" | "usage_count" | "new_customers" | "state" | "totals">;
+  "starts_at" | "ends_at" | "usage_limit" | "usage_count" | "new_customers" | "in_shop" | "state" | "totals">;
 
 function scopeText(t: ReturnType<typeof useT>, p: PromoTicketData) {
   if (p.scope === "all") return t("promos.scope.allShort");

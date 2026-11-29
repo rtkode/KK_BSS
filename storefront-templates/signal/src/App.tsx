@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { accountClient, live, logoUrl, on, rows, store, text } from "@kit/store";
+import { accountClient, logoUrl, offersClient, on, rows, store, text } from "@kit/store";
+import { CheckoutOffers, OffersStrip, useCheckoutOffers } from "@kit/offers";
+import "@kit/offers.css";
 import { CustomerArea, signedInEmail, useSignedIn } from "@kit/account";
 import "@kit/account.css";
 import { CustomerFields, asksMore, deliveryText, missing, useAnswers, useVisitor } from "@kit/customer";
 import {
-  checkoutOpen, countryPlans, customerForm, getVisitor, extras, featured, flagUrl, hashQuery, money, quote, search, startCheckout, testMode,
-  useDestinations, useOrder, useRoute, type Destination, type Plan, type Quote,
+  checkoutOpen, countryPlans, customerForm, getVisitor, extras, featured, flagUrl, hashQuery, money, search, startCheckout, testMode,
+  useDestinations, useOrder, useRoute, type Destination, type Plan,
 } from "@kit/shop";
 
 export default function App() {
@@ -356,6 +358,7 @@ function Country({ code }: { code: string }) {
       </section>
       <section className="section">
         <div className="wrap">
+          <OffersStrip client={offersClient} money={money} currency={store.currency} />
           {showTabs && (
             <div className="chips left">
               <button className={tab === "own" ? "chip on" : "chip"} onClick={() => setTab("own")}>{d?.name} only <small>{own.length}</small></button>
@@ -410,9 +413,6 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
   const d = all?.find((x) => x.code.toLowerCase() === code.toLowerCase());
   const [plan, setPlan] = useState<Plan | null | undefined>(undefined);
   const [email, setEmail] = useState(() => (store.accounts && signedInEmail(store.slug)) || "");
-  const [promo, setPromo] = useState("");
-  const [q, setQ] = useState<Quote | null>(null);
-  const [busy, setBusy] = useState(false);
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState("");
   const form = customerForm();
@@ -421,17 +421,11 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
   useEffect(() => {
     countryPlans(code).then((p) => setPlan(p.find((x) => x.id === planId) ?? null)).catch(() => setPlan(null));
   }, [code, planId]);
-  useEffect(() => {
-    if (plan && live) quote(plan.id, null).then(setQ).catch(() => undefined);
-  }, [plan]);
+  const offers = useCheckoutOffers(offersClient, plan ?? null);
   if (plan === null) return <Missing />;
   if (!plan) return <main className="section"><div className="wrap"><p className="muted">Loading…</p></div></main>;
-  const apply = async (e: FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    try { setQ(await quote(plan.id, promo.trim() || null)); } catch { setQ(null); } finally { setBusy(false); }
-  };
-  const total = q && q.ok ? q.final : plan.price;
+  const q = offers.applied;
+  const total = offers.total;
   const blocked = !!visitor && !visitor.allowed;
   const open = checkoutOpen() && !blocked;
   const gaps = missing(form, plan.service, answers);
@@ -440,7 +434,7 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
     if (gaps.length) return setError(`Still needed: ${gaps.join(", ")}.`);
     setPaying(true);
     try {
-      await startCheckout({ planId: plan.id, email, code: q && q.ok && promo.trim() ? promo.trim() : null, country: code,
+      await startCheckout({ planId: plan.id, email, code: null, offer: offers.choice, country: code,
         service: plan.service, answers });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
@@ -459,14 +453,8 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="We send your eSIM QR code here" autoComplete="email" />
             </label>
             {asksMore(form, plan.service) && <CustomerFields form={form} service={plan.service} answers={answers} onChange={setAnswers} />}
-            <form className="promo" onSubmit={apply}>
-              <label className="field"><span>Promo code</span>
-                <input value={promo} onChange={(e) => setPromo(e.target.value.toUpperCase())} placeholder="e.g. WELCOME10" />
-              </label>
-              <button className="btn ghost" disabled={busy || !promo.trim()}>Apply</button>
-            </form>
-            {q && q.message && <p className={q.ok ? "ok" : "warn"}>{q.message}</p>}
-            {q && q.promotion && q.discount > 0 && <p className="ok">✓ {q.promotion.badge || q.promotion.name} applied</p>}
+            <h2 className="offers-title">Offers</h2>
+            <CheckoutOffers state={offers} money={money} currency={plan.currency} classes={{ ghost: "btn ghost" }} />
             {blocked && <p className="notice" role="alert">{visitor?.message}</p>}
             {!open && !blocked && <p className="notice">{text("checkout_notice", "Online payment is coming soon. You can check your plan, price and promo code now.")}</p>}
             {open && testMode() && <p className="notice">Test mode: pay with card 4242 4242 4242 4242, any future date and any CVC. No real money is charged.</p>}
@@ -477,7 +465,7 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
             <Line k="Validity" v={`${plan.validity_days} days`} />
             <Line k="Includes" v={plan.kind === "single" ? extras(plan) : `${plan.countries} countries`} />
             <Line k="Price" v={money(q?.price ?? plan.price, plan.currency)} />
-            {q && q.discount > 0 && <Line k="Discount" v={`− ${money(q.discount, q.currency)}`} />}
+            {q && q.discount > 0 && <Line k={q.promotion ? `Discount (${q.promotion.badge || q.promotion.name})` : "Discount"} v={`− ${money(q.discount, q.currency)}`} />}
             <div className="total"><span>Total</span><b>{money(total, plan.currency)}</b></div>
             <button className="btn block" disabled={!open || paying || !/^\S+@\S+\.\S+$/.test(email)} onClick={pay}>
               {blocked ? "Not available here" : !open ? "Payment coming soon" : paying ? "Opening secure payment…" : `Pay ${money(total, plan.currency)}`}

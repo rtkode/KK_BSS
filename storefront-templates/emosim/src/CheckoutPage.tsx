@@ -1,7 +1,9 @@
 import { FormEvent, ReactNode, useEffect, useState } from "react";
 import { signedInEmail } from "@kit/account";
 import { CustomerFields, asksMore, deliveryText, missing, useAnswers, useVisitor } from "@kit/customer";
-import { checkoutOpen, customerForm, extras, formatPrice, getCountryPlans, getOrder, getVisitor, quote, startCheckout, testMode, type Order, type Plan, type Quote } from "./plans";
+import { CheckoutOffers, useCheckoutOffers, type CheckoutOffersState } from "@kit/offers";
+import "@kit/offers.css";
+import { checkoutOpen, customerForm, extras, formatPrice, getCountryPlans, getOrder, getVisitor, offersClient, startCheckout, testMode, type Order, type Plan } from "./plans";
 import { countryHref, useCountry } from "./search";
 import { live, setting, store } from "./store";
 
@@ -42,6 +44,7 @@ export default function CheckoutPage({ slug, planId, step }: Props) {
   const country = useCountry(slug);
   const [plan, setPlan] = useState<Plan | null | undefined>(undefined);
   const key = progressKey(slug, planId);
+  const offers = useCheckoutOffers(offersClient, plan ?? null);
 
   useEffect(() => {
     if (!country) return;
@@ -115,26 +118,33 @@ export default function CheckoutPage({ slug, planId, step }: Props) {
       <div className="checkout-grid">
         <div className="checkout-panel">
           {step === "review" && (
-            <ReviewStep plan={plan} onContinue={() => {
+            <ReviewStep plan={plan} offers={offers} onContinue={() => {
               saveProgress(key, { reviewed: true });
               window.location.hash = checkoutHref(slug, planId, "pay");
             }} />
           )}
           {step === "pay" && (
-            <PaymentStep plan={plan} country={country.code} onPaid={() => {
+            <PaymentStep plan={plan} offers={offers} country={country.code} onPaid={() => {
               saveProgress(key, { paid: true });
               window.location.hash = checkoutHref(slug, planId, "done");
             }} />
           )}
           {step === "done" && <DoneStep />}
         </div>
-        <PlanSummary plan={plan} country={country.name} flag={country.flag} />
+        <PlanSummary plan={plan} offers={offers} country={country.name} flag={country.flag} />
       </div>
     </main>
   );
 }
 
-function PlanSummary({ plan, country, flag }: { plan: Plan; country: string; flag: string }) {
+const money = (amount: number | null | undefined, currency?: string | null) => (amount == null ? "" : formatPrice(amount, currency));
+
+function Offers({ offers, plan }: { offers: CheckoutOffersState; plan: Plan }) {
+  return <CheckoutOffers state={offers} money={money} currency={plan.currency} classes={{ input: "", ghost: "checkout-offers-apply" }} />;
+}
+
+function PlanSummary({ plan, offers, country, flag }: { plan: Plan; offers: CheckoutOffersState; country: string; flag: string }) {
+  const q = offers.applied;
   return (
     <aside className="checkout-summary" aria-label="Order summary">
       <h2>
@@ -150,7 +160,9 @@ function PlanSummary({ plan, country, flag }: { plan: Plan; country: string; fla
           {plan.catalogue} • works in {plan.countries} countries
         </p>
       )}
-      <p className="summary-price">{formatPrice(plan.price, plan.currency)}</p>
+      {q && q.discount > 0 && <p className="summary-was">{formatPrice(plan.price, plan.currency)}</p>}
+      <p className="summary-price">{formatPrice(offers.total, plan.currency)}</p>
+      {q?.promotion && <p className="summary-offer">{q.promotion.badge || q.promotion.name}{q.discount > 0 ? ` · you save ${formatPrice(q.discount, plan.currency)}` : ""}</p>}
       <p className="summary-note">
         <span>One-time purchase</span>
         <span>Check package coverage before payment.</span>
@@ -159,7 +171,7 @@ function PlanSummary({ plan, country, flag }: { plan: Plan; country: string; fla
   );
 }
 
-function ReviewStep({ plan, onContinue }: { plan: Plan; onContinue: () => void }) {
+function ReviewStep({ plan, offers, onContinue }: { plan: Plan; offers: CheckoutOffersState; onContinue: () => void }) {
   const [device, setDevice] = useState(false);
   const [coverage, setCoverage] = useState(false);
   const ready = device && coverage;
@@ -178,6 +190,7 @@ function ReviewStep({ plan, onContinue }: { plan: Plan; onContinue: () => void }
         {plan.sms != null && <li>Text messages: {plan.sms} SMS</li>}
         {plan.minutes == null && plan.sms == null && <li>Data only: no calls or text messages</li>}
       </ul>
+      <Offers offers={offers} plan={plan} />
       <div className="checkout-checks">
         <label>
           <input type="checkbox" checked={device} onChange={(e) => setDevice(e.target.checked)} />
@@ -196,29 +209,15 @@ function ReviewStep({ plan, onContinue }: { plan: Plan; onContinue: () => void }
   );
 }
 
-function PaymentStep({ plan, country, onPaid }: { plan: Plan; country: string; onPaid: () => void }) {
-  if (!checkoutOpen()) return <PaymentSoon plan={plan} />;
-  return <PaymentForm plan={plan} country={country} onPaid={onPaid} />;
+function PaymentStep({ plan, offers, country, onPaid }: { plan: Plan; offers: CheckoutOffersState; country: string; onPaid: () => void }) {
+  if (!checkoutOpen()) return <PaymentSoon plan={plan} offers={offers} />;
+  return <PaymentForm plan={plan} offers={offers} country={country} onPaid={onPaid} />;
 }
 
 /** Until online payment is switched on for the shop: the price (with a promo code) and how to
  * get in touch. */
-function PaymentSoon({ plan }: { plan: Plan }) {
-  const [code, setCode] = useState("");
-  const [result, setResult] = useState<Quote | null>(null);
-  const [busy, setBusy] = useState(false);
+function PaymentSoon({ plan, offers }: { plan: Plan; offers: CheckoutOffersState }) {
   const email = setting<string>("contact_email", "") || store.support_email || "";
-  const check = async (e: FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      setResult(await quote(plan.id, code.trim() || null));
-    } catch {
-      setResult({ ok: false, message: "That code couldn’t be checked. Please try again.", price: plan.price, discount: 0, final: plan.price, currency: plan.currency, promotion: null });
-    } finally {
-      setBusy(false);
-    }
-  };
   return (
     <div>
       <h2>Payment</h2>
@@ -231,49 +230,20 @@ function PaymentSoon({ plan }: { plan: Plan }) {
           </>
         )}
       </div>
-      {live && (
-        <form className="checkout-promo" onSubmit={check}>
-          <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Promo code" aria-label="Promo code" maxLength={40} />
-          <button type="submit" disabled={busy}>
-            {busy ? "Checking…" : "Apply"}
-          </button>
-        </form>
-      )}
-      {result && (
-        <p className={`checkout-promo-result ${result.ok ? "ok" : "bad"}`} role="status">
-          {result.ok
-            ? `${result.promotion?.name ?? "Offer"}: ${formatPrice(result.final, result.currency)} instead of ${formatPrice(result.price, result.currency)}`
-            : (result.message ?? "That code doesn’t apply to this plan.")}
-        </p>
-      )}
+      {live && <Offers offers={offers} plan={plan} />}
     </div>
   );
 }
 
-function PaymentForm({ plan, country }: { plan: Plan; country: string; onPaid: () => void }) {
+function PaymentForm({ plan, offers, country }: { plan: Plan; offers: CheckoutOffersState; country: string; onPaid: () => void }) {
   const [email, setEmail] = useState(() => (store.accounts && signedInEmail(store.slug)) || "");
-  const [code, setCode] = useState("");
-  const [result, setResult] = useState<Quote | null>(null);
-  const [checking, setChecking] = useState(false);
   const [status, setStatus] = useState<"idle" | "paying">("idle");
   const [error, setError] = useState("");
   const form = customerForm();
   const [answers, setAnswers] = useAnswers(form);
   const visitor = useVisitor(getVisitor);
   const blocked = !!visitor && !visitor.allowed;
-  const total = result?.ok ? result.final : plan.price;
-
-  const check = async () => {
-    if (!code.trim()) return;
-    setChecking(true);
-    try {
-      setResult(await quote(plan.id, code.trim()));
-    } catch {
-      setResult({ ok: false, message: "That code couldn’t be checked. Please try again.", price: plan.price, discount: 0, final: plan.price, currency: plan.currency, promotion: null });
-    } finally {
-      setChecking(false);
-    }
-  };
+  const total = offers.total;
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -283,7 +253,7 @@ function PaymentForm({ plan, country }: { plan: Plan; country: string; onPaid: (
     setError("");
     setStatus("paying");
     try {
-      await startCheckout({ planId: plan.id, email, code: result?.ok && code.trim() ? code.trim() : null, country,
+      await startCheckout({ planId: plan.id, email, code: null, offer: offers.choice, country,
         service: plan.service, answers });
     } catch (err) {
       setStatus("idle");
@@ -300,19 +270,7 @@ function PaymentForm({ plan, country }: { plan: Plan; country: string; onPaid: (
           value={email} onChange={(e) => setEmail(e.target.value)} />
         {asksMore(form, plan.service) && <CustomerFields form={form} service={plan.service} answers={answers} onChange={setAnswers} />}
       </div>
-      <div className="checkout-promo">
-        <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Promo code" aria-label="Promo code" maxLength={40} />
-        <button type="button" disabled={checking || !code.trim()} onClick={check}>
-          {checking ? "Checking…" : "Apply"}
-        </button>
-      </div>
-      {result && (
-        <p className={`checkout-promo-result ${result.ok ? "ok" : "bad"}`} role="status">
-          {result.ok
-            ? `${result.promotion?.name ?? "Offer"}: ${formatPrice(result.final, result.currency)} instead of ${formatPrice(result.price, result.currency)}`
-            : (result.message ?? "That code doesn’t apply to this plan.")}
-        </p>
-      )}
+      <Offers offers={offers} plan={plan} />
       {testMode() && (
         <div className="checkout-notice" role="note">
           <b>Test mode</b>

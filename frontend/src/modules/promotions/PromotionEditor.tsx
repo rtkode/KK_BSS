@@ -20,7 +20,7 @@ type Form = {
   name: string; description: string; badge: string; color: string; mode: Mode; code: string; code_prefix: string; code_count: number;
   offer: Offer; value: number | null; max_discount: number | null; min_price: number | null; scope: "all" | "selected";
   catalogue_ids: string[]; bundle_ids: string[]; service: "" | "data" | "full"; starts_at: string; ends_at: string; weekdays: number[];
-  usage_limit: number | null; per_customer: number | null; new_customers: boolean;
+  usage_limit: number | null; per_customer: number | null; new_customers: boolean; in_shop: boolean; terms: string;
 };
 
 const STEPS = ["basics", "offer", "applies", "when", "review"] as const;
@@ -43,7 +43,7 @@ function blank(): Form {
     name: "", description: "", badge: "", color: DEFAULT_COLOR, mode: "code", code: "", code_prefix: "", code_count: 100,
     offer: "percent", value: 10, max_discount: null, min_price: null, scope: "all", catalogue_ids: [], bundle_ids: [], service: "",
     starts_at: toLocal(new Date().toISOString()), ends_at: toLocal(endOfDay(addDays(new Date(), 30)).toISOString()), weekdays: [],
-    usage_limit: null, per_customer: 1, new_customers: false,
+    usage_limit: null, per_customer: 1, new_customers: false, in_shop: false, terms: "",
   };
 }
 
@@ -53,7 +53,7 @@ function fromDetail(p: PromoDetail): Form {
     code_prefix: p.code_prefix ?? "", code_count: p.codes_total || 100, offer: p.offer, value: p.value, max_discount: p.max_discount ?? null,
     min_price: p.min_price ?? null, scope: p.scope, catalogue_ids: p.catalogue_ids, bundle_ids: p.bundle_ids, service: p.service ?? "",
     starts_at: toLocal(p.starts_at), ends_at: toLocal(p.ends_at), weekdays: p.weekdays, usage_limit: p.usage_limit ?? null,
-    per_customer: p.per_customer ?? null, new_customers: p.new_customers,
+    per_customer: p.per_customer ?? null, new_customers: p.new_customers, in_shop: p.in_shop, terms: p.terms ?? "",
   };
 }
 
@@ -66,6 +66,7 @@ function bodyOf(f: Form): PromoIn {
     catalogue_ids: f.scope === "selected" ? f.catalogue_ids : [], bundle_ids: f.scope === "selected" ? f.bundle_ids : [],
     service: f.service || null, starts_at: fromLocal(f.starts_at), ends_at: fromLocal(f.ends_at), weekdays: f.weekdays,
     usage_limit: f.usage_limit, per_customer: f.mode === "unique" ? null : f.per_customer, new_customers: f.new_customers,
+    in_shop: f.mode !== "unique" && f.in_shop, terms: f.terms.trim() || null,
   };
 }
 
@@ -215,7 +216,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: PromoDet
     codes_total: detail?.codes_total ?? form.code_count, offer: form.offer, value: v ?? 0, max_discount: form.max_discount, scope: form.scope,
     catalogue_ids: form.catalogue_ids, bundle_ids: form.bundle_ids, starts_at: fromLocal(form.starts_at) ?? new Date().toISOString(),
     ends_at: fromLocal(form.ends_at), usage_limit: form.usage_limit, usage_count: detail?.usage_count ?? 0, new_customers: form.new_customers,
-    state, totals: totals ?? { bundles: 0, catalogues: 0, below_cost: 0, avg_discount_pct: null, avg_margin: null, avg_margin_before: null, lowest_final: null },
+    in_shop: form.mode !== "unique" && form.in_shop, state, totals: totals ?? { bundles: 0, catalogues: 0, below_cost: 0, avg_discount_pct: null, avg_margin: null, avg_margin_before: null, lowest_final: null },
   };
   const aside = (
     <>
@@ -260,7 +261,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: PromoDet
       {error && <div className="mb-4"><Alert>{error}</Alert></div>}
       {detail?.status === "archived" && <div className="mb-4"><Alert tone="info">{t("promos.editor.archived")}</Alert></div>}
 
-      {step === 0 && <TwoCol aside={aside}><BasicsStep form={form} set={set} disabled={!manage} code={code} check={codeCheck.data} checking={codeCheck.isFetching} suggest={suggest} detail={detail} /></TwoCol>}
+      {step === 0 && <TwoCol aside={aside}><BasicsStep form={form} set={set} disabled={!manage} code={code} check={codeCheck.data} checking={codeCheck.isFetching} suggest={suggest} detail={detail} max={ctx.shop_offers_max ?? 3} /></TwoCol>}
       {step === 1 && <TwoCol aside={aside}><OfferStep form={form} set={set} disabled={!manage} ctx={ctx} currency={currency} /></TwoCol>}
       {step === 2 && <AppliesStep form={form} set={set} disabled={!manage} ctx={ctx} items={items} totals={totals} currency={currency} loading={preview.isFetching} />}
       {step === 3 && <TwoCol aside={aside}><WhenStep form={form} set={set} disabled={!manage} /></TwoCol>}
@@ -413,8 +414,9 @@ function OptionCard({ on, onClick, icon: Icon, title, hint, disabled, color }: {
 
 type StepProps = { form: Form; set: <K extends keyof Form>(k: K, v: Form[K]) => void; disabled: boolean };
 
-function BasicsStep({ form, set, disabled, code, check, checking, suggest, detail }: StepProps & {
+function BasicsStep({ form, set, disabled, code, check, checking, suggest, detail, max }: StepProps & {
   code: string; check?: { code: string; valid: boolean; available: boolean }; checking: boolean; suggest: () => void; detail?: PromoDetail;
+  max: number;
 }) {
   const t = useT();
   const locked = !!detail?.usage_count;
@@ -483,6 +485,19 @@ function BasicsStep({ form, set, disabled, code, check, checking, suggest, detai
           </div>
         )}
         {form.mode === "auto" && <p className="mt-4 rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-600">{t("promos.modeNote.auto")}</p>}
+      </Section>
+      <Section title={t("promos.shop.title")} hint={t("promos.shop.hint", { max })}>
+        <Check label={t("promos.shop.show")} hint={form.mode === "unique" ? t("promos.shop.notUnique") : form.mode === "auto" ? t("promos.shop.showAuto") : t("promos.shop.showCode")}
+          checked={form.mode !== "unique" && form.in_shop} disabled={disabled || form.mode === "unique"} onChange={(v) => set("in_shop", v)} />
+        {form.mode !== "unique" && form.in_shop && (
+          <div className="mt-4 space-y-3">
+            <label className="block">
+              <span className={labelCls}>{t("promos.shop.terms")} <span className="font-normal text-slate-400">{t("promos.optional")}</span></span>
+              <textarea className={cx(inputCls, "min-h-[72px]")} value={form.terms} maxLength={4000} disabled={disabled} placeholder={t("promos.shop.termsPh")} onChange={(e) => set("terms", e.target.value)} />
+            </label>
+            <p className="rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-600">{t("promos.shop.note", { max })}</p>
+          </div>
+        )}
       </Section>
     </>
   );
@@ -828,6 +843,7 @@ function ReviewStep({ form, detail, ticket, items, totals, currency, problems, o
       form.mode !== "unique" && form.per_customer ? t("promos.review.perCustomer", { count: form.per_customer }) : null,
       form.new_customers ? t("promos.firstOnly") : null,
     ].filter(Boolean).join(" · ")],
+    [0, t("promos.review.shop"), form.mode !== "unique" && form.in_shop ? t("promos.review.inShop") : t("promos.review.notInShop")],
   ];
   const open = problems.filter(Boolean);
   return (

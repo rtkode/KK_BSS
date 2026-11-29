@@ -1,7 +1,7 @@
 {
   "key": "emosim",
   "name": "Emosim",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Bright travel eSIM shop: destination search, country plans, checkout and questions. Designed for travellers, tourists and business teams.",
   "author": "KK BSS",
   "entry": "index.html",

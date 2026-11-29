@@ -15011,13 +15011,92 @@
         }
       }
     },
+    "/store-api/v1/stores/{slug}/offers": {
+      "get": {
+        "tags": [
+          "store"
+        ],
+        "summary": "Offers",
+        "description": "The shop's offers running now (at most a few, ending soonest first). With `plan_id`,\neach says whether it covers that plan and what the plan costs with it; the customer's own\nlimits (first purchase only, uses per customer) are checked at checkout.",
+        "operationId": "offers_store_api_v1_stores__slug__offers_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "plan_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 36
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Plan Id"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Preview"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Offers Store Api V1 Stores  Slug  Offers Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/store-api/v1/stores/{slug}/quote": {
       "post": {
         "tags": [
           "store"
         ],
         "summary": "Quote",
-        "description": "What a plan costs with a promo code, or with the best automatic offer when no code.",
+        "description": "What a plan costs with a promo code, or with the offer the customer picked, or with the\nbest automatic offer when neither (and the customer didn't take it off).",
         "operationId": "quote_store_api_v1_stores__slug__quote_post",
         "parameters": [
           {
@@ -31747,6 +31826,21 @@
             "type": "boolean",
             "title": "New Customers"
           },
+          "in_shop": {
+            "type": "boolean",
+            "title": "In Shop"
+          },
+          "terms": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms"
+          },
           "usage_count": {
             "type": "integer",
             "title": "Usage Count"
@@ -31869,6 +31963,8 @@
           "usage_limit",
           "per_customer",
           "new_customers",
+          "in_shop",
+          "terms",
           "usage_count",
           "status",
           "state",
@@ -32121,6 +32217,23 @@
             "type": "boolean",
             "title": "New Customers",
             "default": false
+          },
+          "in_shop": {
+            "type": "boolean",
+            "title": "In Shop",
+            "default": false
+          },
+          "terms": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms"
           }
         },
         "type": "object",
@@ -32340,6 +32453,21 @@
             "type": "boolean",
             "title": "New Customers"
           },
+          "in_shop": {
+            "type": "boolean",
+            "title": "In Shop"
+          },
+          "terms": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms"
+          },
           "usage_count": {
             "type": "integer",
             "title": "Usage Count"
@@ -32441,6 +32569,8 @@
           "usage_limit",
           "per_customer",
           "new_customers",
+          "in_shop",
+          "terms",
           "usage_count",
           "status",
           "state",
@@ -32486,6 +32616,11 @@
           "can_manage": {
             "type": "boolean",
             "title": "Can Manage"
+          },
+          "shop_offers_max": {
+            "type": "integer",
+            "title": "Shop Offers Max",
+            "default": 3
           }
         },
         "type": "object",
@@ -40263,6 +40398,23 @@
             ],
             "title": "Code"
           },
+          "offer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offer Id"
+          },
+          "no_offer": {
+            "type": "boolean",
+            "title": "No Offer",
+            "default": false
+          },
           "country": {
             "anyOf": [
               {
@@ -40367,6 +40519,23 @@
               }
             ],
             "title": "Code"
+          },
+          "offer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offer Id"
+          },
+          "no_offer": {
+            "type": "boolean",
+            "title": "No Offer",
+            "default": false
           }
         },
         "type": "object",

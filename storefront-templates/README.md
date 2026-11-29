@@ -88,9 +88,10 @@ Public, no cookies, CORS open. Add `?preview=<token>` to every call while the sh
 | `GET {api}/destinations/{ISO2}` | a country's plans: its own first, then regional, then global, cheapest first |
 | `GET {api}/catalogues` | the catalogues on sale with their plans |
 | `GET {api}/plans/{id}` | one plan |
-| `POST {api}/quote` `{plan_id, code}` | the price with a promo code, or the best automatic offer |
+| `GET {api}/offers?plan_id=` | the shop's offers running now (at most 3, ending soonest first): name, badge, colour, description, terms, offer and value, code (null when automatic), `ends_at`, conditions; with `plan_id`, `plan` says whether it covers that plan and the price with it |
+| `POST {api}/quote` `{plan_id, code?, offer_id?, no_offer?}` | the price with a promo code, the offer picked (`offer_id`), none (`no_offer`), or by default the best automatic offer |
 | `GET {api}/visitor` | `{country, allowed, message}`: whether this visitor may buy here, by where they are |
-| `POST {api}/checkout` `{plan_id, email, code?, country?, return_url, customer?, kyc?, accept_terms?, marketing?}` | `{order_id, key, number, checkout_url}`: send the customer to `checkout_url` |
+| `POST {api}/checkout` `{plan_id, email, code?, offer_id?, no_offer?, country?, return_url, customer?, kyc?, accept_terms?, marketing?}` | `{order_id, key, number, checkout_url}`: send the customer to `checkout_url` |
 | `GET {api}/orders/{id}?key=` | the order: number, status (`pending`, `paid`, `failed`, `expired`, `refunded`), `fulfilment` (`waiting`, `kyc_pending`, `awaiting_stock`, `delivered`, `cancelled`), plan, totals, email, mode |
 | `GET {api}/logo`, `{api}/favicon` | the account's images |
 
@@ -107,6 +108,15 @@ Plans carry the account's selling prices only, never costs.
    this (`startCheckout`, `useOrder`, the `order` route).
 4. Once paid, `fulfilment` says how far the eSIM has got; `_kit/customer.tsx` has `deliveryText`
    for the words. Keep polling while it is `waiting`.
+
+### Offers at checkout
+
+Send the customer's choice from the quote with the checkout (`code`, `offer_id` or `no_offer`):
+an offer that has ended or no longer applies is refused (422 with a sentence) rather than
+charged at another price. `_kit/offers.tsx` has the whole thing: `useCheckoutOffers` (the
+offers on the plan, the one applied, apply / remove / switch / type a code) and
+`CheckoutOffers` (the panel), plus `OffersStrip` for the plan pages; style it with
+`_kit/offers.css` and the `--kk-off-*` variables.
 
 ### Customer details
 

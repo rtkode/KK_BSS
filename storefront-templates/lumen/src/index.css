@@ -199,5 +199,9 @@ a.pill.block { box-sizing: border-box; }
 }
 
 /* customer area (_kit/account.css) */
+.kk-off, .kk-off-strip { --kk-off-accent: var(--accent); --kk-off-ink: var(--ink); --kk-off-muted: var(--muted); --kk-off-line: var(--line); --kk-off-card: var(--bg); --kk-off-soft: color-mix(in srgb, var(--ink) 4%, var(--bg)); --kk-off-radius: 16px; }
+.kk-off-code input { height: 46px; border-radius: 12px; border: 1px solid var(--line); padding: 0 14px; font-size: 16px; outline: none; background: var(--bg); }
+.kk-off-code input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
+.summary-offer { margin: 4px 0 14px; font-size: 14px; font-weight: 600; color: #1b7f3b; }
 .kk-acc { --kk-acc-accent: var(--accent); --kk-acc-ink: var(--ink); --kk-acc-muted: var(--muted); --kk-acc-line: var(--line); --kk-acc-card: var(--bg); --kk-acc-radius: 18px; }
 .kk-acc .pill.ghost-pill { padding: 10px 18px; font-size: 14px; }

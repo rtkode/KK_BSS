@@ -158,3 +158,6 @@ export const accountClient = {
   call: api,
   status: (e: unknown) => (e instanceof ApiError ? e.status : null),
 };
+
+/** The offers at checkout's link to the Store API (see _kit/offers.tsx). */
+export const offersClient = { live, call: api };

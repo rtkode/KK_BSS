@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { accountClient, live, logoUrl, on, rows, store, text } from "@kit/store";
+import { accountClient, logoUrl, offersClient, on, rows, store, text } from "@kit/store";
+import { CheckoutOffers, OffersStrip, useCheckoutOffers } from "@kit/offers";
+import "@kit/offers.css";
 import { CustomerArea, signedInEmail, useSignedIn } from "@kit/account";
 import "@kit/account.css";
 import { CustomerFields, asksMore, deliveryText, missing, useAnswers, useVisitor } from "@kit/customer";
 import {
-  checkoutOpen, countryPlans, customerForm, extras, featured, flagUrl, getVisitor, hashQuery, money, quote, search, startCheckout, testMode,
-  useDestinations, useOrder, useRoute, type Destination, type Plan, type Quote,
+  checkoutOpen, countryPlans, customerForm, extras, featured, flagUrl, getVisitor, hashQuery, money, search, startCheckout, testMode,
+  useDestinations, useOrder, useRoute, type Destination, type Plan,
 } from "@kit/shop";
 
 export default function App() {
@@ -299,6 +301,7 @@ function Country({ code }: { code: string }) {
           <h1 className="page-title">{d?.name ?? " "}</h1>
           <p className="lead left">{text("plans_lead", "Pick the data you need. Prices include everything.")}</p>
         </div>
+        <OffersStrip client={offersClient} money={money} currency={store.currency} />
         {error && <p className="muted">Plans couldn't be loaded. Please try again.</p>}
         {plans && plans.length === 0 && <p className="muted">Nothing on sale for {d?.name} right now.</p>}
         <div className="buy">
@@ -369,9 +372,6 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
   const d = all?.find((x) => x.code.toLowerCase() === code.toLowerCase());
   const [plan, setPlan] = useState<Plan | null | undefined>(undefined);
   const [email, setEmail] = useState(() => (store.accounts && signedInEmail(store.slug)) || "");
-  const [promo, setPromo] = useState("");
-  const [q, setQ] = useState<Quote | null>(null);
-  const [busy, setBusy] = useState(false);
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState("");
   const form = customerForm();
@@ -380,17 +380,11 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
   useEffect(() => {
     countryPlans(code).then((p) => setPlan(p.find((x) => x.id === planId) ?? null)).catch(() => setPlan(null));
   }, [code, planId]);
-  useEffect(() => {
-    if (plan && live) quote(plan.id, null).then(setQ).catch(() => undefined);
-  }, [plan]);
+  const offers = useCheckoutOffers(offersClient, plan ?? null);
   if (plan === null) return <NotFound />;
   if (!plan) return <main className="page"><div className="wrap"><p className="muted">Loading…</p></div></main>;
-  const apply = async (e: FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    try { setQ(await quote(plan.id, promo.trim() || null)); } catch { setQ(null); } finally { setBusy(false); }
-  };
-  const total = q && q.ok ? q.final : plan.price;
+  const q = offers.applied;
+  const total = offers.total;
   const blocked = visitor && !visitor.allowed;
   const open = checkoutOpen() && !blocked;
   const gaps = missing(form, plan.service, answers);
@@ -400,7 +394,7 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
     if (gaps.length) return setError(`Still needed: ${gaps.join(", ")}.`);
     setPaying(true);
     try {
-      await startCheckout({ planId: plan.id, email, code: q && q.ok && promo.trim() ? promo.trim() : null, country: code,
+      await startCheckout({ planId: plan.id, email, code: null, offer: offers.choice, country: code,
         service: plan.service, answers });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
@@ -418,12 +412,7 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
             <Row k="Data" v={plan.data} />
             <Row k="Valid for" v={`${plan.validity_days} days from first use`} />
             <Row k="Includes" v={plan.kind !== "single" ? `${plan.catalogue_name} · ${plan.countries} countries` : extras(plan)} />
-            <form className="promo" onSubmit={apply}>
-              <input value={promo} onChange={(e) => setPromo(e.target.value.toUpperCase())} placeholder="Promo code" aria-label="Promo code" />
-              <button className="ghost" disabled={busy || !promo.trim()}>Apply</button>
-            </form>
-            {q && q.message && <p className={q.ok ? "ok" : "warn"}>{q.message}</p>}
-            {q && q.promotion && q.discount > 0 && <p className="ok">{q.promotion.badge || q.promotion.name} applied.</p>}
+            <CheckoutOffers state={offers} money={money} currency={plan.currency} classes={{ ghost: "ghost" }} />
             <label className="field">
               <span>Email for your QR code</span>
               <input type="email" form="pay" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" />
@@ -434,6 +423,7 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
             <p className="summary-k">Total</p>
             {q && q.discount > 0 && <p className="strike">{money(q.price, q.currency)}</p>}
             <p className="summary-price">{money(total, plan.currency)}</p>
+            {q?.promotion && <p className="summary-offer">{q.promotion.badge || q.promotion.name}{q.discount > 0 ? ` · −${money(q.discount, q.currency)}` : ""}</p>}
             {open ? (
               <form id="pay" onSubmit={pay}>
                 <button className="pill block" disabled={paying || !email.includes("@")}>{paying ? "Opening secure payment…" : `Pay ${money(total, plan.currency)}`}</button>

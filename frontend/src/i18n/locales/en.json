@@ -4428,7 +4428,10 @@
       "total_other": "{count} uses in all",
       "noTotal": "No limit in all",
       "perCustomer_one": "{count} per customer",
-      "perCustomer_other": "{count} per customer"
+      "perCustomer_other": "{count} per customer",
+      "shop": "In the shop",
+      "inShop": "Shown to customers as an offer",
+      "notInShop": "Not shown"
     },
     "usage": {
       "title": "How it's used",
@@ -4467,6 +4470,18 @@
       "more_one": "and {count} more in the download",
       "more_other": "and {count} more in the download",
       "add": "Add codes"
+    },
+    "inShop": "In shop",
+    "shop": {
+      "title": "In the shop",
+      "hint": "Show it to customers as an offer while they buy (a Black Friday or New Year sale). Up to {max} at once.",
+      "show": "Show in the shop as an offer",
+      "showCode": "Customers see it at checkout, read the details and apply it with one tap. The code still works when typed.",
+      "showAuto": "Customers see it at checkout already applied, and can take it off or switch to another offer.",
+      "notUnique": "Single-use codes are handed out one each, so they can't be shown in the shop.",
+      "terms": "Small print",
+      "termsPh": "For example: One offer per order. Not with other promo codes.",
+      "note": "The shop shows at most {max} offers at once, ending soonest first, with a countdown when the promotion has an end date. It leaves the shop by itself when it ends."
     }
   },
   "storefronts": {

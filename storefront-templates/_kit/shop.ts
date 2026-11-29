@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { DEMO_COUNTRIES, demoPlans } from "./demo";
 import { NO_FORM, type Answers, type CustomerForm, type Service, type Visitor, checkoutBody } from "./customer";
+import type { OfferChoice } from "./offers";
 import { ApiError, api, live, store } from "./store";
 
 export type Destination = {
@@ -106,7 +107,7 @@ export type Order = {
 /** Start paying: the order is made and the browser goes to the payment page (Stripe). It
  *  comes back to this page with ?order=<id>&key=<key>, which opens the order page. */
 export async function startCheckout(o: { planId: string; email: string; code: string | null; country: string | null;
-  service?: Service; answers?: Answers }) {
+  service?: Service; answers?: Answers; offer?: OfferChoice }) {
   if (!live) {
     window.location.hash = "#/order/demo/demo";
     return;
@@ -118,7 +119,8 @@ export async function startCheckout(o: { planId: string; email: string; code: st
     const r = await api<{ checkout_url: string }>("/checkout", {
       method: "POST",
       body: {
-        plan_id: o.planId, email: o.email.trim(), code: o.code, country: o.country, return_url: back.toString(),
+        plan_id: o.planId, email: o.email.trim(), code: o.offer?.code ?? o.code, offer_id: o.offer?.offer_id ?? null,
+        no_offer: o.offer?.no_offer ?? false, country: o.country, return_url: back.toString(),
         ...(o.answers ? checkoutBody(customerForm(), o.service ?? "data", o.answers) : {}),
       },
     });

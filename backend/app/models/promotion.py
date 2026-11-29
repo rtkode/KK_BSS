@@ -22,6 +22,11 @@ When it runs: between `starts_at` and `ends_at` (open-ended when empty), on the 
 listed (0 = Monday; empty is every day). Limits: `usage_limit` redemptions in all,
 `per_customer` per customer, and `new_customers` for a customer's first purchase only.
 
+`in_shop` lists the promotion as an offer in the account's shop (shared code or automatic
+only): at checkout the customer sees how many offers there are, reads each one's description
+and `terms`, and applies one or removes it. One offer per order. At most MAX_SHOP_OFFERS run in
+the shop at once.
+
 Stored status is draft, active, paused or archived; what the list shows (scheduled, live,
 expired, used up) follows from it and the dates (see app/services/promotions.py).
 """
@@ -43,6 +48,7 @@ PROMO_MODES = ("code", "unique", "auto")
 PROMO_OFFERS = ("percent", "amount", "price", "bonus_data")
 PROMO_STATUSES = ("draft", "active", "paused", "archived")
 PROMO_SCOPES = ("all", "selected")
+MAX_SHOP_OFFERS = 3
 
 
 class Promotion(TimestampMixin, Base):
@@ -76,6 +82,9 @@ class Promotion(TimestampMixin, Base):
     per_customer: Mapped[int | None] = mapped_column(Integer, nullable=True)
     new_customers: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     usage_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+    in_shop: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    terms: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     status: Mapped[str] = mapped_column(String(10), nullable=False, default="draft", index=True)
     created_by: Mapped[str | None] = mapped_column(String(254), nullable=True)

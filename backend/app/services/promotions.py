@@ -244,7 +244,58 @@ REASONS = {
     "customer_limit": "This customer has used this promotion as many times as allowed.",
     "new_customers": "This promotion is for a customer's first purchase only.",
     "no_promotion": "No promotion applies to this bundle.",
+    "unknown_offer": "This offer isn't available any more.",
 }
+
+
+def in_shop_running(p: Promotion, now: datetime | None = None) -> bool:
+    """Listed in the shop right now: an offer that is live today."""
+    now = now or utcnow()
+    return (
+        p.in_shop
+        and p.mode in ("code", "auto")
+        and state(p, now) == "live"
+        and (not p.weekdays or now.weekday() in p.weekdays)
+    )
+
+
+def shop_offers(db: Session, tenant_id: uuid.UUID, now: datetime | None = None) -> list[Promotion]:
+    """The offers a shop shows its customers now, ending soonest first (then newest)."""
+    now = now or utcnow()
+    if not module_enabled(db, tenant_id, "catalogue", "catalogue.promos"):
+        return []
+    rows = db.scalars(
+        select(Promotion).where(
+            Promotion.tenant_id == tenant_id,
+            Promotion.in_shop.is_(True),
+            Promotion.status == "active",
+        )
+    )
+    live = [p for p in rows if in_shop_running(p, now)]
+    far = datetime.max.replace(tzinfo=now.tzinfo)
+    live.sort(key=lambda p: (p.ends_at or far, -p.created_at.timestamp()))
+    return live
+
+
+def shop_offer_slots(db: Session, tenant_id: uuid.UUID, promo_id: str | None = None) -> int:
+    """How many other promotions hold a place in the shop: switched on (live, or scheduled
+    to start) and not ended. At most MAX_SHOP_OFFERS can."""
+    now = utcnow()
+    q = select(Promotion).where(
+        Promotion.tenant_id == tenant_id, Promotion.in_shop.is_(True), Promotion.status == "active"
+    )
+    if promo_id:
+        q = q.where(Promotion.id != promo_id)
+    return sum(1 for p in db.scalars(q) if state(p, now) in ("live", "scheduled"))
+
+
+def check_offer(
+    db: Session, p: Promotion, shelf: Shelf, bundle_id: str, customer_ref: str | None = None,
+    first_purchase: bool = False, now: datetime | None = None,
+) -> Quote:  # fmt: skip
+    """A shop offer on one plan, as the customer would get it."""
+    code = p.codes[0] if p.mode == "code" and p.codes else None
+    return _check(db, p, code, shelf, bundle_id, customer_ref, first_purchase, now or utcnow())
 
 
 def _check(
@@ -284,15 +335,22 @@ def _check(
 def quote(
     db: Session, tenant_id: uuid.UUID, code: str | None, bundle_id: str,
     customer_ref: str | None = None, first_purchase: bool = False, now: datetime | None = None,
+    offer_id: str | None = None,
 ) -> Quote:  # fmt: skip
-    """Can this code be used on this bundle now, and what does it take off? With no code, the
-    best automatic promotion running for the bundle."""
+    """Can this code be used on this bundle now, and what does it take off? With `offer_id`,
+    one of the shop's offers picked by the customer. With neither, the best automatic
+    promotion running for the bundle."""
     now = now or utcnow()
     code = clean_code(code)
     if not module_enabled(db, tenant_id, "catalogue", "catalogue.promos"):
         # Promotions switched off for the account: its codes and offers stop working.
         return Quote(False, "unknown_code" if code else "no_promotion")
     shelf = Shelf.load(db, tenant_id)
+    if offer_id and not code:
+        p = db.get(Promotion, offer_id)
+        if p is None or p.tenant_id != tenant_id or not p.in_shop or p.mode not in ("code", "auto"):
+            return Quote(False, "unknown_offer")
+        return check_offer(db, p, shelf, bundle_id, customer_ref, first_purchase, now)
     if code:
         row = db.scalar(select(PromoCode).where(PromoCode.tenant_id == tenant_id,
                                                 PromoCode.code == code))  # fmt: skip

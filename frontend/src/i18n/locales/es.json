@@ -4584,7 +4584,10 @@
       "total_other": "{count} usos en total",
       "noTotal": "Sin límite total",
       "perCustomer_one": "{count} por cliente",
-      "perCustomer_other": "{count} por cliente"
+      "perCustomer_other": "{count} por cliente",
+      "shop": "En la tienda",
+      "inShop": "Se muestra a los clientes como oferta",
+      "notInShop": "No se muestra"
     },
     "usage": {
       "title": "Uso",
@@ -4623,6 +4626,18 @@
       "more_one": "y {count} más en la descarga",
       "more_other": "y {count} más en la descarga",
       "add": "Añadir códigos"
+    },
+    "inShop": "En la tienda",
+    "shop": {
+      "title": "En la tienda",
+      "hint": "Muéstrala a los clientes como oferta mientras compran (rebajas de Black Friday o Año Nuevo). Hasta {max} a la vez.",
+      "show": "Mostrar en la tienda como oferta",
+      "showCode": "Los clientes la ven al pagar, leen los detalles y la aplican con un toque. El código sigue funcionando si lo escriben.",
+      "showAuto": "Los clientes la ven al pagar ya aplicada, y pueden quitarla o cambiar a otra oferta.",
+      "notUnique": "Los códigos de un solo uso se entregan uno a uno, así que no se pueden mostrar en la tienda.",
+      "terms": "Letra pequeña",
+      "termsPh": "Por ejemplo: Una oferta por pedido. No acumulable con otros códigos.",
+      "note": "La tienda muestra como mucho {max} ofertas a la vez, primero las que terminan antes, con cuenta atrás si la promoción tiene fecha de fin. Sale de la tienda sola al terminar."
     }
   },
   "storefronts": {

@@ -38,6 +38,7 @@ from app.models import (
     TenantType,
 )
 from app.models.base import utcnow
+from app.models.promotion import MAX_SHOP_OFFERS
 from app.services import audit, partners
 from app.services import catalogues as cat
 from app.services import partner_rates as pr
@@ -155,6 +156,8 @@ class PromotionSummary(BaseModel):
     usage_limit: int | None
     per_customer: int | None
     new_customers: bool
+    in_shop: bool  # listed as an offer in the account's shop
+    terms: str | None
     usage_count: int
     status: Literal["draft", "active", "paused", "archived"]
     state: State
@@ -192,6 +195,7 @@ class PromotionsOut(BaseModel):
     catalogues: list[ShelfCatalogue]
     promotions: list[PromotionSummary]
     can_manage: bool
+    shop_offers_max: int = MAX_SHOP_OFFERS
 
 
 class PreviewOut(BaseModel):
@@ -223,8 +227,10 @@ class PromotionIn(BaseModel):
     usage_limit: int | None = Field(default=None, ge=1, le=100000000)
     per_customer: int | None = Field(default=None, ge=1, le=1000)
     new_customers: bool = False
+    in_shop: bool = False
+    terms: str | None = Field(default=None, max_length=4000)
 
-    @field_validator("name", "description", "badge", "color", "code_prefix", mode="before")
+    @field_validator("name", "description", "badge", "color", "code_prefix", "terms", mode="before")
     @classmethod
     def _strip(cls, v: Any) -> Any:
         if isinstance(v, str):
@@ -337,7 +343,8 @@ def _summary(p: Promotion, shelf: svc.Shelf, rows: list[ItemOut] | None = None) 
         catalogue_ids=list(p.catalogue_ids or []), bundle_ids=list(p.bundle_ids or []),
         service=p.service, starts_at=p.starts_at, ends_at=p.ends_at,
         weekdays=list(p.weekdays or []), usage_limit=p.usage_limit, per_customer=p.per_customer,
-        new_customers=p.new_customers, usage_count=p.usage_count,
+        new_customers=p.new_customers, in_shop=p.in_shop, terms=p.terms,
+        usage_count=p.usage_count,
         status=p.status, state=svc.state(p), totals=_totals(rows),
         currency=shelf.currency, created_by=p.created_by, updated_by=p.updated_by,
         created_at=p.created_at, updated_at=p.updated_at,
@@ -369,7 +376,7 @@ def _snap(p: Promotion) -> dict[str, Any]:
         "catalogues": len(p.catalogue_ids or []), "bundles": len(p.bundle_ids or []),
         "starts_at": p.starts_at.isoformat() if p.starts_at else None,
         "ends_at": p.ends_at.isoformat() if p.ends_at else None,
-        "usage_limit": p.usage_limit, "codes": len(p.codes),
+        "usage_limit": p.usage_limit, "codes": len(p.codes), "in_shop": p.in_shop,
     }  # fmt: skip
 
 
@@ -411,6 +418,11 @@ def _fill(p: Promotion, body: PromotionIn, shelf: svc.Shelf) -> None:
         raise _bad("The end comes after the start.")
     if body.per_customer and body.usage_limit and body.per_customer > body.usage_limit:
         raise _bad("Uses per customer can't be more than uses in all.")
+    if body.in_shop and body.mode == "unique":
+        raise _bad(
+            "Single-use codes are handed out one each, so they can't be offered in the shop: "
+            "use one shared code or an automatic discount."
+        )
 
     p.name, p.description, p.badge = body.name, body.description, body.badge
     p.color = body.color
@@ -427,6 +439,8 @@ def _fill(p: Promotion, body: PromotionIn, shelf: svc.Shelf) -> None:
     p.usage_limit = body.usage_limit
     p.per_customer = body.per_customer if body.mode != "unique" else None
     p.new_customers = body.new_customers
+    p.in_shop = body.in_shop
+    p.terms = body.terms
 
 
 def _codes(db: Session, p: Promotion, body: PromotionIn) -> None:
@@ -460,6 +474,19 @@ def _codes(db: Session, p: Promotion, body: PromotionIn) -> None:
         p.codes = []
         p.code_prefix = None
     p.mode = body.mode
+
+
+def _check_shop_slots(db: Session, p: Promotion) -> None:
+    """At most MAX_SHOP_OFFERS promotions are offered in the shop at once."""
+    if not p.in_shop or p.status != "active":
+        return
+    if svc.state(p) not in ("live", "scheduled"):
+        return
+    if svc.shop_offer_slots(db, p.tenant_id, p.id) >= MAX_SHOP_OFFERS:
+        raise _bad(
+            f"The shop shows at most {MAX_SHOP_OFFERS} offers at once. End, pause or take "
+            "another one out of the shop first, or keep this one as a code only."
+        )
 
 
 def _check_live(rows: list[ItemOut], confirm: bool) -> None:
@@ -645,6 +672,7 @@ def save(promotion_id: str, body: PromotionIn, db: DbDep, ctx: ManageCtx,
     p.updated_by = ctx.user.email
     if p.status == "active":
         _check_live([_item_out(i) for i in svc.items(p, shelf)], confirm=True)
+        _check_shop_slots(db, p)
     db.flush()
     _record(db, meta, ctx, p, "promotion.updated", before)
     db.commit()
@@ -668,6 +696,8 @@ def set_status(promotion_id: str, body: StatusIn, db: DbDep, ctx: ManageCtx,
         raise _bad("This promotion has been used: pause or end it instead.")
     p.status = body.status
     p.updated_by = ctx.user.email
+    if body.status == "active":
+        _check_shop_slots(db, p)
     db.flush()
     _record(db, meta, ctx, p, f"promotion.{body.status}", before)
     db.commit()
@@ -724,7 +754,8 @@ def copy(promotion_id: str, db: DbDep, ctx: ManageCtx, meta: MetaDep) -> Promoti
         catalogue_ids=list(p.catalogue_ids or []), bundle_ids=list(p.bundle_ids or []),
         service=p.service, starts_at=max(p.starts_at, utcnow()), ends_at=None,
         weekdays=list(p.weekdays or []), usage_limit=p.usage_limit, per_customer=p.per_customer,
-        new_customers=p.new_customers, usage_count=0, status="draft",
+        new_customers=p.new_customers, in_shop=p.in_shop, terms=p.terms, usage_count=0,
+        status="draft",
         created_by=ctx.user.email, updated_by=ctx.user.email,
     )  # fmt: skip
     if p.mode == "code" and p.codes:

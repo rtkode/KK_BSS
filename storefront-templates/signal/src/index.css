@@ -217,4 +217,9 @@ img.flag.big { width: 72px; height: 54px; border-radius: 10px; box-shadow: 0 6px
 }
 
 /* customer area (_kit/account.css) */
+.kk-off, .kk-off-strip { --kk-off-accent: var(--brand); --kk-off-ink: var(--ink); --kk-off-muted: var(--muted); --kk-off-line: var(--line); --kk-off-card: #fff; --kk-off-soft: var(--tint); --kk-off-radius: 14px; }
+.kk-off-code input { height: 52px; border: 2px solid var(--line); border-radius: 12px; padding: 0 16px; font-size: 16px; outline: none; background: #fff; }
+.kk-off-code input:focus { border-color: var(--brand); }
+.kk-off-code .btn { height: 52px; }
+.offers-title { margin-top: 22px; }
 .kk-acc { --kk-acc-accent: var(--brand); --kk-acc-ink: var(--ink); --kk-acc-muted: var(--muted); --kk-acc-line: var(--line); --kk-acc-card: #fff; --kk-acc-radius: 16px; }

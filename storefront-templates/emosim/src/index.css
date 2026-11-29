@@ -2549,6 +2549,14 @@ footer nav a {
   color: #9b1c1c;
 }
 
+/* offers at checkout (../_kit/offers.css) */
+.kk-off, .kk-off-strip { --kk-off-accent: var(--blue); --kk-off-ink: var(--navy); --kk-off-muted: #4a5568; --kk-off-line: var(--line, #dfe5ee); --kk-off-card: #fff; --kk-off-soft: #f3f6fa; --kk-off-radius: 14px; }
+.kk-off-code input { height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; text-transform: uppercase; }
+.kk-off-code .checkout-offers-apply { height: 44px; padding: 0 16px; border-radius: 12px; background: var(--navy); color: #fff; font-weight: 600; }
+.kk-off-applied .checkout-offers-apply { background: none; color: var(--blue); height: auto; padding: 0; }
+.summary-was { margin: 0; color: #64748b; text-decoration: line-through; }
+.summary-offer { margin: 2px 0 10px; color: #6ee7a8; font-weight: 600; font-size: 14px; }
+
 /* customer area (../_kit/account.css) */
 .kk-acc-card-wide { width: min(880px, 100%); }
 .kk-acc-inner-wide .auth-back { align-self: auto; }
@@ -2567,3 +2575,5 @@ footer nav a {
 .kk-acc-ghost { height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--navy); background: #fff; color: var(--navy); font: 600 13px/1 "Montserrat:SemiBold", sans-serif; cursor: pointer; }
 .kk-acc-ghost:disabled { opacity: .5; cursor: default; }
 .kk-acc-signin .auth-submit { width: 100%; }
+.plans-offers { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+.plans-offers .kk-off-strip { margin: 18px 0 0; }

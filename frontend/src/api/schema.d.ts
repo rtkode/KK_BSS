@@ -4691,6 +4691,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/store-api/v1/stores/{slug}/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Offers
+         * @description The shop's offers running now (at most a few, ending soonest first). With `plan_id`,
+         *     each says whether it covers that plan and what the plan costs with it; the customer's own
+         *     limits (first purchase only, uses per customer) are checked at checkout.
+         */
+        get: operations["offers_store_api_v1_stores__slug__offers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/store-api/v1/stores/{slug}/quote": {
         parameters: {
             query?: never;
@@ -4702,7 +4724,8 @@ export interface paths {
         put?: never;
         /**
          * Quote
-         * @description What a plan costs with a promo code, or with the best automatic offer when no code.
+         * @description What a plan costs with a promo code, or with the offer the customer picked, or with the
+         *     best automatic offer when neither (and the customer didn't take it off).
          */
         post: operations["quote_store_api_v1_stores__slug__quote_post"];
         delete?: never;
@@ -9778,6 +9801,10 @@ export interface components {
             per_customer: number | null;
             /** New Customers */
             new_customers: boolean;
+            /** In Shop */
+            in_shop: boolean;
+            /** Terms */
+            terms: string | null;
             /** Usage Count */
             usage_count: number;
             /**
@@ -9876,6 +9903,13 @@ export interface components {
              * @default false
              */
             new_customers: boolean;
+            /**
+             * In Shop
+             * @default false
+             */
+            in_shop: boolean;
+            /** Terms */
+            terms?: string | null;
         };
         /** PromotionSummary */
         PromotionSummary: {
@@ -9944,6 +9978,10 @@ export interface components {
             per_customer: number | null;
             /** New Customers */
             new_customers: boolean;
+            /** In Shop */
+            in_shop: boolean;
+            /** Terms */
+            terms: string | null;
             /** Usage Count */
             usage_count: number;
             /**
@@ -9985,6 +10023,11 @@ export interface components {
             promotions: components["schemas"]["PromotionSummary"][];
             /** Can Manage */
             can_manage: boolean;
+            /**
+             * Shop Offers Max
+             * @default 3
+             */
+            shop_offers_max: number;
         };
         /** ProviderOut */
         ProviderOut: {
@@ -12125,6 +12168,13 @@ export interface components {
             email: string;
             /** Code */
             code?: string | null;
+            /** Offer Id */
+            offer_id?: string | null;
+            /**
+             * No Offer
+             * @default false
+             */
+            no_offer: boolean;
             /** Country */
             country?: string | null;
             /** Return Url */
@@ -12154,6 +12204,13 @@ export interface components {
             plan_id: string;
             /** Code */
             code?: string | null;
+            /** Offer Id */
+            offer_id?: string | null;
+            /**
+             * No Offer
+             * @default false
+             */
+            no_offer: boolean;
         };
         /** StorefrontIn */
         StorefrontIn: {
@@ -22711,6 +22768,42 @@ export interface operations {
     visitor_store_api_v1_stores__slug__visitor_get: {
         parameters: {
             query?: {
+                preview?: string | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    offers_store_api_v1_stores__slug__offers_get: {
+        parameters: {
+            query?: {
+                plan_id?: string | null;
                 preview?: string | null;
             };
             header?: never;

@@ -8,7 +8,10 @@ Store API (`/store-api/v1/stores/<short name>/...`), public:
                                              and global ones that cover it), cheapest first
 - `GET  /stores/{slug}/catalogues`           every catalogue on sale with its plans
 - `GET  /stores/{slug}/plans/{plan_id}`      one plan and the countries it covers
-- `POST /stores/{slug}/quote`                a promo code (or the best automatic offer) on a plan
+- `GET  /stores/{slug}/offers?plan_id=`      the shop's offers running now (Black Friday, New
+                                             Year...), with what each does to the plan
+- `POST /stores/{slug}/quote`                a promo code, a picked offer (or the best automatic
+                                             offer) on a plan
 - `POST /stores/{slug}/checkout`              an order and its payment page at the provider
                                              (Stripe Checkout); the browser goes there
 - `GET  /stores/{slug}/orders/{id}?key=`     an order's state when the customer is back
@@ -46,7 +49,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.deps import DbDep, MailerDep, SettingsDep, client_ip
-from app.models import Branding, Customer, StoreOrder
+from app.models import Branding, Customer, Promotion, StoreOrder
 from app.services import customers, fulfilment, payments, wallets
 from app.services import promotions as promos
 from app.services import storefront_templates as tpl
@@ -67,12 +70,18 @@ Preview = Query(default=None, max_length=400)
 class StoreQuoteIn(BaseModel):
     plan_id: str = Field(max_length=36)
     code: str | None = Field(default=None, max_length=60)
+    # One of the shop's offers (GET offers), picked by the customer. A code wins over it.
+    offer_id: str | None = Field(default=None, max_length=36)
+    # The customer took the offer off: no automatic discount either.
+    no_offer: bool = False
 
 
 class StoreCheckoutIn(BaseModel):
     plan_id: str = Field(max_length=36)
     email: EmailStr
     code: str | None = Field(default=None, max_length=60)
+    offer_id: str | None = Field(default=None, max_length=36)
+    no_offer: bool = False
     country: str | None = Field(default=None, max_length=2)
     # The shop page to come back to (checked against the shop's own addresses).
     return_url: str | None = Field(default=None, max_length=2000)
@@ -187,32 +196,86 @@ def visitor(slug: str, request: Request, db: DbDep, settings: SettingsDep,
     return {"country": country, "allowed": problem is None, "message": problem}
 
 
+def _promo_out(p: Promotion) -> dict[str, Any]:
+    """A promotion as the shop shows it: never its limits' counts or the account's costs."""
+    return {
+        "id": p.id, "name": p.name, "badge": p.badge, "color": p.color,
+        "description": p.description, "terms": p.terms, "offer": p.offer,
+        "value": float(p.value),
+        "max_discount": svc.money(p.max_discount) if p.max_discount is not None else None,
+        "min_price": svc.money(p.min_price) if p.min_price is not None else None,
+        "code": p.codes[0].code if p.mode == "code" and p.codes else None,
+        "automatic": p.mode == "auto", "starts_at": p.starts_at.isoformat(),
+        "ends_at": p.ends_at.isoformat() if p.ends_at else None,
+        "new_customers": p.new_customers, "per_customer": p.per_customer,
+        "in_shop": p.in_shop,
+    }  # fmt: skip
+
+
+def _quote_out(q: promos.Quote, price: float | None, currency: str | None) -> dict[str, Any]:
+    if not q.ok or q.item is None:
+        return {
+            "ok": False, "reason": q.reason, "message": promos.REASONS.get(q.reason or "", None),
+            "price": price, "discount": 0.0, "final": price, "extra_data_mb": 0.0,
+            "currency": currency, "promotion": None,
+        }  # fmt: skip
+    return {
+        "ok": True, "reason": None, "message": None, "price": price,
+        "discount": svc.money(q.item.discount), "final": svc.money(q.item.final),
+        "extra_data_mb": float(q.item.extra_mb), "currency": currency,
+        "promotion": _promo_out(q.promotion) if q.promotion else None,
+    }  # fmt: skip
+
+
+def _store_quote(db: Session, tenant_id: Any, bundle_id: str, code: str | None,
+                 offer_id: str | None, no_offer: bool, **kw: Any) -> promos.Quote:  # fmt: skip
+    """A code, else the offer the customer picked, else (unless they took it off) the best
+    automatic discount."""
+    if no_offer and not promos.clean_code(code):
+        return promos.Quote(False, "no_promotion")
+    return promos.quote(db, tenant_id, code, bundle_id, offer_id=offer_id, **kw)
+
+
+@router.get(f"{STORE_API}/stores/{{slug}}/offers")
+def offers(slug: str, request: Request, db: DbDep, settings: SettingsDep,
+           plan_id: str | None = Query(default=None, max_length=36),
+           preview: str | None = Preview) -> dict[str, Any]:  # fmt: skip
+    """The shop's offers running now (at most a few, ending soonest first). With `plan_id`,
+    each says whether it covers that plan and what the plan costs with it; the customer's own
+    limits (first purchase only, uses per customer) are checked at checkout."""
+    shop = _shop(request, db, settings, slug, preview)
+    rows = promos.shop_offers(db, shop.tenant.id)
+    shelf = svc.Shelf.load(db, shop.tenant.id)
+    o = shelf.offer(plan_id) if plan_id else None
+    if plan_id and o is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    out = [_promo_out(p) for p in rows]
+    if rows and o is not None:
+        pshelf = promos.Shelf.load(db, shop.tenant.id)
+        price = svc.money(o.bundle.price)
+        for item, p in zip(out, rows, strict=True):
+            # Who is buying isn't known yet: first-purchase offers are shown as usable and
+            # checked against the customer's email at checkout.
+            q = promos.check_offer(db, p, pshelf, o.bundle.id, first_purchase=True)
+            item["plan"] = _quote_out(q, price, shelf.currency)
+    return {"currency": shelf.currency, "offers": out}
+
+
 @router.post(f"{STORE_API}/stores/{{slug}}/quote")
 def quote(slug: str, body: StoreQuoteIn, request: Request, db: DbDep, settings: SettingsDep,
           preview: str | None = Preview) -> dict[str, Any]:  # fmt: skip
-    """What a plan costs with a promo code, or with the best automatic offer when no code."""
+    """What a plan costs with a promo code, or with the offer the customer picked, or with the
+    best automatic offer when neither (and the customer didn't take it off)."""
     shop = _shop(request, db, settings, slug, preview)
     _limit(request, "quote")
     shelf = svc.Shelf.load(db, shop.tenant.id)
     o = shelf.offer(body.plan_id)
     if o is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
-    q = promos.quote(db, shop.tenant.id, body.code, o.bundle.id)
-    price = svc.money(o.bundle.price)
-    if not q.ok or q.item is None:
-        return {
-            "ok": False, "reason": q.reason, "message": promos.REASONS.get(q.reason or "", None),
-            "price": price, "discount": 0.0, "final": price, "currency": shelf.currency,
-            "promotion": None,
-        }  # fmt: skip
-    return {
-        "ok": True, "reason": None, "message": None, "price": price,
-        "discount": svc.money(q.item.discount), "final": svc.money(q.item.final),
-        "extra_data_mb": float(q.item.extra_mb), "currency": shelf.currency,
-        "promotion": (
-            {"name": q.promotion.name, "badge": q.promotion.badge} if q.promotion else None
-        ),
-    }  # fmt: skip
+    # The buyer isn't known before checkout, which checks first-purchase offers by email.
+    q = _store_quote(db, shop.tenant.id, o.bundle.id, body.code, body.offer_id, body.no_offer,
+                     first_purchase=True)  # fmt: skip
+    return _quote_out(q, svc.money(o.bundle.price), shelf.currency)
 
 
 def _return_url(settings: Settings, request: Request, shop: svc.Shop, raw: str | None) -> str:
@@ -265,12 +328,16 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
     if o is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
     email = str(body.email).strip().lower()
-    q = promos.quote(db, shop.tenant.id, body.code, o.bundle.id, customer_ref=email,
+    q = _store_quote(db, shop.tenant.id, o.bundle.id, body.code, body.offer_id, body.no_offer,
+                     customer_ref=email,
                      first_purchase=payments.first_purchase(db, shop.tenant.id, email))  # fmt: skip
-    if promos.clean_code(body.code) and not q.ok:
+    chosen = promos.clean_code(body.code) or (body.offer_id and not body.no_offer)
+    if chosen and not q.ok:
+        # A code or an offer the customer chose that can't be had: say so rather than charge
+        # a price they didn't expect.
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
-            [promos.REASONS.get(q.reason or "", "That code doesn't apply.")],
+            [promos.REASONS.get(q.reason or "", "That offer doesn't apply.")],
         )
     price = Decimal(o.bundle.price or 0).quantize(svc.CENT)
     use = q if q.ok and q.item is not None else None
