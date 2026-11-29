@@ -292,6 +292,12 @@ def _checks(db: Session, t: Tenant, sf: Storefront | None, on_sale: int) -> list
             label="The Storefronts module is on for the account",
             done=module_enabled(db, t.id, "storefront"),
         ),
+        # Without it the shop opens but shows no plans (nothing is on sale), so say so here.
+        ShopCheckOut(
+            key="catalogue_module",
+            label="The Catalogue and pricing module is on for the account",
+            done=module_enabled(db, t.id, "catalogue"),
+        ),
     ]
 
 

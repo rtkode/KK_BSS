@@ -194,6 +194,8 @@ function StatusCard({ s, dirty, busy, previewing, onStatus, onPreview }: {
         ))}
       </ul>
 
+      {s.open && !ready && <div className="mt-3"><Alert>{t("storefronts.openButIncomplete")}</Alert></div>}
+
       <div className="mt-4 flex flex-wrap gap-2">
         <Button variant="secondary" disabled={!s.version_id || dirty} busy={previewing} onClick={onPreview}
           title={dirty ? t("storefronts.saveFirst") : undefined}>

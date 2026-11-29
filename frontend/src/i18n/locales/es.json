@@ -4675,7 +4675,8 @@
       "template": "Hay una plantilla elegida",
       "catalogues": "Hay al menos un catálogo a la venta",
       "account": "La cuenta está activa",
-      "module": "El módulo de tiendas está activado para la cuenta"
+      "module": "El módulo de tiendas está activado para la cuenta",
+      "catalogue_module": "El módulo de catálogo y precios está activado para la cuenta"
     },
     "preview": "Vista previa",
     "saveFirst": "Guarda antes tus cambios",
@@ -4698,7 +4699,8 @@
     "uploadImage": "Subir",
     "replace": "Cambiar",
     "uploading": "Subiendo…",
-    "useAccount": "Usar el de la cuenta"
+    "useAccount": "Usar el de la cuenta",
+    "openButIncomplete": "La tienda está abierta, pero los clientes no ven planes hasta que todos los puntos de arriba estén marcados. Activa los módulos en Socios > (el socio) > Acceso."
   },
   "payments": {
     "back": "Atrás",

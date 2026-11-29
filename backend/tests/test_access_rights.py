@@ -36,7 +36,12 @@ def test_switching_modules_off_closes_the_shop_and_empties_it(admin: Session) ->
     _set_module(admin, pid, "catalogue", "off")
     assert c.get(f"{STORE}/stores/{slug}/destinations").json() == []
     assert c.get(f"{STORE}/stores/{slug}/destinations/IN").status_code == 404
+    # The shop's checks say why it is empty.
+    checks = {x["key"]: x["done"] for x in admin.get(f"{SHOPS}/{pid}").json()["checks"]}
+    assert checks["catalogue_module"] is False and checks["catalogues"] is True
     _set_module(admin, pid, "catalogue", "full")
+    checks = {x["key"]: x["done"] for x in admin.get(f"{SHOPS}/{pid}").json()["checks"]}
+    assert checks["catalogue_module"] is True
     assert c.get(f"{STORE}/stores/{slug}/destinations").json() != []
 
     # Storefronts off: the shop closes, even though it is still switched on in its settings.

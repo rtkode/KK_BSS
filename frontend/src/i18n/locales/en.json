@@ -4521,7 +4521,8 @@
       "template": "A template is picked",
       "catalogues": "At least one catalogue is on sale",
       "account": "The account is active",
-      "module": "The Storefronts module is on for the account"
+      "module": "The Storefronts module is on for the account",
+      "catalogue_module": "The Catalogue and pricing module is on for the account"
     },
     "preview": "Preview",
     "saveFirst": "Save your changes first",
@@ -4544,7 +4545,8 @@
     "uploadImage": "Upload",
     "replace": "Replace",
     "uploading": "Uploading…",
-    "useAccount": "Use the account's"
+    "useAccount": "Use the account's",
+    "openButIncomplete": "The shop is open, but customers see no plans until every item above is ticked. Switch modules on under Partners > (the partner) > Access."
   },
   "payments": {
     "back": "Back",
