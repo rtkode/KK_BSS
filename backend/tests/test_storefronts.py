@@ -295,7 +295,7 @@ def test_builtin_templates_install_once(client: Any) -> None:
     db = client.app.state.database
     settings = client.app.state.settings
     with db.session() as s:
-        assert tpl.install_builtin(s, settings) == ["emosim 1.1.1", "lumen 1.1.0", "signal 1.1.0"]
+        assert tpl.install_builtin(s, settings) == ["emosim 1.2.0", "lumen 1.2.0", "signal 1.2.0"]
         s.commit()
         assert tpl.install_builtin(s, settings) == []
         v = s.scalar(select(StorefrontTemplate).where(StorefrontTemplate.key == "emosim")).latest
