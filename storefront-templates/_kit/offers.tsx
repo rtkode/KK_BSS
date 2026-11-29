@@ -238,13 +238,41 @@ export type CheckoutOffersState = ReturnType<typeof useCheckoutOffers>;
 
 type Classes = { button?: string; ghost?: string; input?: string };
 
+/** How the offers look. Each shop picks one (template setting `offers_look`). */
+export const OFFER_LOOKS = ["ticket", "elegant", "detailed", "compact", "minimal"] as const;
+export type OfferLook = (typeof OFFER_LOOKS)[number];
+export const offerLook = (v: unknown): OfferLook => (OFFER_LOOKS.includes(v as OfferLook) ? (v as OfferLook) : "ticket");
+
+const colorStyle = (c: string | null | undefined, i = 0) =>
+  ({ ...(c ? { "--kk-off-color": c } : {}), "--kk-off-i": i } as CSSProperties);
+
+/** "2d 05h 12m" pieces for the detailed look's live countdown. */
+function countdown(ends: string | null, now: number): [string, string][] | null {
+  if (!ends) return null;
+  let s = Math.max(0, Math.floor((new Date(ends).getTime() - now) / 1000));
+  const d = Math.floor(s / 86400); s -= d * 86400;
+  const h = Math.floor(s / 3600); s -= h * 3600;
+  const m = Math.floor(s / 60);
+  return [[String(d), "days"], [String(h).padStart(2, "0"), "hrs"], [String(m).padStart(2, "0"), "min"], [String(s % 60).padStart(2, "0"), "sec"]];
+}
+
+/** How far through its run an offer is (0..1), for the detailed look's bar. */
+function elapsed(o: ShopOffer, now: number) {
+  if (!o.ends_at) return null;
+  const a = new Date(o.starts_at).getTime();
+  const b = new Date(o.ends_at).getTime();
+  return b > a ? Math.min(1, Math.max(0, (now - a) / (b - a))) : null;
+}
+
 /** The offers box for the checkout: "2 offers available", the one applied with Remove, each
- *  offer with Details and Apply, and a promo code field. */
-export function CheckoutOffers({ state, money, currency, classes = {}, showCode = true }: {
+ *  offer with Details and Apply, and a promo code field. `look` picks one of five styles;
+ *  `animate` (default on) adds gentle motion, never for people who ask for reduced motion. */
+export function CheckoutOffers({ state, money, currency, classes = {}, showCode = true, look = "ticket", animate = true }: {
   state: CheckoutOffersState; money: Money; currency: string | null; classes?: Classes; showCode?: boolean;
+  look?: OfferLook; animate?: boolean;
 }) {
   const { offers, usable, applied, choice, busy, error } = state;
-  const now = useNow();
+  const now = useNow(look === "detailed" ? 1000 : 30000);
   const [open, setOpen] = useState(false);
   const [details, setDetails] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -252,32 +280,178 @@ export function CheckoutOffers({ state, money, currency, classes = {}, showCode 
   const list = offers ?? [];
   const current = applied?.ok ? applied.promotion : null;
   const typed = choice.code && current && !current.in_shop ? current : null;
-  // Opened by default when there are offers and none is applied yet.
+  // Opened by default when there are offers and none is applied yet; the compact and minimal
+  // looks are short enough to stay open.
+  const alwaysOpen = look === "compact" || look === "minimal";
   useEffect(() => { if (offers && usable.length && !applied?.ok) setOpen(true); }, [offers]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = open || alwaysOpen;
 
   const submitCode = async (e: FormEvent) => {
     e.preventDefault();
     if (!code.trim()) return;
     if (await state.applyCode(code)) { setCode(""); setCodeOpen(false); }
   };
+  const cls = `kk-off look-${look}${animate ? " is-animated" : ""}`;
+  if (offers === null) return <div className={`${cls} kk-off-loading`} aria-busy="true" />;
 
-  if (offers === null) return <div className="kk-off kk-off-loading" aria-busy="true" />;
+  const countText = usable.length === list.length ? `${list.length} ${list.length === 1 ? "offer" : "offers"} available`
+    : `${usable.length} of ${list.length} offers fit this plan`;
+  const saving = (o: ShopOffer, fits: boolean) => !fits ? (o.plan?.message ?? "Doesn't cover this plan.")
+    : o.plan && o.plan.discount > 0 ? <>You pay <b>{money(o.plan.final, currency)}</b> <s>{money(o.plan.price, currency)}</s></>
+    : o.plan?.extra_data_mb ? <>+{Math.round(o.plan.extra_data_mb)} MB data at the same price</>
+    : "Applies to this plan.";
+  const detailsBlock = (o: ShopOffer) => (
+    <div className="kk-off-details">
+      {o.description && <p>{o.description}</p>}
+      <ul>{conditions(o, money, currency).map((c) => <li key={c}>{c}</li>)}</ul>
+      {o.terms && <p className="kk-off-terms">{o.terms}</p>}
+    </div>
+  );
+  const action = (o: ShopOffer, fits: boolean, on: boolean, label?: string) => on ? (
+    <button type="button" className={`kk-off-btn is-on ${classes.ghost ?? ""}`} disabled={!!busy} onClick={() => state.remove()}>
+      {busy === "remove" ? "Removing…" : label ?? "Applied · Remove"}
+    </button>
+  ) : (
+    <button type="button" className={`kk-off-btn ${classes.button ?? ""}`} disabled={!fits || !!busy} onClick={() => state.apply(o.id)}>
+      {busy === o.id ? "Applying…" : current ? "Switch to this" : "Apply"}
+    </button>
+  );
+  const detailsToggle = (o: ShopOffer, short = false) => {
+    const showing = details === o.id;
+    return (
+      <button type="button" className="kk-off-link" aria-expanded={showing} onClick={() => setDetails(showing ? null : o.id)}>
+        {short ? (showing ? "Less" : "Details") : showing ? "Hide details" : "Details"}
+      </button>
+    );
+  };
+
+  const card = (o: ShopOffer, i: number) => {
+    const fits = o.plan?.ok !== false;
+    const on = current?.id === o.id;
+    const ends = endsText(o.ends_at, now);
+    const soon = !!o.ends_at && new Date(o.ends_at).getTime() - now < 86400000;
+    const showing = details === o.id;
+    const base = `kk-off-card${on ? " is-on" : ""}${fits ? "" : " is-off"}`;
+    const headline = offerHeadline(o, money, currency);
+
+    if (look === "compact") {
+      return (
+        <li key={o.id} className={base} style={colorStyle(o.color, i)}>
+          <div className="kk-off-row">
+            <button type="button" className="kk-off-radio" role="radio" aria-checked={on} disabled={!fits || !!busy}
+              onClick={() => (on ? state.remove() : state.apply(o.id))} aria-label={on ? `Remove ${o.name}` : `Apply ${o.name}`}>
+              <span className="kk-off-dot" aria-hidden="true" />
+              <span className="kk-off-chip">{headline}</span>
+              <b className="kk-off-name">{o.name}</b>
+              <span className="kk-off-meta">
+                {fits && o.plan && o.plan.discount > 0 ? `−${money(o.plan.discount, currency)}` : !fits ? "Not for this plan" : ""}
+                {ends && <em className={soon ? "is-soon" : ""}>{ends.replace("Ends in ", "")}</em>}
+              </span>
+            </button>
+            <button type="button" className="kk-off-info" aria-expanded={showing} aria-label={`Details of ${o.name}`}
+              onClick={() => setDetails(showing ? null : o.id)}>i</button>
+          </div>
+          {showing && detailsBlock(o)}
+        </li>
+      );
+    }
+    if (look === "minimal") {
+      return (
+        <li key={o.id} className={base} style={colorStyle(o.color, i)}>
+          <div className="kk-off-line">
+            <span><b>{o.name}</b> <span className="kk-off-sep">—</span> {headline}{ends && <span className="kk-off-ends"> · {ends.toLowerCase()}</span>}</span>
+            <span className="kk-off-line-actions">
+              {detailsToggle(o, true)}
+              {on ? <button type="button" className="kk-off-link is-on" disabled={!!busy} onClick={() => state.remove()}>✓ Applied</button>
+                : <button type="button" className="kk-off-link strong" disabled={!fits || !!busy} onClick={() => state.apply(o.id)}>{busy === o.id ? "…" : current ? "Switch" : "Apply"}</button>}
+            </span>
+          </div>
+          {!fits && <small className="kk-off-why">{o.plan?.message}</small>}
+          {showing && detailsBlock(o)}
+        </li>
+      );
+    }
+    if (look === "elegant") {
+      return (
+        <li key={o.id} className={base} style={colorStyle(o.color, i)}>
+          <p className="kk-off-eyebrow">{o.badge || "Limited offer"}{ends && <span className={`kk-off-ends${soon ? " is-soon" : ""}`}>{ends}</span>}</p>
+          <p className="kk-off-display">{headline}</p>
+          <p className="kk-off-title"><b>{o.name}</b></p>
+          <p className="kk-off-save">{saving(o, fits)}</p>
+          <div className="kk-off-actions">{detailsToggle(o)}{action(o, fits, on)}</div>
+          {showing && detailsBlock(o)}
+        </li>
+      );
+    }
+    if (look === "detailed") {
+      const cd = countdown(o.ends_at, now);
+      const bar = elapsed(o, now);
+      return (
+        <li key={o.id} className={base} style={colorStyle(o.color, i)}>
+          <div className="kk-off-top">
+            <span className="kk-off-badge">{o.badge || "Offer"}</span>
+            {o.plan && o.plan.discount > 0 && fits && <span className="kk-off-savepill">Save {money(o.plan.discount, currency)}</span>}
+          </div>
+          <div className="kk-off-main">
+            <div>
+              <p className="kk-off-display">{headline}</p>
+              <p className="kk-off-title"><b>{o.name}</b></p>
+              <p className="kk-off-save">{saving(o, fits)}</p>
+            </div>
+            {cd && (
+              <div className={`kk-off-clock${soon ? " is-soon" : ""}`} aria-label={endsText(o.ends_at, now) ?? undefined}>
+                {cd.map(([v, u]) => <span key={u}><b>{v}</b><small>{u}</small></span>)}
+              </div>
+            )}
+          </div>
+          {bar != null && <div className="kk-off-bar" aria-hidden="true"><i style={{ width: `${Math.round((1 - bar) * 100)}%` }} /></div>}
+          {o.description && <p className="kk-off-desc">{o.description}</p>}
+          <ul className="kk-off-conds">{conditions(o, money, currency).filter((c) => !c.startsWith("Until")).map((c) => <li key={c}>{c}</li>)}</ul>
+          {o.terms && <p className="kk-off-terms">{o.terms}</p>}
+          <div className="kk-off-actions">{action(o, fits, on)}</div>
+        </li>
+      );
+    }
+    // ticket
+    return (
+      <li key={o.id} className={base} style={colorStyle(o.color, i)}>
+        <div className="kk-off-stub">
+          <b>{headline}</b>
+          {o.badge && <small>{o.badge}</small>}
+        </div>
+        <div className="kk-off-body">
+          <div className="kk-off-title">
+            <b>{o.name}</b>
+            {ends && <span className={`kk-off-ends${soon ? " is-soon" : ""}`}>{ends}</span>}
+          </div>
+          <p className="kk-off-save">{saving(o, fits)}</p>
+          <div className="kk-off-actions">{detailsToggle(o)}{action(o, fits, on)}</div>
+          {showing && detailsBlock(o)}
+        </div>
+      </li>
+    );
+  };
+
   return (
-    <section className="kk-off" aria-label="Offers">
-      {list.length > 0 && (
+    <section className={cls} aria-label="Offers">
+      {list.length > 0 && (alwaysOpen ? (
+        <p className="kk-off-heading">
+          <b>{look === "minimal" ? `Offers (${list.length})` : countText}</b>
+          {look === "compact" && <small>{current ? `${current.badge || current.name} applied` : "Tap one to apply"}</small>}
+        </p>
+      ) : (
         <button type="button" className="kk-off-head" aria-expanded={open} onClick={() => setOpen(!open)}>
           <span className="kk-off-tag" aria-hidden="true">%</span>
           <span className="kk-off-count">
-            <b>{usable.length === list.length ? `${list.length} ${list.length === 1 ? "offer" : "offers"} available`
-              : `${usable.length} of ${list.length} offers fit this plan`}</b>
+            <b>{countText}</b>
             <small>{current ? `${current.badge || current.name} applied` : usable.length ? "Pick one to save on this plan" : "None covers this plan"}</small>
           </span>
           <span className="kk-off-toggle">{open ? "Hide" : "View offers"}<i aria-hidden="true">{open ? "▴" : "▾"}</i></span>
         </button>
-      )}
+      ))}
 
-      {current && (
-        <div className="kk-off-applied" style={current.color ? ({ "--kk-off-color": current.color } as CSSProperties) : undefined} role="status">
+      {current && (!alwaysOpen || typed) && (
+        <div key={current.id} className="kk-off-applied" style={colorStyle(current.color)} role="status">
           <span className="kk-off-check" aria-hidden="true">✓</span>
           <span className="kk-off-applied-text">
             <b>{current.name}</b>
@@ -291,58 +465,8 @@ export function CheckoutOffers({ state, money, currency, classes = {}, showCode 
         </div>
       )}
 
-      {open && list.length > 0 && (
-        <ul className="kk-off-list">
-          {list.map((o) => {
-            const fits = o.plan?.ok !== false;
-            const on = current?.id === o.id;
-            const ends = endsText(o.ends_at, now);
-            const soon = o.ends_at && new Date(o.ends_at).getTime() - now < 86400000;
-            const showing = details === o.id;
-            return (
-              <li key={o.id} className={`kk-off-card${on ? " is-on" : ""}${fits ? "" : " is-off"}`}
-                style={o.color ? ({ "--kk-off-color": o.color } as CSSProperties) : undefined}>
-                <div className="kk-off-stub">
-                  <b>{offerHeadline(o, money, currency)}</b>
-                  {o.badge && <small>{o.badge}</small>}
-                </div>
-                <div className="kk-off-body">
-                  <div className="kk-off-title">
-                    <b>{o.name}</b>
-                    {ends && <span className={`kk-off-ends${soon ? " is-soon" : ""}`}>{ends}</span>}
-                  </div>
-                  <p className="kk-off-save">
-                    {!fits ? (o.plan?.message ?? "Doesn't cover this plan.")
-                      : o.plan && o.plan.discount > 0 ? <>You pay <b>{money(o.plan.final, currency)}</b> <s>{money(o.plan.price, currency)}</s></>
-                      : o.plan?.extra_data_mb ? <>+{Math.round(o.plan.extra_data_mb)} MB data at the same price</>
-                      : o.description}
-                  </p>
-                  <div className="kk-off-actions">
-                    <button type="button" className="kk-off-link" aria-expanded={showing} onClick={() => setDetails(showing ? null : o.id)}>
-                      {showing ? "Hide details" : "Details"}
-                    </button>
-                    {on ? (
-                      <button type="button" className={`kk-off-btn is-on ${classes.ghost ?? ""}`} disabled={!!busy} onClick={() => state.remove()}>
-                        {busy === "remove" ? "Removing…" : "Applied · Remove"}
-                      </button>
-                    ) : (
-                      <button type="button" className={`kk-off-btn ${classes.button ?? ""}`} disabled={!fits || !!busy} onClick={() => state.apply(o.id)}>
-                        {busy === o.id ? "Applying…" : current ? "Switch to this" : "Apply"}
-                      </button>
-                    )}
-                  </div>
-                  {showing && (
-                    <div className="kk-off-details">
-                      {o.description && <p>{o.description}</p>}
-                      <ul>{conditions(o, money, currency).map((c) => <li key={c}>{c}</li>)}</ul>
-                      {o.terms && <p className="kk-off-terms">{o.terms}</p>}
-                    </div>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+      {shown && list.length > 0 && (
+        <ul className="kk-off-list" role={look === "compact" ? "radiogroup" : undefined}>{list.map(card)}</ul>
       )}
 
       {error && <p className="kk-off-error" role="alert">{error}</p>}
@@ -361,22 +485,28 @@ export function CheckoutOffers({ state, money, currency, classes = {}, showCode 
   );
 }
 
-/** A strip for the plan pages: "Black Friday: 25% off · Ends in 2 days" and how many more. */
-export function OffersStrip({ client, money, currency }: { client: OffersClient; money: Money; currency: string | null }) {
+/** A strip for the plan pages: "Black Friday: 25% off · Ends in 2 days" and how many more,
+ *  in the shop's offers look. */
+export function OffersStrip({ client, money, currency, look = "ticket", animate = true }: {
+  client: OffersClient; money: Money; currency: string | null; look?: OfferLook; animate?: boolean;
+}) {
   const offers = useShopOffers(client);
-  const now = useNow();
+  const now = useNow(look === "detailed" ? 1000 : 30000);
   if (!offers?.length) return null;
   const [first, ...rest] = offers;
   const ends = endsText(first.ends_at, now);
+  const cd = look === "detailed" ? countdown(first.ends_at, now) : null;
   return (
-    <div className="kk-off-strip" style={first.color ? ({ "--kk-off-color": first.color } as CSSProperties) : undefined} role="note">
-      <span className="kk-off-tag" aria-hidden="true">%</span>
-      <span>
-        <b>{first.badge || first.name}: {offerHeadline(first, money, currency)}</b>
-        {ends && <> · {ends}</>}
+    <div className={`kk-off-strip look-${look}${animate ? " is-animated" : ""}`} style={colorStyle(first.color)} role="note">
+      {look !== "minimal" && look !== "elegant" && <span className="kk-off-tag" aria-hidden="true">%</span>}
+      <span className="kk-off-strip-text">
+        {look === "elegant" && <small className="kk-off-eyebrow">{first.badge || "Limited offer"}</small>}
+        <b>{look === "elegant" ? (first.badge && first.badge !== first.name ? `${first.name}: ` : "") + offerHeadline(first, money, currency) : `${first.badge || first.name}: ${offerHeadline(first, money, currency)}`}</b>
+        {ends && !cd && <> · {ends}</>}
         {rest.length > 0 && <> · {rest.length === 1 ? "1 more offer" : `${rest.length} more offers`}</>}
         <small> · Pick it at checkout</small>
       </span>
+      {cd && <span className="kk-off-clock">{cd.map(([v, u]) => <span key={u}><b>{v}</b><small>{u}</small></span>)}</span>}
     </div>
   );
 }

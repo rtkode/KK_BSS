@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Destination } from "./destinations";
 import { OffersStrip } from "@kit/offers";
 import "@kit/offers.css";
-import { extras, formatPrice, getCountryPlans, offersClient, type Plan } from "./plans";
+import { extras, formatPrice, getCountryPlans, offersClient, offersLook, type Plan } from "./plans";
 import { checkoutHref } from "./CheckoutPage";
 import { countryHref, loadDestinations, useCountry } from "./search";
 import { setting, store } from "./store";
@@ -87,7 +87,7 @@ export default function CountryPlansPage({ slug }: Props) {
         <h1>{setting("plans_title", "One plan. More of the world.")}</h1>
         <p>Choose a package for your trip to {country.name}.</p>
       </section>
-      <div className="plans-offers"><OffersStrip client={offersClient} money={(a, c) => (a == null ? "" : formatPrice(a, c))} currency={store.currency} /></div>
+      <div className="plans-offers"><OffersStrip client={offersClient} money={(a, c) => (a == null ? "" : formatPrice(a, c))} currency={store.currency} {...offersLook()} /></div>
 
       <section className="plans-section" aria-labelledby="plans-title">
         <div className="plans-heading">

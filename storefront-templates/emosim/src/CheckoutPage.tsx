@@ -3,7 +3,7 @@ import { signedInEmail } from "@kit/account";
 import { CustomerFields, asksMore, deliveryText, missing, useAnswers, useVisitor } from "@kit/customer";
 import { CheckoutOffers, useCheckoutOffers, type CheckoutOffersState } from "@kit/offers";
 import "@kit/offers.css";
-import { checkoutOpen, customerForm, extras, formatPrice, getCountryPlans, getOrder, getVisitor, offersClient, startCheckout, testMode, type Order, type Plan } from "./plans";
+import { checkoutOpen, customerForm, extras, formatPrice, getCountryPlans, getOrder, getVisitor, offersClient, offersLook, startCheckout, testMode, type Order, type Plan } from "./plans";
 import { countryHref, useCountry } from "./search";
 import { live, setting, store } from "./store";
 
@@ -140,7 +140,7 @@ export default function CheckoutPage({ slug, planId, step }: Props) {
 const money = (amount: number | null | undefined, currency?: string | null) => (amount == null ? "" : formatPrice(amount, currency));
 
 function Offers({ offers, plan }: { offers: CheckoutOffersState; plan: Plan }) {
-  return <CheckoutOffers state={offers} money={money} currency={plan.currency} classes={{ input: "", ghost: "checkout-offers-apply" }} />;
+  return <CheckoutOffers state={offers} money={money} currency={plan.currency} classes={{ input: "", ghost: "checkout-offers-apply" }} {...offersLook()} />;
 }
 
 function PlanSummary({ plan, offers, country, flag }: { plan: Plan; offers: CheckoutOffersState; country: string; flag: string }) {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { accountClient, logoUrl, offersClient, on, rows, store, text } from "@kit/store";
+import { accountClient, logoUrl, offersClient, offersLook, on, rows, store, text } from "@kit/store";
 import { CheckoutOffers, OffersStrip, useCheckoutOffers } from "@kit/offers";
 import "@kit/offers.css";
 import { CustomerArea, signedInEmail, useSignedIn } from "@kit/account";
@@ -358,7 +358,7 @@ function Country({ code }: { code: string }) {
       </section>
       <section className="section">
         <div className="wrap">
-          <OffersStrip client={offersClient} money={money} currency={store.currency} />
+          <OffersStrip client={offersClient} money={money} currency={store.currency} {...offersLook()} />
           {showTabs && (
             <div className="chips left">
               <button className={tab === "own" ? "chip on" : "chip"} onClick={() => setTab("own")}>{d?.name} only <small>{own.length}</small></button>
@@ -454,7 +454,7 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
             </label>
             {asksMore(form, plan.service) && <CustomerFields form={form} service={plan.service} answers={answers} onChange={setAnswers} />}
             <h2 className="offers-title">Offers</h2>
-            <CheckoutOffers state={offers} money={money} currency={plan.currency} classes={{ ghost: "btn ghost" }} />
+            <CheckoutOffers state={offers} money={money} currency={plan.currency} classes={{ ghost: "btn ghost" }} {...offersLook()} />
             {blocked && <p className="notice" role="alert">{visitor?.message}</p>}
             {!open && !blocked && <p className="notice">{text("checkout_notice", "Online payment is coming soon. You can check your plan, price and promo code now.")}</p>}
             {open && testMode() && <p className="notice">Test mode: pay with card 4242 4242 4242 4242, any future date and any CVC. No real money is charged.</p>}

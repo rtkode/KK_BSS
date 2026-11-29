@@ -118,6 +118,13 @@ offers on the plan, the one applied, apply / remove / switch / type a code) and
 `CheckoutOffers` (the panel), plus `OffersStrip` for the plan pages; style it with
 `_kit/offers.css` and the `--kk-off-*` variables.
 
+Both take a `look`: `ticket` (the default), `elegant` (serif headline, quiet outline buttons),
+`detailed` (live countdown, time-left bar, every condition shown), `compact` (one radio row per
+offer) or `minimal` (plain text lines). The built-in templates read it from the shop settings
+`offers_look` and `offers_animate` through `offersLook()`; `animate: false` turns the motion off,
+and it is always off for visitors who ask their device for reduced motion. In the demo,
+`?offers=elegant` previews a look.
+
 ### Customer details
 
 Each account decides in KK BSS (Customers > Settings) what a buyer must give, separately for

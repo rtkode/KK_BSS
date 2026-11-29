@@ -1,7 +1,7 @@
 {
   "key": "emosim",
   "name": "Emosim",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Bright travel eSIM shop: destination search, country plans, checkout and questions. Designed for travellers, tourists and business teams.",
   "author": "KK BSS",
   "entry": "index.html",
@@ -404,6 +404,29 @@
       "type": "color",
       "default": "#EE008D",
       "group": "Colours"
+    },
+    {
+      "key": "offers_look",
+      "label": "How offers look",
+      "type": "select",
+      "group": "Offers",
+      "default": "Ticket",
+      "options": [
+        "Ticket",
+        "Elegant",
+        "Detailed",
+        "Compact",
+        "Minimal"
+      ],
+      "help": "How Black Friday, New Year and other offers show at checkout and on the plan pages. Ticket: coupon cards. Elegant: quiet cards with a large serif headline. Detailed: everything on show with a live countdown. Compact: one row each, tap to apply. Minimal: plain lines."
+    },
+    {
+      "key": "offers_animate",
+      "label": "Animate offers",
+      "type": "boolean",
+      "group": "Offers",
+      "default": true,
+      "help": "Gentle motion: cards slide in, a light sweep, the countdown pulses near the end. Never shown to visitors who ask for less motion."
     }
   ]
 }

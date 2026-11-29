@@ -94,3 +94,123 @@
   .kk-off-stub b { font-size: 15px; }
   .kk-off-actions { flex-wrap: wrap; }
 }
+
+/* ---------------------------------------------------------------- looks
+   One of five per shop (setting `offers_look`): ticket (above), elegant, detailed, compact,
+   minimal. Shared bits above apply to all. */
+.kk-off-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 8px; }
+.kk-off-heading small { color: var(--off-muted); font-size: 13px; }
+
+/* elegant: quiet cards, large light headline, hairlines */
+.look-elegant .kk-off-head { border-style: solid; border-color: var(--off-line); background: var(--off-card); }
+.look-elegant .kk-off-tag { background: transparent; color: var(--kk-off-color, var(--off-accent)); box-shadow: inset 0 0 0 1px currentColor; font-weight: 500; }
+.look-elegant .kk-off-list { gap: 12px; }
+.look-elegant .kk-off-card { display: block; position: relative; padding: 20px 22px 18px; border-color: var(--off-line); }
+.look-elegant .kk-off-card::before { content: ""; position: absolute; left: 22px; right: 22px; top: 0; height: 2px; border-radius: 0 0 2px 2px; background: var(--kk-off-color, var(--off-accent)); }
+.look-elegant .kk-off-card.is-on { box-shadow: 0 0 0 1px var(--kk-off-color, var(--off-accent)), 0 10px 30px -18px var(--kk-off-color, var(--off-accent)); }
+.look-elegant .kk-off-eyebrow { display: flex; justify-content: space-between; gap: 10px; margin: 0; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--kk-off-color, var(--off-accent)); font-weight: 600; }
+.look-elegant .kk-off-eyebrow .kk-off-ends { letter-spacing: .02em; text-transform: none; font-weight: 500; }
+.look-elegant .kk-off-display { margin: 10px 0 2px; font-family: Georgia, "Times New Roman", serif; font-size: 34px; line-height: 1.05; font-weight: 400; letter-spacing: -0.01em; color: var(--off-ink); }
+.look-elegant .kk-off-title { margin: 0; font-size: 14px; color: var(--off-muted); }
+.look-elegant .kk-off-title b { font-weight: 500; }
+.look-elegant .kk-off-save { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--off-line); }
+.look-elegant .kk-off-btn { background: transparent; color: var(--kk-off-color, var(--off-accent)); box-shadow: inset 0 0 0 1px currentColor; font-weight: 500; }
+.look-elegant .kk-off-btn:not(:disabled):hover { background: var(--kk-off-color, var(--off-accent)); color: #fff; }
+.look-elegant .kk-off-btn.is-on { background: var(--kk-off-color, var(--off-accent)); color: #fff; }
+
+/* detailed: everything on show, live countdown and time-left bar */
+.look-detailed .kk-off-card { display: block; padding: 16px 18px; }
+.look-detailed .kk-off-top { display: flex; justify-content: space-between; gap: 8px; }
+.kk-off-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #fff; background: var(--kk-off-color, var(--off-accent)); }
+.kk-off-savepill { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #1b7f3b; background: #e8f6ec; }
+.look-detailed .kk-off-main { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin-top: 10px; }
+.look-detailed .kk-off-display { margin: 0; font-size: 30px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; color: var(--kk-off-color, var(--off-accent)); }
+.look-detailed .kk-off-title { margin: 6px 0 0; }
+.kk-off-clock { display: inline-flex; gap: 4px; }
+.kk-off-clock > span { display: grid; justify-items: center; min-width: 42px; padding: 6px 4px; border-radius: 10px; background: var(--off-soft, #f5f5f7); }
+.kk-off-clock b { font-size: 17px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.kk-off-clock small { font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: var(--off-muted, #6e6e73); }
+.kk-off-clock.is-soon b { color: #c2410c; }
+.kk-off-bar { height: 4px; margin: 14px 0 0; border-radius: 4px; background: var(--off-line); overflow: hidden; }
+.kk-off-bar i { display: block; height: 100%; border-radius: inherit; background: var(--kk-off-color, var(--off-accent)); transition: width 1s linear; }
+.kk-off-desc { margin: 12px 0 0; font-size: 14px; }
+.kk-off-conds { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 10px 0 0; padding: 0; }
+.kk-off-conds li { padding: 3px 9px; border-radius: 8px; font-size: 12px; background: var(--off-soft); color: var(--off-muted); }
+.look-detailed .kk-off-terms { margin: 10px 0 0; }
+.look-detailed .kk-off-actions { justify-content: flex-end; }
+
+/* compact: one row each, tap the row to apply */
+.look-compact .kk-off-list { gap: 6px; margin-top: 0; }
+.look-compact .kk-off-card { display: block; border-radius: 12px; }
+.kk-off-row { display: flex; align-items: stretch; }
+.kk-off-radio { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.kk-off-radio:disabled { cursor: default; }
+.kk-off-dot { flex: none; width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--off-line); transition: box-shadow .2s; }
+.is-on .kk-off-dot { box-shadow: inset 0 0 0 5px var(--kk-off-color, var(--off-accent)); }
+.kk-off-chip { flex: none; padding: 3px 8px; border-radius: 8px; font-size: 12px; font-weight: 700; color: #fff; background: var(--kk-off-color, var(--off-accent)); white-space: nowrap; }
+.kk-off-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.kk-off-meta { display: grid; justify-items: end; font-size: 13px; font-weight: 600; color: #1b7f3b; white-space: nowrap; }
+.is-off .kk-off-meta { color: var(--off-muted); font-weight: 400; }
+.kk-off-meta em { font-style: normal; font-weight: 400; font-size: 11px; color: var(--off-muted); }
+.kk-off-meta em.is-soon { color: #c2410c; font-weight: 600; }
+.kk-off-info { flex: none; width: 40px; border: 0; border-left: 1px solid var(--off-line); background: none; color: var(--off-muted); font: italic 600 15px Georgia, serif; cursor: pointer; }
+.look-compact .kk-off-details { margin: 0 12px 12px; }
+
+/* minimal: plain lines */
+.look-minimal .kk-off-heading b { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--off-muted); }
+.look-minimal .kk-off-list { gap: 0; margin-top: 0; border-top: 1px solid var(--off-line); }
+.look-minimal .kk-off-card { display: block; border: 0; border-bottom: 1px solid var(--off-line); border-radius: 0; background: none; padding: 10px 0; }
+.look-minimal .kk-off-card.is-on { box-shadow: none; }
+.kk-off-line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 14px; font-size: 14px; }
+.kk-off-line b { font-weight: 600; }
+.kk-off-line::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: -6px; border-radius: 50%; background: var(--kk-off-color, var(--off-accent)); transform: translateY(-2px); }
+.kk-off-line > span:first-of-type { flex: 1; min-width: 0; padding-left: 4px; }
+.kk-off-sep { color: var(--off-muted); }
+.look-minimal .kk-off-ends { color: var(--off-muted); font-size: 13px; }
+.kk-off-line-actions { display: inline-flex; gap: 14px; }
+.kk-off-link.strong { font-weight: 600; text-decoration: none; }
+.kk-off-link.is-on { color: #1b7f3b; text-decoration: none; font-weight: 600; }
+.kk-off-why { display: block; margin-top: 2px; color: var(--off-muted); font-size: 12px; }
+.look-minimal .kk-off-details { border-top: 0; padding-top: 4px; margin-top: 4px; }
+
+/* the strip in each look */
+.kk-off-strip.look-elegant { justify-content: center; text-align: center; background: var(--kk-off-card, #fff); border-color: var(--kk-off-line, #e5e5ea); }
+.kk-off-strip.look-elegant .kk-off-eyebrow { display: block; font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--kk-off-color, var(--kk-off-accent, #0a66ff)); font-weight: 700; }
+.kk-off-strip.look-elegant b { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 17px; }
+.kk-off-strip.look-detailed { justify-content: space-between; flex-wrap: wrap; }
+.kk-off-strip.look-detailed .kk-off-strip-text { flex: 1; min-width: 220px; }
+.kk-off-strip.look-detailed .kk-off-clock > span { background: var(--kk-off-card, #fff); min-width: 38px; }
+.kk-off-strip.look-compact { display: inline-flex; padding: 6px 14px 6px 6px; border-radius: 999px; }
+.kk-off-strip.look-compact .kk-off-tag { width: 24px; height: 24px; font-size: 12px; }
+.kk-off-strip.look-minimal { background: none; border: 0; border-bottom: 1px solid var(--kk-off-line, #e5e5ea); border-radius: 0; padding: 8px 0; }
+.kk-off-strip.look-minimal b { font-weight: 600; }
+.kk-off-strip.look-minimal::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--kk-off-color, var(--kk-off-accent, #0a66ff)); }
+
+/* ---------------------------------------------------------------- motion
+   Gentle and short; nothing moves for people who ask for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .is-animated .kk-off-card { animation: kk-off-in .45s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--kk-off-i, 0) * 70ms); }
+  .is-animated .kk-off-applied { animation: kk-off-pop .35s cubic-bezier(.2, .9, .3, 1.3) both; }
+  .is-animated .kk-off-applied .kk-off-check { animation: kk-off-tick .5s .1s cubic-bezier(.2, .9, .3, 1.4) both; }
+  .is-animated .kk-off-details { animation: kk-off-in .25s ease-out both; }
+  .is-animated .kk-off-card { transition: transform .2s, box-shadow .2s, border-color .2s; }
+  .is-animated .kk-off-card:not(.is-off):hover { transform: translateY(-2px); box-shadow: 0 10px 24px -16px rgba(0, 0, 0, .35); }
+  .look-minimal.is-animated .kk-off-card:hover, .look-compact.is-animated .kk-off-card:hover { transform: none; }
+  /* a slow light sweep over the ticket stub and the detailed headline */
+  .look-ticket.is-animated .kk-off-stub, .look-detailed.is-animated .kk-off-badge, .kk-off-strip.is-animated:not(.look-minimal) {
+    background-image: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .28) 45%, transparent 60%), var(--kk-off-bgimg, none);
+    background-size: 250% 100%, auto; animation: kk-off-shine 4.5s ease-in-out infinite;
+  }
+  .look-ticket.is-animated .kk-off-stub { --kk-off-bgimg: linear-gradient(160deg, var(--kk-off-color, var(--off-accent)), color-mix(in srgb, var(--kk-off-color, var(--off-accent)) 70%, #000)); }
+  .kk-off-strip.is-animated:not(.look-minimal) { background-image: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .55) 45%, transparent 60%); }
+  .is-animated .kk-off-ends.is-soon, .is-animated .kk-off-clock.is-soon b, .is-animated .kk-off-meta em.is-soon { animation: kk-off-pulse 1.6s ease-in-out infinite; }
+  .is-animated .kk-off-tag { animation: kk-off-bob 3s ease-in-out infinite; }
+  .look-elegant.is-animated .kk-off-card::before { transform-origin: left; animation: kk-off-draw .8s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--kk-off-i, 0) * 70ms + .15s); }
+}
+@keyframes kk-off-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes kk-off-pop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes kk-off-tick { from { transform: scale(0) rotate(-30deg); } to { transform: none; } }
+@keyframes kk-off-shine { 0%, 55% { background-position: 120% 0, 0 0; } 100% { background-position: -130% 0, 0 0; } }
+@keyframes kk-off-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@keyframes kk-off-bob { 0%, 100% { transform: none; } 50% { transform: rotate(-12deg) scale(1.06); } }
+@keyframes kk-off-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }

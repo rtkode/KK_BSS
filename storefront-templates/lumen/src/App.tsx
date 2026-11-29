@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { accountClient, logoUrl, offersClient, on, rows, store, text } from "@kit/store";
+import { accountClient, logoUrl, offersClient, offersLook, on, rows, store, text } from "@kit/store";
 import { CheckoutOffers, OffersStrip, useCheckoutOffers } from "@kit/offers";
 import "@kit/offers.css";
 import { CustomerArea, signedInEmail, useSignedIn } from "@kit/account";
@@ -301,7 +301,7 @@ function Country({ code }: { code: string }) {
           <h1 className="page-title">{d?.name ?? " "}</h1>
           <p className="lead left">{text("plans_lead", "Pick the data you need. Prices include everything.")}</p>
         </div>
-        <OffersStrip client={offersClient} money={money} currency={store.currency} />
+        <OffersStrip client={offersClient} money={money} currency={store.currency} {...offersLook()} />
         {error && <p className="muted">Plans couldn't be loaded. Please try again.</p>}
         {plans && plans.length === 0 && <p className="muted">Nothing on sale for {d?.name} right now.</p>}
         <div className="buy">
@@ -412,7 +412,7 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
             <Row k="Data" v={plan.data} />
             <Row k="Valid for" v={`${plan.validity_days} days from first use`} />
             <Row k="Includes" v={plan.kind !== "single" ? `${plan.catalogue_name} · ${plan.countries} countries` : extras(plan)} />
-            <CheckoutOffers state={offers} money={money} currency={plan.currency} classes={{ ghost: "ghost" }} />
+            <CheckoutOffers state={offers} money={money} currency={plan.currency} classes={{ ghost: "ghost" }} {...offersLook()} />
             <label className="field">
               <span>Email for your QR code</span>
               <input type="email" form="pay" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" />

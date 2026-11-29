@@ -1,7 +1,7 @@
 import type { Destination } from "./destinations";
-import type { OfferChoice } from "@kit/offers";
+import { offerLook, type OfferChoice } from "@kit/offers";
 import { NO_FORM, checkoutBody, type Answers, type CustomerForm, type Service, type Visitor } from "@kit/customer";
-import { ApiError, api, live, store } from "./store";
+import { ApiError, api, live, setting, store } from "./store";
 
 export type Plan = {
   id: string;
@@ -177,3 +177,12 @@ export async function getOrder(id: string, key: string): Promise<Order> {
 
 /** The offers at checkout's link to the Store API (see _kit/offers.tsx). */
 export const offersClient = { live, call: api };
+/** The shop's offers look and motion (settings `offers_look`, `offers_animate`). */
+export const offersLook = () => {
+  // The demo takes ?offers=<look> to try each one.
+  const tryLook = !live ? new URLSearchParams(window.location.search).get("offers") : null;
+  return {
+    look: offerLook((tryLook || String(setting<string>("offers_look", "ticket") || "ticket")).toLowerCase()),
+    animate: setting<boolean>("offers_animate", true) !== false,
+  };
+};

@@ -7,6 +7,7 @@
  * `?store=<shop>` in dev loads a real shop through the Vite proxy.
  */
 import type { CustomerForm } from "./customer";
+import { offerLook } from "./offers";
 
 export type StoreInfo = {
   slug: string;
@@ -161,3 +162,12 @@ export const accountClient = {
 
 /** The offers at checkout's link to the Store API (see _kit/offers.tsx). */
 export const offersClient = { live, call: api };
+/** The shop's offers look and motion (settings `offers_look`, `offers_animate`). */
+export const offersLook = () => {
+  // The demo takes ?offers=<look> to try each one.
+  const tryLook = !live ? new URLSearchParams(window.location.search).get("offers") : null;
+  return {
+    look: offerLook((tryLook || String(setting<string>("offers_look", "ticket") || "ticket")).toLowerCase()),
+    animate: setting<boolean>("offers_animate", true) !== false,
+  };
+};
