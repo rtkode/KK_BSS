@@ -28,6 +28,7 @@ from app.core.config import Settings
 log = logging.getLogger(__name__)
 FILE = "geoip-country.mmdb"
 MAX_AGE = timedelta(days=35)
+AGENT = "Mozilla/5.0 (compatible; KK-BSS geoip-update)"
 _lock = threading.Lock()
 _reader: tuple[Path, float, Any] | None = None  # path, mtime, reader
 _updating = False
@@ -100,7 +101,9 @@ def update(settings: Settings, *, timeout: float = 60) -> Path:
         url = settings.geoip_url.format(year=when.year, month=f"{when.month:02d}")
         tried.append(url)
         try:
-            with urllib.request.urlopen(url, timeout=timeout) as resp:  # noqa: S310 - fixed https URL
+            # DB-IP refuses Python's default User-Agent with a 403.
+            req = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept": "*/*"})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 - https URL
                 data = gzip.decompress(resp.read())
         except Exception as e:
             log.info("geoip: %s: %s", url, e)
@@ -117,7 +120,10 @@ def update(settings: Settings, *, timeout: float = 60) -> Path:
         os.replace(tmp, p)
         log.info("geoip: updated from %s", url)
         return p
-    raise RuntimeError("Couldn't download the country database: " + ", ".join(tried))
+    raise RuntimeError(
+        "Couldn't download the country database (" + ", ".join(tried) + "). Download the MMDB file "
+        f"from https://db-ip.com/db/download/ip-to-country-lite, unzip it and save it as {path(settings)}."
+    )
 
 
 def update_in_background(settings: Settings) -> None:
