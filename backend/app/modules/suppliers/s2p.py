@@ -37,6 +37,7 @@ from app.models.s2p import MAX_SUPPLIERS, PROFILE, S2P, S2P_KINDS
 from app.models.supplier import new_id
 from app.modules.suppliers.router import CODE, CURRENCY, ManageCtx, ViewCtx, _blank, _phone
 from app.services import audit
+from app.services import suppliers as supplier_svc
 
 router = APIRouter(prefix="/s2p", tags=["sim service providers"])
 
@@ -59,6 +60,8 @@ class S2PForm(BaseModel):
     phone: str | None = Field(default=None, max_length=40)
     contact_name: str | None = Field(default=None, max_length=120)
     services: list[str] = Field(default_factory=lambda: ["data"])
+    # Data-only plans, full-service plans or both. Left out: read from services.
+    plan_types: list[str] | None = None
     sim_types: list[str] = Field(default_factory=lambda: ["esim"])
     currency: str | None = None
     billing_model: str | None = None
@@ -113,6 +116,12 @@ class S2PForm(BaseModel):
     def _dates(self) -> S2PForm:
         if self.contract_start and self.contract_end and self.contract_end < self.contract_start:
             raise ValueError("The contract can't end before it starts.")
+        return self
+
+    @model_validator(mode="after")
+    def _plans(self) -> S2PForm:
+        plans = self.plan_types or supplier_svc.plan_types_from_services(self.services)
+        self.plan_types, self.services = supplier_svc.clean_plan_types(plans, self.services)
         return self
 
 
@@ -178,6 +187,7 @@ class S2POut(BaseModel):
     phone: str | None
     contact_name: str | None
     services: list[str]
+    plan_types: list[str]
     sim_types: list[str]
     currency: str | None
     billing_model: str | None
@@ -291,6 +301,7 @@ def _out(db: DbDep, s: Supplier) -> S2POut:
         id=s.id, code=s.code, name=s.name, legal_name=s.legal_name,
         country_iso2=s.country_iso2, website=s.website, email=s.email, phone=s.phone,
         contact_name=contact.name if contact else None, services=s.services or [],
+        plan_types=supplier_svc.plan_types(s) if s.services else [],
         sim_types=s.sim_types or [], currency=s.currency, billing_model=s.billing_model,
         payment_terms_days=s.payment_terms_days, contract_start=s.contract_start,
         contract_end=s.contract_end, contract_state=_contract_state(s, date.today()),
@@ -317,6 +328,7 @@ def _apply(db: DbDep, s: Supplier, f: S2PForm) -> None:
     s.country_iso2 = f.country_iso2.upper() if f.country_iso2 else None
     s.website, s.email, s.phone = f.website, str(f.email) if f.email else None, f.phone
     s.services, s.sim_types = f.services, f.sim_types
+    s.plan_types = list(f.plan_types or [])
     s.currency, s.billing_model, s.payment_terms_days = f.currency, f.billing_model, \
         f.payment_terms_days  # fmt: skip
     s.contract_start, s.contract_end, s.notes = f.contract_start, f.contract_end, f.notes
@@ -337,6 +349,7 @@ def _sync_profile(db: DbDep, s2p: Supplier, p: Supplier) -> None:
     coverage = the countries it has given to suppliers."""
     p.name = f"{s2p.name} · {p.short_name}"[:150]
     p.services = s2p.services or []
+    p.plan_types = list(s2p.plan_types or [])
     p.currency, p.billing_model = s2p.currency, s2p.billing_model
     p.contract_start, p.contract_end = s2p.contract_start, s2p.contract_end
     countries = set(db.scalars(select(S2PProfileCountry.country_iso2)
@@ -383,7 +396,7 @@ def supplier_options(db: DbDep, ctx: ViewCtx) -> list[SupplierOption]:
 def create_s2p(form: S2PForm, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> S2POut:
     _check_code(db, form.code)
     s = Supplier(id=new_id(), kind=S2P, status="draft", setup_step=1, aliases=[],
-                 technologies=[], services=[], sim_types=[])  # fmt: skip
+                 technologies=[], services=[], sim_types=[], plan_types=[])  # fmt: skip
     s.contacts = []
     _apply(db, s, form)
     db.add(s)
@@ -474,6 +487,7 @@ def create_profile(
         id=new_id(), kind=PROFILE, parent_id=s.id, code=code, short_name=form.name.strip(),
         name=form.name.strip(), notes=form.description, status="draft", setup_step=1,
         aliases=[], technologies=[], sim_types=form.sim_types, services=[],
+        plan_types=[],
     )  # fmt: skip
     p.coverage, p.contacts = [], []
     db.add(p)

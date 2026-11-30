@@ -5,7 +5,7 @@ import { api, call } from "@/api/client";
 import { useT } from "@/i18n";
 import { Alert, Button, Modal, Spinner, cx } from "@/ui";
 import { colorOf, useS2PList } from "@/modules/s2p/s2p";
-import { Iccid, invKeys, useServiceName, type Form } from "./inventory";
+import { Iccid, invKeys, offeredServices, useServiceName, type Form } from "./inventory";
 
 const clean = (s: string) => s.replace(/[\s-]/g, "").replace(/F$/i, "");
 const iccidOk = (s: string) => /^\d{18,22}$/.test(s);
@@ -36,11 +36,12 @@ export function AddS2PSimDialog({ onClose, s2pId, profileId }: { onClose: () => 
   const profile = profiles.find((p) => p.id === pick.profile) ?? (profiles.length === 1 ? profiles[0] : undefined);
   const parts = [...(profile?.suppliers ?? [])].sort((a, b) => a.slot - b.slot);
 
-  // Defaults from the provider: its SIM type and, if it offers voice or SMS, full service.
+  // Defaults from the provider: its SIM type and the plans it offers (data only first).
+  const offered = offeredServices(s2p);
   useEffect(() => {
     if (!s2p) return;
     if (s2p.sim_types.length === 1) setForm(s2p.sim_types[0] as Form);
-    setService(s2p.services.some((x) => x !== "data") ? "F" : "D");
+    setService(offeredServices(s2p)[0] ?? "D");
   }, [s2p]);
   useEffect(() => { setIccids(parts.map(() => "")); setImsis(parts.map(() => "")); first.current?.focus(); }, [profile?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -107,7 +108,7 @@ export function AddS2PSimDialog({ onClose, s2pId, profileId }: { onClose: () => 
                   ))}
                 </div>
                 <div className="inline-flex rounded-lg bg-slate-100 p-0.5" role="group" aria-label={t("inventory.import.service")}>
-                  {(["D", "F"] as const).map((x) => (
+                  {offered.map((x) => (
                     <button key={x} type="button" aria-pressed={service === x} onClick={() => setService(x)}
                       className={cx("rounded-md px-3 py-1 text-sm font-medium", service === x ? "bg-white text-slate-900 shadow-sm" : "text-slate-600")}>{serviceName(x)}</button>
                   ))}

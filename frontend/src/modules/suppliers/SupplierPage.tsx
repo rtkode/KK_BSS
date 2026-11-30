@@ -149,7 +149,7 @@ export function SupplierSummaryView({ s, editable }: { s: Supplier; editable: bo
 
       <Block title={t("suppliers.steps.services.title")} step="services" editable={editable} s={s}>
         <Facts rows={[
-          [t("suppliers.services.what"), serviceLabel(s.services)],
+          [t("suppliers.services.what"), serviceLabel(s.services, s.plan_types)],
           [t("suppliers.services.sims"), s.sim_types.map((x) => t(`suppliers.sim.${x}Long`)).join(", ")],
           [t("suppliers.services.tech"), s.technologies.map((x) => t(`suppliers.tech.${x}`)).join(", ")],
           [t("suppliers.services.smdp"), s.smdp_address && <span className="font-mono text-xs">{s.smdp_address}</span>],

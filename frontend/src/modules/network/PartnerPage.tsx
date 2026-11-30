@@ -14,7 +14,7 @@ import { useCatalog } from "@/i18n/catalog";
 import { Alert, Button, Card, Modal, Spinner, cx, fmtDate } from "@/ui";
 import { MarketsLine } from "./MarketsPicker";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
-import { useServiceName } from "@/modules/inventory/inventory";
+import { offeredServices, useServiceName } from "@/modules/inventory/inventory";
 import { AccessEditor, SupplierPicker, accessDirty, accessOf, type AccessValue } from "./PartnerWizard";
 import { PartnerLogo, PartnerStatus, partnerKeys, tierOf, usePartner, type Partner } from "./partners";
 import { OnboardingPanel } from "./OnboardingPanel";
@@ -458,7 +458,7 @@ function StockDialog({ p, mode, onClose, onDone }: { p: Partner; mode: "allocate
         <p className="text-sm text-slate-500">{mode === "allocate" ? t("partners.stock.allocateIntro") : t("partners.stock.releaseIntro")}</p>
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="block text-xs font-medium text-slate-600">{t("partners.stock.supplier")}
-            <select value={f.supplier_id} onChange={(e) => { set("supplier_id", e.target.value); run.reset(); }} className={cx(input, "mt-1")}>
+            <select value={f.supplier_id} onChange={(e) => { setF((x) => ({ ...x, supplier_id: e.target.value, service_type: "" })); run.reset(); }} className={cx(input, "mt-1")}>
               {mode === "release" && <option value="">{t("partners.stock.anySupplier")}</option>}
               {(mode === "allocate" ? assigned.map((s) => [s.id, s.name] as const) : held).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select>
@@ -473,7 +473,7 @@ function StockDialog({ p, mode, onClose, onDone }: { p: Partner; mode: "allocate
             <label className="block text-xs font-medium text-slate-600">{t("inventory.import.service")}
               <select value={f.service_type} onChange={(e) => { set("service_type", e.target.value); run.reset(); }} className={cx(input, "mt-1")}>
                 <option value="">{t("partners.stock.anyService")}</option>
-                <option value="D">{serviceName("D")}</option><option value="F">{serviceName("F")}</option>
+                {offeredServices(assigned.find((s) => s.id === f.supplier_id)).map((c) => <option key={c} value={c}>{serviceName(c)}</option>)}
               </select>
             </label>
           )}

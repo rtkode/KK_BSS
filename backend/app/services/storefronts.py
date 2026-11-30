@@ -16,7 +16,7 @@ from __future__ import annotations
 import base64
 import json
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 from urllib.parse import urlsplit
@@ -33,12 +33,14 @@ from app.models import (
     GeoCountry,
     PartnerCatalogue,
     Storefront,
+    Supplier,
     Tenant,
     TenantType,
 )
 from app.services import catalogues as cat
 from app.services import customers
 from app.services import storefront_templates as tpl
+from app.services import suppliers as supplier_svc
 from app.services.login_portal import RESERVED_LABELS, clean_host
 from app.services.tenancy import is_active_chain
 from app.services.tenants import module_enabled
@@ -179,23 +181,33 @@ class Shelf:
     currency: str | None
     catalogues: list[PartnerCatalogue]
     countries: dict[str, GeoCountry]
+    # Per supplier, the plan types it offers: a bundle its supplier no longer offers (say full
+    # service, after the supplier went data only) is not sold.
+    plans: dict[str, list[str]] = field(default_factory=dict)
 
     @classmethod
     def load(cls, db: Session, tenant_id: uuid.UUID) -> Shelf:
         card = cat.active_rate_card(db, tenant_id)
         # With the Catalogue module switched off for the account, nothing is on sale.
         on = module_enabled(db, tenant_id, "catalogue")
-        rows = [
-            c for c in (cat.list_catalogues(db, tenant_id) if on else [])
-            if c.status == "active" and any(_sellable(b) for b in c.bundles)
-        ]  # fmt: skip
+        rows = cat.list_catalogues(db, tenant_id) if on else []
+        live = [c for c in rows if c.status == "active"]
+        ids = {c.supplier_id for c in live if c.supplier_id}
+        plans = {
+            x.id: supplier_svc.plan_types(x)
+            for x in db.scalars(select(Supplier).where(Supplier.id.in_(ids or {""})))
+        }
+        rows = [c for c in live if any(_sellable(c, b, plans) for b in c.bundles)]
         isos = {i for c in rows for i in (c.countries or [])}
         found = db.scalars(select(GeoCountry).where(GeoCountry.iso2.in_(isos or {"--"})))
         countries = {g.iso2: g for g in found}
-        return cls(card.currency if card else None, rows, countries)
+        return cls(card.currency if card else None, rows, countries, plans)
+
+    def sells(self, c: PartnerCatalogue, b: CatalogueBundle) -> bool:
+        return _sellable(c, b, self.plans)
 
     def offers(self) -> list[Offer]:
-        return [Offer(c, b) for c in self.catalogues for b in c.bundles if _sellable(b)]
+        return [Offer(c, b) for c in self.catalogues for b in c.bundles if self.sells(c, b)]
 
     def offer(self, bundle_id: str) -> Offer | None:
         return next((o for o in self.offers() if o.bundle.id == bundle_id), None)
@@ -207,7 +219,9 @@ class Shelf:
         return rows
 
 
-def _sellable(b: CatalogueBundle) -> bool:
+def _sellable(c: PartnerCatalogue, b: CatalogueBundle, plans: dict[str, list[str]]) -> bool:
+    if c.supplier_id in plans and b.service not in plans[c.supplier_id]:
+        return False
     return b.is_active and b.price is not None and b.price > 0
 
 
@@ -252,7 +266,7 @@ def catalogue_out(c: PartnerCatalogue, shelf: Shelf) -> dict[str, Any]:
         "image_url": c.image_url, "icon": c.icon, "popular": c.is_popular,
         "favourite": c.is_favorite,
         "countries": [country_out(shelf.countries.get(i), i) for i in c.countries or []],
-        "plans": [plan_out(Offer(c, b), shelf.currency) for b in c.bundles if _sellable(b)],
+        "plans": [plan_out(Offer(c, b), shelf.currency) for b in c.bundles if shelf.sells(c, b)],
     }  # fmt: skip
 
 

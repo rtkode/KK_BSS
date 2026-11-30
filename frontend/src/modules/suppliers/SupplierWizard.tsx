@@ -9,8 +9,8 @@ import { Alert, Button, Card, Check, Field, Select, Spinner, cx, fmtDate } from 
 import { CONTINENTS, Flag, useCountries, useGeoNames, useRegions, type Country } from "@/modules/geo/geo";
 import {
   AUTH_TYPES, BILLING, CONTACT_ROLES, Chips, ENVIRONMENTS, KINDS, MaskedSecret, PORTAL_PURPOSES, PROTOCOLS, PURPOSES,
-  SERVICES, SIM_TYPES, STEPS, TECHNOLOGIES, networksToText, revealer, splitList, supplierKeys, textToNetworks,
-  useSupplier, useSupplierRights, type StepKey, type Supplier,
+  PLAN_TYPES, SERVICES, SIM_TYPES, STEPS, TECHNOLOGIES, networksToText, revealer, splitList, supplierKeys, textToNetworks,
+  useSupplier, useSupplierRights, type PlanType, type StepKey, type Supplier,
 } from "./suppliers";
 import { SupplierSummaryView } from "./SupplierPage";
 import { MarketsPicker } from "@/modules/network/MarketsPicker";
@@ -305,11 +305,12 @@ function ContactsStep({ s, index, onNext, onBack }: StepProps) {
 function ServicesStep({ s, index, onNext, onBack }: StepProps) {
   const t = useT();
   const [f, setF] = useState({
-    services: s.services.length ? s.services : ["data"], sim_types: s.sim_types.length ? s.sim_types : ["esim"], technologies: s.technologies.length ? s.technologies : ["4g", "5g"],
+    services: s.services.length ? s.services : ["data"],
+    plan_types: (s.plan_types.length ? s.plan_types : ["data"]) as PlanType[], sim_types: s.sim_types.length ? s.sim_types : ["esim"], technologies: s.technologies.length ? s.technologies : ["4g", "5g"],
     smdp_address: v(s.smdp_address), default_apn: v(s.default_apn), currency: v(s.currency), billing_model: v(s.billing_model),
     payment_terms_days: s.payment_terms_days == null ? "" : String(s.payment_terms_days), contract_start: v(s.contract_start), contract_end: v(s.contract_end),
   });
-  const full = SERVICES.every((x) => f.services.includes(x));
+  const full = f.plan_types.includes("full");
   const save = useStepSave(s, () => {
     const body: Schemas["ServicesForm"] = {
       ...f, payment_terms_days: f.payment_terms_days === "" ? null : Number(f.payment_terms_days),
@@ -317,10 +318,19 @@ function ServicesStep({ s, index, onNext, onBack }: StepProps) {
     };
     return call(api.PUT("/api/v1/suppliers/{supplier_id}/services", { params: { path: { supplier_id: s.id } }, body }));
   }, onNext);
-  const plan = (k: "data" | "full", title: string, text: string) => {
-    const on = k === "full" ? full : f.services.length === 1;
+  // Each card switches its plan type on or off; at least one stays on. Full service brings
+  // voice and SMS (fine-tuned below); without it the supplier carries data alone.
+  const plan = (k: PlanType, title: string, text: string) => {
+    const on = f.plan_types.includes(k);
+    const toggle = () => {
+      const next = PLAN_TYPES.filter((p) => (p === k ? !on : f.plan_types.includes(p)));
+      if (!next.length) return;
+      const hasFull = next.includes("full");
+      const services = hasFull ? (f.services.length > 1 ? f.services : [...SERVICES]) : ["data"];
+      setF({ ...f, plan_types: next, services });
+    };
     return (
-      <button type="button" aria-pressed={on} onClick={() => setF({ ...f, services: k === "full" ? [...SERVICES] : ["data"] })}
+      <button type="button" aria-pressed={on} onClick={toggle}
         className={cx("flex-1 rounded-2xl border p-4 text-left transition", on ? "border-brand bg-brand/5 ring-2 ring-brand/30" : "border-slate-200 hover:border-slate-300")}>
         <span className="flex items-center gap-2 font-semibold text-slate-900"><Wifi className="h-4 w-4" />{title}</span>
         <span className="mt-1 block text-sm text-slate-600">{text}</span>
@@ -331,15 +341,19 @@ function ServicesStep({ s, index, onNext, onBack }: StepProps) {
   return (
     <StepCard title={t("suppliers.steps.services.title")} intro={t("suppliers.steps.services.intro")} onSubmit={() => save.mutate(undefined)}
       footer={<Footer index={index} busy={save.isPending} error={save.error} onBack={onBack} />}>
-      <Section title={t("suppliers.services.what")}>
+      <Section title={t("suppliers.services.what")} hint={t("suppliers.services.pickBoth")}>
         <div className="flex flex-col gap-3 sm:flex-row">
           {plan("data", t("suppliers.services.dataOnly"), t("suppliers.services.dataOnlyText"))}
           {plan("full", t("suppliers.services.full"), t("suppliers.services.fullText"))}
         </div>
-        <div>
-          <p className="mb-1.5 text-xs text-slate-500">{t("suppliers.services.exact")}</p>
-          <Chips options={SERVICES} value={f.services} locked={["data"]} onChange={(x) => setF({ ...f, services: ["data", ...x.filter((y) => y !== "data")] })} label={(o) => t(`suppliers.service.${o}`)} />
-        </div>
+        {full && (
+          <div>
+            <p className="mb-1.5 text-xs text-slate-500">{t("suppliers.services.fullIncludes")}</p>
+            <Chips options={SERVICES} value={f.services} locked={["data"]}
+              onChange={(x) => { const services = ["data", ...x.filter((y) => y !== "data")]; if (services.length > 1) setF({ ...f, services }); }}
+              label={(o) => t(`suppliers.service.${o}`)} />
+          </div>
+        )}
       </Section>
       <Section title={t("suppliers.services.sims")}>
         <Chips options={SIM_TYPES} value={f.sim_types} onChange={(x) => setF({ ...f, sim_types: x })} label={(o) => t(`suppliers.sim.${o}Long`)} />

@@ -117,7 +117,7 @@ export function SuppliersPage() {
                       </div>
                     </td>
                     <td className="hidden px-2 py-2 md:table-cell">
-                      <div className="text-slate-800">{serviceLabel(s.services)}</div>
+                      <div className="text-slate-800">{serviceLabel(s.services, s.plan_types)}</div>
                       <div className="text-xs text-slate-500">{s.sim_types.map((x) => t(`suppliers.sim.${x}`)).join(" · ")}</div>
                     </td>
                     <td className="hidden px-2 py-2 tabular-nums text-slate-700 sm:table-cell">{s.countries}</td>

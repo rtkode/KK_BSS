@@ -320,3 +320,42 @@ def test_legacy_inventory_import(legacy_admin: Session) -> None:
     assert (s5["status"], s5["assigned_to"]) == ("assigned", "Jane Doe")
     again = admin.post(f"{API}/legacy/import", json={"apply": True}).json()
     assert again["new"] == 0 and again["existing"] == 4
+
+
+def test_sims_follow_the_plans_the_supplier_offers(admin: Session) -> None:
+    sid = _supplier(admin)
+    base = {"sim_types": ["esim"], "smdp_address": "smdp.globetel.example.com"}
+    admin.put(f"{SUPPLIERS}/{sid}/services", json=base | {"services": ["data"]})
+    opt = next(s for s in admin.get(f"{API}/options").json()["suppliers"] if s["id"] == sid)
+    assert opt["plan_types"] == ["data"]
+
+    # Data only: a full-service SIM is refused, by hand and in a file.
+    r = admin.post(f"{API}/sims", json={"iccid": iccid(1), "supplier_id": sid,
+                                        "form_factor": "esim", "service_type": "F"})  # fmt: skip
+    assert r.status_code == 422 and "doesn't offer full service" in r.text
+    r = _upload(admin, sid, f"ICCID,Service Type\n{iccid(1)},F\n{iccid(2)},D\n").json()
+    assert [e["row"] for e in r["errors"]] == [2]
+    assert "doesn't offer full service" in r["errors"][0]["messages"][0]
+    assert _upload(admin, sid, f"ICCID\n{iccid(1)}\n", service_type="F").status_code == 422
+    # With one kind of plan, a file needs no Service Type: the SIMs are all that kind.
+    r = _upload(admin, sid, f"ICCID\n{iccid(3)}\n").json()
+    assert r["error_rows"] == 0 and r["by_kind"] == {"esim:D:new": 1}
+
+    # Full service only: files without a Service Type load as F.
+    full = base | {"services": ["data", "voice", "sms"], "plan_types": ["full"]}
+    assert admin.put(f"{SUPPLIERS}/{sid}/services", json=full).status_code == 200
+    r = _upload(admin, sid, f"ICCID\n{iccid(3)}\n", apply=True).json()
+    assert r["by_kind"] == {"esim:F:new": 1}
+    sim = admin.get(f"{API}/sims/by-iccid/{iccid(3)}").json()
+    assert sim["service_type"] == "F"
+    keep = ("form_factor", "received_on", "msisdn", "imsi", "lot")
+    edit = {k: sim[k] for k in keep} | {"service_type": "D"}
+    assert admin.put(f"{API}/sims/{sim['id']}", json=edit).status_code == 422
+
+    # Both: either kind is taken, and a file must say which.
+    both = full | {"plan_types": ["data", "full"]}
+    assert admin.put(f"{SUPPLIERS}/{sid}/services", json=both).status_code == 200
+    r = _upload(admin, sid, f"ICCID,Service Type\n{iccid(4)},F\n{iccid(5)},D\n{iccid(6)},\n").json()
+    assert [e["row"] for e in r["errors"]] == [4]
+    assert "No Service Type" in r["errors"][0]["messages"][0]
+    assert admin.put(f"{API}/sims/{sim['id']}", json=edit).status_code == 200

@@ -46,6 +46,7 @@ from app.modules.suppliers.router import _platform
 from app.modules.suppliers.s2p import profile_slots
 from app.services import audit, geo_legacy
 from app.services import sim_inventory as svc
+from app.services import suppliers as supplier_svc
 from app.services.partners import assigned_supplier_ids, descendants
 from app.services.supplier_rates import RateFileError
 
@@ -495,6 +496,7 @@ class OptionSupplier(BaseModel):
     status: str
     sim_types: list[str]
     services: list[str]
+    plan_types: list[str] = []
     currency: str | None
     kind: str = "mno"
     # An S2P profile: its suppliers in ICCID order (one ICCID each on every SIM).
@@ -794,7 +796,8 @@ def options(db: DbDep, view: StockCtx) -> InventoryOptions:
     return InventoryOptions(
         suppliers=[OptionSupplier(id=s.id, code=s.code, name=s.name, status=s.status,
                                   sim_types=list(s.sim_types or []),
-                                  services=list(s.services or []), currency=s.currency,
+                                  services=list(s.services or []),
+                                  plan_types=supplier_svc.plan_types(s), currency=s.currency,
                                   kind=s.kind, slots=[x.name for _, x in profile_slots(db, s.id)]
                                   if s.kind == PROFILE else [])
                    for s in sups],
@@ -1139,10 +1142,23 @@ def _snap(s: SimCard) -> dict[str, Any]:
     return {k: _plain(getattr(s, k)) for k in SNAP}
 
 
+def _not_offered(sup: Supplier, service_type: str) -> str:
+    what = "full service" if service_type == "F" else "data-only plans"
+    return f"{sup.name} doesn't offer {what}."
+
+
+def _check_service(sup: Supplier, service_type: str) -> None:
+    """A SIM's service type must be one its supplier offers (D data only, F full service)."""
+    if service_type not in supplier_svc.sim_service_types(sup):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
+                            [_not_offered(sup, service_type)])  # fmt: skip
+
+
 @router.post("/sims", response_model=SimDetail, status_code=status.HTTP_201_CREATED)
 def create_sim(form: SimCreate, db: DbDep, meta: MetaDep, settings: SettingsDep,
                ctx: ManageCtx) -> SimDetail:  # fmt: skip
     sup = _supplier(db, form.supplier_id)
+    _check_service(sup, form.service_type)
     _check_tenant(db, form.tenant_id)
     slots = _slots(db, sup)
     all_iccids = [form.iccid, *form.more_iccids]
@@ -1238,6 +1254,8 @@ def update_sim(sim_id: str, form: SimUpdate, db: DbDep, meta: MetaDep, settings:
     if s.status == "terminated":
         raise HTTPException(status.HTTP_409_CONFLICT, "sim_terminated")
     _check_tenant(db, form.tenant_id)
+    if form.service_type != s.service_type:
+        _check_service(_supplier(db, s.supplier_id), form.service_type)
     before = _snap(s)
     for k, v in form.model_dump(exclude={"secrets"}).items():
         setattr(s, k, v)
@@ -1413,6 +1431,13 @@ def import_file(
     when they are still untouched in stock from the same supplier). Rows with errors stop the
     load unless skip_errors is set, in which case only the good rows are loaded."""
     sup = _supplier(db, supplier_id)
+    offered = supplier_svc.sim_service_types(sup)
+    if service_type is not None and service_type not in offered:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
+                            [_not_offered(sup, service_type)])  # fmt: skip
+    # A supplier with one kind of plan needs no Service Type column: its SIMs are all that kind.
+    if service_type is None and len(offered) == 1:
+        service_type = "F" if offered[0] == "F" else "D"
     limit = settings.max_upload_bytes * 20
     data = file.file.read(limit + 1)
     if len(data) > limit:
@@ -1459,6 +1484,8 @@ def import_file(
         if "service_type" not in p.values and service_type is None and \
                 not any(e.startswith("Service Type") for e in p.errors):  # fmt: skip
             p.errors.append("No Service Type: add the column or pick one for the whole file.")
+        if (row_service := p.values.get("service_type")) and row_service not in offered:
+            p.errors.append(f"Service Type {row_service}: {_not_offered(sup, row_service)}")
         if p.provider and _norm(p.provider) not in names:
             p.warnings.append(f"Provider in the file is “{p.provider}”, not {sup.name}.")
         if form_factor == "psim" and p.values.get("form_factor", "psim") == "psim" and \
@@ -1519,7 +1546,8 @@ def import_file(
         if p.row not in action or not p.iccid:
             continue
         form = p.values.get("form_factor", form_factor)
-        service = p.values.get("service_type", service_type) or "D"
+        service = (p.values.get("service_type", service_type)
+                   or supplier_svc.default_sim_service(sup))  # fmt: skip
         kinds[f"{form}:{service}:{action[p.row]}"] += 1
         if len(preview) < 25:
             preview.append(PreviewRow(
@@ -1586,7 +1614,8 @@ def import_file(
                 new_rows.append({
                     "id": sim_id, "iccid": p.iccid, "supplier_id": sup.id,
                     "batch_id": batch.id, "form_factor": v.get("form_factor", form_factor),
-                    "service_type": v.get("service_type", service_type) or "D", "status": st,
+                    "service_type": v.get("service_type", service_type)
+                    or supplier_svc.default_sim_service(sup), "status": st,
                     **{k: v.get(k) for k in ("msisdn", "msisdn2", "msisdn3", "imsi", "imsi2",
                                              "imsi3", "subscription_id", "eid", "lot", "notes",
                                              "assigned_to")},

@@ -20675,6 +20675,17 @@
           "countries": {
             "type": "integer",
             "title": "Countries"
+          },
+          "plan_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Plan Types",
+            "default": [
+              "data",
+              "full"
+            ]
           }
         },
         "type": "object",
@@ -30175,6 +30186,14 @@
             "type": "array",
             "title": "Services"
           },
+          "plan_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Plan Types",
+            "default": []
+          },
           "currency": {
             "anyOf": [
               {
@@ -37199,6 +37218,20 @@
             "type": "array",
             "title": "Services"
           },
+          "plan_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Types"
+          },
           "sim_types": {
             "items": {
               "type": "string"
@@ -37372,6 +37405,13 @@
             "type": "array",
             "title": "Services"
           },
+          "plan_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Plan Types"
+          },
           "sim_types": {
             "items": {
               "type": "string"
@@ -37485,6 +37525,7 @@
           "phone",
           "contact_name",
           "services",
+          "plan_types",
           "sim_types",
           "currency",
           "billing_model",
@@ -38406,6 +38447,20 @@
             "type": "array",
             "minItems": 1,
             "title": "Services"
+          },
+          "plan_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Types"
           },
           "sim_types": {
             "items": {
@@ -42047,6 +42102,14 @@
             "type": "boolean",
             "title": "Assigned"
           },
+          "plan_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Plan Types",
+            "default": []
+          },
           "kind": {
             "type": "string",
             "title": "Kind",
@@ -42319,6 +42382,13 @@
             "type": "array",
             "title": "Services"
           },
+          "plan_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Plan Types"
+          },
           "sim_types": {
             "items": {
               "type": "string"
@@ -42511,6 +42581,7 @@
           "support_phone",
           "support_hours",
           "services",
+          "plan_types",
           "sim_types",
           "technologies",
           "smdp_address",
@@ -42794,6 +42865,13 @@
             "type": "array",
             "title": "Services"
           },
+          "plan_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Plan Types"
+          },
           "sim_types": {
             "items": {
               "type": "string"
@@ -42884,6 +42962,7 @@
           "status",
           "setup_step",
           "services",
+          "plan_types",
           "sim_types",
           "country_iso2",
           "countries",

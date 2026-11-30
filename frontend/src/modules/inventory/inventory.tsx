@@ -131,6 +131,14 @@ export function FormChip({ form }: { form: string }) {
   );
 }
 
+/** The SIM service types a supplier's stock may hold, from the plans it offers (D data only,
+ *  F full service). A supplier whose plans aren't set up yet takes either. */
+export function offeredServices(s?: { plan_types?: string[] } | null): ("D" | "F")[] {
+  const plans = s?.plan_types ?? [];
+  if (!plans.length) return ["D", "F"];
+  return (["D", "F"] as const).filter((c) => plans.includes(c === "D" ? "data" : "full"));
+}
+
 export function useServiceName() {
   const t = useT();
   return (s: string) => (s === "F" || s === "D" ? t(`inventory.service.${s}`) : s);

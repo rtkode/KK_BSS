@@ -50,6 +50,7 @@ from app.models import (
 from app.models.base import utcnow
 from app.models.partner import BILLING_MODELS, CONTACT_ROLES, SEGMENTS
 from app.services import audit, iam, partner_rates, partners, tenants, wallets
+from app.services import suppliers as supplier_svc
 from app.services.media import MediaError, media_url, save_image
 from app.services.tenancy import TenantRuleError, ancestor_ids, can_access
 
@@ -213,6 +214,8 @@ class SupplierChoice(BaseModel):
     sim_types: list[str]
     status: str
     assigned: bool
+    # Plans the supplier offers: "data", "full" or both (SIM service types D / F).
+    plan_types: list[str] = []
     # "s2p_profile" for a profile of a SIM service provider; group those under parent_name.
     kind: str = "mno"
     parent_id: str | None = None
@@ -666,6 +669,7 @@ def _detail(db: Session, ctx: SessionContext, t: Tenant) -> PartnerDetail:
             name=s.name,
             country_iso2=s.country_iso2,
             sim_types=list(s.sim_types or []),
+            plan_types=supplier_svc.plan_types(s),
             status=s.status,
             assigned=s.id in assigned,
             kind=s.kind,

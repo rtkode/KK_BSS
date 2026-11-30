@@ -188,10 +188,13 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
     : form.kind === "regional" ? (form.countries.length < 2 ? t("catalogues.rule.regional") : null)
     : form.countries.length < 2 || (table.size > 0 && continents.size < 2) ? t("catalogues.rule.global") : null;
   const live = costed.filter((r) => r.is_active);
+  // The bundle services the supplier offers: data only, full service, or both.
+  const plans: Service[] = (ctx.suppliers.find((x) => x.id === form.supplier_id)?.plan_types as Service[] | undefined) ?? ["data", "full"];
   const problems: (string | null)[] = [
     form.name.trim() ? null : t("catalogues.steps.needName"),
     countryProblem,
-    !costed.length ? t("catalogues.steps.needBundle") : costed.some((r) => r.cost == null) ? t("catalogues.steps.needCost") : null,
+    !costed.length ? t("catalogues.steps.needBundle") : costed.some((r) => !plans.includes(r.service)) ? t("catalogues.steps.serviceNotOffered")
+      : costed.some((r) => r.cost == null) ? t("catalogues.steps.needCost") : null,
     live.some((r) => r.price == null) ? t("catalogues.steps.needPrice") : !live.length ? t("catalogues.steps.needLive") : null,
     null,
   ];
@@ -213,7 +216,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
 
   const drift = detail?.cost_changes ?? 0;
   const title = form.name || (detail ? detail.name : t("catalogues.editor.newTitle"));
-  const bundlesProps = { rows: costed, avg, currency, disabled: !manage || !form.countries.length, setRow, addRows, removeRow };
+  const bundlesProps = { rows: costed, avg, currency, plans, disabled: !manage || !form.countries.length, setRow, addRows, removeRow };
 
   return (
     <div className="min-w-0">
@@ -581,16 +584,18 @@ function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disable
 type Costed = Row & { cost: number | null; high: number | null };
 
 type BundlesProps = {
-  rows: Costed[]; avg: Avgs | null; currency: string; disabled: boolean;
+  rows: Costed[]; avg: Avgs | null; currency: string; plans: Service[]; disabled: boolean;
   setRow: (key: string, p: Partial<Row>) => void; addRows: (sizes: number[], days: number[], service?: Service) => void;
   removeRow: (key: string) => void;
 };
 
-function BundlesStep({ rows, avg, currency, disabled, setRow, addRows, removeRow }: BundlesProps) {
+function BundlesStep({ rows, avg, currency, plans, disabled, setRow, addRows, removeRow }: BundlesProps) {
   const t = useT();
   const [sizes, setSizes] = useState<number[]>([1, 3, 5]);
   const [days, setDays] = useState<number[]>([7, 30]);
-  const [service, setService] = useState<Service>("data");
+  const [picked, setService] = useState<Service>("data");
+  // Quick add only offers what the supplier sells.
+  const service = plans.includes(picked) ? picked : plans[0] ?? "data";
   const flip = (list: number[], v: number) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v].sort((a, b) => a - b));
 
   return (
@@ -607,7 +612,8 @@ function BundlesStep({ rows, avg, currency, disabled, setRow, addRows, removeRow
         <p className="mb-3 text-sm font-medium text-slate-800">{t("catalogues.editor.quickAdd")}</p>
         <div className="space-y-3">
           <QuickRow label={t("catalogues.col.service")}>
-            <Segmented size="sm" value={service} onChange={setService} options={[["data", t("catalogues.service.data")], ["full", t("catalogues.service.full")]]} />
+            <Segmented size="sm" value={service} onChange={(v) => setService(v as Service)} options={plans.map((p) => [p, t(`catalogues.service.${p}`)] as [Service, string])} />
+            {plans.length === 1 && <span className="text-xs text-slate-500">{t("catalogues.steps.onlyService", { service: t(`catalogues.service.${plans[0] ?? "data"}`) })}</span>}
           </QuickRow>
           <QuickRow label={t("catalogues.col.data")}>
             {SIZES_GB.map((s) => <Chip key={s} on={sizes.includes(s)} onClick={() => setSizes(flip(sizes, s))}>{s} GB</Chip>)}
@@ -642,7 +648,7 @@ function BundlesStep({ rows, avg, currency, disabled, setRow, addRows, removeRow
             {rows.length === 0 ? (
               <tr><td colSpan={7} className="px-6 py-10 text-center text-sm text-slate-500">{t("catalogues.editor.noBundles")}</td></tr>
             ) : rows.map((r) => (
-              <StructureRow key={r.key} r={r} avg={avg} disabled={disabled} set={(p) => setRow(r.key, p)} remove={() => removeRow(r.key)} />
+              <StructureRow key={r.key} r={r} avg={avg} plans={plans} disabled={disabled} set={(p) => setRow(r.key, p)} remove={() => removeRow(r.key)} />
             ))}
           </tbody>
         </table>
@@ -671,7 +677,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 
 const cellCls = "rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm tabular-nums focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:bg-slate-50";
 
-function StructureRow({ r, avg, disabled, set, remove }: { r: Costed; avg: Avgs | null; disabled: boolean; set: (p: Partial<Row>) => void; remove: () => void }) {
+function StructureRow({ r, avg, plans, disabled, set, remove }: { r: Costed; avg: Avgs | null; plans: Service[]; disabled: boolean; set: (p: Partial<Row>) => void; remove: () => void }) {
   const t = useT();
   const cannot = avg && r.cost == null;
   return (
@@ -679,9 +685,9 @@ function StructureRow({ r, avg, disabled, set, remove }: { r: Costed; avg: Avgs 
       <td className="py-2 pl-6 pr-2">
         <select className={cx(cellCls, "w-[124px]")} value={r.service} disabled={disabled} aria-label={t("catalogues.col.service")}
           onChange={(e) => { const s = e.target.value as Service; set({ service: s, voice_minutes: s === "full" ? r.voice_minutes ?? 100 : null, sms_count: s === "full" ? r.sms_count ?? 50 : null }); }}>
-          <option value="data">{t("catalogues.service.data")}</option>
-          <option value="full">{t("catalogues.service.full")}</option>
+          {(["data", "full"] as const).filter((x) => plans.includes(x) || x === r.service).map((x) => <option key={x} value={x}>{t(`catalogues.service.${x}`)}</option>)}
         </select>
+        {!plans.includes(r.service) && <span className="mt-1 block text-xs text-rose-600">{t("catalogues.steps.notOffered")}</span>}
       </td>
       <td className="px-2 py-2">
         <div className="flex items-center gap-1">

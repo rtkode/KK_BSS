@@ -76,8 +76,11 @@ class Supplier(TimestampMixin, Base):
     support_phone: Mapped[str | None] = mapped_column(String(40), nullable=True)
     support_hours: Mapped[str | None] = mapped_column(String(120), nullable=True)
 
-    # Services: data only, or full service (data, voice and SMS).
+    # What the network carries: data, voice, sms (voice and SMS only with full-service plans).
     services: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    # The plans it offers: "data" (data only), "full" (data, voice and SMS), or both. Carried
+    # through to SIM stock (service type D / F), catalogue bundles and the shop.
+    plan_types: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     sim_types: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)  # esim, psim
     technologies: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     smdp_address: Mapped[str | None] = mapped_column(String(255), nullable=True)  # eSIM SM-DP+

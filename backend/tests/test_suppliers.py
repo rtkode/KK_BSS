@@ -93,6 +93,7 @@ def test_step_by_step_setup_then_activate(admin: Session) -> None:
     })  # fmt: skip
     assert r.status_code == 200, r.text
     assert r.json()["technologies"] == ["4g", "5g"] and r.json()["currency"] == "USD"
+    assert r.json()["plan_types"] == ["data"]
     assert admin.put(f"{API}/{sid}/services", json={"services": ["voice"], "sim_types":
                      ["esim"]}).status_code == 422  # fmt: skip
 
@@ -112,6 +113,23 @@ def test_step_by_step_setup_then_activate(admin: Session) -> None:
               "sim_types": ["esim"], "smdp_address": "smdp.globetel.example.com"})  # fmt: skip
     s = admin.put(f"{API}/{sid}/coverage", json={"countries": coverage}).json()
     assert next(c for c in s["coverage"] if c["country_iso2"] == "DE")["voice"] is True
+    assert s["plan_types"] == ["full"]
+
+    # Both: data-only plans and full-service plans from the same supplier.
+    both = {"services": ["data", "voice", "sms"], "plan_types": ["full", "data"],
+            "sim_types": ["esim"], "smdp_address": "smdp.globetel.example.com"}  # fmt: skip
+    r = admin.put(f"{API}/{sid}/services", json=both)
+    assert r.status_code == 200, r.text
+    assert r.json()["plan_types"] == ["data", "full"]
+    assert r.json()["services"] == ["data", "voice", "sms"]
+    assert next(x for x in admin.get(API).json() if x["id"] == sid)["plan_types"] == [
+        "data", "full"]  # fmt: skip
+    # Full service needs voice or SMS; data only carries data alone.
+    assert admin.put(f"{API}/{sid}/services", json=both | {"services": ["data"]}
+                     ).status_code == 422  # fmt: skip
+    assert admin.put(f"{API}/{sid}/services", json=both | {"plan_types": ["voice"]}
+                     ).status_code == 422  # fmt: skip
+    admin.put(f"{API}/{sid}/services", json=both)
 
     s = admin.put(f"{API}/{sid}/connections", json={"connections": [_connection()]}).json()
     conn = s["connections"][0]
@@ -275,7 +293,7 @@ def test_legacy_preview_then_import(legacy_admin: Session) -> None:
     # Same id as in tele2.
     s = admin.get(f"{API}/{OLD_ID}").json()
     assert (s["id"], s["code"], s["status"]) == (OLD_ID, "PCCWGLOBAL", "draft")
-    assert s["services"] == ["data", "voice", "sms"]
+    assert s["services"] == ["data", "voice", "sms"] and s["plan_types"] == ["full"]
     assert s["contacts"][0]["name"] == "Mary Chan"
     assert s["connections"][0]["secret_set"] is True
     assert s["connections"][0]["secret_hint"] == "1222"
@@ -286,6 +304,7 @@ def test_legacy_preview_then_import(legacy_admin: Session) -> None:
     assert cov["DE"]["technologies"] == ["3g", "4g", "5g"]
     telna = admin.get(f"{API}/old-2").json()
     assert telna["status"] == "inactive" and telna["services"] == ["data"]
+    assert telna["plan_types"] == ["data"]
 
     # Edits here survive a second import, which finds the same ids and adds nothing.
     admin.put(f"{API}/{OLD_ID}/coverage", json={"countries": [{"country_iso2": "DE"}]})

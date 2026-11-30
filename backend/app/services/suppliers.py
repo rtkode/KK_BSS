@@ -41,6 +41,54 @@ from app.services import geo_legacy
 from app.services.geo_legacy import LegacyUnavailable
 
 SERVICES = ("data", "voice", "sms")
+# The plans a supplier offers, and the SIM service type each one uses (F / D in SIM stock).
+PLAN_TYPES = ("data", "full")
+SIM_SERVICE = {"data": "D", "full": "F"}
+
+
+def plan_types_from_services(services: list[str] | None) -> list[str]:
+    """What a supplier set up before plan types existed offered: full service when it carried
+    voice or SMS, otherwise data only."""
+    return ["full"] if {"voice", "sms"} & set(services or []) else ["data"]
+
+
+def plan_types(s: Any) -> list[str]:
+    """The plan types a supplier offers ("data", "full"), in that order. One whose services
+    aren't set up yet isn't held to either."""
+    if s.plan_types:
+        have = set(s.plan_types)
+    elif s.services:
+        have = set(plan_types_from_services(s.services))
+    else:
+        have = set(PLAN_TYPES)
+    return [p for p in PLAN_TYPES if p in have]
+
+
+def sim_service_types(s: Any) -> list[str]:
+    """The SIM service types its stock may hold: D for data-only plans, F for full service."""
+    return [SIM_SERVICE[p] for p in plan_types(s)]
+
+
+def default_sim_service(s: Any) -> str:
+    """The service type a SIM loaded without one gets: data only when offered, else full."""
+    kinds = sim_service_types(s)
+    return "D" if "D" in kinds or not kinds else kinds[0]
+
+
+def clean_plan_types(plans: list[str], services: list[str]) -> tuple[list[str], list[str]]:
+    """Check plan types against the services carried and return both, tidied. Full service needs
+    voice or SMS; a supplier with only data-only plans carries data alone."""
+    have = set(plans)
+    if not have or have - set(PLAN_TYPES):
+        raise ValueError("Pick data only, full service or both.")
+    out = [p for p in PLAN_TYPES if p in have]
+    if "full" in have:
+        if not {"voice", "sms"} & set(services):
+            raise ValueError("Full service plans need voice or SMS (or both).")
+        return out, services
+    return out, ["data"]
+
+
 TECHNOLOGIES = ("2g", "3g", "4g", "5g", "lte_m", "nb_iot")
 
 
@@ -163,6 +211,19 @@ def _json_list(v: Any) -> list[Any]:
     return []
 
 
+def _plan_types(v: Any) -> list[str]:
+    """["Data Bundles", "Full Service"] -> ["data", "full"]: data bundles mean data-only plans,
+    full service or voice bundles mean full-service plans."""
+    out: set[str] = set()
+    for s in _json_list(v):
+        s = str(s).lower()
+        if "full" in s or "voice" in s or "sms" in s:
+            out.add("full")
+        elif "data" in s:
+            out.add("data")
+    return [p for p in PLAN_TYPES if p in out]
+
+
 def _services(v: Any) -> list[str]:
     out: set[str] = set()
     for s in _json_list(v):
@@ -265,6 +326,8 @@ def plan_import(
                 status="draft" if _on(s.get("is_active")) else "inactive", setup_step=1,
                 email=_clean(s.get("email"), 254), phone=_clean(s.get("phone"), 40),
                 services=services or ["data"], sim_types=[], technologies=[],
+                plan_types=_plan_types(s.get("services_provided"))
+                or plan_types_from_services(services),
                 notes="Imported from the previous system (tele2).",
             )  # fmt: skip
             person = _clean(s.get("contact_person"), 120)

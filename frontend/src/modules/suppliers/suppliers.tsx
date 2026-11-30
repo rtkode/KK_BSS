@@ -18,6 +18,11 @@ export const supplierKeys = {
 
 export const KINDS = ["mno", "mvno", "mvne", "aggregator", "hub", "other"] as const;
 export const SERVICES = ["data", "voice", "sms"] as const;
+/** The plans a supplier offers: data only, full service (data, voice and SMS), or both. */
+export const PLAN_TYPES = ["data", "full"] as const;
+export type PlanType = (typeof PLAN_TYPES)[number];
+/** SIM service type codes in stock: D data only, F full service. */
+export const SIM_SERVICE: Record<PlanType, "D" | "F"> = { data: "D", full: "F" };
 export const SIM_TYPES = ["esim", "psim"] as const;
 export const TECHNOLOGIES = ["2g", "3g", "4g", "5g", "lte_m", "nb_iot"] as const;
 export const CONTACT_ROLES = ["commercial", "technical", "support", "billing", "escalation", "other"] as const;
@@ -60,13 +65,17 @@ export function StatusBadge({ status }: { status: string }) {
   return <Badge tone={tone}>{t(`suppliers.status.${status}`)}</Badge>;
 }
 
-/** "Data only" or "Full service", with the parts when it's something in between. */
+/** "Data only", "Full service" or both, with the parts of full service when it isn't all three. */
 export function useServiceLabel() {
   const t = useT();
-  return (services: string[]) => {
-    if (services.length === 3) return t("suppliers.services.full");
-    if (services.length === 1 && services[0] === "data") return t("suppliers.services.dataOnly");
-    return services.map((s) => t(`suppliers.service.${s}`)).join(" + ") || "—";
+  return (services: string[], plans: string[] = []) => {
+    if (!services.length) return "—";
+    const full = plans.length ? plans.includes("full") : services.some((s) => s !== "data");
+    const data = plans.length ? plans.includes("data") : !full;
+    const fullLabel = services.length === 3 ? t("suppliers.services.full")
+      : `${t("suppliers.services.full")} (${services.map((s) => t(`suppliers.service.${s}`)).join(" + ")})`;
+    if (full && data) return t("suppliers.services.both", { full: fullLabel });
+    return full ? fullLabel : t("suppliers.services.dataOnly");
   };
 }
 

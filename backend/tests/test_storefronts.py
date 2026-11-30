@@ -375,3 +375,46 @@ def test_builtin_templates_install_once(client: Any) -> None:
         assert s.get(Storefront, tenants[0].id).version_id == v.id
         if len(tenants) > 1:
             assert s.get(Storefront, tenants[1].id).version_id == "old-mine"
+
+
+def test_bundles_follow_the_plans_the_supplier_offers(admin: Session) -> None:
+    """A supplier offering data only can't carry full-service bundles, and a bundle whose
+    supplier stops offering its service leaves the shop."""
+    sup = "/api/v1/suppliers"
+    t = upload(admin, make_zip()).json()
+    pid, sid = _live_partner(admin)
+    base = {"sim_types": ["esim"], "smdp_address": "smdp.example.com"}
+    admin.put(f"{sup}/{sid}/services", json=base | {"services": ["data"]})
+    listed = admin.get(CATS, params={"tenant_id": pid}).json()["suppliers"]
+    assert [s["plan_types"] for s in listed if s["id"] == sid] == [["data"]]
+
+    full = {"service": "full", "data_amount": 2, "data_unit": "GB", "voice_minutes": 100,
+            "sms_count": 50, "validity_days": 30, "price": 300}  # fmt: skip
+    body = cat_body(sid)
+    body["bundles"] = [*body["bundles"], full]
+    r = admin.post(CATS, params={"tenant_id": pid}, json=body)
+    assert r.status_code == 422 and "doesn't offer full service" in r.text
+
+    # The same supplier offering both takes data-only and full-service bundles.
+    both = base | {"services": ["data", "voice", "sms"], "plan_types": ["data", "full"]}
+    assert admin.put(f"{sup}/{sid}/services", json=both).status_code == 200
+    c = admin.post(CATS, params={"tenant_id": pid}, json=body)
+    assert c.status_code == 201, c.text
+    r = admin.post(f"{CATS}/{c.json()['id']}/status",
+                   json={"status": "active", "confirm_below_cost": True})  # fmt: skip
+    assert r.status_code == 200, r.text
+    admin.put(f"{API}/{pid}", json={"template_id": t["id"], "display_name": "Nova"})
+    assert admin.post(f"{PARTNERS}/{pid}/activate").status_code == 200
+    assert admin.post(f"{API}/{pid}/status", json={"enabled": True}).status_code == 200
+    slug = admin.get(f"/api/v1/tenants/{pid}").json()["slug"]
+
+    def services() -> list[str]:
+        cats = admin.client.get(f"{STORE}/stores/{slug}/catalogues").json()
+        return sorted(p["service"] for x in cats for p in x["plans"])
+
+    assert services() == ["data", "data", "full"]
+    # Full service only now: the data-only bundles leave the shop, and come back with it.
+    admin.put(f"{sup}/{sid}/services", json=both | {"plan_types": ["full"]})
+    assert services() == ["full"]
+    admin.put(f"{sup}/{sid}/services", json=both)
+    assert services() == ["data", "data", "full"]

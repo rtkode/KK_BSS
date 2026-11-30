@@ -30,13 +30,16 @@ from app.models import (
     GeoRegion,
     PartnerCatalogue,
     PartnerRateCard,
+    Supplier,
     Tenant,
     TenantStatus,
     TenantType,
 )
+from app.models.catalogue import BUNDLE_SERVICES
 from app.services import audit, partners
 from app.services import catalogues as svc
 from app.services import partner_rates as pr
+from app.services import suppliers as supplier_svc
 from app.services.media import media_url
 
 router = APIRouter(prefix="/catalogues", tags=["catalogues"])
@@ -112,6 +115,8 @@ class CatalogueSupplier(BaseModel):
     id: str  # "" for rate card lines not tied to a supplier
     name: str
     countries: int
+    # The bundles it can carry: "data" (data only), "full" (full service), or both.
+    plan_types: list[str] = ["data", "full"]
 
 
 class BundleOut(BaseModel):
@@ -309,6 +314,16 @@ class _Ctx:
         self.card = svc.active_rate_card(db, t.id)
         self.table = svc.base_rates(self.card) if self.card else {}
         self.names = pr.supplier_names(db, {s for s in self.table if s})
+        self.plans = {
+            x.id: supplier_svc.plan_types(x)
+            for x in db.scalars(
+                select(Supplier).where(Supplier.id.in_([s for s in self.table if s] or [""]))
+            )
+        }
+
+    def plan_types(self, sid: str | None) -> list[str]:
+        """The bundle services a supplier offers; any for lines not tied to a supplier."""
+        return self.plans.get(sid or "", list(BUNDLE_SERVICES))
 
     def avg(self, c: PartnerCatalogue) -> dict[str, svc.Average] | None:
         table = self.table.get(_key(c))
@@ -415,6 +430,13 @@ def _apply(db: Session, c: PartnerCatalogue, body: CatalogueIn, rc: _Ctx) -> Non
         raise _bad(str(e)) from None
     if body.region_id is not None and db.get(GeoRegion, body.region_id) is None:
         raise _bad("That region doesn't exist.")
+    offered = rc.plan_types(body.supplier_id)
+    if missing := sorted({x.service for x in body.bundles} - set(offered)):
+        what = "full service" if "full" in missing else "data-only"
+        raise _bad(
+            f"This supplier doesn't offer {what} plans: change those bundles or pick "
+            "another supplier."
+        )
     seen: set[tuple[Any, ...]] = set()
     for x in body.bundles:
         if x.data_amount > MAX_AMOUNT:
@@ -552,7 +574,12 @@ def list_all(db: DbDep, ctx: ViewCtx, tenant_id: uuid.UUID | None = None) -> Cat
     rows = svc.list_catalogues(db, t.id)
     parent = db.get(Tenant, t.parent_id) if t.parent_id else None
     sups = [
-        CatalogueSupplier(id=sid, name=rc.names.get(sid, "") if sid else "", countries=len(table))
+        CatalogueSupplier(
+            id=sid,
+            name=rc.names.get(sid, "") if sid else "",
+            countries=len(table),
+            plan_types=rc.plan_types(sid),
+        )
         for sid, table in rc.table.items()
     ]
     sups.sort(key=lambda s: (s.id == "", s.name.lower()))

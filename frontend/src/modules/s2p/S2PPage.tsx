@@ -7,7 +7,7 @@ import { PageHeader } from "@/app/AdminLayout";
 import { useT } from "@/i18n";
 import { Alert, Badge, Button, Card, Field, Modal, Select, Spinner, fmtDate } from "@/ui";
 import { useCountries, useGeoNames } from "@/modules/geo/geo";
-import { BILLING, Chips, Facts, SERVICES, SIM_TYPES, StatusBadge, supplierKeys, useServiceLabel, useSupplierRights } from "@/modules/suppliers/suppliers";
+import { BILLING, Chips, Facts, PLAN_TYPES, SERVICES, SIM_TYPES, StatusBadge, supplierKeys, useServiceLabel, useSupplierRights } from "@/modules/suppliers/suppliers";
 import { AddS2PSimDialog } from "@/modules/inventory/S2PSimDialog";
 import { ContractBadge, CoverageMap, s2pKeys, simCount, useS2P, type Profile, type S2P } from "./s2p";
 
@@ -17,7 +17,7 @@ const SIM_ORDER = ["available", "reserved", "assigned", "active", "suspended", "
 const toForm = (s?: S2P): Form => ({
   name: s?.name ?? "", code: s?.code ?? "", legal_name: s?.legal_name ?? "", country_iso2: s?.country_iso2 ?? "",
   website: s?.website ?? "", email: s?.email ?? "", phone: s?.phone ?? "", contact_name: s?.contact_name ?? "",
-  services: s?.services ?? ["data"], sim_types: s?.sim_types ?? ["esim"], currency: s?.currency ?? "USD",
+  services: s?.services ?? ["data"], plan_types: s?.plan_types?.length ? s.plan_types : null, sim_types: s?.sim_types ?? ["esim"], currency: s?.currency ?? "USD",
   billing_model: s?.billing_model ?? "", payment_terms_days: s?.payment_terms_days ?? null,
   contract_start: s?.contract_start ?? "", contract_end: s?.contract_end ?? "", notes: s?.notes ?? "",
 });
@@ -111,7 +111,7 @@ export function S2PPage() {
           </Card>
           <Card title={t("s2p.page.services")}>
             <Facts rows={[
-              [t("s2p.form.services"), serviceLabel(s.services)],
+              [t("s2p.form.services"), serviceLabel(s.services, s.plan_types)],
               [t("s2p.form.simTypes"), s.sim_types.map((x) => t(`suppliers.sim.${x}`)).join(" · ")],
               [t("suppliers.services.currency"), s.currency],
               [t("suppliers.services.billing"), s.billing_model ? t(`suppliers.billing.${s.billing_model}`) : null],
@@ -273,6 +273,10 @@ function DetailsForm({ s, onSaved, onCancel }: { s?: S2P; onSaved: (s: S2P) => v
         <legend className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("s2p.form.servicesTerms")}</legend>
         <div><span className="mb-1.5 block text-sm font-medium text-slate-700">{t("s2p.form.services")}</span>
           <Chips options={SERVICES} value={f.services ?? []} onChange={(x) => set({ services: x })} label={(x) => t(`suppliers.service.${x}`)} /></div>
+        <div><span className="mb-1.5 block text-sm font-medium text-slate-700">{t("suppliers.services.what")}</span>
+          <Chips options={PLAN_TYPES} value={f.plan_types ?? (f.services?.some((x) => x !== "data") ? ["full"] : ["data"])}
+            onChange={(x) => x.length && set({ plan_types: x })} label={(x) => t(x === "full" ? "suppliers.services.full" : "suppliers.services.dataOnly")} />
+          <p className="mt-1 text-xs text-slate-500">{t("suppliers.services.pickBoth")}</p></div>
         <div><span className="mb-1.5 block text-sm font-medium text-slate-700">{t("s2p.form.simTypes")}</span>
           <Chips options={SIM_TYPES} value={f.sim_types ?? []} onChange={(x) => set({ sim_types: x })} label={(x) => t(`suppliers.sim.${x}`)} /></div>
         <Field label={t("suppliers.services.currency")} value={v("currency")} maxLength={3} onChange={(e) => set({ currency: e.target.value.toUpperCase() })} />

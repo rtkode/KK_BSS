@@ -7,7 +7,7 @@ import { useT } from "@/i18n";
 import { Alert, Button, Modal, cx } from "@/ui";
 import { supplierKeys } from "@/modules/suppliers/suppliers";
 import { Segmented, today } from "@/modules/suppliers/rates";
-import { STATUSES, SimStatusBadge, fmtNum, invKeys, useOptions, useServiceName, type Form, type SimDetail, type SimStatus } from "./inventory";
+import { STATUSES, SimStatusBadge, fmtNum, invKeys, offeredServices, useOptions, useServiceName, type Form, type SimDetail, type SimStatus } from "./inventory";
 
 const input = "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/30";
 
@@ -83,6 +83,10 @@ function SimEditor({ sim, onClose }: { sim?: SimDetail; onClose: () => void }) {
   const set = <K extends keyof SimForm>(k: K, v: SimForm[K]) => setF((p) => ({ ...p, [k]: v }));
   const supplier = options.data?.suppliers.find((s) => s.id === f.supplier_id);
   const currency = f.currency || supplier?.currency || "";
+  // Only the service types the supplier offers (D data only, F full service); a remembered
+  // choice it doesn't offer falls back to the one it does.
+  const offered = offeredServices(supplier);
+  const serviceType = sim || offered.includes(f.service_type) ? f.service_type : offered[0] ?? "D";
   const slots = supplier?.slots ?? [];
   const otherIccids = slots.slice(1).map((_, i) => cleanIccid(others[i] ?? ""));
   const othersOk = otherIccids.every((x) => /^\d{18,22}$/.test(x)) && new Set([cleanIccid(f.iccid), ...otherIccids]).size === slots.length || slots.length < 2;
@@ -109,7 +113,7 @@ function SimEditor({ sim, onClose }: { sim?: SimDetail; onClose: () => void }) {
       for (const k of SECRET_KEYS) { if (f[k].trim()) secrets[k] = f[k].trim(); else if (clear.has(k)) secrets[k] = ""; }
       const holder = sim || HOLDER_STATUSES.includes(f.status);
       const body = {
-        form_factor: f.form_factor, service_type: f.service_type, msisdn: nul(f.msisdn), msisdn2: nul(f.msisdn2), msisdn3: nul(f.msisdn3),
+        form_factor: f.form_factor, service_type: serviceType, msisdn: nul(f.msisdn), msisdn2: nul(f.msisdn2), msisdn3: nul(f.msisdn3),
         imsi: nul(f.imsi), imsi2: nul(f.imsi2), imsi3: nul(f.imsi3), subscription_id: nul(f.subscription_id),
         smdp_address: f.form_factor === "esim" ? nul(f.smdp_address) : null, eid: f.form_factor === "esim" ? nul(f.eid) : null,
         lot: nul(f.lot), unit_cost: nul(f.unit_cost.replace(",", ".")), currency: nul(currency),
@@ -225,7 +229,10 @@ function SimEditor({ sim, onClose }: { sim?: SimDetail; onClose: () => void }) {
                     <IccidHint iccid={iccid} shape={iccidShape} luhn={iccidLuhn} checking={existing.isFetching} duplicate={duplicate} />
                   </Lbl>
                   <Lbl label={`${t("inventory.import.supplier")} *`}>
-                    <SupplierSelect value={f.supplier_id} onChange={(v) => set("supplier_id", v)} className={input} suppliers={(options.data?.suppliers ?? []).filter((x) => x.kind !== "s2p_profile")} />
+                    <SupplierSelect value={f.supplier_id} onChange={(v) => {
+                      const kinds = offeredServices(options.data?.suppliers.find((x) => x.id === v));
+                      setF((p) => ({ ...p, supplier_id: v, service_type: kinds.includes(p.service_type) ? p.service_type : kinds[0] ?? "D" }));
+                    }} className={input} suppliers={(options.data?.suppliers ?? []).filter((x) => x.kind !== "s2p_profile")} />
                     {(options.data?.suppliers ?? []).some((x) => x.kind === "s2p_profile") && <span className="mt-1 block text-xs text-slate-500">{t("inventory.s2pAdd.useOther")}</span>}
                   </Lbl>
                   {slots.length > 1 && (
@@ -270,8 +277,11 @@ function SimEditor({ sim, onClose }: { sim?: SimDetail; onClose: () => void }) {
               </div>
               <div>
                 <span className="mb-1.5 block text-xs font-medium text-slate-600">{t("inventory.import.service")}</span>
-                <Segmented label={t("inventory.import.service")} value={f.service_type} onChange={(v) => set("service_type", v)}
-                  options={[{ value: "D", label: serviceName("D") }, { value: "F", label: serviceName("F") }]} />
+                <Segmented label={t("inventory.import.service")} value={serviceType} onChange={(v) => set("service_type", v)}
+                  options={offered.map((c) => ({ value: c, label: serviceName(c) }))} />
+                {supplier && offered.length === 1 && (
+                  <p className="mt-1.5 text-xs text-slate-500">{t("inventory.import.onlyService", { name: supplier.name, service: serviceName(offered[0] ?? "D") })}</p>
+                )}
               </div>
             </div>
           )}
@@ -372,7 +382,7 @@ function SimEditor({ sim, onClose }: { sim?: SimDetail; onClose: () => void }) {
                 ...(!sim && slots.length > 1 ? slots.slice(1).map((n, i) => [`ICCID ${i + 2} · ${n}`, otherIccids[i] ?? "", true] as [string, string, boolean]) : []),
                 [t("inventory.import.supplier"), sim?.supplier_name ?? (supplier ? `${supplier.name} (${supplier.code})` : "")],
                 [t("inventory.import.simType"), t(`inventory.form.${f.form_factor}`)],
-                [t("inventory.import.service"), serviceName(f.service_type)],
+                [t("inventory.import.service"), serviceName(serviceType)],
               ]} />
               <Review title={t("inventory.add.steps.numbers")} onEdit={() => go(1)} rows={[
                 ["MSISDN", f.msisdn, true], [t("inventory.sims.subscription"), f.subscription_id, true], ["IMSI", f.imsi, true],

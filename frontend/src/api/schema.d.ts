@@ -6371,6 +6371,14 @@ export interface components {
             name: string;
             /** Countries */
             countries: number;
+            /**
+             * Plan Types
+             * @default [
+             *       "data",
+             *       "full"
+             *     ]
+             */
+            plan_types: string[];
         };
         /** CataloguesOut */
         CataloguesOut: {
@@ -9320,6 +9328,11 @@ export interface components {
             sim_types: string[];
             /** Services */
             services: string[];
+            /**
+             * Plan Types
+             * @default []
+             */
+            plan_types: string[];
             /** Currency */
             currency: string | null;
             /**
@@ -11385,6 +11398,8 @@ export interface components {
             contact_name?: string | null;
             /** Services */
             services?: string[];
+            /** Plan Types */
+            plan_types?: string[] | null;
             /** Sim Types */
             sim_types?: string[];
             /** Currency */
@@ -11422,6 +11437,8 @@ export interface components {
             contact_name: string | null;
             /** Services */
             services: string[];
+            /** Plan Types */
+            plan_types: string[];
             /** Sim Types */
             sim_types: string[];
             /** Currency */
@@ -11702,6 +11719,8 @@ export interface components {
         ServicesForm: {
             /** Services */
             services: string[];
+            /** Plan Types */
+            plan_types?: string[] | null;
             /** Sim Types */
             sim_types: string[];
             /** Technologies */
@@ -12704,6 +12723,11 @@ export interface components {
             /** Assigned */
             assigned: boolean;
             /**
+             * Plan Types
+             * @default []
+             */
+            plan_types: string[];
+            /**
              * Kind
              * @default mno
              */
@@ -12770,6 +12794,8 @@ export interface components {
             support_hours: string | null;
             /** Services */
             services: string[];
+            /** Plan Types */
+            plan_types: string[];
             /** Sim Types */
             sim_types: string[];
             /** Technologies */
@@ -12902,6 +12928,8 @@ export interface components {
             setup_step: number;
             /** Services */
             services: string[];
+            /** Plan Types */
+            plan_types: string[];
             /** Sim Types */
             sim_types: string[];
             /** Country Iso2 */

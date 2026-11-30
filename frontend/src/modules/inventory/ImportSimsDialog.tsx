@@ -6,7 +6,7 @@ import { useT } from "@/i18n";
 import { Alert, Button, Check, Modal, cx } from "@/ui";
 import { Segmented, today } from "@/modules/suppliers/rates";
 import { SupplierSelect } from "./SimDialogs";
-import { FormChip, Iccid, fmtNum, invKeys, templateUrl, useOptions, useRowMessage, useServiceName, type Batch, type Form, type ImportCheck } from "./inventory";
+import { FormChip, Iccid, fmtNum, invKeys, offeredServices, templateUrl, useOptions, useRowMessage, useServiceName, type Batch, type Form, type ImportCheck } from "./inventory";
 
 const FIELD_LABEL: Record<string, string> = {
   iccid: "ICCID", msisdn: "MSISDN", msisdn2: "MSISDN2", msisdn3: "MSISDN3", imsi: "IMSI", imsi2: "IMSI2", imsi3: "IMSI3",
@@ -38,6 +38,9 @@ export function ImportSimsDialog({ onClose, onLoaded, supplierId }: { onClose: (
   });
   const [result, setResult] = useState<ImportCheck | null>(null);
   const supplier = options.data?.suppliers.find((s) => s.id === form.supplier_id);
+  // A supplier with one kind of plan loads every SIM as that kind; with both, each row or the
+  // whole file says which.
+  const offered = offeredServices(supplier);
 
   const send = useMutation({
     mutationFn: (apply: boolean) => {
@@ -89,7 +92,7 @@ export function ImportSimsDialog({ onClose, onLoaded, supplierId }: { onClose: (
       <div className="grid gap-6 lg:grid-cols-[21rem_1fr]">
         <div className="space-y-4">
           <label className="block text-sm"><span className="mb-1 block font-medium text-slate-700">{t("inventory.import.supplier")} *</span>
-            <SupplierSelect value={form.supplier_id} onChange={(v) => change("supplier_id", v)} className={field} suppliers={options.data?.suppliers ?? []} />
+            <SupplierSelect value={form.supplier_id} onChange={(v) => { setForm({ ...form, supplier_id: v, service_type: "" }); setResult(null); send.reset(); }} className={field} suppliers={options.data?.suppliers ?? []} />
           </label>
           {supplier && supplier.slots.length > 1 && (
             <div className="-mt-2 rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900 ring-1 ring-sky-200">
@@ -124,9 +127,12 @@ export function ImportSimsDialog({ onClose, onLoaded, supplierId }: { onClose: (
             <div className="mt-3 space-y-3">
               <label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">{t("inventory.import.service")}</span>
                 <select value={form.service_type} onChange={(e) => change("service_type", e.target.value as "" | "F" | "D")} className={field}>
-                  <option value="">{t("inventory.import.serviceFromFile")}</option>
-                  <option value="F">{serviceName("F")}</option><option value="D">{serviceName("D")}</option>
-                </select></label>
+                  <option value="">{offered.length === 1 ? serviceName(offered[0] ?? "D") : t("inventory.import.serviceFromFile")}</option>
+                  {offered.length > 1 && offered.map((c) => <option key={c} value={c}>{serviceName(c)}</option>)}
+                </select>
+                {supplier && offered.length === 1 && (
+                  <span className="mt-1 block text-xs text-slate-500">{t("inventory.import.onlyService", { name: supplier.name, service: serviceName(offered[0] ?? "D") })}</span>
+                )}</label>
               <label className="block"><span className="mb-1 block text-xs font-medium text-slate-600">{t("inventory.import.reference")}</span>
                 <input value={form.reference} maxLength={100} placeholder="PO-2026-118" onChange={(e) => change("reference", e.target.value)} className={field} /></label>
               <div className="grid grid-cols-2 gap-2">

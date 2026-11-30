@@ -146,6 +146,7 @@ class SupplierSummary(BaseModel):
     status: str
     setup_step: int
     services: list[str]
+    plan_types: list[str]
     sim_types: list[str]
     country_iso2: str | None
     countries: int
@@ -271,6 +272,7 @@ class SupplierDetail(BaseModel):
     support_phone: str | None
     support_hours: str | None
     services: list[str]
+    plan_types: list[str]
     sim_types: list[str]
     technologies: list[str]
     smdp_address: str | None
@@ -395,6 +397,8 @@ class ContactsForm(BaseModel):
 # Step 3
 class ServicesForm(BaseModel):
     services: list[str] = Field(min_length=1)
+    # Data-only plans, full-service plans or both. Left out: read from services, as before.
+    plan_types: list[str] | None = None
     sim_types: list[str] = Field(min_length=1)
     technologies: list[str] = Field(default_factory=list)
     smdp_address: str | None = Field(default=None, max_length=255)
@@ -416,6 +420,12 @@ class ServicesForm(BaseModel):
         if "data" not in v:
             raise ValueError("Every supplier provides data; voice and SMS come on top.")
         return v
+
+    @model_validator(mode="after")
+    def _plans(self) -> ServicesForm:
+        plans = self.plan_types or svc.plan_types_from_services(self.services)
+        self.plan_types, self.services = svc.clean_plan_types(plans, self.services)
+        return self
 
     @field_validator("sim_types")
     @classmethod
@@ -690,7 +700,8 @@ def _summary(s: Supplier) -> SupplierSummary:
     return SupplierSummary(
         id=s.id, code=s.code, name=s.name, short_name=s.short_name, kind=s.kind,
         status=s.status, setup_step=s.setup_step, services=s.services or [],
-        sim_types=s.sim_types or [], country_iso2=s.country_iso2,
+        plan_types=svc.plan_types(s) if s.services else [], sim_types=s.sim_types or [],
+        country_iso2=s.country_iso2,
         countries=sum(1 for c in s.coverage if c.is_active), connections=len(s.connections),
         portals=len(s.portals), primary_contact=primary.name if primary else None,
         email=s.email, updated_at=s.updated_at, parent_id=s.parent_id,
@@ -725,7 +736,8 @@ def _detail(s: Supplier) -> SupplierDetail:
         address_line2=s.address_line2, city=s.city, state=s.state, postal_code=s.postal_code,
         registration_number=s.registration_number, tax_id=s.tax_id, email=s.email,
         phone=s.phone, support_email=s.support_email, support_phone=s.support_phone,
-        support_hours=s.support_hours, services=s.services or [], sim_types=s.sim_types or [],
+        support_hours=s.support_hours, services=s.services or [],
+        plan_types=svc.plan_types(s) if s.services else [], sim_types=s.sim_types or [],
         technologies=s.technologies or [], smdp_address=s.smdp_address,
         default_apn=s.default_apn, currency=s.currency, billing_model=s.billing_model,
         payment_terms_days=s.payment_terms_days, contract_start=s.contract_start,
@@ -824,7 +836,7 @@ def list_suppliers(db: DbDep, ctx: ViewCtx) -> list[SupplierSummary]:
 def create_supplier(form: CompanyForm, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> SupplierDetail:
     """Step 1 of a new supplier: it is saved as a draft and the setup continues from step 2."""
     s = Supplier(id=new_id(), status="draft", setup_step=1, services=[], sim_types=[],
-                 technologies=[], aliases=[])  # fmt: skip
+                 plan_types=[], technologies=[], aliases=[])  # fmt: skip
     _apply_company(db, s, form)
     db.add(s)
     db.flush()
@@ -930,7 +942,7 @@ def save_services(
 ) -> SupplierDetail:
     s = _get(db, supplier_id, edit=True)
     before = _snapshot(s)
-    for k in ("services", "sim_types", "technologies", "smdp_address", "default_apn",
+    for k in ("services", "plan_types", "sim_types", "technologies", "smdp_address", "default_apn",
               "currency", "billing_model", "payment_terms_days", "contract_start",
               "contract_end"):  # fmt: skip
         setattr(s, k, getattr(form, k))
