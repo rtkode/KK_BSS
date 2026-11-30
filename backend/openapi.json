@@ -22289,6 +22289,42 @@
             "type": "boolean",
             "title": "Clear Private Key",
             "default": false
+          },
+          "username_env": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username Env"
+          },
+          "secret_env": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secret Env"
+          },
+          "private_key_env": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Private Key Env"
           }
         },
         "type": "object",
@@ -22492,6 +22528,46 @@
             ],
             "title": "Private Key Hint"
           },
+          "username_env": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username Env"
+          },
+          "secret_env": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secret Env"
+          },
+          "private_key_env": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Private Key Env"
+          },
+          "env_set": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "type": "object",
+            "title": "Env Set"
+          },
           "last_test_at": {
             "anyOf": [
               {
@@ -22555,6 +22631,10 @@
           "settings",
           "private_key_set",
           "private_key_hint",
+          "username_env",
+          "secret_env",
+          "private_key_env",
+          "env_set",
           "last_test_at",
           "last_test_ok",
           "last_test_message"
@@ -22687,6 +22767,20 @@
             "type": "boolean",
             "title": "Private Key Set"
           },
+          "env_names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Env Names"
+          },
+          "missing_env": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Env"
+          },
           "settings": {
             "additionalProperties": true,
             "type": "object",
@@ -22751,6 +22845,8 @@
           "username_set",
           "secret_set",
           "private_key_set",
+          "env_names",
+          "missing_env",
           "settings",
           "missing_settings",
           "is_active",

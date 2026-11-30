@@ -1795,7 +1795,7 @@
       "list": "List"
     },
     "api": {
-      "secretNote": "Keys, passwords and secrets are encrypted before they are stored. After saving they are only shown masked; people with the right permission can show one in full, and every time they do it is recorded in the audit log.",
+      "secretNote": "Usernames, passwords, keys and private keys stay in the server's .env file, not in the database. Enter only the name of each variable here (for example ROAM_USERNAME and ROAM_PASSWORD); the value is read when the platform calls the supplier. After saving, each name shows whether it is set on the server.",
       "empty": "No API connection yet. Add one for each server the platform calls (for example production and test).",
       "defaultName": "Provisioning API",
       "untitled": "New connection",
@@ -1831,7 +1831,7 @@
       "noIntegration": "None (record only)",
       "integrationHint": "Choose the integration that speaks this supplier's API so the platform can call it and you can try it in the API console.",
       "openConsole": "Try it in the API console",
-      "tokenNote": "The platform signs in at the token URL with this username and password, then sends the token it gets with every call."
+      "tokenNote": "The platform signs in at the token URL with the username and password from these .env variables, then sends the token it gets with every call."
     },
     "purpose": {
       "provisioning": "Provisioning (orders, eSIM)",
@@ -2153,6 +2153,13 @@
       "networkNote": "Lowest of this supplier's network rates there",
       "currencyNote": "Showing rates in {currency}. Rates in other currencies are compared separately.",
       "empty": "No supplier has rates in force on this day."
+    },
+    "envVar": {
+      "hint": "Name of the variable in the server's .env.",
+      "keyHint": "Variable holding the key itself, or the path of a key file on the server.",
+      "set": "Set on the server",
+      "notSet": "Not set in the server's .env yet",
+      "legacy": "A value saved earlier in the database is used until a variable name is entered."
     }
   },
   "inventory": {
@@ -5425,6 +5432,8 @@
     "outcome": "Outcome",
     "by": "By",
     "system": "The platform",
-    "view": "View"
+    "view": "View",
+    "fromEnv": "Credentials from the server's .env:",
+    "missingEnv": "Not set in the server's .env: {names}. Add them there and restart the backend, then test again."
   }
 }

@@ -378,3 +378,63 @@ def test_roamability_needs_token_sign_in(admin: Session) -> None:
         json={"connections": [_roam_connection(auth_type="basic")]},
     )
     assert r.status_code == 422 and "Sign in for a token" in r.text
+
+
+def test_credentials_from_env(
+    admin: Session, roam: FakeRoam, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Credentials named as .env variables: only the names are stored, values read per call."""
+    monkeypatch.delenv("ROAM_TEST_USER", raising=False)
+    monkeypatch.delenv("ROAM_TEST_PASS", raising=False)
+    s = _supplier(admin, _roam_connection(
+        username=None, secret=None, username_env="roam_test_user", secret_env="ROAM_TEST_PASS",
+    ))  # fmt: skip
+    c = s["connections"][0]
+    assert c["username_env"] == "ROAM_TEST_USER" and c["secret_env"] == "ROAM_TEST_PASS"
+    assert c["secret_set"] is False and c["username"] is None
+    assert c["env_set"] == {"ROAM_TEST_USER": False, "ROAM_TEST_PASS": False}
+
+    # Not set on the server: nothing is sent, and the message names the variables.
+    call = admin.post(f"{CON}/connections/{c['id']}/test").json()
+    assert call["ok"] is False and "ROAM_TEST_USER, ROAM_TEST_PASS" in call["message"]
+    assert call["exchanges"] == []
+    console = admin.get(f"{CON}/suppliers").json()[0]["connections"][0]
+    assert console["missing_env"] == ["ROAM_TEST_USER", "ROAM_TEST_PASS"]
+
+    monkeypatch.setenv("ROAM_TEST_USER", "kk-reseller")
+    monkeypatch.setenv("ROAM_TEST_PASS", PASSWORD)
+    call = admin.post(f"{CON}/connections/{c['id']}/test").json()
+    assert call["ok"] is True, call["message"]
+    assert call["exchanges"][0]["request_body"] == {"userName": "kk-reseller", "password": "••••••"}
+    assert PASSWORD not in json.dumps(call)
+    detail = admin.get(f"{SUP}/{s['id']}").json()["connections"][0]
+    assert detail["env_set"] == {"ROAM_TEST_USER": True, "ROAM_TEST_PASS": True}
+    assert PASSWORD not in json.dumps(detail)
+    console = admin.get(f"{CON}/suppliers").json()[0]["connections"][0]
+    assert console["secret_set"] is True and console["missing_env"] == []
+
+
+def test_env_name_replaces_a_saved_secret(admin: Session) -> None:
+    s = _supplier(admin, _roam_connection())
+    c = s["connections"][0]
+    assert c["secret_set"] is True
+    r = admin.put(f"{SUP}/{s['id']}/connections", json={"connections": [
+        _roam_connection(id=c["id"], secret=None, secret_env="ROAM_PASSWORD"),
+    ]})  # fmt: skip
+    assert r.status_code == 200, r.text
+    assert r.json()["connections"][0]["secret_set"] is False
+    eng = create_engine(db_config().url())
+    with eng.connect() as conn:
+        stored = conn.execute(text("SELECT secret_enc, secret_env FROM supplier_connections")).one()
+    eng.dispose()
+    assert stored == (None, "ROAM_PASSWORD")
+
+
+@pytest.mark.parametrize(
+    "name", ["DB_PASSWORD", "APP_SECRET_KEY", "PATH", "AWS_SECRET", "bad name"]
+)
+def test_platform_variables_can_not_be_named(admin: Session, name: str) -> None:
+    s = admin.post(SUP, json={"name": "Roamability", "code": "ROAM", "kind": "mvno"}).json()
+    r = admin.put(f"{SUP}/{s['id']}/connections",
+                  json={"connections": [_roam_connection(secret_env=name)]})  # fmt: skip
+    assert r.status_code == 422, name

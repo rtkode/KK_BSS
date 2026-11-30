@@ -133,6 +133,17 @@ function Workbench({ supplier, connection: c, adapter }: { supplier: ConsoleSupp
             {t("supplierApi.settings")}: {Object.entries(c.settings).map(([k, v]) => `${k} = ${String(v)}`).join(" · ")}
           </p>
         )}
+        {Object.keys(c.env_names).length > 0 && (
+          <p className="mt-3 text-xs text-slate-500">
+            {t("supplierApi.fromEnv")}{" "}
+            {Object.values(c.env_names).map((n) => (
+              <code key={n} className={cx("mr-2 rounded px-1.5 py-0.5", c.missing_env.includes(n) ? "bg-amber-100 text-amber-800" : "bg-emerald-50 text-emerald-800")}>{n}</code>
+            ))}
+          </p>
+        )}
+        {c.missing_env.length > 0 && (
+          <div className="mt-3"><Alert>{t("supplierApi.missingEnv", { names: c.missing_env.join(", ") })}</Alert></div>
+        )}
         {c.missing_settings.length > 0 && (
           <div className="mt-3"><Alert tone="info">{t("supplierApi.missingSettings", { names: c.missing_settings.join(", ") })}</Alert></div>
         )}

@@ -199,6 +199,11 @@ class SupplierConnection(TimestampMixin, Base):
     # sFTP: a private key to sign in with (the secret then holds its passphrase, if any).
     private_key_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
     private_key_hint: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    # Credentials kept in the server's .env: the variable NAMES only (e.g. ROAM_PASSWORD), read
+    # when a call is made (app/services/supplier_env.py). When set they replace the columns above.
+    username_env: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    secret_env: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    private_key_env: Mapped[str | None] = mapped_column(String(80), nullable=True)
     last_test_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     last_test_ok: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     last_test_message: Mapped[str | None] = mapped_column(String(255), nullable=True)

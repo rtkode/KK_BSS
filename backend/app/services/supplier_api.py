@@ -28,6 +28,7 @@ from app.integrations.suppliers import (
 from app.integrations.suppliers.base import Masker
 from app.models import Supplier, SupplierApiCall, SupplierConnection
 from app.models.base import utcnow
+from app.services import supplier_env
 from app.services import suppliers as supplier_svc
 
 MESSAGE_LIMIT = 500
@@ -41,15 +42,38 @@ def adapter_key(c: SupplierConnection) -> str | None:
 
 
 def config_for(c: SupplierConnection, settings: Settings) -> ConnectionConfig:
+    """The connection as an adapter sees it. Credentials named as .env variables are read now;
+    otherwise a value saved earlier in the database (encrypted) is used."""
     box = supplier_svc.crypto(settings)
+    username = supplier_env.lookup(c.username_env) if c.username_env else c.username
+    if c.secret_env:
+        secret = supplier_env.lookup(c.secret_env)
+    else:
+        secret = box.decrypt(c.secret_enc) if c.secret_enc else None
+    if c.private_key_env:
+        private_key = supplier_env.private_key(c.private_key_env)
+    else:
+        private_key = box.decrypt(c.private_key_enc) if c.private_key_enc else None
     return ConnectionConfig(
         connection_id=c.id, supplier_id=c.supplier_id, name=c.name, environment=c.environment,
-        protocol=c.protocol, base_url=c.base_url, auth_type=c.auth_type, username=c.username,
-        secret=box.decrypt(c.secret_enc) if c.secret_enc else None,
-        header_name=c.header_name, token_url=c.token_url, scope=c.scope,
-        private_key=box.decrypt(c.private_key_enc) if c.private_key_enc else None,
-        settings=dict(c.settings or {}), timeout_seconds=c.timeout_seconds,
+        protocol=c.protocol, base_url=c.base_url, auth_type=c.auth_type, username=username,
+        secret=secret, header_name=c.header_name, token_url=c.token_url, scope=c.scope,
+        private_key=private_key, settings=dict(c.settings or {}),
+        timeout_seconds=c.timeout_seconds,
     )  # fmt: skip
+
+
+def env_names(c: SupplierConnection) -> dict[str, str]:
+    """The .env variables this connection reads, by credential: {"secret": "ROAM_PASSWORD"}."""
+    names = {"username": c.username_env, "secret": c.secret_env}
+    if c.auth_type == "ssh_key":
+        names["private_key"] = c.private_key_env
+    return {k: v for k, v in names.items() if v}
+
+
+def missing_env(c: SupplierConnection) -> list[str]:
+    """Variables the connection names that are not set on the server."""
+    return [n for n in env_names(c).values() if not supplier_env.is_set(n)]
 
 
 def build(c: SupplierConnection, settings: Settings) -> SupplierAdapter | None:
@@ -82,7 +106,15 @@ def run(
     else:
         op = adapter.operations.get(operation)
         changes = bool(op and op.changes_service)
-        result = adapter.run(operation, params)
+        missing = missing_env(c)
+        if missing:
+            result = OperationResult(
+                False,
+                f"Not set in the server's .env: {', '.join(missing)}. Add "
+                f"{'it' if len(missing) == 1 else 'them'} and restart the backend.",
+            )
+        else:
+            result = adapter.run(operation, params)
     masker = adapter.masker if adapter else Masker()
     row = SupplierApiCall(
         supplier_id=c.supplier_id, connection_id=c.id, connection_name=c.name,

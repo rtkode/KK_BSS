@@ -41,7 +41,7 @@ from app.models import (
 )
 from app.models.base import utcnow
 from app.models.supplier import new_id
-from app.services import audit, geo_legacy, supplier_api
+from app.services import audit, geo_legacy, supplier_api, supplier_env
 from app.services import suppliers as svc
 
 router = APIRouter(prefix="/suppliers", tags=["suppliers"])
@@ -227,6 +227,12 @@ class ConnectionOut(BaseModel):
     settings: dict[str, Any]
     private_key_set: bool
     private_key_hint: str | None
+    # Credentials read from the server's .env: the variable names, and whether each is set
+    # there (never the value).
+    username_env: str | None
+    secret_env: str | None
+    private_key_env: str | None
+    env_set: dict[str, bool]
     last_test_at: datetime | None
     last_test_ok: bool | None
     last_test_message: str | None
@@ -508,6 +514,16 @@ class ConnectionForm(BaseModel):
     # sFTP private key (OpenSSH / PEM). None keeps the saved one.
     private_key: str | None = Field(default=None, max_length=20000)
     clear_private_key: bool = False
+    # Names of variables in the server's .env holding the credentials (e.g. ROAM_PASSWORD).
+    # Setting one removes any value saved for it in the database.
+    username_env: str | None = Field(default=None, max_length=80)
+    secret_env: str | None = Field(default=None, max_length=80)
+    private_key_env: str | None = Field(default=None, max_length=80)
+
+    @field_validator("username_env", "secret_env", "private_key_env", mode="before")
+    @classmethod
+    def _env(cls, v: Any) -> Any:
+        return supplier_env.check_name(v) if isinstance(v, str) else v
 
     _b = field_validator(
         "api_version", "docs_url", "username", "header_name", "token_url", "scope",
@@ -714,7 +730,9 @@ def _conn_out(c: SupplierConnection) -> ConnectionOut:
         callback_secret_hint=c.callback_secret_hint, their_ips=c.their_ips or [],
         timeout_seconds=c.timeout_seconds, is_active=c.is_active, notes=c.notes,
         adapter=c.adapter, settings=c.settings or {}, private_key_set=bool(c.private_key_enc),
-        private_key_hint=c.private_key_hint,
+        private_key_hint=c.private_key_hint, username_env=c.username_env,
+        secret_env=c.secret_env, private_key_env=c.private_key_env,
+        env_set={n: supplier_env.is_set(n) for n in supplier_api.env_names(c).values()},
         last_test_at=c.last_test_at, last_test_ok=c.last_test_ok,
         last_test_message=c.last_test_message,
     )  # fmt: skip
@@ -997,18 +1015,27 @@ def save_connections(
         for k in ("name", "purpose", "environment", "protocol", "base_url", "api_version",
                   "docs_url", "auth_type", "username", "header_name", "token_url", "scope",
                   "callback_url", "their_ips", "timeout_seconds", "is_active",
-                  "notes", "adapter", "settings"):  # fmt: skip
+                  "notes", "adapter", "settings", "username_env", "secret_env",
+                  "private_key_env"):  # fmt: skip
             setattr(c, k, getattr(f, k))
+        if f.username_env:
+            c.username = None
+        if f.secret_env:
+            c.secret_enc = c.secret_hint = None
+        if f.private_key_env:
+            c.private_key_enc = c.private_key_hint = None
+        if f.auth_type != "ssh_key":
+            c.private_key_env = None
         if old_url != f.base_url:
             c.last_test_at = c.last_test_ok = c.last_test_message = None
         if f.clear_private_key or f.auth_type != "ssh_key":
             c.private_key_enc = c.private_key_hint = None
-        elif f.private_key:
+        elif f.private_key and not f.private_key_env:
             c.private_key_enc = box.encrypt(f.private_key)
             c.private_key_hint = None  # the end of a key is its footer: no hint
         if f.clear_secret or f.auth_type == "none":
             c.secret_enc = c.secret_hint = None
-        elif f.secret:
+        elif f.secret and not f.secret_env:
             c.secret_enc, c.secret_hint = box.encrypt(f.secret), svc.hint(f.secret)
         if f.clear_callback_secret or not f.callback_url:
             c.callback_secret_enc = c.callback_secret_hint = None

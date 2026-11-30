@@ -1953,7 +1953,7 @@
       "list": "Lista"
     },
     "api": {
-      "secretNote": "Las claves, contraseñas y secretos se cifran antes de guardarse. Después solo se muestran enmascarados; quien tenga el permiso puede ver uno completo, y cada vez que lo hace queda en el registro de auditoría.",
+      "secretNote": "Usuarios, contraseñas, claves y claves privadas se guardan en el archivo .env del servidor, no en la base de datos. Aquí solo se escribe el nombre de cada variable (por ejemplo ROAM_USERNAME y ROAM_PASSWORD); el valor se lee cuando la plataforma llama al proveedor. Al guardar, cada nombre indica si está definido en el servidor.",
       "empty": "Aún no hay conexiones API. Añade una por cada servidor al que llama la plataforma (por ejemplo producción y pruebas).",
       "defaultName": "API de aprovisionamiento",
       "untitled": "Conexión nueva",
@@ -1989,7 +1989,7 @@
       "noIntegration": "Ninguna (solo registro)",
       "integrationHint": "Elige la integración que habla con la API de este proveedor para que la plataforma pueda llamarla y puedas probarla en la consola de API.",
       "openConsole": "Probar en la consola de API",
-      "tokenNote": "La plataforma inicia sesión en la URL del token con este usuario y contraseña y envía el token que recibe en cada llamada."
+      "tokenNote": "La plataforma inicia sesión en la URL del token con el usuario y la contraseña de estas variables del .env y envía el token que recibe en cada llamada."
     },
     "purpose": {
       "provisioning": "Aprovisionamiento (pedidos, eSIM)",
@@ -2311,6 +2311,13 @@
       "networkNote": "La más baja de las tarifas por red de este proveedor allí",
       "currencyNote": "Se muestran las tarifas en {currency}. Las de otras monedas se comparan por separado.",
       "empty": "Ningún proveedor tiene tarifas vigentes ese día."
+    },
+    "envVar": {
+      "hint": "Nombre de la variable en el .env del servidor.",
+      "keyHint": "Variable con la clave en sí, o la ruta de un archivo de clave en el servidor.",
+      "set": "Definida en el servidor",
+      "notSet": "Aún no está en el .env del servidor",
+      "legacy": "Se usa un valor guardado antes en la base de datos hasta que se indique un nombre de variable."
     }
   },
   "inventory": {
@@ -5583,6 +5590,8 @@
     "outcome": "Resultado",
     "by": "Por",
     "system": "La plataforma",
-    "view": "Ver"
+    "view": "Ver",
+    "fromEnv": "Credenciales del .env del servidor:",
+    "missingEnv": "No están en el .env del servidor: {names}. Añádalas allí, reinicie el backend y vuelva a probar."
   }
 }
