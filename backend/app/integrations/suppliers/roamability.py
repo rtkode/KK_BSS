@@ -1,8 +1,9 @@
 """Roamability: eSIM / SIM provisioning, prepaid packages, zones and reporting.
 
-Sign-in: POST {token URL} with {"userName", "password"} answers {"jwt": "..."}; every other
-call sends "Authorization: Bearer <jwt>". The token is kept (per connection, in memory) until
-shortly before it expires, and fetched again once if the supplier answers 401.
+Sign-in: POST {token URL} (default {base URL}/auth) with {"userName", "password"} answers
+{"jwt": "..."}; every other call sends "Authorization: Bearer <jwt>". The token is kept
+(per connection, in memory) until shortly before it expires, and fetched again once if the
+supplier answers 401.
 
 Account values that differ per contract are connection settings, not code: the reseller id,
 the default destination zone for package templates, the entity id for sales graphs, the time
@@ -85,17 +86,24 @@ class RoamabilityAdapter(HttpAdapter):
                 self.masker.add(hit[0])
                 return hit[0]
         c = self.config
-        if not c.token_url:
-            raise SupplierApiError("Set the token URL on this connection (supplier setup, API).")
+        # Roamability's sign-in sits at {base}/auth (e.g. .../portal -> .../portal/auth).
+        token_url = c.token_url or f"{c.base_url.rstrip('/')}/auth"
         if not c.username or not c.secret:
             raise SupplierApiError("Set the username and password on this connection.")
         body = self.send_json(
-            "POST", c.token_url, label="Sign in (get token)", signed=False,
+            "POST", token_url, label="Sign in (get token)", signed=False,
             json_body={"userName": c.username, "password": c.secret}, ok_statuses=(200, 201),
         )  # fmt: skip
-        token = body.get("jwt") if isinstance(body, dict) else None
-        if not token:
-            raise SupplierApiError("Signed in, but the answer had no token (jwt).")
+        token = None
+        if isinstance(body, dict):
+            data = body.get("data")
+            nested: dict[str, Any] = data if isinstance(data, dict) else {}
+            for k in ("jwt", "token", "accessToken", "access_token"):
+                token = token or body.get(k) or nested.get(k)
+        if not token or not isinstance(token, str):
+            raise SupplierApiError(
+                "The sign-in answered, but without a token (jwt). See the response below."
+            )
         self.masker.add(token)
         expires = (_jwt_expiry(token) or time.time() + TOKEN_FALLBACK_SECONDS + 60) - 60
         with _lock:

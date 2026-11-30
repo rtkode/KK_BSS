@@ -44,7 +44,7 @@ class FakeRoam:
     def __call__(self, req: httpx.Request) -> httpx.Response:
         self.requests.append(req)
         path = req.url.path
-        if path == "/auth/token":
+        if path in ("/auth/token", "/api/auth"):
             body = json.loads(req.content)
             if body != {"userName": "kk-reseller", "password": PASSWORD}:
                 return httpx.Response(401, json={"message": "Bad credentials"})
@@ -362,3 +362,19 @@ def test_sftp_connection_test_and_listing(admin: Session, sftp_server: tuple[int
     )
     bad = admin.post(f"{CON}/connections/{c['id']}/test").json()
     assert bad["ok"] is False and "does not match" in bad["message"]
+
+
+def test_token_url_defaults_to_base_auth(admin: Session, roam: FakeRoam) -> None:
+    s = _supplier(admin, _roam_connection(token_url=None))
+    call = admin.post(f"{CON}/connections/{s['connections'][0]['id']}/test").json()
+    assert call["ok"] is True, call["message"]
+    assert call["exchanges"][0]["url"] == "https://roam.example.com/api/auth"
+
+
+def test_roamability_needs_token_sign_in(admin: Session) -> None:
+    s = admin.post(SUP, json={"name": "Roamability", "code": "ROAM", "kind": "mvno"}).json()
+    r = admin.put(
+        f"{SUP}/{s['id']}/connections",
+        json={"connections": [_roam_connection(auth_type="basic")]},
+    )
+    assert r.status_code == 422 and "Sign in for a token" in r.text

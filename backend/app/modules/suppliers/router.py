@@ -575,6 +575,11 @@ class ConnectionForm(BaseModel):
             return self
         if self.protocol not in cls.protocols:
             raise ValueError(f"{cls.name} works over {', '.join(cls.protocols)} only.")
+        if cls.auth_types and self.auth_type not in cls.auth_types:
+            raise ValueError(
+                f"{cls.name} needs the sign-in method: {', '.join(cls.auth_types)} "
+                "(for Roamability choose 'Sign in for a token')."
+            )
         fields = {f.name: f for f in cls.settings_fields}
         given = {k: v for k, v in self.settings.items() if k in fields}
         try:
