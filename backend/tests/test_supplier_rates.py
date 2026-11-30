@@ -277,6 +277,7 @@ def test_menu_has_rate_comparison(admin: Session) -> None:
         "/s2p",
         "/inventory",
         "/suppliers/rates",
+        "/suppliers/api-console",
     ]
 
 
