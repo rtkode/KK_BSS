@@ -17,6 +17,7 @@ characters. Showing one in full needs suppliers.secrets and is written to the au
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
@@ -26,6 +27,8 @@ from sqlalchemy import select
 from starlette.concurrency import run_in_threadpool
 
 from app.core.deps import DbDep, MetaDep, SessionContext, SettingsDep, require
+from app.integrations.suppliers import ADAPTERS, InputError
+from app.integrations.suppliers.base import coerce_params
 from app.models import (
     GeoCountry,
     Supplier,
@@ -38,7 +41,7 @@ from app.models import (
 )
 from app.models.base import utcnow
 from app.models.supplier import new_id
-from app.services import audit, geo_legacy
+from app.services import audit, geo_legacy, supplier_api
 from app.services import suppliers as svc
 
 router = APIRouter(prefix="/suppliers", tags=["suppliers"])
@@ -51,7 +54,7 @@ BILLING = ("prepaid", "postpaid", "wallet")
 PURPOSES = ("provisioning", "usage", "billing", "esim", "other")
 ENVIRONMENTS = ("test", "production")
 PROTOCOLS = ("rest", "soap", "graphql", "sftp", "other")
-AUTH_TYPES = ("none", "api_key", "basic", "bearer", "oauth2", "hmac", "mtls")
+AUTH_TYPES = ("none", "api_key", "basic", "bearer", "oauth2", "token", "hmac", "mtls", "ssh_key")
 PORTAL_PURPOSES = ("management", "billing", "support", "reporting", "other")
 STEPS = 7
 
@@ -220,6 +223,10 @@ class ConnectionOut(BaseModel):
     timeout_seconds: int
     is_active: bool
     notes: str | None
+    adapter: str | None
+    settings: dict[str, Any]
+    private_key_set: bool
+    private_key_hint: str | None
     last_test_at: datetime | None
     last_test_ok: bool | None
     last_test_message: str | None
@@ -495,6 +502,12 @@ class ConnectionForm(BaseModel):
     timeout_seconds: int = Field(default=30, ge=1, le=300)
     is_active: bool = True
     notes: str | None = Field(default=None, max_length=1000)
+    # The integration that calls this API (see /supplier-api/adapters) and its settings.
+    adapter: str | None = Field(default=None, max_length=40)
+    settings: dict[str, Any] = Field(default_factory=dict)
+    # sFTP private key (OpenSSH / PEM). None keeps the saved one.
+    private_key: str | None = Field(default=None, max_length=20000)
+    clear_private_key: bool = False
 
     _b = field_validator(
         "api_version", "docs_url", "username", "header_name", "token_url", "scope",
@@ -540,10 +553,37 @@ class ConnectionForm(BaseModel):
             raise ValueError("IP addresses look like 203.0.113.10 or 203.0.113.0/24.")
         return list(dict.fromkeys(v))
 
-    @field_validator("secret", "callback_secret", mode="before")
+    @field_validator("secret", "callback_secret", "private_key", mode="before")
     @classmethod
     def _sec(cls, v: Any) -> Any:
         return (v.strip() or None) if isinstance(v, str) else v
+
+    @field_validator("adapter", mode="before")
+    @classmethod
+    def _ad(cls, v: Any) -> Any:
+        v = (v.strip() or None) if isinstance(v, str) else v
+        if v is not None and v not in ADAPTERS:
+            raise ValueError("Unknown integration.")
+        return v
+
+    @model_validator(mode="after")
+    def _adapter_settings(self) -> ConnectionForm:
+        """Only the adapter's own settings are kept, each checked and converted."""
+        cls = ADAPTERS.get(self.adapter or "")
+        if cls is None:
+            self.settings = {}
+            return self
+        if self.protocol not in cls.protocols:
+            raise ValueError(f"{cls.name} works over {', '.join(cls.protocols)} only.")
+        fields = {f.name: f for f in cls.settings_fields}
+        given = {k: v for k, v in self.settings.items() if k in fields}
+        try:
+            loose = [replace(f, required=False, default=None) for f in fields.values()]
+            checked = coerce_params(loose, given, {})
+        except InputError as exc:
+            raise ValueError(exc.message) from exc
+        self.settings = checked
+        return self
 
 
 class ConnectionsForm(BaseModel):
@@ -592,7 +632,7 @@ class SupplierStatusForm(BaseModel):
 
 
 class SecretRevealForm(BaseModel):
-    kind: Literal["connection", "callback", "portal"]
+    kind: Literal["connection", "callback", "portal", "private_key"]
     item_id: str
 
 
@@ -668,6 +708,8 @@ def _conn_out(c: SupplierConnection) -> ConnectionOut:
         callback_url=c.callback_url, callback_secret_set=bool(c.callback_secret_enc),
         callback_secret_hint=c.callback_secret_hint, their_ips=c.their_ips or [],
         timeout_seconds=c.timeout_seconds, is_active=c.is_active, notes=c.notes,
+        adapter=c.adapter, settings=c.settings or {}, private_key_set=bool(c.private_key_enc),
+        private_key_hint=c.private_key_hint,
         last_test_at=c.last_test_at, last_test_ok=c.last_test_ok,
         last_test_message=c.last_test_message,
     )  # fmt: skip
@@ -950,10 +992,15 @@ def save_connections(
         for k in ("name", "purpose", "environment", "protocol", "base_url", "api_version",
                   "docs_url", "auth_type", "username", "header_name", "token_url", "scope",
                   "callback_url", "their_ips", "timeout_seconds", "is_active",
-                  "notes"):  # fmt: skip
+                  "notes", "adapter", "settings"):  # fmt: skip
             setattr(c, k, getattr(f, k))
         if old_url != f.base_url:
             c.last_test_at = c.last_test_ok = c.last_test_message = None
+        if f.clear_private_key or f.auth_type != "ssh_key":
+            c.private_key_enc = c.private_key_hint = None
+        elif f.private_key:
+            c.private_key_enc = box.encrypt(f.private_key)
+            c.private_key_hint = None  # the end of a key is its footer: no hint
         if f.clear_secret or f.auth_type == "none":
             c.secret_enc = c.secret_hint = None
         elif f.secret:
@@ -970,20 +1017,24 @@ def save_connections(
 
 
 @router.post("/{supplier_id}/connections/{connection_id}/test", response_model=ConnectionTestResult)
-async def test_connection(
-    supplier_id: str, connection_id: str, db: DbDep, meta: MetaDep, ctx: ManageCtx
+def test_connection(
+    supplier_id: str,
+    connection_id: str,
+    db: DbDep,
+    settings: SettingsDep,
+    meta: MetaDep,
+    ctx: ManageCtx,
 ) -> ConnectionTestResult:
-    """SupplierCheck the address answers (DNS, network, TLS). Credentials are not sent."""
+    """With an integration chosen: sign in (API) or log in and open the folder (sFTP).
+    Without one: only check the address answers (DNS, network, TLS), no credentials sent."""
     s = _get(db, supplier_id, edit=True)
     c = next((x for x in s.connections if x.id == connection_id), None)
     if c is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
-    if c.protocol == "sftp" or c.base_url.lower().startswith(("sftp://", "ftp")):
-        result = svc.CheckResult(False, "Only web (http/https) addresses can be checked here.")
-    else:
-        result = await run_in_threadpool(svc.check_url, c.base_url, c.timeout_seconds)
-    c.last_test_at, c.last_test_ok, c.last_test_message = utcnow(), result.ok, result.message
-    db.flush()
+    result = supplier_api.run(
+        db, settings, c, "test_connection", {}, actor_email=ctx.user.email
+    ).result
+    assert c.last_test_at is not None
     _record(db, meta, ctx, "supplier.connection_tested", s.id, None,
             {"connection": c.name, "ok": result.ok, "message": result.message})  # fmt: skip
     return ConnectionTestResult(ok=result.ok, message=result.message, tested_at=c.last_test_at)
@@ -1058,6 +1109,8 @@ def reveal_secret(
             enc, label = None, ""
         elif form.kind == "callback":
             enc, label = c.callback_secret_enc, c.name
+        elif form.kind == "private_key":
+            enc, label = c.private_key_enc, c.name
         else:
             enc, label = c.secret_enc, c.name
     if not enc:

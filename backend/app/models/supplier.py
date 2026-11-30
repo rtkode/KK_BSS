@@ -22,7 +22,7 @@ from typing import Any
 from sqlalchemy import JSON, Boolean, Date, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base, TimestampMixin, UTCDateTime
+from app.models.base import Base, TimestampMixin, UTCDateTime, utcnow
 
 
 def new_id() -> str:
@@ -191,12 +191,51 @@ class SupplierConnection(TimestampMixin, Base):
     timeout_seconds: Mapped[int] = mapped_column(Integer, nullable=False, default=30)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     notes: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    # The integration that speaks this supplier's API (app/integrations/suppliers), e.g.
+    # "roamability". Empty for a connection that is only recorded, not called.
+    adapter: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    # The adapter's own settings that are not secret: reseller id, default zone, entity id...
+    settings: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    # sFTP: a private key to sign in with (the secret then holds its passphrase, if any).
+    private_key_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
+    private_key_hint: Mapped[str | None] = mapped_column(String(8), nullable=True)
     last_test_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     last_test_ok: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     last_test_message: Mapped[str | None] = mapped_column(String(255), nullable=True)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
     supplier: Mapped[Supplier] = relationship(back_populates="connections")
+
+
+class SupplierApiCall(Base):
+    """One call made to a supplier's API (or sFTP server): from the API console, or by the
+    platform itself while serving a partner. Secrets are masked before anything is stored."""
+
+    __tablename__ = "supplier_api_calls"
+
+    id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
+    supplier_id: Mapped[str] = mapped_column(
+        SupplierId, ForeignKey("suppliers.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    # Kept when the connection is removed later, so the history stays readable.
+    connection_id: Mapped[str | None] = mapped_column(SupplierId, nullable=True, index=True)
+    connection_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    adapter: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    operation: Mapped[str] = mapped_column(String(60), nullable=False, index=True)
+    # console (someone ran it by hand) or system (the platform, e.g. while fulfilling an order)
+    source: Mapped[str] = mapped_column(String(10), nullable=False, default="console")
+    changes_service: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    params: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    ok: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    http_status: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    duration_ms: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    message: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # Every HTTP request/response the operation made, masked and cut to size.
+    exchanges: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
+    actor_email: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        UTCDateTime, nullable=False, default=utcnow, index=True
+    )
 
 
 class SupplierPortal(TimestampMixin, Base):

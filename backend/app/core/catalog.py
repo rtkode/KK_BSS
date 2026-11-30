@@ -231,6 +231,12 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "suppliers.secrets", "inventory", "Show suppliers' API keys and portal passwords in full"
     ),
     PermissionDef(
+        "suppliers.api",
+        "inventory",
+        "Use the supplier API console: test connections and run supplier operations, "
+        "including ones that change a live service",
+    ),
+    PermissionDef(
         "suppliers.rates",
         "inventory",
         "Import, edit and publish suppliers' rate cards",
@@ -297,7 +303,7 @@ SUBMODULES: tuple[SubModuleDef, ...] = (
         "inventory",
         "Suppliers",
         "Network suppliers and their details",
-        ("suppliers.view", "suppliers.manage", "suppliers.secrets"),
+        ("suppliers.view", "suppliers.manage", "suppliers.secrets", "suppliers.api"),
     ),
     SubModuleDef(
         "inventory.rates", "inventory", "Rate cards", "Suppliers' rate cards", ("suppliers.rates",)
@@ -351,6 +357,7 @@ PLATFORM_ONLY_PERMISSIONS = frozenset(
         "suppliers.view",
         "suppliers.manage",
         "suppliers.secrets",
+        "suppliers.api",
         "suppliers.rates",
         "inventory.manage",
         "inventory.secrets",

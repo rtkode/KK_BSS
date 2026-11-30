@@ -46,6 +46,7 @@ from app.models.sim_inventory import SimCard, SimEvent, SimImportBatch, SimStock
 from app.models.storefront import Storefront, StorefrontTemplate, StorefrontTemplateVersion
 from app.models.supplier import (
     Supplier,
+    SupplierApiCall,
     SupplierConnection,
     SupplierContact,
     SupplierCountry,
@@ -106,6 +107,7 @@ __all__ = [
     "StorefrontTemplate",
     "StorefrontTemplateVersion",
     "Supplier",
+    "SupplierApiCall",
     "SupplierConnection",
     "SupplierContact",
     "SupplierCountry",

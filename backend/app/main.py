@@ -48,6 +48,7 @@ from app.modules.setup.router import router as setup_router
 from app.modules.storefronts.account import router as store_account_router
 from app.modules.storefronts.public import router as store_public_router
 from app.modules.storefronts.router import router as storefronts_router
+from app.modules.suppliers.api_console import router as supplier_api_router
 from app.modules.suppliers.rates import router as supplier_rates_router
 from app.modules.suppliers.router import router as suppliers_router
 from app.modules.suppliers.s2p import router as s2p_router
@@ -253,6 +254,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         partners_router,
         s2p_router,
         suppliers_router,
+        supplier_api_router,
         inventory_router,
         dashboard_router,
         commerce_router,

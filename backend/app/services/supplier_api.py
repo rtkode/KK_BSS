@@ -1,0 +1,166 @@
+"""Calling suppliers' APIs: from a saved connection to an adapter, a result and a log row.
+
+Two ways in:
+  * run(...)          one named operation on one connection (the API console);
+  * run_standard(...) a standard operation ("suspend", "assign_plan"...) for a supplier,
+                      on its active connection whose adapter can do it. This is what partner
+                      and reseller flows call, so they never need to know which supplier
+                      API sits behind a SIM.
+
+Every call is written to supplier_api_calls with the inputs and each HTTP exchange, masked.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.config import Settings
+from app.integrations.suppliers import (
+    ConnectionConfig,
+    OperationResult,
+    SupplierAdapter,
+    get_adapter,
+)
+from app.integrations.suppliers.base import Masker
+from app.models import Supplier, SupplierApiCall, SupplierConnection
+from app.models.base import utcnow
+from app.services import suppliers as supplier_svc
+
+MESSAGE_LIMIT = 500
+
+
+def adapter_key(c: SupplierConnection) -> str | None:
+    """The connection's adapter; an sFTP connection uses the sFTP one unless told otherwise."""
+    if c.adapter:
+        return c.adapter
+    return "sftp" if c.protocol == "sftp" else None
+
+
+def config_for(c: SupplierConnection, settings: Settings) -> ConnectionConfig:
+    box = supplier_svc.crypto(settings)
+    return ConnectionConfig(
+        connection_id=c.id, supplier_id=c.supplier_id, name=c.name, environment=c.environment,
+        protocol=c.protocol, base_url=c.base_url, auth_type=c.auth_type, username=c.username,
+        secret=box.decrypt(c.secret_enc) if c.secret_enc else None,
+        header_name=c.header_name, token_url=c.token_url, scope=c.scope,
+        private_key=box.decrypt(c.private_key_enc) if c.private_key_enc else None,
+        settings=dict(c.settings or {}), timeout_seconds=c.timeout_seconds,
+    )  # fmt: skip
+
+
+def build(c: SupplierConnection, settings: Settings) -> SupplierAdapter | None:
+    cls = get_adapter(adapter_key(c))
+    return cls(config_for(c, settings)) if cls else None
+
+
+@dataclass
+class CallOutcome:
+    call: SupplierApiCall
+    result: OperationResult
+
+
+def run(
+    db: Session,
+    settings: Settings,
+    c: SupplierConnection,
+    operation: str,
+    params: dict[str, Any],
+    *,
+    actor_email: str | None,
+    source: str = "console",
+) -> CallOutcome:
+    adapter = build(c, settings)
+    if adapter is None:
+        if operation == "test_connection":
+            return _plain_check(db, c, actor_email, source)
+        result = OperationResult(False, "This connection has no integration chosen yet.")
+        changes = False
+    else:
+        op = adapter.operations.get(operation)
+        changes = bool(op and op.changes_service)
+        result = adapter.run(operation, params)
+    masker = adapter.masker if adapter else Masker()
+    row = SupplierApiCall(
+        supplier_id=c.supplier_id, connection_id=c.id, connection_name=c.name,
+        adapter=adapter_key(c), operation=operation, source=source, changes_service=changes,
+        params=masker.value(params), ok=result.ok, http_status=result.http_status,
+        duration_ms=result.duration_ms, message=result.message[:MESSAGE_LIMIT],
+        exchanges=[e.as_dict() for e in result.exchanges], actor_email=actor_email,
+        created_at=utcnow(),
+    )  # fmt: skip
+    db.add(row)
+    if operation == "test_connection":
+        c.last_test_at, c.last_test_ok = utcnow(), result.ok
+        c.last_test_message = result.message[:255]
+    db.flush()
+    return CallOutcome(row, result)
+
+
+def _plain_check(
+    db: Session, c: SupplierConnection, actor_email: str | None, source: str
+) -> CallOutcome:
+    """No integration chosen: only check the address answers (no sign-in)."""
+    if c.protocol == "sftp" or c.base_url.lower().startswith(("sftp://", "ftp")):
+        check = supplier_svc.CheckResult(False, "Only web (http/https) addresses can be checked.")
+    else:
+        check = supplier_svc.check_url(c.base_url, c.timeout_seconds)
+    result = OperationResult(check.ok, check.message)
+    row = SupplierApiCall(
+        supplier_id=c.supplier_id, connection_id=c.id, connection_name=c.name, adapter=None,
+        operation="test_connection", source=source, changes_service=False, params={},
+        ok=check.ok, http_status=None, duration_ms=0, message=check.message[:MESSAGE_LIMIT],
+        exchanges=[], actor_email=actor_email, created_at=utcnow(),
+    )  # fmt: skip
+    db.add(row)
+    c.last_test_at, c.last_test_ok, c.last_test_message = utcnow(), check.ok, check.message[:255]
+    db.flush()
+    return CallOutcome(row, result)
+
+
+class NoConnection(Exception):
+    """The supplier has no active connection that can do this operation."""
+
+
+def connection_for(
+    db: Session, supplier_id: str, standard: str, *, environment: str = "production"
+) -> tuple[SupplierConnection, str]:
+    """The supplier's active connection whose adapter fulfils a standard operation, and the
+    adapter's operation key for it."""
+    supplier = db.get(Supplier, supplier_id)
+    if supplier is None:
+        raise NoConnection(f"Unknown supplier {supplier_id}.")
+    rows = db.scalars(
+        select(SupplierConnection)
+        .where(
+            SupplierConnection.supplier_id == supplier_id,
+            SupplierConnection.is_active.is_(True),
+            SupplierConnection.environment == environment,
+        )
+        .order_by(SupplierConnection.sort_order)
+    )
+    for c in rows:
+        cls = get_adapter(adapter_key(c))
+        op = cls.for_standard(standard) if cls else None
+        if op is not None:
+            return c, op.key
+    raise NoConnection(f"{supplier.name} has no active {environment} API that can '{standard}'.")
+
+
+def run_standard(
+    db: Session,
+    settings: Settings,
+    supplier_id: str,
+    standard: str,
+    params: dict[str, Any],
+    *,
+    environment: str = "production",
+    actor_email: str | None = None,
+) -> CallOutcome:
+    """Do a standard operation at a supplier, e.g. run_standard(db, s, id, "suspend",
+    {"subscriberId": 123}). Logged with source "system"."""
+    c, key = connection_for(db, supplier_id, standard, environment=environment)
+    return run(db, settings, c, key, params, actor_email=actor_email, source="system")

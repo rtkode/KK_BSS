@@ -14,6 +14,8 @@ import {
 } from "./suppliers";
 import { SupplierSummaryView } from "./SupplierPage";
 import { MarketsPicker } from "@/modules/network/MarketsPicker";
+import { ParamInput } from "./ApiConsolePage";
+import { type Adapter, useAdapters } from "./integrations";
 
 const STEP_ICONS: Record<StepKey, string> = {
   company: "1", contacts: "2", services: "3", coverage: "4", api: "5", portals: "6", review: "7",
@@ -545,30 +547,49 @@ function CoverageStep({ s, index, onNext, onBack }: StepProps) {
 
 // ---------------------------------------------------------------- 5 API connections
 
-type ConnRow = Omit<Schemas["ConnectionForm"], "their_ips"> & {
+type ConnRow = Omit<Schemas["ConnectionForm"], "their_ips" | "settings"> & {
   key: string; their_ips: string; secret_set: boolean; secret_hint: string | null; callback_secret_set: boolean; callback_secret_hint: string | null;
+  private_key_set?: boolean; private_key_hint?: string | null; settings: Record<string, string | boolean>;
   last_test_ok?: boolean | null; last_test_message?: string | null; last_test_at?: string | null;
 };
 
-const SECRET_LABEL: Record<string, string> = { api_key: "apiKey", basic: "password", bearer: "token", oauth2: "clientSecret", hmac: "signingSecret", mtls: "passphrase" };
+const SECRET_LABEL: Record<string, string> = { api_key: "apiKey", basic: "password", token: "password", bearer: "token", oauth2: "clientSecret", hmac: "signingSecret", mtls: "passphrase", ssh_key: "passphrase" };
+
+/** Saved settings as form values (numbers become text, yes/no stays a tick). */
+const settingsIn = (x: Record<string, unknown> | undefined) =>
+  Object.fromEntries(Object.entries(x ?? {}).map(([k, val]) => [k, typeof val === "boolean" ? val : String(val ?? "")]));
 
 function ConnectionsStep({ s, index, onNext, onBack }: StepProps) {
   const t = useT();
   const rights = useSupplierRights();
   const qc = useQueryClient();
+  const adapters = useAdapters().data?.adapters ?? [];
   const blank = (n: number): ConnRow => ({
     key: `new-${n}-${Date.now()}`, name: n === 0 ? t("suppliers.api.defaultName") : "", purpose: "provisioning", environment: "production", protocol: "rest",
     base_url: "", auth_type: "api_key", header_name: "X-API-Key", their_ips: "", timeout_seconds: 30, is_active: true,
     secret_set: false, secret_hint: null, callback_secret_set: false, callback_secret_hint: null, clear_secret: false, clear_callback_secret: false,
+    adapter: null, settings: {}, clear_private_key: false,
   });
   const [rows, setRows] = useState<ConnRow[]>(() =>
-    s.connections.length ? s.connections.map((c) => ({ ...c, key: c.id, their_ips: c.their_ips.join(", "), clear_secret: false, clear_callback_secret: false })) : [],
+    s.connections.length ? s.connections.map((c) => ({ ...c, key: c.id, their_ips: c.their_ips.join(", "), settings: settingsIn(c.settings), clear_secret: false, clear_callback_secret: false, clear_private_key: false })) : [],
   );
+  /** Choosing an integration sets the sign-in method it needs. */
+  const pickAdapter = (i: number, key: string) => {
+    const a = adapters.find((x) => x.key === key);
+    const r = rows[i]!;
+    patch(i, { adapter: key || null, auth_type: a && !a.auth_types.includes(r.auth_type ?? "") ? a.auth_types[0] : r.auth_type });
+  };
+  const pickProtocol = (i: number, protocol: string) => {
+    const r = rows[i]!;
+    if (protocol === "sftp") patch(i, { protocol, adapter: "sftp", auth_type: ["basic", "ssh_key"].includes(r.auth_type ?? "") ? r.auth_type : "basic" });
+    else patch(i, { protocol, adapter: r.adapter === "sftp" ? null : r.adapter });
+  };
   const [dirty, setDirty] = useState(false);
   const patch = (i: number, p: Partial<ConnRow>) => { setDirty(true); setRows((r) => r.map((x, j) => (j === i ? { ...x, ...p } : x))); };
   const save = useStepSave(s, () => {
-    const connections = rows.map(({ key: _k, secret_set: _a, secret_hint: _b, callback_secret_set: _c, callback_secret_hint: _d, last_test_ok: _e, last_test_message: _f, last_test_at: _g, ...r }) => ({
-      ...r, their_ips: splitList(r.their_ips), secret: r.secret || null, callback_secret: r.callback_secret || null,
+    const connections = rows.map(({ key: _k, secret_set: _a, secret_hint: _b, callback_secret_set: _c, callback_secret_hint: _d, last_test_ok: _e, last_test_message: _f, last_test_at: _g, private_key_set: _h, private_key_hint: _i, ...r }) => ({
+      ...r, their_ips: splitList(r.their_ips), secret: r.secret || null, callback_secret: r.callback_secret || null, private_key: r.private_key || null,
+      settings: Object.fromEntries(Object.entries(r.settings).filter(([, x]) => x !== "")),
     }));
     return call(api.PUT("/api/v1/suppliers/{supplier_id}/connections", { params: { path: { supplier_id: s.id } }, body: { connections } }));
   }, onNext);
@@ -602,23 +623,26 @@ function ConnectionsStep({ s, index, onNext, onBack }: StepProps) {
               <Field label={t("suppliers.api.name")} value={r.name} required onChange={(e) => patch(i, { name: e.target.value })} />
               <Select label={t("suppliers.api.purpose")} value={r.purpose} onChange={(e) => patch(i, { purpose: e.target.value })} options={opts(PURPOSES, (x) => t(`suppliers.purpose.${x}`))} />
               <Select label={t("suppliers.api.environment")} value={r.environment} onChange={(e) => patch(i, { environment: e.target.value })} options={opts(ENVIRONMENTS, (x) => t(`suppliers.env.${x}`))} />
-              <Select label={t("suppliers.api.protocol")} value={r.protocol} onChange={(e) => patch(i, { protocol: e.target.value })} options={opts(PROTOCOLS, (x) => t(`suppliers.protocol.${x}`))} />
+              <Select label={t("suppliers.api.protocol")} value={r.protocol} onChange={(e) => pickProtocol(i, e.target.value)} options={opts(PROTOCOLS, (x) => t(`suppliers.protocol.${x}`))} />
             </div>
             <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
-              <Field label={t("suppliers.api.baseUrl")} value={r.base_url} required placeholder="https://api.supplier.com/v1" onChange={(e) => patch(i, { base_url: e.target.value })} />
+              <Field label={t("suppliers.api.baseUrl")} value={r.base_url} required placeholder={r.protocol === "sftp" ? "sftp://cdr.supplier.com:22/outgoing" : "https://api.supplier.com/v1"} onChange={(e) => patch(i, { base_url: e.target.value })} />
               <Field label={t("suppliers.api.version")} value={v(r.api_version)} onChange={(e) => patch(i, { api_version: e.target.value })} />
               <Field label={t("suppliers.api.timeout")} type="number" min={1} max={300} value={r.timeout_seconds ?? 30} onChange={(e) => patch(i, { timeout_seconds: Number(e.target.value) })} />
             </div>
             <Field label={t("suppliers.api.docs")} value={v(r.docs_url)} placeholder="https://" onChange={(e) => patch(i, { docs_url: e.target.value })} />
 
+            <IntegrationBox row={r} adapters={adapters} onPick={(k) => pickAdapter(i, k)} onSetting={(k, x) => patch(i, { settings: { ...r.settings, [k]: x } })}
+              consoleLink={r.id && !dirty && r.adapter ? `/suppliers/api-console?connection=${r.id}` : null} />
+
             <div className="space-y-3 rounded-xl bg-slate-50 p-4">
               <Select label={t("suppliers.api.auth")} value={r.auth_type} className="sm:max-w-xs" onChange={(e) => patch(i, { auth_type: e.target.value })} options={opts(AUTH_TYPES, (x) => t(`suppliers.auth.${x}`))} />
               <div className="grid gap-3 sm:grid-cols-2">
                 {r.auth_type === "api_key" && <Field label={t("suppliers.api.header")} value={v(r.header_name)} onChange={(e) => patch(i, { header_name: e.target.value })} />}
-                {["basic", "oauth2", "hmac"].includes(r.auth_type ?? "") && (
+                {["basic", "oauth2", "hmac", "token", "ssh_key"].includes(r.auth_type ?? "") && (
                   <Field label={t(r.auth_type === "oauth2" ? "suppliers.api.clientId" : r.auth_type === "hmac" ? "suppliers.api.keyId" : "suppliers.api.username")} value={v(r.username)} autoComplete="off" onChange={(e) => patch(i, { username: e.target.value })} />
                 )}
-                {r.auth_type === "oauth2" && <Field label={t("suppliers.api.tokenUrl")} value={v(r.token_url)} placeholder="https://" onChange={(e) => patch(i, { token_url: e.target.value })} />}
+                {["oauth2", "token"].includes(r.auth_type ?? "") && <Field label={t("suppliers.api.tokenUrl")} value={v(r.token_url)} placeholder="https://" onChange={(e) => patch(i, { token_url: e.target.value })} />}
                 {r.auth_type === "oauth2" && <Field label={t("suppliers.api.scope")} value={v(r.scope)} onChange={(e) => patch(i, { scope: e.target.value })} />}
                 {secretLabel && (
                   <SecretField label={t(`suppliers.secret.${secretLabel}`)} saved={r.secret_set && !r.clear_secret} hint={r.secret_hint} value={v(r.secret)}
@@ -627,6 +651,12 @@ function ConnectionsStep({ s, index, onNext, onBack }: StepProps) {
                 )}
               </div>
               {r.auth_type === "mtls" && <p className="text-xs text-slate-500">{t("suppliers.api.mtlsNote")}</p>}
+              {r.auth_type === "token" && <p className="text-xs text-slate-500">{t("suppliers.api.tokenNote")}</p>}
+              {r.auth_type === "ssh_key" && (
+                <PrivateKeyField saved={!!r.private_key_set && !r.clear_private_key} value={v(r.private_key)}
+                  onChange={(x) => patch(i, { private_key: x, clear_private_key: false })} onClear={() => patch(i, { private_key: null, clear_private_key: true })}
+                  onReveal={rights.secrets && r.id && !dirty ? revealer(s.id, "private_key", r.id) : undefined} />
+              )}
             </div>
 
             <details className="group rounded-xl border border-slate-200 p-4" open={!!(r.callback_url || r.their_ips)}>
@@ -661,6 +691,62 @@ function ConnectionsStep({ s, index, onNext, onBack }: StepProps) {
       {test.error && <Alert>{test.error.message}</Alert>}
       <Button type="button" variant="secondary" onClick={() => { setDirty(true); setRows([...rows, blank(rows.length)]); }}><Plus className="h-4 w-4" /> {t("suppliers.api.add")}</Button>
     </StepCard>
+  );
+}
+
+/** Which integration calls this API, and its settings (reseller id, zone...). */
+function IntegrationBox({ row: r, adapters, onPick, onSetting, consoleLink }: {
+  row: ConnRow; adapters: Adapter[]; onPick: (key: string) => void; onSetting: (key: string, value: string | boolean) => void; consoleLink: string | null;
+}) {
+  const t = useT();
+  const usable = adapters.filter((a) => a.protocols.includes(r.protocol ?? "rest"));
+  const a = adapters.find((x) => x.key === r.adapter);
+  return (
+    <div className="space-y-3 rounded-xl border border-brand/20 bg-brand/[0.03] p-4">
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:items-end">
+        <Select label={t("suppliers.api.integration")} value={r.adapter ?? ""} onChange={(e) => onPick(e.target.value)}
+          options={[{ value: "", label: t("suppliers.api.noIntegration") }, ...usable.map((x) => ({ value: x.key, label: x.name }))]} />
+        <p className="pb-2 text-xs text-slate-500">{a ? a.description : t("suppliers.api.integrationHint")}</p>
+      </div>
+      {a && a.settings_fields.length > 0 && (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {a.settings_fields.map((p) => (
+            <ParamInput key={p.name} p={p} value={r.settings[p.name] ?? (p.type === "boolean" ? false : "")} onChange={(x) => onSetting(p.name, x)} />
+          ))}
+        </div>
+      )}
+      {consoleLink && <Link to={consoleLink} className="inline-block text-sm font-medium text-brand-ink hover:underline">{t("suppliers.api.openConsole")}</Link>}
+    </div>
+  );
+}
+
+/** An sFTP private key: pasted once, then only shown as saved. */
+function PrivateKeyField({ saved, value, onChange, onClear, onReveal }: {
+  saved: boolean; value: string; onChange: (v: string) => void; onClear: () => void; onReveal?: () => Promise<string>;
+}) {
+  const t = useT();
+  const [replacing, setReplacing] = useState(false);
+  if (saved && !replacing) {
+    return (
+      <div>
+        <span className="mb-1.5 block text-sm font-medium text-slate-700">{t("suppliers.secret.privateKey")}</span>
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2">
+          <MaskedSecret set hint={null} onReveal={onReveal} />
+          <span className="ml-auto flex gap-3 text-xs font-medium">
+            <button type="button" className="text-brand-ink hover:underline" onClick={() => setReplacing(true)}>{t("suppliers.secret.replace")}</button>
+            <button type="button" className="text-red-700 hover:underline" onClick={onClear}>{t("common.remove")}</button>
+          </span>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-sm font-medium text-slate-700">{t("suppliers.secret.privateKey")}</span>
+      <textarea rows={4} value={value} autoComplete="off" spellCheck={false} placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" onChange={(e) => onChange(e.target.value)}
+        className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs outline-none focus:border-brand focus:ring-4 focus:ring-brand/15" />
+      <span className="mt-1.5 block text-xs text-slate-500">{saved ? t("suppliers.secret.replaceHint") : t("suppliers.secret.encryptedHint")}</span>
+    </label>
   );
 }
 

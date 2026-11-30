@@ -20,6 +20,8 @@ dependencies = [
     "openpyxl>=3.1",
     "segno>=1.6.6",
     "maxminddb>=2.6",
+    "httpx>=0.28",
+    "paramiko>=3.5",
 ]
 
 [dependency-groups]
@@ -50,7 +52,7 @@ plugins = ["pydantic.mypy"]
 exclude = ["migrations/"]
 
 [[tool.mypy.overrides]]
-module = ["pyotp.*", "pymysql.*", "openpyxl.*"]
+module = ["pyotp.*", "pymysql.*", "openpyxl.*", "paramiko.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

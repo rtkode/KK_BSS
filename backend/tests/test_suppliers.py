@@ -49,7 +49,13 @@ def test_menu_has_suppliers(admin: Session) -> None:
     menu = {m["label"]: m for m in admin.get("/api/v1/menu").json()}
     pages = menu["Suppliers & Inventory"]["pages"]
     routes = [p["route_path"] for p in pages]
-    assert routes == ["/suppliers", "/s2p", "/inventory", "/suppliers/rates"]
+    assert routes == [
+        "/suppliers",
+        "/s2p",
+        "/inventory",
+        "/suppliers/rates",
+        "/suppliers/api-console",
+    ]
 
 
 def test_step_by_step_setup_then_activate(admin: Session) -> None:

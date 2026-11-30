@@ -91,7 +91,9 @@
     "portal_not_found": "This sign-in address isn't in use.",
     "view_as_read_only": "You're viewing as a partner, so nothing can be changed. Exit the view to make changes.",
     "already_viewing": "You're already viewing as a partner. Exit that view first.",
-    "user_not_found": "That person isn't in this account."
+    "user_not_found": "That person isn't in this account.",
+    "confirm_live_change": "This changes a live service. Confirm to run it.",
+    "unknown_operation": "This connection's integration has no such operation."
   },
   "_meta": {
     "name": "English"
@@ -1824,7 +1826,12 @@
       "add": "Add a connection",
       "none": "No API connection.",
       "reachable": "Reachable",
-      "unreachable": "Not reachable"
+      "unreachable": "Not reachable",
+      "integration": "Integration",
+      "noIntegration": "None (record only)",
+      "integrationHint": "Choose the integration that speaks this supplier's API so the platform can call it and you can try it in the API console.",
+      "openConsole": "Try it in the API console",
+      "tokenNote": "The platform signs in at the token URL with this username and password, then sends the token it gets with every call."
     },
     "purpose": {
       "provisioning": "Provisioning (orders, eSIM)",
@@ -1851,7 +1858,9 @@
       "bearer": "Bearer token",
       "oauth2": "OAuth 2 (client credentials)",
       "hmac": "HMAC signature",
-      "mtls": "Client certificate (mTLS)"
+      "mtls": "Client certificate (mTLS)",
+      "token": "Sign in for a token (username and password)",
+      "ssh_key": "SSH private key"
     },
     "secret": {
       "label": "Secret",
@@ -1867,7 +1876,8 @@
       "hide": "Hide",
       "replace": "Replace",
       "replaceHint": "Leave empty to keep the saved one.",
-      "encryptedHint": "Stored encrypted."
+      "encryptedHint": "Stored encrypted.",
+      "privateKey": "Private key"
     },
     "portals": {
       "empty": "No portals yet.",
@@ -5368,5 +5378,53 @@
     "noEmails": "No emails yet.",
     "cancel": "Cancel",
     "save": "Save"
+  },
+  "supplierApi": {
+    "title": "API console",
+    "subtitle": "Try each supplier's API before the platform uses it: check the connection, run an operation and see exactly what was sent and what came back.",
+    "noConnections": "No supplier has an API connection yet. Add one in the supplier's setup (step API connections), choose its integration, then come back here.",
+    "toSuppliers": "Go to suppliers",
+    "pick": "Choose a connection on the left.",
+    "connections": "Supplier connections",
+    "noAdapter": "no integration",
+    "noAdapterHint": "No integration is chosen for this connection, so only the address can be checked. Choose one in the supplier's setup to run its operations.",
+    "editConnection": "Edit connection",
+    "inactive": "Not in use",
+    "signIn": "Sign-in",
+    "credentials": "Credentials",
+    "saved": "Saved (encrypted)",
+    "missing": "Missing",
+    "lastTest": "Last check",
+    "settings": "Settings",
+    "missingSettings": "Some operations need settings that are not filled in yet: {names}.",
+    "test": "Test connection",
+    "testHint": "Signs in with the saved credentials. Nothing is changed.",
+    "testHintPlain": "Checks the address answers. No credentials are sent.",
+    "operations": "Operations",
+    "changesService": "Changes a live service",
+    "liveWarning": "This changes a live subscriber or account at the supplier. You will be asked to confirm.",
+    "testEnvNote": "This changes data at the supplier (test environment).",
+    "noInputs": "No inputs needed.",
+    "fromSetting": "Empty uses the connection setting ({value}).",
+    "run": "Run",
+    "confirmTitle": "Change a live service?",
+    "confirmBody": "\"{operation}\" will be sent to {connection} (production) and changes a real subscriber or account. Run it?",
+    "confirmRun": "Yes, run it",
+    "result": "Result",
+    "ok": "Worked",
+    "failed": "Failed",
+    "answer": "Supplier's answer",
+    "exchanges_one": "{count} request",
+    "exchanges_other": "{count} requests",
+    "request": "Request",
+    "response": "Response",
+    "history": "Recent calls",
+    "historyEmpty": "No calls on this connection yet.",
+    "when": "When",
+    "operation": "Operation",
+    "outcome": "Outcome",
+    "by": "By",
+    "system": "The platform",
+    "view": "View"
   }
 }

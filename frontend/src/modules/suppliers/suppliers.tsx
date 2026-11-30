@@ -25,7 +25,7 @@ export const BILLING = ["prepaid", "postpaid", "wallet"] as const;
 export const PURPOSES = ["provisioning", "usage", "billing", "esim", "other"] as const;
 export const ENVIRONMENTS = ["production", "test"] as const;
 export const PROTOCOLS = ["rest", "soap", "graphql", "sftp", "other"] as const;
-export const AUTH_TYPES = ["api_key", "oauth2", "basic", "bearer", "hmac", "mtls", "none"] as const;
+export const AUTH_TYPES = ["api_key", "token", "oauth2", "basic", "bearer", "hmac", "mtls", "ssh_key", "none"] as const;
 export const PORTAL_PURPOSES = ["management", "billing", "support", "reporting", "other"] as const;
 
 /** The setup steps, in order. Numbers match the server's setup_step. */
@@ -126,7 +126,7 @@ export function MaskedSecret({ set, hint, onReveal }: { set: boolean; hint: stri
   );
 }
 
-export function revealer(supplierId: string, kind: "connection" | "callback" | "portal", itemId: string) {
+export function revealer(supplierId: string, kind: "connection" | "callback" | "portal" | "private_key", itemId: string) {
   return async () =>
     (await call(api.POST("/api/v1/suppliers/{supplier_id}/reveal", { params: { path: { supplier_id: supplierId } }, body: { kind, item_id: itemId } }))).value;
 }

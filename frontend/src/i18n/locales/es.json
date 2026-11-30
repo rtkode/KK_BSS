@@ -91,7 +91,9 @@
     "portal_not_found": "Esta dirección de inicio de sesión no está en uso.",
     "view_as_read_only": "Estás viendo como un socio, así que no se puede cambiar nada. Sal de la vista para hacer cambios.",
     "already_viewing": "Ya estás viendo como un socio. Sal primero de esa vista.",
-    "user_not_found": "Esa persona no está en esta cuenta."
+    "user_not_found": "Esa persona no está en esta cuenta.",
+    "confirm_live_change": "Esto cambia un servicio en vivo. Confirma para ejecutarlo.",
+    "unknown_operation": "La integración de esta conexión no tiene esa operación."
   },
   "_meta": {
     "name": "Español"
@@ -1450,7 +1452,9 @@
     "Wallets": "Monederos",
     "Prepaid wallets: balances, top-ups and transactions": "Monederos prepago: saldos, recargas y movimientos",
     "Customers": "Clientes",
-    "Your shop's customers, their eSIMs and services, and what the shop asks them": "Los clientes de tu tienda, sus eSIM y servicios, y lo que les pide la tienda"
+    "Your shop's customers, their eSIMs and services, and what the shop asks them": "Los clientes de tu tienda, sus eSIM y servicios, y lo que les pide la tienda",
+    "API console": "Consola de API",
+    "Try each supplier's API: connection checks and operations": "Prueba la API de cada proveedor: comprobación de conexión y operaciones"
   },
   "server": {
     "Unknown language.": "Idioma desconocido.",
@@ -1980,7 +1984,12 @@
       "add": "Añadir una conexión",
       "none": "Sin conexión API.",
       "reachable": "Accesible",
-      "unreachable": "No accesible"
+      "unreachable": "No accesible",
+      "integration": "Integración",
+      "noIntegration": "Ninguna (solo registro)",
+      "integrationHint": "Elige la integración que habla con la API de este proveedor para que la plataforma pueda llamarla y puedas probarla en la consola de API.",
+      "openConsole": "Probar en la consola de API",
+      "tokenNote": "La plataforma inicia sesión en la URL del token con este usuario y contraseña y envía el token que recibe en cada llamada."
     },
     "purpose": {
       "provisioning": "Aprovisionamiento (pedidos, eSIM)",
@@ -2007,7 +2016,9 @@
       "bearer": "Token bearer",
       "oauth2": "OAuth 2 (client credentials)",
       "hmac": "Firma HMAC",
-      "mtls": "Certificado de cliente (mTLS)"
+      "mtls": "Certificado de cliente (mTLS)",
+      "token": "Iniciar sesión para un token (usuario y contraseña)",
+      "ssh_key": "Clave privada SSH"
     },
     "secret": {
       "label": "Secreto",
@@ -2023,7 +2034,8 @@
       "hide": "Ocultar",
       "replace": "Sustituir",
       "replaceHint": "Déjalo vacío para mantener el guardado.",
-      "encryptedHint": "Se guarda cifrado."
+      "encryptedHint": "Se guarda cifrado.",
+      "privateKey": "Clave privada"
     },
     "portals": {
       "empty": "Aún no hay portales.",
@@ -5524,5 +5536,53 @@
     "noEmails": "Aún no hay emails.",
     "cancel": "Cancelar",
     "save": "Guardar"
+  },
+  "supplierApi": {
+    "title": "Consola de API",
+    "subtitle": "Prueba la API de cada proveedor antes de que la plataforma la use: comprueba la conexión, ejecuta una operación y mira exactamente qué se envió y qué volvió.",
+    "noConnections": "Ningún proveedor tiene aún una conexión API. Añade una en la configuración del proveedor (paso Conexiones API), elige su integración y vuelve aquí.",
+    "toSuppliers": "Ir a proveedores",
+    "pick": "Elige una conexión a la izquierda.",
+    "connections": "Conexiones de proveedores",
+    "noAdapter": "sin integración",
+    "noAdapterHint": "Esta conexión no tiene integración, así que solo se puede comprobar la dirección. Elige una en la configuración del proveedor para ejecutar sus operaciones.",
+    "editConnection": "Editar conexión",
+    "inactive": "Sin uso",
+    "signIn": "Inicio de sesión",
+    "credentials": "Credenciales",
+    "saved": "Guardadas (cifradas)",
+    "missing": "Faltan",
+    "lastTest": "Última comprobación",
+    "settings": "Ajustes",
+    "missingSettings": "Algunas operaciones necesitan ajustes que aún no están rellenados: {names}.",
+    "test": "Probar conexión",
+    "testHint": "Inicia sesión con las credenciales guardadas. No se cambia nada.",
+    "testHintPlain": "Comprueba que la dirección responde. No se envían credenciales.",
+    "operations": "Operaciones",
+    "changesService": "Cambia un servicio en vivo",
+    "liveWarning": "Esto cambia un abonado o una cuenta real en el proveedor. Se te pedirá confirmación.",
+    "testEnvNote": "Esto cambia datos en el proveedor (entorno de pruebas).",
+    "noInputs": "No necesita datos.",
+    "fromSetting": "Vacío usa el ajuste de la conexión ({value}).",
+    "run": "Ejecutar",
+    "confirmTitle": "¿Cambiar un servicio en vivo?",
+    "confirmBody": "\"{operation}\" se enviará a {connection} (producción) y cambia un abonado o una cuenta real. ¿Ejecutarlo?",
+    "confirmRun": "Sí, ejecutar",
+    "result": "Resultado",
+    "ok": "Funcionó",
+    "failed": "Falló",
+    "answer": "Respuesta del proveedor",
+    "exchanges_one": "{count} petición",
+    "exchanges_other": "{count} peticiones",
+    "request": "Petición",
+    "response": "Respuesta",
+    "history": "Llamadas recientes",
+    "historyEmpty": "Aún no hay llamadas en esta conexión.",
+    "when": "Cuándo",
+    "operation": "Operación",
+    "outcome": "Resultado",
+    "by": "Por",
+    "system": "La plataforma",
+    "view": "Ver"
   }
 }

@@ -3779,7 +3779,8 @@ export interface paths {
         put?: never;
         /**
          * Test Connection
-         * @description SupplierCheck the address answers (DNS, network, TLS). Credentials are not sent.
+         * @description With an integration chosen: sign in (API) or log in and open the folder (sFTP).
+         *     Without one: only check the address answers (DNS, network, TLS), no credentials sent.
          */
         post: operations["test_connection_api_v1_suppliers__supplier_id__connections__connection_id__test_post"];
         delete?: never;
@@ -3836,6 +3837,114 @@ export interface paths {
          * @description Show one saved secret in full. Every use is written to the audit log.
          */
         post: operations["reveal_secret_api_v1_suppliers__supplier_id__reveal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-api/adapters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Adapters
+         * @description Every integration, its settings and operations; and the standard operations.
+         */
+        get: operations["adapters_api_v1_supplier_api_adapters_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-api/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suppliers
+         * @description Suppliers with at least one connection, and their connections.
+         */
+        get: operations["suppliers_api_v1_supplier_api_suppliers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-api/connections/{connection_id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run Operation */
+        post: operations["run_operation_api_v1_supplier_api_connections__connection_id__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-api/connections/{connection_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test Connection */
+        post: operations["test_connection_api_v1_supplier_api_connections__connection_id__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-api/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Calls */
+        get: operations["calls_api_v1_supplier_api_calls_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-api/calls/{call_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Call Detail */
+        get: operations["call_detail_api_v1_supplier_api_calls__call_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5063,6 +5172,23 @@ export interface components {
             /** Entity Type */
             entity_type: string | null;
         };
+        /** AdapterOut */
+        AdapterOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Auth Types */
+            auth_types: string[];
+            /** Protocols */
+            protocols: string[];
+            /** Settings Fields */
+            settings_fields: components["schemas"]["ParamOut"][];
+            /** Operations */
+            operations: components["schemas"]["OperationOut"][];
+        };
         /** AdjustIn */
         AdjustIn: {
             /** Amount */
@@ -5762,6 +5888,86 @@ export interface components {
              */
             charm: boolean;
         };
+        /** CallDetail */
+        CallDetail: {
+            /** Id */
+            id: string;
+            /** Supplier Id */
+            supplier_id: string;
+            /** Supplier Name */
+            supplier_name: string | null;
+            /** Connection Id */
+            connection_id: string | null;
+            /** Connection Name */
+            connection_name: string | null;
+            /** Adapter */
+            adapter: string | null;
+            /** Operation */
+            operation: string;
+            /** Source */
+            source: string;
+            /** Changes Service */
+            changes_service: boolean;
+            /** Ok */
+            ok: boolean;
+            /** Http Status */
+            http_status: number | null;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Message */
+            message: string | null;
+            /** Actor Email */
+            actor_email: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+            /** Exchanges */
+            exchanges: components["schemas"]["ExchangeOut"][];
+            /** Data */
+            data?: unknown;
+        };
+        /** CallSummary */
+        CallSummary: {
+            /** Id */
+            id: string;
+            /** Supplier Id */
+            supplier_id: string;
+            /** Supplier Name */
+            supplier_name: string | null;
+            /** Connection Id */
+            connection_id: string | null;
+            /** Connection Name */
+            connection_name: string | null;
+            /** Adapter */
+            adapter: string | null;
+            /** Operation */
+            operation: string;
+            /** Source */
+            source: string;
+            /** Changes Service */
+            changes_service: boolean;
+            /** Ok */
+            ok: boolean;
+            /** Http Status */
+            http_status: number | null;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Message */
+            message: string | null;
+            /** Actor Email */
+            actor_email: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** CardCreate */
         CardCreate: {
             /** Name */
@@ -5936,6 +6142,13 @@ export interface components {
             /** Retired At */
             retired_at: string | null;
             health: components["schemas"]["CardHealth"];
+        };
+        /** CatalogOut */
+        CatalogOut: {
+            /** Adapters */
+            adapters: components["schemas"]["AdapterOut"][];
+            /** Standard Operations */
+            standard_operations: components["schemas"]["StandardOut"][];
         };
         /** CatalogueDetail */
         CatalogueDetail: {
@@ -6612,6 +6825,19 @@ export interface components {
             is_active: boolean;
             /** Notes */
             notes?: string | null;
+            /** Adapter */
+            adapter?: string | null;
+            /** Settings */
+            settings?: {
+                [key: string]: unknown;
+            };
+            /** Private Key */
+            private_key?: string | null;
+            /**
+             * Clear Private Key
+             * @default false
+             */
+            clear_private_key: boolean;
         };
         /** ConnectionOut */
         ConnectionOut: {
@@ -6659,6 +6885,16 @@ export interface components {
             is_active: boolean;
             /** Notes */
             notes: string | null;
+            /** Adapter */
+            adapter: string | null;
+            /** Settings */
+            settings: {
+                [key: string]: unknown;
+            };
+            /** Private Key Set */
+            private_key_set: boolean;
+            /** Private Key Hint */
+            private_key_hint: string | null;
             /** Last Test At */
             last_test_at: string | null;
             /** Last Test Ok */
@@ -6691,6 +6927,58 @@ export interface components {
         ConnectionsForm: {
             /** Connections */
             connections?: components["schemas"]["ConnectionForm"][];
+        };
+        /** ConsoleConnection */
+        ConsoleConnection: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose: string;
+            /** Environment */
+            environment: string;
+            /** Protocol */
+            protocol: string;
+            /** Base Url */
+            base_url: string;
+            /** Auth Type */
+            auth_type: string;
+            /** Adapter */
+            adapter: string | null;
+            /** Username Set */
+            username_set: boolean;
+            /** Secret Set */
+            secret_set: boolean;
+            /** Private Key Set */
+            private_key_set: boolean;
+            /** Settings */
+            settings: {
+                [key: string]: unknown;
+            };
+            /** Missing Settings */
+            missing_settings: string[];
+            /** Is Active */
+            is_active: boolean;
+            /** Last Test At */
+            last_test_at: string | null;
+            /** Last Test Ok */
+            last_test_ok: boolean | null;
+            /** Last Test Message */
+            last_test_message: string | null;
+        };
+        /** ConsoleSupplier */
+        ConsoleSupplier: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Connections */
+            connections: components["schemas"]["ConsoleConnection"][];
         };
         /** ContactForm */
         ContactForm: {
@@ -7727,6 +8015,33 @@ export interface components {
             };
             /** Link */
             link?: string | null;
+        };
+        /** ExchangeOut */
+        ExchangeOut: {
+            /** Label */
+            label: string;
+            /** Method */
+            method: string;
+            /** Url */
+            url: string;
+            /** Request Headers */
+            request_headers: {
+                [key: string]: string;
+            };
+            /** Request Body */
+            request_body?: unknown;
+            /** Status */
+            status: number | null;
+            /** Response Headers */
+            response_headers: {
+                [key: string]: string;
+            };
+            /** Response Body */
+            response_body?: unknown;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Error */
+            error: string | null;
         };
         /** FieldModes */
         FieldModes: {
@@ -8970,6 +9285,27 @@ export interface components {
             /** Target */
             target: string;
         };
+        /** OperationOut */
+        OperationOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Group */
+            group: string;
+            /** Description */
+            description: string;
+            /** Method */
+            method: string;
+            /** Path */
+            path: string;
+            /** Params */
+            params: components["schemas"]["ParamOut"][];
+            /** Changes Service */
+            changes_service: boolean;
+            /** Standard */
+            standard: string | null;
+        };
         /** OptionSupplier */
         OptionSupplier: {
             /** Id */
@@ -9111,6 +9447,30 @@ export interface components {
             };
             /** Updated At */
             updated_at: string | null;
+        };
+        /** ParamOut */
+        ParamOut: {
+            /** Name */
+            name: string;
+            /** Label */
+            label: string;
+            /** Type */
+            type: string;
+            /** Required */
+            required: boolean;
+            /** Default */
+            default?: unknown;
+            /** Help */
+            help?: string | null;
+            /**
+             * Options
+             * @default []
+             */
+            options: string[];
+            /** Placeholder */
+            placeholder?: string | null;
+            /** Setting */
+            setting?: string | null;
         };
         /** ParentChoice */
         ParentChoice: {
@@ -10972,6 +11332,20 @@ export interface components {
             /** Email */
             email: boolean;
         };
+        /** RunForm */
+        RunForm: {
+            /** Operation */
+            operation: string;
+            /** Params */
+            params?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Confirm
+             * @default false
+             */
+            confirm: boolean;
+        };
         /** RunningOut */
         RunningOut: {
             /** Id */
@@ -11141,7 +11515,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "connection" | "callback" | "portal";
+            kind: "connection" | "callback" | "portal" | "private_key";
             /** Item Id */
             item_id: string;
         };
@@ -11991,6 +12365,13 @@ export interface components {
             baseline: number;
             /** Kind */
             kind: string;
+        };
+        /** StandardOut */
+        StandardOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
         };
         /** StartForm */
         StartForm: {
@@ -21224,6 +21605,176 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RevealedSecret"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adapters_api_v1_supplier_api_adapters_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogOut"];
+                };
+            };
+        };
+    };
+    suppliers_api_v1_supplier_api_suppliers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleSupplier"][];
+                };
+            };
+        };
+    };
+    run_operation_api_v1_supplier_api_connections__connection_id__run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunForm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_connection_api_v1_supplier_api_connections__connection_id__test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calls_api_v1_supplier_api_calls_get: {
+        parameters: {
+            query?: {
+                supplier_id?: string | null;
+                connection_id?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    call_detail_api_v1_supplier_api_calls__call_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallDetail"];
                 };
             };
             /** @description Validation Error */
