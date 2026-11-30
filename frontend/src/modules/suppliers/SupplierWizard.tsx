@@ -586,19 +586,33 @@ function ConnectionsStep({ s, index, onNext, onBack }: StepProps) {
   };
   const [dirty, setDirty] = useState(false);
   const patch = (i: number, p: Partial<ConnRow>) => { setDirty(true); setRows((r) => r.map((x, j) => (j === i ? { ...x, ...p } : x))); };
-  const save = useStepSave(s, () => {
+  const body = () => {
     const connections = rows.map(({ key: _k, secret_set: _a, secret_hint: _b, callback_secret_set: _c, callback_secret_hint: _d, last_test_ok: _e, last_test_message: _f, last_test_at: _g, private_key_set: _h, private_key_hint: _i, ...r }) => ({
       ...r, their_ips: splitList(r.their_ips), secret: r.secret || null, callback_secret: r.callback_secret || null, private_key: r.private_key || null,
       settings: Object.fromEntries(Object.entries(r.settings).filter(([, x]) => x !== "")),
     }));
-    return call(api.PUT("/api/v1/suppliers/{supplier_id}/connections", { params: { path: { supplier_id: s.id } }, body: { connections } }));
-  }, onNext);
+    return { connections };
+  };
+  const save = useStepSave(s, () => call(api.PUT("/api/v1/suppliers/{supplier_id}/connections", { params: { path: { supplier_id: s.id } }, body: body() })), onNext);
+  /** Check a connection. Unsaved changes are saved first (staying on this step), then checked. */
   const test = useMutation({
-    mutationFn: (id: string) => call(api.POST("/api/v1/suppliers/{supplier_id}/connections/{connection_id}/test", { params: { path: { supplier_id: s.id, connection_id: id } } })),
-    onSuccess: (r, id) => {
-      setRows((rs) => rs.map((x) => (x.id === id ? { ...x, last_test_ok: r.ok, last_test_message: r.message, last_test_at: r.tested_at } : x)));
-      void qc.invalidateQueries({ queryKey: supplierKeys.one(s.id) });
+    mutationFn: async (i: number) => {
+      let id = rows[i]?.id ?? null;
+      if (dirty || !id) {
+        const saved = await call(api.PUT("/api/v1/suppliers/{supplier_id}/connections", { params: { path: { supplier_id: s.id } }, body: body() }));
+        setRows(saved.connections.map((c) => ({ ...c, key: c.id, their_ips: c.their_ips.join(", "), settings: settingsIn(c.settings), clear_secret: false, clear_callback_secret: false, clear_private_key: false })));
+        setDirty(false);
+        id = saved.connections[i]?.id ?? null;
+      }
+      if (!id) throw new Error(t("suppliers.api.saveToTest"));
+      const r = await call(api.POST("/api/v1/suppliers/{supplier_id}/connections/{connection_id}/test", { params: { path: { supplier_id: s.id, connection_id: id } } }));
+      return { r, id };
     },
+    onSuccess: ({ r, id }) => {
+      setRows((rs) => rs.map((x) => (x.id === id ? { ...x, last_test_ok: r.ok, last_test_message: r.message, last_test_at: r.tested_at } : x)));
+    },
+    // Refresh once done: the step then reloads with what was saved and the check's result.
+    onSettled: () => void qc.invalidateQueries({ queryKey: supplierKeys.all }),
   });
 
   return (
@@ -679,8 +693,8 @@ function ConnectionsStep({ s, index, onNext, onBack }: StepProps) {
                     {r.last_test_message} {r.last_test_at && <span className="text-slate-400">({fmtDate(r.last_test_at)})</span>}
                   </span>
                 )}
-                <Button type="button" variant="secondary" disabled={!r.id || dirty} busy={test.isPending && test.variables === r.id}
-                  title={!r.id || dirty ? t("suppliers.api.saveToTest") : undefined} onClick={() => r.id && test.mutate(r.id)}>
+                <Button type="button" variant="secondary" disabled={!r.base_url || test.isPending} busy={test.isPending && test.variables === i}
+                  title={!r.id || dirty ? t("suppliers.api.saveToTest") : undefined} onClick={() => test.mutate(i)}>
                   {t("suppliers.api.test")}
                 </Button>
               </div>

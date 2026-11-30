@@ -1980,7 +1980,7 @@
       "theirIpsHint": "Direcciones IP o rangos desde los que llaman, separados por comas.",
       "active": "En uso",
       "test": "Comprobar conexión",
-      "saveToTest": "Guarda primero y luego comprueba la conexión.",
+      "saveToTest": "Los cambios sin guardar se guardan primero y luego se comprueba la conexión.",
       "add": "Añadir una conexión",
       "none": "Sin conexión API.",
       "reachable": "Accesible",

@@ -1822,7 +1822,7 @@
       "theirIpsHint": "IP addresses or ranges they call from, separated by commas.",
       "active": "In use",
       "test": "Check connection",
-      "saveToTest": "Save first, then check the connection.",
+      "saveToTest": "Unsaved changes are saved first, then the connection is checked.",
       "add": "Add a connection",
       "none": "No API connection.",
       "reachable": "Reachable",
