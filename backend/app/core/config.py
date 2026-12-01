@@ -94,6 +94,8 @@ class Settings(BaseSettings):
     backup_dir: Path = Path("backups")
     # Sample the database once a minute for the control panel (off in tests).
     db_monitor: bool = True
+    # Send scheduled marketing campaigns in the background (Campaigns module; off in tests).
+    campaign_worker: bool = True
 
     # Setup wizard protection. If unset, a random token is generated and logged at startup.
     setup_token: SecretStr | None = None

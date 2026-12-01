@@ -23,6 +23,8 @@ from app.modules.api_access.router import router as api_access_router
 from app.modules.audit.router import router as audit_router
 from app.modules.auth.router import router as auth_router
 from app.modules.branding.router import router as branding_router
+from app.modules.campaigns.public import router as campaign_public_router
+from app.modules.campaigns.router import router as campaigns_router
 from app.modules.catalogues.router import router as catalogues_router
 from app.modules.customers.router import router as customers_router
 from app.modules.dashboard.commerce import router as commerce_router
@@ -60,6 +62,7 @@ from app.modules.system.security_router import router as security_router
 from app.modules.tenants.router import router as tenants_router
 from app.modules.view_as.router import router as view_as_router
 from app.modules.wallets.router import router as wallets_router
+from app.services import campaigns as campaign_svc
 from app.services import db_monitor, db_worker, geoip, sessions, view_as
 from app.services.bootstrap import bootstrap, start_sandbox
 from app.services.db_switch import SwitchState
@@ -140,9 +143,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.db_monitor and settings.app_env != "test" and app.state.db_config is not None:
             worker = db_worker.Worker(app.state, settings)
             worker.start()
+        sender = None
+        if settings.campaign_worker and settings.app_env != "test" and app.state.db_config:
+            sender = campaign_svc.Worker(app.state, settings)
+            sender.start()
         yield
         if worker is not None:
             worker.shutdown()
+        if sender is not None:
+            sender.shutdown()
         app.state.database.dispose()
         app.state.sandbox_database.dispose()
 
@@ -258,6 +267,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         inventory_router,
         dashboard_router,
         commerce_router,
+        campaigns_router,
+        campaign_public_router,
         view_as_router,
         customers_router,
     )

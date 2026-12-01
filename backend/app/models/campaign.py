@@ -1,0 +1,267 @@
+"""Campaigns (module "notifications"): marketing contacts, email templates, campaigns and results.
+
+**Contacts** (`CampaignContact`) are the marketing master data: one row per person per account,
+known by email. Shop customers come in by themselves (see services/campaigns.sync_customers);
+others are added by hand or imported. `subscribed` is the person's consent to marketing email
+from that account; `is_active` says whether they are a live customer (a ready or active eSIM)
+for shop customers, and is set by hand for others.
+
+**Unsubscribes** (`CampaignUnsubscribe`) are the suppression list: an email address that asked
+an account (the sender) to stop. Nothing from that account goes to it again, from any list,
+until the person subscribes again.
+
+**Templates** (`CampaignTemplate`) are email designs built from blocks (see
+services/campaign_render). A template goes draft -> pending (sent for approval) -> approved or
+rejected; only approved templates can be sent. Changing an approved template makes it a draft
+again. The platform (or a partner) can share approved templates with the accounts below it,
+which copy them as a starting point.
+
+**Campaigns** (`Campaign`) send one approved template to an audience (contacts of the sending
+account and, for the accounts below it, theirs), now or at a set time. When a campaign starts,
+its design is copied, so later template changes don't touch it, and one `CampaignRecipient` row
+is made per person: delivery, opens, clicks and unsubscribes are counted there.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    Boolean,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.models.base import Base, TimestampMixin, UTCDateTime, UUIDBin, utcnow
+from app.models.supplier import SupplierId, new_id
+
+CONTACT_SOURCES = ("shop", "import", "manual")
+TEMPLATE_CATEGORIES = ("newsletter", "offer", "launch", "banner", "announcement", "other")
+TEMPLATE_STATUSES = ("draft", "pending", "approved", "rejected", "archived")
+# draft      being set up
+# scheduled  waits for its time (scheduled_at)
+# sending    recipients chosen, mails going out in batches
+# paused     stopped part-way by hand; resumes from where it stopped
+# sent       every recipient handled
+# cancelled  stopped for good before or while sending
+CAMPAIGN_STATUSES = ("draft", "scheduled", "sending", "paused", "sent", "cancelled")
+# queued   waiting for its turn
+# sent     the mail server took it (delivered to the recipient's server)
+# failed   the mail server refused it, or there was no mail server
+# skipped  not sent: unsubscribed, no consent, or the address was already in this campaign
+RECIPIENT_STATUSES = ("queued", "sent", "failed", "skipped")
+
+
+class CampaignContact(TimestampMixin, Base):
+    __tablename__ = "campaign_contacts"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "email"),
+        Index("ix_campaign_contacts_tenant_sub", "tenant_id", "subscribed", "is_active"),
+    )
+
+    id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
+    # The account whose contact this is (whose shop the customer bought from).
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    email: Mapped[str] = mapped_column(String(254), nullable=False, index=True)
+    first_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    last_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    country_iso2: Mapped[str | None] = mapped_column(String(2), nullable=True, index=True)
+    language: Mapped[str | None] = mapped_column(String(5), nullable=True)
+    customer_id: Mapped[str | None] = mapped_column(
+        SupplierId, ForeignKey("customers.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    source: Mapped[str] = mapped_column(String(10), nullable=False, default="manual")
+    subscribed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    consent_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    unsubscribed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    unsubscribe_reason: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    tags: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    # Extra values a template can use, e.g. {"plan": "Europe 10 GB"}.
+    attributes: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    last_sent_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    last_opened_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    last_clicked_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    emails_sent: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    emails_opened: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+    @property
+    def full_name(self) -> str:
+        return " ".join(x for x in (self.first_name, self.last_name) if x) or ""
+
+
+class CampaignUnsubscribe(Base):
+    """An address that asked an account to stop sending it marketing email."""
+
+    __tablename__ = "campaign_unsubscribes"
+    __table_args__ = (UniqueConstraint("tenant_id", "email"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    # The sending account the person unsubscribed from.
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+    )
+    email: Mapped[str] = mapped_column(String(254), nullable=False, index=True)
+    campaign_id: Mapped[str | None] = mapped_column(
+        SupplierId, ForeignKey("campaigns.id", ondelete="SET NULL"), nullable=True
+    )
+    # link (the unsubscribe link), one_click (the mail app's button), admin (by hand)
+    via: Mapped[str] = mapped_column(String(10), nullable=False, default="link")
+    reason: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
+
+
+class CampaignTemplate(TimestampMixin, Base):
+    __tablename__ = "campaign_templates"
+
+    id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    category: Mapped[str] = mapped_column(String(15), nullable=False, default="newsletter")
+    subject: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+    preheader: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # {"settings": {...}, "blocks": [{"id", "type", "props"}, ...]}; see campaign_render.Design.
+    design: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    status: Mapped[str] = mapped_column(String(10), nullable=False, default="draft", index=True)
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    # Approved templates shared with the accounts below, to copy.
+    shared: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    copied_from: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    submitted_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    submitted_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    reviewed_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    review_note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # [{"at", "by", "action", "note"}], newest last: the approval trail.
+    history: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
+    created_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    updated_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
+
+
+class Campaign(TimestampMixin, Base):
+    __tablename__ = "campaigns"
+
+    id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
+    # The sending account. Its branding and mail server are used.
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    template_id: Mapped[str | None] = mapped_column(
+        SupplierId, ForeignKey("campaign_templates.id", ondelete="SET NULL"), nullable=True
+    )
+    template_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    subject: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+    preheader: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    from_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    reply_to: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    # Who gets it; see services/campaigns.Audience.
+    audience: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    status: Mapped[str] = mapped_column(String(10), nullable=False, default="draft", index=True)
+    scheduled_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True, index=True)
+    # Only for showing the time the way it was entered (e.g. "Europe/Madrid").
+    timezone: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # How many mails go out per minute at most (protects the mail server's sending limits).
+    rate_per_minute: Mapped[int] = mapped_column(Integer, nullable=False, default=120)
+    track_opens: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    track_clicks: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # Copied from the template when the campaign starts.
+    design: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    links: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    # The address mails link back to (open, click and unsubscribe), saved when scheduled.
+    base_url: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    status_note: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    total: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    updated_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
+
+
+class CampaignRecipient(Base):
+    __tablename__ = "campaign_recipients"
+    __table_args__ = (
+        UniqueConstraint("campaign_id", "email"),
+        Index("ix_campaign_recipients_campaign_status", "campaign_id", "status"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    campaign_id: Mapped[str] = mapped_column(
+        SupplierId, ForeignKey("campaigns.id", ondelete="CASCADE"), nullable=False
+    )
+    contact_id: Mapped[str | None] = mapped_column(
+        SupplierId,
+        ForeignKey("campaign_contacts.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    # The account the contact belongs to (may be below the sender).
+    tenant_id: Mapped[uuid.UUID] = mapped_column(UUIDBin, nullable=False)
+    email: Mapped[str] = mapped_column(String(254), nullable=False)
+    name: Mapped[str | None] = mapped_column(String(170), nullable=True)
+    # Random, unguessable: used in the open, click and unsubscribe links.
+    token: Mapped[str] = mapped_column(String(43), nullable=False, unique=True)
+    status: Mapped[str] = mapped_column(String(8), nullable=False, default="queued")
+    error: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    sent_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    opened_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    opens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    clicked_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    clicks: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    unsubscribed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
+
+
+class CampaignEvent(Base):
+    """One open or click, for the timeline and the most clicked links."""
+
+    __tablename__ = "campaign_events"
+    __table_args__ = (Index("ix_campaign_events_campaign_kind", "campaign_id", "kind", "at"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    campaign_id: Mapped[str] = mapped_column(
+        SupplierId, ForeignKey("campaigns.id", ondelete="CASCADE"), nullable=False
+    )
+    recipient_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("campaign_recipients.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    kind: Mapped[str] = mapped_column(String(6), nullable=False)  # open, click, unsub
+    link: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
+
+
+class CampaignAsset(Base):
+    """An image uploaded for email designs (banners, product shots). Served publicly so mail
+    apps can show it."""
+
+    __tablename__ = "campaign_assets"
+
+    id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    file: Mapped[str] = mapped_column(String(80), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    width: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    height: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    size: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)

@@ -1,0 +1,188 @@
+"""Links inside campaign emails (no sign-in; the random token in the address is the key).
+
+- GET  /c/o/{token}.gif        the open tracker (a 1x1 picture)
+- GET  /c/c/{token}/{n}        a tracked link: counts the click, then goes to the real address
+- GET  /c/v/{token}            the email in the browser
+- GET  /c/u/{token}            the unsubscribe page (asks first, so link scanners don't
+                               unsubscribe people by opening the link)
+- POST /c/u/{token}            unsubscribe: the page's button, or the mail app's own
+                               "Unsubscribe" button (RFC 8058 one-click)
+- POST /c/u/{token}/again      subscribe again
+"""
+
+from __future__ import annotations
+
+import base64
+import html
+
+from fastapi import APIRouter, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+
+from app.core.deps import DbDep, SettingsDep
+from app.models import (
+    Campaign,
+    CampaignContact,
+    CampaignEvent,
+    CampaignRecipient,
+    CampaignUnsubscribe,
+)
+from app.models.base import utcnow
+from app.services import campaign_render as cr
+from app.services import campaigns as svc
+
+router = APIRouter(prefix="/c", tags=["campaign links"], include_in_schema=False)
+
+GIF = base64.b64decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7")
+NO_CACHE = {"Cache-Control": "no-store, no-cache, must-revalidate, private"}
+
+
+@router.get("/o/{token}.gif")
+def opened(token: str, db: DbDep) -> Response:
+    r = svc.by_token(db, token)
+    if r is not None and r.status == "sent":
+        svc.track_open(db, r)
+    return Response(GIF, media_type="image/gif", headers=NO_CACHE)
+
+
+@router.get("/c/{token}/{n}")
+def clicked(token: str, n: int, db: DbDep, settings: SettingsDep) -> Response:
+    r = svc.by_token(db, token)
+    c = db.get(Campaign, r.campaign_id) if r else None
+    if r is None or c is None or not 0 <= n < len(c.links or []):
+        return HTMLResponse(_page("", svc.texts("en")["page_unknown"], ""), status_code=404)
+    svc.track_click(db, r, n)
+    contact = db.get(CampaignContact, r.contact_id) if r.contact_id else None
+    base = svc.campaign_base(db, settings, c)
+    name, _, support = svc.brand(db, c.tenant_id)
+    values = svc._values(db, c, r, contact, base, name, support)
+    url = cr.safe_url(cr.fill(c.links[n], values, escape=False))
+    if url is None or not url.startswith(("http://", "https://")):
+        return HTMLResponse(_page("", svc.texts("en")["page_unknown"], ""), status_code=404)
+    return RedirectResponse(url, status_code=302, headers=NO_CACHE)
+
+
+@router.get("/v/{token}", response_class=HTMLResponse)
+def view(token: str, db: DbDep, settings: SettingsDep) -> HTMLResponse:
+    r = svc.by_token(db, token)
+    c = db.get(Campaign, r.campaign_id) if r else None
+    if r is None or c is None:
+        return HTMLResponse(_page("", svc.texts("en")["page_unknown"], ""), status_code=404)
+    _, page, _ = svc.recipient_page(db, c, r, svc.campaign_base(db, settings, c), tracking=False)
+    return HTMLResponse(
+        page,
+        headers={
+            **NO_CACHE,
+            "Content-Security-Policy": "script-src 'none'; frame-ancestors 'none'",
+        },
+    )
+
+
+def _page(title: str, message: str, form: str, color: str = "#2563EB") -> str:
+    return f"""<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)}</title>
+<style>body{{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+background:#EEF2F7;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0F172A}}
+.card{{background:#fff;max-width:440px;margin:24px;padding:36px 32px;border-radius:18px;
+box-shadow:0 20px 50px -20px rgba(15,23,42,.25);text-align:center}}
+h1{{font-size:20px;margin:0 0 12px}} p{{color:#475569;line-height:1.55;margin:0 0 20px}}
+button{{background:{color};color:#fff;border:0;border-radius:999px;padding:12px 26px;font-size:15px;
+font-weight:700;cursor:pointer}} .link{{background:none;color:{color};padding:6px;font-weight:600}}
+textarea{{width:100%;box-sizing:border-box;border:1px solid #CBD5E1;border-radius:10px;padding:10px;
+font:inherit;margin:0 0 16px;min-height:70px}}</style></head>
+<body><div class="card">{f"<h1>{html.escape(title)}</h1>" if title else ""}<p>{html.escape(message)}</p>{form}</div></body></html>"""
+
+
+def _context(
+    db: DbDep, token: str
+) -> tuple[CampaignRecipient, Campaign, dict[str, str], str, str] | None:
+    r = svc.by_token(db, token)
+    c = db.get(Campaign, r.campaign_id) if r else None
+    if r is None or c is None:
+        return None
+    from app.models import Branding
+
+    b = db.get(Branding, c.tenant_id)
+    name, _, _ = svc.brand(db, c.tenant_id)
+    return (
+        r,
+        c,
+        svc.texts(svc.language_of(db, c.tenant_id)),
+        name,
+        (b.primary_color if b else "#2563EB"),
+    )
+
+
+@router.get("/u/{token}", response_class=HTMLResponse)
+def unsubscribe_page(token: str, db: DbDep) -> HTMLResponse:
+    ctx = _context(db, token)
+    if ctx is None:
+        return HTMLResponse(_page("", svc.texts("en")["page_unknown"], ""), status_code=404)
+    r, c, tx, name, color = ctx
+    if r.unsubscribed_at is not None or _gone(db, c, r):
+        return HTMLResponse(_done(token, tx, name, r.email, color), headers=NO_CACHE)
+    form = (
+        f'<form method="post" action="{html.escape(token)}"><textarea name="reason" maxlength="300"'
+        f' placeholder="{html.escape(tx["page_reason"])}"></textarea>'
+        f'<button type="submit">{html.escape(tx["page_button"])}</button></form>'
+    )
+    msg = tx["page_question"].format(sender=name, email=r.email)
+    return HTMLResponse(_page(tx["page_title"], msg, form, color), headers=NO_CACHE)
+
+
+def _gone(db: DbDep, c: Campaign, r: CampaignRecipient) -> bool:
+    from sqlalchemy import select
+
+    return (
+        db.scalar(
+            select(CampaignUnsubscribe.id).where(
+                CampaignUnsubscribe.tenant_id == c.tenant_id,
+                CampaignUnsubscribe.email == r.email,
+            )
+        )
+        is not None
+    )
+
+
+def _done(token: str, tx: dict[str, str], name: str, email: str, color: str) -> str:
+    again = (
+        f'<form method="post" action="{html.escape(token)}/again">'
+        f'<button class="link" type="submit">{html.escape(tx["page_again"])}</button></form>'
+    )
+    return _page(tx["page_title"], tx["page_done"].format(sender=name, email=email), again, color)
+
+
+@router.post("/u/{token}", response_class=HTMLResponse)
+async def unsubscribe(token: str, request: Request, db: DbDep) -> HTMLResponse:
+    ctx = _context(db, token)
+    if ctx is None:
+        return HTMLResponse(_page("", svc.texts("en")["page_unknown"], ""), status_code=404)
+    r, c, tx, name, color = ctx
+    form = await request.form()
+    one_click = form.get("List-Unsubscribe") == "One-Click"
+    reason = str(form.get("reason") or "").strip()[:300] or None
+    if r.unsubscribed_at is None:
+        r.unsubscribed_at = utcnow()
+        db.add(CampaignEvent(campaign_id=c.id, recipient_id=r.id, kind="unsub"))
+    svc.unsubscribe(
+        db,
+        sender=c.tenant_id,
+        email=r.email,
+        via="one_click" if one_click else "link",
+        reason=reason,
+        campaign_id=c.id,
+    )
+    return HTMLResponse(_done(token, tx, name, r.email, color), headers=NO_CACHE)
+
+
+@router.post("/u/{token}/again", response_class=HTMLResponse)
+def subscribe_again(token: str, db: DbDep) -> HTMLResponse:
+    ctx = _context(db, token)
+    if ctx is None:
+        return HTMLResponse(_page("", svc.texts("en")["page_unknown"], ""), status_code=404)
+    r, c, tx, name, color = ctx
+    svc.resubscribe(db, sender=c.tenant_id, email=r.email)
+    r.unsubscribed_at = None
+    return HTMLResponse(
+        _page(tx["page_title"], tx["page_resubscribed"].format(sender=name), "", color),
+        headers=NO_CACHE,
+    )

@@ -1,0 +1,926 @@
+"""Email designs for campaigns: a list of blocks turned into email-safe HTML and plain text.
+
+A design is `{"settings": {...}, "blocks": [{"id", "type", "props"}, ...]}`. The designer in
+the web app edits the same structure, so a block's props here and there must match.
+
+Text can use **bold**, *italic*, [a link](https://...) and line breaks, and merge tags:
+`{{first_name}}`, or with a fallback, `{{first_name|there}}`. Every link goes through
+`link()` so a campaign can swap it for a click-tracking address; links may only be http(s),
+mailto: or tel: (or a merge tag such as {{unsubscribe_url}}).
+
+Rendering happens in two steps: `render()` builds the page with merge tags still in it (once
+per campaign), then `fill()` puts each recipient's values in.
+"""
+
+from __future__ import annotations
+
+import html
+import re
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field, field_validator
+
+from app.services.mail_render import FONTS
+
+HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
+BLOCK_TYPES = (
+    "header",
+    "hero",
+    "heading",
+    "text",
+    "image",
+    "button",
+    "columns",
+    "offer",
+    "divider",
+    "spacer",
+    "social",
+    "video",
+    "html",
+    "footer",
+)
+MAX_BLOCKS = 80
+# Merge tags anyone can use; contact attributes come in as attr_<key>.
+MERGE_TAGS = (
+    "first_name",
+    "last_name",
+    "name",
+    "email",
+    "country",
+    "account_name",
+    "platform_name",
+    "support_email",
+    "year",
+    "unsubscribe_url",
+    "view_url",
+)
+SOCIAL_NETWORKS = (
+    "facebook",
+    "instagram",
+    "x",
+    "linkedin",
+    "youtube",
+    "tiktok",
+    "whatsapp",
+    "telegram",
+    "website",
+)
+_VAR = re.compile(r"\{\{\s*([a-zA-Z_][a-zA-Z0-9_.]*)\s*(?:\|([^}]*))?\}\}")
+_SAFE_URL = re.compile(
+    r"^(https?://[^\s<>\"]+|mailto:[^\s<>\"]+|tel:[+0-9 ()-]+|\{\{\s*[a-z_]+\s*\}\})$"
+)
+
+
+class DesignSettings(BaseModel):
+    background: str = "#EEF2F7"
+    content_background: str = "#FFFFFF"
+    content_width: int = Field(default=600, ge=480, le=760)
+    font: str = "system"
+    heading_font: str | None = None
+    text_color: str = "#1E293B"
+    heading_color: str = "#0F172A"
+    link_color: str = "#2563EB"
+    button_color: str = "#2563EB"
+    button_text_color: str = "#FFFFFF"
+    radius: int = Field(default=12, ge=0, le=32)
+    font_size: int = Field(default=15, ge=12, le=20)
+    line_height: float = Field(default=1.6, ge=1.2, le=2.0)
+    padding: int = Field(default=28, ge=0, le=60)
+
+    @field_validator(
+        "background",
+        "content_background",
+        "text_color",
+        "heading_color",
+        "link_color",
+        "button_color",
+        "button_text_color",
+    )
+    @classmethod
+    def _hex(cls, v: str) -> str:
+        if not HEX.match(v):
+            raise ValueError("Use a colour like #1A2B3C.")
+        return v
+
+    @field_validator("font", "heading_font")
+    @classmethod
+    def _font(cls, v: str | None) -> str | None:
+        if v is not None and v not in FONTS:
+            raise ValueError("Unknown font.")
+        return v
+
+
+class Block(BaseModel):
+    id: str = Field(max_length=40)
+    type: Literal[
+        "header",
+        "hero",
+        "heading",
+        "text",
+        "image",
+        "button",
+        "columns",
+        "offer",
+        "divider",
+        "spacer",
+        "social",
+        "video",
+        "html",
+        "footer",
+    ]
+    props: dict[str, Any] = Field(default_factory=dict)
+
+
+class Design(BaseModel):
+    settings: DesignSettings = Field(default_factory=DesignSettings)
+    blocks: list[Block] = Field(default_factory=list, max_length=MAX_BLOCKS)
+
+
+def problems(design: Design) -> list[str]:
+    """What stops a design from being sent (shown before approval)."""
+    out = []
+    if not design.blocks:
+        out.append("The design has no blocks yet.")
+    for b in design.blocks:
+        for key in ("url", "button_url", "link"):
+            v = b.props.get(key)
+            if isinstance(v, str) and v.strip() and not _SAFE_URL.match(v.strip()):
+                out.append(f"A {b.type} block has a link that isn't a web address: {v[:60]}")
+        if b.type in ("image", "hero", "video") and not (
+            b.props.get("image_url") or b.props.get("url") or b.type == "hero"
+        ):
+            out.append(f"An {b.type} block has no picture.")
+    return out
+
+
+# ---------------------------------------------------------------- helpers
+
+
+def _s(props: dict[str, Any], key: str, default: str = "", limit: int = 5000) -> str:
+    v = props.get(key, default)
+    return str(v)[:limit] if v is not None else default
+
+
+def _n(props: dict[str, Any], key: str, default: int, lo: int, hi: int) -> int:
+    try:
+        return max(lo, min(hi, int(props.get(key, default))))
+    except (TypeError, ValueError):
+        return default
+
+
+def _c(props: dict[str, Any], key: str, default: str | None) -> str | None:
+    v = props.get(key)
+    return v if isinstance(v, str) and HEX.match(v) else default
+
+
+def _align(props: dict[str, Any], default: str = "left") -> str:
+    v = props.get("align", default)
+    return v if v in ("left", "center", "right") else default
+
+
+def safe_url(url: str) -> str | None:
+    url = (url or "").strip()
+    return url if url and _SAFE_URL.match(url) else None
+
+
+def _muted(background: str) -> str:
+    r, g, b = (int(background[i : i + 2], 16) for i in (1, 3, 5))
+    return "#64748B" if (0.299 * r + 0.587 * g + 0.114 * b) > 140 else "#CBD5E1"
+
+
+def _on(color: str) -> str:
+    """Readable text colour on a background."""
+    r, g, b = (int(color[i : i + 2], 16) for i in (1, 3, 5))
+    return "#0F172A" if (0.299 * r + 0.587 * g + 0.114 * b) > 160 else "#FFFFFF"
+
+
+@dataclass
+class Ctx:
+    st: DesignSettings
+    font: str
+    heading_font: str
+    link: Callable[[str], str]
+    brand_name: str
+    logo_url: str | None
+    links: list[str] = field(default_factory=list)
+
+
+def _href(ctx: Ctx, url: str) -> str | None:
+    clean = safe_url(url)
+    if clean is None:
+        return None
+    return html.escape(ctx.link(clean), quote=True)
+
+
+def inline(text: str, ctx: Ctx, color: str | None = None) -> str:
+    """Light formatting on escaped text: **bold**, *italic*, [label](url), line breaks."""
+    out = html.escape(text)
+    out = re.sub(r"\*\*([^*\n]+)\*\*", r"<strong>\1</strong>", out)
+    out = re.sub(r"(?<![*\w])\*([^*\n]+)\*(?!\w)", r"<em>\1</em>", out)
+    link_color = color or ctx.st.link_color
+
+    def repl(m: re.Match[str]) -> str:
+        href = _href(ctx, html.unescape(m.group(2)))
+        if href is None:
+            return m.group(0)
+        return (
+            f'<a href="{href}" style="color:{link_color};text-decoration:underline">'
+            f"{m.group(1)}</a>"
+        )
+
+    out = re.sub(r"\[([^\]\n]+)\]\(([^)\s]+)\)", repl, out)
+    return out.replace("\n", "<br>")
+
+
+def _button(
+    ctx: Ctx,
+    label: str,
+    url: str,
+    *,
+    color: str,
+    text: str,
+    radius: int,
+    align: str,
+    full: bool = False,
+    size: str = "md",
+) -> str:
+    href = _href(ctx, url) or "#"
+    pad = {"sm": "9px 18px", "md": "13px 28px", "lg": "16px 38px"}.get(size, "13px 28px")
+    fs = {"sm": 13, "md": 15, "lg": 17}.get(size, 15)
+    width = ' width="100%"' if full else ""
+    return (
+        f'<table role="presentation" cellpadding="0" cellspacing="0"{width} align="{align}"'
+        f' style="margin:{"0 auto" if align == "center" else "0"}"><tr>'
+        f'<td align="center" style="border-radius:{radius}px;background:{color}">'
+        f'<a href="{href}" style="display:{"block" if full else "inline-block"};padding:{pad};'
+        f"font-family:{ctx.font};font-size:{fs}px;font-weight:700;letter-spacing:.2px;"
+        f'color:{text};text-decoration:none;border-radius:{radius}px">{html.escape(label)}</a>'
+        "</td></tr></table>"
+    )
+
+
+def _wrap(
+    inner: str,
+    props: dict[str, Any],
+    ctx: Ctx,
+    *,
+    pad: tuple[int, int] = (12, 12),
+    side: int | None = None,
+) -> str:
+    """A row of the email: background, padding and show-on-device settings."""
+    bg = _c(props, "background", None)
+    top = _n(props, "padding_top", pad[0], 0, 120)
+    bottom = _n(props, "padding_bottom", pad[1], 0, 120)
+    side = ctx.st.padding if side is None else side
+    classes = []
+    hide_style = ""
+    if props.get("hide_mobile"):
+        classes.append("kk-hide-m")
+    if props.get("hide_desktop"):
+        classes.append("kk-hide-d")
+        hide_style = "display:none;max-height:0;overflow:hidden;mso-hide:all;"
+    cls = f' class="{" ".join(classes)}"' if classes else ""
+    bg_style = f"background:{bg};" if bg else ""
+    return (
+        f'<tr{cls}><td class="kk-pad" style="{hide_style}{bg_style}padding:{top}px {side}px '
+        f'{bottom}px {side}px">{inner}</td></tr>'
+    )
+
+
+# ---------------------------------------------------------------- blocks
+
+
+def _header(p: dict[str, Any], ctx: Ctx) -> str:
+    align = _align(p, "center")
+    img = _s(p, "image_url") or (ctx.logo_url if p.get("use_logo", True) else "")
+    width = _n(p, "width", 150, 40, 400)
+    title = _s(p, "text", "", 150)
+    color = _c(p, "color", None) or ctx.st.heading_color
+    parts = []
+    if img and safe_url(img):
+        parts.append(
+            f'<img src="{html.escape(img, quote=True)}" width="{width}" alt="'
+            f'{html.escape(ctx.brand_name, quote=True)}" style="display:inline-block;'
+            f'max-width:100%;height:auto;border:0">'
+        )
+    if title or not parts:
+        parts.append(
+            f'<div style="font-family:{ctx.heading_font};font-size:20px;font-weight:800;'
+            f'color:{color};margin-top:{6 if parts else 0}px">'
+            f"{html.escape(title or ctx.brand_name)}</div>"
+        )
+    return _wrap(f'<div style="text-align:{align}">{"".join(parts)}</div>', p, ctx, pad=(22, 14))
+
+
+def _hero(p: dict[str, Any], ctx: Ctx) -> str:
+    bg = _c(p, "background", None) or ctx.st.button_color
+    color = _c(p, "text_color", None) or _on(bg)
+    img = safe_url(_s(p, "image_url"))
+    align = _align(p, "center")
+    height = _n(p, "min_height", 280, 120, 600)
+    layout = p.get("layout", "overlay")  # overlay | image_top
+    title = _s(p, "title", "", 200)
+    subtitle = _s(p, "subtitle", "", 600)
+    eyebrow = _s(p, "eyebrow", "", 80)
+    inner = ""
+    if eyebrow:
+        inner += (
+            f'<div style="font-family:{ctx.font};font-size:12px;font-weight:700;'
+            f"letter-spacing:2px;text-transform:uppercase;color:{color};opacity:.85;"
+            f'margin-bottom:10px">{html.escape(eyebrow)}</div>'
+        )
+    if title:
+        inner += (
+            f'<h1 style="margin:0 0 12px 0;font-family:{ctx.heading_font};'
+            f"font-size:{_n(p, 'title_size', 34, 18, 64)}px;line-height:1.15;"
+            f'font-weight:800;color:{color}">{inline(title, ctx, color)}</h1>'
+        )
+    if subtitle:
+        inner += (
+            f'<p style="margin:0 0 22px 0;font-family:{ctx.font};font-size:17px;'
+            f'line-height:1.5;color:{color}">{inline(subtitle, ctx, color)}</p>'
+        )
+    label, url = _s(p, "button_label", "", 60), _s(p, "button_url")
+    if label and url:
+        bcol = _c(p, "button_color", None) or (
+            "#FFFFFF" if color == "#FFFFFF" else ctx.st.button_color
+        )
+        inner += _button(
+            ctx,
+            label,
+            url,
+            color=bcol,
+            text=_c(p, "button_text_color", None) or _on(bcol),
+            radius=_n(p, "button_radius", 999, 0, 999),
+            align=align,
+        )
+    side = ctx.st.padding + 8
+    radius = _n(p, "radius", 0, 0, 40)
+    if img and layout == "image_top":
+        pic = (
+            f'<img src="{html.escape(img, quote=True)}" width="100%" alt="'
+            f'{html.escape(_s(p, "alt", title, 200), quote=True)}" style="display:block;'
+            f'width:100%;height:auto;border:0;border-radius:{radius}px {radius}px 0 0">'
+        )
+        body = (
+            f'<div style="background:{bg};padding:32px {side}px;text-align:{align};'
+            f'border-radius:0 0 {radius}px {radius}px">{inner}</div>'
+        )
+        return _wrap(pic + body, {**p, "background": None}, ctx, pad=(0, 0), side=0)
+    bg_img = (
+        f"background-image:url('{html.escape(img, quote=True)}');background-size:cover;"
+        f"background-position:center;"
+        if img
+        else ""
+    )
+    shade = ""
+    if img and p.get("overlay", True):
+        shade = "background-image:linear-gradient(rgba(15,23,42,.15),rgba(15,23,42,.55));"
+    return _wrap(
+        f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="'
+        f'background:{bg};{bg_img}border-radius:{radius}px"><tr><td height="{height}" valign="middle"'
+        f' style="{shade}padding:44px {side}px;text-align:{align};border-radius:{radius}px">'
+        f"{inner}</td></tr></table>",
+        {**p, "background": None},
+        ctx,
+        pad=(_n(p, "padding_top", 0, 0, 60), _n(p, "padding_bottom", 0, 0, 60)),
+        side=_n(p, "inset", 0, 0, 40),
+    )
+
+
+def _heading(p: dict[str, Any], ctx: Ctx) -> str:
+    level = _n(p, "level", 2, 1, 3)
+    size = _n(p, "size", {1: 30, 2: 24, 3: 19}[level], 14, 60)
+    color = _c(p, "color", None) or ctx.st.heading_color
+    return _wrap(
+        f'<h{level} style="margin:0;font-family:{ctx.heading_font};font-size:{size}px;'
+        f'line-height:1.25;font-weight:800;color:{color};text-align:{_align(p)}">'
+        f"{inline(_s(p, 'text', '', 300), ctx)}</h{level}>",
+        p,
+        ctx,
+        pad=(16, 6),
+    )
+
+
+def _text(p: dict[str, Any], ctx: Ctx) -> str:
+    color = _c(p, "color", None) or ctx.st.text_color
+    size = _n(p, "size", ctx.st.font_size, 11, 24)
+    paras = [x for x in re.split(r"\n\s*\n", _s(p, "text").strip()) if x.strip()]
+    out = []
+    for para in paras:
+        lines = para.split("\n")
+        if all(line.lstrip().startswith(("- ", "• ")) for line in lines):
+            items = "".join(
+                f'<li style="margin:0 0 6px 0">{inline(li.lstrip()[2:], ctx)}</li>' for li in lines
+            )
+            out.append(f'<ul style="margin:0 0 14px 0;padding-left:22px">{items}</ul>')
+        else:
+            out.append(f'<p style="margin:0 0 14px 0">{inline(para, ctx)}</p>')
+    return _wrap(
+        f'<div style="font-family:{ctx.font};font-size:{size}px;line-height:{ctx.st.line_height};'
+        f'color:{color};text-align:{_align(p)}">{"".join(out)}</div>',
+        p,
+        ctx,
+        pad=(6, 6),
+    )
+
+
+def _image(p: dict[str, Any], ctx: Ctx) -> str:
+    src = safe_url(_s(p, "image_url") or _s(p, "url"))
+    if not src or src.startswith("{{"):
+        return ""
+    width = _n(p, "width", 100, 10, 100)
+    radius = _n(p, "radius", 0, 0, 40)
+    alt = html.escape(_s(p, "alt", "", 200), quote=True)
+    full = width == 100 and p.get("full_bleed")
+    img = (
+        f'<img src="{html.escape(src, quote=True)}" alt="{alt}" width="{width}%" style="'
+        f"display:inline-block;width:{width}%;max-width:100%;height:auto;border:0;"
+        f'border-radius:{radius}px">'
+    )
+    href = _href(ctx, _s(p, "link")) if p.get("link") else None
+    if href:
+        img = f'<a href="{href}" style="text-decoration:none">{img}</a>'
+    caption = _s(p, "caption", "", 300)
+    cap = (
+        f'<div style="font-family:{ctx.font};font-size:13px;color:{_muted(ctx.st.content_background)};'
+        f'margin-top:8px">{inline(caption, ctx)}</div>'
+        if caption
+        else ""
+    )
+    return _wrap(
+        f'<div style="text-align:{_align(p, "center")};line-height:0">{img}</div>{cap}',
+        p,
+        ctx,
+        pad=(8, 8),
+        side=0 if full else None,
+    )
+
+
+def _button_block(p: dict[str, Any], ctx: Ctx) -> str:
+    color = _c(p, "color", None) or ctx.st.button_color
+    return _wrap(
+        _button(
+            ctx,
+            _s(p, "label", "Shop now", 60),
+            _s(p, "url"),
+            color=color,
+            text=_c(p, "text_color", None) or ctx.st.button_text_color,
+            radius=_n(p, "radius", 10, 0, 999),
+            align=_align(p, "center"),
+            full=bool(p.get("full_width")),
+            size=_s(p, "size", "md"),
+        ),
+        p,
+        ctx,
+        pad=(12, 14),
+    )
+
+
+def _columns(p: dict[str, Any], ctx: Ctx) -> str:
+    items = [c for c in (p.get("items") or []) if isinstance(c, dict)][:3]
+    if not items:
+        return ""
+    n = len(items)
+    gap = 14
+    width = int(100 / n)
+    card_bg = _c(p, "card_background", None)
+    radius = _n(p, "radius", 12, 0, 40)
+    cells = []
+    for it in items:
+        parts = []
+        src = safe_url(_s(it, "image_url"))
+        if src and not src.startswith("{{"):
+            parts.append(
+                f'<img src="{html.escape(src, quote=True)}" width="100%" alt="'
+                f'{html.escape(_s(it, "title", "", 120), quote=True)}" style="display:block;'
+                f"width:100%;height:auto;border:0;border-radius:{radius}px {radius}px"
+                f' {0 if card_bg else radius}px {0 if card_bg else radius}px">'
+            )
+        inner = ""
+        if it.get("badge"):
+            inner += (
+                f'<div style="display:inline-block;font-family:{ctx.font};font-size:11px;'
+                f"font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;"
+                f"border-radius:99px;background:{ctx.st.button_color};color:{ctx.st.button_text_color};"
+                f'margin-bottom:8px">{html.escape(_s(it, "badge", "", 30))}</div>'
+            )
+        if it.get("title"):
+            inner += (
+                f'<div style="font-family:{ctx.heading_font};font-size:17px;font-weight:800;'
+                f'color:{ctx.st.heading_color};margin:0 0 6px 0">'
+                f"{inline(_s(it, 'title', '', 120), ctx)}</div>"
+            )
+        if it.get("price"):
+            inner += (
+                f'<div style="font-family:{ctx.font};font-size:20px;font-weight:800;'
+                f'color:{ctx.st.button_color};margin:0 0 6px 0">{html.escape(_s(it, "price", "", 40))}'
+                + (
+                    f' <span style="font-size:13px;color:{_muted(ctx.st.content_background)};'
+                    f'text-decoration:line-through;font-weight:400">'
+                    f"{html.escape(_s(it, 'old_price', '', 40))}</span>"
+                    if it.get("old_price")
+                    else ""
+                )
+                + "</div>"
+            )
+        if it.get("text"):
+            inner += (
+                f'<div style="font-family:{ctx.font};font-size:14px;line-height:1.5;'
+                f'color:{ctx.st.text_color};margin:0 0 12px 0">{inline(_s(it, "text", "", 600), ctx)}</div>'
+            )
+        if it.get("button_label") and it.get("button_url"):
+            inner += _button(
+                ctx,
+                _s(it, "button_label", "", 40),
+                _s(it, "button_url"),
+                color=ctx.st.button_color,
+                text=ctx.st.button_text_color,
+                radius=8,
+                align="left",
+                size="sm",
+            )
+        if inner:
+            pad = "14px 14px 16px 14px" if card_bg else "12px 0 0 0"
+            parts.append(f'<div style="padding:{pad}">{inner}</div>')
+        bg = f"background:{card_bg};border-radius:{radius}px;" if card_bg else ""
+        cells.append(
+            f'<td class="kk-col" width="{width}%" valign="top" style="padding:0 {gap // 2}px">'
+            f'<div style="{bg}overflow:hidden">{"".join(parts)}</div></td>'
+        )
+    table = (
+        f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+        f'style="margin:0 -{gap // 2}px;width:calc(100% + {gap}px)"><tr>{"".join(cells)}</tr></table>'
+    )
+    return _wrap(table, p, ctx, pad=(10, 10))
+
+
+def _offer(p: dict[str, Any], ctx: Ctx) -> str:
+    bg = _c(p, "background", None) or "#FFF7ED"
+    accent = _c(p, "accent", None) or "#EA580C"
+    color = _on(bg)
+    code = _s(p, "code", "", 40)
+    parts = []
+    if p.get("eyebrow"):
+        parts.append(
+            f'<div style="font-size:12px;font-weight:800;letter-spacing:2px;text-transform:'
+            f'uppercase;color:{accent}">{html.escape(_s(p, "eyebrow", "", 60))}</div>'
+        )
+    if p.get("title"):
+        parts.append(
+            f'<div style="font-family:{ctx.heading_font};font-size:{_n(p, "title_size", 30, 16, 60)}px;'
+            f'font-weight:900;color:{color};margin:6px 0">{inline(_s(p, "title", "", 120), ctx)}</div>'
+        )
+    if p.get("text"):
+        parts.append(
+            f'<div style="font-size:15px;line-height:1.5;color:{color};opacity:.85;'
+            f'margin-bottom:14px">{inline(_s(p, "text", "", 400), ctx)}</div>'
+        )
+    if code:
+        parts.append(
+            f'<div style="display:inline-block;border:2px dashed {accent};border-radius:10px;'
+            f"padding:10px 22px;font-family:'Courier New',monospace;font-size:22px;"
+            f'font-weight:800;letter-spacing:3px;color:{accent};background:#FFFFFF">'
+            f"{html.escape(code)}</div>"
+        )
+    if p.get("expires"):
+        parts.append(
+            f'<div style="font-size:12px;color:{color};opacity:.7;margin-top:10px">'
+            f"{html.escape(_s(p, 'expires', '', 120))}</div>"
+        )
+    if p.get("button_label") and p.get("button_url"):
+        parts.append(
+            '<div style="height:14px"></div>'
+            + _button(
+                ctx,
+                _s(p, "button_label", "", 60),
+                _s(p, "button_url"),
+                color=accent,
+                text=_on(accent),
+                radius=999,
+                align="center",
+            )
+        )
+    radius = _n(p, "radius", 16, 0, 40)
+    box = (
+        f'<div style="background:{bg};border-radius:{radius}px;padding:28px 24px;'
+        f'text-align:center;font-family:{ctx.font}">{"".join(parts)}</div>'
+    )
+    return _wrap(box, {**p, "background": None}, ctx, pad=(12, 12))
+
+
+def _divider(p: dict[str, Any], ctx: Ctx) -> str:
+    color = _c(p, "color", None) or "#E2E8F0"
+    style = p.get("style") if p.get("style") in ("solid", "dashed", "dotted") else "solid"
+    width = _n(p, "width", 100, 10, 100)
+    thick = _n(p, "thickness", 1, 1, 8)
+    return _wrap(
+        f'<div style="border-top:{thick}px {style} {color};width:{width}%;margin:0 auto;'
+        f'font-size:0;line-height:0">&nbsp;</div>',
+        p,
+        ctx,
+        pad=(12, 12),
+    )
+
+
+def _spacer(p: dict[str, Any], ctx: Ctx) -> str:
+    h = _n(p, "height", 24, 4, 160)
+    return _wrap(
+        f'<div style="height:{h}px;line-height:{h}px;font-size:0">&nbsp;</div>', p, ctx, pad=(0, 0)
+    )
+
+
+SOCIAL_COLORS = {
+    "facebook": "#1877F2",
+    "instagram": "#E1306C",
+    "x": "#0F172A",
+    "linkedin": "#0A66C2",
+    "youtube": "#FF0000",
+    "tiktok": "#111111",
+    "whatsapp": "#25D366",
+    "telegram": "#229ED9",
+    "website": "#475569",
+}
+SOCIAL_LABELS = {
+    "facebook": "Facebook",
+    "instagram": "Instagram",
+    "x": "X",
+    "linkedin": "LinkedIn",
+    "youtube": "YouTube",
+    "tiktok": "TikTok",
+    "whatsapp": "WhatsApp",
+    "telegram": "Telegram",
+    "website": "Website",
+}
+
+
+def _social(p: dict[str, Any], ctx: Ctx) -> str:
+    links = [x for x in (p.get("links") or []) if isinstance(x, dict)][:9]
+    chips = []
+    mono = p.get("style") == "mono"
+    for x in links:
+        net = str(x.get("network")) if x.get("network") in SOCIAL_NETWORKS else "website"
+        href = _href(ctx, _s(x, "url"))
+        if not href:
+            continue
+        bg = ctx.st.heading_color if mono else SOCIAL_COLORS[net]
+        chips.append(
+            f'<a href="{href}" style="display:inline-block;margin:3px;padding:7px 14px;'
+            f"border-radius:99px;background:{bg};color:#FFFFFF;font-family:{ctx.font};"
+            f'font-size:12px;font-weight:700;text-decoration:none">{SOCIAL_LABELS[net]}</a>'
+        )
+    if not chips:
+        return ""
+    return _wrap(
+        f'<div style="text-align:{_align(p, "center")}">{"".join(chips)}</div>',
+        p,
+        ctx,
+        pad=(10, 10),
+    )
+
+
+def _video(p: dict[str, Any], ctx: Ctx) -> str:
+    thumb = safe_url(_s(p, "image_url"))
+    url = _s(p, "url")
+    if not thumb:
+        return ""
+    href = _href(ctx, url) or "#"
+    radius = _n(p, "radius", 12, 0, 40)
+    play = (
+        '<div style="display:inline-block;width:64px;height:64px;line-height:64px;'
+        "border-radius:50%;background:rgba(15,23,42,.72);color:#FFFFFF;font-size:26px;"
+        'text-align:center">&#9654;</div>'
+    )
+    cell = (
+        f'<a href="{href}" style="text-decoration:none"><table role="presentation" width="100%" '
+        f'cellpadding="0" cellspacing="0" style="background-image:url(\'{html.escape(thumb, quote=True)}\');'
+        f'background-size:cover;background-position:center;border-radius:{radius}px"><tr>'
+        f'<td height="{_n(p, "height", 300, 120, 500)}" align="center" valign="middle">{play}</td>'
+        f"</tr></table></a>"
+    )
+    caption = _s(p, "caption", "", 200)
+    if caption:
+        cell += (
+            f'<div style="font-family:{ctx.font};font-size:13px;margin-top:8px;'
+            f'color:{_muted(ctx.st.content_background)};text-align:center">{inline(caption, ctx)}</div>'
+        )
+    return _wrap(cell, p, ctx, pad=(10, 10))
+
+
+_SCRIPT = re.compile(r"<\s*(script|iframe|object|embed|form)\b.*?(</\s*\1\s*>|$)", re.I | re.S)
+_ON_ATTR = re.compile(r"\son\w+\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>]+)", re.I)
+_JS_URL = re.compile(r"(href|src)\s*=\s*([\"'])\s*javascript:[^\"']*\2", re.I)
+
+
+def clean_html(markup: str) -> str:
+    """Custom HTML blocks: drop scripts, frames, forms, event handlers and javascript: links.
+    Mail apps strip these anyway; this keeps previews in the app safe too."""
+    out = _SCRIPT.sub("", markup)
+    out = _ON_ATTR.sub("", out)
+    return _JS_URL.sub(r'\1="#"', out)
+
+
+def _html(p: dict[str, Any], ctx: Ctx) -> str:
+    return _wrap(clean_html(_s(p, "html", "", 20000)), p, ctx, pad=(8, 8))
+
+
+def _footer(p: dict[str, Any], ctx: Ctx) -> str:
+    color = _c(p, "color", None) or _muted(ctx.st.content_background)
+    text = _s(p, "text", "", 1000)
+    return _wrap(
+        f'<div style="font-family:{ctx.font};font-size:12px;line-height:1.6;color:{color};'
+        f'text-align:{_align(p, "center")}">{inline(text, ctx, color)}</div>',
+        p,
+        ctx,
+        pad=(18, 18),
+    )
+
+
+RENDERERS: dict[str, Callable[[dict[str, Any], Ctx], str]] = {
+    "header": _header,
+    "hero": _hero,
+    "heading": _heading,
+    "text": _text,
+    "image": _image,
+    "button": _button_block,
+    "columns": _columns,
+    "offer": _offer,
+    "divider": _divider,
+    "spacer": _spacer,
+    "social": _social,
+    "video": _video,
+    "html": _html,
+    "footer": _footer,
+}
+
+
+# ---------------------------------------------------------------- page
+
+
+@dataclass
+class Rendered:
+    html: str
+    text: str
+    links: list[str]
+
+
+def render(
+    design: Design,
+    *,
+    subject: str,
+    preheader: str | None = None,
+    brand_name: str = "",
+    logo_url: str | None = None,
+    track_links: bool = False,
+    open_pixel: bool = False,
+    unsubscribe_text: str = "Unsubscribe",
+    reason_text: str = "",
+    view_text: str = "View in your browser",
+    lang: str = "en",
+) -> Rendered:
+    """The page with merge tags left in. With track_links, every link becomes {{__link_N}} and
+    the original addresses are returned in order, for fill() to point at the click tracker."""
+    st = design.settings
+    links: list[str] = []
+
+    def link(url: str) -> str:
+        if not track_links or url.startswith("{{") or url.startswith(("mailto:", "tel:")):
+            return url
+        links.append(url)
+        return f"{{{{__link_{len(links) - 1}}}}}"
+
+    font = FONTS.get(st.font, FONTS["system"])[1]
+    ctx = Ctx(
+        st=st,
+        font=font,
+        heading_font=FONTS.get(st.heading_font or st.font, FONTS["system"])[1],
+        link=link,
+        brand_name=brand_name,
+        logo_url=logo_url,
+    )
+    rows = "".join(RENDERERS[b.type](b.props, ctx) for b in design.blocks)
+    muted = _muted(st.background)
+    pre = ""
+    if preheader:
+        pre = (
+            f'<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;'
+            f'line-height:1px;color:{st.background};opacity:0">{html.escape(preheader)}'
+            + "&#847;&zwnj;&nbsp;" * 40
+            + "</div>"
+        )
+    reason = f"{html.escape(reason_text)}<br>" if reason_text else ""
+    legal = (
+        f'<tr><td style="padding:18px 24px 6px 24px;font-family:{font};font-size:12px;'
+        f'line-height:1.6;color:{muted};text-align:center">{reason}'
+        f'<a href="{{{{view_url}}}}" style="color:{muted};text-decoration:underline">'
+        f"{html.escape(view_text)}</a> &nbsp;·&nbsp; "
+        f'<a href="{{{{unsubscribe_url}}}}" style="color:{muted};text-decoration:underline">'
+        f"{html.escape(unsubscribe_text)}</a></td></tr>"
+    )
+    pixel = (
+        '<img src="{{__open}}" width="1" height="1" alt="" style="display:block;border:0;'
+        'width:1px;height:1px">'
+        if open_pixel
+        else ""
+    )
+    page = f"""<!doctype html>
+<html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="x-apple-disable-message-reformatting"><meta name="color-scheme" content="light">
+<title>{html.escape(subject)}</title>
+<style>
+body{{margin:0;padding:0;-webkit-text-size-adjust:100%}} img{{-ms-interpolation-mode:bicubic}}
+a{{color:{st.link_color}}}
+@media only screen and (max-width:{st.content_width + 20}px){{
+ .kk-wrap{{width:100%!important}} .kk-col{{display:block!important;width:100%!important;padding:0 0 16px 0!important}}
+ .kk-pad{{padding-left:18px!important;padding-right:18px!important}} .kk-hide-m{{display:none!important}}
+ .kk-hide-d,.kk-hide-d td{{display:table-cell!important;max-height:none!important;overflow:visible!important}}
+}}
+</style></head>
+<body style="margin:0;padding:0;background:{st.background}">{pre}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{st.background}">
+<tr><td align="center" style="padding:24px 10px">
+<table role="presentation" class="kk-wrap" width="{st.content_width}" cellpadding="0" cellspacing="0"
+ style="width:{st.content_width}px;max-width:100%;background:{st.content_background};border-radius:{st.radius}px;overflow:hidden">
+{rows}
+</table>
+<table role="presentation" class="kk-wrap" width="{st.content_width}" cellpadding="0" cellspacing="0" style="width:{st.content_width}px;max-width:100%">
+{legal}
+</table>{pixel}
+</td></tr></table></body></html>"""
+    return Rendered(page, plain_text(design, unsubscribe_text, view_text), links)
+
+
+def plain_text(design: Design, unsubscribe_text: str, view_text: str) -> str:
+    out: list[str] = []
+
+    def strip(t: str) -> str:
+        t = re.sub(r"\*\*([^*\n]+)\*\*", r"\1", t)
+        t = re.sub(r"(?<![*\w])\*([^*\n]+)\*(?!\w)", r"\1", t)
+        return re.sub(r"\[([^\]\n]+)\]\(([^)\s]+)\)", r"\1 (\2)", t)
+
+    for b in design.blocks:
+        p = b.props
+        if b.type == "hero":
+            out += [strip(_s(p, k)) for k in ("eyebrow", "title", "subtitle") if p.get(k)]
+            if p.get("button_label") and p.get("button_url"):
+                out.append(f"{p['button_label']}: {p['button_url']}")
+        elif b.type in ("heading", "text", "footer"):
+            if p.get("text"):
+                out.append(strip(_s(p, "text")))
+        elif b.type == "button" and p.get("url"):
+            out.append(f"{_s(p, 'label', 'Open')}: {p['url']}")
+        elif b.type == "columns":
+            for it in p.get("items") or []:
+                if isinstance(it, dict):
+                    line = " - ".join(
+                        strip(_s(it, k)) for k in ("title", "price", "text") if it.get(k)
+                    )
+                    if it.get("button_url"):
+                        line += f" ({it['button_url']})"
+                    if line:
+                        out.append(line)
+        elif b.type == "offer":
+            out += [strip(_s(p, k)) for k in ("eyebrow", "title", "text") if p.get(k)]
+            if p.get("code"):
+                out.append(f"Code: {p['code']}")
+            if p.get("expires"):
+                out.append(_s(p, "expires"))
+        elif b.type == "video" and p.get("url"):
+            out.append(f"Video: {p['url']}")
+        elif b.type == "image" and p.get("link"):
+            out.append(f"{_s(p, 'alt', 'Link')}: {p['link']}")
+    out.append(f"--\n{view_text}: {{{{view_url}}}}\n{unsubscribe_text}: {{{{unsubscribe_url}}}}")
+    return "\n\n".join(x for x in out if x)
+
+
+def fill(markup: str, values: dict[str, str], *, escape: bool = True) -> str:
+    """Put merge values in. {{tag|fallback}} uses the fallback when the value is empty."""
+
+    def repl(m: re.Match[str]) -> str:
+        v = values.get(m.group(1), "") or (m.group(2) or "").strip()
+        return html.escape(v, quote=True) if escape else v
+
+    return _VAR.sub(repl, markup)
+
+
+def used_tags(design: Design, subject: str) -> set[str]:
+    blob = subject + " " + design.model_dump_json()
+    return {m.group(1) for m in _VAR.finditer(blob)}
+
+
+def sample_values(brand_name: str, support_email: str = "") -> dict[str, str]:
+    return {
+        "first_name": "Alex",
+        "last_name": "Morgan",
+        "name": "Alex Morgan",
+        "email": "alex@example.com",
+        "country": "ES",
+        "account_name": brand_name,
+        "platform_name": brand_name,
+        "support_email": support_email,
+        "year": "2026",
+        "unsubscribe_url": "#unsubscribe",
+        "view_url": "#view",
+    }

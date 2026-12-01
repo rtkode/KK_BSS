@@ -44,6 +44,9 @@ ignore = ["B008", "S101", "S105", "S106"]
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S311", "S608"]
 "migrations/**" = ["E501"]
+# Email and page markup: long inline-styled HTML strings read better unbroken.
+"app/services/campaign_render.py" = ["E501"]
+"app/modules/campaigns/public.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"

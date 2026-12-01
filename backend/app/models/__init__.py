@@ -1,4 +1,13 @@
 from app.models.base import Base
+from app.models.campaign import (
+    Campaign,
+    CampaignAsset,
+    CampaignContact,
+    CampaignEvent,
+    CampaignRecipient,
+    CampaignTemplate,
+    CampaignUnsubscribe,
+)
 from app.models.catalogue import CatalogueBundle, PartnerCatalogue
 from app.models.customer import (
     Customer,
@@ -56,6 +65,13 @@ from app.models.supplier_rate import SupplierRate, SupplierRateCard
 from app.models.wallet import Wallet, WalletEntry, WalletHold
 
 __all__ = [
+    "Campaign",
+    "CampaignAsset",
+    "CampaignContact",
+    "CampaignEvent",
+    "CampaignRecipient",
+    "CampaignTemplate",
+    "CampaignUnsubscribe",
     "ApiCredential",
     "ApiCredentialStatus",
     "ApiEnvironment",

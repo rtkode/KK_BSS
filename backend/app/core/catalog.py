@@ -109,7 +109,13 @@ MODULES: tuple[ModuleDef, ...] = (
         False,
         140,
     ),
-    ModuleDef("notifications", "Notifications", "Push and email campaigns", False, 150),
+    ModuleDef(
+        "notifications",
+        "Campaigns",
+        "Marketing contacts, email templates with approval, scheduled campaigns and their results",
+        False,
+        150,
+    ),
     ModuleDef("reporting", "Reports and analytics", "Sales, usage and margin reports", False, 160),
 )
 
@@ -129,6 +135,7 @@ AVAILABLE_MODULES = frozenset(
         "billing",
         "reporting",
         "support",
+        "notifications",
     }
 )
 
@@ -213,6 +220,26 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "customers.settings",
         "support",
         "Set what the shop asks customers, where they may buy from and when an ID check is needed",
+    ),
+    PermissionDef(
+        "campaigns.view",
+        "notifications",
+        "View marketing contacts, email templates, campaigns and their results",
+    ),
+    PermissionDef(
+        "campaigns.contacts",
+        "notifications",
+        "Add, import and change marketing contacts; subscribe and unsubscribe them",
+    ),
+    PermissionDef(
+        "campaigns.manage",
+        "notifications",
+        "Design email templates and send them for approval; create, schedule and run campaigns",
+    ),
+    PermissionDef(
+        "campaigns.approve",
+        "notifications",
+        "Approve or reject email templates and share approved ones with accounts below",
     ),
     PermissionDef("users.view", "iam", "View users"),
     PermissionDef("users.manage", "iam", "Create and change users and their roles"),
@@ -330,6 +357,13 @@ SUBMODULES: tuple[SubModuleDef, ...] = (
         ("wallet.manage",),
     ),
     SubModuleDef(
+        "notifications.approve",
+        "notifications",
+        "Template approval",
+        "Approve email templates in this account (off: templates wait for an account above)",
+        ("campaigns.approve",),
+    ),
+    SubModuleDef(
         "partner_api.keys",
         "partner_api",
         "API keys",
@@ -376,6 +410,7 @@ _PARTNER_ADMIN = (
     "inventory.view", "catalogue.view", "catalogue.manage", "promo.view", "promo.manage",
     "storefront.view", "storefront.manage", "payments.view", "payments.manage", "reports.view",
     "wallet.view", "wallet.manage", "customers.view", "customers.manage", "customers.settings",
+    "campaigns.view", "campaigns.contacts", "campaigns.manage", "campaigns.approve",
 )  # fmt: skip
 
 ROLES: tuple[RoleDef, ...] = (
@@ -412,6 +447,7 @@ ROLES: tuple[RoleDef, ...] = (
             "reports.view",
             "wallet.view",
             "customers.view",
+            "campaigns.view",
         ),
         ("partner",),
     ),
@@ -444,6 +480,10 @@ ROLES: tuple[RoleDef, ...] = (
             "customers.view",
             "customers.manage",
             "customers.settings",
+            "campaigns.view",
+            "campaigns.contacts",
+            "campaigns.manage",
+            "campaigns.approve",
         ),
         ("reseller",),
     ),
