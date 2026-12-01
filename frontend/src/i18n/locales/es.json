@@ -2783,7 +2783,48 @@
       "excelNumber": "Excel convirtió este ICCID en número y perdió los últimos dígitos. Pon la columna en formato Texto y vuelve a pegar los ICCID."
     },
     "suppliersGroup": "Proveedores",
-    "s2pGroup": "Perfiles de proveedores de servicio SIM"
+    "s2pGroup": "Perfiles de proveedores de servicio SIM",
+    "map": {
+      "title": "Quién tiene el stock",
+      "partnerTitle": "Tu stock de SIM de un vistazo",
+      "show": "Mostrar",
+      "view": {
+        "all": "Todas las SIM",
+        "stock": "Sin usar"
+      },
+      "sims": "SIM",
+      "free": "Sin asignar",
+      "empty": "No hay SIM que mostrar aquí.",
+      "places": {
+        "free": "En stock, sin asignar",
+        "partner": "Con partners, sin usar",
+        "inUse": "En uso",
+        "gone": "Averiadas o dadas de baja"
+      },
+      "hints": {
+        "free": "Aún de la plataforma, listas para entregar",
+        "partner": "Tomadas por un partner, aún en stock",
+        "inUse": "Entregadas a un cliente o activas",
+        "gone": "Fuera de servicio"
+      },
+      "flow": {
+        "title": "Del proveedor al partner",
+        "hint": "Cada banda son SIM de un proveedor que van a un partner o siguen sin asignar. Señala un nombre para seguirlo.",
+        "split": "{total} · {unused} sin usar · {inUse} en uso"
+      },
+      "bySupplier": {
+        "title": "Por proveedor",
+        "hint": "Las SIM de cada proveedor y dónde están ahora.",
+        "free": "{n} en stock"
+      },
+      "byPartner": {
+        "title": "Tomadas por partners",
+        "hint": "{taken} SIM ({pct} %) están con partners, coloreadas por proveedor.",
+        "none": "Ningún partner ha tomado SIM todavía.",
+        "split": "{unused} sin usar · {inUse} en uso",
+        "empty": "Asigna stock a un partner desde su página y aparecerá aquí."
+      }
+    }
   },
   "partners": {
     "title": "Red de partners",
@@ -5999,6 +6040,10 @@
           "tabs": {
             "title": "Resumen, SIM y cargas",
             "body": "SIM lista cada SIM para buscarla y abrirla; Cargas lista cada importación."
+          },
+          "map": {
+            "title": "Quién tiene el stock",
+            "body": "Dónde está cada SIM: la parte de cada proveedor, lo que ha tomado cada partner y lo que sigue en stock. Señala un nombre para seguir sus SIM."
           },
           "stock": {
             "title": "Stock",

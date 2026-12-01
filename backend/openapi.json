@@ -26930,6 +26930,71 @@
         ],
         "title": "HoldOut"
       },
+      "Holding": {
+        "properties": {
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id"
+          },
+          "partner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Id"
+          },
+          "by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "By Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier_id",
+          "partner_id",
+          "by_status"
+        ],
+        "title": "Holding",
+        "description": "How many SIMs of one supplier one partner holds (partner_id None: not allocated), by status."
+      },
+      "HoldingPartner": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "HoldingPartner"
+      },
       "HourPoint": {
         "properties": {
           "at": {
@@ -41542,6 +41607,22 @@
             },
             "type": "array",
             "title": "Levels"
+          },
+          "holdings": {
+            "items": {
+              "$ref": "#/components/schemas/Holding"
+            },
+            "type": "array",
+            "title": "Holdings",
+            "default": []
+          },
+          "partners": {
+            "items": {
+              "$ref": "#/components/schemas/HoldingPartner"
+            },
+            "type": "array",
+            "title": "Partners",
+            "default": []
           }
         },
         "type": "object",

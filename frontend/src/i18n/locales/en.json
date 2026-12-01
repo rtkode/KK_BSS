@@ -2625,7 +2625,48 @@
       "excelNumber": "Excel turned this ICCID into a number and dropped its last digits. Format the column as Text and paste the ICCIDs again."
     },
     "suppliersGroup": "Suppliers",
-    "s2pGroup": "SIM service provider profiles"
+    "s2pGroup": "SIM service provider profiles",
+    "map": {
+      "title": "Who has the stock",
+      "partnerTitle": "Your SIM stock at a glance",
+      "show": "Show",
+      "view": {
+        "all": "All SIMs",
+        "stock": "Not yet used"
+      },
+      "sims": "SIMs",
+      "free": "Not allocated",
+      "empty": "No SIMs to show here.",
+      "places": {
+        "free": "In stock, not allocated",
+        "partner": "With partners, not yet used",
+        "inUse": "In use",
+        "gone": "Faulty or ended"
+      },
+      "hints": {
+        "free": "Still the platform's, ready to give out",
+        "partner": "Taken by a partner, still in stock",
+        "inUse": "Given to a customer or active",
+        "gone": "Out of service"
+      },
+      "flow": {
+        "title": "From supplier to partner",
+        "hint": "Each band is SIMs of one supplier, going to a partner or still not allocated. Point at a name to follow it.",
+        "split": "{total} · {unused} unused · {inUse} in use"
+      },
+      "bySupplier": {
+        "title": "By supplier",
+        "hint": "Every supplier's SIMs and where they are now.",
+        "free": "{n} in stock"
+      },
+      "byPartner": {
+        "title": "Taken by partners",
+        "hint": "{taken} SIMs ({pct}%) are with partners, coloured by supplier.",
+        "none": "No partner has taken SIMs yet.",
+        "split": "{unused} unused · {inUse} in use",
+        "empty": "Allocate stock to a partner from its page and it shows here."
+      }
+    }
   },
   "partners": {
     "title": "Partner network",
@@ -5841,6 +5882,10 @@
           "tabs": {
             "title": "Overview, SIMs and loads",
             "body": "SIMs lists every SIM to search and open; Loads lists each import."
+          },
+          "map": {
+            "title": "Who has the stock",
+            "body": "Where every SIM is: each supplier's share, what each partner has taken, and what is still in stock. Point at a name to follow its SIMs."
           },
           "stock": {
             "title": "Stock",

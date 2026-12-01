@@ -10,6 +10,7 @@ import { LoadsTab } from "./LoadsTab";
 import { AddSimDialog, LegacyDialog, LevelDialog } from "./SimDialogs";
 import { AddS2PSimDialog } from "./S2PSimDialog";
 import { SimsTab } from "./SimsTab";
+import { StockMap } from "./StockMap";
 import {
   FormChip, STATUSES, fmtMoney, fmtNum, statusColor, templateUrl, useInventoryRights, useServiceName, useSummary,
   type StockRow, type StockSummary,
@@ -144,6 +145,8 @@ function Overview({ data, onImport, go }: { data: StockSummary; onImport: () => 
           </button>
         ))}
       </div>
+
+      <StockMap data={data} partnerView={rights.partner} go={go} />
 
       {data.alerts.length > 0 && (
         <div className="rounded-2xl border border-rose-200 bg-rose-50/60 p-4">

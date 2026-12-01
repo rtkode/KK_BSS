@@ -141,6 +141,7 @@ export const inventoryPage = pageTour({
     { id: "import", target: btn("inventory.import.button"), optional: true },
     { id: "add", target: btn("inventory.add.button"), optional: true },
     { id: "tabs", target: [btn("inventory.tabs.sims"), "main nav"], optional: true },
+    { id: "map", target: '[data-tour="inventory-map"]', optional: true },
     { id: "stock", target: [card("inventory.stock.title"), ...BODY] },
   ],
 });

@@ -47,6 +47,7 @@ from app.modules.suppliers.s2p import profile_slots
 from app.services import audit, geo_legacy
 from app.services import sim_inventory as svc
 from app.services import suppliers as supplier_svc
+from app.services.media import media_url
 from app.services.partners import assigned_supplier_ids, descendants
 from app.services.supplier_rates import RateFileError
 
@@ -474,6 +475,20 @@ class DayPoint(BaseModel):
     out: int
 
 
+class Holding(BaseModel):
+    """SIMs of one supplier that one partner holds (partner_id None: not allocated), by status."""
+
+    supplier_id: str
+    partner_id: uuid.UUID | None
+    by_status: dict[str, int]
+
+
+class HoldingPartner(BaseModel):
+    id: uuid.UUID
+    name: str
+    logo_url: str | None = None
+
+
 class StockSummary(BaseModel):
     total: int
     by_status: dict[str, int]
@@ -487,6 +502,9 @@ class StockSummary(BaseModel):
     trend: list[DayPoint]
     recent: list[BatchOut]
     levels: list[LevelOut]
+    # Who holds the stock: every supplier against every partner it is allocated to.
+    holdings: list[Holding] = []
+    partners: list[HoldingPartner] = []
 
 
 class OptionSupplier(BaseModel):
@@ -849,6 +867,16 @@ def summary(db: DbDep, view: StockCtx) -> StockSummary:
         .group_by(SimCard.currency)
     ).all() if mine else []  # fmt: skip
     levels = _levels(db) if mine else []
+    held: dict[tuple[str, uuid.UUID | None], Counter[str]] = defaultdict(Counter)
+    for sup_id, partner_id, st, n in db.execute(
+        select(SimCard.supplier_id, SimCard.partner_id, SimCard.status, func.count())
+        .where(own).group_by(SimCard.supplier_id, SimCard.partner_id, SimCard.status)
+    ).all():  # fmt: skip
+        held[(sup_id, partner_id)][st] += n
+    partner_ids = {p for _, p in held if p is not None}
+    holders = (
+        db.scalars(select(Tenant).where(Tenant.id.in_(partner_ids))).all() if partner_ids else []
+    )
 
     by_status: Counter[str] = Counter()
     by_form: dict[str, Counter[str]] = defaultdict(Counter)
@@ -949,6 +977,10 @@ def summary(db: DbDep, view: StockCtx) -> StockSummary:
         in_stock_value={(c or "—"): float(v or 0) for c, v in value_rows},
         rows=rows, alerts=alerts, expiring=sum(exp_map.values()), trend=trend,
         recent=[_batch_out(db, b) for b in recent], levels=[_level_out(lv) for lv in levels],
+        holdings=[Holding(supplier_id=s, partner_id=p, by_status=dict(c))
+                  for (s, p), c in held.items() if s in sups],
+        partners=sorted((HoldingPartner(id=t.id, name=t.name, logo_url=media_url(t.logo_file))
+                         for t in holders), key=lambda x: x.name.lower()),
     )  # fmt: skip
 
 

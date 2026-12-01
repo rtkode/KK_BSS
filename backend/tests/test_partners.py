@@ -307,6 +307,12 @@ def test_partner_sees_only_its_own_sim_stock(admin: Session) -> None:
     assert d["unit_cost"] is None and d["batch"] is None
     s = partner.get(f"{inv}/summary").json()
     assert s["total"] == 3 and s["in_stock_value"] == {} and s["recent"] == []
+    # Who holds the stock: the platform sees every partner and what isn't allocated yet.
+    assert [(h["partner_id"], h["by_status"]) for h in s["holdings"]] == [(pid, {"available": 3})]
+    whole = admin.get(f"{inv}/summary").json()
+    held = {h["partner_id"]: h["by_status"] for h in whole["holdings"] if h["supplier_id"] == sid}
+    assert held == {None: {"available": 7}, pid: {"available": 3}}
+    assert [p["name"] for p in whole["partners"]] == ["Stockco"]
     o = partner.get(f"{inv}/options").json()
     assert (
         o["scope"] == "partner"

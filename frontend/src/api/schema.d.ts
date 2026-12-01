@@ -8242,6 +8242,32 @@ export interface components {
              */
             created_at: string;
         };
+        /**
+         * Holding
+         * @description How many SIMs of one supplier one partner holds (partner_id None: not allocated), by status.
+         */
+        Holding: {
+            /** Supplier Id */
+            supplier_id: string;
+            /** Partner Id */
+            partner_id: string | null;
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+        };
+        /** HoldingPartner */
+        HoldingPartner: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Logo Url */
+            logo_url?: string | null;
+        };
         /** HourPoint */
         HourPoint: {
             /**
@@ -12565,6 +12591,16 @@ export interface components {
             recent: components["schemas"]["BatchOut"][];
             /** Levels */
             levels: components["schemas"]["LevelOut"][];
+            /**
+             * Holdings
+             * @default []
+             */
+            holdings: components["schemas"]["Holding"][];
+            /**
+             * Partners
+             * @default []
+             */
+            partners: components["schemas"]["HoldingPartner"][];
         };
         /** StoreCheckoutIn */
         StoreCheckoutIn: {
