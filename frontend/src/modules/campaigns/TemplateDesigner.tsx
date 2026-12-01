@@ -9,7 +9,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { useMe } from "@/app/queries";
-import { useT } from "@/i18n";
+import { getLanguage, useT } from "@/i18n";
+import { translateText } from "@/i18n/core";
 import { Alert, Badge, Button, Modal, Spinner, cx, fmtDate } from "@/ui";
 import {
   BLOCK_GROUPS, CATEGORIES, THEMES, block, newId, statusTone, useAssets, useCampaignsChanged, useTemplate, type TemplateOut,
@@ -642,12 +643,14 @@ export function TagInput({ label, value, onChange, multiline, placeholder, disab
 
 function UrlF({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   const t = useT();
-  const bad = value.trim() !== "" && value.trim() !== "https://" && !safeUrl(value);
+  const empty = value.trim() === "https://";
+  const bad = value.trim() !== "" && !empty && !safeUrl(value);
   return (
     <label className="block">
       <span className="mb-1 block text-xs font-medium text-slate-500">{label}</span>
       <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="https://" className={cx(inputCls, bad && "border-red-400")} />
       {bad && <span className="mt-1 block text-xs text-red-600">{t("campaigns.designer.badUrl")}</span>}
+      {empty && <span className="mt-1 block text-xs text-amber-600">{t("campaigns.designer.emptyUrl")}</span>}
     </label>
   );
 }
@@ -792,7 +795,7 @@ function Checklist({ tpl, subject, design }: { tpl: TemplateOut; subject: string
           </li>
         ))}
       </ul>
-      {tpl.problems.length > 0 && <ul className="mt-2 list-disc pl-5 text-xs text-amber-700">{tpl.problems.map((p: string) => <li key={p}>{p}</li>)}</ul>}
+      {tpl.problems.length > 0 && <ul className="mt-2 list-disc pl-5 text-xs text-amber-700">{tpl.problems.map((p: string) => <li key={p}>{translateText(getLanguage(), "server", p)}</li>)}</ul>}
     </div>
   );
 }

@@ -79,7 +79,7 @@ export function CampaignsPage() {
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium text-slate-800">{c.name}</span>
-                        <span className="block truncate text-xs text-slate-500">{fmtDate(c.scheduled_at)} · {t("campaigns.recipientsN", { count: c.total })}</span>
+                        <span className="block truncate text-xs text-slate-500">{fmtDate(c.scheduled_at)}{c.total ? ` · ${t("campaigns.recipientsN", { count: c.total })}` : ""}</span>
                       </span>
                     </Link>
                   </li>

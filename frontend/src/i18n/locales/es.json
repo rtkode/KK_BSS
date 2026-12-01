@@ -1585,7 +1585,9 @@
     "Nobody in the audience can be emailed.": "No se puede escribir a nadie de la audiencia.",
     "At most 30 extra fields.": "Como máximo 30 campos adicionales.",
     "Unknown font.": "Fuente desconocida.",
-    "Use a colour like #1A2B3C.": "Usa un color como #1A2B3C."
+    "Use a colour like #1A2B3C.": "Usa un color como #1A2B3C.",
+    "A link isn't a full web address yet (like https://example.com).": "Un enlace aún no es una dirección web completa (como https://example.com).",
+    "A picture block has no picture yet.": "Un bloque de imagen aún no tiene imagen."
   },
   "geo": {
     "country": "País",
@@ -7259,7 +7261,7 @@
       "people_one": "{count} persona",
       "people_other": "{count} personas",
       "byAccount": "Por cuenta",
-      "errors": "Por qué fallaron los correos",
+      "errors": "Por qué algunos correos no se enviaron",
       "recipientsTitle": "Destinatarios",
       "sentAt": "Enviado",
       "noRecipients": "Nadie coincide."
@@ -7397,7 +7399,8 @@
       "testHint": "Envía este diseño a hasta 5 direcciones separadas por comas. Los campos personales usan valores de ejemplo.",
       "sendTest": "Enviar prueba",
       "testSent": "Prueba enviada a {to}.",
-      "rejectHint": "Di qué hay que cambiar. Quien diseña verá tu nota."
+      "rejectHint": "Di qué hay que cambiar. Quien diseña verá tu nota.",
+      "emptyUrl": "Añade la dirección web que debe abrir el enlace."
     },
     "block": {
       "header": "Logo",

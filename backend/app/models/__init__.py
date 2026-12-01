@@ -65,13 +65,6 @@ from app.models.supplier_rate import SupplierRate, SupplierRateCard
 from app.models.wallet import Wallet, WalletEntry, WalletHold
 
 __all__ = [
-    "Campaign",
-    "CampaignAsset",
-    "CampaignContact",
-    "CampaignEvent",
-    "CampaignRecipient",
-    "CampaignTemplate",
-    "CampaignUnsubscribe",
     "ApiCredential",
     "ApiCredentialStatus",
     "ApiEnvironment",
@@ -80,6 +73,13 @@ __all__ = [
     "AuthSession",
     "Base",
     "Branding",
+    "Campaign",
+    "CampaignAsset",
+    "CampaignContact",
+    "CampaignEvent",
+    "CampaignRecipient",
+    "CampaignTemplate",
+    "CampaignUnsubscribe",
     "CatalogueBundle",
     "Customer",
     "CustomerDataSettings",

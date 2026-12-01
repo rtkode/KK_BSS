@@ -1356,7 +1356,9 @@ def list_templates(
 
 
 @router.post("/templates/preview", response_model=CampaignPreviewOut)
-def preview(body: CampaignPreviewIn, request: Request, db: DbDep, ctx: ViewCtx) -> CampaignPreviewOut:
+def preview(
+    body: CampaignPreviewIn, request: Request, db: DbDep, ctx: ViewCtx
+) -> CampaignPreviewOut:
     """The email exactly as it will be sent, with sample values for the merge tags."""
     tenant = tenant_in_scope(db, ctx, body.tenant_id)
     design = _design(body.design)
@@ -2089,7 +2091,9 @@ def delete_campaign(campaign_id: str, db: DbDep, meta: MetaDep, ctx: ManageCtx) 
 
 
 @router.get("/{campaign_id}/preview", response_model=CampaignPreviewOut)
-def campaign_preview(campaign_id: str, request: Request, db: DbDep, ctx: ViewCtx) -> CampaignPreviewOut:
+def campaign_preview(
+    campaign_id: str, request: Request, db: DbDep, ctx: ViewCtx
+) -> CampaignPreviewOut:
     c = _campaign(db, ctx, campaign_id)
     raw = (c.design or {}).get("design")
     if raw is None:

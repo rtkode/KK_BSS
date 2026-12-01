@@ -140,19 +140,21 @@ class Design(BaseModel):
 
 def problems(design: Design) -> list[str]:
     """What stops a design from being sent (shown before approval)."""
-    out = []
+    out: list[str] = []
     if not design.blocks:
         out.append("The design has no blocks yet.")
     for b in design.blocks:
         for key in ("url", "button_url", "link"):
             v = b.props.get(key)
             if isinstance(v, str) and v.strip() and not _SAFE_URL.match(v.strip()):
-                out.append(f"A {b.type} block has a link that isn't a web address: {v[:60]}")
-        if b.type in ("image", "hero", "video") and not (
-            b.props.get("image_url") or b.props.get("url") or b.type == "hero"
-        ):
-            out.append(f"An {b.type} block has no picture.")
-    return out
+                out.append("A link isn't a full web address yet (like https://example.com).")
+        for item in b.props.get("items") or []:
+            v = item.get("button_url") if isinstance(item, dict) else None
+            if isinstance(v, str) and v.strip() and not _SAFE_URL.match(v.strip()):
+                out.append("A link isn't a full web address yet (like https://example.com).")
+        if b.type in ("image", "video") and not b.props.get("image_url"):
+            out.append("A picture block has no picture yet.")
+    return list(dict.fromkeys(out))
 
 
 # ---------------------------------------------------------------- helpers

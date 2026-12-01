@@ -7062,7 +7062,7 @@
       "people_one": "{count} person",
       "people_other": "{count} people",
       "byAccount": "By account",
-      "errors": "Why mails failed",
+      "errors": "Why some mails weren't sent",
       "recipientsTitle": "Recipients",
       "sentAt": "Sent",
       "noRecipients": "No one matches."
@@ -7200,7 +7200,8 @@
       "testHint": "Send this design to up to 5 addresses, separated by commas. Personal fields use sample values.",
       "sendTest": "Send test",
       "testSent": "Test sent to {to}.",
-      "rejectHint": "Say what needs changing. The designer sees your note."
+      "rejectHint": "Say what needs changing. The designer sees your note.",
+      "emptyUrl": "Add the web address the link should open."
     },
     "block": {
       "header": "Logo",
