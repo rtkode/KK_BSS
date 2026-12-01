@@ -8244,7 +8244,7 @@ export interface components {
         };
         /**
          * Holding
-         * @description How many SIMs of one supplier one partner holds (partner_id None: not allocated), by status.
+         * @description SIMs of one supplier that one partner holds (partner_id None: not allocated), by status.
          */
         Holding: {
             /** Supplier Id */
