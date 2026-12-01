@@ -6643,6 +6643,8 @@ export interface components {
             name: string;
             /** Type */
             type: string;
+            /** Parent Id */
+            parent_id: string | null;
             /** Own */
             own: boolean;
             /** Contacts */

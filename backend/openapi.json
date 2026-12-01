@@ -21925,6 +21925,18 @@
             "type": "string",
             "title": "Type"
           },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
           "own": {
             "type": "boolean",
             "title": "Own"
@@ -21951,6 +21963,7 @@
           "id",
           "name",
           "type",
+          "parent_id",
           "own",
           "contacts",
           "subscribed",

@@ -10,6 +10,11 @@ import { CatalogueEditor } from "@/modules/catalogues/CatalogueEditor";
 import { CataloguesPage } from "@/modules/catalogues/CataloguesPage";
 import { CustomerPage } from "@/modules/customers/CustomerPage";
 import { CustomersPage } from "@/modules/customers/CustomersPage";
+import { CampaignEditor } from "@/modules/campaigns/CampaignEditor";
+import { CampaignsPage } from "@/modules/campaigns/CampaignsPage";
+import { ContactsPage } from "@/modules/campaigns/ContactsPage";
+import { TemplateDesigner } from "@/modules/campaigns/TemplateDesigner";
+import { TemplatesPage } from "@/modules/campaigns/TemplatesPage";
 import { PromotionEditor } from "@/modules/promotions/PromotionEditor";
 import { PromotionsPage } from "@/modules/promotions/PromotionsPage";
 import { GatewaysPage, GatewayWizard } from "@/modules/payments/GatewaysPage";
@@ -81,6 +86,12 @@ export function App() {
         <Route path="promotions" element={<Need any={["promo.view"]}><PromotionsPage /></Need>} />
         <Route path="promotions/new" element={<Need any={["promo.manage"]}><PromotionEditor /></Need>} />
         <Route path="promotions/:promotionId" element={<Need any={["promo.view"]}><PromotionEditor /></Need>} />
+        <Route path="campaigns" element={<Need any={["campaigns.view"]}><CampaignsPage /></Need>} />
+        <Route path="campaigns/contacts" element={<Need any={["campaigns.view"]}><ContactsPage /></Need>} />
+        <Route path="campaigns/templates" element={<Need any={["campaigns.view"]}><TemplatesPage /></Need>} />
+        <Route path="campaigns/templates/:templateId" element={<Need any={["campaigns.view"]}><TemplateDesigner /></Need>} />
+        <Route path="campaigns/new" element={<Need any={["campaigns.manage"]}><CampaignEditor /></Need>} />
+        <Route path="campaigns/:campaignId" element={<Need any={["campaigns.view"]}><CampaignEditor /></Need>} />
         <Route path="storefronts" element={<Need any={["storefront.view"]}><StorefrontsPage /></Need>} />
         <Route path="storefronts/:tenantId" element={<Need any={["storefront.view"]}><StorefrontEditor /></Need>} />
         <Route path="customers" element={<Need any={["customers.view"]}><CustomersPage /></Need>} />

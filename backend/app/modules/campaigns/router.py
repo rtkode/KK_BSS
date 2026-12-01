@@ -124,6 +124,7 @@ class CampaignAccountOut(BaseModel):
     id: uuid.UUID
     name: str
     type: str
+    parent_id: uuid.UUID | None
     own: bool
     contacts: int
     subscribed: int
@@ -167,6 +168,7 @@ def accounts(db: DbDep, ctx: ViewCtx) -> list[CampaignAccountOut]:
                 id=t.id,
                 name=t.name,
                 type=t.type.value,
+                parent_id=t.parent_id,
                 own=t.id == ctx.user.tenant_id,
                 contacts=int(n or 0),
                 subscribed=int(sub or 0),

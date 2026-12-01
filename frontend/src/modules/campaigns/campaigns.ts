@@ -9,7 +9,7 @@ export type TemplateRow = Schemas["TemplateRow"];
 export type TemplateOut = Schemas["CampaignTemplateOut"];
 export type CampaignRow = Schemas["CampaignRow"];
 export type CampaignOut = Schemas["CampaignOut"];
-export type Audience = Schemas["Audience"];
+export type Audience = Required<Schemas["Audience"]>;
 export type Report = Schemas["CampaignReport"];
 export type Overview = Schemas["CampaignOverview"];
 
