@@ -162,7 +162,7 @@ function Designer({ tpl }: { tpl: TemplateOut }) {
       {/* Top bar */}
       <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200/80" data-tour="designer-bar">
         <Link to="/campaigns/templates" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100" aria-label={t("campaigns.designer.back")}><ArrowLeft className="size-5" /></Link>
-        <input value={name} disabled={!canEdit} onChange={(e) => { setName(e.target.value); setDirty(true); }}
+        <input data-tour="page-title" value={name} disabled={!canEdit} onChange={(e) => { setName(e.target.value); setDirty(true); }}
           className="min-w-0 flex-1 rounded-lg border border-transparent px-2 py-1 text-lg font-semibold text-slate-900 outline-none hover:border-slate-200 focus:border-brand" />
         <Badge tone={statusTone(status)}>{t(`campaigns.tstatus.${status}`)}</Badge>
         {saved.shared && <Badge tone="blue">{t("campaigns.templates.shared")}</Badge>}

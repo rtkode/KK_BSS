@@ -5524,7 +5524,8 @@
       "suppliers": "Suppliers",
       "inventory": "SIM inventory",
       "developers": "Developers",
-      "settings": "Settings"
+      "settings": "Settings",
+      "marketing": "Marketing"
     },
     "tours": {
       "gettingStarted": {
@@ -6702,6 +6703,746 @@
             "body": "Your own text and heading fonts."
           }
         }
+      },
+      "campaigns": {
+        "title": "Campaigns",
+        "summary": "Plan, schedule and send email campaigns and follow their results.",
+        "steps": {
+          "intro": {
+            "title": "Campaigns",
+            "body": "Every email campaign of your account and the accounts below it, with how each one did."
+          },
+          "new": {
+            "title": "New campaign",
+            "body": "Four steps: details, the approved template, who gets it, and when it goes out."
+          },
+          "kpis": {
+            "title": "At a glance",
+            "body": "Subscribed contacts, mails delivered, and how many people opened and clicked."
+          },
+          "list": {
+            "title": "All campaigns",
+            "body": "Drafts, scheduled, sending and sent campaigns. Open a sent one for its full report."
+          }
+        }
+      },
+      "campaignEditor": {
+        "title": "Create a campaign",
+        "summary": "Pick the email, the audience and the time to send.",
+        "steps": {
+          "intro": {
+            "title": "Your campaign",
+            "body": "Save it as a draft anytime and come back to it later."
+          },
+          "steps": {
+            "title": "Four steps",
+            "body": "Details, email, audience, and schedule & send. Click a step to jump to it."
+          },
+          "form": {
+            "title": "Fill in the step",
+            "body": "The audience step shows live how many people will get the mail. Only subscribed contacts are counted."
+          }
+        }
+      },
+      "contacts": {
+        "title": "Contacts",
+        "summary": "The marketing master data: everyone you can email.",
+        "steps": {
+          "intro": {
+            "title": "Contacts",
+            "body": "Shop customers join automatically. Add more by hand or import a CSV list."
+          },
+          "kpis": {
+            "title": "Your audience",
+            "body": "How many contacts you have, how many are subscribed and how many are active customers."
+          },
+          "add": {
+            "title": "Add a contact",
+            "body": "Tick the consent box only if the person agreed to receive marketing emails."
+          },
+          "import": {
+            "title": "Import a list",
+            "body": "Drop a CSV file, match its columns and confirm consent. Existing contacts can be updated."
+          },
+          "filters": {
+            "title": "Find and act",
+            "body": "Filter by subscription, status, source or tag. Select contacts to tag, unsubscribe or remove them."
+          }
+        }
+      },
+      "templates": {
+        "title": "Email templates",
+        "summary": "Design emails, banners and adverts and get them approved.",
+        "steps": {
+          "intro": {
+            "title": "Email templates",
+            "body": "Campaigns can only use approved templates, so every mail is checked before it goes out."
+          },
+          "new": {
+            "title": "New template",
+            "body": "Start from a ready-made design or a blank page, then make it yours in the designer."
+          },
+          "filters": {
+            "title": "Status",
+            "body": "Drafts, waiting for approval, approved, changes requested and archived. Templates shared from above are under Shared with you."
+          },
+          "grid": {
+            "title": "Your designs",
+            "body": "Each card is a live preview. Open one to edit, or copy it to start a variation."
+          }
+        }
+      },
+      "designer": {
+        "title": "Email designer",
+        "summary": "Build an email with drag and drop.",
+        "steps": {
+          "intro": {
+            "title": "The designer",
+            "body": "Changes are saved with Save or Ctrl+S. Undo and redo are in the top bar."
+          },
+          "palette": {
+            "title": "Blocks",
+            "body": "Drag a block onto the email. Layers lists all blocks, Style sets colours and fonts in one place, and Images holds your uploads."
+          },
+          "canvas": {
+            "title": "The email",
+            "body": "Click a block to select it, drag it to move it. The arrows and bin next to it move, copy or remove it."
+          },
+          "inspector": {
+            "title": "Block settings",
+            "body": "Text, colours, pictures, links and spacing of the selected block. Use Personalize to add the reader's name."
+          },
+          "subject": {
+            "title": "Subject and preview text",
+            "body": "What people see in their inbox before they open the mail."
+          },
+          "device": {
+            "title": "Desktop and mobile",
+            "body": "Check how the email looks on a phone. Blocks can be hidden on one of them."
+          },
+          "submit": {
+            "title": "Approval",
+            "body": "When it is ready, send it for approval. Someone with the approve right checks it, then it can be used in campaigns."
+          }
+        }
+      }
+    }
+  },
+  "campaigns": {
+    "title": "Campaigns",
+    "subtitle": "Plan, schedule and send email campaigns to your customers and see how they do.",
+    "all": "All",
+    "allAccounts": "All accounts",
+    "account": "Account",
+    "new": "New campaign",
+    "untitled": "Untitled campaign",
+    "search": "Search campaigns",
+    "empty": "No campaigns yet. Create your first one to reach your customers.",
+    "duplicate": "Duplicate",
+    "pause": "Pause",
+    "resume": "Resume",
+    "cancel": "Stop sending",
+    "back": "Back",
+    "next": "Next",
+    "saveDraft": "Save draft",
+    "saved": "Saved.",
+    "confirmDelete": "Delete this draft campaign?",
+    "confirmCancel": "Stop this campaign? Mails not sent yet won't go out.",
+    "createdBy": "Created by {by} on {at}",
+    "pageOf": "Page {page} of {pages}",
+    "recipientsN_one": "{count} recipient",
+    "recipientsN_other": "{count} recipients",
+    "trend": "Mails sent, opened and clicked",
+    "last30": "last 30 days",
+    "upcoming": "Scheduled",
+    "noUpcoming": "Nothing scheduled. Schedule a campaign and it shows here.",
+    "templatesPending_one": "{count} template is waiting for approval",
+    "templatesPending_other": "{count} templates are waiting for approval",
+    "noMailServer": "No mail server is set up for this account yet. Set it up in Settings > Email before sending.",
+    "scheduledFor": "Scheduled for {at}.",
+    "sendingNow": "Sending has started. Results appear as mails go out.",
+    "unscheduled": "The campaign is back to draft.",
+    "unschedule": "Back to draft",
+    "isScheduled": "This campaign is scheduled for {at} ({tz}). Put it back to draft to change it.",
+    "kpi": {
+      "audience": "Subscribed contacts",
+      "audienceSub": "{contacts} contacts · {unsub} unsubscribed",
+      "delivered": "Mails delivered",
+      "deliveredSub": "{rate} delivered · {failed} failed",
+      "openRate": "Open rate",
+      "openSub": "{opened} people opened",
+      "clickRate": "Click rate",
+      "clickSub": "{clicked} clicked · {unsub} unsubscribed"
+    },
+    "m": {
+      "sent": "Sent",
+      "opened": "Opened",
+      "clicked": "Clicked",
+      "failed": "Failed",
+      "unsubscribed": "Unsubscribed"
+    },
+    "col": {
+      "campaign": "Campaign",
+      "status": "Status",
+      "recipients": "Recipients",
+      "performance": "Performance",
+      "when": "When"
+    },
+    "when": {
+      "scheduled": "Goes out {at}",
+      "sent": "Sent {at}",
+      "started": "Started {at}",
+      "created": "Created {at}"
+    },
+    "status": {
+      "draft": "Draft",
+      "scheduled": "Scheduled",
+      "sending": "Sending",
+      "paused": "Paused",
+      "sent": "Sent",
+      "cancelled": "Stopped"
+    },
+    "tstatus": {
+      "draft": "Draft",
+      "pending": "Waiting for approval",
+      "approved": "Approved",
+      "rejected": "Changes requested",
+      "archived": "Archived"
+    },
+    "rstatus": {
+      "queued": "Waiting",
+      "sent": "Delivered",
+      "failed": "Failed",
+      "skipped": "Skipped",
+      "opened": "Opened",
+      "clicked": "Clicked",
+      "unsubscribed": "Unsubscribed"
+    },
+    "source": {
+      "shop": "Shop customer",
+      "import": "Imported",
+      "manual": "Added by hand"
+    },
+    "via": {
+      "link": "Email link",
+      "one_click": "One-click (mail app)",
+      "admin": "By an admin"
+    },
+    "category": {
+      "newsletter": "Newsletter",
+      "offer": "Offer",
+      "launch": "Launch",
+      "banner": "Banner",
+      "announcement": "Announcement",
+      "other": "Other"
+    },
+    "step": {
+      "details": "Details",
+      "content": "Email",
+      "audience": "Audience",
+      "send": "Schedule & send"
+    },
+    "stepHint": {
+      "details": "Name and sender",
+      "content": "Template and subject",
+      "audience": "Who gets it",
+      "send": "Now or later"
+    },
+    "f": {
+      "name": "Campaign name",
+      "nameHint": "Only you see this.",
+      "namePh": "Summer sale 2027",
+      "sender": "Send as",
+      "senderHint": "The account that sends. It can reach its own contacts and those of the accounts below it.",
+      "senderFixed": "The sending account can't change after the campaign is created.",
+      "fromName": "From name",
+      "fromNameHint": "Empty: the account's mail settings.",
+      "replyTo": "Reply-to address",
+      "replyToHint": "Where replies go. Empty: the account's mail settings.",
+      "template": "Choose an approved template",
+      "manageTemplates": "Manage templates",
+      "noApproved": "There is no approved template yet. Design one under Email templates and have it approved.",
+      "fromLibrary": "from {name}",
+      "templateNotApproved": "The chosen template is no longer approved. Pick another or have it approved again.",
+      "inbox": "Inbox",
+      "subjectHint": "Use {{first_name|there}} to greet people by name.",
+      "inboxPreview": "How it looks in the inbox",
+      "yourBrand": "Your brand"
+    },
+    "aud": {
+      "accounts": "Accounts",
+      "accountsHint": "Whose contacts get this campaign. Partners reach their own contacts and those of their sub-partners.",
+      "allBelow": "All accounts",
+      "picked_one": "{count} account",
+      "picked_other": "{count} accounts",
+      "subscribedN_one": "{count} subscribed",
+      "subscribedN_other": "{count} subscribed",
+      "filters": "Filters",
+      "status": "Customer status",
+      "st": {
+        "all": "Everyone",
+        "active": "Active only",
+        "inactive": "Inactive only"
+      },
+      "tags": "With any of these tags",
+      "tagsHint": "None picked: everyone.",
+      "excludeTags": "Leave out people with these tags",
+      "noTags": "No tags yet. Tag contacts in the Contacts page.",
+      "sources": "Where they came from",
+      "countries": "Countries",
+      "countriesHint": "Two-letter codes, e.g. ES, FR. Empty: all countries.",
+      "languages": "Languages",
+      "languagesHint": "Language codes, e.g. en, es. Empty: all languages.",
+      "willReceive": "Will receive it",
+      "ofMatching_one": "of {count} matching contact",
+      "ofMatching_other": "of {count} matching contacts",
+      "notSubscribed": "Not subscribed",
+      "onUnsubList": "On the unsubscribe list",
+      "byAccount": "By account",
+      "consentNote": "Only subscribed contacts get campaigns. People who unsubscribed from this sender are always left out."
+    },
+    "send": {
+      "when": "When should it go out?",
+      "now": "Send now",
+      "nowHint": "Starts within a minute.",
+      "later": "Schedule",
+      "laterHint": "Pick a date, time and time zone.",
+      "at": "Date and time",
+      "tz": "Time zone",
+      "yourTime": "That is {at} in your time.",
+      "options": "Delivery options",
+      "rate": "Send speed: {n} mails a minute",
+      "rateHint": "All mails go out in about {minutes} min. Slower is kinder to mail servers.",
+      "trackOpens": "Track opens",
+      "trackOpensHint": "Adds an invisible pixel to see who opened the mail.",
+      "trackClicks": "Track clicks",
+      "trackClicksHint": "Routes links through your server to count clicks.",
+      "sendNow_one": "Send to {count} person",
+      "sendNow_other": "Send to {count} people",
+      "schedule": "Schedule campaign",
+      "toPeople": "{n} people will get this email.",
+      "confirmNowTitle": "Send this campaign now?",
+      "confirmLaterTitle": "Schedule this campaign?",
+      "confirmNow_one": "{count} person will get this email. This can't be undone, but you can pause while it is sending.",
+      "confirmNow_other": "{count} people will get this email. This can't be undone, but you can pause while it is sending.",
+      "confirmLater_one": "{count} person will get this email on {at}.",
+      "confirmLater_other": "{count} people will get this email on {at}.",
+      "confirm": "Yes, go ahead"
+    },
+    "ready": {
+      "title": "Ready to send?",
+      "template": "Approved template chosen",
+      "subject": "Subject line written",
+      "audience_one": "{count} person in the audience",
+      "audience_other": "{count} people in the audience",
+      "mail": "Mail server set up",
+      "saveFirst": "Save the draft first."
+    },
+    "r": {
+      "progress": "Sending progress",
+      "live": "Updates every few seconds.",
+      "paused": "Paused. Resume to send the rest.",
+      "recipients": "Recipients",
+      "delivered": "Delivered",
+      "opened": "Opened",
+      "clicked": "Clicked",
+      "failed": "Failed",
+      "skipped": "{count} skipped",
+      "openedSub": "{people} people · {opens} opens",
+      "ctor": "{rate} of openers clicked",
+      "unsubs": "{count} unsubscribed ({rate})",
+      "funnel": "Funnel",
+      "activity": "Opens and clicks over time",
+      "activityNote": "per hour",
+      "noActivity": "No opens or clicks yet.",
+      "opens": "Opens",
+      "clicks": "Clicks",
+      "links": "Most clicked links",
+      "noClicks": "No clicks yet.",
+      "people_one": "{count} person",
+      "people_other": "{count} people",
+      "byAccount": "By account",
+      "errors": "Why mails failed",
+      "recipientsTitle": "Recipients",
+      "sentAt": "Sent",
+      "noRecipients": "No one matches."
+    },
+    "templates": {
+      "title": "Email templates",
+      "subtitle": "Design marketing emails, banners and adverts with drag and drop. Approved templates can be used in campaigns.",
+      "new": "New template",
+      "mine": "Templates",
+      "library": "Shared with you ({n})",
+      "libraryHint": "Approved templates shared by the accounts above you. Copy one to make it your own.",
+      "libraryEmpty": "Nothing shared with you yet.",
+      "empty": "No templates yet. Start from a ready-made design.",
+      "search": "Search templates",
+      "shared": "Shared",
+      "noSubject": "No subject yet",
+      "usedBy_one": "used in {count} campaign",
+      "usedBy_other": "used in {count} campaigns",
+      "copy": "Copy",
+      "copyName": "{name} (copy)",
+      "archive": "Archive",
+      "restore": "Restore",
+      "confirmDelete": "Delete the template \"{name}\"?",
+      "pendingBanner_one": "{count} template is waiting for your approval. Show it",
+      "pendingBanner_other": "{count} templates are waiting for your approval. Show them",
+      "name": "Template name",
+      "category": "Category",
+      "pickStarter": "Start from",
+      "create": "Create and design"
+    },
+    "starter": {
+      "blank": "Blank",
+      "launch": "Product launch",
+      "flash": "Flash sale",
+      "newsletter": "Newsletter",
+      "banner": "Big banner",
+      "announcement": "Announcement"
+    },
+    "starterHint": {
+      "blank": "Header, text and footer",
+      "launch": "Hero, features and a call to action",
+      "flash": "Discount code with countdown feel",
+      "newsletter": "News, tips and links",
+      "banner": "One bold visual advert",
+      "announcement": "A clear service message"
+    },
+    "theme": {
+      "indigo": "Indigo",
+      "coral": "Coral",
+      "ocean": "Ocean",
+      "forest": "Forest",
+      "sunset": "Sunset",
+      "midnight": "Midnight",
+      "mono": "Mono"
+    },
+    "history": {
+      "created": "Created",
+      "copied": "Copied",
+      "edited_back_to_draft": "Edited, back to draft",
+      "submitted": "Sent for approval",
+      "approved": "Approved",
+      "rejected": "Changes requested",
+      "shared": "Shared with accounts below",
+      "unshared": "No longer shared",
+      "archived": "Archived",
+      "restored": "Restored"
+    },
+    "designer": {
+      "back": "Back to templates",
+      "undo": "Undo",
+      "redo": "Redo",
+      "desktop": "Desktop",
+      "mobile": "Mobile",
+      "history": "History",
+      "preview": "Preview",
+      "test": "Send a test",
+      "saved": "Template saved.",
+      "savedShort": "Saved",
+      "submit": "Send for approval",
+      "approve": "Approve",
+      "reject": "Request changes",
+      "share": "Share with accounts below",
+      "unshare": "Stop sharing",
+      "done": {
+        "submit": "Sent for approval.",
+        "approve": "Approved. It can now be used in campaigns.",
+        "reject": "Changes requested.",
+        "share": "Shared with the accounts below you.",
+        "unshare": "No longer shared."
+      },
+      "subject": "Subject",
+      "subjectHint": "What people see first in their inbox",
+      "preheader": "Preview text",
+      "preheaderHint": "The grey line after the subject in most inboxes",
+      "resetWarning": "Saving changes sends this template back to draft. It must be approved again before campaigns can use it.",
+      "rejectedNote": "{by} asked for changes: {note}",
+      "waiting": "This template is waiting for approval by someone who can approve templates.",
+      "readOnly": "You can look at this template but not change it. Copy it to make your own version.",
+      "panel": {
+        "blocks": "Blocks",
+        "layers": "Layers",
+        "style": "Style",
+        "images": "Images"
+      },
+      "group": {
+        "layout": "Layout",
+        "content": "Content"
+      },
+      "dragHint": "Drag a block onto the email, or click to add it below the selected block.",
+      "empty": "No blocks yet.",
+      "emptyCanvas": "Drag blocks here to start designing",
+      "themes": "One-click themes",
+      "upload": "Upload image",
+      "imagesHint": "PNG, JPG or WebP. Click a picture to use it in the selected block.",
+      "chooseImage": "Choose an image",
+      "nothingSelected": "Nothing selected",
+      "nothingSelectedHint": "Click a block in the email to change its text, colours, pictures and links.",
+      "spacing": "Spacing and visibility",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "duplicate": "Duplicate",
+      "hiddenMobile": "hidden on mobile",
+      "hiddenDesktop": "hidden on desktop",
+      "footerNote": "The unsubscribe link and the legal footer are added to every email automatically.",
+      "htmlHint": "Scripts and forms are removed when the email is sent.",
+      "badUrl": "Use a full web address starting with https://",
+      "mergeTags": "Insert a personal field",
+      "personalize": "Personalize",
+      "fallbackHint": "Add a fallback after a bar for people without that field, e.g. {{first_name|there}}.",
+      "view": {
+        "desktop": "Desktop",
+        "mobile": "Mobile",
+        "text": "Plain text"
+      },
+      "testHint": "Send this design to up to 5 addresses, separated by commas. Personal fields use sample values.",
+      "sendTest": "Send test",
+      "testSent": "Test sent to {to}.",
+      "rejectHint": "Say what needs changing. The designer sees your note."
+    },
+    "block": {
+      "header": "Logo",
+      "hero": "Hero banner",
+      "heading": "Heading",
+      "text": "Text",
+      "image": "Image",
+      "button": "Button",
+      "columns": "Product cards",
+      "offer": "Coupon",
+      "divider": "Divider",
+      "spacer": "Space",
+      "social": "Social",
+      "video": "Video",
+      "html": "HTML",
+      "footer": "Footer"
+    },
+    "prop": {
+      "use_logo": "Use the account logo",
+      "image_url": "Picture",
+      "width": "Width",
+      "text": "Text",
+      "color": "Colour",
+      "eyebrow": "Small line above",
+      "title": "Title",
+      "subtitle": "Subtitle",
+      "title_size": "Title size",
+      "button_label": "Button text",
+      "button_url": "Button link",
+      "background": "Background",
+      "gradient": "Gradient to",
+      "text_color": "Text colour",
+      "button_color": "Button colour",
+      "button_text_color": "Button text colour",
+      "layout": "Layout",
+      "layout_overlay": "Text on picture",
+      "layout_image_top": "Picture above text",
+      "overlay": "Darken picture",
+      "min_height": "Height",
+      "radius": "Rounded corners",
+      "inset": "Side margin",
+      "level": "Level",
+      "size": "Size",
+      "alt": "Description (for screen readers)",
+      "link": "Link",
+      "caption": "Caption",
+      "full_bleed": "Edge to edge",
+      "url": "Link",
+      "size_sm": "Small",
+      "size_md": "Medium",
+      "size_lg": "Large",
+      "full_width": "Full width",
+      "card_background": "Card background",
+      "code": "Coupon code",
+      "expires": "Valid until",
+      "accent": "Accent colour",
+      "thickness": "Thickness",
+      "style": "Style",
+      "style_solid": "Solid",
+      "style_dashed": "Dashed",
+      "style_dotted": "Dotted",
+      "height": "Height",
+      "links": "Links",
+      "social_color": "Colour",
+      "social_mono": "Monochrome",
+      "html": "Your HTML",
+      "align": "Alignment",
+      "row_background": "Row background",
+      "padding_top": "Space above",
+      "padding_bottom": "Space below",
+      "hide_mobile": "Hide on mobile",
+      "hide_desktop": "Hide on desktop",
+      "card": "Card {n}",
+      "addCard": "Add card",
+      "badge": "Badge",
+      "price": "Price",
+      "old_price": "Old price",
+      "addLink": "Add link",
+      "label": "Button text"
+    },
+    "style": {
+      "background": "Page background",
+      "contentBackground": "Email background",
+      "headingColor": "Headings",
+      "textColor": "Text",
+      "linkColor": "Links",
+      "buttonColor": "Buttons",
+      "buttonText": "Button text",
+      "font": "Font",
+      "headingFont": "Heading font",
+      "sameFont": "Same as text",
+      "width": "Email width",
+      "radius": "Rounded corners",
+      "fontSize": "Text size",
+      "lineHeight": "Line spacing",
+      "padding": "Inner margin"
+    },
+    "check": {
+      "title": "Before you send it for approval",
+      "subject": "A subject line",
+      "blocks": "Some content",
+      "cta": "A call to action",
+      "personal": "A personal touch ({{first_name}})",
+      "approved": "Approved"
+    },
+    "tags": {
+      "first_name": "First name",
+      "last_name": "Last name",
+      "name": "Full name",
+      "email": "Email address",
+      "country": "Country",
+      "account_name": "Your account name",
+      "support_email": "Support email",
+      "year": "Current year",
+      "unsubscribe_url": "Unsubscribe link",
+      "view_url": "View in browser link"
+    },
+    "contacts": {
+      "title": "Contacts",
+      "subtitle": "Everyone you can email: shop customers, imported lists and people added by hand, subscribed or not.",
+      "export": "Export CSV",
+      "sync": "Sync shop customers",
+      "syncHint": "Bring new shop customers into the contacts",
+      "synced_one": "{count} contact updated from the shop.",
+      "synced_other": "{count} contacts updated from the shop.",
+      "import": "Import",
+      "add": "Add contact",
+      "kpi": {
+        "total": "Contacts",
+        "subscribed": "Subscribed",
+        "unsubscribed": "Not subscribed",
+        "active": "Active customers"
+      },
+      "tab": {
+        "contacts": "Contacts",
+        "unsubscribes": "Unsubscribe list"
+      },
+      "search": "Search name or email",
+      "f": {
+        "anySubscription": "Any subscription",
+        "anyState": "Active or not",
+        "anySource": "Any source",
+        "anyTag": "Any tag"
+      },
+      "subscribed": "Subscribed",
+      "unsubscribed": "Unsubscribed",
+      "active": "Active",
+      "inactive": "Inactive",
+      "count_one": "{count} contact",
+      "count_other": "{count} contacts",
+      "picked_one": "{count} selected",
+      "picked_other": "{count} selected",
+      "bulk": {
+        "tag": "Tag",
+        "activate": "Mark active",
+        "deactivate": "Mark inactive",
+        "unsubscribe": "Unsubscribe"
+      },
+      "bulkDone_one": "{count} contact changed.",
+      "bulkDone_other": "{count} contacts changed.",
+      "confirmUnsub_one": "Unsubscribe {count} contact? They won't get campaigns until they subscribe again.",
+      "confirmUnsub_other": "Unsubscribe {count} contacts? They won't get campaigns until they subscribe again.",
+      "confirmDelete_one": "Delete {count} contact? Shop customers are kept.",
+      "confirmDelete_other": "Delete {count} contacts? Shop customers are kept.",
+      "clear": "Clear selection",
+      "col": {
+        "contact": "Contact",
+        "status": "Status",
+        "tags": "Tags",
+        "source": "Source",
+        "engagement": "Sent / opened",
+        "added": "Added",
+        "email": "Email",
+        "via": "How",
+        "campaign": "Campaign",
+        "reason": "Reason",
+        "when": "When"
+      },
+      "empty": "No contacts match.",
+      "sent": "Mails sent",
+      "opened": "Mails opened",
+      "unsubHint": "People on this list never get campaigns from the account they unsubscribed from, even if imported again.",
+      "noUnsubs": "Nobody has unsubscribed.",
+      "added": "{email} added.",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "phone": "Phone",
+      "country": "Country",
+      "language": "Language",
+      "notes": "Notes",
+      "consent": "This person agreed to receive marketing emails",
+      "consentHint": "Without consent the contact is saved but not subscribed.",
+      "addTag": "Add tag",
+      "removeTag": "Remove tag",
+      "contact": "Contact",
+      "since": "since {date}",
+      "lastClick": "Last click",
+      "unsubscribedOn": "Unsubscribed on {date}.",
+      "reason": "Reason: {reason}.",
+      "from": "Unsubscribed from: {list}.",
+      "field": {
+        "first_name": "First name",
+        "last_name": "Last name",
+        "phone": "Phone",
+        "country": "Country",
+        "language": "Language",
+        "tags": "Tags (comma separated)"
+      },
+      "activeHint": "Inactive contacts can be left out of campaigns.",
+      "consentAt": "Consent given",
+      "mails": "Campaign mails",
+      "unsubscribe": "Unsubscribe",
+      "resubscribe": "Subscribe again",
+      "confirmResub": "Only subscribe this person again if they asked for it. Continue?"
+    },
+    "import": {
+      "drop": "Drop a CSV file here or click to choose one",
+      "format": "Comma, semicolon or tab separated, with a header row",
+      "rows_one": "{count} row",
+      "rows_other": "{count} rows",
+      "emptyFile": "The file has no rows.",
+      "skip": "Skip",
+      "needEmail": "Match one column to Email to continue.",
+      "tags": "Tag everyone in this file",
+      "consent": "These people agreed to receive marketing emails",
+      "consentHint": "Required to subscribe them. Without it they are added as not subscribed.",
+      "update": "Update contacts that already exist",
+      "run_one": "Import {count} row",
+      "run_other": "Import {count} rows",
+      "done": "Import finished: {added} added, {updated} updated, {skipped} skipped.",
+      "invalid_one": "{count} row was not imported: {list}",
+      "invalid_other": "{count} rows were not imported: {list}",
+      "field": {
+        "email": "Email",
+        "first_name": "First name",
+        "last_name": "Last name",
+        "phone": "Phone",
+        "country": "Country",
+        "language": "Language",
+        "tags": "Tags",
+        "subscribed": "Subscribed",
+        "active": "Active"
       }
     }
   }

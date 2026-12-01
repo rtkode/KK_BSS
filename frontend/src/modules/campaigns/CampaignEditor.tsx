@@ -99,7 +99,7 @@ function Editor({ c }: { c: CampaignOut | null }) {
     <div className="mx-auto max-w-6xl space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <Link to="/campaigns" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"><ArrowLeft className="size-5" /></Link>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1" data-tour="page-title">
           <h1 className="font-display truncate text-2xl text-slate-900">{f.name || t("campaigns.new")}</h1>
           {c && <p className="text-sm text-slate-500">{c.tenant_name} · {t("campaigns.createdBy", { by: c.created_by ?? "", at: fmtDate(c.created_at) })}</p>}
         </div>
@@ -497,7 +497,7 @@ function SendStep({ f, set, c, busy, onSchedule }: { f: Form; set: (p: Partial<F
           <Button className="mt-4 w-full" disabled={!ready || (when === "later" && !utc)} busy={busy} onClick={() => setConfirm(true)} data-tour="campaign-send">
             {when === "now" ? <><Send className="size-4" />{t("campaigns.send.sendNow", { count: reach })}</> : <><CalendarClock className="size-4" />{t("campaigns.send.schedule")}</>}
           </Button>
-          {reach > 0 && <p className="mt-2 text-center text-xs text-slate-500">{t("campaigns.send.toPeople", { count: fmt.num(reach) })}</p>}
+          {reach > 0 && <p className="mt-2 text-center text-xs text-slate-500">{t("campaigns.send.toPeople", { n: fmt.num(reach) })}</p>}
         </div>
       </aside>
       {confirm && (
@@ -537,7 +537,7 @@ function ReportView({ c }: { c: CampaignOut }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <Link to="/campaigns" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"><ArrowLeft className="size-5" /></Link>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1" data-tour="page-title">
           <h1 className="font-display truncate text-2xl text-slate-900">{c.name}</h1>
           <p className="truncate text-sm text-slate-500">{c.subject} · {c.tenant_name}{c.template_name ? ` · ${c.template_name}` : ""}</p>
         </div>
@@ -687,7 +687,7 @@ function Recipients({ id }: { id: string }) {
         {["", "sent", "opened", "clicked", "failed", "skipped", "unsubscribed", "queued"].map((s) => (
           <button key={s} onClick={() => { setStatus(s); setPage(1); }}
             className={cx("rounded-full px-2.5 py-1 text-xs font-medium", status === s ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200")}>
-            {s ? t(`campaigns.rstatus.${s}`) : t("common.all")}
+            {s ? t(`campaigns.rstatus.${s}`) : t("campaigns.all")}
           </button>
         ))}
         <div className="relative ml-auto">

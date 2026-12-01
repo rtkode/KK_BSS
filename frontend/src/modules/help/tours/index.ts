@@ -1,5 +1,6 @@
 import type { Tour } from "../types";
 import * as P from "./pages";
+import * as M from "./marketing";
 import * as N from "./partners";
 import * as S from "./suppliers";
 
@@ -13,6 +14,7 @@ export const TOURS: Tour[] = [
   N.partnerUsers, N.partnerApi, N.partnerSelling,
   P.catalogues, P.catalogueEditor, P.promotions, P.promotionEditor, P.storefronts, P.customers, P.payments, P.wallets,
   S.reportsPage,
+  M.campaigns, M.campaignEditor, M.contacts, M.templates, M.designer,
   P.countries, P.regions, P.gateways,
   S.addSupplier, S.suppliersPage, S.supplierOverview, S.supplierRates, S.rateCardsPage, S.comparePage, S.apiConsole, S.s2pPage,
   S.inventoryPage,
@@ -21,4 +23,4 @@ export const TOURS: Tour[] = [
 ];
 
 /** The order of modules in the Help centre (help.modules.<key>). */
-export const MODULE_ORDER = ["start", "partners", "reports", "masters", "suppliers", "inventory", "developers", "settings"];
+export const MODULE_ORDER = ["start", "partners", "reports", "marketing", "masters", "suppliers", "inventory", "developers", "settings"];

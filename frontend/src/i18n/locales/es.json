@@ -1454,7 +1454,15 @@
     "Customers": "Clientes",
     "Your shop's customers, their eSIMs and services, and what the shop asks them": "Los clientes de tu tienda, sus eSIM y servicios, y lo que les pide la tienda",
     "API console": "Consola de API",
-    "Try each supplier's API: connection checks and operations": "Prueba la API de cada proveedor: comprobación de conexión y operaciones"
+    "Try each supplier's API: connection checks and operations": "Prueba la API de cada proveedor: comprobación de conexión y operaciones",
+    "Marketing": "Marketing",
+    "Campaigns to your customers: contacts, email designs, results": "Campañas para tus clientes: contactos, diseños de correo, resultados",
+    "Campaigns": "Campañas",
+    "Plan, schedule and send email campaigns, see results": "Planifica, programa y envía campañas de correo y mira los resultados",
+    "Contacts": "Contactos",
+    "Marketing master data: everyone you can email, subscribed or not": "Datos maestros de marketing: todos a quienes puedes escribir, suscritos o no",
+    "Email templates": "Plantillas de correo",
+    "Design emails with drag and drop, approve them before use": "Diseña correos arrastrando bloques y apruébalos antes de usarlos"
   },
   "server": {
     "Unknown language.": "Idioma desconocido.",
@@ -1546,7 +1554,38 @@
     "Say why the wallet is being corrected.": "Indique por qué se corrige el monedero.",
     "Use a 3-letter code.": "Use un código de 3 letras.",
     "The currency can't change once the wallet has been used.": "La moneda no puede cambiar una vez usado el monedero.",
-    "This plan is temporarily unavailable. Please try again later.": "Este plan no está disponible temporalmente. Inténtelo de nuevo más tarde."
+    "This plan is temporarily unavailable. Please try again later.": "Este plan no está disponible temporalmente. Inténtelo de nuevo más tarde.",
+    "A campaign can only go to the sending account and the accounts below it.": "Una campaña solo puede ir a la cuenta remitente y a las cuentas que dependen de ella.",
+    "A campaign that has started can't be changed. Duplicate it instead.": "Una campaña ya iniciada no se puede cambiar. Duplícala.",
+    "Campaigns use this template. Archive it instead.": "Hay campañas que usan esta plantilla. Archívala.",
+    "Choose a tag.": "Elige una etiqueta.",
+    "Give the time with its time zone.": "Indica la hora con su zona horaria.",
+    "No mail server is set up for this account (Settings > Email).": "Esta cuenta no tiene servidor de correo (Ajustes > Correo).",
+    "No mail server is set up for your account (Settings > Email).": "Tu cuenta no tiene servidor de correo (Ajustes > Correo).",
+    "Only a campaign that is sending can be paused.": "Solo se puede pausar una campaña que se está enviando.",
+    "Only a draft can be sent for approval.": "Solo un borrador se puede enviar a aprobación.",
+    "Only a paused campaign can be resumed.": "Solo se puede reanudar una campaña en pausa.",
+    "Only a scheduled campaign can go back to draft.": "Solo una campaña programada puede volver a borrador.",
+    "Only a template waiting for approval can be reviewed.": "Solo se puede revisar una plantilla pendiente de aprobación.",
+    "Only approved templates can be shared.": "Solo se pueden compartir plantillas aprobadas.",
+    "Only drafts can be deleted. Sent campaigns stay for their results.": "Solo se pueden eliminar borradores. Las campañas enviadas se conservan por sus resultados.",
+    "Pick a template first.": "Elige primero una plantilla.",
+    "Pick one of the sending account's templates.": "Elige una de las plantillas de la cuenta remitente.",
+    "Say what needs changing.": "Di qué hay que cambiar.",
+    "Schedule it within a year.": "Prográmala dentro de un año como máximo.",
+    "Shop customers can't be removed here; unsubscribe them instead.": "Los clientes de la tienda no se pueden eliminar aquí; dalos de baja.",
+    "The subject is empty.": "El asunto está vacío.",
+    "The template must be approved before the campaign can be sent.": "La plantilla debe estar aprobada antes de enviar la campaña.",
+    "This campaign can't be cancelled.": "Esta campaña no se puede detener.",
+    "This campaign has already started.": "Esta campaña ya ha empezado.",
+    "This email is already a contact of this account.": "Este correo ya es un contacto de esta cuenta.",
+    "This template is archived. Restore it first.": "Esta plantilla está archivada. Restáurala primero.",
+    "The design has no blocks yet.": "El diseño aún no tiene bloques.",
+    "The campaign's template no longer exists.": "La plantilla de la campaña ya no existe.",
+    "Nobody in the audience can be emailed.": "No se puede escribir a nadie de la audiencia.",
+    "At most 30 extra fields.": "Como máximo 30 campos adicionales.",
+    "Unknown font.": "Fuente desconocida.",
+    "Use a colour like #1A2B3C.": "Usa un color como #1A2B3C."
   },
   "geo": {
     "country": "País",
@@ -5682,7 +5721,8 @@
       "suppliers": "Proveedores",
       "inventory": "Inventario de SIM",
       "developers": "Desarrolladores",
-      "settings": "Configuración"
+      "settings": "Configuración",
+      "marketing": "Marketing"
     },
     "tours": {
       "gettingStarted": {
@@ -6860,6 +6900,746 @@
             "body": "Tus fuentes de texto y títulos."
           }
         }
+      },
+      "campaigns": {
+        "title": "Campañas",
+        "summary": "Planifica, programa y envía campañas de correo y sigue sus resultados.",
+        "steps": {
+          "intro": {
+            "title": "Campañas",
+            "body": "Todas las campañas de correo de tu cuenta y de las cuentas por debajo, con el resultado de cada una."
+          },
+          "new": {
+            "title": "Nueva campaña",
+            "body": "Cuatro pasos: datos, la plantilla aprobada, quién la recibe y cuándo sale."
+          },
+          "kpis": {
+            "title": "De un vistazo",
+            "body": "Contactos suscritos, correos entregados y cuántas personas abrieron e hicieron clic."
+          },
+          "list": {
+            "title": "Todas las campañas",
+            "body": "Borradores, programadas, enviándose y enviadas. Abre una enviada para ver su informe completo."
+          }
+        }
+      },
+      "campaignEditor": {
+        "title": "Crear una campaña",
+        "summary": "Elige el correo, la audiencia y el momento de envío.",
+        "steps": {
+          "intro": {
+            "title": "Tu campaña",
+            "body": "Guárdala como borrador cuando quieras y vuelve más tarde."
+          },
+          "steps": {
+            "title": "Cuatro pasos",
+            "body": "Datos, correo, audiencia y programar y enviar. Haz clic en un paso para ir a él."
+          },
+          "form": {
+            "title": "Completa el paso",
+            "body": "El paso de audiencia muestra en vivo cuántas personas recibirán el correo. Solo cuentan los contactos suscritos."
+          }
+        }
+      },
+      "contacts": {
+        "title": "Contactos",
+        "summary": "Los datos maestros de marketing: todas las personas a las que puedes escribir.",
+        "steps": {
+          "intro": {
+            "title": "Contactos",
+            "body": "Los clientes de la tienda se añaden solos. Añade más a mano o importa una lista CSV."
+          },
+          "kpis": {
+            "title": "Tu audiencia",
+            "body": "Cuántos contactos tienes, cuántos están suscritos y cuántos son clientes activos."
+          },
+          "add": {
+            "title": "Añadir un contacto",
+            "body": "Marca el consentimiento solo si la persona aceptó recibir correos de marketing."
+          },
+          "import": {
+            "title": "Importar una lista",
+            "body": "Suelta un archivo CSV, asigna sus columnas y confirma el consentimiento. Los contactos existentes se pueden actualizar."
+          },
+          "filters": {
+            "title": "Buscar y actuar",
+            "body": "Filtra por suscripción, estado, origen o etiqueta. Selecciona contactos para etiquetarlos, darlos de baja o eliminarlos."
+          }
+        }
+      },
+      "templates": {
+        "title": "Plantillas de correo",
+        "summary": "Diseña correos, banners y anuncios y haz que los aprueben.",
+        "steps": {
+          "intro": {
+            "title": "Plantillas de correo",
+            "body": "Las campañas solo pueden usar plantillas aprobadas, así cada correo se revisa antes de salir."
+          },
+          "new": {
+            "title": "Nueva plantilla",
+            "body": "Empieza con un diseño ya hecho o en blanco y hazlo tuyo en el diseñador."
+          },
+          "filters": {
+            "title": "Estado",
+            "body": "Borradores, pendientes de aprobación, aprobadas, con cambios solicitados y archivadas. Las compartidas desde arriba están en Compartidas contigo."
+          },
+          "grid": {
+            "title": "Tus diseños",
+            "body": "Cada tarjeta es una vista previa en vivo. Abre una para editarla o cópiala para crear una variante."
+          }
+        }
+      },
+      "designer": {
+        "title": "Diseñador de correos",
+        "summary": "Crea un correo arrastrando bloques.",
+        "steps": {
+          "intro": {
+            "title": "El diseñador",
+            "body": "Los cambios se guardan con Guardar o Ctrl+S. Deshacer y rehacer están en la barra superior."
+          },
+          "palette": {
+            "title": "Bloques",
+            "body": "Arrastra un bloque al correo. Capas muestra todos los bloques, Estilo fija colores y fuentes en un solo sitio e Imágenes guarda lo que subes."
+          },
+          "canvas": {
+            "title": "El correo",
+            "body": "Haz clic en un bloque para seleccionarlo y arrástralo para moverlo. Las flechas y la papelera a su lado lo mueven, copian o quitan."
+          },
+          "inspector": {
+            "title": "Ajustes del bloque",
+            "body": "Textos, colores, imágenes, enlaces y espaciado del bloque seleccionado. Usa Personalizar para añadir el nombre del lector."
+          },
+          "subject": {
+            "title": "Asunto y texto de vista previa",
+            "body": "Lo que la gente ve en su bandeja antes de abrir el correo."
+          },
+          "device": {
+            "title": "Escritorio y móvil",
+            "body": "Comprueba cómo se ve el correo en un teléfono. Los bloques se pueden ocultar en uno de ellos."
+          },
+          "submit": {
+            "title": "Aprobación",
+            "body": "Cuando esté listo, envíalo a aprobación. Alguien con el permiso de aprobar lo revisa y después se puede usar en campañas."
+          }
+        }
+      }
+    }
+  },
+  "campaigns": {
+    "title": "Campañas",
+    "subtitle": "Planifica, programa y envía campañas de correo a tus clientes y mira cómo funcionan.",
+    "all": "Todas",
+    "allAccounts": "Todas las cuentas",
+    "account": "Cuenta",
+    "new": "Nueva campaña",
+    "untitled": "Campaña sin nombre",
+    "search": "Buscar campañas",
+    "empty": "Aún no hay campañas. Crea la primera para llegar a tus clientes.",
+    "duplicate": "Duplicar",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "cancel": "Detener envío",
+    "back": "Atrás",
+    "next": "Siguiente",
+    "saveDraft": "Guardar borrador",
+    "saved": "Guardado.",
+    "confirmDelete": "¿Eliminar este borrador de campaña?",
+    "confirmCancel": "¿Detener esta campaña? Los correos aún no enviados no saldrán.",
+    "createdBy": "Creada por {by} el {at}",
+    "pageOf": "Página {page} de {pages}",
+    "recipientsN_one": "{count} destinatario",
+    "recipientsN_other": "{count} destinatarios",
+    "trend": "Correos enviados, abiertos y con clic",
+    "last30": "últimos 30 días",
+    "upcoming": "Programadas",
+    "noUpcoming": "No hay nada programado. Programa una campaña y aparecerá aquí.",
+    "templatesPending_one": "{count} plantilla espera aprobación",
+    "templatesPending_other": "{count} plantillas esperan aprobación",
+    "noMailServer": "Esta cuenta aún no tiene servidor de correo. Configúralo en Ajustes > Correo antes de enviar.",
+    "scheduledFor": "Programada para el {at}.",
+    "sendingNow": "El envío ha empezado. Los resultados aparecen a medida que salen los correos.",
+    "unscheduled": "La campaña ha vuelto a borrador.",
+    "unschedule": "Volver a borrador",
+    "isScheduled": "Esta campaña está programada para el {at} ({tz}). Vuelve a borrador para cambiarla.",
+    "kpi": {
+      "audience": "Contactos suscritos",
+      "audienceSub": "{contacts} contactos · {unsub} dados de baja",
+      "delivered": "Correos entregados",
+      "deliveredSub": "{rate} entregados · {failed} fallidos",
+      "openRate": "Tasa de apertura",
+      "openSub": "{opened} personas abrieron",
+      "clickRate": "Tasa de clics",
+      "clickSub": "{clicked} con clic · {unsub} bajas"
+    },
+    "m": {
+      "sent": "Enviados",
+      "opened": "Abiertos",
+      "clicked": "Con clic",
+      "failed": "Fallidos",
+      "unsubscribed": "Bajas"
+    },
+    "col": {
+      "campaign": "Campaña",
+      "status": "Estado",
+      "recipients": "Destinatarios",
+      "performance": "Rendimiento",
+      "when": "Cuándo"
+    },
+    "when": {
+      "scheduled": "Sale el {at}",
+      "sent": "Enviada el {at}",
+      "started": "Iniciada el {at}",
+      "created": "Creada el {at}"
+    },
+    "status": {
+      "draft": "Borrador",
+      "scheduled": "Programada",
+      "sending": "Enviando",
+      "paused": "En pausa",
+      "sent": "Enviada",
+      "cancelled": "Detenida"
+    },
+    "tstatus": {
+      "draft": "Borrador",
+      "pending": "Pendiente de aprobación",
+      "approved": "Aprobada",
+      "rejected": "Cambios solicitados",
+      "archived": "Archivada"
+    },
+    "rstatus": {
+      "queued": "En espera",
+      "sent": "Entregado",
+      "failed": "Fallido",
+      "skipped": "Omitido",
+      "opened": "Abierto",
+      "clicked": "Con clic",
+      "unsubscribed": "Baja"
+    },
+    "source": {
+      "shop": "Cliente de la tienda",
+      "import": "Importado",
+      "manual": "Añadido a mano"
+    },
+    "via": {
+      "link": "Enlace del correo",
+      "one_click": "Un clic (app de correo)",
+      "admin": "Por un administrador"
+    },
+    "category": {
+      "newsletter": "Boletín",
+      "offer": "Oferta",
+      "launch": "Lanzamiento",
+      "banner": "Banner",
+      "announcement": "Aviso",
+      "other": "Otra"
+    },
+    "step": {
+      "details": "Datos",
+      "content": "Correo",
+      "audience": "Audiencia",
+      "send": "Programar y enviar"
+    },
+    "stepHint": {
+      "details": "Nombre y remitente",
+      "content": "Plantilla y asunto",
+      "audience": "Quién lo recibe",
+      "send": "Ahora o más tarde"
+    },
+    "f": {
+      "name": "Nombre de la campaña",
+      "nameHint": "Solo lo ves tú.",
+      "namePh": "Rebajas de verano 2027",
+      "sender": "Enviar como",
+      "senderHint": "La cuenta que envía. Llega a sus propios contactos y a los de las cuentas que dependen de ella.",
+      "senderFixed": "La cuenta remitente no se puede cambiar después de crear la campaña.",
+      "fromName": "Nombre del remitente",
+      "fromNameHint": "Vacío: los ajustes de correo de la cuenta.",
+      "replyTo": "Dirección de respuesta",
+      "replyToHint": "A dónde llegan las respuestas. Vacío: los ajustes de correo de la cuenta.",
+      "template": "Elige una plantilla aprobada",
+      "manageTemplates": "Gestionar plantillas",
+      "noApproved": "Aún no hay ninguna plantilla aprobada. Diseña una en Plantillas de correo y haz que la aprueben.",
+      "fromLibrary": "de {name}",
+      "templateNotApproved": "La plantilla elegida ya no está aprobada. Elige otra o haz que la aprueben de nuevo.",
+      "inbox": "Bandeja de entrada",
+      "subjectHint": "Usa {{first_name|there}} para saludar por el nombre.",
+      "inboxPreview": "Cómo se ve en la bandeja de entrada",
+      "yourBrand": "Tu marca"
+    },
+    "aud": {
+      "accounts": "Cuentas",
+      "accountsHint": "A los contactos de qué cuentas va esta campaña. Los socios llegan a sus contactos y a los de sus subsocios.",
+      "allBelow": "Todas las cuentas",
+      "picked_one": "{count} cuenta",
+      "picked_other": "{count} cuentas",
+      "subscribedN_one": "{count} suscrito",
+      "subscribedN_other": "{count} suscritos",
+      "filters": "Filtros",
+      "status": "Estado del cliente",
+      "st": {
+        "all": "Todos",
+        "active": "Solo activos",
+        "inactive": "Solo inactivos"
+      },
+      "tags": "Con alguna de estas etiquetas",
+      "tagsHint": "Ninguna elegida: todos.",
+      "excludeTags": "Excluir a quien tenga estas etiquetas",
+      "noTags": "Aún no hay etiquetas. Etiqueta contactos en la página Contactos.",
+      "sources": "De dónde vienen",
+      "countries": "Países",
+      "countriesHint": "Códigos de dos letras, p. ej. ES, FR. Vacío: todos los países.",
+      "languages": "Idiomas",
+      "languagesHint": "Códigos de idioma, p. ej. en, es. Vacío: todos los idiomas.",
+      "willReceive": "Lo recibirán",
+      "ofMatching_one": "de {count} contacto que coincide",
+      "ofMatching_other": "de {count} contactos que coinciden",
+      "notSubscribed": "No suscritos",
+      "onUnsubList": "En la lista de bajas",
+      "byAccount": "Por cuenta",
+      "consentNote": "Solo los contactos suscritos reciben campañas. Quien se dio de baja de este remitente siempre queda fuera."
+    },
+    "send": {
+      "when": "¿Cuándo debe salir?",
+      "now": "Enviar ahora",
+      "nowHint": "Empieza en menos de un minuto.",
+      "later": "Programar",
+      "laterHint": "Elige fecha, hora y zona horaria.",
+      "at": "Fecha y hora",
+      "tz": "Zona horaria",
+      "yourTime": "Eso es el {at} en tu hora.",
+      "options": "Opciones de envío",
+      "rate": "Velocidad: {n} correos por minuto",
+      "rateHint": "Todos los correos salen en unos {minutes} min. Más despacio es mejor para los servidores de correo.",
+      "trackOpens": "Seguir aperturas",
+      "trackOpensHint": "Añade un píxel invisible para ver quién abrió el correo.",
+      "trackClicks": "Seguir clics",
+      "trackClicksHint": "Pasa los enlaces por tu servidor para contar los clics.",
+      "sendNow_one": "Enviar a {count} persona",
+      "sendNow_other": "Enviar a {count} personas",
+      "schedule": "Programar campaña",
+      "toPeople": "{n} personas recibirán este correo.",
+      "confirmNowTitle": "¿Enviar esta campaña ahora?",
+      "confirmLaterTitle": "¿Programar esta campaña?",
+      "confirmNow_one": "{count} persona recibirá este correo. No se puede deshacer, pero puedes pausarla mientras se envía.",
+      "confirmNow_other": "{count} personas recibirán este correo. No se puede deshacer, pero puedes pausarla mientras se envía.",
+      "confirmLater_one": "{count} persona recibirá este correo el {at}.",
+      "confirmLater_other": "{count} personas recibirán este correo el {at}.",
+      "confirm": "Sí, adelante"
+    },
+    "ready": {
+      "title": "¿Lista para enviar?",
+      "template": "Plantilla aprobada elegida",
+      "subject": "Asunto escrito",
+      "audience_one": "{count} persona en la audiencia",
+      "audience_other": "{count} personas en la audiencia",
+      "mail": "Servidor de correo configurado",
+      "saveFirst": "Guarda primero el borrador."
+    },
+    "r": {
+      "progress": "Progreso del envío",
+      "live": "Se actualiza cada pocos segundos.",
+      "paused": "En pausa. Reanúdala para enviar el resto.",
+      "recipients": "Destinatarios",
+      "delivered": "Entregados",
+      "opened": "Abiertos",
+      "clicked": "Con clic",
+      "failed": "Fallidos",
+      "skipped": "{count} omitidos",
+      "openedSub": "{people} personas · {opens} aperturas",
+      "ctor": "{rate} de quienes abrieron hicieron clic",
+      "unsubs": "{count} bajas ({rate})",
+      "funnel": "Embudo",
+      "activity": "Aperturas y clics en el tiempo",
+      "activityNote": "por hora",
+      "noActivity": "Aún no hay aperturas ni clics.",
+      "opens": "Aperturas",
+      "clicks": "Clics",
+      "links": "Enlaces más pulsados",
+      "noClicks": "Aún no hay clics.",
+      "people_one": "{count} persona",
+      "people_other": "{count} personas",
+      "byAccount": "Por cuenta",
+      "errors": "Por qué fallaron los correos",
+      "recipientsTitle": "Destinatarios",
+      "sentAt": "Enviado",
+      "noRecipients": "Nadie coincide."
+    },
+    "templates": {
+      "title": "Plantillas de correo",
+      "subtitle": "Diseña correos de marketing, banners y anuncios arrastrando bloques. Las plantillas aprobadas se pueden usar en campañas.",
+      "new": "Nueva plantilla",
+      "mine": "Plantillas",
+      "library": "Compartidas contigo ({n})",
+      "libraryHint": "Plantillas aprobadas que comparten las cuentas por encima de ti. Cópiala para hacerla tuya.",
+      "libraryEmpty": "Aún no han compartido nada contigo.",
+      "empty": "Aún no hay plantillas. Empieza con un diseño ya hecho.",
+      "search": "Buscar plantillas",
+      "shared": "Compartida",
+      "noSubject": "Aún sin asunto",
+      "usedBy_one": "usada en {count} campaña",
+      "usedBy_other": "usada en {count} campañas",
+      "copy": "Copiar",
+      "copyName": "{name} (copia)",
+      "archive": "Archivar",
+      "restore": "Restaurar",
+      "confirmDelete": "¿Eliminar la plantilla \"{name}\"?",
+      "pendingBanner_one": "{count} plantilla espera tu aprobación. Mostrarla",
+      "pendingBanner_other": "{count} plantillas esperan tu aprobación. Mostrarlas",
+      "name": "Nombre de la plantilla",
+      "category": "Categoría",
+      "pickStarter": "Empezar con",
+      "create": "Crear y diseñar"
+    },
+    "starter": {
+      "blank": "En blanco",
+      "launch": "Lanzamiento de producto",
+      "flash": "Oferta relámpago",
+      "newsletter": "Boletín",
+      "banner": "Gran banner",
+      "announcement": "Aviso"
+    },
+    "starterHint": {
+      "blank": "Cabecera, texto y pie",
+      "launch": "Portada, ventajas y llamada a la acción",
+      "flash": "Código de descuento con urgencia",
+      "newsletter": "Novedades, consejos y enlaces",
+      "banner": "Un anuncio visual llamativo",
+      "announcement": "Un mensaje de servicio claro"
+    },
+    "theme": {
+      "indigo": "Índigo",
+      "coral": "Coral",
+      "ocean": "Océano",
+      "forest": "Bosque",
+      "sunset": "Atardecer",
+      "midnight": "Medianoche",
+      "mono": "Mono"
+    },
+    "history": {
+      "created": "Creada",
+      "copied": "Copiada",
+      "edited_back_to_draft": "Editada, vuelve a borrador",
+      "submitted": "Enviada a aprobación",
+      "approved": "Aprobada",
+      "rejected": "Cambios solicitados",
+      "shared": "Compartida con las cuentas inferiores",
+      "unshared": "Ya no se comparte",
+      "archived": "Archivada",
+      "restored": "Restaurada"
+    },
+    "designer": {
+      "back": "Volver a plantillas",
+      "undo": "Deshacer",
+      "redo": "Rehacer",
+      "desktop": "Escritorio",
+      "mobile": "Móvil",
+      "history": "Historial",
+      "preview": "Vista previa",
+      "test": "Enviar una prueba",
+      "saved": "Plantilla guardada.",
+      "savedShort": "Guardada",
+      "submit": "Enviar a aprobación",
+      "approve": "Aprobar",
+      "reject": "Pedir cambios",
+      "share": "Compartir con cuentas inferiores",
+      "unshare": "Dejar de compartir",
+      "done": {
+        "submit": "Enviada a aprobación.",
+        "approve": "Aprobada. Ya se puede usar en campañas.",
+        "reject": "Cambios solicitados.",
+        "share": "Compartida con las cuentas por debajo de ti.",
+        "unshare": "Ya no se comparte."
+      },
+      "subject": "Asunto",
+      "subjectHint": "Lo primero que ven en su bandeja de entrada",
+      "preheader": "Texto de vista previa",
+      "preheaderHint": "La línea gris tras el asunto en la mayoría de bandejas",
+      "resetWarning": "Guardar cambios devuelve esta plantilla a borrador. Habrá que aprobarla de nuevo antes de usarla en campañas.",
+      "rejectedNote": "{by} pidió cambios: {note}",
+      "waiting": "Esta plantilla espera la aprobación de alguien que pueda aprobar plantillas.",
+      "readOnly": "Puedes ver esta plantilla pero no cambiarla. Cópiala para hacer tu propia versión.",
+      "panel": {
+        "blocks": "Bloques",
+        "layers": "Capas",
+        "style": "Estilo",
+        "images": "Imágenes"
+      },
+      "group": {
+        "layout": "Estructura",
+        "content": "Contenido"
+      },
+      "dragHint": "Arrastra un bloque al correo o haz clic para añadirlo debajo del bloque seleccionado.",
+      "empty": "Aún no hay bloques.",
+      "emptyCanvas": "Arrastra bloques aquí para empezar a diseñar",
+      "themes": "Temas en un clic",
+      "upload": "Subir imagen",
+      "imagesHint": "PNG, JPG o WebP. Haz clic en una imagen para usarla en el bloque seleccionado.",
+      "chooseImage": "Elegir una imagen",
+      "nothingSelected": "Nada seleccionado",
+      "nothingSelectedHint": "Haz clic en un bloque del correo para cambiar sus textos, colores, imágenes y enlaces.",
+      "spacing": "Espaciado y visibilidad",
+      "moveUp": "Subir",
+      "moveDown": "Bajar",
+      "duplicate": "Duplicar",
+      "hiddenMobile": "oculto en móvil",
+      "hiddenDesktop": "oculto en escritorio",
+      "footerNote": "El enlace para darse de baja y el pie legal se añaden automáticamente a cada correo.",
+      "htmlHint": "Los scripts y formularios se quitan al enviar el correo.",
+      "badUrl": "Usa una dirección web completa que empiece por https://",
+      "mergeTags": "Insertar un campo personal",
+      "personalize": "Personalizar",
+      "fallbackHint": "Añade un valor por defecto tras una barra para quien no tenga ese dato, p. ej. {{first_name|there}}.",
+      "view": {
+        "desktop": "Escritorio",
+        "mobile": "Móvil",
+        "text": "Texto plano"
+      },
+      "testHint": "Envía este diseño a hasta 5 direcciones separadas por comas. Los campos personales usan valores de ejemplo.",
+      "sendTest": "Enviar prueba",
+      "testSent": "Prueba enviada a {to}.",
+      "rejectHint": "Di qué hay que cambiar. Quien diseña verá tu nota."
+    },
+    "block": {
+      "header": "Logo",
+      "hero": "Banner principal",
+      "heading": "Título",
+      "text": "Texto",
+      "image": "Imagen",
+      "button": "Botón",
+      "columns": "Tarjetas de producto",
+      "offer": "Cupón",
+      "divider": "Separador",
+      "spacer": "Espacio",
+      "social": "Redes",
+      "video": "Vídeo",
+      "html": "HTML",
+      "footer": "Pie"
+    },
+    "prop": {
+      "use_logo": "Usar el logo de la cuenta",
+      "image_url": "Imagen",
+      "width": "Ancho",
+      "text": "Texto",
+      "color": "Color",
+      "eyebrow": "Línea pequeña encima",
+      "title": "Título",
+      "subtitle": "Subtítulo",
+      "title_size": "Tamaño del título",
+      "button_label": "Texto del botón",
+      "button_url": "Enlace del botón",
+      "background": "Fondo",
+      "gradient": "Degradado hacia",
+      "text_color": "Color del texto",
+      "button_color": "Color del botón",
+      "button_text_color": "Color del texto del botón",
+      "layout": "Disposición",
+      "layout_overlay": "Texto sobre la imagen",
+      "layout_image_top": "Imagen sobre el texto",
+      "overlay": "Oscurecer la imagen",
+      "min_height": "Altura",
+      "radius": "Esquinas redondeadas",
+      "inset": "Margen lateral",
+      "level": "Nivel",
+      "size": "Tamaño",
+      "alt": "Descripción (para lectores de pantalla)",
+      "link": "Enlace",
+      "caption": "Pie de foto",
+      "full_bleed": "De borde a borde",
+      "url": "Enlace",
+      "size_sm": "Pequeño",
+      "size_md": "Mediano",
+      "size_lg": "Grande",
+      "full_width": "Ancho completo",
+      "card_background": "Fondo de la tarjeta",
+      "code": "Código del cupón",
+      "expires": "Válido hasta",
+      "accent": "Color de acento",
+      "thickness": "Grosor",
+      "style": "Estilo",
+      "style_solid": "Continuo",
+      "style_dashed": "Discontinuo",
+      "style_dotted": "Punteado",
+      "height": "Altura",
+      "links": "Enlaces",
+      "social_color": "Color",
+      "social_mono": "Monocromo",
+      "html": "Tu HTML",
+      "align": "Alineación",
+      "row_background": "Fondo de la fila",
+      "padding_top": "Espacio arriba",
+      "padding_bottom": "Espacio abajo",
+      "hide_mobile": "Ocultar en móvil",
+      "hide_desktop": "Ocultar en escritorio",
+      "card": "Tarjeta {n}",
+      "addCard": "Añadir tarjeta",
+      "badge": "Distintivo",
+      "price": "Precio",
+      "old_price": "Precio anterior",
+      "addLink": "Añadir enlace",
+      "label": "Texto del botón"
+    },
+    "style": {
+      "background": "Fondo de la página",
+      "contentBackground": "Fondo del correo",
+      "headingColor": "Títulos",
+      "textColor": "Texto",
+      "linkColor": "Enlaces",
+      "buttonColor": "Botones",
+      "buttonText": "Texto de botones",
+      "font": "Fuente",
+      "headingFont": "Fuente de títulos",
+      "sameFont": "Igual que el texto",
+      "width": "Ancho del correo",
+      "radius": "Esquinas redondeadas",
+      "fontSize": "Tamaño del texto",
+      "lineHeight": "Interlineado",
+      "padding": "Margen interior"
+    },
+    "check": {
+      "title": "Antes de enviarla a aprobación",
+      "subject": "Un asunto",
+      "blocks": "Algo de contenido",
+      "cta": "Una llamada a la acción",
+      "personal": "Un toque personal ({{first_name}})",
+      "approved": "Aprobada"
+    },
+    "tags": {
+      "first_name": "Nombre",
+      "last_name": "Apellidos",
+      "name": "Nombre completo",
+      "email": "Correo electrónico",
+      "country": "País",
+      "account_name": "Nombre de tu cuenta",
+      "support_email": "Correo de soporte",
+      "year": "Año actual",
+      "unsubscribe_url": "Enlace de baja",
+      "view_url": "Enlace para ver en el navegador"
+    },
+    "contacts": {
+      "title": "Contactos",
+      "subtitle": "Todas las personas a las que puedes escribir: clientes de la tienda, listas importadas y personas añadidas a mano, suscritas o no.",
+      "export": "Exportar CSV",
+      "sync": "Sincronizar clientes",
+      "syncHint": "Traer los nuevos clientes de la tienda a los contactos",
+      "synced_one": "{count} contacto actualizado desde la tienda.",
+      "synced_other": "{count} contactos actualizados desde la tienda.",
+      "import": "Importar",
+      "add": "Añadir contacto",
+      "kpi": {
+        "total": "Contactos",
+        "subscribed": "Suscritos",
+        "unsubscribed": "No suscritos",
+        "active": "Clientes activos"
+      },
+      "tab": {
+        "contacts": "Contactos",
+        "unsubscribes": "Lista de bajas"
+      },
+      "search": "Buscar nombre o correo",
+      "f": {
+        "anySubscription": "Cualquier suscripción",
+        "anyState": "Activo o no",
+        "anySource": "Cualquier origen",
+        "anyTag": "Cualquier etiqueta"
+      },
+      "subscribed": "Suscrito",
+      "unsubscribed": "Dado de baja",
+      "active": "Activo",
+      "inactive": "Inactivo",
+      "count_one": "{count} contacto",
+      "count_other": "{count} contactos",
+      "picked_one": "{count} seleccionado",
+      "picked_other": "{count} seleccionados",
+      "bulk": {
+        "tag": "Etiquetar",
+        "activate": "Marcar activos",
+        "deactivate": "Marcar inactivos",
+        "unsubscribe": "Dar de baja"
+      },
+      "bulkDone_one": "{count} contacto cambiado.",
+      "bulkDone_other": "{count} contactos cambiados.",
+      "confirmUnsub_one": "¿Dar de baja a {count} contacto? No recibirá campañas hasta que se suscriba de nuevo.",
+      "confirmUnsub_other": "¿Dar de baja a {count} contactos? No recibirán campañas hasta que se suscriban de nuevo.",
+      "confirmDelete_one": "¿Eliminar {count} contacto? Los clientes de la tienda se conservan.",
+      "confirmDelete_other": "¿Eliminar {count} contactos? Los clientes de la tienda se conservan.",
+      "clear": "Quitar selección",
+      "col": {
+        "contact": "Contacto",
+        "status": "Estado",
+        "tags": "Etiquetas",
+        "source": "Origen",
+        "engagement": "Enviados / abiertos",
+        "added": "Añadido",
+        "email": "Correo",
+        "via": "Cómo",
+        "campaign": "Campaña",
+        "reason": "Motivo",
+        "when": "Cuándo"
+      },
+      "empty": "Ningún contacto coincide.",
+      "sent": "Correos enviados",
+      "opened": "Correos abiertos",
+      "unsubHint": "Las personas de esta lista nunca reciben campañas de la cuenta de la que se dieron de baja, aunque se importen de nuevo.",
+      "noUnsubs": "Nadie se ha dado de baja.",
+      "added": "{email} añadido.",
+      "firstName": "Nombre",
+      "lastName": "Apellidos",
+      "phone": "Teléfono",
+      "country": "País",
+      "language": "Idioma",
+      "notes": "Notas",
+      "consent": "Esta persona aceptó recibir correos de marketing",
+      "consentHint": "Sin consentimiento el contacto se guarda pero no queda suscrito.",
+      "addTag": "Añadir etiqueta",
+      "removeTag": "Quitar etiqueta",
+      "contact": "Contacto",
+      "since": "desde el {date}",
+      "lastClick": "Último clic",
+      "unsubscribedOn": "Se dio de baja el {date}.",
+      "reason": "Motivo: {reason}.",
+      "from": "Baja de: {list}.",
+      "field": {
+        "first_name": "Nombre",
+        "last_name": "Apellidos",
+        "phone": "Teléfono",
+        "country": "País",
+        "language": "Idioma",
+        "tags": "Etiquetas (separadas por comas)"
+      },
+      "activeHint": "Los contactos inactivos se pueden excluir de las campañas.",
+      "consentAt": "Consentimiento dado",
+      "mails": "Correos de campañas",
+      "unsubscribe": "Dar de baja",
+      "resubscribe": "Suscribir de nuevo",
+      "confirmResub": "Suscribe de nuevo a esta persona solo si lo ha pedido. ¿Continuar?"
+    },
+    "import": {
+      "drop": "Suelta aquí un archivo CSV o haz clic para elegirlo",
+      "format": "Separado por comas, punto y coma o tabuladores, con fila de cabecera",
+      "rows_one": "{count} fila",
+      "rows_other": "{count} filas",
+      "emptyFile": "El archivo no tiene filas.",
+      "skip": "Omitir",
+      "needEmail": "Asigna una columna a Correo para continuar.",
+      "tags": "Etiquetar a todos los de este archivo",
+      "consent": "Estas personas aceptaron recibir correos de marketing",
+      "consentHint": "Necesario para suscribirlas. Sin ello se añaden como no suscritas.",
+      "update": "Actualizar los contactos que ya existen",
+      "run_one": "Importar {count} fila",
+      "run_other": "Importar {count} filas",
+      "done": "Importación terminada: {added} añadidos, {updated} actualizados, {skipped} omitidos.",
+      "invalid_one": "{count} fila no se importó: {list}",
+      "invalid_other": "{count} filas no se importaron: {list}",
+      "field": {
+        "email": "Correo",
+        "first_name": "Nombre",
+        "last_name": "Apellidos",
+        "phone": "Teléfono",
+        "country": "País",
+        "language": "Idioma",
+        "tags": "Etiquetas",
+        "subscribed": "Suscrito",
+        "active": "Activo"
       }
     }
   }

@@ -62,7 +62,7 @@ export function TemplatesPage() {
         <Segmented value={tab} onChange={setTab} options={[["mine", t("campaigns.templates.mine")], ["library", t("campaigns.templates.library", { n: list.data?.library.length ?? 0 })]]} />
         {tab === "mine" && (
           <Segmented value={status} onChange={setStatus} size="sm"
-            options={[["", t("common.all")], ...TEMPLATE_STATUSES.map((s) => [s, `${t(`campaigns.tstatus.${s}`)}${counts[s] ? ` · ${counts[s]}` : ""}`] as [string, string])]} />
+            options={[["", t("campaigns.all")], ...TEMPLATE_STATUSES.map((s) => [s, `${t(`campaigns.tstatus.${s}`)}${counts[s] ? ` · ${counts[s]}` : ""}`] as [string, string])]} />
         )}
         <div className="relative ml-auto">
           <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-slate-400" />

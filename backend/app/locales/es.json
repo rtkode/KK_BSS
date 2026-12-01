@@ -83,5 +83,18 @@
         "button_label": "Abrir el monedero"
       }
     }
+  },
+  "campaigns": {
+    "unsubscribe": "Darse de baja",
+    "view": "Ver en el navegador",
+    "reason": "Recibes este correo de {sender} porque te suscribiste a sus novedades.",
+    "page_title": "Darse de baja",
+    "page_question": "¿Dejar de recibir correos de marketing de {sender} en {email}?",
+    "page_button": "Darme de baja",
+    "page_reason": "Cuéntanos por qué (opcional)",
+    "page_done": "Te has dado de baja. {sender} no volverá a enviar correos de marketing a {email}.",
+    "page_again": "¿Has cambiado de idea? Vuelve a suscribirte",
+    "page_resubscribed": "Bienvenido de nuevo. Volverás a recibir correos de {sender}.",
+    "page_unknown": "Este enlace ya no es válido."
   }
 }

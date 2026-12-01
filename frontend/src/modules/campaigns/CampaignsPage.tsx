@@ -97,7 +97,7 @@ export function CampaignsPage() {
 
       <div className="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/80" data-tour="campaigns-list">
         <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3">
-          <Segmented value={status} onChange={setStatus} size="sm" options={[["", t("common.all")], ...CAMPAIGN_STATUSES.map((s) => [s, t(`campaigns.status.${s}`)] as [string, string])]} />
+          <Segmented value={status} onChange={setStatus} size="sm" options={[["", t("campaigns.all")], ...CAMPAIGN_STATUSES.map((s) => [s, t(`campaigns.status.${s}`)] as [string, string])]} />
           <div className="relative ml-auto">
             <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-slate-400" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("campaigns.search")} className="w-60 rounded-lg border border-slate-300 py-2 pl-8 pr-3 text-sm" />
