@@ -120,7 +120,7 @@ def _in(ids: list[uuid.UUID]) -> list[uuid.UUID]:
 # ================================================================ accounts and overview
 
 
-class AccountOut(BaseModel):
+class CampaignAccountOut(BaseModel):
     id: uuid.UUID
     name: str
     type: str
@@ -131,8 +131,8 @@ class AccountOut(BaseModel):
     campaigns: int
 
 
-@router.get("/accounts", response_model=list[AccountOut])
-def accounts(db: DbDep, ctx: ViewCtx) -> list[AccountOut]:
+@router.get("/accounts", response_model=list[CampaignAccountOut])
+def accounts(db: DbDep, ctx: ViewCtx) -> list[CampaignAccountOut]:
     """The caller's account and every account below it, with their contacts and campaigns."""
     ids = partners.descendants(db, ctx.user.tenant_id, include_self=True)
     svc.sync_customers(db, ids)
@@ -163,7 +163,7 @@ def accounts(db: DbDep, ctx: ViewCtx) -> list[AccountOut]:
     for t in db.scalars(select(Tenant).where(Tenant.id.in_(_in(ids)))):
         n, sub, act = rows.get(t.id, (0, 0, 0))
         out.append(
-            AccountOut(
+            CampaignAccountOut(
                 id=t.id,
                 name=t.name,
                 type=t.type.value,
@@ -178,7 +178,7 @@ def accounts(db: DbDep, ctx: ViewCtx) -> list[AccountOut]:
     return out
 
 
-class Totals(BaseModel):
+class CampaignTotals(BaseModel):
     contacts: int
     subscribed: int
     unsubscribed: int
@@ -200,7 +200,7 @@ class Totals(BaseModel):
     delivery_rate: float
 
 
-class DayPoint(BaseModel):
+class CampaignDayPoint(BaseModel):
     day: str
     sent: int
     opened: int
@@ -235,20 +235,20 @@ class CampaignRow(BaseModel):
     created_by: str | None
 
 
-class Overview(BaseModel):
-    totals: Totals
-    days: list[DayPoint]
+class CampaignOverview(BaseModel):
+    totals: CampaignTotals
+    days: list[CampaignDayPoint]
     recent: list[CampaignRow]
     upcoming: list[CampaignRow]
 
 
-@router.get("/overview", response_model=Overview)
+@router.get("/overview", response_model=CampaignOverview)
 def overview(
     db: DbDep,
     ctx: ViewCtx,
     tenant_id: TenantQ = None,
     days: Annotated[int, Query(ge=7, le=180)] = 30,
-) -> Overview:
+) -> CampaignOverview:
     scope = _scope(db, ctx, tenant_id)
     svc.sync_customers(db, scope)
     C = CampaignContact
@@ -318,7 +318,7 @@ def overview(
     for i in range(days, -1, -1):
         d = (utcnow() - timedelta(days=i)).date()
         points.append(
-            DayPoint(
+            CampaignDayPoint(
                 day=d.isoformat(),
                 sent=int(sent_days.get(d, 0)),
                 opened=int(open_days.get(d, 0)),
@@ -326,7 +326,7 @@ def overview(
             )
         )
     done = st.sent + st.failed
-    totals = Totals(
+    totals = CampaignTotals(
         contacts=n,
         subscribed=sub,
         unsubscribed=n - sub,
@@ -369,7 +369,7 @@ def overview(
             .limit(6)
         )
     )
-    return Overview(
+    return CampaignOverview(
         totals=totals,
         days=points,
         recent=_campaign_rows(db, recent),
@@ -1140,6 +1140,7 @@ class TemplateRow(BaseModel):
     updated_at: datetime
     updated_by: str | None
     used_by: int
+    thumb: dict[str, Any] = Field(default_factory=dict, description="The design, for a thumbnail.")
 
 
 class HistoryItem(BaseModel):
@@ -1149,7 +1150,7 @@ class HistoryItem(BaseModel):
     note: str | None = None
 
 
-class TemplateOut(TemplateRow):
+class CampaignTemplateOut(TemplateRow):
     preheader: str | None
     design: dict[str, Any]
     history: list[HistoryItem]
@@ -1163,7 +1164,7 @@ class TemplateList(BaseModel):
     library: list[TemplateRow]
 
 
-class TemplateIn(BaseModel):
+class CampaignTemplateIn(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     category: Category = "newsletter"
     subject: str = Field("", max_length=200)
@@ -1189,24 +1190,24 @@ class ShareIn(BaseModel):
     shared: bool
 
 
-class PreviewIn(BaseModel):
+class CampaignPreviewIn(BaseModel):
     design: dict[str, Any]
     subject: str = Field("", max_length=200)
     preheader: str | None = Field(None, max_length=200)
     tenant_id: uuid.UUID | None = None
 
 
-class PreviewOut(BaseModel):
+class CampaignPreviewOut(BaseModel):
     html: str
     text: str
     problems: list[str]
 
 
-class TestIn(BaseModel):
+class CampaignTestIn(BaseModel):
     emails: list[EmailStr] = Field(min_length=1, max_length=5)
 
 
-class TestOut(BaseModel):
+class CampaignTestOut(BaseModel):
     sent: list[str]
     failed: list[str]
 
@@ -1267,6 +1268,7 @@ def _tpl_row(
         updated_at=t.updated_at,
         updated_by=t.updated_by,
         used_by=used.get(t.id, 0),
+        thumb=t.design or {},
     )
 
 
@@ -1290,12 +1292,12 @@ def _template(
     raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
 
 
-def _tpl_out(db: Session, ctx: SessionContext, t: CampaignTemplate) -> TemplateOut:
+def _tpl_out(db: Session, ctx: SessionContext, t: CampaignTemplate) -> CampaignTemplateOut:
     names = _names(db, {t.tenant_id})
     row = _tpl_row(db, ctx, t, names, _used(db, [t.id]))
     design = cr.Design.model_validate(t.design or {})
-    return TemplateOut(
-        **row.model_dump(),
+    return CampaignTemplateOut(
+        **row.model_dump(exclude={"thumb"}),
         preheader=t.preheader,
         design=t.design or {},
         history=[HistoryItem(**h) for h in (t.history or [])][-30:],
@@ -1351,8 +1353,8 @@ def list_templates(
     )
 
 
-@router.post("/templates/preview", response_model=PreviewOut)
-def preview(body: PreviewIn, request: Request, db: DbDep, ctx: ViewCtx) -> PreviewOut:
+@router.post("/templates/preview", response_model=CampaignPreviewOut)
+def preview(body: CampaignPreviewIn, request: Request, db: DbDep, ctx: ViewCtx) -> CampaignPreviewOut:
     """The email exactly as it will be sent, with sample values for the merge tags."""
     tenant = tenant_in_scope(db, ctx, body.tenant_id)
     design = _design(body.design)
@@ -1364,13 +1366,13 @@ def preview(body: PreviewIn, request: Request, db: DbDep, ctx: ViewCtx) -> Previ
     text = cr.fill(
         cr.render(design, subject=body.subject).text, cr.sample_values(name, support), escape=False
     )
-    return PreviewOut(html=page, text=text, problems=cr.problems(design))
+    return CampaignPreviewOut(html=page, text=text, problems=cr.problems(design))
 
 
-@router.post("/templates", response_model=TemplateOut, status_code=201)
+@router.post("/templates", response_model=CampaignTemplateOut, status_code=201)
 def create_template(
-    body: TemplateIn, db: DbDep, meta: MetaDep, ctx: ManageCtx, tenant_id: TenantQ = None
-) -> TemplateOut:
+    body: CampaignTemplateIn, db: DbDep, meta: MetaDep, ctx: ManageCtx, tenant_id: TenantQ = None
+) -> CampaignTemplateOut:
     tenant = tenant_in_scope(db, ctx, tenant_id)
     design = body.design
     subject, preheader = body.subject, body.preheader
@@ -1410,15 +1412,15 @@ def create_template(
     return _tpl_out(db, ctx, t)
 
 
-@router.get("/templates/{template_id}", response_model=TemplateOut)
-def get_template(template_id: str, db: DbDep, ctx: ViewCtx) -> TemplateOut:
+@router.get("/templates/{template_id}", response_model=CampaignTemplateOut)
+def get_template(template_id: str, db: DbDep, ctx: ViewCtx) -> CampaignTemplateOut:
     return _tpl_out(db, ctx, _template(db, ctx, template_id, library=True))
 
 
-@router.put("/templates/{template_id}", response_model=TemplateOut)
+@router.put("/templates/{template_id}", response_model=CampaignTemplateOut)
 def update_template(
     template_id: str, body: TemplateUpdate, db: DbDep, meta: MetaDep, ctx: ManageCtx
-) -> TemplateOut:
+) -> CampaignTemplateOut:
     t = _template(db, ctx, template_id)
     if t.status == "archived":
         raise _bad("This template is archived. Restore it first.")
@@ -1450,8 +1452,8 @@ def update_template(
     return _tpl_out(db, ctx, t)
 
 
-@router.post("/templates/{template_id}/submit", response_model=TemplateOut)
-def submit(template_id: str, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> TemplateOut:
+@router.post("/templates/{template_id}/submit", response_model=CampaignTemplateOut)
+def submit(template_id: str, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> CampaignTemplateOut:
     t = _template(db, ctx, template_id)
     if t.status not in ("draft", "rejected"):
         raise _bad("Only a draft can be sent for approval.")
@@ -1468,10 +1470,10 @@ def submit(template_id: str, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> Templa
     return _tpl_out(db, ctx, t)
 
 
-@router.post("/templates/{template_id}/review", response_model=TemplateOut)
+@router.post("/templates/{template_id}/review", response_model=CampaignTemplateOut)
 def review(
     template_id: str, body: ReviewIn, db: DbDep, meta: MetaDep, ctx: ApproveCtx
-) -> TemplateOut:
+) -> CampaignTemplateOut:
     t = _template(db, ctx, template_id)
     if t.status != "pending":
         raise _bad("Only a template waiting for approval can be reviewed.")
@@ -1493,10 +1495,10 @@ def review(
     return _tpl_out(db, ctx, t)
 
 
-@router.post("/templates/{template_id}/share", response_model=TemplateOut)
+@router.post("/templates/{template_id}/share", response_model=CampaignTemplateOut)
 def share(
     template_id: str, body: ShareIn, db: DbDep, meta: MetaDep, ctx: ApproveCtx
-) -> TemplateOut:
+) -> CampaignTemplateOut:
     t = _template(db, ctx, template_id)
     if body.shared and t.status != "approved":
         raise _bad("Only approved templates can be shared.")
@@ -1515,10 +1517,10 @@ def share(
     return _tpl_out(db, ctx, t)
 
 
-@router.post("/templates/{template_id}/archive", response_model=TemplateOut)
+@router.post("/templates/{template_id}/archive", response_model=CampaignTemplateOut)
 def archive(
     template_id: str, db: DbDep, meta: MetaDep, ctx: ManageCtx, restore: bool = False
-) -> TemplateOut:
+) -> CampaignTemplateOut:
     t = _template(db, ctx, template_id)
     t.status = "draft" if restore else "archived"
     t.shared = False if not restore else t.shared
@@ -1552,15 +1554,15 @@ def delete_template(template_id: str, db: DbDep, meta: MetaDep, ctx: ManageCtx) 
     db.delete(t)
 
 
-@router.post("/templates/{template_id}/test", response_model=TestOut)
+@router.post("/templates/{template_id}/test", response_model=CampaignTestOut)
 def send_test(
     template_id: str,
-    body: TestIn,
+    body: CampaignTestIn,
     request: Request,
     db: DbDep,
     settings: SettingsDep,
     ctx: ManageCtx,
-) -> TestOut:
+) -> CampaignTestOut:
     """Send the template to a few addresses (sample values for the merge tags)."""
     t = _template(db, ctx, template_id, library=True)
     sender = mail.sender_for(db, ctx.user.tenant_id)
@@ -1589,7 +1591,7 @@ def send_test(
             sent.append(str(to))
         except mail.MailError as exc:
             failed.append(f"{to}: {exc}")
-    return TestOut(sent=sent, failed=failed)
+    return CampaignTestOut(sent=sent, failed=failed)
 
 
 # ================================================================ campaigns
@@ -1674,19 +1676,19 @@ class RecipientPage(BaseModel):
     total: int
 
 
-class HourPoint(BaseModel):
+class CampaignHourPoint(BaseModel):
     at: datetime
     opens: int
     clicks: int
 
 
-class LinkStat(BaseModel):
+class CampaignLinkStat(BaseModel):
     url: str
     clicks: int
     people: int
 
 
-class AccountStat(BaseModel):
+class CampaignAccountStat(BaseModel):
     tenant_id: uuid.UUID
     tenant_name: str
     sent: int
@@ -1695,7 +1697,7 @@ class AccountStat(BaseModel):
     failed: int
 
 
-class Report(BaseModel):
+class CampaignReport(BaseModel):
     campaign: CampaignRow
     delivery_rate: float
     open_rate: float
@@ -1704,9 +1706,9 @@ class Report(BaseModel):
     unsubscribe_rate: float
     opens: int
     clicks: int
-    hours: list[HourPoint]
-    links: list[LinkStat]
-    accounts: list[AccountStat]
+    hours: list[CampaignHourPoint]
+    links: list[CampaignLinkStat]
+    accounts: list[CampaignAccountStat]
     errors: list[dict[str, Any]]
 
 
@@ -2084,8 +2086,8 @@ def delete_campaign(campaign_id: str, db: DbDep, meta: MetaDep, ctx: ManageCtx) 
     db.delete(c)
 
 
-@router.get("/{campaign_id}/preview", response_model=PreviewOut)
-def campaign_preview(campaign_id: str, request: Request, db: DbDep, ctx: ViewCtx) -> PreviewOut:
+@router.get("/{campaign_id}/preview", response_model=CampaignPreviewOut)
+def campaign_preview(campaign_id: str, request: Request, db: DbDep, ctx: ViewCtx) -> CampaignPreviewOut:
     c = _campaign(db, ctx, campaign_id)
     raw = (c.design or {}).get("design")
     if raw is None:
@@ -2098,11 +2100,11 @@ def campaign_preview(campaign_id: str, request: Request, db: DbDep, ctx: ViewCtx
     text = cr.fill(
         cr.render(design, subject=c.subject).text, cr.sample_values(name, support), escape=False
     )
-    return PreviewOut(html=page, text=text, problems=cr.problems(design))
+    return CampaignPreviewOut(html=page, text=text, problems=cr.problems(design))
 
 
-@router.get("/{campaign_id}/report", response_model=Report)
-def report(campaign_id: str, db: DbDep, ctx: ViewCtx) -> Report:
+@router.get("/{campaign_id}/report", response_model=CampaignReport)
+def report(campaign_id: str, db: DbDep, ctx: ViewCtx) -> CampaignReport:
     c = _campaign(db, ctx, campaign_id)
     row = _campaign_rows(db, [c])[0]
     s = svc.stats(db, [c.id]).get(c.id, svc.Stats())
@@ -2131,7 +2133,7 @@ def report(campaign_id: str, db: DbDep, ctx: ViewCtx) -> Report:
         .limit(10)
     ).all()
     done = s.sent + s.failed
-    return Report(
+    return CampaignReport(
         campaign=row,
         delivery_rate=round(100 * s.sent / done, 1) if done else 0.0,
         open_rate=s.rate(s.opened),
@@ -2140,10 +2142,10 @@ def report(campaign_id: str, db: DbDep, ctx: ViewCtx) -> Report:
         unsubscribe_rate=s.rate(s.unsubscribed),
         opens=s.opens,
         clicks=s.clicks,
-        hours=[HourPoint(at=a, opens=o, clicks=k) for a, o, k in svc.timeline(db, c.id)],
-        links=[LinkStat(url=u, clicks=n, people=p) for u, n, p in svc.top_links(db, c)],
+        hours=[CampaignHourPoint(at=a, opens=o, clicks=k) for a, o, k in svc.timeline(db, c.id)],
+        links=[CampaignLinkStat(url=u, clicks=n, people=p) for u, n, p in svc.top_links(db, c)],
         accounts=[
-            AccountStat(
+            CampaignAccountStat(
                 tenant_id=a[0],
                 tenant_name=names.get(a[0], ""),
                 sent=int(a[1] or 0),

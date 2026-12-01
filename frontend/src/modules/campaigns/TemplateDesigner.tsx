@@ -1,0 +1,875 @@
+import { useMutation } from "@tanstack/react-query";
+import {
+  AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowLeft, ArrowUp, Braces, CheckCircle2, ChevronDown, Code2, Columns3, Copy, Eye, EyeOff,
+  GalleryHorizontalEnd, GripVertical, Heading, History, Image as ImageIcon, Images, Layers, LayoutTemplate, Minus, MonitorSmartphone, MoveVertical,
+  Palette, PanelTop, PanelBottom, Plus, Redo2, Save, Send, Share2, Smartphone, Monitor, Sparkles, Tag, Trash2, Type, Undo2, Upload, Users2,
+  Video, XCircle, MousePointerClick, type LucideIcon,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { api, call } from "@/api/client";
+import { useMe } from "@/app/queries";
+import { useT } from "@/i18n";
+import { Alert, Badge, Button, Modal, Spinner, cx, fmtDate } from "@/ui";
+import {
+  BLOCK_GROUPS, CATEGORIES, THEMES, block, newId, statusTone, useAssets, useCampaignsChanged, useTemplate, type TemplateOut,
+} from "./campaigns";
+import {
+  DEFAULT_SETTINGS, FONTS, MERGE_TAGS, SAMPLE_VALUES, SOCIAL_NETWORKS, blockHtml, safeUrl, type Block, type BlockType, type Design,
+  type DesignSettings, type Props,
+} from "./render";
+
+export const BLOCK_ICONS: Record<BlockType, LucideIcon> = {
+  header: PanelTop, hero: Sparkles, heading: Heading, text: Type, image: ImageIcon, button: MousePointerClick, columns: Columns3,
+  offer: Tag, divider: Minus, spacer: MoveVertical, social: Users2, video: Video, html: Code2, footer: PanelBottom,
+};
+
+type Panel = "blocks" | "layers" | "style" | "images";
+type Device = "desktop" | "mobile";
+type Drop = { index: number } | null;
+
+/** /campaigns/templates/:templateId — the drag-and-drop email designer. */
+export function TemplateDesigner() {
+  const { templateId = "" } = useParams();
+  const q = useTemplate(templateId);
+  if (q.isPending) return <div className="flex justify-center py-24"><Spinner /></div>;
+  if (q.error) return <Alert>{q.error.message}</Alert>;
+  return <Designer key={`${q.data.id}`} tpl={q.data} />;
+}
+
+function Designer({ tpl }: { tpl: TemplateOut }) {
+  const t = useT();
+  const nav = useNavigate();
+  const me = useMe().data;
+  const changed = useCampaignsChanged();
+  const canEdit = tpl.can_edit;
+  const [name, setName] = useState(tpl.name);
+  const [subject, setSubject] = useState(tpl.subject);
+  const [preheader, setPreheader] = useState(tpl.preheader ?? "");
+  const [category, setCategory] = useState(tpl.category);
+  const [design, setDesign] = useState<Design>(() => normalize(tpl.design));
+  const [selected, setSelected] = useState<string | null>(null);
+  const [panel, setPanel] = useState<Panel>("blocks");
+  const [device, setDevice] = useState<Device>("desktop");
+  const [past, setPast] = useState<Design[]>([]);
+  const [future, setFuture] = useState<Design[]>([]);
+  const lastPush = useRef(0);
+  const [dirty, setDirty] = useState(false);
+  const [saved, setSaved] = useState<TemplateOut>(tpl);
+  const [notice, setNotice] = useState<{ tone: "success" | "error" | "info"; text: string } | null>(null);
+  const [modal, setModal] = useState<"preview" | "test" | "history" | "reject" | null>(null);
+
+  const update = useCallback((next: Design, coalesce = false) => {
+    setDesign((prev) => {
+      const now = Date.now();
+      if (!coalesce || now - lastPush.current > 700) setPast((p) => [...p.slice(-60), prev]);
+      lastPush.current = now;
+      return next;
+    });
+    setFuture([]);
+    setDirty(true);
+  }, []);
+  const undo = () => {
+    if (!past.length) return;
+    setFuture((f) => [design, ...f]);
+    setDesign(past[past.length - 1] ?? design);
+    setPast((p) => p.slice(0, -1));
+    setDirty(true);
+  };
+  const redo = () => {
+    if (!future.length) return;
+    setPast((p) => [...p, design]);
+    setDesign(future[0] ?? design);
+    setFuture((f) => f.slice(1));
+    setDirty(true);
+  };
+
+  const save = useMutation({
+    mutationFn: () => call(api.PUT("/api/v1/campaigns/templates/{template_id}", {
+      params: { path: { template_id: tpl.id } },
+      body: { name, subject, preheader: preheader || null, category: category as never, design: design as never },
+    })),
+    onSuccess: (d) => { setSaved(d); setDirty(false); changed(); setNotice({ tone: "success", text: t("campaigns.designer.saved") }); },
+    onError: (e) => setNotice({ tone: "error", text: e.message }),
+  });
+  const act = useMutation({
+    mutationFn: async (a: { kind: "submit" | "approve" | "reject" | "share" | "unshare"; note?: string }) => {
+      const path = { params: { path: { template_id: tpl.id } } };
+      if (dirty && a.kind === "submit") await save.mutateAsync();
+      if (a.kind === "submit") return call(api.POST("/api/v1/campaigns/templates/{template_id}/submit", path));
+      if (a.kind === "share" || a.kind === "unshare") return call(api.POST("/api/v1/campaigns/templates/{template_id}/share", { ...path, body: { shared: a.kind === "share" } }));
+      return call(api.POST("/api/v1/campaigns/templates/{template_id}/review", { ...path, body: { decision: a.kind, note: a.note ?? null } }));
+    },
+    onSuccess: (d, a) => { setSaved(d); changed(); setModal(null); setNotice({ tone: "success", text: t(`campaigns.designer.done.${a.kind}`) }); },
+    onError: (e) => setNotice({ tone: "error", text: e.message }),
+  });
+  const copy = useMutation({
+    mutationFn: () => call(api.POST("/api/v1/campaigns/templates", { body: { name: t("campaigns.templates.copyName", { name: tpl.name }), category: tpl.category as never, subject: tpl.subject, copy_from: tpl.id } })),
+    onSuccess: (d) => { changed(); nav(`/campaigns/templates/${d.id}`); },
+    onError: (e) => setNotice({ tone: "error", text: e.message }),
+  });
+
+  // Keyboard: save, undo, redo, delete the selected block.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName);
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") { e.preventDefault(); if (canEdit) save.mutate(); }
+      else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !typing) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
+      else if ((e.key === "Delete" || e.key === "Backspace") && !typing && selected && canEdit) { e.preventDefault(); remove(selected); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => { if (dirty) e.preventDefault(); };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  const blocks = design.blocks;
+  const sel = blocks.find((b) => b.id === selected) ?? null;
+  const insert = (b: Block, index?: number) => {
+    const at = index ?? (sel ? blocks.indexOf(sel) + 1 : blocks.length);
+    update({ ...design, blocks: [...blocks.slice(0, at), b, ...blocks.slice(at)] });
+    setSelected(b.id);
+  };
+  const move = (id: string, to: number) => {
+    const from = blocks.findIndex((b) => b.id === id);
+    if (from < 0) return;
+    const next = [...blocks];
+    const [b] = next.splice(from, 1);
+    if (!b) return;
+    next.splice(to > from ? to - 1 : to, 0, b);
+    update({ ...design, blocks: next });
+  };
+  const remove = (id: string) => { update({ ...design, blocks: blocks.filter((b) => b.id !== id) }); setSelected(null); };
+  const dup = (id: string) => {
+    const i = blocks.findIndex((b) => b.id === id);
+    const orig = blocks[i];
+    if (!orig) return;
+    const copyB: Block = { ...structuredClone(orig), id: newId() };
+    update({ ...design, blocks: [...blocks.slice(0, i + 1), copyB, ...blocks.slice(i + 1)] });
+    setSelected(copyB.id);
+  };
+  const setProps = (id: string, props: Props) =>
+    update({ ...design, blocks: blocks.map((b) => (b.id === id ? { ...b, props: { ...b.props, ...props } } : b)) }, true);
+  const setSettings = (s: Partial<DesignSettings>) => update({ ...design, settings: { ...design.settings, ...s } }, true);
+
+  const status = saved.status;
+  const willReset = canEdit && ["approved", "pending"].includes(status) && dirty;
+  return (
+    <div className="-mt-2 space-y-3">
+      {/* Top bar */}
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200/80" data-tour="designer-bar">
+        <Link to="/campaigns/templates" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100" aria-label={t("campaigns.designer.back")}><ArrowLeft className="size-5" /></Link>
+        <input value={name} disabled={!canEdit} onChange={(e) => { setName(e.target.value); setDirty(true); }}
+          className="min-w-0 flex-1 rounded-lg border border-transparent px-2 py-1 text-lg font-semibold text-slate-900 outline-none hover:border-slate-200 focus:border-brand" />
+        <Badge tone={statusTone(status)}>{t(`campaigns.tstatus.${status}`)}</Badge>
+        {saved.shared && <Badge tone="blue">{t("campaigns.templates.shared")}</Badge>}
+        <span className="text-xs text-slate-400">v{saved.version}</span>
+        <div className="flex items-center gap-1">
+          <IconBtn label={t("campaigns.designer.undo")} onClick={undo} disabled={!past.length || !canEdit}><Undo2 className="size-4" /></IconBtn>
+          <IconBtn label={t("campaigns.designer.redo")} onClick={redo} disabled={!future.length || !canEdit}><Redo2 className="size-4" /></IconBtn>
+          <div className="mx-1 flex rounded-lg bg-slate-100 p-0.5" data-tour="designer-device">
+            <IconBtn label={t("campaigns.designer.desktop")} active={device === "desktop"} onClick={() => setDevice("desktop")}><Monitor className="size-4" /></IconBtn>
+            <IconBtn label={t("campaigns.designer.mobile")} active={device === "mobile"} onClick={() => setDevice("mobile")}><Smartphone className="size-4" /></IconBtn>
+          </div>
+          <IconBtn label={t("campaigns.designer.history")} onClick={() => setModal("history")}><History className="size-4" /></IconBtn>
+        </div>
+        <Button variant="secondary" onClick={() => setModal("preview")}><Eye className="size-4" />{t("campaigns.designer.preview")}</Button>
+        <Button variant="secondary" onClick={() => setModal("test")}><Send className="size-4" />{t("campaigns.designer.test")}</Button>
+        {canEdit ? (
+          <>
+            <Button variant="secondary" busy={save.isPending} onClick={() => save.mutate()} disabled={!dirty}><Save className="size-4" />{dirty ? t("common.save") : t("campaigns.designer.savedShort")}</Button>
+            {(status === "draft" || status === "rejected") && (
+              <Button busy={act.isPending} onClick={() => act.mutate({ kind: "submit" })} data-tour="designer-submit"><CheckCircle2 className="size-4" />{t("campaigns.designer.submit")}</Button>
+            )}
+          </>
+        ) : (
+          <Button busy={copy.isPending} onClick={() => copy.mutate()}><Copy className="size-4" />{t("campaigns.templates.copy")}</Button>
+        )}
+        {saved.can_approve && status === "pending" && !dirty && (
+          <>
+            <Button variant="danger" onClick={() => setModal("reject")}><XCircle className="size-4" />{t("campaigns.designer.reject")}</Button>
+            <Button busy={act.isPending} onClick={() => act.mutate({ kind: "approve" })}><CheckCircle2 className="size-4" />{t("campaigns.designer.approve")}</Button>
+          </>
+        )}
+        {saved.can_approve && status === "approved" && me && (
+          <Button variant="secondary" onClick={() => act.mutate({ kind: saved.shared ? "unshare" : "share" })}><Share2 className="size-4" />{saved.shared ? t("campaigns.designer.unshare") : t("campaigns.designer.share")}</Button>
+        )}
+      </div>
+
+      {/* Subject line */}
+      <div className="grid gap-3 rounded-2xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200/80 md:grid-cols-[1fr_1fr_12rem]" data-tour="designer-subject">
+        <TagInput label={t("campaigns.designer.subject")} value={subject} disabled={!canEdit} placeholder={t("campaigns.designer.subjectHint")}
+          onChange={(v) => { setSubject(v); setDirty(true); }} />
+        <TagInput label={t("campaigns.designer.preheader")} value={preheader} disabled={!canEdit} placeholder={t("campaigns.designer.preheaderHint")}
+          onChange={(v) => { setPreheader(v); setDirty(true); }} />
+        <label className="block">
+          <span className="mb-1 block text-xs font-medium text-slate-500">{t("campaigns.templates.category")}</span>
+          <select value={category} disabled={!canEdit} onChange={(e) => { setCategory(e.target.value); setDirty(true); }}
+            className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm">
+            {CATEGORIES.map((c) => <option key={c} value={c}>{t(`campaigns.category.${c}`)}</option>)}
+          </select>
+        </label>
+      </div>
+
+      {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+      {willReset && <Alert tone="info">{t("campaigns.designer.resetWarning")}</Alert>}
+      {status === "rejected" && saved.review_note && <Alert>{t("campaigns.designer.rejectedNote", { by: saved.reviewed_by ?? "", note: saved.review_note })}</Alert>}
+      {status === "pending" && !saved.can_approve && <Alert tone="info">{t("campaigns.designer.waiting")}</Alert>}
+      {!canEdit && <Alert tone="info">{t("campaigns.designer.readOnly")}</Alert>}
+
+      <div className="grid gap-3 lg:grid-cols-[17rem_minmax(0,1fr)_19rem]">
+        {/* Left: blocks, layers, style, images */}
+        <aside className="h-fit rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/80 lg:sticky lg:top-4" data-tour="designer-palette">
+          <div className="grid grid-cols-4 gap-1 border-b border-slate-100 p-1.5">
+            {([["blocks", LayoutTemplate], ["layers", Layers], ["style", Palette], ["images", Images]] as [Panel, LucideIcon][]).map(([k, Icon]) => (
+              <button key={k} onClick={() => setPanel(k)} className={cx("flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] font-medium",
+                panel === k ? "bg-slate-900 text-white" : "text-slate-500 hover:bg-slate-100")}>
+                <Icon className="size-4" />{t(`campaigns.designer.panel.${k}`)}
+              </button>
+            ))}
+          </div>
+          <div className="max-h-[calc(100vh-14rem)] overflow-y-auto p-3">
+            {panel === "blocks" && <Palette_ disabled={!canEdit} onAdd={(type) => insert(block(type))} />}
+            {panel === "layers" && <LayersPanel blocks={blocks} selected={selected} onSelect={setSelected} onMove={move} disabled={!canEdit} />}
+            {panel === "style" && <StylePanel s={design.settings} onChange={setSettings} disabled={!canEdit}
+              onTheme={(th) => update({ settings: { ...design.settings, ...th.settings }, blocks: blocks.map((b) => (b.type === "hero" && !b.props.image_url ? { ...b, props: { ...b.props, background: th.hero[0], gradient: th.hero[1] } } : b)) })} />}
+            {panel === "images" && <ImageLibrary disabled={!canEdit} onPick={(url) => {
+              if (sel && ["image", "hero", "video"].includes(sel.type)) setProps(sel.id, { image_url: url });
+              else insert(block("image", { image_url: url }));
+            }} />}
+          </div>
+        </aside>
+
+        {/* Canvas */}
+        <Canvas design={design} device={device} selected={selected} onSelect={setSelected} canEdit={canEdit}
+          onDropNew={(type, i) => insert(block(type), i)} onMove={move} onRemove={remove} onDup={dup}
+          brandName={tpl.tenant_name} />
+
+        {/* Right: the selected block's settings */}
+        <aside className="h-fit rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/80 lg:sticky lg:top-4" data-tour="designer-inspector">
+          {sel ? (
+            <Inspector key={sel.id} b={sel} disabled={!canEdit} onChange={(p) => setProps(sel.id, p)}
+              onRemove={() => remove(sel.id)} onDup={() => dup(sel.id)}
+              onUp={() => move(sel.id, Math.max(0, blocks.indexOf(sel) - 1))} onDown={() => move(sel.id, blocks.indexOf(sel) + 2)} />
+          ) : (
+            <div className="space-y-3 p-4 text-sm text-slate-500">
+              <p className="font-medium text-slate-800">{t("campaigns.designer.nothingSelected")}</p>
+              <p>{t("campaigns.designer.nothingSelectedHint")}</p>
+              <Checklist tpl={saved} subject={subject} design={design} />
+            </div>
+          )}
+        </aside>
+      </div>
+
+      {modal === "preview" && <PreviewModal design={design} subject={subject} preheader={preheader} tenant={tpl.tenant_id} onClose={() => setModal(null)} />}
+      {modal === "test" && <TestModal id={tpl.id} dirty={dirty} onSave={() => save.mutateAsync()} email={me?.email ?? ""} onClose={() => setModal(null)} />}
+      {modal === "history" && (
+        <Modal title={t("campaigns.designer.history")} onClose={() => setModal(null)}>
+          <ol className="space-y-3">
+            {[...saved.history].reverse().map((h, i) => (
+              <li key={i} className="flex gap-3 text-sm">
+                <span className="mt-1.5 size-2 shrink-0 rounded-full bg-brand" />
+                <div>
+                  <div className="font-medium text-slate-800">{t(`campaigns.history.${h.action}`)}</div>
+                  <div className="text-xs text-slate-500">{h.by} · {fmtDate(h.at)}</div>
+                  {h.note && <div className="mt-1 rounded-lg bg-slate-50 px-2 py-1 text-slate-600">{h.note}</div>}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </Modal>
+      )}
+      {modal === "reject" && <RejectModal busy={act.isPending} onClose={() => setModal(null)} onReject={(note) => act.mutate({ kind: "reject", note })} />}
+    </div>
+  );
+}
+
+function normalize(raw: unknown): Design {
+  const d = (raw ?? {}) as Partial<Design>;
+  return { settings: { ...DEFAULT_SETTINGS, ...(d.settings ?? {}) }, blocks: (d.blocks ?? []).map((b) => ({ ...b, props: b.props ?? {} })) };
+}
+
+function IconBtn({ label, onClick, disabled, active, children }: { label: string; onClick: () => void; disabled?: boolean; active?: boolean; children: ReactNode }) {
+  return (
+    <button type="button" title={label} aria-label={label} onClick={onClick} disabled={disabled}
+      className={cx("rounded-md p-1.5 transition disabled:opacity-30", active ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:bg-slate-100 hover:text-slate-800")}>
+      {children}
+    </button>
+  );
+}
+
+/* ── Left panels ── */
+
+function Palette_({ onAdd, disabled }: { onAdd: (t: BlockType) => void; disabled: boolean }) {
+  const t = useT();
+  return (
+    <div className="space-y-4">
+      <p className="text-xs text-slate-500">{t("campaigns.designer.dragHint")}</p>
+      {BLOCK_GROUPS.map((g) => (
+        <div key={g.key}>
+          <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{t(`campaigns.designer.group.${g.key}`)}</div>
+          <div className="grid grid-cols-2 gap-1.5">
+            {g.types.map((type) => {
+              const Icon = BLOCK_ICONS[type];
+              return (
+                <button key={type} type="button" disabled={disabled} draggable={!disabled} onClick={() => onAdd(type)}
+                  onDragStart={(e) => { e.dataTransfer.setData("text/kk-new", type); e.dataTransfer.effectAllowed = "copy"; }}
+                  className="group flex cursor-grab flex-col items-center gap-1 rounded-xl border border-slate-200 bg-slate-50/60 px-2 py-2.5 text-xs font-medium text-slate-700 transition hover:-translate-y-0.5 hover:border-brand/40 hover:bg-white hover:shadow-md active:cursor-grabbing disabled:opacity-40">
+                  <Icon className="size-5 text-slate-500 group-hover:text-brand" />
+                  {t(`campaigns.block.${type}`)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function LayersPanel({ blocks, selected, onSelect, onMove, disabled }: { blocks: Block[]; selected: string | null; onSelect: (id: string) => void; onMove: (id: string, to: number) => void; disabled: boolean }) {
+  const t = useT();
+  const [over, setOver] = useState<number | null>(null);
+  if (!blocks.length) return <p className="text-sm text-slate-500">{t("campaigns.designer.empty")}</p>;
+  return (
+    <ol className="space-y-1">
+      {blocks.map((b, i) => {
+        const Icon = BLOCK_ICONS[b.type];
+        return (
+          <li key={b.id} draggable={!disabled}
+            onDragStart={(e) => e.dataTransfer.setData("text/kk-move", b.id)}
+            onDragOver={(e) => { e.preventDefault(); setOver(i); }} onDragLeave={() => setOver(null)}
+            onDrop={(e) => { e.preventDefault(); const id = e.dataTransfer.getData("text/kk-move"); if (id) onMove(id, i); setOver(null); }}
+            onClick={() => onSelect(b.id)}
+            className={cx("flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm", selected === b.id ? "bg-brand/10 text-slate-900" : "hover:bg-slate-50",
+              over === i && "ring-2 ring-brand/50")}>
+            <GripVertical className="size-3.5 text-slate-300" />
+            <Icon className="size-4 text-slate-500" />
+            <span className="min-w-0 flex-1 truncate">{label(b) || t(`campaigns.block.${b.type}`)}</span>
+            {b.props.hide_mobile && <Smartphone className="size-3 text-amber-500" />}
+            {b.props.hide_desktop && <Monitor className="size-3 text-amber-500" />}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+const label = (b: Block) => (String(b.props.title ?? b.props.text ?? b.props.label ?? "").split("\n")[0] ?? "").replace(/[*[\]]/g, "").slice(0, 40);
+
+function StylePanel({ s, onChange, onTheme, disabled }: { s: DesignSettings; onChange: (s: Partial<DesignSettings>) => void; onTheme: (th: (typeof THEMES)[number]) => void; disabled: boolean }) {
+  const t = useT();
+  return (
+    <fieldset disabled={disabled} className="space-y-4">
+      <div>
+        <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{t("campaigns.designer.themes")}</div>
+        <div className="grid grid-cols-4 gap-1.5">
+          {THEMES.map((th) => (
+            <button key={th.key} type="button" title={t(`campaigns.theme.${th.key}`)} onClick={() => onTheme(th)}
+              className="h-10 rounded-lg ring-1 ring-slate-200 transition hover:scale-105" style={{ background: `linear-gradient(135deg, ${th.hero[0]}, ${th.hero[1]})` }} />
+          ))}
+        </div>
+      </div>
+      <ColorF label={t("campaigns.style.background")} value={s.background} onChange={(v) => onChange({ background: v })} />
+      <ColorF label={t("campaigns.style.contentBackground")} value={s.content_background} onChange={(v) => onChange({ content_background: v })} />
+      <ColorF label={t("campaigns.style.headingColor")} value={s.heading_color} onChange={(v) => onChange({ heading_color: v })} />
+      <ColorF label={t("campaigns.style.textColor")} value={s.text_color} onChange={(v) => onChange({ text_color: v })} />
+      <ColorF label={t("campaigns.style.linkColor")} value={s.link_color} onChange={(v) => onChange({ link_color: v })} />
+      <ColorF label={t("campaigns.style.buttonColor")} value={s.button_color} onChange={(v) => onChange({ button_color: v })} />
+      <ColorF label={t("campaigns.style.buttonText")} value={s.button_text_color} onChange={(v) => onChange({ button_text_color: v })} />
+      <SelectF label={t("campaigns.style.font")} value={s.font} onChange={(v) => onChange({ font: v })} options={Object.entries(FONTS).map(([k, [n]]) => [k, n])} />
+      <SelectF label={t("campaigns.style.headingFont")} value={s.heading_font ?? ""} onChange={(v) => onChange({ heading_font: v || null })}
+        options={[["", t("campaigns.style.sameFont")], ...Object.entries(FONTS).map(([k, [n]]) => [k, n] as [string, string])]} />
+      <RangeF label={t("campaigns.style.width")} value={s.content_width} min={480} max={760} step={10} unit="px" onChange={(v) => onChange({ content_width: v })} />
+      <RangeF label={t("campaigns.style.radius")} value={s.radius} min={0} max={32} unit="px" onChange={(v) => onChange({ radius: v })} />
+      <RangeF label={t("campaigns.style.fontSize")} value={s.font_size} min={12} max={20} unit="px" onChange={(v) => onChange({ font_size: v })} />
+      <RangeF label={t("campaigns.style.lineHeight")} value={s.line_height} min={1.2} max={2} step={0.1} onChange={(v) => onChange({ line_height: v })} />
+      <RangeF label={t("campaigns.style.padding")} value={s.padding} min={0} max={60} unit="px" onChange={(v) => onChange({ padding: v })} />
+    </fieldset>
+  );
+}
+
+function ImageLibrary({ onPick, disabled }: { onPick: (url: string) => void; disabled: boolean }) {
+  const t = useT();
+  const assets = useAssets();
+  const changed = useCampaignsChanged();
+  const [err, setErr] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const upload = useMutation({
+    mutationFn: (file: File) => {
+      const body = new FormData();
+      body.append("file", file);
+      return call(api.POST("/api/v1/campaigns/assets", { body: body as never, bodySerializer: (b) => b as unknown as FormData }));
+    },
+    onSuccess: (a) => { changed(); onPick(absolute(a.url)); },
+    onError: (e) => setErr(e.message),
+  });
+  return (
+    <div className="space-y-3">
+      <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className="hidden"
+        onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = ""; }} />
+      <Button variant="secondary" className="w-full" busy={upload.isPending} disabled={disabled} onClick={() => input.current?.click()}><Upload className="size-4" />{t("campaigns.designer.upload")}</Button>
+      <p className="text-xs text-slate-500">{t("campaigns.designer.imagesHint")}</p>
+      {err && <Alert>{err}</Alert>}
+      <div className="grid grid-cols-2 gap-2">
+        {(assets.data ?? []).map((a) => (
+          <button key={a.id} type="button" disabled={disabled} onClick={() => onPick(absolute(a.url))} title={a.name}
+            className="aspect-square overflow-hidden rounded-lg bg-slate-100 ring-1 ring-slate-200 hover:ring-2 hover:ring-brand">
+            <img src={a.url} alt={a.name} className="size-full object-cover" />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Mail apps need full addresses for pictures. */
+const absolute = (url: string) => (url.startsWith("/") ? `${window.location.origin}${url}` : url);
+
+/* ── Canvas ── */
+
+function Canvas({ design, device, selected, onSelect, canEdit, onDropNew, onMove, onRemove, onDup, brandName }: {
+  design: Design; device: Device; selected: string | null; onSelect: (id: string | null) => void; canEdit: boolean;
+  onDropNew: (t: BlockType, index: number) => void; onMove: (id: string, to: number) => void; onRemove: (id: string) => void; onDup: (id: string) => void;
+  brandName: string;
+}) {
+  const t = useT();
+  const [drop, setDrop] = useState<Drop>(null);
+  const st = design.settings;
+  const width = device === "mobile" ? 375 : st.content_width;
+  const values = useMemo(() => ({ ...SAMPLE_VALUES, account_name: brandName, platform_name: brandName }), [brandName]);
+  const over = (e: DragEvent, i: number) => {
+    if (!canEdit) return;
+    e.preventDefault();
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    setDrop({ index: e.clientY < r.top + r.height / 2 ? i : i + 1 });
+  };
+  const dropped = (e: DragEvent) => {
+    e.preventDefault();
+    if (!drop || !canEdit) return;
+    const type = e.dataTransfer.getData("text/kk-new") as BlockType;
+    const id = e.dataTransfer.getData("text/kk-move");
+    if (type) onDropNew(type, drop.index);
+    else if (id) onMove(id, drop.index);
+    setDrop(null);
+  };
+  const line = (i: number) => drop?.index === i && <div className="pointer-events-none relative z-10 -my-[3px] h-[6px] rounded-full bg-brand shadow-[0_0_0_3px_rgba(255,255,255,.8)]" />;
+  return (
+    <div className="min-h-[70vh] overflow-x-auto rounded-2xl p-4 shadow-inner ring-1 ring-slate-200/80 sm:p-8" style={{ background: st.background }}
+      onClick={() => onSelect(null)} data-tour="designer-canvas">
+      <style>{`.kk-mobile .kk-col{display:block!important;width:100%!important;padding:0 0 16px 0!important}.kk-mobile .kk-pad{padding-left:18px!important;padding-right:18px!important}.kk-canvas a{pointer-events:none}`}</style>
+      <div className={cx("kk-canvas mx-auto transition-[width] duration-300", device === "mobile" && "kk-mobile")} style={{ width }}
+        onDragOver={(e) => { if (!design.blocks.length) { e.preventDefault(); setDrop({ index: 0 }); } }} onDrop={dropped} onDragLeave={(e) => { if (e.currentTarget === e.target) setDrop(null); }}>
+        {device === "mobile" && <div className="mx-auto mb-3 h-1.5 w-16 rounded-full bg-slate-900/20" />}
+        <div className="overflow-hidden shadow-[0_24px_60px_-28px_rgba(15,23,42,.45)]" style={{ background: st.content_background, borderRadius: st.radius }}>
+          {!design.blocks.length && (
+            <div className="flex h-64 flex-col items-center justify-center gap-2 text-center text-sm text-slate-400">
+              <Plus className="size-8" />{t("campaigns.designer.emptyCanvas")}
+            </div>
+          )}
+          {design.blocks.map((b, i) => {
+            const hidden = (device === "mobile" && b.props.hide_mobile) || (device === "desktop" && b.props.hide_desktop);
+            return (
+              <div key={b.id}>
+                {line(i)}
+                <div draggable={canEdit} onDragStart={(e) => { e.dataTransfer.setData("text/kk-move", b.id); e.dataTransfer.effectAllowed = "move"; }}
+                  onDragOver={(e) => over(e, i)} onDrop={dropped}
+                  onClick={(e) => { e.stopPropagation(); onSelect(b.id); }}
+                  className={cx("group relative cursor-pointer outline-offset-[-2px] transition", selected === b.id ? "outline outline-2 outline-brand" : "hover:outline hover:outline-2 hover:outline-brand/40", hidden && "opacity-35")}>
+                  {b.type === "html" ? <HtmlFrame html={String(b.props.html ?? "")} /> : (
+                    <table role="presentation" width="100%" cellPadding={0} cellSpacing={0}>
+                      <tbody dangerouslySetInnerHTML={{ __html: blockHtml(b, st, { brandName, values }) }} />
+                    </table>
+                  )}
+                  <span className={cx("absolute left-2 top-2 rounded-md bg-slate-900/80 px-1.5 py-0.5 text-[10px] font-medium text-white", selected === b.id ? "block" : "hidden group-hover:block")}>
+                    {t(`campaigns.block.${b.type}`)}{hidden ? ` · ${t(device === "mobile" ? "campaigns.designer.hiddenMobile" : "campaigns.designer.hiddenDesktop")}` : ""}
+                  </span>
+                  {selected === b.id && canEdit && (
+                    <div className="absolute -right-2 top-2 z-10 flex translate-x-full flex-col gap-1 max-lg:right-2 max-lg:translate-x-0">
+                      <CanvasBtn label={t("campaigns.designer.moveUp")} onClick={() => onMove(b.id, Math.max(0, i - 1))}><ArrowUp className="size-3.5" /></CanvasBtn>
+                      <CanvasBtn label={t("campaigns.designer.moveDown")} onClick={() => onMove(b.id, i + 2)}><ArrowDown className="size-3.5" /></CanvasBtn>
+                      <CanvasBtn label={t("campaigns.designer.duplicate")} onClick={() => onDup(b.id)}><Copy className="size-3.5" /></CanvasBtn>
+                      <CanvasBtn label={t("common.delete")} danger onClick={() => onRemove(b.id)}><Trash2 className="size-3.5" /></CanvasBtn>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+          {line(design.blocks.length)}
+        </div>
+        <div className="py-4 text-center text-xs" style={{ color: "#94A3B8" }}>{t("campaigns.designer.footerNote")}</div>
+      </div>
+    </div>
+  );
+}
+
+function CanvasBtn({ label, onClick, danger, children }: { label: string; onClick: () => void; danger?: boolean; children: ReactNode }) {
+  return (
+    <button type="button" title={label} aria-label={label} onClick={(e) => { e.stopPropagation(); onClick(); }}
+      className={cx("rounded-lg bg-white p-1.5 shadow-md ring-1 ring-slate-200 hover:scale-110", danger ? "text-red-600" : "text-slate-700")}>{children}</button>
+  );
+}
+
+function HtmlFrame({ html }: { html: string }) {
+  const [h, setH] = useState(80);
+  return (
+    <iframe title="html" sandbox="allow-same-origin" srcDoc={`<!doctype html><body style="margin:0;padding:8px 28px;font-family:sans-serif">${html}</body>`}
+      className="pointer-events-none block w-full border-0" style={{ height: h }}
+      onLoad={(e) => setH(Math.min(800, (e.currentTarget.contentDocument?.body.scrollHeight ?? 60) + 16))} />
+  );
+}
+
+/* ── Inspector: the selected block's settings ── */
+
+function Inspector({ b, onChange, onRemove, onDup, onUp, onDown, disabled }: {
+  b: Block; onChange: (p: Props) => void; onRemove: () => void; onDup: () => void; onUp: () => void; onDown: () => void; disabled: boolean;
+}) {
+  const t = useT();
+  const p = b.props;
+  const Icon = BLOCK_ICONS[b.type];
+  const set = (k: string) => (v: unknown) => onChange({ [k]: v });
+  const f = (key: string, el: ReactNode) => <div key={key}>{el}</div>;
+  const L = (k: string) => t(`campaigns.prop.${k}`);
+  const fields: ReactNode[] = [];
+  const text = (k: string, multiline = false) => fields.push(f(k, <TagInput label={L(k)} value={p[k] ?? ""} onChange={set(k)} multiline={multiline} />));
+  const url = (k: string) => fields.push(f(k, <UrlF label={L(k)} value={p[k] ?? ""} onChange={set(k)} />));
+  const color = (k: string) => fields.push(f(k, <ColorF label={L(k)} value={p[k] ?? ""} onChange={set(k)} clearable />));
+  const range = (k: string, d: number, min: number, max: number, unit = "px", step = 1) => fields.push(f(k, <RangeF label={L(k)} value={Number(p[k] ?? d)} min={min} max={max} step={step} unit={unit} onChange={set(k)} />));
+  const alignF = (d = "left") => fields.push(f("align", <AlignF value={p.align ?? d} onChange={set("align")} />));
+  const toggle = (k: string, d = false) => fields.push(f(k, <ToggleF label={L(k)} value={p[k] ?? d} onChange={set(k)} />));
+  const image = (k = "image_url") => fields.push(f(k, <ImageF label={L(k)} value={p[k] ?? ""} onChange={set(k)} />));
+  const select = (k: string, opts: [string, string][], d: string) => fields.push(f(k, <SelectF label={L(k)} value={String(p[k] ?? d)} options={opts} onChange={set(k)} />));
+
+  switch (b.type) {
+    case "header": toggle("use_logo", true); image(); range("width", 150, 40, 400); text("text"); alignF("center"); color("color"); break;
+    case "hero":
+      text("eyebrow"); text("title", true); text("subtitle", true); range("title_size", 34, 18, 64);
+      text("button_label"); url("button_url"); color("background"); color("gradient"); color("text_color"); color("button_color"); color("button_text_color");
+      image(); select("layout", [["overlay", L("layout_overlay")], ["image_top", L("layout_image_top")]], "overlay"); toggle("overlay", true);
+      range("min_height", 280, 120, 600); range("radius", 0, 0, 40); range("inset", 0, 0, 40); alignF("center"); break;
+    case "heading": text("text"); select("level", [["1", "H1"], ["2", "H2"], ["3", "H3"]], "2"); range("size", 24, 14, 60); color("color"); alignF(); break;
+    case "text": text("text", true); range("size", 15, 11, 24); color("color"); alignF(); break;
+    case "image": image(); text("alt"); url("link"); text("caption"); range("width", 100, 10, 100, "%"); range("radius", 0, 0, 40); toggle("full_bleed"); alignF("center"); break;
+    case "button": text("label"); url("url"); color("color"); color("text_color"); range("radius", 10, 0, 40);
+      select("size", [["sm", L("size_sm")], ["md", L("size_md")], ["lg", L("size_lg")]], "md"); toggle("full_width"); alignF("center"); break;
+    case "columns": color("card_background"); range("radius", 12, 0, 40); fields.push(f("items", <ItemsF items={p.items ?? []} onChange={set("items")} />)); break;
+    case "offer": text("eyebrow"); text("title"); text("text", true); text("code"); text("expires"); text("button_label"); url("button_url"); color("background"); color("accent"); range("radius", 16, 0, 40); break;
+    case "divider": color("color"); range("thickness", 1, 1, 8); range("width", 100, 10, 100, "%"); select("style", [["solid", L("style_solid")], ["dashed", L("style_dashed")], ["dotted", L("style_dotted")]], "solid"); break;
+    case "spacer": range("height", 24, 4, 160); break;
+    case "social": fields.push(f("links", <SocialF links={p.links ?? []} onChange={set("links")} />)); select("style", [["color", L("social_color")], ["mono", L("social_mono")]], "color"); alignF("center"); break;
+    case "video": image(); url("url"); text("caption"); range("height", 300, 120, 500); range("radius", 12, 0, 40); break;
+    case "html": fields.push(f("html", <label className="block"><span className="mb-1 block text-xs font-medium text-slate-500">{L("html")}</span>
+      <textarea value={p.html ?? ""} onChange={(e) => onChange({ html: e.target.value })} rows={10} spellCheck={false} className="w-full rounded-lg border border-slate-300 px-2.5 py-2 font-mono text-xs" />
+      <span className="mt-1 block text-xs text-slate-500">{t("campaigns.designer.htmlHint")}</span></label>)); break;
+    case "footer": text("text", true); color("color"); alignF("center"); break;
+  }
+  return (
+    <div>
+      <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3">
+        <span className="rounded-lg bg-brand/10 p-1.5 text-brand"><Icon className="size-4" /></span>
+        <span className="flex-1 text-sm font-semibold text-slate-900">{t(`campaigns.block.${b.type}`)}</span>
+        <IconBtn label={t("campaigns.designer.moveUp")} onClick={onUp} disabled={disabled}><ArrowUp className="size-4" /></IconBtn>
+        <IconBtn label={t("campaigns.designer.moveDown")} onClick={onDown} disabled={disabled}><ArrowDown className="size-4" /></IconBtn>
+        <IconBtn label={t("campaigns.designer.duplicate")} onClick={onDup} disabled={disabled}><Copy className="size-4" /></IconBtn>
+        <IconBtn label={t("common.delete")} onClick={onRemove} disabled={disabled}><Trash2 className="size-4 text-red-600" /></IconBtn>
+      </div>
+      <fieldset disabled={disabled} className="max-h-[calc(100vh-12rem)] space-y-3 overflow-y-auto p-4">
+        {fields}
+        <details className="group rounded-xl bg-slate-50 p-3" open={!!(p.background || p.hide_mobile || p.hide_desktop)}>
+          <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-500">
+            {t("campaigns.designer.spacing")}<ChevronDown className="size-4 transition group-open:rotate-180" />
+          </summary>
+          <div className="mt-3 space-y-3">
+            {!["hero", "offer"].includes(b.type) && <ColorF label={L("row_background")} value={p.background ?? ""} onChange={set("background")} clearable />}
+            <RangeF label={L("padding_top")} value={Number(p.padding_top ?? (b.type === "hero" ? 0 : 12))} min={0} max={120} unit="px" onChange={set("padding_top")} />
+            <RangeF label={L("padding_bottom")} value={Number(p.padding_bottom ?? (b.type === "hero" ? 0 : 12))} min={0} max={120} unit="px" onChange={set("padding_bottom")} />
+            <ToggleF label={<span className="flex items-center gap-1.5"><EyeOff className="size-3.5" />{L("hide_mobile")}</span>} value={!!p.hide_mobile} onChange={set("hide_mobile")} />
+            <ToggleF label={<span className="flex items-center gap-1.5"><MonitorSmartphone className="size-3.5" />{L("hide_desktop")}</span>} value={!!p.hide_desktop} onChange={set("hide_desktop")} />
+          </div>
+        </details>
+      </fieldset>
+    </div>
+  );
+}
+
+/* ── Fields ── */
+
+const inputCls = "w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:bg-slate-50";
+
+/** A text field with a merge-tag menu ({{first_name}} ...). */
+export function TagInput({ label, value, onChange, multiline, placeholder, disabled }: { label: string; value: string; onChange: (v: string) => void; multiline?: boolean; placeholder?: string; disabled?: boolean }) {
+  const t = useT();
+  const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const [open, setOpen] = useState(false);
+  const add = (tag: string) => {
+    const el = ref.current;
+    const at = el?.selectionStart ?? value.length;
+    const ins = `{{${tag}}}`;
+    onChange(value.slice(0, at) + ins + value.slice(el?.selectionEnd ?? at));
+    setOpen(false);
+    requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(at + ins.length, at + ins.length); });
+  };
+  const Tag_ = multiline ? "textarea" : "input";
+  return (
+    <div className="relative block">
+      <div className="mb-1 flex items-center justify-between">
+        <span className="text-xs font-medium text-slate-500">{label}</span>
+        {!disabled && (
+          <button type="button" onClick={() => setOpen((o) => !o)} className="flex items-center gap-0.5 rounded px-1 text-[11px] font-medium text-brand hover:bg-brand/10" title={t("campaigns.designer.mergeTags")}>
+            <Braces className="size-3" />{t("campaigns.designer.personalize")}
+          </button>
+        )}
+      </div>
+      <Tag_ ref={ref} value={value} disabled={disabled} placeholder={placeholder} rows={multiline ? 4 : undefined}
+        onChange={(e: { target: { value: string } }) => onChange(e.target.value)} className={inputCls} />
+      {open && (
+        <div className="absolute right-0 top-6 z-30 w-56 rounded-xl bg-white p-1 shadow-xl ring-1 ring-slate-200">
+          {MERGE_TAGS.map((tag) => (
+            <button key={tag} type="button" onClick={() => add(tag)} className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-sm hover:bg-slate-50">
+              <span>{t(`campaigns.tags.${tag}`)}</span><code className="text-[10px] text-slate-400">{tag}</code>
+            </button>
+          ))}
+          <p className="px-2 pb-1 pt-2 text-[11px] leading-snug text-slate-500">{t("campaigns.designer.fallbackHint")}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function UrlF({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const t = useT();
+  const bad = value.trim() !== "" && value.trim() !== "https://" && !safeUrl(value);
+  return (
+    <label className="block">
+      <span className="mb-1 block text-xs font-medium text-slate-500">{label}</span>
+      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="https://" className={cx(inputCls, bad && "border-red-400")} />
+      {bad && <span className="mt-1 block text-xs text-red-600">{t("campaigns.designer.badUrl")}</span>}
+    </label>
+  );
+}
+
+export function ColorF({ label, value, onChange, clearable }: { label: string; value: string; onChange: (v: string) => void; clearable?: boolean }) {
+  const ok = /^#[0-9A-Fa-f]{6}$/.test(value);
+  return (
+    <div className="flex items-center gap-2">
+      <span className="flex-1 text-xs font-medium text-slate-500">{label}</span>
+      <input type="color" value={ok ? value : "#ffffff"} onChange={(e) => onChange(e.target.value.toUpperCase())} className="h-7 w-8 cursor-pointer rounded border border-slate-200 bg-white p-0.5" />
+      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="auto" className="w-20 rounded-md border border-slate-300 px-1.5 py-1 font-mono text-xs" />
+      {clearable && value && <button type="button" onClick={() => onChange("")} className="text-xs text-slate-400 hover:text-slate-700">✕</button>}
+    </div>
+  );
+}
+
+function RangeF({ label, value, min, max, step = 1, unit = "", onChange }: { label: string; value: number; min: number; max: number; step?: number; unit?: string; onChange: (v: number) => void }) {
+  return (
+    <label className="block">
+      <span className="mb-0.5 flex justify-between text-xs font-medium text-slate-500"><span>{label}</span><span className="tabular-nums text-slate-700">{value}{unit}</span></span>
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full accent-[var(--brand-primary)]" />
+    </label>
+  );
+}
+
+function SelectF({ label, value, options, onChange }: { label: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-xs font-medium text-slate-500">{label}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)} className={inputCls}>
+        {options.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+      </select>
+    </label>
+  );
+}
+
+function ToggleF({ label, value, onChange }: { label: ReactNode; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex cursor-pointer items-center justify-between gap-2 text-xs font-medium text-slate-600">
+      {label}
+      <button type="button" role="switch" aria-checked={value} onClick={() => onChange(!value)}
+        className={cx("relative h-5 w-9 rounded-full transition", value ? "bg-brand" : "bg-slate-300")}>
+        <span className={cx("absolute top-0.5 size-4 rounded-full bg-white shadow transition", value ? "left-[18px]" : "left-0.5")} />
+      </button>
+    </label>
+  );
+}
+
+function AlignF({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const t = useT();
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-xs font-medium text-slate-500">{t("campaigns.prop.align")}</span>
+      <div className="flex rounded-lg bg-slate-100 p-0.5">
+        {([["left", AlignLeft], ["center", AlignCenter], ["right", AlignRight]] as [string, LucideIcon][]).map(([k, I]) => (
+          <IconBtn key={k} label={k} active={value === k} onClick={() => onChange(k)}><I className="size-4" /></IconBtn>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ImageF({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const t = useT();
+  const [pick, setPick] = useState(false);
+  return (
+    <div>
+      <span className="mb-1 block text-xs font-medium text-slate-500">{label}</span>
+      {value && safeUrl(value) && <img src={value} alt="" className="mb-1.5 h-20 w-full rounded-lg object-cover ring-1 ring-slate-200" />}
+      <div className="flex gap-1.5">
+        <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="https://…" className={inputCls} />
+        <button type="button" onClick={() => setPick(true)} title={t("campaigns.designer.chooseImage")} className="rounded-lg border border-slate-300 px-2 text-slate-600 hover:bg-slate-50"><GalleryHorizontalEnd className="size-4" /></button>
+      </div>
+      {pick && <Modal title={t("campaigns.designer.chooseImage")} onClose={() => setPick(false)}><ImageLibrary disabled={false} onPick={(u) => { onChange(u); setPick(false); }} /></Modal>}
+    </div>
+  );
+}
+
+function ItemsF({ items, onChange }: { items: Props[]; onChange: (v: Props[]) => void }) {
+  const t = useT();
+  const upd = (i: number, k: string, v: string) => onChange(items.map((it, j) => (j === i ? { ...it, [k]: v } : it)));
+  return (
+    <div className="space-y-2">
+      {items.map((it, i) => (
+        <details key={i} className="rounded-xl border border-slate-200 p-2.5" open={i === 0}>
+          <summary className="flex cursor-pointer items-center justify-between text-sm font-medium">
+            {it.title || t("campaigns.prop.card", { n: i + 1 })}
+            <button type="button" onClick={(e) => { e.preventDefault(); onChange(items.filter((_, j) => j !== i)); }} className="text-slate-400 hover:text-red-600"><Trash2 className="size-3.5" /></button>
+          </summary>
+          <div className="mt-2 space-y-2">
+            <ImageF label={t("campaigns.prop.image_url")} value={it.image_url ?? ""} onChange={(v) => upd(i, "image_url", v)} />
+            {(["badge", "title", "price", "old_price", "text", "button_label"] as const).map((k) => (
+              <TagInput key={k} label={t(`campaigns.prop.${k}`)} value={it[k] ?? ""} multiline={k === "text"} onChange={(v) => upd(i, k, v)} />
+            ))}
+            <UrlF label={t("campaigns.prop.button_url")} value={it.button_url ?? ""} onChange={(v) => upd(i, "button_url", v)} />
+          </div>
+        </details>
+      ))}
+      {items.length < 3 && <Button variant="secondary" className="w-full" onClick={() => onChange([...items, { title: "New card", text: "", button_label: "", button_url: "" }])}><Plus className="size-4" />{t("campaigns.prop.addCard")}</Button>}
+    </div>
+  );
+}
+
+function SocialF({ links, onChange }: { links: Props[]; onChange: (v: Props[]) => void }) {
+  const t = useT();
+  return (
+    <div className="space-y-2">
+      <span className="block text-xs font-medium text-slate-500">{t("campaigns.prop.links")}</span>
+      {links.map((l, i) => (
+        <div key={i} className="flex gap-1.5">
+          <select value={l.network} onChange={(e) => onChange(links.map((x, j) => (j === i ? { ...x, network: e.target.value } : x)))} className="rounded-lg border border-slate-300 px-1.5 text-xs">
+            {SOCIAL_NETWORKS.map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+          <input value={l.url ?? ""} onChange={(e) => onChange(links.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)))} className={inputCls} />
+          <button type="button" onClick={() => onChange(links.filter((_, j) => j !== i))} className="text-slate-400 hover:text-red-600"><Trash2 className="size-3.5" /></button>
+        </div>
+      ))}
+      {links.length < 9 && <Button variant="secondary" className="w-full" onClick={() => onChange([...links, { network: "website", url: "https://" }])}><Plus className="size-4" />{t("campaigns.prop.addLink")}</Button>}
+    </div>
+  );
+}
+
+/* ── Side bits ── */
+
+function Checklist({ tpl, subject, design }: { tpl: TemplateOut; subject: string; design: Design }) {
+  const t = useT();
+  const items = [
+    { ok: !!subject.trim(), text: t("campaigns.check.subject") },
+    { ok: design.blocks.length > 0, text: t("campaigns.check.blocks") },
+    { ok: design.blocks.some((b) => ["button", "hero", "offer", "columns"].includes(b.type)), text: t("campaigns.check.cta") },
+    { ok: /\{\{\s*first_name/.test(subject + JSON.stringify(design)), text: t("campaigns.check.personal") },
+    { ok: tpl.status === "approved", text: t("campaigns.check.approved") },
+  ];
+  return (
+    <div className="rounded-xl bg-slate-50 p-3">
+      <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">{t("campaigns.check.title")}</div>
+      <ul className="space-y-1.5">
+        {items.map((i) => (
+          <li key={i.text} className="flex items-center gap-2 text-sm">
+            <span className={cx("flex size-4 items-center justify-center rounded-full text-[10px] text-white", i.ok ? "bg-emerald-500" : "bg-slate-300")}>{i.ok ? "✓" : ""}</span>
+            <span className={i.ok ? "text-slate-700" : "text-slate-500"}>{i.text}</span>
+          </li>
+        ))}
+      </ul>
+      {tpl.problems.length > 0 && <ul className="mt-2 list-disc pl-5 text-xs text-amber-700">{tpl.problems.map((p: string) => <li key={p}>{p}</li>)}</ul>}
+    </div>
+  );
+}
+
+export function PreviewModal({ design, subject, preheader, tenant, onClose, campaignId }: { design?: Design; subject?: string; preheader?: string; tenant?: string; campaignId?: string; onClose: () => void }) {
+  const t = useT();
+  const [device, setDevice] = useState<Device | "text">("desktop");
+  const q = useMutation({
+    mutationFn: () => campaignId
+      ? call(api.GET("/api/v1/campaigns/{campaign_id}/preview", { params: { path: { campaign_id: campaignId } } }))
+      : call(api.POST("/api/v1/campaigns/templates/preview", { body: { design: design as never, subject: subject ?? "", preheader: preheader || null, tenant_id: tenant } })),
+  });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { q.mutate(); }, []);
+  return (
+    <Modal title={t("campaigns.designer.preview")} onClose={onClose} wide="xl">
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <div className="flex rounded-lg bg-slate-100 p-0.5 text-sm">
+          {(["desktop", "mobile", "text"] as const).map((d) => (
+            <button key={d} onClick={() => setDevice(d)} className={cx("rounded-md px-3 py-1 font-medium", device === d ? "bg-white shadow-sm" : "text-slate-500")}>{t(`campaigns.designer.view.${d}`)}</button>
+          ))}
+        </div>
+        {subject !== undefined && <div className="min-w-0 flex-1 truncate text-sm"><span className="text-slate-500">{t("campaigns.designer.subject")}: </span><b>{subject}</b></div>}
+      </div>
+      {q.isPending ? <div className="flex justify-center py-20"><Spinner /></div> : q.error ? <Alert>{q.error.message}</Alert> : q.data && (
+        <>
+          {q.data.problems.length > 0 && <div className="mb-3"><Alert tone="info">{q.data.problems.join(" ")}</Alert></div>}
+          {device === "text" ? <pre className="max-h-[70vh] overflow-auto whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm">{q.data.text}</pre> : (
+            <div className="flex justify-center rounded-xl bg-slate-100 p-3">
+              <iframe title="preview" sandbox="" srcDoc={q.data.html} className="h-[70vh] rounded-lg border-0 bg-white shadow-lg transition-[width]" style={{ width: device === "mobile" ? 390 : "100%" }} />
+            </div>
+          )}
+        </>
+      )}
+    </Modal>
+  );
+}
+
+function TestModal({ id, email, dirty, onSave, onClose }: { id: string; email: string; dirty: boolean; onSave: () => Promise<unknown>; onClose: () => void }) {
+  const t = useT();
+  const [to, setTo] = useState(email);
+  const send = useMutation({
+    mutationFn: async () => {
+      if (dirty) await onSave();
+      return call(api.POST("/api/v1/campaigns/templates/{template_id}/test", { params: { path: { template_id: id } }, body: { emails: to.split(/[,;\s]+/).filter(Boolean) } }));
+    },
+  });
+  return (
+    <Modal title={t("campaigns.designer.test")} onClose={onClose}>
+      <div className="space-y-3">
+        <p className="text-sm text-slate-600">{t("campaigns.designer.testHint")}</p>
+        <input value={to} onChange={(e) => setTo(e.target.value)} className={inputCls} placeholder="you@example.com" />
+        {send.error && <Alert>{send.error.message}</Alert>}
+        {send.data && send.data.sent.length > 0 && <Alert tone="success">{t("campaigns.designer.testSent", { to: send.data.sent.join(", ") })}</Alert>}
+        {send.data && send.data.failed.length > 0 && <Alert>{send.data.failed.join(" ")}</Alert>}
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" onClick={onClose}>{t("common.close")}</Button>
+          <Button busy={send.isPending} onClick={() => send.mutate()}><Send className="size-4" />{t("campaigns.designer.sendTest")}</Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+function RejectModal({ onReject, onClose, busy }: { onReject: (note: string) => void; onClose: () => void; busy: boolean }) {
+  const t = useT();
+  const [note, setNote] = useState("");
+  return (
+    <Modal title={t("campaigns.designer.reject")} onClose={onClose}>
+      <div className="space-y-3">
+        <p className="text-sm text-slate-600">{t("campaigns.designer.rejectHint")}</p>
+        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={4} className={inputCls} />
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
+          <Button variant="danger" busy={busy} disabled={!note.trim()} onClick={() => onReject(note.trim())}><XCircle className="size-4" />{t("campaigns.designer.reject")}</Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}

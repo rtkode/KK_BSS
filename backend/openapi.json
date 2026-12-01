@@ -3565,7 +3565,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/app__modules__mail__router__TemplateOut"
+                    "$ref": "#/components/schemas/TemplateOut"
                   },
                   "title": "Response List Templates Api V1 Mail Templates Get"
                 }
@@ -3653,7 +3653,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__modules__mail__router__TemplateOut"
+                  "$ref": "#/components/schemas/TemplateOut"
                 }
               }
             }
@@ -3727,7 +3727,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__modules__mail__router__TemplateOut"
+                  "$ref": "#/components/schemas/TemplateOut"
                 }
               }
             }
@@ -7483,7 +7483,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__modules__storefronts__router__TemplateIn"
+                "$ref": "#/components/schemas/TemplateIn"
               }
             }
           }
@@ -13752,7 +13752,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/AccountOut"
+                    "$ref": "#/components/schemas/CampaignAccountOut"
                   },
                   "type": "array",
                   "title": "Response Accounts Api V1 Campaigns Accounts Get"
@@ -13807,7 +13807,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Overview"
+                  "$ref": "#/components/schemas/CampaignOverview"
                 }
               }
             }
@@ -14792,7 +14792,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__modules__campaigns__router__TemplateIn"
+                "$ref": "#/components/schemas/CampaignTemplateIn"
               }
             }
           }
@@ -14803,7 +14803,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__modules__campaigns__router__TemplateOut"
+                  "$ref": "#/components/schemas/CampaignTemplateOut"
                 }
               }
             }
@@ -14833,7 +14833,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PreviewIn"
+                "$ref": "#/components/schemas/CampaignPreviewIn"
               }
             }
           },
@@ -14845,7 +14845,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__modules__campaigns__router__PreviewOut"
+                  "$ref": "#/components/schemas/CampaignPreviewOut"
                 }
               }
             }
@@ -14887,7 +14887,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__modules__campaigns__router__TemplateOut"
+                  "$ref": "#/components/schemas/CampaignTemplateOut"
                 }
               }
             }
@@ -14937,7 +14937,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__modules__campaigns__router__TemplateOut"
+                  "$ref": "#/components/schemas/CampaignTemplateOut"
                 }
               }
             }
@@ -15012,7 +15012,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__modules__campaigns__router__TemplateOut"
+                  "$ref": "#/components/schemas/CampaignTemplateOut"
                 }
               }
             }
@@ -15064,7 +15064,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__modules__campaigns__router__TemplateOut"
+                  "$ref": "#/components/schemas/CampaignTemplateOut"
                 }
               }
             }
@@ -15116,7 +15116,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__modules__campaigns__router__TemplateOut"
+                  "$ref": "#/components/schemas/CampaignTemplateOut"
                 }
               }
             }
@@ -15168,7 +15168,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__modules__campaigns__router__TemplateOut"
+                  "$ref": "#/components/schemas/CampaignTemplateOut"
                 }
               }
             }
@@ -15210,7 +15210,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TestIn"
+                "$ref": "#/components/schemas/CampaignTestIn"
               }
             }
           }
@@ -15221,7 +15221,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TestOut"
+                  "$ref": "#/components/schemas/CampaignTestOut"
                 }
               }
             }
@@ -15837,7 +15837,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__modules__campaigns__router__PreviewOut"
+                  "$ref": "#/components/schemas/CampaignPreviewOut"
                 }
               }
             }
@@ -15879,7 +15879,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Report"
+                  "$ref": "#/components/schemas/CampaignReport"
                 }
               }
             }
@@ -18537,55 +18537,6 @@
         ],
         "title": "AccountGatewayOut"
       },
-      "AccountOut": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "type": {
-            "type": "string",
-            "title": "Type"
-          },
-          "own": {
-            "type": "boolean",
-            "title": "Own"
-          },
-          "contacts": {
-            "type": "integer",
-            "title": "Contacts"
-          },
-          "subscribed": {
-            "type": "integer",
-            "title": "Subscribed"
-          },
-          "active": {
-            "type": "integer",
-            "title": "Active"
-          },
-          "campaigns": {
-            "type": "integer",
-            "title": "Campaigns"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "name",
-          "type",
-          "own",
-          "contacts",
-          "subscribed",
-          "active",
-          "campaigns"
-        ],
-        "title": "AccountOut"
-      },
       "AccountPaymentsOut": {
         "properties": {
           "account": {
@@ -18740,45 +18691,6 @@
           "catalogues"
         ],
         "title": "AccountRow"
-      },
-      "AccountStat": {
-        "properties": {
-          "tenant_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Tenant Id"
-          },
-          "tenant_name": {
-            "type": "string",
-            "title": "Tenant Name"
-          },
-          "sent": {
-            "type": "integer",
-            "title": "Sent"
-          },
-          "opened": {
-            "type": "integer",
-            "title": "Opened"
-          },
-          "clicked": {
-            "type": "integer",
-            "title": "Clicked"
-          },
-          "failed": {
-            "type": "integer",
-            "title": "Failed"
-          }
-        },
-        "type": "object",
-        "required": [
-          "tenant_id",
-          "tenant_name",
-          "sent",
-          "opened",
-          "clicked",
-          "failed"
-        ],
-        "title": "AccountStat"
       },
       "ActionOut": {
         "properties": {
@@ -19346,7 +19258,7 @@
           },
           "hourly": {
             "items": {
-              "$ref": "#/components/schemas/app__modules__dashboard__router__HourPoint"
+              "$ref": "#/components/schemas/HourPoint"
             },
             "type": "array",
             "title": "Hourly"
@@ -21998,6 +21910,146 @@
         ],
         "title": "CallSummary"
       },
+      "CampaignAccountOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "own": {
+            "type": "boolean",
+            "title": "Own"
+          },
+          "contacts": {
+            "type": "integer",
+            "title": "Contacts"
+          },
+          "subscribed": {
+            "type": "integer",
+            "title": "Subscribed"
+          },
+          "active": {
+            "type": "integer",
+            "title": "Active"
+          },
+          "campaigns": {
+            "type": "integer",
+            "title": "Campaigns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "type",
+          "own",
+          "contacts",
+          "subscribed",
+          "active",
+          "campaigns"
+        ],
+        "title": "CampaignAccountOut"
+      },
+      "CampaignAccountStat": {
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "tenant_name": {
+            "type": "string",
+            "title": "Tenant Name"
+          },
+          "sent": {
+            "type": "integer",
+            "title": "Sent"
+          },
+          "opened": {
+            "type": "integer",
+            "title": "Opened"
+          },
+          "clicked": {
+            "type": "integer",
+            "title": "Clicked"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tenant_id",
+          "tenant_name",
+          "sent",
+          "opened",
+          "clicked",
+          "failed"
+        ],
+        "title": "CampaignAccountStat"
+      },
+      "CampaignDayPoint": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "title": "Day"
+          },
+          "sent": {
+            "type": "integer",
+            "title": "Sent"
+          },
+          "opened": {
+            "type": "integer",
+            "title": "Opened"
+          },
+          "clicked": {
+            "type": "integer",
+            "title": "Clicked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "sent",
+          "opened",
+          "clicked"
+        ],
+        "title": "CampaignDayPoint"
+      },
+      "CampaignHourPoint": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "opens": {
+            "type": "integer",
+            "title": "Opens"
+          },
+          "clicks": {
+            "type": "integer",
+            "title": "Clicks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "opens",
+          "clicks"
+        ],
+        "title": "CampaignHourPoint"
+      },
       "CampaignIn": {
         "properties": {
           "name": {
@@ -22086,6 +22138,29 @@
           "name"
         ],
         "title": "CampaignIn"
+      },
+      "CampaignLinkStat": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "clicks": {
+            "type": "integer",
+            "title": "Clicks"
+          },
+          "people": {
+            "type": "integer",
+            "title": "People"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "clicks",
+          "people"
+        ],
+        "title": "CampaignLinkStat"
       },
       "CampaignOut": {
         "properties": {
@@ -22371,6 +22446,192 @@
         ],
         "title": "CampaignOut"
       },
+      "CampaignOverview": {
+        "properties": {
+          "totals": {
+            "$ref": "#/components/schemas/CampaignTotals"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/CampaignDayPoint"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/CampaignRow"
+            },
+            "type": "array",
+            "title": "Recent"
+          },
+          "upcoming": {
+            "items": {
+              "$ref": "#/components/schemas/CampaignRow"
+            },
+            "type": "array",
+            "title": "Upcoming"
+          }
+        },
+        "type": "object",
+        "required": [
+          "totals",
+          "days",
+          "recent",
+          "upcoming"
+        ],
+        "title": "CampaignOverview"
+      },
+      "CampaignPreviewIn": {
+        "properties": {
+          "design": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Design"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Subject",
+            "default": ""
+          },
+          "preheader": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preheader"
+          },
+          "tenant_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "design"
+        ],
+        "title": "CampaignPreviewIn"
+      },
+      "CampaignPreviewOut": {
+        "properties": {
+          "html": {
+            "type": "string",
+            "title": "Html"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems"
+          }
+        },
+        "type": "object",
+        "required": [
+          "html",
+          "text",
+          "problems"
+        ],
+        "title": "CampaignPreviewOut"
+      },
+      "CampaignReport": {
+        "properties": {
+          "campaign": {
+            "$ref": "#/components/schemas/CampaignRow"
+          },
+          "delivery_rate": {
+            "type": "number",
+            "title": "Delivery Rate"
+          },
+          "open_rate": {
+            "type": "number",
+            "title": "Open Rate"
+          },
+          "click_rate": {
+            "type": "number",
+            "title": "Click Rate"
+          },
+          "click_to_open": {
+            "type": "number",
+            "title": "Click To Open"
+          },
+          "unsubscribe_rate": {
+            "type": "number",
+            "title": "Unsubscribe Rate"
+          },
+          "opens": {
+            "type": "integer",
+            "title": "Opens"
+          },
+          "clicks": {
+            "type": "integer",
+            "title": "Clicks"
+          },
+          "hours": {
+            "items": {
+              "$ref": "#/components/schemas/CampaignHourPoint"
+            },
+            "type": "array",
+            "title": "Hours"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/CampaignLinkStat"
+            },
+            "type": "array",
+            "title": "Links"
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/CampaignAccountStat"
+            },
+            "type": "array",
+            "title": "Accounts"
+          },
+          "errors": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "campaign",
+          "delivery_rate",
+          "open_rate",
+          "click_rate",
+          "click_to_open",
+          "unsubscribe_rate",
+          "opens",
+          "clicks",
+          "hours",
+          "links",
+          "accounts",
+          "errors"
+        ],
+        "title": "CampaignReport"
+      },
       "CampaignRow": {
         "properties": {
           "id": {
@@ -22564,6 +22825,396 @@
           "created_by"
         ],
         "title": "CampaignRow"
+      },
+      "CampaignTemplateIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "newsletter",
+              "offer",
+              "launch",
+              "banner",
+              "announcement",
+              "other"
+            ],
+            "title": "Category",
+            "default": "newsletter"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Subject",
+            "default": ""
+          },
+          "preheader": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preheader"
+          },
+          "design": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Design"
+          },
+          "copy_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copy From"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CampaignTemplateIn"
+      },
+      "CampaignTemplateOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "tenant_name": {
+            "type": "string",
+            "title": "Tenant Name"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "shared": {
+            "type": "boolean",
+            "title": "Shared"
+          },
+          "blocks": {
+            "type": "integer",
+            "title": "Blocks"
+          },
+          "own": {
+            "type": "boolean",
+            "title": "Own"
+          },
+          "can_edit": {
+            "type": "boolean",
+            "title": "Can Edit"
+          },
+          "submitted_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted By"
+          },
+          "reviewed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By"
+          },
+          "review_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Note"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          },
+          "used_by": {
+            "type": "integer",
+            "title": "Used By"
+          },
+          "thumb": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Thumb",
+            "description": "The design, for a thumbnail."
+          },
+          "preheader": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preheader"
+          },
+          "design": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Design"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryItem"
+            },
+            "type": "array",
+            "title": "History"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems"
+          },
+          "can_approve": {
+            "type": "boolean",
+            "title": "Can Approve"
+          },
+          "tags_used": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags Used"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tenant_id",
+          "tenant_name",
+          "name",
+          "category",
+          "subject",
+          "status",
+          "version",
+          "shared",
+          "blocks",
+          "own",
+          "can_edit",
+          "submitted_by",
+          "reviewed_by",
+          "review_note",
+          "updated_at",
+          "updated_by",
+          "used_by",
+          "preheader",
+          "design",
+          "history",
+          "problems",
+          "can_approve",
+          "tags_used"
+        ],
+        "title": "CampaignTemplateOut"
+      },
+      "CampaignTestIn": {
+        "properties": {
+          "emails": {
+            "items": {
+              "type": "string",
+              "format": "email"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Emails"
+          }
+        },
+        "type": "object",
+        "required": [
+          "emails"
+        ],
+        "title": "CampaignTestIn"
+      },
+      "CampaignTestOut": {
+        "properties": {
+          "sent": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sent"
+          },
+          "failed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sent",
+          "failed"
+        ],
+        "title": "CampaignTestOut"
+      },
+      "CampaignTotals": {
+        "properties": {
+          "contacts": {
+            "type": "integer",
+            "title": "Contacts"
+          },
+          "subscribed": {
+            "type": "integer",
+            "title": "Subscribed"
+          },
+          "unsubscribed": {
+            "type": "integer",
+            "title": "Unsubscribed"
+          },
+          "active": {
+            "type": "integer",
+            "title": "Active"
+          },
+          "inactive": {
+            "type": "integer",
+            "title": "Inactive"
+          },
+          "templates": {
+            "type": "integer",
+            "title": "Templates"
+          },
+          "templates_pending": {
+            "type": "integer",
+            "title": "Templates Pending"
+          },
+          "campaigns": {
+            "type": "integer",
+            "title": "Campaigns"
+          },
+          "scheduled": {
+            "type": "integer",
+            "title": "Scheduled"
+          },
+          "sending": {
+            "type": "integer",
+            "title": "Sending"
+          },
+          "sent_campaigns": {
+            "type": "integer",
+            "title": "Sent Campaigns"
+          },
+          "mails_sent": {
+            "type": "integer",
+            "title": "Mails Sent"
+          },
+          "mails_failed": {
+            "type": "integer",
+            "title": "Mails Failed"
+          },
+          "opened": {
+            "type": "integer",
+            "title": "Opened"
+          },
+          "clicked": {
+            "type": "integer",
+            "title": "Clicked"
+          },
+          "unsubscribes": {
+            "type": "integer",
+            "title": "Unsubscribes"
+          },
+          "open_rate": {
+            "type": "number",
+            "title": "Open Rate"
+          },
+          "click_rate": {
+            "type": "number",
+            "title": "Click Rate"
+          },
+          "delivery_rate": {
+            "type": "number",
+            "title": "Delivery Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "contacts",
+          "subscribed",
+          "unsubscribed",
+          "active",
+          "inactive",
+          "templates",
+          "templates_pending",
+          "campaigns",
+          "scheduled",
+          "sending",
+          "sent_campaigns",
+          "mails_sent",
+          "mails_failed",
+          "opened",
+          "clicked",
+          "unsubscribes",
+          "open_rate",
+          "click_rate",
+          "delivery_rate"
+        ],
+        "title": "CampaignTotals"
       },
       "CampaignUpdate": {
         "properties": {
@@ -31093,6 +31744,30 @@
         ],
         "title": "HoldingPartner"
       },
+      "HourPoint": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "ok": {
+            "type": "integer",
+            "title": "Ok"
+          },
+          "errors": {
+            "type": "integer",
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "ok",
+          "errors"
+        ],
+        "title": "HourPoint"
+      },
       "IccidOut": {
         "properties": {
           "slot": {
@@ -32630,29 +33305,6 @@
           "notes"
         ],
         "title": "LineOut"
-      },
-      "LinkStat": {
-        "properties": {
-          "url": {
-            "type": "string",
-            "title": "Url"
-          },
-          "clicks": {
-            "type": "integer",
-            "title": "Clicks"
-          },
-          "people": {
-            "type": "integer",
-            "title": "People"
-          }
-        },
-        "type": "object",
-        "required": [
-          "url",
-          "clicks",
-          "people"
-        ],
-        "title": "LinkStat"
       },
       "LiveApproval": {
         "properties": {
@@ -34827,42 +35479,6 @@
         ],
         "title": "OrderOut"
       },
-      "Overview": {
-        "properties": {
-          "totals": {
-            "$ref": "#/components/schemas/app__modules__campaigns__router__Totals"
-          },
-          "days": {
-            "items": {
-              "$ref": "#/components/schemas/app__modules__campaigns__router__DayPoint"
-            },
-            "type": "array",
-            "title": "Days"
-          },
-          "recent": {
-            "items": {
-              "$ref": "#/components/schemas/CampaignRow"
-            },
-            "type": "array",
-            "title": "Recent"
-          },
-          "upcoming": {
-            "items": {
-              "$ref": "#/components/schemas/CampaignRow"
-            },
-            "type": "array",
-            "title": "Upcoming"
-          }
-        },
-        "type": "object",
-        "required": [
-          "totals",
-          "days",
-          "recent",
-          "upcoming"
-        ],
-        "title": "Overview"
-      },
       "OverviewItem": {
         "properties": {
           "id": {
@@ -36699,50 +37315,6 @@
         "type": "object",
         "title": "PreviewForm"
       },
-      "PreviewIn": {
-        "properties": {
-          "design": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Design"
-          },
-          "subject": {
-            "type": "string",
-            "maxLength": 200,
-            "title": "Subject",
-            "default": ""
-          },
-          "preheader": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 200
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Preheader"
-          },
-          "tenant_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tenant Id"
-          }
-        },
-        "type": "object",
-        "required": [
-          "design"
-        ],
-        "title": "PreviewIn"
-      },
       "PreviewRow": {
         "properties": {
           "row": {
@@ -37389,7 +37961,7 @@
             "title": "State"
           },
           "totals": {
-            "$ref": "#/components/schemas/app__modules__promotions__router__Totals"
+            "$ref": "#/components/schemas/Totals"
           },
           "currency": {
             "anyOf": [
@@ -38016,7 +38588,7 @@
             "title": "State"
           },
           "totals": {
-            "$ref": "#/components/schemas/app__modules__promotions__router__Totals"
+            "$ref": "#/components/schemas/Totals"
           },
           "currency": {
             "anyOf": [
@@ -39755,86 +40327,6 @@
         },
         "type": "object",
         "title": "ReleaseIn"
-      },
-      "Report": {
-        "properties": {
-          "campaign": {
-            "$ref": "#/components/schemas/CampaignRow"
-          },
-          "delivery_rate": {
-            "type": "number",
-            "title": "Delivery Rate"
-          },
-          "open_rate": {
-            "type": "number",
-            "title": "Open Rate"
-          },
-          "click_rate": {
-            "type": "number",
-            "title": "Click Rate"
-          },
-          "click_to_open": {
-            "type": "number",
-            "title": "Click To Open"
-          },
-          "unsubscribe_rate": {
-            "type": "number",
-            "title": "Unsubscribe Rate"
-          },
-          "opens": {
-            "type": "integer",
-            "title": "Opens"
-          },
-          "clicks": {
-            "type": "integer",
-            "title": "Clicks"
-          },
-          "hours": {
-            "items": {
-              "$ref": "#/components/schemas/app__modules__campaigns__router__HourPoint"
-            },
-            "type": "array",
-            "title": "Hours"
-          },
-          "links": {
-            "items": {
-              "$ref": "#/components/schemas/LinkStat"
-            },
-            "type": "array",
-            "title": "Links"
-          },
-          "accounts": {
-            "items": {
-              "$ref": "#/components/schemas/AccountStat"
-            },
-            "type": "array",
-            "title": "Accounts"
-          },
-          "errors": {
-            "items": {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            "type": "array",
-            "title": "Errors"
-          }
-        },
-        "type": "object",
-        "required": [
-          "campaign",
-          "delivery_rate",
-          "open_rate",
-          "click_rate",
-          "click_to_open",
-          "unsubscribe_rate",
-          "opens",
-          "clicks",
-          "hours",
-          "links",
-          "accounts",
-          "errors"
-        ],
-        "title": "Report"
       },
       "ReportAccount": {
         "properties": {
@@ -48172,6 +48664,19 @@
         ],
         "title": "TemplateForm"
       },
+      "TemplateIn": {
+        "properties": {
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_active"
+        ],
+        "title": "TemplateIn"
+      },
       "TemplateList": {
         "properties": {
           "items": {
@@ -48195,6 +48700,113 @@
           "library"
         ],
         "title": "TemplateList"
+      },
+      "TemplateOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "variables": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Variables"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "button_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Button Label"
+          },
+          "has_button": {
+            "type": "boolean",
+            "title": "Has Button"
+          },
+          "customized": {
+            "type": "boolean",
+            "title": "Customized"
+          },
+          "inherited_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inherited From"
+          },
+          "default_subject": {
+            "type": "string",
+            "title": "Default Subject"
+          },
+          "default_body": {
+            "type": "string",
+            "title": "Default Body"
+          },
+          "default_button_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Button Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "language",
+          "name",
+          "description",
+          "variables",
+          "enabled",
+          "subject",
+          "body",
+          "button_label",
+          "has_button",
+          "customized",
+          "inherited_from",
+          "default_subject",
+          "default_body",
+          "default_button_label"
+        ],
+        "title": "TemplateOut"
       },
       "TemplateRow": {
         "properties": {
@@ -48299,6 +48911,12 @@
           "used_by": {
             "type": "integer",
             "title": "Used By"
+          },
+          "thumb": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Thumb",
+            "description": "The design, for a thumbnail."
           }
         },
         "type": "object",
@@ -48853,49 +49471,6 @@
         "type": "object",
         "title": "TenantUpdate"
       },
-      "TestIn": {
-        "properties": {
-          "emails": {
-            "items": {
-              "type": "string",
-              "format": "email"
-            },
-            "type": "array",
-            "maxItems": 5,
-            "minItems": 1,
-            "title": "Emails"
-          }
-        },
-        "type": "object",
-        "required": [
-          "emails"
-        ],
-        "title": "TestIn"
-      },
-      "TestOut": {
-        "properties": {
-          "sent": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Sent"
-          },
-          "failed": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Failed"
-          }
-        },
-        "type": "object",
-        "required": [
-          "sent",
-          "failed"
-        ],
-        "title": "TestOut"
-      },
       "TestResult": {
         "properties": {
           "ok": {
@@ -49021,6 +49596,77 @@
           "amount"
         ],
         "title": "TopUpIn"
+      },
+      "Totals": {
+        "properties": {
+          "bundles": {
+            "type": "integer",
+            "title": "Bundles"
+          },
+          "catalogues": {
+            "type": "integer",
+            "title": "Catalogues"
+          },
+          "below_cost": {
+            "type": "integer",
+            "title": "Below Cost"
+          },
+          "avg_discount_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Discount Pct"
+          },
+          "avg_margin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Margin"
+          },
+          "avg_margin_before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Margin Before"
+          },
+          "lowest_final": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lowest Final"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bundles",
+          "catalogues",
+          "below_cost",
+          "avg_discount_pct",
+          "avg_margin",
+          "avg_margin_before",
+          "lowest_final"
+        ],
+        "title": "Totals"
       },
       "TwoFactorForm": {
         "properties": {
@@ -50285,425 +50931,6 @@
         ],
         "title": "WalletTransaction"
       },
-      "app__modules__campaigns__router__DayPoint": {
-        "properties": {
-          "day": {
-            "type": "string",
-            "title": "Day"
-          },
-          "sent": {
-            "type": "integer",
-            "title": "Sent"
-          },
-          "opened": {
-            "type": "integer",
-            "title": "Opened"
-          },
-          "clicked": {
-            "type": "integer",
-            "title": "Clicked"
-          }
-        },
-        "type": "object",
-        "required": [
-          "day",
-          "sent",
-          "opened",
-          "clicked"
-        ],
-        "title": "DayPoint"
-      },
-      "app__modules__campaigns__router__HourPoint": {
-        "properties": {
-          "at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "At"
-          },
-          "opens": {
-            "type": "integer",
-            "title": "Opens"
-          },
-          "clicks": {
-            "type": "integer",
-            "title": "Clicks"
-          }
-        },
-        "type": "object",
-        "required": [
-          "at",
-          "opens",
-          "clicks"
-        ],
-        "title": "HourPoint"
-      },
-      "app__modules__campaigns__router__PreviewOut": {
-        "properties": {
-          "html": {
-            "type": "string",
-            "title": "Html"
-          },
-          "text": {
-            "type": "string",
-            "title": "Text"
-          },
-          "problems": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Problems"
-          }
-        },
-        "type": "object",
-        "required": [
-          "html",
-          "text",
-          "problems"
-        ],
-        "title": "PreviewOut"
-      },
-      "app__modules__campaigns__router__TemplateIn": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 120,
-            "minLength": 1,
-            "title": "Name"
-          },
-          "category": {
-            "type": "string",
-            "enum": [
-              "newsletter",
-              "offer",
-              "launch",
-              "banner",
-              "announcement",
-              "other"
-            ],
-            "title": "Category",
-            "default": "newsletter"
-          },
-          "subject": {
-            "type": "string",
-            "maxLength": 200,
-            "title": "Subject",
-            "default": ""
-          },
-          "preheader": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 200
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Preheader"
-          },
-          "design": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Design"
-          },
-          "copy_from": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 36
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Copy From"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "title": "TemplateIn"
-      },
-      "app__modules__campaigns__router__TemplateOut": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "tenant_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Tenant Id"
-          },
-          "tenant_name": {
-            "type": "string",
-            "title": "Tenant Name"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "category": {
-            "type": "string",
-            "title": "Category"
-          },
-          "subject": {
-            "type": "string",
-            "title": "Subject"
-          },
-          "status": {
-            "type": "string",
-            "title": "Status"
-          },
-          "version": {
-            "type": "integer",
-            "title": "Version"
-          },
-          "shared": {
-            "type": "boolean",
-            "title": "Shared"
-          },
-          "blocks": {
-            "type": "integer",
-            "title": "Blocks"
-          },
-          "own": {
-            "type": "boolean",
-            "title": "Own"
-          },
-          "can_edit": {
-            "type": "boolean",
-            "title": "Can Edit"
-          },
-          "submitted_by": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Submitted By"
-          },
-          "reviewed_by": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reviewed By"
-          },
-          "review_note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Review Note"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Updated At"
-          },
-          "updated_by": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Updated By"
-          },
-          "used_by": {
-            "type": "integer",
-            "title": "Used By"
-          },
-          "preheader": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Preheader"
-          },
-          "design": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Design"
-          },
-          "history": {
-            "items": {
-              "$ref": "#/components/schemas/HistoryItem"
-            },
-            "type": "array",
-            "title": "History"
-          },
-          "problems": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Problems"
-          },
-          "can_approve": {
-            "type": "boolean",
-            "title": "Can Approve"
-          },
-          "tags_used": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Tags Used"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "tenant_id",
-          "tenant_name",
-          "name",
-          "category",
-          "subject",
-          "status",
-          "version",
-          "shared",
-          "blocks",
-          "own",
-          "can_edit",
-          "submitted_by",
-          "reviewed_by",
-          "review_note",
-          "updated_at",
-          "updated_by",
-          "used_by",
-          "preheader",
-          "design",
-          "history",
-          "problems",
-          "can_approve",
-          "tags_used"
-        ],
-        "title": "TemplateOut"
-      },
-      "app__modules__campaigns__router__Totals": {
-        "properties": {
-          "contacts": {
-            "type": "integer",
-            "title": "Contacts"
-          },
-          "subscribed": {
-            "type": "integer",
-            "title": "Subscribed"
-          },
-          "unsubscribed": {
-            "type": "integer",
-            "title": "Unsubscribed"
-          },
-          "active": {
-            "type": "integer",
-            "title": "Active"
-          },
-          "inactive": {
-            "type": "integer",
-            "title": "Inactive"
-          },
-          "templates": {
-            "type": "integer",
-            "title": "Templates"
-          },
-          "templates_pending": {
-            "type": "integer",
-            "title": "Templates Pending"
-          },
-          "campaigns": {
-            "type": "integer",
-            "title": "Campaigns"
-          },
-          "scheduled": {
-            "type": "integer",
-            "title": "Scheduled"
-          },
-          "sending": {
-            "type": "integer",
-            "title": "Sending"
-          },
-          "sent_campaigns": {
-            "type": "integer",
-            "title": "Sent Campaigns"
-          },
-          "mails_sent": {
-            "type": "integer",
-            "title": "Mails Sent"
-          },
-          "mails_failed": {
-            "type": "integer",
-            "title": "Mails Failed"
-          },
-          "opened": {
-            "type": "integer",
-            "title": "Opened"
-          },
-          "clicked": {
-            "type": "integer",
-            "title": "Clicked"
-          },
-          "unsubscribes": {
-            "type": "integer",
-            "title": "Unsubscribes"
-          },
-          "open_rate": {
-            "type": "number",
-            "title": "Open Rate"
-          },
-          "click_rate": {
-            "type": "number",
-            "title": "Click Rate"
-          },
-          "delivery_rate": {
-            "type": "number",
-            "title": "Delivery Rate"
-          }
-        },
-        "type": "object",
-        "required": [
-          "contacts",
-          "subscribed",
-          "unsubscribed",
-          "active",
-          "inactive",
-          "templates",
-          "templates_pending",
-          "campaigns",
-          "scheduled",
-          "sending",
-          "sent_campaigns",
-          "mails_sent",
-          "mails_failed",
-          "opened",
-          "clicked",
-          "unsubscribes",
-          "open_rate",
-          "click_rate",
-          "delivery_rate"
-        ],
-        "title": "Totals"
-      },
       "app__modules__dashboard__router__DayPoint": {
         "properties": {
           "day": {
@@ -50727,30 +50954,6 @@
           "activated"
         ],
         "title": "DayPoint"
-      },
-      "app__modules__dashboard__router__HourPoint": {
-        "properties": {
-          "at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "At"
-          },
-          "ok": {
-            "type": "integer",
-            "title": "Ok"
-          },
-          "errors": {
-            "type": "integer",
-            "title": "Errors"
-          }
-        },
-        "type": "object",
-        "required": [
-          "at",
-          "ok",
-          "errors"
-        ],
-        "title": "HourPoint"
       },
       "app__modules__geo__router__LegacyResult": {
         "properties": {
@@ -50975,113 +51178,6 @@
         ],
         "title": "PreviewOut"
       },
-      "app__modules__mail__router__TemplateOut": {
-        "properties": {
-          "key": {
-            "type": "string",
-            "title": "Key"
-          },
-          "language": {
-            "type": "string",
-            "title": "Language"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "description": {
-            "type": "string",
-            "title": "Description"
-          },
-          "variables": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Variables"
-          },
-          "enabled": {
-            "type": "boolean",
-            "title": "Enabled"
-          },
-          "subject": {
-            "type": "string",
-            "title": "Subject"
-          },
-          "body": {
-            "type": "string",
-            "title": "Body"
-          },
-          "button_label": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Button Label"
-          },
-          "has_button": {
-            "type": "boolean",
-            "title": "Has Button"
-          },
-          "customized": {
-            "type": "boolean",
-            "title": "Customized"
-          },
-          "inherited_from": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Inherited From"
-          },
-          "default_subject": {
-            "type": "string",
-            "title": "Default Subject"
-          },
-          "default_body": {
-            "type": "string",
-            "title": "Default Body"
-          },
-          "default_button_label": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Default Button Label"
-          }
-        },
-        "type": "object",
-        "required": [
-          "key",
-          "language",
-          "name",
-          "description",
-          "variables",
-          "enabled",
-          "subject",
-          "body",
-          "button_label",
-          "has_button",
-          "customized",
-          "inherited_from",
-          "default_subject",
-          "default_body",
-          "default_button_label"
-        ],
-        "title": "TemplateOut"
-      },
       "app__modules__partners__rates__ActivateIn": {
         "properties": {
           "accept_below_cost": {
@@ -51187,7 +51283,7 @@
             "title": "Items"
           },
           "totals": {
-            "$ref": "#/components/schemas/app__modules__promotions__router__Totals"
+            "$ref": "#/components/schemas/Totals"
           },
           "currency": {
             "anyOf": [
@@ -51208,90 +51304,6 @@
           "currency"
         ],
         "title": "PreviewOut"
-      },
-      "app__modules__promotions__router__Totals": {
-        "properties": {
-          "bundles": {
-            "type": "integer",
-            "title": "Bundles"
-          },
-          "catalogues": {
-            "type": "integer",
-            "title": "Catalogues"
-          },
-          "below_cost": {
-            "type": "integer",
-            "title": "Below Cost"
-          },
-          "avg_discount_pct": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Avg Discount Pct"
-          },
-          "avg_margin": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Avg Margin"
-          },
-          "avg_margin_before": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Avg Margin Before"
-          },
-          "lowest_final": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Lowest Final"
-          }
-        },
-        "type": "object",
-        "required": [
-          "bundles",
-          "catalogues",
-          "below_cost",
-          "avg_discount_pct",
-          "avg_margin",
-          "avg_margin_before",
-          "lowest_final"
-        ],
-        "title": "Totals"
-      },
-      "app__modules__storefronts__router__TemplateIn": {
-        "properties": {
-          "is_active": {
-            "type": "boolean",
-            "title": "Is Active"
-          }
-        },
-        "type": "object",
-        "required": [
-          "is_active"
-        ],
-        "title": "TemplateIn"
       },
       "app__modules__suppliers__rates__RowIssue": {
         "properties": {

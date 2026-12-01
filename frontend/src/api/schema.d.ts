@@ -5662,28 +5662,6 @@ export interface components {
             /** Updated By */
             updated_by: string | null;
         };
-        /** AccountOut */
-        AccountOut: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Name */
-            name: string;
-            /** Type */
-            type: string;
-            /** Own */
-            own: boolean;
-            /** Contacts */
-            contacts: number;
-            /** Subscribed */
-            subscribed: number;
-            /** Active */
-            active: number;
-            /** Campaigns */
-            campaigns: number;
-        };
         /** AccountPaymentsOut */
         AccountPaymentsOut: {
             account: components["schemas"]["PayAccount"];
@@ -5747,24 +5725,6 @@ export interface components {
             below_cost: number;
             /** Logo Url */
             logo_url?: string | null;
-        };
-        /** AccountStat */
-        AccountStat: {
-            /**
-             * Tenant Id
-             * Format: uuid
-             */
-            tenant_id: string;
-            /** Tenant Name */
-            tenant_name: string;
-            /** Sent */
-            sent: number;
-            /** Opened */
-            opened: number;
-            /** Clicked */
-            clicked: number;
-            /** Failed */
-            failed: number;
         };
         /** ActionOut */
         ActionOut: {
@@ -5946,7 +5906,7 @@ export interface components {
             /** Last Request At */
             last_request_at: string | null;
             /** Hourly */
-            hourly: components["schemas"]["app__modules__dashboard__router__HourPoint"][];
+            hourly: components["schemas"]["HourPoint"][];
         };
         /** AppearanceUpdate */
         AppearanceUpdate: {
@@ -6672,6 +6632,69 @@ export interface components {
              */
             created_at: string;
         };
+        /** CampaignAccountOut */
+        CampaignAccountOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            /** Own */
+            own: boolean;
+            /** Contacts */
+            contacts: number;
+            /** Subscribed */
+            subscribed: number;
+            /** Active */
+            active: number;
+            /** Campaigns */
+            campaigns: number;
+        };
+        /** CampaignAccountStat */
+        CampaignAccountStat: {
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Sent */
+            sent: number;
+            /** Opened */
+            opened: number;
+            /** Clicked */
+            clicked: number;
+            /** Failed */
+            failed: number;
+        };
+        /** CampaignDayPoint */
+        CampaignDayPoint: {
+            /** Day */
+            day: string;
+            /** Sent */
+            sent: number;
+            /** Opened */
+            opened: number;
+            /** Clicked */
+            clicked: number;
+        };
+        /** CampaignHourPoint */
+        CampaignHourPoint: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Opens */
+            opens: number;
+            /** Clicks */
+            clicks: number;
+        };
         /** CampaignIn */
         CampaignIn: {
             /** Name */
@@ -6705,6 +6728,15 @@ export interface components {
              * @default true
              */
             track_clicks: boolean;
+        };
+        /** CampaignLinkStat */
+        CampaignLinkStat: {
+            /** Url */
+            url: string;
+            /** Clicks */
+            clicks: number;
+            /** People */
+            people: number;
         };
         /** CampaignOut */
         CampaignOut: {
@@ -6788,6 +6820,69 @@ export interface components {
             mail_server: boolean;
             estimate: components["schemas"]["AudienceEstimate"] | null;
         };
+        /** CampaignOverview */
+        CampaignOverview: {
+            totals: components["schemas"]["CampaignTotals"];
+            /** Days */
+            days: components["schemas"]["CampaignDayPoint"][];
+            /** Recent */
+            recent: components["schemas"]["CampaignRow"][];
+            /** Upcoming */
+            upcoming: components["schemas"]["CampaignRow"][];
+        };
+        /** CampaignPreviewIn */
+        CampaignPreviewIn: {
+            /** Design */
+            design: {
+                [key: string]: unknown;
+            };
+            /**
+             * Subject
+             * @default
+             */
+            subject: string;
+            /** Preheader */
+            preheader?: string | null;
+            /** Tenant Id */
+            tenant_id?: string | null;
+        };
+        /** CampaignPreviewOut */
+        CampaignPreviewOut: {
+            /** Html */
+            html: string;
+            /** Text */
+            text: string;
+            /** Problems */
+            problems: string[];
+        };
+        /** CampaignReport */
+        CampaignReport: {
+            campaign: components["schemas"]["CampaignRow"];
+            /** Delivery Rate */
+            delivery_rate: number;
+            /** Open Rate */
+            open_rate: number;
+            /** Click Rate */
+            click_rate: number;
+            /** Click To Open */
+            click_to_open: number;
+            /** Unsubscribe Rate */
+            unsubscribe_rate: number;
+            /** Opens */
+            opens: number;
+            /** Clicks */
+            clicks: number;
+            /** Hours */
+            hours: components["schemas"]["CampaignHourPoint"][];
+            /** Links */
+            links: components["schemas"]["CampaignLinkStat"][];
+            /** Accounts */
+            accounts: components["schemas"]["CampaignAccountStat"][];
+            /** Errors */
+            errors: {
+                [key: string]: unknown;
+            }[];
+        };
         /** CampaignRow */
         CampaignRow: {
             /** Id */
@@ -6846,6 +6941,149 @@ export interface components {
             created_at: string;
             /** Created By */
             created_by: string | null;
+        };
+        /** CampaignTemplateIn */
+        CampaignTemplateIn: {
+            /** Name */
+            name: string;
+            /**
+             * Category
+             * @default newsletter
+             * @enum {string}
+             */
+            category: "newsletter" | "offer" | "launch" | "banner" | "announcement" | "other";
+            /**
+             * Subject
+             * @default
+             */
+            subject: string;
+            /** Preheader */
+            preheader?: string | null;
+            /** Design */
+            design?: {
+                [key: string]: unknown;
+            };
+            /** Copy From */
+            copy_from?: string | null;
+        };
+        /** CampaignTemplateOut */
+        CampaignTemplateOut: {
+            /** Id */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Name */
+            name: string;
+            /** Category */
+            category: string;
+            /** Subject */
+            subject: string;
+            /** Status */
+            status: string;
+            /** Version */
+            version: number;
+            /** Shared */
+            shared: boolean;
+            /** Blocks */
+            blocks: number;
+            /** Own */
+            own: boolean;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Submitted By */
+            submitted_by: string | null;
+            /** Reviewed By */
+            reviewed_by: string | null;
+            /** Review Note */
+            review_note: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Updated By */
+            updated_by: string | null;
+            /** Used By */
+            used_by: number;
+            /**
+             * Thumb
+             * @description The design, for a thumbnail.
+             */
+            thumb?: {
+                [key: string]: unknown;
+            };
+            /** Preheader */
+            preheader: string | null;
+            /** Design */
+            design: {
+                [key: string]: unknown;
+            };
+            /** History */
+            history: components["schemas"]["HistoryItem"][];
+            /** Problems */
+            problems: string[];
+            /** Can Approve */
+            can_approve: boolean;
+            /** Tags Used */
+            tags_used: string[];
+        };
+        /** CampaignTestIn */
+        CampaignTestIn: {
+            /** Emails */
+            emails: string[];
+        };
+        /** CampaignTestOut */
+        CampaignTestOut: {
+            /** Sent */
+            sent: string[];
+            /** Failed */
+            failed: string[];
+        };
+        /** CampaignTotals */
+        CampaignTotals: {
+            /** Contacts */
+            contacts: number;
+            /** Subscribed */
+            subscribed: number;
+            /** Unsubscribed */
+            unsubscribed: number;
+            /** Active */
+            active: number;
+            /** Inactive */
+            inactive: number;
+            /** Templates */
+            templates: number;
+            /** Templates Pending */
+            templates_pending: number;
+            /** Campaigns */
+            campaigns: number;
+            /** Scheduled */
+            scheduled: number;
+            /** Sending */
+            sending: number;
+            /** Sent Campaigns */
+            sent_campaigns: number;
+            /** Mails Sent */
+            mails_sent: number;
+            /** Mails Failed */
+            mails_failed: number;
+            /** Opened */
+            opened: number;
+            /** Clicked */
+            clicked: number;
+            /** Unsubscribes */
+            unsubscribes: number;
+            /** Open Rate */
+            open_rate: number;
+            /** Click Rate */
+            click_rate: number;
+            /** Delivery Rate */
+            delivery_rate: number;
         };
         /** CampaignUpdate */
         CampaignUpdate: {
@@ -9391,6 +9629,18 @@ export interface components {
             /** Logo Url */
             logo_url?: string | null;
         };
+        /** HourPoint */
+        HourPoint: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Ok */
+            ok: number;
+            /** Errors */
+            errors: number;
+        };
         /** IccidOut */
         IccidOut: {
             /** Slot */
@@ -9944,15 +10194,6 @@ export interface components {
             /** Notes */
             notes: string | null;
             cost_now?: components["schemas"]["RateValues"] | null;
-        };
-        /** LinkStat */
-        LinkStat: {
-            /** Url */
-            url: string;
-            /** Clicks */
-            clicks: number;
-            /** People */
-            people: number;
         };
         /** LiveApproval */
         LiveApproval: {
@@ -10620,16 +10861,6 @@ export interface components {
             /** Paid At */
             paid_at: string | null;
         };
-        /** Overview */
-        Overview: {
-            totals: components["schemas"]["app__modules__campaigns__router__Totals"];
-            /** Days */
-            days: components["schemas"]["app__modules__campaigns__router__DayPoint"][];
-            /** Recent */
-            recent: components["schemas"]["CampaignRow"][];
-            /** Upcoming */
-            upcoming: components["schemas"]["CampaignRow"][];
-        };
         /**
          * OverviewItem
          * @description One supplier's rate card at a glance.
@@ -11173,22 +11404,6 @@ export interface components {
             /** Button Label */
             button_label?: string | null;
         };
-        /** PreviewIn */
-        PreviewIn: {
-            /** Design */
-            design: {
-                [key: string]: unknown;
-            };
-            /**
-             * Subject
-             * @default
-             */
-            subject: string;
-            /** Preheader */
-            preheader?: string | null;
-            /** Tenant Id */
-            tenant_id?: string | null;
-        };
         /** PreviewRow */
         PreviewRow: {
             /** Row */
@@ -11415,7 +11630,7 @@ export interface components {
              * @enum {string}
              */
             state: "draft" | "paused" | "archived" | "scheduled" | "expired" | "used_up" | "live";
-            totals: components["schemas"]["app__modules__promotions__router__Totals"];
+            totals: components["schemas"]["Totals"];
             /** Currency */
             currency: string | null;
             /** Created By */
@@ -11592,7 +11807,7 @@ export interface components {
              * @enum {string}
              */
             state: "draft" | "paused" | "archived" | "scheduled" | "expired" | "used_up" | "live";
-            totals: components["schemas"]["app__modules__promotions__router__Totals"];
+            totals: components["schemas"]["Totals"];
             /** Currency */
             currency: string | null;
             /** Created By */
@@ -12092,34 +12307,6 @@ export interface components {
              * @default false
              */
             apply: boolean;
-        };
-        /** Report */
-        Report: {
-            campaign: components["schemas"]["CampaignRow"];
-            /** Delivery Rate */
-            delivery_rate: number;
-            /** Open Rate */
-            open_rate: number;
-            /** Click Rate */
-            click_rate: number;
-            /** Click To Open */
-            click_to_open: number;
-            /** Unsubscribe Rate */
-            unsubscribe_rate: number;
-            /** Opens */
-            opens: number;
-            /** Clicks */
-            clicks: number;
-            /** Hours */
-            hours: components["schemas"]["app__modules__campaigns__router__HourPoint"][];
-            /** Links */
-            links: components["schemas"]["LinkStat"][];
-            /** Accounts */
-            accounts: components["schemas"]["AccountStat"][];
-            /** Errors */
-            errors: {
-                [key: string]: unknown;
-            }[];
         };
         /** ReportAccount */
         ReportAccount: {
@@ -14418,12 +14605,50 @@ export interface components {
             /** Button Label */
             button_label?: string | null;
         };
+        /** TemplateIn */
+        TemplateIn: {
+            /** Is Active */
+            is_active: boolean;
+        };
         /** TemplateList */
         TemplateList: {
             /** Items */
             items: components["schemas"]["TemplateRow"][];
             /** Library */
             library: components["schemas"]["TemplateRow"][];
+        };
+        /** TemplateOut */
+        TemplateOut: {
+            /** Key */
+            key: string;
+            /** Language */
+            language: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Variables */
+            variables: string[];
+            /** Enabled */
+            enabled: boolean;
+            /** Subject */
+            subject: string;
+            /** Body */
+            body: string;
+            /** Button Label */
+            button_label: string | null;
+            /** Has Button */
+            has_button: boolean;
+            /** Customized */
+            customized: boolean;
+            /** Inherited From */
+            inherited_from: string | null;
+            /** Default Subject */
+            default_subject: string;
+            /** Default Body */
+            default_body: string;
+            /** Default Button Label */
+            default_button_label: string | null;
         };
         /** TemplateRow */
         TemplateRow: {
@@ -14469,6 +14694,13 @@ export interface components {
             updated_by: string | null;
             /** Used By */
             used_by: number;
+            /**
+             * Thumb
+             * @description The design, for a thumbnail.
+             */
+            thumb?: {
+                [key: string]: unknown;
+            };
         };
         /** TemplateUpdate */
         TemplateUpdate: {
@@ -14636,18 +14868,6 @@ export interface components {
             name?: string | null;
             status?: components["schemas"]["TenantStatus"] | null;
         };
-        /** TestIn */
-        TestIn: {
-            /** Emails */
-            emails: string[];
-        };
-        /** TestOut */
-        TestOut: {
-            /** Sent */
-            sent: string[];
-            /** Failed */
-            failed: string[];
-        };
         /** TestResult */
         TestResult: {
             /** Ok */
@@ -14684,6 +14904,23 @@ export interface components {
             reference?: string | null;
             /** Note */
             note?: string | null;
+        };
+        /** Totals */
+        Totals: {
+            /** Bundles */
+            bundles: number;
+            /** Catalogues */
+            catalogues: number;
+            /** Below Cost */
+            below_cost: number;
+            /** Avg Discount Pct */
+            avg_discount_pct: number | null;
+            /** Avg Margin */
+            avg_margin: number | null;
+            /** Avg Margin Before */
+            avg_margin_before: number | null;
+            /** Lowest Final */
+            lowest_final: number | null;
         };
         /** TwoFactorForm */
         TwoFactorForm: {
@@ -15109,162 +15346,6 @@ export interface components {
             reference: string | null;
         };
         /** DayPoint */
-        app__modules__campaigns__router__DayPoint: {
-            /** Day */
-            day: string;
-            /** Sent */
-            sent: number;
-            /** Opened */
-            opened: number;
-            /** Clicked */
-            clicked: number;
-        };
-        /** HourPoint */
-        app__modules__campaigns__router__HourPoint: {
-            /**
-             * At
-             * Format: date-time
-             */
-            at: string;
-            /** Opens */
-            opens: number;
-            /** Clicks */
-            clicks: number;
-        };
-        /** PreviewOut */
-        app__modules__campaigns__router__PreviewOut: {
-            /** Html */
-            html: string;
-            /** Text */
-            text: string;
-            /** Problems */
-            problems: string[];
-        };
-        /** TemplateIn */
-        app__modules__campaigns__router__TemplateIn: {
-            /** Name */
-            name: string;
-            /**
-             * Category
-             * @default newsletter
-             * @enum {string}
-             */
-            category: "newsletter" | "offer" | "launch" | "banner" | "announcement" | "other";
-            /**
-             * Subject
-             * @default
-             */
-            subject: string;
-            /** Preheader */
-            preheader?: string | null;
-            /** Design */
-            design?: {
-                [key: string]: unknown;
-            };
-            /** Copy From */
-            copy_from?: string | null;
-        };
-        /** TemplateOut */
-        app__modules__campaigns__router__TemplateOut: {
-            /** Id */
-            id: string;
-            /**
-             * Tenant Id
-             * Format: uuid
-             */
-            tenant_id: string;
-            /** Tenant Name */
-            tenant_name: string;
-            /** Name */
-            name: string;
-            /** Category */
-            category: string;
-            /** Subject */
-            subject: string;
-            /** Status */
-            status: string;
-            /** Version */
-            version: number;
-            /** Shared */
-            shared: boolean;
-            /** Blocks */
-            blocks: number;
-            /** Own */
-            own: boolean;
-            /** Can Edit */
-            can_edit: boolean;
-            /** Submitted By */
-            submitted_by: string | null;
-            /** Reviewed By */
-            reviewed_by: string | null;
-            /** Review Note */
-            review_note: string | null;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-            /** Updated By */
-            updated_by: string | null;
-            /** Used By */
-            used_by: number;
-            /** Preheader */
-            preheader: string | null;
-            /** Design */
-            design: {
-                [key: string]: unknown;
-            };
-            /** History */
-            history: components["schemas"]["HistoryItem"][];
-            /** Problems */
-            problems: string[];
-            /** Can Approve */
-            can_approve: boolean;
-            /** Tags Used */
-            tags_used: string[];
-        };
-        /** Totals */
-        app__modules__campaigns__router__Totals: {
-            /** Contacts */
-            contacts: number;
-            /** Subscribed */
-            subscribed: number;
-            /** Unsubscribed */
-            unsubscribed: number;
-            /** Active */
-            active: number;
-            /** Inactive */
-            inactive: number;
-            /** Templates */
-            templates: number;
-            /** Templates Pending */
-            templates_pending: number;
-            /** Campaigns */
-            campaigns: number;
-            /** Scheduled */
-            scheduled: number;
-            /** Sending */
-            sending: number;
-            /** Sent Campaigns */
-            sent_campaigns: number;
-            /** Mails Sent */
-            mails_sent: number;
-            /** Mails Failed */
-            mails_failed: number;
-            /** Opened */
-            opened: number;
-            /** Clicked */
-            clicked: number;
-            /** Unsubscribes */
-            unsubscribes: number;
-            /** Open Rate */
-            open_rate: number;
-            /** Click Rate */
-            click_rate: number;
-            /** Delivery Rate */
-            delivery_rate: number;
-        };
-        /** DayPoint */
         app__modules__dashboard__router__DayPoint: {
             /**
              * Day
@@ -15275,18 +15356,6 @@ export interface components {
             added: number;
             /** Activated */
             activated: number;
-        };
-        /** HourPoint */
-        app__modules__dashboard__router__HourPoint: {
-            /**
-             * At
-             * Format: date-time
-             */
-            at: string;
-            /** Ok */
-            ok: number;
-            /** Errors */
-            errors: number;
         };
         /** LegacyResult */
         app__modules__geo__router__LegacyResult: {
@@ -15366,39 +15435,6 @@ export interface components {
             /** Text */
             text: string;
         };
-        /** TemplateOut */
-        app__modules__mail__router__TemplateOut: {
-            /** Key */
-            key: string;
-            /** Language */
-            language: string;
-            /** Name */
-            name: string;
-            /** Description */
-            description: string;
-            /** Variables */
-            variables: string[];
-            /** Enabled */
-            enabled: boolean;
-            /** Subject */
-            subject: string;
-            /** Body */
-            body: string;
-            /** Button Label */
-            button_label: string | null;
-            /** Has Button */
-            has_button: boolean;
-            /** Customized */
-            customized: boolean;
-            /** Inherited From */
-            inherited_from: string | null;
-            /** Default Subject */
-            default_subject: string;
-            /** Default Body */
-            default_body: string;
-            /** Default Button Label */
-            default_button_label: string | null;
-        };
         /** ActivateIn */
         app__modules__partners__rates__ActivateIn: {
             /**
@@ -15442,31 +15478,9 @@ export interface components {
         app__modules__promotions__router__PreviewOut: {
             /** Items */
             items: components["schemas"]["ItemOut"][];
-            totals: components["schemas"]["app__modules__promotions__router__Totals"];
+            totals: components["schemas"]["Totals"];
             /** Currency */
             currency: string | null;
-        };
-        /** Totals */
-        app__modules__promotions__router__Totals: {
-            /** Bundles */
-            bundles: number;
-            /** Catalogues */
-            catalogues: number;
-            /** Below Cost */
-            below_cost: number;
-            /** Avg Discount Pct */
-            avg_discount_pct: number | null;
-            /** Avg Margin */
-            avg_margin: number | null;
-            /** Avg Margin Before */
-            avg_margin_before: number | null;
-            /** Lowest Final */
-            lowest_final: number | null;
-        };
-        /** TemplateIn */
-        app__modules__storefronts__router__TemplateIn: {
-            /** Is Active */
-            is_active: boolean;
         };
         /** RowIssue */
         app__modules__suppliers__rates__RowIssue: {
@@ -17979,7 +17993,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__mail__router__TemplateOut"][];
+                    "application/json": components["schemas"]["TemplateOut"][];
                 };
             };
             /** @description Validation Error */
@@ -18017,7 +18031,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__mail__router__TemplateOut"];
+                    "application/json": components["schemas"]["TemplateOut"];
                 };
             };
             /** @description Validation Error */
@@ -18051,7 +18065,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__mail__router__TemplateOut"];
+                    "application/json": components["schemas"]["TemplateOut"];
                 };
             };
             /** @description Validation Error */
@@ -20525,7 +20539,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__modules__storefronts__router__TemplateIn"];
+                "application/json": components["schemas"]["TemplateIn"];
             };
         };
         responses: {
@@ -24069,7 +24083,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AccountOut"][];
+                    "application/json": components["schemas"]["CampaignAccountOut"][];
                 };
             };
         };
@@ -24092,7 +24106,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Overview"];
+                    "application/json": components["schemas"]["CampaignOverview"];
                 };
             };
             /** @description Validation Error */
@@ -24629,7 +24643,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__modules__campaigns__router__TemplateIn"];
+                "application/json": components["schemas"]["CampaignTemplateIn"];
             };
         };
         responses: {
@@ -24639,7 +24653,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__campaigns__router__TemplateOut"];
+                    "application/json": components["schemas"]["CampaignTemplateOut"];
                 };
             };
             /** @description Validation Error */
@@ -24662,7 +24676,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PreviewIn"];
+                "application/json": components["schemas"]["CampaignPreviewIn"];
             };
         };
         responses: {
@@ -24672,7 +24686,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__campaigns__router__PreviewOut"];
+                    "application/json": components["schemas"]["CampaignPreviewOut"];
                 };
             };
             /** @description Validation Error */
@@ -24703,7 +24717,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__campaigns__router__TemplateOut"];
+                    "application/json": components["schemas"]["CampaignTemplateOut"];
                 };
             };
             /** @description Validation Error */
@@ -24738,7 +24752,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__campaigns__router__TemplateOut"];
+                    "application/json": components["schemas"]["CampaignTemplateOut"];
                 };
             };
             /** @description Validation Error */
@@ -24798,7 +24812,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__campaigns__router__TemplateOut"];
+                    "application/json": components["schemas"]["CampaignTemplateOut"];
                 };
             };
             /** @description Validation Error */
@@ -24833,7 +24847,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__campaigns__router__TemplateOut"];
+                    "application/json": components["schemas"]["CampaignTemplateOut"];
                 };
             };
             /** @description Validation Error */
@@ -24868,7 +24882,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__campaigns__router__TemplateOut"];
+                    "application/json": components["schemas"]["CampaignTemplateOut"];
                 };
             };
             /** @description Validation Error */
@@ -24901,7 +24915,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__campaigns__router__TemplateOut"];
+                    "application/json": components["schemas"]["CampaignTemplateOut"];
                 };
             };
             /** @description Validation Error */
@@ -24926,7 +24940,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TestIn"];
+                "application/json": components["schemas"]["CampaignTestIn"];
             };
         };
         responses: {
@@ -24936,7 +24950,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TestOut"];
+                    "application/json": components["schemas"]["CampaignTestOut"];
                 };
             };
             /** @description Validation Error */
@@ -25353,7 +25367,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__campaigns__router__PreviewOut"];
+                    "application/json": components["schemas"]["CampaignPreviewOut"];
                 };
             };
             /** @description Validation Error */
@@ -25384,7 +25398,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Report"];
+                    "application/json": components["schemas"]["CampaignReport"];
                 };
             };
             /** @description Validation Error */

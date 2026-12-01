@@ -369,11 +369,12 @@ def _hero(p: dict[str, Any], ctx: Ctx) -> str:
             f'border-radius:0 0 {radius}px {radius}px">{inner}</div>'
         )
         return _wrap(pic + body, {**p, "background": None}, ctx, pad=(0, 0), side=0)
+    grad = _c(p, "gradient", None)
     bg_img = (
         f"background-image:url('{html.escape(img, quote=True)}');background-size:cover;"
         f"background-position:center;"
         if img
-        else ""
+        else (f"background-image:linear-gradient(135deg,{bg},{grad});" if grad else "")
     )
     shade = ""
     if img and p.get("overlay", True):
