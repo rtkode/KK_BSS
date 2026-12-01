@@ -13,6 +13,8 @@ import { useCurrentBranding, useMe } from "./queries";
 import { ThemePreviewContext, themeDef, type AppearancePreview, type NavStyle } from "./themes";
 import { WalletBanner } from "@/modules/wallets/WalletBanner";
 import { VIEW_AS, ViewAsBanner } from "@/modules/viewAs/ViewAs";
+import { HelpProvider } from "@/modules/help/HelpProvider";
+import { HelpButton } from "@/modules/help/HelpCenter";
 
 type Me = ReturnType<typeof useMe>["data"];
 
@@ -76,6 +78,7 @@ export function AdminLayout() {
 
   return (
     <ThemePreviewContext.Provider value={setPreview}>
+      <HelpProvider>
       <div className="app-canvas min-h-screen">
         <ViewAsBanner me={me} />
         {/* One tree for every theme, so switching menu styles never remounts the page. */}
@@ -107,6 +110,7 @@ export function AdminLayout() {
         )}
         {palette && <CommandPalette pages={navData.pages} onClose={() => setPalette(false)} onSignOut={signOut} />}
       </div>
+      </HelpProvider>
     </ThemePreviewContext.Provider>
   );
 }
@@ -153,7 +157,7 @@ function SideBar({ menu, branding, me, onSignOut, onSearch, style, collapsed, on
 
       {/* Quick search */}
       <div className={cx("shrink-0 pb-3", collapsed ? "px-3" : "px-3")}>
-        <button type="button" onClick={onSearch} aria-label={t("layout.search")}
+        <button type="button" data-tour="search" onClick={onSearch} aria-label={t("layout.search")}
           className={cx(
             "flex w-full items-center gap-2.5 rounded-xl text-sm transition",
             collapsed ? "justify-center py-2" : "px-3 py-1.5",
@@ -166,7 +170,7 @@ function SideBar({ menu, branding, me, onSignOut, onSearch, style, collapsed, on
       </div>
 
       {/* Menu */}
-      <nav className="flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden px-3 pb-4" aria-label={t("layout.mainNav")}>
+      <nav data-tour="main-nav" className="flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden px-3 pb-4" aria-label={t("layout.mainNav")}>
         {menu.map((e) =>
           e.kind === "link" ? (
             <SideLink key={e.item.to} item={e.item} collapsed={collapsed} dark={dark} />
@@ -356,7 +360,7 @@ function HeaderBar({ me, onSignOut, onSearch, onMenu }: { me: Me; onSignOut: () 
   return (
     <header className="sticky top-0 z-20 border-b border-slate-200/60 bg-paper/70 backdrop-blur-xl">
       <div className={cx(CONTAINER, "flex h-14 items-center gap-3 lg:h-16")}>
-        <button type="button" aria-label={t("layout.openMenu")} onClick={onMenu} className="-ml-1.5 rounded-lg p-1.5 text-slate-600 hover:bg-slate-900/5 lg:hidden">
+        <button type="button" data-tour="menu-button" aria-label={t("layout.openMenu")} onClick={onMenu} className="-ml-1.5 rounded-lg p-1.5 text-slate-600 hover:bg-slate-900/5 lg:hidden">
           <MenuIcon className="h-5 w-5" />
         </button>
         <nav aria-label={t("layout.breadcrumb")} className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
@@ -376,13 +380,14 @@ function HeaderBar({ me, onSignOut, onSearch, onMenu }: { me: Me; onSignOut: () 
             <span className="truncate font-medium text-slate-900">{here?.item.label ?? t("layout.dashboard")}</span>
           )}
         </nav>
-        <button type="button" onClick={onSearch} className="hidden items-center gap-2 rounded-full bg-white/80 py-1.5 pl-3 pr-1.5 text-sm text-slate-400 shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-slate-200 transition hover:text-slate-600 hover:ring-slate-300 md:flex">
+        <button type="button" data-tour="search" onClick={onSearch} className="hidden items-center gap-2 rounded-full bg-white/80 py-1.5 pl-3 pr-1.5 text-sm text-slate-400 shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-slate-200 transition hover:text-slate-600 hover:ring-slate-300 md:flex">
           <Search className="h-4 w-4" /> <span className="pr-6">{t("layout.jumpTo")}</span> <Kbd>{isMac ? "⌘" : "Ctrl"} K</Kbd>
         </button>
         <button type="button" onClick={onSearch} aria-label={t("layout.search")} className="rounded-full p-2 text-slate-500 hover:bg-slate-900/5 md:hidden">
           <Search className="h-5 w-5" />
         </button>
-        <AccountMenu me={me} onSignOut={onSignOut} placement="down" compact />
+        <HelpButton />
+        <span data-tour="account-menu"><AccountMenu me={me} onSignOut={onSignOut} placement="down" compact /></span>
       </div>
     </header>
   );
@@ -400,11 +405,11 @@ function TopBar({ menu, branding, me, onSignOut, onSearch, onMenu }: BarProps & 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-paper/75 backdrop-blur-xl">
       <div className={cx(CONTAINER, "flex h-14 items-center gap-3 lg:h-16")}>
-        <button type="button" aria-label={t("layout.openMenu")} onClick={onMenu} className="-ml-1.5 rounded-lg p-1.5 text-slate-600 hover:bg-slate-900/5 lg:hidden">
+        <button type="button" data-tour="menu-button" aria-label={t("layout.openMenu")} onClick={onMenu} className="-ml-1.5 rounded-lg p-1.5 text-slate-600 hover:bg-slate-900/5 lg:hidden">
           <MenuIcon className="h-5 w-5" />
         </button>
         <div className="shrink-0 whitespace-nowrap"><BrandMark branding={branding} /></div>
-        <nav aria-label={t("layout.mainNav")} className="ml-4 hidden flex-1 items-center gap-1 lg:flex">
+        <nav data-tour="main-nav" aria-label={t("layout.mainNav")} className="ml-4 hidden flex-1 items-center gap-1 lg:flex">
           {menu.map((e) => {
             if (e.kind === "link") {
               const Icon = e.item.icon;
@@ -428,10 +433,11 @@ function TopBar({ menu, branding, me, onSignOut, onSearch, onMenu }: BarProps & 
           })}
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          <button type="button" onClick={onSearch} aria-label={t("layout.search")} className="flex items-center gap-2 rounded-full p-2 text-slate-500 ring-1 ring-slate-200 transition hover:text-slate-800 hover:ring-slate-300 md:py-1.5 md:pl-3 md:pr-1.5">
+          <button type="button" data-tour="search" onClick={onSearch} aria-label={t("layout.search")} className="flex items-center gap-2 rounded-full p-2 text-slate-500 ring-1 ring-slate-200 transition hover:text-slate-800 hover:ring-slate-300 md:py-1.5 md:pl-3 md:pr-1.5">
             <Search className="h-4 w-4" /><span className="hidden pr-4 text-sm text-slate-400 md:inline">{t("layout.search")}</span><span className="hidden md:inline"><Kbd>{isMac ? "⌘" : "Ctrl"} K</Kbd></span>
           </button>
-          <AccountMenu me={me} onSignOut={onSignOut} placement="down" compact />
+          <HelpButton />
+          <span data-tour="account-menu"><AccountMenu me={me} onSignOut={onSignOut} placement="down" compact /></span>
         </div>
       </div>
     </header>
@@ -614,8 +620,8 @@ export function PageHeader({ title, subtitle, actions, icon }: { title: string; 
   const here = useNav().find(pathname);
   const Icon = here?.item.icon ?? LayoutDashboard;
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4 lg:mb-8">
-      <div className="flex min-w-0 items-start gap-4">
+    <div data-tour="page-header" className="mb-6 flex flex-wrap items-end justify-between gap-4 lg:mb-8">
+      <div data-tour="page-title" className="flex min-w-0 items-start gap-4">
         {icon ?? (
           <span className="brand-tile hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white sm:flex">
             <Icon className="h-6 w-6" strokeWidth={1.9} />
@@ -627,7 +633,7 @@ export function PageHeader({ title, subtitle, actions, icon }: { title: string; 
           {subtitle && <p className="mt-2 max-w-3xl text-[0.92rem] leading-relaxed text-slate-500">{subtitle}</p>}
         </div>
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div data-tour="page-actions" className="flex flex-wrap gap-2">{actions}</div>}
     </div>
   );
 }

@@ -465,3 +465,30 @@ main table tbody tr:hover { background-color: color-mix(in srgb, var(--color-sla
 @media (prefers-reduced-motion: reduce) {
   .salon-breathe, .salon-run { animation: none; }
 }
+
+/* ── Guides (Help centre tours) ── */
+/* The page behind a guide: dimmed and softly blurred; the spotlight is a hole cut by clip-path. */
+.help-veil {
+  background: rgba(20, 18, 15, 0.42);
+  -webkit-backdrop-filter: blur(3px) saturate(0.85);
+  backdrop-filter: blur(3px) saturate(0.85);
+}
+.help-ring {
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.95),
+    0 0 0 4px var(--brand-primary),
+    0 0 0 10px color-mix(in srgb, var(--brand-primary) 18%, transparent);
+}
+.help-ring-wait { animation: help-ring 1.6s ease-in-out infinite; }
+@keyframes help-ring {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.95), 0 0 0 4px var(--brand-primary), 0 0 0 8px color-mix(in srgb, var(--brand-primary) 22%, transparent); }
+  50% { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.95), 0 0 0 4px var(--brand-primary), 0 0 0 16px color-mix(in srgb, var(--brand-primary) 0%, transparent); }
+}
+.help-bubble { will-change: transform; }
+.help-ping { animation: help-ping 1.4s cubic-bezier(0, 0, 0.2, 1) infinite; }
+@keyframes help-ping { 75%, 100% { transform: scale(2.2); opacity: 0; } }
+.help-drawer { animation: help-drawer 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes help-drawer { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .help-ring-wait, .help-ping, .help-drawer { animation: none; }
+}

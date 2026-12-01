@@ -48,7 +48,7 @@ export function SupplierWizard() {
         actions={<Link to={s ? `/suppliers/${s.id}` : "/suppliers"} className="text-sm font-medium text-slate-600 hover:text-slate-900">{s ? t("suppliers.wizard.toOverview") : t("suppliers.wizard.backToList")}</Link>}
       />
       <div className="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
-        <nav aria-label={t("suppliers.wizard.steps")}>
+        <nav data-tour="wizard-steps" aria-label={t("suppliers.wizard.steps")}>
           <ol className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible">
             {STEPS.map((k, i) => {
               const open = i < reached;
@@ -115,12 +115,12 @@ function useStepSave<B>(s: Supplier | undefined, run: (body: B) => Promise<Suppl
 
 function StepCard({ title, intro, children, onSubmit, footer }: { title: string; intro: string; children: ReactNode; onSubmit: () => void; footer: ReactNode }) {
   return (
-    <form onSubmit={(e: FormEvent) => { e.preventDefault(); onSubmit(); }}>
+    <form data-tour="wizard-form" onSubmit={(e: FormEvent) => { e.preventDefault(); onSubmit(); }}>
       <Card title={title}>
         <p className="-mt-1 mb-5 text-sm text-slate-500">{intro}</p>
         <div className="space-y-5">{children}</div>
       </Card>
-      <div className="sticky bottom-0 z-10 mt-4 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur">
+      <div data-tour="wizard-footer" className="sticky bottom-0 z-10 mt-4 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur">
         {footer}
       </div>
     </form>
@@ -133,7 +133,7 @@ function Footer({ index, busy, error, onBack, label }: { index: number; busy: bo
     <>
       {error && <div className="mr-auto max-w-xl"><Alert>{error.message}</Alert></div>}
       {index > 0 && <Button type="button" variant="secondary" onClick={onBack}><ArrowLeft className="h-4 w-4" /> {t("suppliers.wizard.back")}</Button>}
-      <Button type="submit" busy={busy}>{label ?? t("suppliers.wizard.saveNext")} <ArrowRight className="h-4 w-4" /></Button>
+      <Button type="submit" busy={busy} data-tour="wizard-save">{label ?? t("suppliers.wizard.saveNext")} <ArrowRight className="h-4 w-4" /></Button>
     </>
   );
 }
@@ -623,7 +623,7 @@ function ConnectionsStep({ s, index, onNext, onBack }: StepProps) {
       {rows.map((r, i) => {
         const secretLabel = SECRET_LABEL[r.auth_type ?? "none"];
         return (
-          <div key={r.key} className="space-y-4 rounded-2xl border border-slate-200 p-4 sm:p-5">
+          <div key={r.key} data-tour="api-connection" className="space-y-4 rounded-2xl border border-slate-200 p-4 sm:p-5">
             <div className="flex flex-wrap items-center gap-2">
               <span className={cx("rounded-full px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wide", r.environment === "production" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800")}>
                 {t(`suppliers.env.${r.environment}`)}
@@ -649,7 +649,7 @@ function ConnectionsStep({ s, index, onNext, onBack }: StepProps) {
             <IntegrationBox row={r} adapters={adapters} onPick={(k) => pickAdapter(i, k)} onSetting={(k, x) => patch(i, { settings: { ...r.settings, [k]: x } })}
               consoleLink={r.id && !dirty && r.adapter ? `/suppliers/api-console?connection=${r.id}` : null} />
 
-            <div className="space-y-3 rounded-xl bg-slate-50 p-4">
+            <div data-tour="api-auth" className="space-y-3 rounded-xl bg-slate-50 p-4">
               <Select label={t("suppliers.api.auth")} value={r.auth_type} className="sm:max-w-xs" onChange={(e) => patch(i, { auth_type: e.target.value })} options={opts(AUTH_TYPES, (x) => t(`suppliers.auth.${x}`))} />
               <div className="grid gap-3 sm:grid-cols-2">
                 {r.auth_type === "api_key" && <Field label={t("suppliers.api.header")} value={v(r.header_name)} onChange={(e) => patch(i, { header_name: e.target.value })} />}
@@ -673,7 +673,7 @@ function ConnectionsStep({ s, index, onNext, onBack }: StepProps) {
               )}
             </div>
 
-            <details className="group rounded-xl border border-slate-200 p-4" open={!!(r.callback_url || r.their_ips)}>
+            <details data-tour="api-callbacks" className="group rounded-xl border border-slate-200 p-4" open={!!(r.callback_url || r.their_ips)}>
               <summary className="cursor-pointer text-sm font-medium text-slate-800">{t("suppliers.api.callbacks")}</summary>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <Field label={t("suppliers.api.callbackUrl")} hint={t("suppliers.api.callbackHint")} value={v(r.callback_url)} placeholder="https://" onChange={(e) => patch(i, { callback_url: e.target.value })} />
@@ -693,7 +693,7 @@ function ConnectionsStep({ s, index, onNext, onBack }: StepProps) {
                     {r.last_test_message} {r.last_test_at && <span className="text-slate-400">({fmtDate(r.last_test_at)})</span>}
                   </span>
                 )}
-                <Button type="button" variant="secondary" disabled={!r.id || dirty} busy={test.isPending && test.variables === r.id}
+                <Button type="button" data-tour="api-test" variant="secondary" disabled={!r.id || dirty} busy={test.isPending && test.variables === r.id}
                   title={!r.id || dirty ? t("suppliers.api.saveToTest") : undefined} onClick={() => r.id && test.mutate(r.id)}>
                   {t("suppliers.api.test")}
                 </Button>
@@ -703,7 +703,7 @@ function ConnectionsStep({ s, index, onNext, onBack }: StepProps) {
         );
       })}
       {test.error && <Alert>{test.error.message}</Alert>}
-      <Button type="button" variant="secondary" onClick={() => { setDirty(true); setRows([...rows, blank(rows.length)]); }}><Plus className="h-4 w-4" /> {t("suppliers.api.add")}</Button>
+      <Button type="button" data-tour="api-add" variant="secondary" onClick={() => { setDirty(true); setRows([...rows, blank(rows.length)]); }}><Plus className="h-4 w-4" /> {t("suppliers.api.add")}</Button>
     </StepCard>
   );
 }
@@ -716,7 +716,7 @@ function IntegrationBox({ row: r, adapters, onPick, onSetting, consoleLink }: {
   const usable = adapters.filter((a) => a.protocols.includes(r.protocol ?? "rest"));
   const a = adapters.find((x) => x.key === r.adapter);
   return (
-    <div className="space-y-3 rounded-xl border border-brand/20 bg-brand/[0.03] p-4">
+    <div data-tour="api-integration" className="space-y-3 rounded-xl border border-brand/20 bg-brand/[0.03] p-4">
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:items-end">
         <Select label={t("suppliers.api.integration")} value={r.adapter ?? ""} onChange={(e) => onPick(e.target.value)}
           options={[{ value: "", label: t("suppliers.api.noIntegration") }, ...usable.map((x) => ({ value: x.key, label: x.name }))]} />
@@ -854,7 +854,7 @@ function ReviewStep({ s, index, onBack }: StepProps) {
     <div className="space-y-4">
       <Card title={t("suppliers.steps.review.title")}>
         <p className="-mt-1 mb-4 text-sm text-slate-500">{t("suppliers.steps.review.intro")}</p>
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul data-tour="review-checks" className="grid gap-2 sm:grid-cols-2">
           {s.checks.map((c) => (
             <li key={c.key} className={cx("flex items-start gap-2 rounded-xl px-3 py-2 text-sm", c.ok ? "bg-emerald-50 text-emerald-900" : c.required ? "bg-red-50 text-red-900" : "bg-amber-50 text-amber-900")}>
               {c.ok ? <CircleCheck className="mt-0.5 h-4 w-4 shrink-0" /> : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />}
@@ -867,14 +867,14 @@ function ReviewStep({ s, index, onBack }: StepProps) {
         </ul>
       </Card>
       <SupplierSummaryView s={s} editable />
-      <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur">
+      <div data-tour="wizard-footer" className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur">
         {activate.error && <div className="mr-auto"><Alert>{activate.error.message}</Alert></div>}
         {missing.length > 0 && <span className="mr-auto text-sm text-slate-600">{t("suppliers.wizard.fixFirst", { count: missing.length })}</span>}
         <Button type="button" variant="secondary" onClick={onBack}><ArrowLeft className="h-4 w-4" /> {t("suppliers.wizard.back")}</Button>
         {s.status === "draft" ? (
           <>
             <Button type="button" variant="secondary" onClick={() => nav("/suppliers")}>{t("suppliers.wizard.keepDraft")}</Button>
-            <Button type="button" disabled={!s.can_activate || index < 0} busy={activate.isPending} onClick={() => activate.mutate()}>
+            <Button type="button" data-tour="wizard-activate" disabled={!s.can_activate || index < 0} busy={activate.isPending} onClick={() => activate.mutate()}>
               <CircleCheck className="h-4 w-4" /> {t("suppliers.wizard.activate")}
             </Button>
           </>

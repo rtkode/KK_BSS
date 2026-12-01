@@ -112,7 +112,7 @@ export function PartnerPage() {
       {(setStatus.error || discard.error) && <div className="mb-4"><Alert>{(setStatus.error ?? discard.error)!.message}</Alert></div>}
 
       {/* Tabs in three labelled groups that wrap, so all of them fit without scrolling. */}
-      <nav aria-label={t("partners.tabGroups.label")} className="mb-6 flex flex-wrap gap-x-6 gap-y-3 rounded-2xl border border-slate-200/80 bg-white/70 p-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+      <nav data-tour="partner-tabs" aria-label={t("partners.tabGroups.label")} className="mb-6 flex flex-wrap gap-x-6 gap-y-3 rounded-2xl border border-slate-200/80 bg-white/70 p-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
         {TAB_GROUPS.map((g) => {
           const items = g.tabs.filter((x) => (tabs as readonly string[]).includes(x));
           if (!items.length) return null;

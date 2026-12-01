@@ -51,7 +51,7 @@ export function PartnerWizard() {
         </div>
       )}
       <div className="grid gap-6 lg:grid-cols-[15.5rem_minmax(0,1fr)]">
-        <nav aria-label={t("partners.wizard.steps")}>
+        <nav data-tour="wizard-steps" aria-label={t("partners.wizard.steps")}>
           <ol className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible">
             {STEPS.map((k, i) => {
               const open = i < reached;
@@ -118,12 +118,12 @@ function useSave(p: Partner | undefined, run: () => Promise<Partner>, onNext: ()
 
 function StepCard({ title, intro, children, onSubmit, footer }: { title: string; intro: string; children: ReactNode; onSubmit: () => void; footer: ReactNode }) {
   return (
-    <form onSubmit={(e: FormEvent) => { e.preventDefault(); onSubmit(); }}>
+    <form data-tour="wizard-form" onSubmit={(e: FormEvent) => { e.preventDefault(); onSubmit(); }}>
       <Card title={title}>
         <p className="-mt-1 mb-5 text-sm text-slate-500">{intro}</p>
         <div className="space-y-6">{children}</div>
       </Card>
-      <div className="sticky bottom-0 z-10 mt-4 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur">
+      <div data-tour="wizard-footer" className="sticky bottom-0 z-10 mt-4 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur">
         {footer}
       </div>
     </form>
@@ -136,7 +136,7 @@ function Footer({ index, busy, error, onBack, label }: { index: number; busy: bo
     <>
       {error && <div className="mr-auto max-w-xl"><Alert>{error.message}</Alert></div>}
       {index > 0 && <Button type="button" variant="secondary" onClick={onBack}><ArrowLeft className="size-4" />{t("partners.wizard.back")}</Button>}
-      <Button type="submit" busy={busy}>{label ?? t("partners.wizard.saveNext")}<ArrowRight className="size-4" /></Button>
+      <Button type="submit" busy={busy} data-tour="wizard-save">{label ?? t("partners.wizard.saveNext")}<ArrowRight className="size-4" /></Button>
     </>
   );
 }
@@ -703,7 +703,7 @@ function RatesStep({ p, onNext, onBack }: StepProps) {
         <p className="-mt-1 text-sm text-slate-500">{t("partners.steps.rates.intro")}</p>
       </Card>
       <PartnerRatesPanel p={p} compact />
-      <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur">
+      <div data-tour="wizard-footer" className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur">
         {save.error && <div className="mr-auto max-w-xl"><Alert>{save.error.message}</Alert></div>}
         {!ok && <span className="mr-auto text-sm text-amber-700">{t("partners.steps.rates.needed")}</span>}
         <Button type="button" variant="secondary" onClick={onBack}><ArrowLeft className="size-4" />{t("partners.wizard.back")}</Button>
@@ -799,7 +799,7 @@ function ReviewStep({ p, index, onBack, goTo }: StepProps) {
       {block("suppliers", [[t("partners.review.suppliers"), p.suppliers.filter((s) => s.assigned).map((s) => s.name).join(", ") || t("common.none")]])}
       {block("rates", [[t("partners.review.rateCard"), p.rate_card ? `v${p.rate_card.version}${p.rate_card.name ? ` · ${p.rate_card.name}` : ""} · ${t("prates.stat.linesN", { count: p.rate_card.lines })} · ${p.rate_card.currency}` : t("common.none")]])}
 
-      <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur">
+      <div data-tour="wizard-footer" className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur">
         {activate.error && <div className="mr-auto max-w-xl"><Alert>{activate.error.message}</Alert></div>}
         {!ready && <span className="mr-auto text-sm text-amber-700">{t("partners.review.notReady")}</span>}
         {index > 0 && <Button type="button" variant="secondary" onClick={onBack}><ArrowLeft className="size-4" />{t("partners.wizard.back")}</Button>}

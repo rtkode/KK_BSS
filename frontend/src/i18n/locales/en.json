@@ -5433,5 +5433,1231 @@
     "by": "By",
     "system": "The platform",
     "view": "View"
+  },
+  "help": {
+    "ui": {
+      "button": "Help",
+      "open": "Help and guides",
+      "stepOf": "{n} of {total}",
+      "next": "Next",
+      "back": "Back",
+      "letsGo": "Let's go",
+      "finish": "Finish",
+      "start": "Start guide",
+      "modeDo": "Do it with me",
+      "modeShow": "Show me around",
+      "pause": "Pause",
+      "pauseHint": "Fold the guide away and work freely. Resume it from the corner of the screen.",
+      "resume": "Resume",
+      "end": "End guide",
+      "pausedWaiting": "Paused: carry on, the guide follows you",
+      "waitSave": "Your turn. Fill this in and press the button. The guide moves on by itself once it's saved.",
+      "waitClick": "Your turn: click the highlighted button.",
+      "missing": "This part isn't on screen right now. It may depend on your data or your access. You can carry on.",
+      "offTrack": "You've left the screen this step is about.",
+      "takeMeBack": "Take me back"
+    },
+    "center": {
+      "title": "Help and guides",
+      "subtitle": "Step-by-step guides on the real screens. Use them to learn a task, or to train your team.",
+      "search": "Search guides",
+      "inProgress": "Guide in progress",
+      "onThisPage": "On this page",
+      "all": "All guides",
+      "noMatch": "No guide matches “{q}”.",
+      "progress": "Training: {done} of {total} guides completed",
+      "reset": "Start over",
+      "shortcut": "Tip: press ? anywhere to open this panel.",
+      "walkthrough": "Walkthrough",
+      "pageTour": "Page tour",
+      "steps_one": "{count} step",
+      "steps_other": "{count} steps",
+      "done": "Completed",
+      "nothingYet": "There is nothing to show yet. Use “Do it with me” to create the first one."
+    },
+    "modules": {
+      "start": "Getting started",
+      "partners": "Partners",
+      "reports": "Reports",
+      "masters": "Master data",
+      "suppliers": "Suppliers",
+      "inventory": "SIM inventory",
+      "developers": "Developers",
+      "settings": "Settings"
+    },
+    "tours": {
+      "gettingStarted": {
+        "title": "Find your way around",
+        "summary": "The menu, quick search, help and your own settings, in one minute.",
+        "steps": {
+          "welcome": {
+            "title": "Welcome",
+            "body": "This short guide shows where everything is. Use Next or the arrow keys; Escape ends it at any time."
+          },
+          "menu": {
+            "title": "The menu",
+            "body": "Every module you can use is here. A module opens to show its pages; what you don't have access to is not shown."
+          },
+          "search": {
+            "title": "Quick search",
+            "body": "Jump to any page by typing part of its name. Ctrl K (⌘ K on a Mac) opens it from anywhere."
+          },
+          "help": {
+            "title": "Help and guides",
+            "body": "Guides for the page you are on come first, then every guide by module. A dot means this page has a guide you haven't done yet. Press ? to open it."
+          },
+          "account": {
+            "title": "Your account",
+            "body": "Your appearance, language, security and sign out live here."
+          },
+          "done": {
+            "title": "You're set",
+            "body": "Open Help on any screen to learn the task in front of you. Walkthroughs can be done for real (“Do it with me”) or watched on existing records (“Show me around”)."
+          }
+        }
+      },
+      "dashboard": {
+        "title": "The dashboard",
+        "summary": "What the operations board, the tiles and the sales section tell you.",
+        "steps": {
+          "intro": {
+            "title": "Dashboard",
+            "body": "Your starting point: the health of the whole chain, from suppliers to subscribers."
+          },
+          "hero": {
+            "title": "Network operations",
+            "body": "Quick actions (load SIMs, new partner, new supplier) and the status of the database, partner API and email."
+          },
+          "actions": {
+            "title": "From supplier to subscriber",
+            "body": "Suppliers feed SIM stock, stock goes to partners, partners put SIMs in service. A grey dot means that link of the chain has nothing yet."
+          },
+          "tiles": {
+            "title": "Key numbers",
+            "body": "Partners, suppliers, countries, SIM stock and who is online. Click a tile to open the list behind it."
+          },
+          "sales": {
+            "title": "Sales",
+            "body": "The last 30 days of live payments: billed to partners, supplier costs and your profit. Financial reports has the detail."
+          }
+        }
+      },
+      "addSupplier": {
+        "title": "Add a supplier",
+        "summary": "The seven setup steps, from company details and services to the API connection and activation.",
+        "steps": {
+          "intro": {
+            "title": "Add a supplier",
+            "body": "A supplier is a network provider behind your eSIM and pSIM services. Setup has seven steps: company, contacts, services, countries, API connection, portals, then review and activate.\nIn “Do it with me” you create a real supplier: it stays a draft until you activate it."
+          },
+          "list": {
+            "title": "Your suppliers",
+            "body": "Each supplier shows its services, countries and status. Drafts show how far their setup has got."
+          },
+          "add": {
+            "title": "Start here",
+            "body": "Add supplier opens the setup."
+          },
+          "rail": {
+            "title": "Seven steps",
+            "body": "The steps of the setup. Done steps get a tick; you can go back to any of them. Steps open as you reach them."
+          },
+          "identity": {
+            "title": "Who the supplier is",
+            "body": "The trading name, the legal name and the kind of business (MNO, MVNO, aggregator...)."
+          },
+          "code": {
+            "title": "A short, unique code",
+            "body": "Filled in from the name. Packages, SIM stock and reports show it, so keep it short."
+          },
+          "address": {
+            "title": "Address and registration",
+            "body": "Country, address, registration number and tax id, as on the contract."
+          },
+          "createDraft": {
+            "title": "Create the draft",
+            "body": "Press Create and continue. The supplier exists from now on, as a draft nobody can use yet."
+          },
+          "contactsMain": {
+            "title": "How to reach them",
+            "body": "Their main email and phone, and their support desk with its hours."
+          },
+          "contactsPeople": {
+            "title": "The people you deal with",
+            "body": "Account manager, billing, technical: add each with their role. Mark one as primary."
+          },
+          "contactsSave": {
+            "title": "Save the contacts",
+            "body": "Press Save and continue. Every step is saved as you go, so a setup can be left and finished later."
+          },
+          "plans": {
+            "title": "Data only, full service or both",
+            "body": "Data-only plans, or full service with voice and SMS. Pick both if they offer both; this follows the supplier into stock, catalogues and shops."
+          },
+          "sims": {
+            "title": "SIM types",
+            "body": "eSIM, physical SIM or both. For eSIM, add the SM-DP+ address and the default APN."
+          },
+          "commercial": {
+            "title": "Commercial terms",
+            "body": "The currency you're billed in, prepaid or postpaid, payment terms and contract dates."
+          },
+          "servicesSave": {
+            "title": "Save the services",
+            "body": "Press Save and continue. Every step is saved as you go, so a setup can be left and finished later."
+          },
+          "coverage": {
+            "title": "Countries",
+            "body": "Add whole regions or single countries, then say what works in each (data, voice, SMS), on which technologies and networks."
+          },
+          "coverageSave": {
+            "title": "Save the countries",
+            "body": "Press Save and continue. Every step is saved as you go, so a setup can be left and finished later."
+          },
+          "apiIntro": {
+            "title": "The API connection",
+            "body": "The supplier's servers the platform calls to order and manage SIMs, per environment (test and production), and how it signs in. Keys and passwords are encrypted and never shown in full."
+          },
+          "apiAdd": {
+            "title": "Add a connection",
+            "body": "Click Add a connection to get a row to fill in. Add one per environment, for example test and production."
+          },
+          "apiServer": {
+            "title": "Server",
+            "body": "A name, what it's used for (provisioning, usage, CDRs...), the environment, the protocol, and the base URL from the supplier's API documentation."
+          },
+          "apiIntegration": {
+            "title": "Integration",
+            "body": "Pick the built-in integration that talks to this supplier (for example Roamability, or sFTP for files) and fill in its settings. Without one, the connection is kept for reference only."
+          },
+          "apiAuth": {
+            "title": "Sign-in",
+            "body": "How the platform signs in: API key, basic, OAuth 2, HMAC, token, mTLS or SSH key. Paste the secret; once saved it's encrypted and only its last characters are shown."
+          },
+          "apiCallbacks": {
+            "title": "Callbacks",
+            "body": "If the supplier calls you back (order updates, usage), give them this address and secret, and list the IPs they call from."
+          },
+          "apiTest": {
+            "title": "Test the connection",
+            "body": "Once saved, Check connection tests that the server answers and the sign-in works. The result and time are kept next to the button. The API console lets you try real calls."
+          },
+          "apiSave": {
+            "title": "Save the connections",
+            "body": "Press Save and continue. Every step is saved as you go, so a setup can be left and finished later."
+          },
+          "portals": {
+            "title": "Portals",
+            "body": "Web portals the supplier gives you (management, billing, support) with the account to sign in. Passwords are encrypted like API keys."
+          },
+          "portalsSave": {
+            "title": "Save the portals",
+            "body": "Press Save and continue. Every step is saved as you go, so a setup can be left and finished later."
+          },
+          "checks": {
+            "title": "Check before going live",
+            "body": "Green is done. Red is required before activation; amber is recommended. Fix links take you to the step."
+          },
+          "activate": {
+            "title": "Activate",
+            "body": "When nothing is red, Activate makes the supplier available for rate cards, SIM stock and partners. Keep as draft to finish later."
+          },
+          "after": {
+            "title": "What's next",
+            "body": "Add the supplier's rate card (Suppliers > Rate cards), load its SIMs into inventory, and give it to partners on their Suppliers tab."
+          }
+        }
+      },
+      "suppliersPage": {
+        "title": "The suppliers list",
+        "summary": "Search, filter and open your suppliers; import them from the old system.",
+        "steps": {
+          "intro": {
+            "title": "Suppliers",
+            "body": "The network providers behind your services, with their status and setup progress."
+          },
+          "actions": {
+            "title": "Add or import",
+            "body": "Add supplier starts the seven-step setup. Import brings suppliers over from the old system."
+          },
+          "search": {
+            "title": "Find one",
+            "body": "Search by name, code or contact, and filter by status."
+          },
+          "table": {
+            "title": "The list",
+            "body": "Click a supplier to open its page. A draft opens where its setup stopped."
+          }
+        }
+      },
+      "supplierOverview": {
+        "title": "A supplier's page",
+        "summary": "Everything about one supplier, its rate cards and its status.",
+        "steps": {
+          "intro": {
+            "title": "Supplier page",
+            "body": "One supplier: company, contacts, services, countries, API connections and portals."
+          },
+          "actions": {
+            "title": "Edit and status",
+            "body": "Edit reopens the setup at any step. Suspend or deactivate stops new use; a draft can be deleted."
+          },
+          "sections": {
+            "title": "The details",
+            "body": "Each block matches a setup step and has its own Edit link."
+          },
+          "rates": {
+            "title": "Rate cards",
+            "body": "What this supplier charges you, per country and package."
+          }
+        }
+      },
+      "supplierRates": {
+        "title": "A supplier's rate cards",
+        "summary": "Load, review and activate what a supplier charges you.",
+        "steps": {
+          "intro": {
+            "title": "Rate cards",
+            "body": "The prices this supplier charges you. Partner prices are built from the card in force."
+          },
+          "actions": {
+            "title": "Add rates",
+            "body": "Add rates by hand or import a spreadsheet."
+          },
+          "cards": {
+            "title": "Versions",
+            "body": "Each card has a version and dates. Open one to check its lines before activating it."
+          }
+        }
+      },
+      "rateCards": {
+        "title": "All rate cards",
+        "summary": "Every supplier's rates in one place, and how to compare them.",
+        "steps": {
+          "intro": {
+            "title": "Rate cards",
+            "body": "The rate cards of every supplier, with their status and dates."
+          },
+          "compare": {
+            "title": "Compare",
+            "body": "See suppliers side by side per country, to find the cheapest or best covered."
+          },
+          "search": {
+            "title": "Search",
+            "body": "Find a card by supplier or name."
+          },
+          "list": {
+            "title": "The cards",
+            "body": "Open a card to see and edit its lines."
+          }
+        }
+      },
+      "rateCompare": {
+        "title": "Compare supplier rates",
+        "summary": "Who is cheapest where, country by country.",
+        "steps": {
+          "intro": {
+            "title": "Rate comparison",
+            "body": "Supplier prices side by side, from the cards in force."
+          },
+          "filters": {
+            "title": "Narrow it down",
+            "body": "Search a country and choose the package size to compare."
+          },
+          "grid": {
+            "title": "Read the grid",
+            "body": "The best price in each row is highlighted. Switch between table and map views."
+          }
+        }
+      },
+      "apiConsole": {
+        "title": "The supplier API console",
+        "summary": "Test a supplier connection and run real API calls safely.",
+        "steps": {
+          "intro": {
+            "title": "API console",
+            "body": "Try a supplier's API from the browser, through the integration set up on its API connection step."
+          },
+          "connection": {
+            "title": "Pick a connection",
+            "body": "Choose the supplier and connection (test or production) to call."
+          },
+          "test": {
+            "title": "Test",
+            "body": "Checks the server answers and the sign-in works, without changing anything."
+          },
+          "operations": {
+            "title": "Operations",
+            "body": "The calls the integration supports, such as looking up a subscriber or ordering a SIM."
+          },
+          "run": {
+            "title": "Run",
+            "body": "Runs the call. On a production connection you confirm first, because it acts on real SIMs."
+          },
+          "history": {
+            "title": "History",
+            "body": "Every call made here, with the request and answer, for troubleshooting."
+          }
+        }
+      },
+      "s2p": {
+        "title": "SIM service providers",
+        "summary": "Profiles that tie a supplier's SIMs to the service they give.",
+        "steps": {
+          "intro": {
+            "title": "SIM service providers",
+            "body": "Who provides the service on a SIM, with their profiles."
+          },
+          "add": {
+            "title": "Add one",
+            "body": "Create a service provider, then add its profiles."
+          },
+          "list": {
+            "title": "The list",
+            "body": "Open one to edit it and its profiles."
+          }
+        }
+      },
+      "inventory": {
+        "title": "SIM inventory",
+        "summary": "Load SIMs, see stock by supplier and follow every SIM.",
+        "steps": {
+          "intro": {
+            "title": "SIM inventory",
+            "body": "All eSIM and physical SIM stock: what's free, allocated and in service."
+          },
+          "actions": {
+            "title": "Bring SIMs in",
+            "body": "Import a file from a supplier, add SIMs one by one, or bring them over from the old system."
+          },
+          "import": {
+            "title": "Import a file",
+            "body": "Upload the supplier's file; the import checks it and shows problems before anything is saved."
+          },
+          "add": {
+            "title": "Add one SIM",
+            "body": "A short guided form for a single SIM, with a duplicate check."
+          },
+          "tabs": {
+            "title": "Overview, SIMs and loads",
+            "body": "SIMs lists every SIM to search and open; Loads lists each import."
+          },
+          "stock": {
+            "title": "Stock",
+            "body": "Stock per supplier and type. Low stock shows here first."
+          }
+        }
+      },
+      "reports": {
+        "title": "Financial reports",
+        "summary": "Sales, profit and loss, consolidated, products and partners.",
+        "steps": {
+          "intro": {
+            "title": "Financial reports",
+            "body": "Money in and out across your network, for any period."
+          },
+          "tabs": {
+            "title": "Reports and period",
+            "body": "Pick a report and the period; everything below follows."
+          },
+          "body": {
+            "title": "Read the report",
+            "body": "Totals first, then the detail. Click a partner or product to drill in."
+          },
+          "how": {
+            "title": "How it's worked out",
+            "body": "What each figure includes, so everyone reads it the same way."
+          }
+        }
+      },
+      "createPartner": {
+        "title": "Create a partner",
+        "summary": "The nine onboarding steps, from where it sits in your network to its rate card and activation.",
+        "steps": {
+          "intro": {
+            "title": "Create a partner",
+            "body": "A partner (or a reseller) is an account in your network that sells your services. Onboarding has nine steps and the account stays locked until you activate it at the end.\nIn “Do it with me” you create a real account as a draft."
+          },
+          "add": {
+            "title": "Start here",
+            "body": "Add partner opens the onboarding."
+          },
+          "rail": {
+            "title": "Nine steps",
+            "body": "Basics, country, company, commercial terms, people, access, suppliers, rate card, then check and activate. An amber mark means something is missing there."
+          },
+          "place": {
+            "title": "Where it sits",
+            "body": "Pick the account above it, and whether it's a partner (can have its own network) or a reseller (sells to customers, nothing below)."
+          },
+          "business": {
+            "title": "Kind of business",
+            "body": "MVNO, travel, retail, enterprise... This sets sensible defaults later on."
+          },
+          "identity": {
+            "title": "Name, code and logo",
+            "body": "The code is short and unique; it appears in reports and invoices. The logo is optional: initials are used until you add one."
+          },
+          "start": {
+            "title": "Create the draft",
+            "body": "Press Create draft and continue. The account exists from now on, locked until activation."
+          },
+          "home": {
+            "title": "Country and currency",
+            "body": "The home country sets the currency, time zone and language; change them if needed."
+          },
+          "markets": {
+            "title": "Where it sells",
+            "body": "The countries it sells in, by region or one by one on the map."
+          },
+          "marketSave": {
+            "title": "Save and continue",
+            "body": "Press Save and continue. Every step is saved as you go, so a setup can be left and finished later."
+          },
+          "company": {
+            "title": "Legal details",
+            "body": "As on contracts and invoices: legal name, registration, tax id, address and how to reach them."
+          },
+          "companySave": {
+            "title": "Save and continue",
+            "body": "Press Save and continue. Every step is saved as you go, so a setup can be left and finished later."
+          },
+          "billing": {
+            "title": "How it pays",
+            "body": "Prepaid wallet, postpaid with a credit limit, or pay per order. A wallet partner gets a Wallet tab to top up."
+          },
+          "deal": {
+            "title": "The deal",
+            "body": "Commission, contract dates and notes."
+          },
+          "commercialSave": {
+            "title": "Save and continue",
+            "body": "Press Save and continue. Every step is saved as you go, so a setup can be left and finished later."
+          },
+          "admin": {
+            "title": "First admin",
+            "body": "This person gets the first sign-in when you activate, with a temporary password by email. Add other contacts for money, technical issues and support."
+          },
+          "contactsSave": {
+            "title": "Save and continue",
+            "body": "Press Save and continue. Every step is saved as you go, so a setup can be left and finished later."
+          },
+          "access": {
+            "title": "What it can use",
+            "body": "Switch modules on, view-only or off. Quick set fills everything at once. Lowering access here also limits every account below it."
+          },
+          "accessSave": {
+            "title": "Save and continue",
+            "body": "Press Save and continue. Every step is saved as you go, so a setup can be left and finished later."
+          },
+          "suppliers": {
+            "title": "Its suppliers",
+            "body": "The suppliers this partner can sell and receive SIM stock from. Their rates are where its prices start."
+          },
+          "suppliersSave": {
+            "title": "Save and continue",
+            "body": "Press Save and continue. Every step is saved as you go, so a setup can be left and finished later."
+          },
+          "rates": {
+            "title": "Its rate card",
+            "body": "What the partner pays you: built from its suppliers' rates plus your margin. A partner can't go live without an active rate card."
+          },
+          "build": {
+            "title": "Build the card",
+            "body": "Pick the margin (per cent or fixed, per band if you like), preview the prices, then activate the card."
+          },
+          "ratesSave": {
+            "title": "Save and continue",
+            "body": "Once a card is active, Save and continue moves on."
+          },
+          "review": {
+            "title": "Check",
+            "body": "A summary of every step. Anything missing has a Fix link."
+          },
+          "activate": {
+            "title": "Activate",
+            "body": "Activate creates the first admin, emails them a temporary password and opens access. Keep as draft to finish later."
+          },
+          "after": {
+            "title": "What's next",
+            "body": "On the partner's page: add users, allocate SIM stock, build catalogues and open a storefront. Each has its own guide in Help."
+          }
+        }
+      },
+      "network": {
+        "title": "The partner network",
+        "summary": "Your partners, sub-partners and resellers as cards or a tree.",
+        "steps": {
+          "intro": {
+            "title": "Partner network",
+            "body": "Your account and every partner, sub-partner and reseller below it."
+          },
+          "add": {
+            "title": "Add one",
+            "body": "Starts the nine-step onboarding. The Create a partner guide walks you through it."
+          },
+          "filters": {
+            "title": "Find one",
+            "body": "Search by name or code, and filter by tier, country and status."
+          },
+          "view": {
+            "title": "Cards or tree",
+            "body": "Cards show each account's progress; the tree shows who sits under whom."
+          },
+          "list": {
+            "title": "Open an account",
+            "body": "Click to open its page. Drafts show how far onboarding has got and what's missing, such as a rate card."
+          }
+        }
+      },
+      "partnerPage": {
+        "title": "A partner's page",
+        "summary": "The tabs of a partner and what each one is for.",
+        "steps": {
+          "intro": {
+            "title": "Partner page",
+            "body": "Everything about one account: its status, its people, what it sells and what it pays."
+          },
+          "actions": {
+            "title": "Actions",
+            "body": "View as partner shows the app exactly as they see it, read-only. Edit reopens onboarding; Suspend blocks sign-in for it and everything below."
+          },
+          "onboarding": {
+            "title": "Onboarding checklist",
+            "body": "What's left before the partner is fully set up. Each item opens the right tab."
+          },
+          "tabs": {
+            "title": "Tabs in three groups",
+            "body": "Account, commercial and selling. Only the tabs this partner uses are shown."
+          },
+          "groupAccount": {
+            "title": "Account",
+            "body": "Access (modules it can use), users, accounts below it and API keys."
+          },
+          "groupCommercial": {
+            "title": "Commercial",
+            "body": "Its suppliers, its rate cards (what it pays), its wallet and its SIM stock."
+          },
+          "groupSelling": {
+            "title": "Selling",
+            "body": "Catalogues (what it sells, at what price), promotions, its storefront and payments."
+          },
+          "users": {
+            "title": "Sign-ins",
+            "body": "The people who can sign in to this account, on its own sign-in page."
+          }
+        }
+      },
+      "partnerAccess": {
+        "title": "Set a partner's access",
+        "summary": "Switch modules and their parts on, view-only or off.",
+        "steps": {
+          "intro": {
+            "title": "Access tab",
+            "body": "Open Access to choose what this partner can use."
+          },
+          "presets": {
+            "title": "Quick set",
+            "body": "Everything you can give, view only, or the minimum, in one click. Fine-tune below."
+          },
+          "core": {
+            "title": "Core modules",
+            "body": "On to start with; limit them to view only or switch them off."
+          },
+          "business": {
+            "title": "Business modules",
+            "body": "Switch on what the partner needs, part by part. You can only give what your own account has."
+          },
+          "save": {
+            "title": "Save",
+            "body": "Lowering a module here lowers it for every account below this partner at once."
+          }
+        }
+      },
+      "partnerSuppliers": {
+        "title": "Give a partner its suppliers",
+        "summary": "Choose which suppliers a partner can sell and receive stock from.",
+        "steps": {
+          "intro": {
+            "title": "Suppliers tab",
+            "body": "Open Suppliers to choose who this partner sells from."
+          },
+          "pick": {
+            "title": "Pick suppliers",
+            "body": "Tick the suppliers and save. Their rate cards are where the partner's prices start, and SIM stock can only come from them."
+          }
+        }
+      },
+      "partnerRates": {
+        "title": "Build a partner's rate card",
+        "summary": "Prices the partner pays: supplier costs plus your margin.",
+        "steps": {
+          "intro": {
+            "title": "Rate cards tab",
+            "body": "Open Rate cards to set what this partner pays."
+          },
+          "panel": {
+            "title": "Its rate cards",
+            "body": "The active card and earlier versions. Only one card is active at a time."
+          },
+          "build": {
+            "title": "Build a card",
+            "body": "Start from the suppliers' rates in force today, add your margin (per cent or fixed, by band), preview, and activate."
+          },
+          "import": {
+            "title": "Or import",
+            "body": "Bring a card in from a spreadsheet when prices were agreed outside the platform."
+          },
+          "rules": {
+            "title": "The rules",
+            "body": "Activating a new card retires the old one; catalogues built on it see the new costs."
+          }
+        }
+      },
+      "partnerCatalogues": {
+        "title": "Build a partner catalogue",
+        "summary": "The packages a partner sells, priced from its rate card.",
+        "steps": {
+          "intro": {
+            "title": "Catalogues tab",
+            "body": "Open Catalogues to see what this partner sells."
+          },
+          "list": {
+            "title": "Its catalogues",
+            "body": "Each catalogue groups bundles by country or region, with selling prices and the cost from the partner's rate card."
+          },
+          "new": {
+            "title": "New catalogue",
+            "body": "A short wizard: details, countries, bundles, pricing, review. Costs come from the active rate card, so build that first."
+          }
+        }
+      },
+      "partnerUsers": {
+        "title": "Add a sign-in for a partner",
+        "summary": "Create users for a partner and choose how they sign in.",
+        "steps": {
+          "intro": {
+            "title": "Users tab",
+            "body": "Open Users to manage who can sign in to this account."
+          },
+          "list": {
+            "title": "Its users",
+            "body": "Each user with their role, two-factor status and last sign-in. Lock, unlock or disable from here."
+          },
+          "add": {
+            "title": "Add a user",
+            "body": "Click Add user."
+          },
+          "form": {
+            "title": "Their details and sign-in",
+            "body": "Name, email, role, and how they sign in: password, a code by email, or both. They get a welcome email with a link to their partner's own sign-in page."
+          }
+        }
+      },
+      "partnerApi": {
+        "title": "Give a partner API keys",
+        "summary": "Sandbox and live keys for a partner's own systems.",
+        "steps": {
+          "intro": {
+            "title": "API access tab",
+            "body": "Open API access to manage this partner's keys."
+          },
+          "keys": {
+            "title": "Keys",
+            "body": "Sandbox keys work on test data; live keys place real orders and need live access approved first."
+          },
+          "create": {
+            "title": "Create a key",
+            "body": "Name it, pick the environment and, if you like, the IP addresses it may be used from. The key is shown once: copy it then."
+          }
+        }
+      },
+      "partnerSelling": {
+        "title": "Set up a partner's shop",
+        "summary": "Storefront, payments and promotions for a partner selling to customers.",
+        "steps": {
+          "intro": {
+            "title": "Storefront tab",
+            "body": "Open Storefront to give this partner a shop."
+          },
+          "shop": {
+            "title": "The shop",
+            "body": "Pick a template, set the name, address and content, and preview it live. Open it when it's ready."
+          },
+          "payments": {
+            "title": "Payments",
+            "body": "Connect a payment gateway (such as Stripe) so the shop can take money."
+          },
+          "promotions": {
+            "title": "Promotions",
+            "body": "Promo codes and event offers on the partner's bundles."
+          }
+        }
+      },
+      "catalogues": {
+        "title": "Catalogues",
+        "summary": "What each account sells, at what price.",
+        "steps": {
+          "intro": {
+            "title": "Catalogues",
+            "body": "Packages each account sells, priced from its rate card."
+          },
+          "new": {
+            "title": "New catalogue",
+            "body": "Opens a five-step wizard: details, countries, bundles, pricing and review."
+          },
+          "search": {
+            "title": "Find one",
+            "body": "Search catalogues or accounts."
+          },
+          "list": {
+            "title": "By account",
+            "body": "Each card shows the account, its catalogues and whether costs changed since they were priced."
+          }
+        }
+      },
+      "catalogueEditor": {
+        "title": "Build a catalogue",
+        "summary": "The catalogue wizard, step by step.",
+        "steps": {
+          "intro": {
+            "title": "Catalogue editor",
+            "body": "Build what an account sells. Nothing is shown to customers until the catalogue is active."
+          },
+          "steps": {
+            "title": "The steps",
+            "body": "Details, countries, bundles, pricing, review. Move between them freely."
+          },
+          "form": {
+            "title": "Fill in each step",
+            "body": "Pricing shows the cost from the rate card next to your price, with the margin, so you never sell at a loss by mistake."
+          }
+        }
+      },
+      "promotions": {
+        "title": "Promotions",
+        "summary": "Promo codes and event offers on catalogues and bundles.",
+        "steps": {
+          "intro": {
+            "title": "Promotions",
+            "body": "Discounts for customers: codes they type in, or offers applied at checkout."
+          },
+          "new": {
+            "title": "New promotion",
+            "body": "Basics, the offer, what it applies to, limits and review."
+          },
+          "search": {
+            "title": "Find one",
+            "body": "Search by name or code."
+          },
+          "list": {
+            "title": "Running and planned",
+            "body": "Status and dates for each promotion. Open one to change or pause it."
+          }
+        }
+      },
+      "promotionEditor": {
+        "title": "Create a promotion",
+        "summary": "The promotion wizard, step by step.",
+        "steps": {
+          "intro": {
+            "title": "Promotion editor",
+            "body": "Set up a discount and who gets it."
+          },
+          "steps": {
+            "title": "The steps",
+            "body": "Basics, offer, applies to, limits, review."
+          },
+          "form": {
+            "title": "Fill in each step",
+            "body": "The review shows exactly what customers will see at checkout."
+          }
+        }
+      },
+      "storefronts": {
+        "title": "Storefronts",
+        "summary": "Customer shops for each account, and their templates.",
+        "steps": {
+          "intro": {
+            "title": "Storefronts",
+            "body": "Every account's shop, open or not, and the template library."
+          },
+          "upload": {
+            "title": "Upload a template",
+            "body": "Add a new shop template or a new version of one."
+          },
+          "list": {
+            "title": "Shops",
+            "body": "Open an account to set up its shop: template, name, address, content and live preview."
+          }
+        }
+      },
+      "customers": {
+        "title": "Customers",
+        "summary": "People who bought from the shops, their eSIMs and orders.",
+        "steps": {
+          "intro": {
+            "title": "Customers",
+            "body": "Shop customers across your network."
+          },
+          "search": {
+            "title": "Find a customer",
+            "body": "Search by name, email or ICCID."
+          },
+          "list": {
+            "title": "Open one",
+            "body": "See their eSIMs, orders and emails; resend an eSIM or block the customer."
+          },
+          "settings": {
+            "title": "What shops ask for",
+            "body": "Choose the details collected at checkout, consent, identity checks and where visitors' country comes from."
+          }
+        }
+      },
+      "payments": {
+        "title": "Payments",
+        "summary": "Payment gateways per account and the orders paid through them.",
+        "steps": {
+          "intro": {
+            "title": "Payments",
+            "body": "How each account takes money in its shop."
+          },
+          "list": {
+            "title": "Accounts and gateways",
+            "body": "Open an account to connect its gateway: add keys, verify, set the webhook, then activate."
+          },
+          "orders": {
+            "title": "Orders",
+            "body": "Payments received, refunds and their status."
+          }
+        }
+      },
+      "wallets": {
+        "title": "Prepaid wallets",
+        "summary": "Balances of prepaid partners, top-ups and alerts.",
+        "steps": {
+          "intro": {
+            "title": "Wallets",
+            "body": "Partners on prepaid billing pay from a wallet; orders stop when it runs out."
+          },
+          "search": {
+            "title": "Find a wallet",
+            "body": "Search by partner."
+          },
+          "list": {
+            "title": "Balances",
+            "body": "Low balances are flagged first. Open one for its history."
+          },
+          "topUp": {
+            "title": "Top up",
+            "body": "Add funds, correct a mistake, or set the alert level."
+          }
+        }
+      },
+      "countries": {
+        "title": "Countries",
+        "summary": "The country master: names, codes, currencies and networks.",
+        "steps": {
+          "intro": {
+            "title": "Countries",
+            "body": "Every country the platform knows, used by suppliers, partners and catalogues."
+          },
+          "actions": {
+            "title": "Add or import",
+            "body": "Add a country by hand or import the list from the old system."
+          },
+          "search": {
+            "title": "Search",
+            "body": "By name or ISO code."
+          },
+          "list": {
+            "title": "Edit a country",
+            "body": "Names in each language, currencies, time zones and mobile networks."
+          }
+        }
+      },
+      "regions": {
+        "title": "Regions",
+        "summary": "Groups of countries used to add coverage and markets quickly.",
+        "steps": {
+          "intro": {
+            "title": "Regions",
+            "body": "Named groups of countries, such as Europe or Asia."
+          },
+          "add": {
+            "title": "Add a region",
+            "body": "Name it and pick its countries."
+          },
+          "list": {
+            "title": "Regions",
+            "body": "Wherever countries are picked (supplier coverage, partner markets, catalogues), a region adds all its countries at once."
+          }
+        }
+      },
+      "gateways": {
+        "title": "Payment gateways",
+        "summary": "The gateways accounts can use to take payments.",
+        "steps": {
+          "intro": {
+            "title": "Payment gateways",
+            "body": "The master list of payment providers, such as Stripe."
+          },
+          "new": {
+            "title": "New gateway",
+            "body": "A short wizard: provider, what it requires from accounts, review and activate."
+          },
+          "list": {
+            "title": "Gateways",
+            "body": "Status and which accounts use each one."
+          }
+        }
+      },
+      "apiKeys": {
+        "title": "API access",
+        "summary": "Keys for your own systems to call the partner API.",
+        "steps": {
+          "intro": {
+            "title": "API access",
+            "body": "Keys for the partner API, with a sandbox to try it safely."
+          },
+          "keys": {
+            "title": "Your keys",
+            "body": "Each key with its environment, allowed addresses and last use. Revoke a key at any time."
+          },
+          "create": {
+            "title": "Create a key",
+            "body": "Shown once: copy it straight away. Live keys need live access approved."
+          },
+          "try": {
+            "title": "Try it",
+            "body": "Example calls to test a key."
+          }
+        }
+      },
+      "audit": {
+        "title": "Audit log",
+        "summary": "Who did what, and when, with before and after values.",
+        "steps": {
+          "intro": {
+            "title": "Audit log",
+            "body": "Every sign-in and every change across your network."
+          },
+          "filter": {
+            "title": "Filter",
+            "body": "By person, action or date."
+          },
+          "list": {
+            "title": "Entries",
+            "body": "Open an entry to see exactly what changed."
+          }
+        }
+      },
+      "viewAs": {
+        "title": "View as partner",
+        "summary": "See the app exactly as a partner does, read-only.",
+        "steps": {
+          "intro": {
+            "title": "View as partner",
+            "body": "Useful for support and training: nothing can be saved while viewing."
+          },
+          "search": {
+            "title": "Find the account",
+            "body": "Search a partner or reseller."
+          },
+          "list": {
+            "title": "Start viewing",
+            "body": "Pick an account and how to view it. A banner shows while you're viewing, with a button to stop."
+          }
+        }
+      },
+      "settingsHome": {
+        "title": "All settings",
+        "summary": "Where each setting lives.",
+        "steps": {
+          "intro": {
+            "title": "Settings",
+            "body": "Every setting you can change, grouped."
+          },
+          "grid": {
+            "title": "Pick an area",
+            "body": "Users and roles, look and branding, email, security, the database server and the menu."
+          }
+        }
+      },
+      "users": {
+        "title": "Users",
+        "summary": "Everyone who can sign in to your account.",
+        "steps": {
+          "intro": {
+            "title": "Users",
+            "body": "People in your own account. Partners' users are on each partner's page."
+          },
+          "add": {
+            "title": "Add a user",
+            "body": "Name, email, role and how they sign in. They get a welcome email."
+          },
+          "list": {
+            "title": "Manage users",
+            "body": "Change a role, reset two-factor, unlock, or disable someone."
+          }
+        }
+      },
+      "roles": {
+        "title": "Roles",
+        "summary": "What each role is allowed to do.",
+        "steps": {
+          "intro": {
+            "title": "Roles",
+            "body": "Built-in roles plus your own, each a set of permissions."
+          },
+          "actions": {
+            "title": "New role",
+            "body": "Create a role and tick its permissions."
+          },
+          "list": {
+            "title": "Roles",
+            "body": "Open a role to see or change its permissions and who has it."
+          }
+        }
+      },
+      "appearance": {
+        "title": "Appearance",
+        "summary": "Theme, fonts and the sign-in page look.",
+        "steps": {
+          "intro": {
+            "title": "Appearance",
+            "body": "The look of the app for everyone in your account (and below, until they choose their own)."
+          },
+          "theme": {
+            "title": "Theme",
+            "body": "Pick a theme; the page previews it before you save."
+          },
+          "fonts": {
+            "title": "Fonts",
+            "body": "Body and heading fonts."
+          },
+          "signIn": {
+            "title": "Sign-in page",
+            "body": "Layout and look of your sign-in page."
+          }
+        }
+      },
+      "branding": {
+        "title": "Branding",
+        "summary": "Name, logo, colours and your own sign-in address.",
+        "steps": {
+          "intro": {
+            "title": "Branding",
+            "body": "How your account presents itself, in the app and in emails."
+          },
+          "details": {
+            "title": "Details",
+            "body": "Name, logo, favicon, colours and support email."
+          },
+          "login": {
+            "title": "Sign-in page",
+            "body": "Headline, text and a custom domain for your sign-in page."
+          },
+          "preview": {
+            "title": "Preview",
+            "body": "See the result before saving."
+          }
+        }
+      },
+      "mail": {
+        "title": "Email",
+        "summary": "The mail server, the email design and the automated messages.",
+        "steps": {
+          "intro": {
+            "title": "Email",
+            "body": "Everything about the emails the platform sends."
+          },
+          "tabs": {
+            "title": "Server, design, messages",
+            "body": "Set up sending, brand the emails, and edit each automated message."
+          },
+          "server": {
+            "title": "Mail server",
+            "body": "SMTP or Gmail settings. Test sends a real email."
+          },
+          "recent": {
+            "title": "Recently sent",
+            "body": "Check whether an email went out, and why not if it failed."
+          }
+        }
+      },
+      "security": {
+        "title": "Security",
+        "summary": "Platform-wide sign-in rules.",
+        "steps": {
+          "intro": {
+            "title": "Security",
+            "body": "Rules that apply to everyone on the platform."
+          },
+          "twoFactor": {
+            "title": "Two-factor sign-in",
+            "body": "Keep it on. Switching it off is meant only for development, and a reminder shows while it's off."
+          }
+        }
+      },
+      "database": {
+        "title": "Database server",
+        "summary": "Health, slow queries, backups, alerts and moving server.",
+        "steps": {
+          "intro": {
+            "title": "Database server",
+            "body": "Keep an eye on the database behind the platform."
+          },
+          "tabs": {
+            "title": "Areas",
+            "body": "Health, what's slow, backups, alerts, server settings, and a wizard to move to another server."
+          },
+          "health": {
+            "title": "Health",
+            "body": "Storage, workload and anything that needs attention, with a score."
+          }
+        }
+      },
+      "menu": {
+        "title": "Menu",
+        "summary": "Rename, reorder and add modules and pages in the menu.",
+        "steps": {
+          "intro": {
+            "title": "Menu",
+            "body": "The menu everyone sees, built from modules and their pages."
+          },
+          "add": {
+            "title": "Add a module",
+            "body": "A new module shows in the menu straight away, with a link to add its first page."
+          },
+          "tree": {
+            "title": "Edit the tree",
+            "body": "Drag to reorder; rename, change icons, hide or move pages."
+          }
+        }
+      },
+      "myAppearance": {
+        "title": "My appearance",
+        "summary": "Your own theme and fonts, just for you.",
+        "steps": {
+          "intro": {
+            "title": "My appearance",
+            "body": "Overrides the account's look for you only."
+          },
+          "theme": {
+            "title": "Theme",
+            "body": "Pick a theme, or None to follow your account."
+          },
+          "banner": {
+            "title": "Dashboard banner",
+            "body": "The look and size of your dashboard's greeting."
+          },
+          "fonts": {
+            "title": "Fonts",
+            "body": "Your own text and heading fonts."
+          }
+        }
+      }
+    }
   }
 }

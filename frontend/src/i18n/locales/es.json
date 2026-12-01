@@ -5591,5 +5591,1231 @@
     "by": "Por",
     "system": "La plataforma",
     "view": "Ver"
+  },
+  "help": {
+    "ui": {
+      "button": "Ayuda",
+      "open": "Ayuda y guías",
+      "stepOf": "{n} de {total}",
+      "next": "Siguiente",
+      "back": "Atrás",
+      "letsGo": "Empezar",
+      "finish": "Terminar",
+      "start": "Iniciar guía",
+      "modeDo": "Hazlo conmigo",
+      "modeShow": "Solo enséñame",
+      "pause": "Pausar",
+      "pauseHint": "Plegar la guía y trabajar libremente. Reanúdala desde la esquina de la pantalla.",
+      "resume": "Reanudar",
+      "end": "Cerrar guía",
+      "pausedWaiting": "En pausa: continúa, la guía te sigue",
+      "waitSave": "Te toca. Complétalo y pulsa el botón. La guía avanza sola en cuanto se guarde.",
+      "waitClick": "Te toca: pulsa el botón resaltado.",
+      "missing": "Esta parte no está en pantalla ahora. Puede depender de tus datos o de tu acceso. Puedes continuar.",
+      "offTrack": "Has salido de la pantalla de este paso.",
+      "takeMeBack": "Volver allí"
+    },
+    "center": {
+      "title": "Ayuda y guías",
+      "subtitle": "Guías paso a paso sobre las pantallas reales. Úsalas para aprender una tarea o formar a tu equipo.",
+      "search": "Buscar guías",
+      "inProgress": "Guía en curso",
+      "onThisPage": "En esta página",
+      "all": "Todas las guías",
+      "noMatch": "Ninguna guía coincide con «{q}».",
+      "progress": "Formación: {done} de {total} guías completadas",
+      "reset": "Empezar de nuevo",
+      "shortcut": "Consejo: pulsa ? en cualquier pantalla para abrir este panel.",
+      "walkthrough": "Paso a paso",
+      "pageTour": "Recorrido",
+      "steps_one": "{count} paso",
+      "steps_other": "{count} pasos",
+      "done": "Completada",
+      "nothingYet": "Aún no hay nada que mostrar. Usa «Hazlo conmigo» para crear el primero."
+    },
+    "modules": {
+      "start": "Primeros pasos",
+      "partners": "Partners",
+      "reports": "Informes",
+      "masters": "Datos maestros",
+      "suppliers": "Proveedores",
+      "inventory": "Inventario de SIM",
+      "developers": "Desarrolladores",
+      "settings": "Configuración"
+    },
+    "tours": {
+      "gettingStarted": {
+        "title": "Cómo moverte por la aplicación",
+        "summary": "El menú, la búsqueda rápida, la ayuda y tus ajustes, en un minuto.",
+        "steps": {
+          "welcome": {
+            "title": "Bienvenido",
+            "body": "Esta guía breve muestra dónde está todo. Usa Siguiente o las flechas; Escape la cierra en cualquier momento."
+          },
+          "menu": {
+            "title": "El menú",
+            "body": "Aquí están todos los módulos que puedes usar. Cada módulo se abre para mostrar sus páginas; lo que no tienes permitido no aparece."
+          },
+          "search": {
+            "title": "Búsqueda rápida",
+            "body": "Ve a cualquier página escribiendo parte de su nombre. Ctrl K (⌘ K en Mac) la abre desde cualquier sitio."
+          },
+          "help": {
+            "title": "Ayuda y guías",
+            "body": "Primero las guías de la página en la que estás y después todas por módulo. Un punto indica que esta página tiene una guía que aún no has hecho. Pulsa ? para abrirla."
+          },
+          "account": {
+            "title": "Tu cuenta",
+            "body": "Aquí están tu apariencia, idioma, seguridad y el cierre de sesión."
+          },
+          "done": {
+            "title": "Listo",
+            "body": "Abre Ayuda en cualquier pantalla para aprender la tarea que tienes delante. Las guías paso a paso se pueden hacer de verdad («Hazlo conmigo») o ver sobre registros existentes («Solo enséñame»)."
+          }
+        }
+      },
+      "dashboard": {
+        "title": "El panel",
+        "summary": "Qué te dicen el tablero de operaciones, los indicadores y la sección de ventas.",
+        "steps": {
+          "intro": {
+            "title": "Panel",
+            "body": "Tu punto de partida: el estado de toda la cadena, de los proveedores a los abonados."
+          },
+          "hero": {
+            "title": "Operaciones de red",
+            "body": "Acciones rápidas (cargar SIM, nuevo partner, nuevo proveedor) y el estado de la base de datos, la API de partners y el correo."
+          },
+          "actions": {
+            "title": "Del proveedor al abonado",
+            "body": "Los proveedores alimentan el stock de SIM, el stock va a los partners y los partners ponen las SIM en servicio. Un punto gris significa que ese eslabón aún no tiene nada."
+          },
+          "tiles": {
+            "title": "Cifras clave",
+            "body": "Partners, proveedores, países, stock de SIM y quién está conectado. Pulsa un indicador para abrir su lista."
+          },
+          "sales": {
+            "title": "Ventas",
+            "body": "Los últimos 30 días de pagos reales: facturado a partners, coste de proveedores y tu beneficio. Informes financieros tiene el detalle."
+          }
+        }
+      },
+      "addSupplier": {
+        "title": "Dar de alta un proveedor",
+        "summary": "Los siete pasos de configuración, de los datos de la empresa y los servicios a la conexión API y la activación.",
+        "steps": {
+          "intro": {
+            "title": "Dar de alta un proveedor",
+            "body": "Un proveedor es un operador de red detrás de tus servicios eSIM y pSIM. La configuración tiene siete pasos: empresa, contactos, servicios, países, conexión API, portales y, por último, revisar y activar.\nCon «Hazlo conmigo» creas un proveedor real: queda como borrador hasta que lo actives."
+          },
+          "list": {
+            "title": "Tus proveedores",
+            "body": "Cada proveedor muestra sus servicios, países y estado. Los borradores indican hasta dónde llegó su configuración."
+          },
+          "add": {
+            "title": "Empieza aquí",
+            "body": "Añadir proveedor abre la configuración."
+          },
+          "rail": {
+            "title": "Siete pasos",
+            "body": "Los pasos de la configuración. Los terminados llevan una marca y puedes volver a cualquiera. Los pasos se abren a medida que llegas."
+          },
+          "identity": {
+            "title": "Quién es el proveedor",
+            "body": "El nombre comercial, la razón social y el tipo de negocio (MNO, MVNO, agregador...)."
+          },
+          "code": {
+            "title": "Un código corto y único",
+            "body": "Se rellena a partir del nombre. Paquetes, stock de SIM e informes lo muestran, así que mantenlo corto."
+          },
+          "address": {
+            "title": "Dirección y registro",
+            "body": "País, dirección, número de registro e identificación fiscal, como en el contrato."
+          },
+          "createDraft": {
+            "title": "Crear el borrador",
+            "body": "Pulsa Crear y continuar. El proveedor ya existe, como borrador que nadie puede usar todavía."
+          },
+          "contactsMain": {
+            "title": "Cómo contactarles",
+            "body": "Su correo y teléfono principales y su soporte con el horario."
+          },
+          "contactsPeople": {
+            "title": "Las personas con las que tratas",
+            "body": "Gestor de cuenta, facturación, técnico: añade cada uno con su función. Marca uno como principal."
+          },
+          "contactsSave": {
+            "title": "Guardar los contactos",
+            "body": "Pulsa Guardar y continuar. Cada paso se guarda al momento, así que puedes dejar la configuración y terminarla más tarde."
+          },
+          "plans": {
+            "title": "Solo datos, servicio completo o ambos",
+            "body": "Planes solo de datos o servicio completo con voz y SMS. Elige ambos si ofrecen los dos; esto acompaña al proveedor en el stock, los catálogos y las tiendas."
+          },
+          "sims": {
+            "title": "Tipos de SIM",
+            "body": "eSIM, SIM física o ambas. Para eSIM, añade la dirección SM-DP+ y el APN por defecto."
+          },
+          "commercial": {
+            "title": "Condiciones comerciales",
+            "body": "La moneda en que te facturan, prepago o pospago, plazos de pago y fechas del contrato."
+          },
+          "servicesSave": {
+            "title": "Guardar los servicios",
+            "body": "Pulsa Guardar y continuar. Cada paso se guarda al momento, así que puedes dejar la configuración y terminarla más tarde."
+          },
+          "coverage": {
+            "title": "Países",
+            "body": "Añade regiones enteras o países sueltos y después indica qué funciona en cada uno (datos, voz, SMS), con qué tecnologías y redes."
+          },
+          "coverageSave": {
+            "title": "Guardar los países",
+            "body": "Pulsa Guardar y continuar. Cada paso se guarda al momento, así que puedes dejar la configuración y terminarla más tarde."
+          },
+          "apiIntro": {
+            "title": "La conexión API",
+            "body": "Los servidores del proveedor a los que llama la plataforma para pedir y gestionar SIM, por entorno (pruebas y producción), y cómo se autentica. Claves y contraseñas se cifran y nunca se muestran completas."
+          },
+          "apiAdd": {
+            "title": "Añadir una conexión",
+            "body": "Pulsa Añadir una conexión para tener una fila que rellenar. Añade una por entorno, por ejemplo pruebas y producción."
+          },
+          "apiServer": {
+            "title": "Servidor",
+            "body": "Un nombre, para qué sirve (aprovisionamiento, consumo, CDR...), el entorno, el protocolo y la URL base de la documentación de la API del proveedor."
+          },
+          "apiIntegration": {
+            "title": "Integración",
+            "body": "Elige la integración incorporada que habla con este proveedor (por ejemplo Roamability, o sFTP para ficheros) y completa sus ajustes. Sin ella, la conexión solo se guarda como referencia."
+          },
+          "apiAuth": {
+            "title": "Autenticación",
+            "body": "Cómo se autentica la plataforma: clave API, básica, OAuth 2, HMAC, token, mTLS o clave SSH. Pega el secreto; una vez guardado se cifra y solo se ven sus últimos caracteres."
+          },
+          "apiCallbacks": {
+            "title": "Callbacks",
+            "body": "Si el proveedor te llama de vuelta (estado de pedidos, consumo), dales esta dirección y secreto y anota las IP desde las que llaman."
+          },
+          "apiTest": {
+            "title": "Probar la conexión",
+            "body": "Una vez guardada, Comprobar conexión verifica que el servidor responde y que la autenticación funciona. El resultado y la hora quedan junto al botón. La consola API permite probar llamadas reales."
+          },
+          "apiSave": {
+            "title": "Guardar las conexiones",
+            "body": "Pulsa Guardar y continuar. Cada paso se guarda al momento, así que puedes dejar la configuración y terminarla más tarde."
+          },
+          "portals": {
+            "title": "Portales",
+            "body": "Portales web que te da el proveedor (gestión, facturación, soporte) con la cuenta para entrar. Las contraseñas se cifran como las claves API."
+          },
+          "portalsSave": {
+            "title": "Guardar los portales",
+            "body": "Pulsa Guardar y continuar. Cada paso se guarda al momento, así que puedes dejar la configuración y terminarla más tarde."
+          },
+          "checks": {
+            "title": "Revisar antes de activar",
+            "body": "Verde está hecho. Rojo es obligatorio antes de activar; ámbar es recomendable. Los enlaces te llevan al paso."
+          },
+          "activate": {
+            "title": "Activar",
+            "body": "Cuando no quede nada en rojo, Activar pone el proveedor a disposición de tarifas, stock de SIM y partners. Dejar como borrador para terminar más tarde."
+          },
+          "after": {
+            "title": "Qué sigue",
+            "body": "Añade la tarifa del proveedor (Proveedores > Tarifas), carga sus SIM en el inventario y asígnalo a partners en su pestaña Proveedores."
+          }
+        }
+      },
+      "suppliersPage": {
+        "title": "La lista de proveedores",
+        "summary": "Busca, filtra y abre tus proveedores; impórtalos del sistema anterior.",
+        "steps": {
+          "intro": {
+            "title": "Proveedores",
+            "body": "Los operadores de red detrás de tus servicios, con su estado y el avance de su configuración."
+          },
+          "actions": {
+            "title": "Añadir o importar",
+            "body": "Añadir proveedor inicia la configuración en siete pasos. Importar trae proveedores del sistema anterior."
+          },
+          "search": {
+            "title": "Buscar uno",
+            "body": "Busca por nombre, código o contacto y filtra por estado."
+          },
+          "table": {
+            "title": "La lista",
+            "body": "Pulsa un proveedor para abrir su página. Un borrador se abre donde se quedó su configuración."
+          }
+        }
+      },
+      "supplierOverview": {
+        "title": "La página de un proveedor",
+        "summary": "Todo sobre un proveedor, sus tarifas y su estado.",
+        "steps": {
+          "intro": {
+            "title": "Página del proveedor",
+            "body": "Un proveedor: empresa, contactos, servicios, países, conexiones API y portales."
+          },
+          "actions": {
+            "title": "Editar y estado",
+            "body": "Editar reabre la configuración en cualquier paso. Suspender o desactivar detiene su uso; un borrador se puede borrar."
+          },
+          "sections": {
+            "title": "Los detalles",
+            "body": "Cada bloque corresponde a un paso de la configuración y tiene su propio enlace Editar."
+          },
+          "rates": {
+            "title": "Tarifas",
+            "body": "Lo que te cobra este proveedor, por país y paquete."
+          }
+        }
+      },
+      "supplierRates": {
+        "title": "Las tarifas de un proveedor",
+        "summary": "Carga, revisa y activa lo que te cobra un proveedor.",
+        "steps": {
+          "intro": {
+            "title": "Tarifas",
+            "body": "Los precios que te cobra este proveedor. Los precios a partners se calculan a partir de la tarifa vigente."
+          },
+          "actions": {
+            "title": "Añadir tarifas",
+            "body": "Añade tarifas a mano o importa una hoja de cálculo."
+          },
+          "cards": {
+            "title": "Versiones",
+            "body": "Cada tarifa tiene versión y fechas. Abre una para revisar sus líneas antes de activarla."
+          }
+        }
+      },
+      "rateCards": {
+        "title": "Todas las tarifas",
+        "summary": "Las tarifas de todos los proveedores en un sitio, y cómo compararlas.",
+        "steps": {
+          "intro": {
+            "title": "Tarifas",
+            "body": "Las tarifas de todos los proveedores, con su estado y fechas."
+          },
+          "compare": {
+            "title": "Comparar",
+            "body": "Ve los proveedores lado a lado por país, para encontrar el más barato o con mejor cobertura."
+          },
+          "search": {
+            "title": "Buscar",
+            "body": "Encuentra una tarifa por proveedor o nombre."
+          },
+          "list": {
+            "title": "Las tarifas",
+            "body": "Abre una tarifa para ver y editar sus líneas."
+          }
+        }
+      },
+      "rateCompare": {
+        "title": "Comparar tarifas de proveedores",
+        "summary": "Quién es más barato y dónde, país por país.",
+        "steps": {
+          "intro": {
+            "title": "Comparación de tarifas",
+            "body": "Precios de proveedores lado a lado, de las tarifas vigentes."
+          },
+          "filters": {
+            "title": "Acotar",
+            "body": "Busca un país y elige el tamaño de paquete que comparar."
+          },
+          "grid": {
+            "title": "Leer la tabla",
+            "body": "El mejor precio de cada fila se resalta. Cambia entre vista de tabla y de mapa."
+          }
+        }
+      },
+      "apiConsole": {
+        "title": "La consola API de proveedores",
+        "summary": "Prueba una conexión de proveedor y ejecuta llamadas API reales con seguridad.",
+        "steps": {
+          "intro": {
+            "title": "Consola API",
+            "body": "Prueba la API de un proveedor desde el navegador, mediante la integración configurada en su paso de conexión API."
+          },
+          "connection": {
+            "title": "Elegir una conexión",
+            "body": "Elige el proveedor y la conexión (pruebas o producción) a la que llamar."
+          },
+          "test": {
+            "title": "Probar",
+            "body": "Comprueba que el servidor responde y la autenticación funciona, sin cambiar nada."
+          },
+          "operations": {
+            "title": "Operaciones",
+            "body": "Las llamadas que admite la integración, como consultar un abonado o pedir una SIM."
+          },
+          "run": {
+            "title": "Ejecutar",
+            "body": "Ejecuta la llamada. En una conexión de producción confirmas primero, porque actúa sobre SIM reales."
+          },
+          "history": {
+            "title": "Historial",
+            "body": "Cada llamada hecha aquí, con la petición y la respuesta, para resolver problemas."
+          }
+        }
+      },
+      "s2p": {
+        "title": "Proveedores de servicio SIM",
+        "summary": "Perfiles que vinculan las SIM de un proveedor al servicio que dan.",
+        "steps": {
+          "intro": {
+            "title": "Proveedores de servicio SIM",
+            "body": "Quién da el servicio en una SIM, con sus perfiles."
+          },
+          "add": {
+            "title": "Añadir uno",
+            "body": "Crea un proveedor de servicio y después añade sus perfiles."
+          },
+          "list": {
+            "title": "La lista",
+            "body": "Abre uno para editarlo junto con sus perfiles."
+          }
+        }
+      },
+      "inventory": {
+        "title": "Inventario de SIM",
+        "summary": "Carga SIM, ve el stock por proveedor y sigue cada SIM.",
+        "steps": {
+          "intro": {
+            "title": "Inventario de SIM",
+            "body": "Todo el stock de eSIM y SIM física: libre, asignado y en servicio."
+          },
+          "actions": {
+            "title": "Dar de alta SIM",
+            "body": "Importa un fichero de un proveedor, añade SIM una a una o tráelas del sistema anterior."
+          },
+          "import": {
+            "title": "Importar un fichero",
+            "body": "Sube el fichero del proveedor; la importación lo revisa y muestra los problemas antes de guardar nada."
+          },
+          "add": {
+            "title": "Añadir una SIM",
+            "body": "Un formulario guiado corto para una sola SIM, con control de duplicados."
+          },
+          "tabs": {
+            "title": "Resumen, SIM y cargas",
+            "body": "SIM lista cada SIM para buscarla y abrirla; Cargas lista cada importación."
+          },
+          "stock": {
+            "title": "Stock",
+            "body": "Stock por proveedor y tipo. El stock bajo aparece aquí primero."
+          }
+        }
+      },
+      "reports": {
+        "title": "Informes financieros",
+        "summary": "Ventas, pérdidas y ganancias, consolidado, productos y partners.",
+        "steps": {
+          "intro": {
+            "title": "Informes financieros",
+            "body": "Entradas y salidas de dinero en tu red, para cualquier periodo."
+          },
+          "tabs": {
+            "title": "Informes y periodo",
+            "body": "Elige un informe y el periodo; todo lo de abajo se actualiza."
+          },
+          "body": {
+            "title": "Leer el informe",
+            "body": "Primero los totales, después el detalle. Pulsa un partner o producto para profundizar."
+          },
+          "how": {
+            "title": "Cómo se calcula",
+            "body": "Qué incluye cada cifra, para que todos la lean igual."
+          }
+        }
+      },
+      "createPartner": {
+        "title": "Crear un partner",
+        "summary": "Los nueve pasos de alta, desde dónde se sitúa en tu red hasta su tarifa y la activación.",
+        "steps": {
+          "intro": {
+            "title": "Crear un partner",
+            "body": "Un partner (o un revendedor) es una cuenta de tu red que vende tus servicios. El alta tiene nueve pasos y la cuenta queda bloqueada hasta que la actives al final.\nCon «Hazlo conmigo» creas una cuenta real como borrador."
+          },
+          "add": {
+            "title": "Empieza aquí",
+            "body": "Añadir partner abre el alta."
+          },
+          "rail": {
+            "title": "Nueve pasos",
+            "body": "Datos básicos, país, empresa, condiciones comerciales, personas, acceso, proveedores, tarifa y, por último, revisar y activar. Una marca ámbar indica que falta algo ahí."
+          },
+          "place": {
+            "title": "Dónde se sitúa",
+            "body": "Elige la cuenta de la que depende y si es un partner (puede tener su propia red) o un revendedor (vende a clientes, sin nada por debajo)."
+          },
+          "business": {
+            "title": "Tipo de negocio",
+            "body": "MVNO, viajes, retail, empresa... Esto fija valores por defecto adecuados más adelante."
+          },
+          "identity": {
+            "title": "Nombre, código y logo",
+            "body": "El código es corto y único; aparece en informes y facturas. El logo es opcional: se usan las iniciales hasta que añadas uno."
+          },
+          "start": {
+            "title": "Crear el borrador",
+            "body": "Pulsa Crear borrador y seguir. La cuenta ya existe, bloqueada hasta la activación."
+          },
+          "home": {
+            "title": "País y moneda",
+            "body": "El país de origen fija la moneda, la zona horaria y el idioma; cámbialos si hace falta."
+          },
+          "markets": {
+            "title": "Dónde vende",
+            "body": "Los países en los que vende, por región o uno a uno en el mapa."
+          },
+          "marketSave": {
+            "title": "Guardar y continuar",
+            "body": "Pulsa Guardar y continuar. Cada paso se guarda al momento, así que puedes dejar la configuración y terminarla más tarde."
+          },
+          "company": {
+            "title": "Datos legales",
+            "body": "Como en contratos y facturas: razón social, registro, identificación fiscal, dirección y contacto."
+          },
+          "companySave": {
+            "title": "Guardar y continuar",
+            "body": "Pulsa Guardar y continuar. Cada paso se guarda al momento, así que puedes dejar la configuración y terminarla más tarde."
+          },
+          "billing": {
+            "title": "Cómo paga",
+            "body": "Monedero prepago, pospago con límite de crédito o pago por pedido. Un partner con monedero tiene una pestaña Monedero para recargar."
+          },
+          "deal": {
+            "title": "El acuerdo",
+            "body": "Comisión, fechas del contrato y notas."
+          },
+          "commercialSave": {
+            "title": "Guardar y continuar",
+            "body": "Pulsa Guardar y continuar. Cada paso se guarda al momento, así que puedes dejar la configuración y terminarla más tarde."
+          },
+          "admin": {
+            "title": "Primer administrador",
+            "body": "Esta persona recibe el primer acceso al activar, con una contraseña temporal por correo. Añade otros contactos para pagos, temas técnicos y soporte."
+          },
+          "contactsSave": {
+            "title": "Guardar y continuar",
+            "body": "Pulsa Guardar y continuar. Cada paso se guarda al momento, así que puedes dejar la configuración y terminarla más tarde."
+          },
+          "access": {
+            "title": "Qué puede usar",
+            "body": "Activa módulos, solo lectura o desactivados. El ajuste rápido lo rellena todo a la vez. Bajar el acceso aquí también limita a todas las cuentas que dependen de él."
+          },
+          "accessSave": {
+            "title": "Guardar y continuar",
+            "body": "Pulsa Guardar y continuar. Cada paso se guarda al momento, así que puedes dejar la configuración y terminarla más tarde."
+          },
+          "suppliers": {
+            "title": "Sus proveedores",
+            "body": "Los proveedores de los que este partner puede vender y recibir stock de SIM. Sus tarifas son el punto de partida de sus precios."
+          },
+          "suppliersSave": {
+            "title": "Guardar y continuar",
+            "body": "Pulsa Guardar y continuar. Cada paso se guarda al momento, así que puedes dejar la configuración y terminarla más tarde."
+          },
+          "rates": {
+            "title": "Su tarifa",
+            "body": "Lo que el partner te paga: se calcula a partir de las tarifas de sus proveedores más tu margen. Un partner no puede activarse sin una tarifa activa."
+          },
+          "build": {
+            "title": "Crear la tarifa",
+            "body": "Elige el margen (porcentaje o fijo, por tramos si quieres), revisa los precios y activa la tarifa."
+          },
+          "ratesSave": {
+            "title": "Guardar y continuar",
+            "body": "Cuando haya una tarifa activa, Guardar y continuar avanza."
+          },
+          "review": {
+            "title": "Revisar",
+            "body": "Un resumen de cada paso. Lo que falte tiene un enlace Corregir."
+          },
+          "activate": {
+            "title": "Activar",
+            "body": "Activar crea el primer administrador, le envía una contraseña temporal por correo y abre el acceso. Dejar como borrador para terminar más tarde."
+          },
+          "after": {
+            "title": "Qué sigue",
+            "body": "En la página del partner: añade usuarios, asigna stock de SIM, crea catálogos y abre una tienda. Cada uno tiene su propia guía en Ayuda."
+          }
+        }
+      },
+      "network": {
+        "title": "La red de partners",
+        "summary": "Tus partners, subpartners y revendedores como tarjetas o árbol.",
+        "steps": {
+          "intro": {
+            "title": "Red de partners",
+            "body": "Tu cuenta y todos los partners, subpartners y revendedores que dependen de ella."
+          },
+          "add": {
+            "title": "Añadir uno",
+            "body": "Inicia el alta en nueve pasos. La guía Crear un partner te acompaña."
+          },
+          "filters": {
+            "title": "Buscar uno",
+            "body": "Busca por nombre o código y filtra por nivel, país y estado."
+          },
+          "view": {
+            "title": "Tarjetas o árbol",
+            "body": "Las tarjetas muestran el avance de cada cuenta; el árbol muestra quién depende de quién."
+          },
+          "list": {
+            "title": "Abrir una cuenta",
+            "body": "Pulsa para abrir su página. Los borradores muestran hasta dónde llegó el alta y qué falta, como una tarifa."
+          }
+        }
+      },
+      "partnerPage": {
+        "title": "La página de un partner",
+        "summary": "Las pestañas de un partner y para qué sirve cada una.",
+        "steps": {
+          "intro": {
+            "title": "Página del partner",
+            "body": "Todo sobre una cuenta: su estado, su gente, lo que vende y lo que paga."
+          },
+          "actions": {
+            "title": "Acciones",
+            "body": "Ver como partner muestra la aplicación tal como la ven, en solo lectura. Editar reabre el alta; Suspender bloquea el acceso a esta cuenta y a todo lo que depende de ella."
+          },
+          "onboarding": {
+            "title": "Lista de alta",
+            "body": "Lo que falta para que el partner quede completamente configurado. Cada punto abre la pestaña correcta."
+          },
+          "tabs": {
+            "title": "Pestañas en tres grupos",
+            "body": "Cuenta, comercial y venta. Solo aparecen las pestañas que usa este partner."
+          },
+          "groupAccount": {
+            "title": "Cuenta",
+            "body": "Acceso (módulos que puede usar), usuarios, cuentas que dependen de él y claves API."
+          },
+          "groupCommercial": {
+            "title": "Comercial",
+            "body": "Sus proveedores, sus tarifas (lo que paga), su monedero y su stock de SIM."
+          },
+          "groupSelling": {
+            "title": "Venta",
+            "body": "Catálogos (qué vende y a qué precio), promociones, su tienda y pagos."
+          },
+          "users": {
+            "title": "Accesos",
+            "body": "Las personas que pueden entrar en esta cuenta, en su propia página de acceso."
+          }
+        }
+      },
+      "partnerAccess": {
+        "title": "Definir el acceso de un partner",
+        "summary": "Activa módulos y sus partes, en solo lectura o desactivados.",
+        "steps": {
+          "intro": {
+            "title": "Pestaña Acceso",
+            "body": "Abre Acceso para elegir qué puede usar este partner."
+          },
+          "presets": {
+            "title": "Ajuste rápido",
+            "body": "Todo lo que puedes dar, solo lectura o el mínimo, con un clic. Ajusta abajo."
+          },
+          "core": {
+            "title": "Módulos básicos",
+            "body": "Activados al empezar; puedes dejarlos en solo lectura o desactivarlos."
+          },
+          "business": {
+            "title": "Módulos de negocio",
+            "body": "Activa lo que necesita el partner, parte por parte. Solo puedes dar lo que tiene tu propia cuenta."
+          },
+          "save": {
+            "title": "Guardar",
+            "body": "Bajar un módulo aquí lo baja a la vez para todas las cuentas que dependen de este partner."
+          }
+        }
+      },
+      "partnerSuppliers": {
+        "title": "Asignar proveedores a un partner",
+        "summary": "Elige de qué proveedores puede vender y recibir stock un partner.",
+        "steps": {
+          "intro": {
+            "title": "Pestaña Proveedores",
+            "body": "Abre Proveedores para elegir de quién vende este partner."
+          },
+          "pick": {
+            "title": "Elegir proveedores",
+            "body": "Marca los proveedores y guarda. Sus tarifas son el punto de partida de los precios del partner y el stock de SIM solo puede venir de ellos."
+          }
+        }
+      },
+      "partnerRates": {
+        "title": "Crear la tarifa de un partner",
+        "summary": "Los precios que paga el partner: coste del proveedor más tu margen.",
+        "steps": {
+          "intro": {
+            "title": "Pestaña Tarifas",
+            "body": "Abre Tarifas para fijar lo que paga este partner."
+          },
+          "panel": {
+            "title": "Sus tarifas",
+            "body": "La tarifa activa y las versiones anteriores. Solo hay una tarifa activa a la vez."
+          },
+          "build": {
+            "title": "Crear una tarifa",
+            "body": "Parte de las tarifas de proveedores vigentes hoy, añade tu margen (porcentaje o fijo, por tramos), revisa y activa."
+          },
+          "import": {
+            "title": "O importar",
+            "body": "Trae una tarifa desde una hoja de cálculo cuando los precios se acordaron fuera de la plataforma."
+          },
+          "rules": {
+            "title": "Las reglas",
+            "body": "Activar una tarifa nueva retira la anterior; los catálogos basados en ella ven los nuevos costes."
+          }
+        }
+      },
+      "partnerCatalogues": {
+        "title": "Crear un catálogo de partner",
+        "summary": "Los paquetes que vende un partner, con precios a partir de su tarifa.",
+        "steps": {
+          "intro": {
+            "title": "Pestaña Catálogos",
+            "body": "Abre Catálogos para ver lo que vende este partner."
+          },
+          "list": {
+            "title": "Sus catálogos",
+            "body": "Cada catálogo agrupa paquetes por país o región, con precios de venta y el coste de la tarifa del partner."
+          },
+          "new": {
+            "title": "Nuevo catálogo",
+            "body": "Un asistente corto: datos, países, paquetes, precios y revisión. Los costes salen de la tarifa activa, así que créala primero."
+          }
+        }
+      },
+      "partnerUsers": {
+        "title": "Dar acceso a un usuario de partner",
+        "summary": "Crea usuarios para un partner y elige cómo entran.",
+        "steps": {
+          "intro": {
+            "title": "Pestaña Usuarios",
+            "body": "Abre Usuarios para gestionar quién puede entrar en esta cuenta."
+          },
+          "list": {
+            "title": "Sus usuarios",
+            "body": "Cada usuario con su rol, el estado de la verificación en dos pasos y el último acceso. Bloquea, desbloquea o desactiva desde aquí."
+          },
+          "add": {
+            "title": "Añadir usuario",
+            "body": "Pulsa Añadir usuario."
+          },
+          "form": {
+            "title": "Sus datos y acceso",
+            "body": "Nombre, correo, rol y cómo entran: contraseña, código por correo o ambos. Reciben un correo de bienvenida con un enlace a la página de acceso de su partner."
+          }
+        }
+      },
+      "partnerApi": {
+        "title": "Dar claves API a un partner",
+        "summary": "Claves de pruebas y reales para los sistemas del partner.",
+        "steps": {
+          "intro": {
+            "title": "Pestaña Acceso API",
+            "body": "Abre Acceso API para gestionar las claves de este partner."
+          },
+          "keys": {
+            "title": "Claves",
+            "body": "Las claves de pruebas funcionan con datos de prueba; las reales hacen pedidos reales y necesitan primero la aprobación de acceso real."
+          },
+          "create": {
+            "title": "Crear una clave",
+            "body": "Ponle nombre, elige el entorno y, si quieres, las IP desde las que puede usarse. La clave se muestra una sola vez: cópiala entonces."
+          }
+        }
+      },
+      "partnerSelling": {
+        "title": "Montar la tienda de un partner",
+        "summary": "Tienda, pagos y promociones para un partner que vende a clientes.",
+        "steps": {
+          "intro": {
+            "title": "Pestaña Tienda",
+            "body": "Abre Tienda para darle una tienda a este partner."
+          },
+          "shop": {
+            "title": "La tienda",
+            "body": "Elige una plantilla, define el nombre, la dirección y el contenido, y previsualízala en vivo. Ábrela cuando esté lista."
+          },
+          "payments": {
+            "title": "Pagos",
+            "body": "Conecta una pasarela de pago (como Stripe) para que la tienda pueda cobrar."
+          },
+          "promotions": {
+            "title": "Promociones",
+            "body": "Códigos promocionales y ofertas de temporada sobre los paquetes del partner."
+          }
+        }
+      },
+      "catalogues": {
+        "title": "Catálogos",
+        "summary": "Lo que vende cada cuenta y a qué precio.",
+        "steps": {
+          "intro": {
+            "title": "Catálogos",
+            "body": "Paquetes que vende cada cuenta, con precios a partir de su tarifa."
+          },
+          "new": {
+            "title": "Nuevo catálogo",
+            "body": "Abre un asistente de cinco pasos: datos, países, paquetes, precios y revisión."
+          },
+          "search": {
+            "title": "Buscar uno",
+            "body": "Busca catálogos o cuentas."
+          },
+          "list": {
+            "title": "Por cuenta",
+            "body": "Cada tarjeta muestra la cuenta, sus catálogos y si los costes cambiaron desde que se fijaron los precios."
+          }
+        }
+      },
+      "catalogueEditor": {
+        "title": "Crear un catálogo",
+        "summary": "El asistente de catálogos, paso a paso.",
+        "steps": {
+          "intro": {
+            "title": "Editor de catálogos",
+            "body": "Crea lo que vende una cuenta. Nada se muestra a clientes hasta que el catálogo esté activo."
+          },
+          "steps": {
+            "title": "Los pasos",
+            "body": "Datos, países, paquetes, precios y revisión. Muévete entre ellos libremente."
+          },
+          "form": {
+            "title": "Completa cada paso",
+            "body": "Precios muestra el coste de la tarifa junto a tu precio, con el margen, para que nunca vendas con pérdida por error."
+          }
+        }
+      },
+      "promotions": {
+        "title": "Promociones",
+        "summary": "Códigos promocionales y ofertas de temporada en catálogos y paquetes.",
+        "steps": {
+          "intro": {
+            "title": "Promociones",
+            "body": "Descuentos para clientes: códigos que escriben u ofertas aplicadas en el pago."
+          },
+          "new": {
+            "title": "Nueva promoción",
+            "body": "Datos básicos, la oferta, a qué se aplica, límites y revisión."
+          },
+          "search": {
+            "title": "Buscar una",
+            "body": "Busca por nombre o código."
+          },
+          "list": {
+            "title": "Activas y previstas",
+            "body": "Estado y fechas de cada promoción. Abre una para cambiarla o pausarla."
+          }
+        }
+      },
+      "promotionEditor": {
+        "title": "Crear una promoción",
+        "summary": "El asistente de promociones, paso a paso.",
+        "steps": {
+          "intro": {
+            "title": "Editor de promociones",
+            "body": "Configura un descuento y quién lo recibe."
+          },
+          "steps": {
+            "title": "Los pasos",
+            "body": "Datos básicos, oferta, a qué se aplica, límites y revisión."
+          },
+          "form": {
+            "title": "Completa cada paso",
+            "body": "La revisión muestra exactamente lo que verán los clientes al pagar."
+          }
+        }
+      },
+      "storefronts": {
+        "title": "Tiendas",
+        "summary": "Tiendas para clientes de cada cuenta y sus plantillas.",
+        "steps": {
+          "intro": {
+            "title": "Tiendas",
+            "body": "La tienda de cada cuenta, abierta o no, y la biblioteca de plantillas."
+          },
+          "upload": {
+            "title": "Subir una plantilla",
+            "body": "Añade una plantilla de tienda nueva o una nueva versión de una."
+          },
+          "list": {
+            "title": "Tiendas",
+            "body": "Abre una cuenta para configurar su tienda: plantilla, nombre, dirección, contenido y vista previa en vivo."
+          }
+        }
+      },
+      "customers": {
+        "title": "Clientes",
+        "summary": "Las personas que compraron en las tiendas, sus eSIM y pedidos.",
+        "steps": {
+          "intro": {
+            "title": "Clientes",
+            "body": "Clientes de las tiendas de tu red."
+          },
+          "search": {
+            "title": "Buscar un cliente",
+            "body": "Busca por nombre, correo o ICCID."
+          },
+          "list": {
+            "title": "Abrir uno",
+            "body": "Ve sus eSIM, pedidos y correos; reenvía una eSIM o bloquea al cliente."
+          },
+          "settings": {
+            "title": "Qué piden las tiendas",
+            "body": "Elige los datos que se piden al pagar, el consentimiento, la verificación de identidad y de dónde sale el país del visitante."
+          }
+        }
+      },
+      "payments": {
+        "title": "Pagos",
+        "summary": "Pasarelas de pago por cuenta y los pedidos pagados con ellas.",
+        "steps": {
+          "intro": {
+            "title": "Pagos",
+            "body": "Cómo cobra cada cuenta en su tienda."
+          },
+          "list": {
+            "title": "Cuentas y pasarelas",
+            "body": "Abre una cuenta para conectar su pasarela: añade claves, verifica, configura el webhook y activa."
+          },
+          "orders": {
+            "title": "Pedidos",
+            "body": "Pagos recibidos, reembolsos y su estado."
+          }
+        }
+      },
+      "wallets": {
+        "title": "Monederos prepago",
+        "summary": "Saldos de partners prepago, recargas y alertas.",
+        "steps": {
+          "intro": {
+            "title": "Monederos",
+            "body": "Los partners con facturación prepago pagan desde un monedero; los pedidos se detienen cuando se agota."
+          },
+          "search": {
+            "title": "Buscar un monedero",
+            "body": "Busca por partner."
+          },
+          "list": {
+            "title": "Saldos",
+            "body": "Los saldos bajos aparecen primero. Abre uno para ver su historial."
+          },
+          "topUp": {
+            "title": "Recargar",
+            "body": "Añade fondos, corrige un error o fija el nivel de alerta."
+          }
+        }
+      },
+      "countries": {
+        "title": "Países",
+        "summary": "El maestro de países: nombres, códigos, monedas y redes.",
+        "steps": {
+          "intro": {
+            "title": "Países",
+            "body": "Todos los países que conoce la plataforma, usados por proveedores, partners y catálogos."
+          },
+          "actions": {
+            "title": "Añadir o importar",
+            "body": "Añade un país a mano o importa la lista del sistema anterior."
+          },
+          "search": {
+            "title": "Buscar",
+            "body": "Por nombre o código ISO."
+          },
+          "list": {
+            "title": "Editar un país",
+            "body": "Nombres en cada idioma, monedas, zonas horarias y redes móviles."
+          }
+        }
+      },
+      "regions": {
+        "title": "Regiones",
+        "summary": "Grupos de países para añadir cobertura y mercados rápidamente.",
+        "steps": {
+          "intro": {
+            "title": "Regiones",
+            "body": "Grupos de países con nombre, como Europa o Asia."
+          },
+          "add": {
+            "title": "Añadir una región",
+            "body": "Ponle nombre y elige sus países."
+          },
+          "list": {
+            "title": "Regiones",
+            "body": "Donde se eligen países (cobertura de proveedores, mercados de partners, catálogos), una región añade todos sus países a la vez."
+          }
+        }
+      },
+      "gateways": {
+        "title": "Pasarelas de pago",
+        "summary": "Las pasarelas que las cuentas pueden usar para cobrar.",
+        "steps": {
+          "intro": {
+            "title": "Pasarelas de pago",
+            "body": "La lista maestra de proveedores de pago, como Stripe."
+          },
+          "new": {
+            "title": "Nueva pasarela",
+            "body": "Un asistente corto: proveedor, qué exige a las cuentas, revisión y activación."
+          },
+          "list": {
+            "title": "Pasarelas",
+            "body": "Estado y qué cuentas usa cada una."
+          }
+        }
+      },
+      "apiKeys": {
+        "title": "Acceso API",
+        "summary": "Claves para que tus sistemas llamen a la API de partners.",
+        "steps": {
+          "intro": {
+            "title": "Acceso API",
+            "body": "Claves para la API de partners, con un entorno de pruebas para probarla con seguridad."
+          },
+          "keys": {
+            "title": "Tus claves",
+            "body": "Cada clave con su entorno, direcciones permitidas y último uso. Revoca una clave cuando quieras."
+          },
+          "create": {
+            "title": "Crear una clave",
+            "body": "Se muestra una vez: cópiala enseguida. Las claves reales necesitan el acceso real aprobado."
+          },
+          "try": {
+            "title": "Pruébala",
+            "body": "Llamadas de ejemplo para probar una clave."
+          }
+        }
+      },
+      "audit": {
+        "title": "Registro de auditoría",
+        "summary": "Quién hizo qué y cuándo, con los valores antes y después.",
+        "steps": {
+          "intro": {
+            "title": "Registro de auditoría",
+            "body": "Cada acceso y cada cambio en tu red."
+          },
+          "filter": {
+            "title": "Filtrar",
+            "body": "Por persona, acción o fecha."
+          },
+          "list": {
+            "title": "Entradas",
+            "body": "Abre una entrada para ver exactamente qué cambió."
+          }
+        }
+      },
+      "viewAs": {
+        "title": "Ver como partner",
+        "summary": "Ve la aplicación tal como la ve un partner, en solo lectura.",
+        "steps": {
+          "intro": {
+            "title": "Ver como partner",
+            "body": "Útil para soporte y formación: no se puede guardar nada mientras miras."
+          },
+          "search": {
+            "title": "Buscar la cuenta",
+            "body": "Busca un partner o revendedor."
+          },
+          "list": {
+            "title": "Empezar a ver",
+            "body": "Elige una cuenta y cómo verla. Mientras miras aparece un aviso, con un botón para salir."
+          }
+        }
+      },
+      "settingsHome": {
+        "title": "Toda la configuración",
+        "summary": "Dónde está cada ajuste.",
+        "steps": {
+          "intro": {
+            "title": "Configuración",
+            "body": "Todos los ajustes que puedes cambiar, agrupados."
+          },
+          "grid": {
+            "title": "Elige un área",
+            "body": "Usuarios y roles, aspecto y marca, correo, seguridad, el servidor de base de datos y el menú."
+          }
+        }
+      },
+      "users": {
+        "title": "Usuarios",
+        "summary": "Todas las personas que pueden entrar en tu cuenta.",
+        "steps": {
+          "intro": {
+            "title": "Usuarios",
+            "body": "Las personas de tu propia cuenta. Los usuarios de los partners están en la página de cada partner."
+          },
+          "add": {
+            "title": "Añadir usuario",
+            "body": "Nombre, correo, rol y cómo entran. Reciben un correo de bienvenida."
+          },
+          "list": {
+            "title": "Gestionar usuarios",
+            "body": "Cambia un rol, restablece la verificación en dos pasos, desbloquea o desactiva a alguien."
+          }
+        }
+      },
+      "roles": {
+        "title": "Roles",
+        "summary": "Qué puede hacer cada rol.",
+        "steps": {
+          "intro": {
+            "title": "Roles",
+            "body": "Roles incorporados más los tuyos, cada uno un conjunto de permisos."
+          },
+          "actions": {
+            "title": "Nuevo rol",
+            "body": "Crea un rol y marca sus permisos."
+          },
+          "list": {
+            "title": "Roles",
+            "body": "Abre un rol para ver o cambiar sus permisos y quién lo tiene."
+          }
+        }
+      },
+      "appearance": {
+        "title": "Apariencia",
+        "summary": "Tema, fuentes y aspecto de la página de acceso.",
+        "steps": {
+          "intro": {
+            "title": "Apariencia",
+            "body": "El aspecto de la aplicación para toda tu cuenta (y las que dependen de ella, hasta que elijan el suyo)."
+          },
+          "theme": {
+            "title": "Tema",
+            "body": "Elige un tema; la página lo previsualiza antes de guardar."
+          },
+          "fonts": {
+            "title": "Fuentes",
+            "body": "Fuentes del texto y de los títulos."
+          },
+          "signIn": {
+            "title": "Página de acceso",
+            "body": "Diseño y aspecto de tu página de acceso."
+          }
+        }
+      },
+      "branding": {
+        "title": "Marca",
+        "summary": "Nombre, logo, colores y tu propia dirección de acceso.",
+        "steps": {
+          "intro": {
+            "title": "Marca",
+            "body": "Cómo se presenta tu cuenta, en la aplicación y en los correos."
+          },
+          "details": {
+            "title": "Datos",
+            "body": "Nombre, logo, favicon, colores y correo de soporte."
+          },
+          "login": {
+            "title": "Página de acceso",
+            "body": "Titular, texto y un dominio propio para tu página de acceso."
+          },
+          "preview": {
+            "title": "Vista previa",
+            "body": "Ve el resultado antes de guardar."
+          }
+        }
+      },
+      "mail": {
+        "title": "Correo",
+        "summary": "El servidor de correo, el diseño de los correos y los mensajes automáticos.",
+        "steps": {
+          "intro": {
+            "title": "Correo",
+            "body": "Todo sobre los correos que envía la plataforma."
+          },
+          "tabs": {
+            "title": "Servidor, diseño, mensajes",
+            "body": "Configura el envío, aplica tu marca a los correos y edita cada mensaje automático."
+          },
+          "server": {
+            "title": "Servidor de correo",
+            "body": "Ajustes SMTP o Gmail. Probar envía un correo real."
+          },
+          "recent": {
+            "title": "Enviados recientemente",
+            "body": "Comprueba si un correo salió y, si falló, por qué."
+          }
+        }
+      },
+      "security": {
+        "title": "Seguridad",
+        "summary": "Reglas de acceso para toda la plataforma.",
+        "steps": {
+          "intro": {
+            "title": "Seguridad",
+            "body": "Reglas que se aplican a todos en la plataforma."
+          },
+          "twoFactor": {
+            "title": "Verificación en dos pasos",
+            "body": "Mantenla activada. Desactivarla es solo para desarrollo, y se muestra un aviso mientras esté desactivada."
+          }
+        }
+      },
+      "database": {
+        "title": "Servidor de base de datos",
+        "summary": "Estado, consultas lentas, copias, alertas y cambio de servidor.",
+        "steps": {
+          "intro": {
+            "title": "Servidor de base de datos",
+            "body": "Vigila la base de datos de la plataforma."
+          },
+          "tabs": {
+            "title": "Áreas",
+            "body": "Estado, lo que va lento, copias de seguridad, alertas, ajustes del servidor y un asistente para cambiar de servidor."
+          },
+          "health": {
+            "title": "Estado",
+            "body": "Almacenamiento, carga y lo que requiere atención, con una puntuación."
+          }
+        }
+      },
+      "menu": {
+        "title": "Menú",
+        "summary": "Renombra, reordena y añade módulos y páginas al menú.",
+        "steps": {
+          "intro": {
+            "title": "Menú",
+            "body": "El menú que ve todo el mundo, formado por módulos y sus páginas."
+          },
+          "add": {
+            "title": "Añadir un módulo",
+            "body": "Un módulo nuevo aparece en el menú al momento, con un enlace para añadir su primera página."
+          },
+          "tree": {
+            "title": "Editar el árbol",
+            "body": "Arrastra para reordenar; renombra, cambia iconos, oculta o mueve páginas."
+          }
+        }
+      },
+      "myAppearance": {
+        "title": "Mi apariencia",
+        "summary": "Tu propio tema y fuentes, solo para ti.",
+        "steps": {
+          "intro": {
+            "title": "Mi apariencia",
+            "body": "Sustituye el aspecto de la cuenta solo para ti."
+          },
+          "theme": {
+            "title": "Tema",
+            "body": "Elige un tema, o Ninguno para seguir el de tu cuenta."
+          },
+          "banner": {
+            "title": "Banner del panel",
+            "body": "El aspecto y tamaño del saludo de tu panel."
+          },
+          "fonts": {
+            "title": "Fuentes",
+            "body": "Tus fuentes de texto y títulos."
+          }
+        }
+      }
+    }
   }
 }
