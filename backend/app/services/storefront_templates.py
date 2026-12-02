@@ -29,6 +29,7 @@ shop's data at run time (see services/storefronts.py), so one upload serves ever
 from __future__ import annotations
 
 import json
+import logging
 import re
 import shutil
 import stat
@@ -45,6 +46,8 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.models import Storefront, StorefrontTemplate, StorefrontTemplateVersion
 from app.models.supplier import new_id
+
+log = logging.getLogger(__name__)
 
 MANIFEST = "storefront.json"
 MAX_FILES = 3000
@@ -372,8 +375,20 @@ def install(
         manifest=m.model_dump(mode="json", exclude_none=True), files=len(up.files),
         size_bytes=up.size, notes=notes, created_by=actor,
     )  # fmt: skip
+    _extract(settings, v, zf, up)
+    t.versions.insert(0, v)
+    db.add(v)
+    db.flush()
+    return v
+
+
+def _extract(
+    settings: Settings, v: StorefrontTemplateVersion, zf: zipfile.ZipFile, up: Unpacked
+) -> None:
+    """Unpack the template's files into the version's folder (all or nothing)."""
     target = version_dir(settings, v)
     tmp = target.with_name(f".{v.id}.tmp")
+    shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir(parents=True, exist_ok=False)
     try:
         for rel, info in up.files.items():
@@ -385,10 +400,10 @@ def install(
     except Exception:
         shutil.rmtree(tmp, ignore_errors=True)
         raise
-    t.versions.insert(0, v)
-    db.add(v)
-    db.flush()
-    return v
+
+
+def has_files(settings: Settings, v: StorefrontTemplateVersion) -> bool:
+    return version_dir(settings, v).is_dir()
 
 
 def remove_files(settings: Settings, v: StorefrontTemplateVersion) -> None:
@@ -444,6 +459,19 @@ def install_builtin(db: Session, settings: Settings) -> list[str]:
             v = install(db, settings, data, actor="system", notes="Shipped with the platform")
             added.append(f"{up.manifest.key} {up.manifest.version}")
             t = v.template
+        elif t is not None:
+            # The files of the shipped version went missing (another STOREFRONT_DIR, a cleaned
+            # folder): put them back, or every shop on it shows as not open.
+            same = db.scalar(
+                select(StorefrontTemplateVersion).where(
+                    StorefrontTemplateVersion.template_id == t.id,
+                    StorefrontTemplateVersion.version == up.manifest.version,
+                )
+            )
+            if same is not None and not has_files(settings, same):
+                zf, up2 = read_zip(data, max(settings.max_template_bytes, len(data)))
+                _extract(settings, same, zf, up2)
+                log.warning("Restored the files of %s %s", up.manifest.key, up.manifest.version)
         if t is not None:
             _move_to_newest_shipped(db, t)
     return added
@@ -467,3 +495,15 @@ def _move_to_newest_shipped(db: Session, t: StorefrontTemplate) -> None:
     for shop in db.scalars(select(Storefront).where(Storefront.version_id.in_(older))):
         shop.version_id = newest.id
     db.flush()
+
+
+def missing_files(db: Session, settings: Settings) -> list[str]:
+    """Template versions that shops use but whose files are not in STOREFRONT_DIR."""
+    used = select(Storefront.version_id).where(Storefront.version_id.is_not(None))
+    return [
+        f"{v.template.key} {v.version}"
+        for v in db.scalars(
+            select(StorefrontTemplateVersion).where(StorefrontTemplateVersion.id.in_(used))
+        )
+        if not has_files(settings, v)
+    ]

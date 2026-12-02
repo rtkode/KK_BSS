@@ -306,6 +306,13 @@ def test_builtin_templates_install_once(client: Any) -> None:
             assert t is not None and tpl.manifest_of(t.latest).preview == "preview.png"
         assert tpl.file_path(settings, v, "flags/in.svg") is not None
 
+        # Files that went missing (a fresh checkout, another folder) come back on the next start.
+        folder = tpl.version_dir(settings, v)
+        folder.rename(folder.with_name(folder.name + ".gone"))
+        assert tpl.file_path(settings, v, "flags/in.svg") is None
+        assert tpl.install_builtin(s, settings) == []
+        assert tpl.file_path(settings, v, "flags/in.svg") is not None
+
         # A shop on an earlier shipped version moves up on the next start; one on an uploaded
         # version stays.
         from app.models import Storefront, StorefrontTemplateVersion, Tenant
