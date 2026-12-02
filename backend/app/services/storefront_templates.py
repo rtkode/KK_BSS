@@ -396,6 +396,8 @@ def _extract(
             dest.parent.mkdir(parents=True, exist_ok=True)
             with zf.open(info) as src, dest.open("wb") as out:
                 shutil.copyfileobj(src, out)
+        if target.exists():  # an incomplete copy: replace it
+            shutil.rmtree(target)
         tmp.rename(target)
     except Exception:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -403,7 +405,10 @@ def _extract(
 
 
 def has_files(settings: Settings, v: StorefrontTemplateVersion) -> bool:
-    return version_dir(settings, v).is_dir()
+    """The version's folder holds its entry page (and its preview image, when it has one)."""
+    m = v.manifest or {}
+    need = [m.get("entry") or "index.html", *([m["preview"]] if m.get("preview") else [])]
+    return all(file_path(settings, v, rel) is not None for rel in need)
 
 
 def remove_files(settings: Settings, v: StorefrontTemplateVersion) -> None:

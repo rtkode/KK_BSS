@@ -312,6 +312,11 @@ def test_builtin_templates_install_once(client: Any) -> None:
         assert tpl.file_path(settings, v, "flags/in.svg") is None
         assert tpl.install_builtin(s, settings) == []
         assert tpl.file_path(settings, v, "flags/in.svg") is not None
+        entry = tpl.file_path(settings, v, "index.html")
+        assert entry is not None
+        entry.rename(entry.with_name("index.gone"))  # a folder with files missing
+        assert tpl.install_builtin(s, settings) == []
+        assert tpl.file_path(settings, v, "index.html") is not None
 
         # A shop on an earlier shipped version moves up on the next start; one on an uploaded
         # version stays.
