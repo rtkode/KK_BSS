@@ -74,8 +74,9 @@ def test_bot_setup_widget_and_automated_answers(admin: Session) -> None:
 
     menu = acme.get("/api/v1/menu").json()
     group = next(m for m in menu if m["label"] == "Customer Service")
-    assert [p["route_path"] for p in group["pages"]][:3] == [
+    assert [p["route_path"] for p in group["pages"]][:4] == [
         "/service",
+        "/service/tickets",
         "/service/inbox",
         "/service/bots",
     ]
@@ -152,7 +153,7 @@ def test_bot_setup_widget_and_automated_answers(admin: Session) -> None:
 
     # Unknown: fallback offering a person; counts as unanswered.
     st = _say(acme, key, conv, "qwerty zzz blorb")
-    assert _last_bot(st)["quick_replies"] == ["Talk to a person"]
+    assert _last_bot(st)["quick_replies"] == ["Talk to a person", "Raise a complaint"]
 
     # Spanish is picked up.
     st = _say(acme, key, conv, "hola, ¿cómo puedo instalar mi esim?")

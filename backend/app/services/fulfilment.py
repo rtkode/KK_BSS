@@ -381,6 +381,19 @@ def send_esim(db: Session, settings: Settings, send: Send, service: CustomerServ
     return sent
 
 
+def send_how_to(db: Session, send: Send, service: CustomerService) -> bool:
+    """The how-to guide on its own (install, data roaming, picking a network by hand)."""
+    customer = service.customer
+    sim = db.get(SimCard, service.sim_id) if service.sim_id else None
+    values = {**_base_values(db, _order_of(db, service), service, customer),
+              "iccid": sim.iccid if sim else (service.iccid or ""),
+              "service_tips": service_tips(service)}  # fmt: skip
+    sent = _send(send, customer, "customer_how_to", values)
+    service.how_to_sent_at = utcnow()
+    db.flush()
+    return sent
+
+
 # ---------------------------------------------------------------- later steps, by people
 
 

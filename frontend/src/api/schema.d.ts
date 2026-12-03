@@ -5471,6 +5471,272 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/support/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tickets */
+        get: operations["list_tickets_api_v1_support_tickets_get"];
+        put?: never;
+        /** Create Ticket */
+        post: operations["create_ticket_api_v1_support_tickets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/tickets/{ticket_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Ticket */
+        get: operations["get_ticket_api_v1_support_tickets__ticket_id__get"];
+        /** Update Ticket */
+        put: operations["update_ticket_api_v1_support_tickets__ticket_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/tickets/{ticket_id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reply */
+        post: operations["reply_api_v1_support_tickets__ticket_id__reply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/tickets/{ticket_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change Status */
+        post: operations["change_status_api_v1_support_tickets__ticket_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/tickets/{ticket_id}/take": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take */
+        post: operations["take_api_v1_support_tickets__ticket_id__take_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/tickets/{ticket_id}/fix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run Fix */
+        post: operations["run_fix_api_v1_support_tickets__ticket_id__fix_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/tickets/{ticket_id}/escalate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Escalate */
+        post: operations["escalate_api_v1_support_tickets__ticket_id__escalate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/from-chat/{conv_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** From Chat */
+        post: operations["from_chat_api_v1_support_from_chat__conv_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/workspace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Workspace */
+        get: operations["workspace_api_v1_support_workspace_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find Customers
+         * @description Customers to open a ticket for (email, name or phone).
+         */
+        get: operations["find_customers_api_v1_support_customers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["get_settings_api_v1_support_settings_get"];
+        /** Save Settings */
+        put: operations["save_settings_api_v1_support_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/accounts/{tenant_id}/handling": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Handling
+         * @description An account above decides who handles an account's complaints: the account itself, or
+         *     the account above (which takes them over). Open tickets move to the new handler.
+         */
+        put: operations["set_handling_api_v1_support_accounts__tenant_id__handling_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Category */
+        post: operations["create_category_api_v1_support_categories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/categories/{cat_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Category */
+        put: operations["update_category_api_v1_support_categories__cat_id__put"];
+        post?: never;
+        /** Delete Category */
+        delete: operations["delete_category_api_v1_support_categories__cat_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reports */
+        get: operations["reports_api_v1_support_reports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/view-as/targets": {
         parameters: {
             query?: never;
@@ -6437,6 +6703,28 @@ export interface components {
             /** Updated By */
             updated_by: string | null;
         };
+        /** AccountHandling */
+        AccountHandling: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            /** Depth */
+            depth: number;
+            /** Tickets On */
+            tickets_on: boolean;
+            /** Handled By */
+            handled_by: string;
+            /** Handler Name */
+            handler_name: string;
+            /** Open */
+            open: number;
+        };
         /** AccountPaymentsOut */
         AccountPaymentsOut: {
             account: components["schemas"]["PayAccount"];
@@ -6556,6 +6844,35 @@ export interface components {
             amount: number | string;
             /** Reason */
             reason: string;
+        };
+        /** AgentOut */
+        AgentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Open */
+            open: number;
+        };
+        /** AgentStat */
+        AgentStat: {
+            /** Id */
+            id: string | null;
+            /** Name */
+            name: string;
+            /** Open */
+            open: number;
+            /** Resolved */
+            resolved: number;
+            /** Avg Rating */
+            avg_rating: number | null;
+            /** Avg Resolve Hours */
+            avg_resolve_hours: number | null;
         };
         /** AiIn */
         AiIn: {
@@ -7565,6 +7882,13 @@ export interface components {
             default_language?: string | null;
             /** Own Login Page */
             own_login_page?: boolean | null;
+        };
+        /** Bucket */
+        Bucket: {
+            /** Key */
+            key: string;
+            /** Count */
+            count: number;
         };
         /** BulkAction */
         BulkAction: {
@@ -8703,6 +9027,71 @@ export interface components {
             catalogues: components["schemas"]["CatalogueSummary"][];
             /** Can Manage */
             can_manage: boolean;
+        };
+        /** CategoryIn */
+        CategoryIn: {
+            /** Tenant Id */
+            tenant_id?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "network" | "data" | "esim" | "activation" | "billing" | "refund" | "plan" | "account" | "other";
+            /** Description */
+            description?: string | null;
+            /** Subcategories */
+            subcategories: string[];
+            /** Keywords */
+            keywords: string[];
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "low" | "normal" | "high" | "urgent";
+            /** First Response Minutes */
+            first_response_minutes: number;
+            /** Resolve Minutes */
+            resolve_minutes: number;
+            /** Visible */
+            visible: boolean;
+            /** Active */
+            active: boolean;
+            /** Sort Order */
+            sort_order: number;
+        };
+        /** CategoryOut */
+        CategoryOut: {
+            /** Id */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Description */
+            description: string | null;
+            /** Subcategories */
+            subcategories: string[];
+            /** Keywords */
+            keywords: string[];
+            /** Priority */
+            priority: string;
+            /** First Response Minutes */
+            first_response_minutes: number;
+            /** Resolve Minutes */
+            resolve_minutes: number;
+            /** Visible */
+            visible: boolean;
+            /** Active */
+            active: boolean;
+            /** Sort Order */
+            sort_order: number;
         };
         /** ChatContactIn */
         ChatContactIn: {
@@ -9924,6 +10313,23 @@ export interface components {
             /** Networks */
             networks: number;
         };
+        /** Counts */
+        Counts: {
+            /** Mine */
+            mine: number;
+            /** Unassigned */
+            unassigned: number;
+            /** Open */
+            open: number;
+            /** Waiting */
+            waiting: number;
+            /** Overdue */
+            overdue: number;
+            /** Resolved */
+            resolved: number;
+            /** All */
+            all: number;
+        };
         /** CoverageForm */
         CoverageForm: {
             /** Country Iso2 */
@@ -10236,6 +10642,26 @@ export interface components {
             orders: components["schemas"]["CustomerOrder"][];
             /** Emails */
             emails: components["schemas"]["CustomerMail"][];
+        };
+        /** CustomerHit */
+        CustomerHit: {
+            /** Id */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string | null;
+            /** Esims */
+            esims: number;
         };
         /** CustomerMail */
         CustomerMail: {
@@ -10592,6 +11018,15 @@ export interface components {
             /** Updated At */
             updated_at: string | null;
         };
+        /** DayStat */
+        DayStat: {
+            /** Day */
+            day: string;
+            /** Created */
+            created: number;
+            /** Resolved */
+            resolved: number;
+        };
         /** DbCheckOut */
         DbCheckOut: {
             /** Key */
@@ -10624,6 +11059,33 @@ export interface components {
             v: number | null;
             /** Flag */
             flag: boolean;
+        };
+        /** DiagnosisOut */
+        DiagnosisOut: {
+            /** Kind */
+            kind: string;
+            /** Country */
+            country: string | null;
+            /** Country Name */
+            country_name: string;
+            /** Country Source */
+            country_source: string | null;
+            /** Facts */
+            facts: components["schemas"]["FactOut"][];
+            /** Suggestions */
+            suggestions: components["schemas"]["SuggestionOut"][];
+            /** Orders */
+            orders: {
+                [key: string]: unknown;
+            }[];
+            /** Services */
+            services: {
+                [key: string]: unknown;
+            }[];
+            /** Similar */
+            similar: components["schemas"]["SimilarOut"][];
+            /** Outage */
+            outage: number;
         };
         /** DocumentOut */
         DocumentOut: {
@@ -10718,6 +11180,11 @@ export interface components {
             /** Created By */
             created_by: string | null;
         };
+        /** EscalateIn */
+        EscalateIn: {
+            /** Reason */
+            reason: string;
+        };
         /** EstimateIn */
         EstimateIn: {
             audience: components["schemas"]["Audience"];
@@ -10771,6 +11238,15 @@ export interface components {
             duration_ms: number;
             /** Error */
             error: string | null;
+        };
+        /** FactOut */
+        FactOut: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+            /** Tone */
+            tone: string;
         };
         /** FeedbackIn */
         FeedbackIn: {
@@ -10827,6 +11303,42 @@ export interface components {
             is_set: boolean;
             /** Hint */
             hint: string | null;
+        };
+        /** FixActionOut */
+        FixActionOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Service Id */
+            service_id: string | null;
+        };
+        /** FixIn */
+        FixIn: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "resend_esim" | "issue_esim" | "send_how_to" | "resume_service";
+            /** Service Id */
+            service_id: string;
+        };
+        /** FixOut */
+        FixOut: {
+            /** Ok */
+            ok: boolean;
+            /** Message */
+            message: string;
+            ticket: components["schemas"]["TicketOut"];
+        };
+        /** FixStat */
+        FixStat: {
+            /** Key */
+            key: string;
+            /** Count */
+            count: number;
+            /** Avg Rating */
+            avg_rating: number | null;
         };
         /** FontOption */
         FontOption: {
@@ -10931,6 +11443,19 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HandlingIn */
+        HandlingIn: {
+            /**
+             * Handled By
+             * @enum {string}
+             */
+            handled_by: "self" | "above";
+            /**
+             * Move Open
+             * @default true
+             */
+            move_open: boolean;
         };
         /** Health */
         Health: {
@@ -12787,6 +13312,23 @@ export interface components {
              * Format: date-time
              */
             time: string;
+        };
+        /** PlanOut */
+        PlanOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Subtitle */
+            subtitle?: string | null;
+            /** Data */
+            data?: string | null;
+            /** Days */
+            days?: number | null;
+            /** Price */
+            price?: number | null;
+            /** Currency */
+            currency?: string | null;
         };
         /** PortalForm */
         PortalForm: {
@@ -15480,6 +16022,19 @@ export interface components {
             received_on: string;
             secrets?: components["schemas"]["SecretFields"] | null;
         };
+        /** SimilarOut */
+        SimilarOut: {
+            /** Id */
+            id: string;
+            /** Number */
+            number: string;
+            /** Subject */
+            subject: string;
+            /** Resolution */
+            resolution: string | null;
+            /** Rating */
+            rating: number | null;
+        };
         /** SourceSupplier */
         SourceSupplier: {
             /** Id */
@@ -15872,6 +16427,33 @@ export interface components {
             /** Reason */
             reason?: string | null;
         };
+        /** SuggestionOut */
+        SuggestionOut: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+            /** Tone */
+            tone: string;
+            /** Score */
+            score: number;
+            /** Actions */
+            actions: components["schemas"]["FixActionOut"][];
+            /** Reply */
+            reply: string | null;
+            /** Asks */
+            asks: boolean;
+            /** Plans */
+            plans: components["schemas"]["PlanOut"][];
+            /** Url */
+            url: string | null;
+            /** Fixed */
+            fixed: number;
+            /** Fixed Rating */
+            fixed_rating: number | null;
+        };
         /** SupplierCheck */
         SupplierCheck: {
             /** Key */
@@ -16160,6 +16742,117 @@ export interface components {
             rate_gaps: number;
             /** Changes Scheduled */
             changes_scheduled: number;
+        };
+        /** SupportReport */
+        SupportReport: {
+            /** Open */
+            open: number;
+            /** New */
+            new: number;
+            /** Waiting */
+            waiting: number;
+            /** Overdue */
+            overdue: number;
+            /** Created */
+            created: number;
+            /** Resolved */
+            resolved: number;
+            /** Reopened */
+            reopened: number;
+            /** Escalated */
+            escalated: number;
+            /** Avg First Response Minutes */
+            avg_first_response_minutes: number | null;
+            /** Avg Resolve Hours */
+            avg_resolve_hours: number | null;
+            /** On Time Rate */
+            on_time_rate: number | null;
+            /** Rated */
+            rated: number;
+            /** Avg Rating */
+            avg_rating: number | null;
+            /** Csat */
+            csat: number | null;
+            /** By Kind */
+            by_kind: components["schemas"]["Bucket"][];
+            /** By Status */
+            by_status: components["schemas"]["Bucket"][];
+            /** By Channel */
+            by_channel: components["schemas"]["Bucket"][];
+            /** By Priority */
+            by_priority: components["schemas"]["Bucket"][];
+            /** Agents */
+            agents: components["schemas"]["AgentStat"][];
+            /** Days */
+            days: components["schemas"]["DayStat"][];
+            /** Fixes */
+            fixes: components["schemas"]["FixStat"][];
+            /** Low Ratings */
+            low_ratings: components["schemas"]["TicketRow"][];
+        };
+        /** SupportSettingsIn */
+        SupportSettingsIn: {
+            /** Tenant Id */
+            tenant_id?: string | null;
+            /**
+             * Auto Assign
+             * @enum {string}
+             */
+            auto_assign: "least_busy" | "round_robin" | "off";
+            /** Escalate */
+            escalate: boolean;
+            /** Team Lead Id */
+            team_lead_id?: string | null;
+            /** Escalate Up Level */
+            escalate_up_level: number;
+            /** Escalation Minutes */
+            escalation_minutes: number;
+            /** Auto Close Days */
+            auto_close_days: number;
+            /** Ask Rating */
+            ask_rating: boolean;
+            /** Email Customer */
+            email_customer: boolean;
+            /** Chatbot Tickets */
+            chatbot_tickets: boolean;
+        };
+        /** SupportSettingsOut */
+        SupportSettingsOut: {
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Handled By */
+            handled_by: string;
+            /** Handler Name */
+            handler_name: string;
+            /** Auto Assign */
+            auto_assign: string;
+            /** Escalate */
+            escalate: boolean;
+            /** Team Lead Id */
+            team_lead_id: string | null;
+            /** Escalate Up Level */
+            escalate_up_level: number;
+            /** Escalation Minutes */
+            escalation_minutes: number;
+            /** Auto Close Days */
+            auto_close_days: number;
+            /** Ask Rating */
+            ask_rating: boolean;
+            /** Email Customer */
+            email_customer: boolean;
+            /** Chatbot Tickets */
+            chatbot_tickets: boolean;
+            /** Categories */
+            categories: components["schemas"]["CategoryOut"][];
+            /** Agents */
+            agents: components["schemas"]["AgentOut"][];
+            /** Below */
+            below: components["schemas"]["AccountHandling"][];
+            /** Customer Form Url */
+            customer_form_url: string | null;
         };
         /** SystemStatus */
         SystemStatus: {
@@ -16558,6 +17251,312 @@ export interface components {
             key: string;
             /** Language */
             language?: string | null;
+        };
+        /** TicketEventOut */
+        TicketEventOut: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Body */
+            body: string | null;
+            /** Author */
+            author: string | null;
+            /** Public */
+            public: boolean;
+            /** Data */
+            data: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** TicketIn */
+        TicketIn: {
+            /** Tenant Id */
+            tenant_id?: string | null;
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Name */
+            name?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Subject */
+            subject: string;
+            /** Description */
+            description: string;
+            /** Category Id */
+            category_id?: string | null;
+            /** Priority */
+            priority?: ("low" | "normal" | "high" | "urgent") | null;
+            /** Order Number */
+            order_number?: string | null;
+            /** Customer Id */
+            customer_id?: string | null;
+            /** Service Id */
+            service_id?: string | null;
+            /** Country */
+            country?: string | null;
+            /**
+             * Channel
+             * @default agent
+             * @enum {string}
+             */
+            channel: "agent" | "phone" | "email" | "whatsapp";
+            /**
+             * Assign To Me
+             * @default false
+             */
+            assign_to_me: boolean;
+        };
+        /** TicketOut */
+        TicketOut: {
+            /** Id */
+            id: string;
+            /** Number */
+            number: string;
+            /** Subject */
+            subject: string;
+            /** Customer Name */
+            customer_name: string | null;
+            /** Customer Email */
+            customer_email: string;
+            /** Kind */
+            kind: string;
+            /** Category Id */
+            category_id: string | null;
+            /** Category Name */
+            category_name: string | null;
+            /** Subcategory */
+            subcategory: string | null;
+            /** Priority */
+            priority: string;
+            /** Status */
+            status: string;
+            /** Channel */
+            channel: string;
+            /** Assignee Id */
+            assignee_id: string | null;
+            /** Assignee Name */
+            assignee_name: string | null;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /**
+             * Handler Tenant Id
+             * Format: uuid
+             */
+            handler_tenant_id: string;
+            /** Handler Name */
+            handler_name: string;
+            /** Country Iso2 */
+            country_iso2: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Due At */
+            due_at: string | null;
+            /** Due Kind */
+            due_kind: string | null;
+            /** Overdue */
+            overdue: boolean;
+            /** Breached */
+            breached: boolean;
+            /** Escalation Level */
+            escalation_level: number;
+            /** Unread */
+            unread: number;
+            /** Rating */
+            rating: number | null;
+            /** Can Work */
+            can_work: boolean;
+            /** Description */
+            description: string;
+            /** Customer Phone */
+            customer_phone: string | null;
+            /** Customer Id */
+            customer_id: string | null;
+            /** Service Id */
+            service_id: string | null;
+            /** Order Id */
+            order_id: string | null;
+            /** Conversation Id */
+            conversation_id: string | null;
+            /** Device */
+            device: string | null;
+            /** First Response Due */
+            first_response_due: string | null;
+            /** First Response At */
+            first_response_at: string | null;
+            /** Resolve Due */
+            resolve_due: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            /** Resolution */
+            resolution: string | null;
+            /** Fix Key */
+            fix_key: string | null;
+            /** Rating Comment */
+            rating_comment: string | null;
+            /** Tags */
+            tags: string[];
+            /** Reopened */
+            reopened: number;
+            /** Customer Url */
+            customer_url: string;
+            /** Events */
+            events: components["schemas"]["TicketEventOut"][];
+            diagnosis: components["schemas"]["DiagnosisOut"];
+        };
+        /** TicketPage */
+        TicketPage: {
+            /** Rows */
+            rows: components["schemas"]["TicketRow"][];
+            /** Total */
+            total: number;
+            counts: components["schemas"]["Counts"];
+        };
+        /** TicketReplyIn */
+        TicketReplyIn: {
+            /** Body */
+            body: string;
+            /**
+             * Internal
+             * @default false
+             */
+            internal: boolean;
+            /** Then */
+            then?: ("new" | "open" | "waiting_customer" | "resolved" | "closed") | null;
+            /** Resolution */
+            resolution?: string | null;
+            /** Fix Key */
+            fix_key?: string | null;
+        };
+        /** TicketRow */
+        TicketRow: {
+            /** Id */
+            id: string;
+            /** Number */
+            number: string;
+            /** Subject */
+            subject: string;
+            /** Customer Name */
+            customer_name: string | null;
+            /** Customer Email */
+            customer_email: string;
+            /** Kind */
+            kind: string;
+            /** Category Id */
+            category_id: string | null;
+            /** Category Name */
+            category_name: string | null;
+            /** Subcategory */
+            subcategory: string | null;
+            /** Priority */
+            priority: string;
+            /** Status */
+            status: string;
+            /** Channel */
+            channel: string;
+            /** Assignee Id */
+            assignee_id: string | null;
+            /** Assignee Name */
+            assignee_name: string | null;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /**
+             * Handler Tenant Id
+             * Format: uuid
+             */
+            handler_tenant_id: string;
+            /** Handler Name */
+            handler_name: string;
+            /** Country Iso2 */
+            country_iso2: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Due At */
+            due_at: string | null;
+            /** Due Kind */
+            due_kind: string | null;
+            /** Overdue */
+            overdue: boolean;
+            /** Breached */
+            breached: boolean;
+            /** Escalation Level */
+            escalation_level: number;
+            /** Unread */
+            unread: number;
+            /** Rating */
+            rating: number | null;
+            /** Can Work */
+            can_work: boolean;
+        };
+        /** TicketStatusIn */
+        TicketStatusIn: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "open" | "waiting_customer" | "resolved" | "closed";
+            /** Resolution */
+            resolution?: string | null;
+            /** Fix Key */
+            fix_key?: string | null;
+        };
+        /** TicketUpdate */
+        TicketUpdate: {
+            /** Priority */
+            priority?: ("low" | "normal" | "high" | "urgent") | null;
+            /** Category Id */
+            category_id?: string | null;
+            /** Subcategory */
+            subcategory?: string | null;
+            /** Assignee Id */
+            assignee_id?: string | null;
+            /**
+             * Unassign
+             * @default false
+             */
+            unassign: boolean;
+            /** Country */
+            country?: string | null;
+            /** Service Id */
+            service_id?: string | null;
+            /** Tags */
+            tags?: string[] | null;
         };
         /** Timezone */
         Timezone: {
@@ -17238,6 +18237,34 @@ export interface components {
             updated_at: string | null;
             /** Updated By */
             updated_by: string | null;
+        };
+        /** Workspace */
+        Workspace: {
+            /** Can Work */
+            can_work: boolean;
+            /** Can Manage */
+            can_manage: boolean;
+            /** Tickets On */
+            tickets_on: boolean;
+            /** Handled By Name */
+            handled_by_name: string;
+            /**
+             * Me
+             * Format: uuid
+             */
+            me: string;
+            /** Agents */
+            agents: components["schemas"]["AgentOut"][];
+            /** Categories */
+            categories: components["schemas"]["CategoryOut"][];
+            /** Statuses */
+            statuses: string[];
+            /** Priorities */
+            priorities: string[];
+            /** Kinds */
+            kinds: string[];
+            /** Channels */
+            channels: string[];
         };
         /** DayPoint */
         app__modules__dashboard__router__DayPoint: {
@@ -28758,6 +29785,636 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WaTestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tickets_api_v1_support_tickets_get: {
+        parameters: {
+            query?: {
+                view?: "mine" | "unassigned" | "open" | "waiting" | "overdue" | "resolved" | "all";
+                q?: string | null;
+                kind?: ("network" | "data" | "esim" | "activation" | "billing" | "refund" | "plan" | "account" | "other") | null;
+                priority?: ("low" | "normal" | "high" | "urgent") | null;
+                status?: ("new" | "open" | "waiting_customer" | "resolved" | "closed") | null;
+                tenant_id?: string | null;
+                assignee_id?: string | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_ticket_api_v1_support_tickets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_ticket_api_v1_support_tickets__ticket_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_ticket_api_v1_support_tickets__ticket_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reply_api_v1_support_tickets__ticket_id__reply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketReplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_status_api_v1_support_tickets__ticket_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_api_v1_support_tickets__ticket_id__take_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_fix_api_v1_support_tickets__ticket_id__fix_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    escalate_api_v1_support_tickets__ticket_id__escalate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EscalateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    from_chat_api_v1_support_from_chat__conv_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conv_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    workspace_api_v1_support_workspace_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workspace"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    find_customers_api_v1_support_customers_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerHit"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_api_v1_support_settings_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_settings_api_v1_support_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_handling_api_v1_support_accounts__tenant_id__handling_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandlingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_category_api_v1_support_categories_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_category_api_v1_support_categories__cat_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_category_api_v1_support_categories__cat_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reports_api_v1_support_reports_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportReport"];
                 };
             };
             /** @description Validation Error */

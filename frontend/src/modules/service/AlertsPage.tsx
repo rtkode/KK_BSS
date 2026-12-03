@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { AlertOctagon, AlertTriangle, BellRing, CheckCheck, Eye, Info, MessageSquare, Play, RotateCcw } from "lucide-react";
+import { AlertOctagon, AlertTriangle, BellRing, CheckCheck, Eye, Info, MessageSquare, Play, RotateCcw, Ticket } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api, call } from "@/api/client";
@@ -107,6 +107,7 @@ function AlertItem({ a, canAct }: { a: AlertRow; canAct: boolean }) {
         </p>
       </div>
       <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+        {typeof a.data?.ticket_id === "string" && <Link to={`/service/tickets?t=${a.data.ticket_id}&view=all`} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"><Ticket className="size-3.5" />{t("service.alerts.openTicket")}</Link>}
         {a.conversation_id && <Link to={`/service/inbox?c=${a.conversation_id}`} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"><MessageSquare className="size-3.5" />{t("service.alerts.openChat")}</Link>}
         {canAct && a.status === "open" && <button type="button" onClick={() => act.mutate("acknowledge")} className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50">{t("service.alerts.ack")}</button>}
         {canAct && a.status !== "resolved" && <button type="button" onClick={() => act.mutate("resolve")} className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-emerald-700">{t("service.alerts.resolve")}</button>}

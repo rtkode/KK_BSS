@@ -48,6 +48,8 @@ from app.modules.promotions.router import router as promotions_router
 from app.modules.reports.router import router as reports_router
 from app.modules.service.public import router as chat_public_router
 from app.modules.service.router import router as service_router
+from app.modules.service.support_public import router as support_public_router
+from app.modules.service.tickets import router as support_router
 from app.modules.service.whatsapp import router as whatsapp_router
 from app.modules.setup.router import router as setup_router
 from app.modules.storefronts.account import router as store_account_router
@@ -280,6 +282,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         campaigns_router,
         campaign_public_router,
         service_router,
+        support_router,
         view_as_router,
         customers_router,
     )
@@ -290,6 +293,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(store_account_router)
     app.include_router(chat_public_router)
     app.include_router(whatsapp_router)
+    app.include_router(support_public_router)
     app.include_router(payment_webhooks_router)
 
     @app.middleware("http")

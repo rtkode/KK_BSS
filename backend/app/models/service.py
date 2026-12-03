@@ -74,6 +74,7 @@ ALERT_KINDS = (
     "knowledge_gap",
     "ai_error",
     "whatsapp",
+    "ticket",
 )
 ALERT_SEVERITIES = ("info", "warning", "critical")
 ALERT_STATUSES = ("open", "acknowledged", "resolved")

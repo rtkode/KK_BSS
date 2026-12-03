@@ -74,6 +74,12 @@ from app.models.supplier import (
     SupplierPortal,
 )
 from app.models.supplier_rate import SupplierRate, SupplierRateCard
+from app.models.support import (
+    SupportCategory,
+    SupportSettings,
+    SupportTicket,
+    SupportTicketEvent,
+)
 from app.models.wallet import Wallet, WalletEntry, WalletHold
 
 __all__ = [
@@ -152,6 +158,10 @@ __all__ = [
     "SupplierPortal",
     "SupplierRate",
     "SupplierRateCard",
+    "SupportCategory",
+    "SupportSettings",
+    "SupportTicket",
+    "SupportTicketEvent",
     "SystemSetting",
     "Tenant",
     "TenantModule",

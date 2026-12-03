@@ -262,6 +262,9 @@ def run(db: Session, settings: Settings) -> int:
     from app.services import service_whatsapp
 
     service_whatsapp.reassign_stale(db, settings)
+    from app.services import support
+
+    n += support.tick(db)
     bots = list(db.scalars(select(ChatBot).where(ChatBot.status == "live")))
     by_tenant: dict[uuid.UUID, list[ChatBot]] = {}
     for b in bots:

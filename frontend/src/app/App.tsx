@@ -23,6 +23,9 @@ import { ChatSettingsPage } from "@/modules/service/ChatSettingsPage";
 import { InboxPage } from "@/modules/service/InboxPage";
 import { KnowledgePage } from "@/modules/service/KnowledgePage";
 import { ServiceOverviewPage } from "@/modules/service/ServiceOverviewPage";
+import { SupportReportsPage } from "@/modules/service/SupportReportsPage";
+import { SupportSettingsPage } from "@/modules/service/SupportSettingsPage";
+import { TicketsPage } from "@/modules/service/TicketsPage";
 import { PromotionEditor } from "@/modules/promotions/PromotionEditor";
 import { PromotionsPage } from "@/modules/promotions/PromotionsPage";
 import { GatewaysPage, GatewayWizard } from "@/modules/payments/GatewaysPage";
@@ -101,6 +104,9 @@ export function App() {
         <Route path="campaigns/new" element={<Need any={["campaigns.manage"]}><CampaignEditor /></Need>} />
         <Route path="campaigns/:campaignId" element={<Need any={["campaigns.view"]}><CampaignEditor /></Need>} />
         <Route path="service" element={<Need any={["service.view"]}><ServiceOverviewPage /></Need>} />
+        <Route path="service/tickets" element={<Need any={["tickets.view"]}><TicketsPage /></Need>} />
+        <Route path="service/tickets/reports" element={<Need any={["tickets.manage"]}><SupportReportsPage /></Need>} />
+        <Route path="service/tickets/settings" element={<Need any={["tickets.manage"]}><SupportSettingsPage /></Need>} />
         <Route path="service/inbox" element={<Need any={["service.view"]}><InboxPage /></Need>} />
         <Route path="service/bots" element={<Need any={["service.view"]}><BotsPage /></Need>} />
         <Route path="service/bots/:botId" element={<Need any={["service.view"]}><BotEditor /></Need>} />

@@ -103,6 +103,9 @@ _COMMON = ("name", "email", "platform_name", "account_name", "login_url", "suppo
 # Emails to a shop's customers (sent in the name and branding of the account that sold).
 _CUSTOMER = ("name", "email", "platform_name", "account_name", "support_email", "shop_name",
              "order_number", "plan_name", "data", "validity_days", "service")  # fmt: skip
+# Support ticket emails to a shop's customer.
+_TICKET = ("name", "email", "platform_name", "account_name", "support_email", "shop_name",
+           "ticket_number", "ticket_subject", "status", "message", "ticket_url")  # fmt: skip
 
 TEMPLATES: tuple[TemplateDef, ...] = (
     TemplateDef(
@@ -370,6 +373,45 @@ TEMPLATES: tuple[TemplateDef, ...] = (
         (*_CUSTOMER, "reason"),
     ),
     TemplateDef(
+        "customer_ticket_opened",
+        "Customer: support ticket opened",
+        "Sent to a shop's customer when a support ticket is opened for them (from the chatbot,"
+        " their own form, or by your team): the ticket number and a link to follow it.",
+        "We've got your request {{ticket_number}}",
+        "# We're on it\n\nHello {{name}}, thanks for getting in touch. We've opened ticket"
+        " **{{ticket_number}}** for you:\n\n> {{ticket_subject}}\n\nOur team will reply as soon"
+        " as possible. You can follow the ticket, add details or answer us from its page."
+        "\n\n{{button}}",
+        "View your ticket",
+        "ticket_url",
+        _TICKET,
+    ),
+    TemplateDef(
+        "customer_ticket_reply",
+        "Customer: reply on a support ticket",
+        "Sent to a shop's customer when your team replies on their support ticket.",
+        "Re: {{ticket_subject}} [{{ticket_number}}]",
+        "# A reply to your request\n\nHello {{name}},\n\n{{message}}\n\nYou can answer"
+        " from the ticket's page.\n\n{{button}}",
+        "Answer on the ticket",
+        "ticket_url",
+        _TICKET,
+    ),
+    TemplateDef(
+        "customer_ticket_resolved",
+        "Customer: support ticket solved",
+        "Sent to a shop's customer when their support ticket is marked solved: what was done"
+        " and a link to rate the help (or reopen the ticket).",
+        "Solved: {{ticket_subject}} [{{ticket_number}}]",
+        "# Your request is solved\n\nHello {{name}}, we've solved ticket"
+        " **{{ticket_number}}**:\n\n{{message}}\n\nHow did we do? Rate the help in one click"
+        " on the ticket's page. If the problem isn't gone, just answer there and we'll pick it"
+        " up again.\n\n{{button}}",
+        "Rate the help",
+        "ticket_url",
+        _TICKET,
+    ),
+    TemplateDef(
         "customer_login_code",
         "Customer: sign-in code",
         "Sent when a shop's customer signs in or creates an account on the shop: the one-time"
@@ -430,6 +472,12 @@ SAMPLE_VALUES = {
     "install_url": "https://esimsetup.apple.com/esim_qrcode_provisioning?carddata=LPA:1$smdp.example.com$K2-4F7H2-1QWERT",
     "service_tips": "This plan is data only: use WhatsApp, FaceTime or other apps for calls.",
     "reason": "The document number didn't match the name on the order.",
+    "ticket_number": "T-7K3M9Q",
+    "ticket_subject": "No signal in Japan",
+    "status": "open",
+    "message": "Please turn on data roaming for the eSIM and pick the NTT Docomo network by hand"
+    " in Settings > Mobile data > Network selection.",
+    "ticket_url": "https://shop.example.com/store-api/v1/support/page?t=T-7K3M9Q&k=demo",
 }
 
 

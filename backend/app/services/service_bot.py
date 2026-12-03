@@ -197,6 +197,14 @@ SAY: dict[str, dict[str, str]] = {
         "agent_joined": "{name} joined the chat.",
         "closed": "This chat was closed. Write again any time to start a new one.",
         "ai_off_handoff": "No one from our team is available right now.",
+        "raise_ticket": "Raise a complaint",
+        "ticket_email": "I'll open a support ticket so our team can look into it. What email"
+        " address should we use to keep you updated?",
+        "ticket_opened": "I've opened ticket **{number}** ({category}). Our team will reply by"
+        " email to {email}, usually within {hours}. You can follow it or add details here:"
+        " [view your ticket]({url})",
+        "ticket_existing": "You already have an open ticket, **{number}**. I've added your"
+        " message to it. [View your ticket]({url})",
     },
     "es": {
         "hello": "¡Hola! ¿En qué te puedo ayudar hoy?",
@@ -220,6 +228,14 @@ SAY: dict[str, dict[str, str]] = {
         "agent_joined": "{name} se ha unido al chat.",
         "closed": "Este chat se ha cerrado. Escribe cuando quieras para empezar otro.",
         "ai_off_handoff": "Ahora mismo no hay nadie de nuestro equipo disponible.",
+        "raise_ticket": "Poner una reclamación",
+        "ticket_email": "Voy a abrir un ticket de soporte para que nuestro equipo lo revise. ¿A"
+        " qué correo te escribimos con las novedades?",
+        "ticket_opened": "He abierto el ticket **{number}** ({category}). Nuestro equipo te"
+        " responderá por correo a {email}, normalmente en {hours}. Puedes seguirlo o añadir"
+        " detalles aquí: [ver tu ticket]({url})",
+        "ticket_existing": "Ya tienes un ticket abierto, **{number}**. He añadido tu mensaje."
+        " [Ver tu ticket]({url})",
     },
 }
 
@@ -1037,6 +1053,11 @@ HANDOFF_WORDS = re.compile(
     r"\b(human|real person|a person|agent|representative|operator|someone|talk to (a|an|some)|"
     r"speak to|live chat|customer service|persona|agente|humano|operador|hablar con)\b"
 )
+TICKET_WORDS = re.compile(
+    r"\b(complain|complaint|complaints|raise a ticket|open a ticket|create a ticket|lodge|"
+    r"file a complaint|report a problem|support ticket|make a complaint|queja|quejarme|reclamo|"
+    r"reclamacion|reclamar|abrir un ticket|incidencia|poner una reclamacion)\b"
+)
 HELLO = re.compile(
     r"^\s*(hi|hello|hey|hola|buenas|good (morning|afternoon|evening)|"
     r"buenos dias|buenas tardes)\b[\s!.,]*$"
@@ -1135,6 +1156,8 @@ class Context:
     fallback_url: str
     # Set by the caller: emails a sign-in code to the visitor.
     send_code: Callable[[str], None] | None = None
+    # Set by the caller: sends the ticket emails (services/support.Mail).
+    ticket_mail: Any = None
 
     def say(self, key: str, **kw: Any) -> str:
         return SAY[self.lang][key].format(**kw)
@@ -1167,7 +1190,15 @@ def agents_available(ctx: Context) -> bool:
 
 def handoff_reply(ctx: Context) -> Reply:
     if not agents_available(ctx):
-        return Reply(ctx.texts["offline"], "handoff", "handoff", actions=["email"], answered=True)
+        qr = [ctx.say("raise_ticket")] if tickets_allowed(ctx) else []
+        return Reply(
+            ctx.texts["offline"],
+            "handoff",
+            "handoff",
+            actions=["email"],
+            answered=True,
+            quick_replies=qr,
+        )
     return Reply(ctx.texts["handoff"], "handoff", "handoff", handoff=True)
 
 
@@ -1299,9 +1330,87 @@ def knowledge_reply(ctx: Context, text: str) -> Reply | None:
 
 def fallback_reply(ctx: Context) -> Reply:
     qr = [ctx.say("talk_to_person")] if ctx.beh["handoff_enabled"] else []
+    if tickets_allowed(ctx):
+        qr.append(ctx.say("raise_ticket"))
     return Reply(
         ctx.texts["fallback"], "fallback", "unknown", confidence=0, quick_replies=qr, answered=False
     )
+
+
+def tickets_allowed(ctx: Context) -> bool:
+    """The bot may open support tickets for its account."""
+    from app.services import support
+
+    if not ctx.beh.get("tickets", True):
+        return False
+    handler = support.handler_for(ctx.db, ctx.bot.tenant_id)
+    return (
+        support.tickets_on(ctx.db, handler)
+        and support.settings_for(ctx.db, ctx.bot.tenant_id).chatbot_tickets
+    )
+
+
+def _open_ticket(ctx: Context, text: str) -> Reply:
+    from app.models import SupportCategory, SupportTicket
+    from app.models.support import OPEN_STATUSES
+    from app.services import support
+
+    conv = ctx.conv
+    base = ctx.ticket_mail.base_url if ctx.ticket_mail else ctx.fallback_url
+    existing = ctx.db.scalar(
+        select(SupportTicket)
+        .where(SupportTicket.conversation_id == conv.id, SupportTicket.status.in_(OPEN_STATUSES))
+        .order_by(SupportTicket.created_at.desc())
+    )
+    if existing is not None:
+        if not TICKET_WORDS.search(fold(text)) and text.strip() != ctx.say("raise_ticket"):
+            support.customer_message(ctx.db, existing, text)
+        url = support.ticket_url(existing, base)
+        return Reply(
+            ctx.say("ticket_existing", number=existing.number, url=url), "ticket", "ticket_existing"
+        )
+    t = support.from_chat(ctx.db, conv, text, mail=ctx.ticket_mail)
+    c = ctx.db.get(SupportCategory, t.category_id) if t.category_id else None
+    mins = c.resolve_minutes if c else 1440
+    hours = f"{max(1, round(mins / 60))} h" if mins < 2880 else f"{round(mins / 1440)} days"
+    conv.tags = sorted({*(conv.tags or []), "ticket"})
+    r = Reply(
+        ctx.say(
+            "ticket_opened",
+            number=t.number,
+            category=c.name if c else t.kind,
+            email=t.customer_email,
+            hours=hours,
+            url=support.ticket_url(t, base),
+        ),
+        "ticket",
+        "ticket_opened",
+    )
+    r.sources = [{"type": "ticket", "id": t.id, "title": t.number}]
+    return r
+
+
+def ticket_step(ctx: Context, text: str) -> Reply | None:
+    """The visitor wants to complain: open a ticket (asking for an email first if needed)."""
+    ft = fold(text)
+    asked = text.strip() == ctx.say("raise_ticket") or TICKET_WORDS.search(ft) is not None
+    last_bot = ctx.db.scalar(
+        select(ChatMessage)
+        .where(ChatMessage.conversation_id == ctx.conv.id, ChatMessage.role == "bot")
+        .order_by(ChatMessage.seq.desc())
+    )
+    intent = (last_bot.meta or {}).get("intent") if last_bot else None
+    if intent == "ticket_email":
+        m = EMAIL.search(text)
+        if m is None:
+            return None if not asked else Reply(ctx.say("ticket_email"), "ticket", "ticket_email")
+        ctx.conv.email = ctx.conv.email or m.group(0).lower()
+        return _open_ticket(ctx, text)
+    if not asked or not tickets_allowed(ctx):
+        return None
+    if not ctx.conv.email:
+        return Reply(ctx.say("ticket_email"), "ticket", "ticket_email")
+    return _open_ticket(ctx, text)
 
 
 def verification_step(ctx: Context, text: str) -> Reply | None:
@@ -1360,6 +1469,8 @@ def rules_reply(ctx: Context, text: str) -> Reply:
             k = knowledge_reply(ctx, text)
             if k is not None:
                 k.quick_replies = [*k.quick_replies, ctx.say("my_esim")][:4]
+                if tickets_allowed(ctx):
+                    k.quick_replies = [*k.quick_replies[:3], ctx.say("raise_ticket")]
                 return k
         return account_reply(ctx)
     if ctx.beh["use_catalogue"]:
@@ -1384,6 +1495,9 @@ def answer(ctx: Context, text: str) -> Reply:
     v = verification_step(ctx, text)
     if v is not None:
         return v
+    tk = ticket_step(ctx, text)
+    if tk is not None:
+        return tk
     if text.strip() == ctx.say("talk_to_person") or (
         beh["handoff_enabled"]
         and (HANDOFF_WORDS.search(ft) or any(fold(w) in ft for w in beh["handoff_words"]))

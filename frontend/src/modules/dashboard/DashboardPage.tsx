@@ -1,6 +1,6 @@
 import { ArrowUpRight, RotateCw, type LucideIcon } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { type Me } from "@/api/client";
 import { useNav } from "@/app/nav";
 import { useMe } from "@/app/queries";
@@ -20,8 +20,11 @@ export function DashboardPage() {
   const { data: me } = useMe();
   const ops = me?.tenant_type === "platform" && me.permissions.includes("platform.settings.view");
   const nav = useNav();
+  // Someone who only works support tickets goes straight to them.
+  const ticketsOnly = !!me && me.permissions.length > 0 && me.permissions.every((p) => p.startsWith("tickets."));
   const shortcuts = nav.pages.map((p) => p.item).filter((n) => n.to !== "/" && n.to !== "/settings").slice(0, 8);
 
+  if (ticketsOnly) return <Navigate to="/service/tickets" replace />;
   return (
     <>
       {me && !ops && <div className="mb-8 max-w-xl"><WelcomeCard me={me} /></div>}

@@ -41,7 +41,7 @@ from app.core.config import Settings
 from app.core.deps import DbDep, Mailer, MailerDep, SettingsDep, client_ip
 from app.models import Branding, ChatBot, ChatConversation, ChatMessage, Customer, Tenant
 from app.models.base import utcnow
-from app.services import customer_auth, customers
+from app.services import customer_auth, customers, support
 from app.services import service_bot as sb
 from app.services import service_monitor as mon
 from app.services import service_whatsapp as wa_svc
@@ -391,6 +391,9 @@ def send_message(
         lang=c.language,
         fallback_url=str(request.base_url),
         send_code=_code_sender(db, bot, mailer, settings, client_ip(request)),
+        ticket_mail=support.Mail(
+            mailer.send, (settings.public_base_url or str(request.base_url)).rstrip("/")
+        ),
     )
     sb.visitor_turn(ctx, body.text.strip())
     return _state(db, c, body.after)

@@ -264,6 +264,23 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "service",
         "Answer customers in live chats, take over from the bot, handle alerts",
     ),
+    PermissionDef(
+        "tickets.view",
+        "service",
+        "See customer support tickets and the customer details on them",
+    ),
+    PermissionDef(
+        "tickets.work",
+        "service",
+        "Work on tickets: reply to customers, change status, run the suggested fixes"
+        " (send the eSIM again, ...)",
+    ),
+    PermissionDef(
+        "tickets.manage",
+        "service",
+        "Set up support: categories and time limits, escalation, who handles the tickets of"
+        " accounts below; support reports",
+    ),
     PermissionDef("users.view", "iam", "View users"),
     PermissionDef("users.manage", "iam", "Create and change users and their roles"),
     PermissionDef("roles.manage", "iam", "Create and change custom roles"),
@@ -401,6 +418,14 @@ SUBMODULES: tuple[SubModuleDef, ...] = (
         ("service.agent",),
     ),
     SubModuleDef(
+        "service.tickets",
+        "service",
+        "Support tickets",
+        "The account works its customers' complaints as tickets (off: the account above handles"
+        " them)",
+        ("tickets.view", "tickets.work", "tickets.manage"),
+    ),
+    SubModuleDef(
         "partner_api.keys",
         "partner_api",
         "API keys",
@@ -449,7 +474,11 @@ _PARTNER_ADMIN = (
     "wallet.view", "wallet.manage", "customers.view", "customers.manage", "customers.settings",
     "campaigns.view", "campaigns.contacts", "campaigns.manage", "campaigns.approve",
     "service.view", "service.manage", "service.agent",
+    "tickets.view", "tickets.work", "tickets.manage",
 )  # fmt: skip
+
+# Someone who only solves customer complaints: the ticket workspace and nothing else.
+_SUPPORT_AGENT = ("tickets.view", "tickets.work")
 
 ROLES: tuple[RoleDef, ...] = (
     RoleDef(
@@ -487,6 +516,7 @@ ROLES: tuple[RoleDef, ...] = (
             "customers.view",
             "campaigns.view",
             "service.view",
+            "tickets.view",
         ),
         ("partner",),
     ),
@@ -526,8 +556,26 @@ ROLES: tuple[RoleDef, ...] = (
             "service.view",
             "service.manage",
             "service.agent",
+            "tickets.view",
+            "tickets.work",
+            "tickets.manage",
         ),
         ("reseller",),
+    ),
+    RoleDef(
+        "support_agent",
+        "Support agent",
+        "Solves customer complaints: sees only the ticket workspace, with the customer's"
+        " details and the suggested fixes",
+        _SUPPORT_AGENT,
+        ("platform", "partner", "reseller"),
+    ),
+    RoleDef(
+        "support_lead",
+        "Support team lead",
+        "Runs customer support: all tickets, escalations, categories and time limits, reports",
+        ("tickets.view", "tickets.work", "tickets.manage", "service.view", "service.agent"),
+        ("platform", "partner", "reseller"),
     ),
 )
 

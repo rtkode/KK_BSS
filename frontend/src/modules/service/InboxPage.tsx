@@ -1,10 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle, Bot, CheckCircle2, CornerDownLeft, ExternalLink, FileText, Globe2, Headphones, Lock, MessageSquare, Search,
-  Send, ShieldCheck, Sparkles, Star, ThumbsDown, ThumbsUp, Undo2, User, UserCheck, Zap,
+  Send, ShieldCheck, Sparkles, Star, ThumbsDown, ThumbsUp, Ticket, Undo2, User, UserCheck, Zap,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { useMe } from "@/app/queries";
@@ -111,6 +111,8 @@ function Chat({ id, onBack }: { id: string; onBack: () => void }) {
   const me = useMe().data;
   const qc = useQueryClient();
   const canAgent = !!me?.permissions.includes("service.agent");
+  const canTicket = !!me?.permissions.includes("tickets.work");
+  const nav = useNavigate();
   const conv = useConversation(id);
   const [text, setText] = useState("");
   const [internal, setInternal] = useState(false);
@@ -130,6 +132,10 @@ function Chat({ id, onBack }: { id: string; onBack: () => void }) {
   const tags = useMutation({
     mutationFn: (v: string[]) => call(api.PUT("/api/v1/service/conversations/{conv_id}/tags", { params: { path: { conv_id: id } }, body: { tags: v } })),
     onSuccess: done,
+  });
+  const ticket = useMutation({
+    mutationFn: () => call(api.POST("/api/v1/support/from-chat/{conv_id}", { params: { path: { conv_id: id } } })),
+    onSuccess: (x) => nav(`/service/tickets?t=${x.id}&view=all`),
   });
   const count = c?.messages.length ?? 0;
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [count, id]);
@@ -152,15 +158,16 @@ function Chat({ id, onBack }: { id: string; onBack: () => void }) {
             </div>
             <p className="truncate text-xs text-slate-500">{c.bot_name} · {c.language.toUpperCase()} · {t("service.inbox.started", { at: fmtDate(c.created_at) })}{c.assigned_to ? ` · ${t("service.inbox.assigned", { who: c.assigned_to })}` : ""}{c.wa_ref ? ` · #${c.wa_ref}` : ""}</p>
           </div>
-          {canAgent && (
+          {(canAgent || canTicket) && (
             <div className="ml-auto flex flex-wrap gap-2" data-tour="inbox-actions">
-              {c.status !== "agent" && c.status !== "closed" && <Button onClick={() => act.mutate("take")} busy={act.isPending && act.variables === "take"}><Headphones className="size-4" />{t("service.inbox.take")}</Button>}
-              {c.status === "agent" && <Button variant="secondary" onClick={() => act.mutate("release")} busy={act.isPending && act.variables === "release"}><Bot className="size-4" />{t("service.inbox.release")}</Button>}
-              {c.status !== "closed" && <Button variant="secondary" onClick={() => act.mutate("close")} busy={act.isPending && act.variables === "close"}><CheckCircle2 className="size-4" />{t("service.inbox.close")}</Button>}
+              {canTicket && <Button variant="secondary" onClick={() => ticket.mutate()} busy={ticket.isPending}><Ticket className="size-4" />{t("support.fromChat")}</Button>}
+              {canAgent && c.status !== "agent" && c.status !== "closed" && <Button onClick={() => act.mutate("take")} busy={act.isPending && act.variables === "take"}><Headphones className="size-4" />{t("service.inbox.take")}</Button>}
+              {canAgent && c.status === "agent" && <Button variant="secondary" onClick={() => act.mutate("release")} busy={act.isPending && act.variables === "release"}><Bot className="size-4" />{t("service.inbox.release")}</Button>}
+              {canAgent && c.status !== "closed" && <Button variant="secondary" onClick={() => act.mutate("close")} busy={act.isPending && act.variables === "close"}><CheckCircle2 className="size-4" />{t("service.inbox.close")}</Button>}
             </div>
           )}
         </header>
-        {act.error && <div className="px-4 pt-2"><Alert>{act.error.message}</Alert></div>}
+        {(act.error || ticket.error) && <div className="px-4 pt-2"><Alert>{(act.error ?? ticket.error)?.message}</Alert></div>}
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50/60 px-4 py-4">
           {c.messages.map((m) => <Bubble key={m.id} m={m} />)}
           <div ref={end} />
