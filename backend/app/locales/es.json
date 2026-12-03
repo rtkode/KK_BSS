@@ -22,7 +22,7 @@
       },
       "sign_in_code": {
         "subject": "{{code}} es su código de acceso a {{platform_name}}",
-        "body": "# Su código de acceso\n\nHola {{name}}, use este código para terminar de iniciar sesión en {{platform_name}}:\n\n**`{{code}}`**\n\nSolo funciona una vez y vence en {{minutes}} minutos.\n\nSi no acaba de intentar iniciar sesión, cambie su contraseña y comuníquese con {{support_email}}."
+        "body": "# Use el código de verificación para continuar\n\nIntroduzca este código de verificación donde intentó iniciar sesión\n\n{{code}}\n\nSolo funciona una vez y vence en {{minutes}} minutos. Si no acaba de intentar iniciar sesión, cambie su contraseña y comuníquese con {{support_email}}."
       },
       "account_suspended": {
         "subject": "{{account_name}} ha sido suspendida",
@@ -60,7 +60,7 @@
       },
       "login_code": {
         "subject": "{{code}} es su código de acceso a {{platform_name}}",
-        "body": "# Su código de acceso\n\nHola {{name}}, use este código para iniciar sesión en {{platform_name}}:\n\n**`{{code}}`**\n\nSolo funciona una vez y vence en {{minutes}} minutos. No lo comparta con nadie; nunca se lo pediremos.\n\nSi no acaba de intentar iniciar sesión, puede ignorar este correo. Puede que alguien haya escrito su dirección por error."
+        "body": "# Use el código de verificación para continuar\n\nIntroduzca este código de verificación donde intentó iniciar sesión\n\n{{code}}\n\nSolo funciona una vez y vence en {{minutes}} minutos. No lo comparta con nadie; nunca se lo pediremos.\n\nSi no acaba de intentar iniciar sesión, puede ignorar este correo. Puede que alguien haya escrito su dirección por error."
       },
       "wallet_low": {
         "subject": "Su monedero de {{platform_name}} se está agotando",

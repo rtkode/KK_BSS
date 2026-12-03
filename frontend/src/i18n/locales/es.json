@@ -1323,7 +1323,7 @@
     "sendThisHint": "Si está desactivado, la acción se realiza igualmente, pero no se envía ningún correo.",
     "subject": "Asunto",
     "message": "Mensaje",
-    "messageHint": "Línea en blanco = párrafo nuevo. # Título, **negrita**, [enlace](https://…), - elemento de lista, `código`. {{button}} coloca el botón.",
+    "messageHint": "Línea en blanco = párrafo nuevo. # Título, **negrita**, [enlace](https://…), - elemento de lista, `código`. {{button}} coloca el botón; {{code}} en su propia línea muestra el código grande en un recuadro.",
     "buttonLabel": "Texto del botón",
     "resetDefault": "Restablecer el predeterminado",
     "saveMessage": "Guardar mensaje",

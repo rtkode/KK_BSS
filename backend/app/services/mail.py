@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from email.message import EmailMessage, MIMEPart
 from email.utils import formataddr, formatdate, make_msgid
+from pathlib import Path
 
 import segno
 from sqlalchemy import select
@@ -56,6 +57,7 @@ from app.services.mail_render import (
     BrandInfo,
     Layout,
     TemplateDef,
+    has_code_box,
     render,
 )
 from app.services.media import CONTENT_TYPES, media_path
@@ -65,6 +67,7 @@ log = logging.getLogger(__name__)
 
 GMAIL = {"host": "smtp.gmail.com", "port": 587, "security": "starttls"}
 TIMEOUT = 15
+LOCK_PNG = Path(__file__).resolve().parent.parent / "data" / "mail_lock.png"
 
 
 class MailError(RuntimeError):
@@ -197,6 +200,7 @@ class Rendered:
     text: str
     logo: tuple[bytes, str] | None  # bytes and image subtype for the inline logo
     qr: bytes | None = None  # the eSIM QR code (PNG), inline as cid:qr
+    lock: bytes | None = None  # the lock picture over a code email (PNG), inline as cid:lock
 
 
 def render_for(
@@ -232,6 +236,12 @@ def render_for(
         # Previews show the picture inline; a sent email carries it as an attachment.
         qr_src = ("data:image/png;base64," + base64.b64encode(qr).decode()
                   if logo_url is not None else "cid:qr")  # fmt: skip
+    lock: bytes | None = None
+    lock_src: str | None = None
+    if has_code_box(wording.body):
+        lock = LOCK_PNG.read_bytes()
+        lock_src = ("data:image/png;base64," + base64.b64encode(lock).decode()
+                    if logo_url is not None else "cid:lock")  # fmt: skip
     subject, html_body, text = render(
         layout,
         brand,
@@ -241,8 +251,9 @@ def render_for(
         button_url=button_url,
         values=values,
         qr_src=qr_src,
+        lock_src=lock_src,
     )
-    return Rendered(subject, html_body, text, logo, qr)
+    return Rendered(subject, html_body, text, logo, qr, lock)
 
 
 def qr_png(data: str) -> bytes:
@@ -277,6 +288,10 @@ def build_message(
         assert isinstance(html_part, MIMEPart)
         html_part.add_related(rendered.qr, maintype="image", subtype="png", cid="<qr>",
                               filename="esim-qr-code.png")  # fmt: skip
+    if rendered.lock is not None:
+        html_part = msg.get_body(preferencelist=("html",))
+        assert isinstance(html_part, MIMEPart)
+        html_part.add_related(rendered.lock, maintype="image", subtype="png", cid="<lock>")
     return msg
 
 

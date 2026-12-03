@@ -1323,7 +1323,7 @@
     "sendThisHint": "Switched off, the action still happens but no email goes out.",
     "subject": "Subject",
     "message": "Message",
-    "messageHint": "Blank line = new paragraph. # Heading, **bold**, [link](https://…), - list item, `code`. {{button}} places the button.",
+    "messageHint": "Blank line = new paragraph. # Heading, **bold**, [link](https://…), - list item, `code`. {{button}} places the button; {{code}} on its own line shows the code large in a box.",
     "buttonLabel": "Button label",
     "resetDefault": "Reset to default",
     "saveMessage": "Save message",

@@ -9,6 +9,9 @@ inject markup or scripts):
     **bold**  `code`        inline styles (`code` suits temporary passwords)
     [text](https://...)     a link (http/https or a {{variable}} holding one)
     {{button}}              where the button goes (otherwise after the text)
+    {{code}}                alone on a line: the one-time code, large in a box. The message
+                            then takes the verification look: a lock picture on top, a
+                            centred serif heading and grey text around the code.
     {{name}}                a variable; only the message's listed variables are allowed
 
 Everything is HTML-escaped first; variable values are escaped and inserted last, so a value
@@ -158,10 +161,10 @@ TEMPLATES: tuple[TemplateDef, ...] = (
         "Sign-in code",
         "Sent when a user who signs in with an email code needs one. Contains a 4-digit code.",
         "{{code}} is your {{platform_name}} sign-in code",
-        "# Your sign-in code\n\nHello {{name}}, use this code to finish signing in to"
-        " {{platform_name}}:\n\n**`{{code}}`**\n\nIt works once and expires in {{minutes}}"
-        " minutes.\n\nIf you didn't just try to sign in, change your password and contact"
-        " {{support_email}}.",
+        "# Use verification code to continue\n\nEnter this verification code where you first"
+        " tried to sign in\n\n{{code}}\n\nIt works once and expires in"
+        " {{minutes}} minutes. If you didn't just try to sign in, change your password and"
+        " contact {{support_email}}.",
         None,
         None,
         (*_COMMON, "code", "minutes"),
@@ -219,10 +222,11 @@ TEMPLATES: tuple[TemplateDef, ...] = (
         "Sent when a user chooses to sign in with a code by email instead of a password."
         " Contains a 6-digit code.",
         "{{code}} is your {{platform_name}} login code",
-        "# Your login code\n\nHello {{name}}, use this code to sign in to {{platform_name}}:"
-        "\n\n**`{{code}}`**\n\nIt works once and expires in {{minutes}} minutes. Don't share it"
-        " with anyone; we will never ask you for it.\n\nIf you didn't just try to sign in, you"
-        " can ignore this email. Someone may have typed your address by mistake.",
+        "# Use verification code to continue\n\nEnter this verification code where you first"
+        " tried to sign in\n\n{{code}}\n\nIt works once and expires in"
+        " {{minutes}} minutes. Don't share it with anyone; we will never ask you for it.\n\n"
+        "If you didn't just try to sign in, you can ignore this email. Someone may have typed"
+        " your address by mistake.",
         None,
         None,
         (*_COMMON, "code", "minutes"),
@@ -371,11 +375,11 @@ TEMPLATES: tuple[TemplateDef, ...] = (
         "Sent when a shop's customer signs in or creates an account on the shop: the one-time"
         " code to type in. Only the code is needed; keep {{code}} in the message.",
         "{{code}} is your {{shop_name}} sign-in code",
-        "# Your sign-in code\n\nHello, use this code to sign in to your account at"
-        " **{{shop_name}}**:\n\n## {{code}}\n\nIt works once, for {{minutes}} minutes. In your"
-        " account you can see your eSIMs and plans, buy another plan and look back at your"
-        " orders.\n\nIf you didn't ask for this code, you can ignore this email: nobody can sign"
-        " in without it.",
+        "# Use verification code to continue\n\nEnter this verification code where you first"
+        " tried to sign in\n\n{{code}}\n\nIt works once, for {{minutes}}"
+        " minutes. In your account you can see your eSIMs and plans, buy another plan and look"
+        " back at your orders.\n\nIf you didn't ask for this code, you can ignore this email:"
+        " nobody can sign in without it.",
         None,
         None,
         ("email", "platform_name", "account_name", "support_email", "shop_name", "code", "minutes"),
@@ -441,6 +445,18 @@ _VAR_RE = re.compile(r"\{\{\s*([a-z_]+)\s*\}\}")
 _BUTTON = "%%KK-BUTTON%%"
 _QR = "%%KK-QR%%"
 _SUBJECT = "%%KK-SUBJECT%%"
+_LOCK = "%%KK-LOCK%%"
+
+# A paragraph that is only the one-time code, as written now ({{code}}) or in older wording
+# (**`{{code}}`**, `{{code}}`, ## {{code}}): shown large in a box.
+_CODE_BLOCK_RE = re.compile(r"^(?:##\s*)?(?:\*\*)?`?\{\{\s*code\s*\}\}`?(?:\*\*)?$")
+SERIF = "Georgia,'Times New Roman',Times,serif"
+MUTED = "#6B7280"
+
+
+def has_code_box(body: str) -> bool:
+    """True when the message shows a one-time code in a box (the verification look)."""
+    return any(_CODE_BLOCK_RE.match(b.strip()) for b in re.split(r"\n\s*\n", body.strip()))
 
 
 def _muted(background: str) -> str:
@@ -499,9 +515,25 @@ def body_html(text: str, st: Style, button_html: str) -> str:
     blocks: list[str] = []
     placed = False
     p = f"margin:0 0 16px 0;font-size:{st.size}px;line-height:{st.line_height};color:{st.text}"
+    code_look = has_code_box(text)
+    after_code = False
+    if code_look:
+        blocks.append(_LOCK)
     for raw in re.split(r"\n\s*\n", text.strip()):
         block = raw.strip()
         if not block:
+            continue
+        if code_look:
+            # The verification look: centred, the text around the code in grey, smaller
+            # once past the code.
+            size = st.size - 1 if after_code else st.size
+            p = (
+                f"margin:0 0 {12 if after_code else 16}px 0;font-size:{size}px;"
+                f"line-height:{st.line_height};color:{MUTED};text-align:center"
+            )
+        if code_look and _CODE_BLOCK_RE.match(block):
+            blocks.append(_code_box(st))
+            after_code = True
             continue
         if block.replace(" ", "") == "{{button}}":
             blocks.append(button_html)
@@ -518,7 +550,16 @@ def body_html(text: str, st: Style, button_html: str) -> str:
             )
             blocks.append(f'<ul style="{p};padding-left:22px">{items}</ul>')
             continue
-        if lines[0].startswith("# "):
+        if lines[0].startswith("# ") and code_look:
+            blocks.append(
+                f'<h1 style="margin:0 0 12px 0;font-family:{SERIF};font-size:'
+                f"{st.heading_size + 4}px;line-height:1.25;color:{st.heading};font-weight:400;"
+                f'text-align:center">{_inline(html.escape(lines[0][2:]), st)}</h1>'
+            )
+            lines = lines[1:]
+            if not lines:
+                continue
+        elif lines[0].startswith("# "):
             blocks.append(
                 f'<h1 style="margin:0 0 16px 0;font-size:{st.heading_size}px;line-height:1.3;'
                 f'color:{st.heading};font-weight:700">{_inline(html.escape(lines[0][2:]), st)}</h1>'
@@ -531,6 +572,27 @@ def body_html(text: str, st: Style, button_html: str) -> str:
     if button_html and not placed:
         blocks.append(button_html)
     return "\n".join(blocks)
+
+
+def _code_box(st: Style) -> str:
+    """The one-time code, large and centred in a softly bordered box."""
+    return (
+        '<table role="presentation" cellpadding="0" cellspacing="0" align="center" '
+        'style="margin:16px auto 32px auto;border-collapse:separate">'
+        '<tr><td style="border:1px solid #E5E7EB;border-radius:16px;background:#FFFFFF;'
+        f"padding:20px 40px;font-family:{st.font};font-size:44px;line-height:1.1;"
+        f'font-weight:500;letter-spacing:2px;color:{st.text};text-align:center">'
+        "{{code}}</td></tr></table>"
+    )
+
+
+def _lock_html(src: str) -> str:
+    return (
+        '<table role="presentation" cellpadding="0" cellspacing="0" align="center" '
+        'style="margin:8px auto 28px auto"><tr><td align="center">'
+        f'<img src="{html.escape(src, quote=True)}" width="104" height="104" alt="" '
+        'style="display:block;border:0;width:104px;height:104px"></td></tr></table>'
+    )
 
 
 def fill_html(markup: str, values: dict[str, str]) -> str:
@@ -549,7 +611,7 @@ def plain_text(text: str, values: dict[str, str], button: tuple[str, str] | None
             if values.get("activation_code"):
                 out.append(f"eSIM activation code (for the QR code): {values['activation_code']}")
             continue
-        block = re.sub(r"^# ", "", block)
+        block = re.sub(r"^#{1,2} ", "", block)
         block = re.sub(r"\*\*([^*\n]+)\*\*", r"\1", block)
         block = re.sub(r"`([^`\n]+)`", r"\1", block)
         block = re.sub(r"\[([^\]\n]+)\]\(([^)\s]+)\)", r"\1 (\2)", block)
@@ -578,9 +640,11 @@ def render(
     button_url: str | None,
     values: dict[str, str],
     qr_src: str | None = None,
+    lock_src: str | None = None,
 ) -> tuple[str, str, str]:
     """Return (subject, html, text) with every variable filled. qr_src: the eSIM QR code
-    picture ("cid:qr" when sending, a data: address in previews) for a {{qr_code}} block."""
+    picture ("cid:qr" when sending, a data: address in previews) for a {{qr_code}} block.
+    lock_src: the lock picture over a message with a code box ("cid:lock" or a data: address)."""
     primary = brand.primary_color
     st = Style(
         font=FONTS[layout.font_family][1],
@@ -619,6 +683,8 @@ def render(
             'height:220px"></td></tr></table>'
         )
     content = content.replace(_QR, qr_html)
+    content = content.replace(_LOCK, _lock_html(lock_src) if lock_src else "")
+    content_pad = "40px 32px 16px 32px" if has_code_box(body) else "32px"
 
     header_bg = layout.header_background or brand.accent_color
     header_text = fill_plain(layout.header_text, values) if layout.header_text else None
@@ -655,7 +721,7 @@ def render(
  style="max-width:{layout.content_width}px;border-collapse:separate">
 <tr><td style="background:{header_bg};padding:24px 32px;border-radius:{radius}px {radius}px 0 0;
  text-align:{layout.logo_align}">{logo}{title}</td></tr>
-<tr><td style="background:{layout.content_background};padding:32px;font-family:{st.font};
+<tr><td style="background:{layout.content_background};padding:{content_pad};font-family:{st.font};
  color:{st.text};border-radius:{body_corners}">{content}</td></tr>
 <tr><td style="background:{footer_bg};padding:{footer_pad};font-family:{st.font};
  border-radius:{footer_corners};font-size:{layout.footer_font_size}px;line-height:1.5;color:{layout.footer_text_color};
