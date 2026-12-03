@@ -1,6 +1,7 @@
 """Codes by email, sent from the mail server set up in Settings > Mail:
 - "step": a 4-digit code as the second sign-in step, instead of an authenticator app;
-- "login": a 6-digit code to sign in without a password (for users allowed to).
+- "login": a 6-digit code to sign in without a password (for users allowed to);
+- "cleanup": a 6-digit code the Super Admin types to confirm a fresh start (data cleanup).
 A code only works for the purpose it was sent for."""
 
 from __future__ import annotations
@@ -20,9 +21,10 @@ from app.services import mail
 
 TEMPLATE = "sign_in_code"
 LOGIN_TEMPLATE = "login_code"
+CLEANUP_TEMPLATE = "data_cleanup_code"
 DIGITS = 4
 LOGIN_DIGITS = 6
-Purpose = Literal["step", "login"]
+Purpose = Literal["step", "login", "cleanup"]
 VALID_MINUTES = 10
 RESEND_SECONDS = 30
 MAX_ATTEMPTS = 5  # wrong guesses before the code stops working
@@ -38,6 +40,8 @@ class CodeError(Exception):
 
 
 def _template(purpose: Purpose) -> str:
+    if purpose == "cleanup":
+        return CLEANUP_TEMPLATE
     return LOGIN_TEMPLATE if purpose == "login" else TEMPLATE
 
 
@@ -52,7 +56,7 @@ def available(db: Session, user: User, purpose: Purpose = "step") -> bool:
 
 def _digest(settings: Settings, user: User, code: str, purpose: Purpose) -> str:
     key = settings.app_secret_key.get_secret_value().encode()
-    label = "login-code" if purpose == "login" else "sign-in-code"
+    label = {"login": "login-code", "cleanup": "cleanup-code"}.get(purpose, "sign-in-code")
     return hmac.new(key, f"{label}:{user.id}:{code}".encode(), hashlib.sha256).hexdigest()
 
 
@@ -77,7 +81,7 @@ def send(
         wait = RESEND_SECONDS - int((now - user.email_code_sent_at).total_seconds())
         if wait > 0:
             raise CodeError("code_recently_sent", retry_after=wait)
-    digits = LOGIN_DIGITS if purpose == "login" else DIGITS
+    digits = DIGITS if purpose == "step" else LOGIN_DIGITS
     code = f"{secrets.randbelow(10**digits):0{digits}d}"
     template = _template(purpose)
     out = mail.prepare(

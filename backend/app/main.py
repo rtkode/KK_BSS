@@ -56,6 +56,7 @@ from app.modules.suppliers.router import router as suppliers_router
 from app.modules.suppliers.s2p import router as s2p_router
 from app.modules.system.database_router import router as database_router
 from app.modules.system.db_admin_router import router as db_admin_router
+from app.modules.system.fresh_start_router import router as fresh_start_router
 from app.modules.system.menu_router import router as menu_router
 from app.modules.system.router import router as system_router
 from app.modules.system.security_router import router as security_router
@@ -247,6 +248,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         api_access_router,
         database_router,
         db_admin_router,
+        fresh_start_router,
         mail_router,
         security_router,
         menu_router,

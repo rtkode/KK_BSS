@@ -1179,6 +1179,85 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/system/database/cleanup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cleanup Info */
+        get: operations["cleanup_info_api_v1_system_database_cleanup_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/database/cleanup/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cleanup Preview
+         * @description What would go, counted by doing it and rolling back. Nothing is changed.
+         */
+        post: operations["cleanup_preview_api_v1_system_database_cleanup_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/database/cleanup/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cleanup Code
+         * @description Email a one-time code to the Super Admin. With no mail server set up, the code from
+         *     the authenticator app is asked for instead.
+         */
+        post: operations["cleanup_code_api_v1_system_database_cleanup_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/database/cleanup/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cleanup Run
+         * @description Clear the data. Needs the one-time code and the confirmation words; takes a backup
+         *     first unless told not to, and stops if that backup fails.
+         */
+        post: operations["cleanup_run_api_v1_system_database_cleanup_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mail/settings": {
         parameters: {
             query?: never;
@@ -7556,6 +7635,118 @@ export interface components {
             label: string;
             /** Note */
             note: string;
+        };
+        /** CleanupCodeOut */
+        CleanupCodeOut: {
+            /**
+             * Via
+             * @enum {string}
+             */
+            via: "email" | "app";
+            /** Sent To */
+            sent_to: string | null;
+            /** Valid Minutes */
+            valid_minutes: number;
+            /** Resend After */
+            resend_after: number;
+        };
+        /** CleanupGroupOut */
+        CleanupGroupOut: {
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "activity" | "master";
+            /** Tables */
+            tables: string[];
+            /** Requires */
+            requires: string[];
+            /** Keep By Default */
+            keep_by_default: boolean;
+            /** Rows */
+            rows: number;
+        };
+        /** CleanupInfo */
+        CleanupInfo: {
+            /** Groups */
+            groups: components["schemas"]["CleanupGroupOut"][];
+            /** Always Kept */
+            always_kept: string[];
+            /** Confirm Word */
+            confirm_word: string;
+            /** Code By Email */
+            code_by_email: boolean;
+            /** Has App */
+            has_app: boolean;
+            /** Backups Ok */
+            backups_ok: boolean;
+            /** Last Backup At */
+            last_backup_at: string | null;
+        };
+        /** CleanupKeepIn */
+        CleanupKeepIn: {
+            /** Keep */
+            keep?: string[];
+        };
+        /** CleanupPreviewOut */
+        CleanupPreviewOut: {
+            /** Keep */
+            keep: string[];
+            /** Removed Total */
+            removed_total: number;
+            /** Groups */
+            groups: {
+                [key: string]: number;
+            };
+            /** Tables */
+            tables: components["schemas"]["CleanupTableOut"][];
+        };
+        /** CleanupRunIn */
+        CleanupRunIn: {
+            /** Keep */
+            keep?: string[];
+            /** Code */
+            code: string;
+            /** Confirm Word */
+            confirm_word: string;
+            /**
+             * Backup First
+             * @default true
+             */
+            backup_first: boolean;
+            /**
+             * Confirm
+             * @constant
+             */
+            confirm: true;
+        };
+        /** CleanupRunOut */
+        CleanupRunOut: {
+            /** Keep */
+            keep: string[];
+            /** Removed Total */
+            removed_total: number;
+            /** Groups */
+            groups: {
+                [key: string]: number;
+            };
+            /** Tables */
+            tables: components["schemas"]["CleanupTableOut"][];
+            /** Backup Id */
+            backup_id: string | null;
+        };
+        /** CleanupTableOut */
+        CleanupTableOut: {
+            /** Table */
+            table: string;
+            /** Group */
+            group: string | null;
+            /** Before */
+            before: number;
+            /** Removed */
+            removed: number;
         };
         /** CodeCheck */
         CodeCheck: {
@@ -17709,6 +17900,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AlertsOut"];
+                };
+            };
+        };
+    };
+    cleanup_info_api_v1_system_database_cleanup_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CleanupInfo"];
+                };
+            };
+        };
+    };
+    cleanup_preview_api_v1_system_database_cleanup_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CleanupKeepIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CleanupPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cleanup_code_api_v1_system_database_cleanup_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CleanupCodeOut"];
+                };
+            };
+        };
+    };
+    cleanup_run_api_v1_system_database_cleanup_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CleanupRunIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CleanupRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

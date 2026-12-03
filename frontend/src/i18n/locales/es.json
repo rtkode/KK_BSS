@@ -93,7 +93,12 @@
     "already_viewing": "Ya estás viendo como un socio. Sal primero de esa vista.",
     "user_not_found": "Esa persona no está en esta cuenta.",
     "confirm_live_change": "Esto cambia un servicio en vivo. Confirma para ejecutarlo.",
-    "unknown_operation": "La integración de esta conexión no tiene esa operación."
+    "unknown_operation": "La integración de esta conexión no tiene esa operación.",
+    "keep_requires": "Algo que conserva necesita un grupo que va a borrar. Conserve también ese grupo.",
+    "unknown_group": "Ese grupo de datos no existe. Recargue la página.",
+    "confirm_word_mismatch": "Escriba las palabras de confirmación tal como se muestran.",
+    "cleanup_busy": "Ya hay una limpieza en curso. Espere a que termine.",
+    "cleanup_backup_failed": "La copia de seguridad previa falló, así que no se borró nada. Revise Copias de seguridad."
   },
   "_meta": {
     "name": "Español"
@@ -1387,6 +1392,10 @@
       "login_code": {
         "name": "Código de acceso",
         "description": "Se envía cuando un usuario elige iniciar sesión con un código por correo en lugar de una contraseña. Contiene un código de 6 dígitos."
+      },
+      "data_cleanup_code": {
+        "name": "Código para empezar de cero",
+        "description": "Se envía a un superadministrador que pide borrar los datos de prueba (Servidor de base de datos > Empezar de cero). Contiene un código de 6 dígitos."
       }
     }
   },
@@ -3398,7 +3407,8 @@
       "backups": "Copias",
       "alerts": "Alertas",
       "settings": "Ajustes del servidor",
-      "move": "Cambiar de servidor"
+      "move": "Cambiar de servidor",
+      "fresh": "Empezar de cero"
     },
     "status": {
       "healthy": "Saludable",
@@ -3764,6 +3774,144 @@
     "restore": {
       "title": "Restaurando la base de datos",
       "text": "Se están recuperando todas las tablas desde la copia. La plataforma está en pausa hasta que termine, normalmente uno o dos minutos. Esta página continuará sola."
+    },
+    "fresh": {
+      "introTitle": "Empiece de cero antes de salir en producción",
+      "intro": "Borre los datos de prueba (pedidos, clientes, stock de SIM, registros, etc.) y conserve su configuración. Elija abajo qué conservar, vea exactamente qué se borra y confirme con un código de un solo uso. No se puede deshacer, salvo restaurando una copia de seguridad.",
+      "lastBackup": "Última copia correcta: {when}.",
+      "noBackup": "Todavía no hay ninguna copia de seguridad.",
+      "openBackups": "Abrir copias de seguridad",
+      "activityTitle": "Datos de prueba y de actividad",
+      "activityText": "Se borran salvo que los marque para conservarlos.",
+      "masterTitle": "Datos maestros y configuración",
+      "masterText": "Se conservan salvo que los desmarque.",
+      "alwaysTitle": "Siempre se conserva",
+      "always": {
+        "countries": "Países, regiones y redes",
+        "platform": "La cuenta de la plataforma y sus superadministradores",
+        "settings": "Ajustes del sistema y de seguridad, marca, menús",
+        "mail": "Servidor de correo, diseño y textos de los correos",
+        "access": "Módulos, roles y permisos",
+        "backups": "Copias de seguridad e historial de salud de la base de datos"
+      },
+      "groups": {
+        "orders": {
+          "name": "Pedidos y pagos de la tienda",
+          "text": "Cada pedido, pago y cómo se repartió el dinero en la cadena."
+        },
+        "wallets": {
+          "name": "Movimientos del monedero",
+          "text": "Recargas, cargos y retenciones. Los saldos vuelven a cero; los avisos de saldo bajo se mantienen."
+        },
+        "customers": {
+          "name": "Clientes",
+          "text": "Clientes de las tiendas, sus servicios, SIM, sesiones y códigos de acceso."
+        },
+        "promo_uses": {
+          "name": "Usos de promociones",
+          "text": "Quién usó cada código. Los contadores de las promociones que se mantienen vuelven a cero."
+        },
+        "sims": {
+          "name": "Stock de SIM",
+          "text": "Cada eSIM y SIM física, su historial y los archivos del proveedor con los que se cargaron."
+        },
+        "campaigns": {
+          "name": "Campañas enviadas",
+          "text": "Campañas, destinatarios, aperturas, clics y bajas."
+        },
+        "logs": {
+          "name": "Registros",
+          "text": "Registro de auditoría, de correos enviados y de llamadas a la API de socios y de proveedores. El propio reinicio es la primera entrada nueva."
+        },
+        "suppliers": {
+          "name": "Proveedores",
+          "text": "Proveedores con sus contactos, servicios, países, conexiones API, portales, tarifas y niveles de stock bajo."
+        },
+        "payment_gateways": {
+          "name": "Pasarelas de pago",
+          "text": "Configuración de pasarelas y las claves propias de cada cuenta."
+        },
+        "partners": {
+          "name": "Red de socios",
+          "text": "Socios, subsocios y revendedores, con sus usuarios y todo lo suyo (marca, tarifas, tiendas, monederos)."
+        },
+        "staff": {
+          "name": "Personal de la plataforma",
+          "text": "Otros usuarios de la cuenta de la plataforma. Los superadministradores siempre se mantienen."
+        },
+        "api_keys": {
+          "name": "Claves de API de socios",
+          "text": "Claves de API de pruebas y de producción de todas las cuentas."
+        },
+        "rate_cards": {
+          "name": "Tarifas y catálogos de socios",
+          "text": "Lo que paga cada socio y los paquetes que vende."
+        },
+        "promotions": {
+          "name": "Promociones",
+          "text": "Promociones y sus códigos."
+        },
+        "storefronts": {
+          "name": "Tiendas",
+          "text": "Configuración, dominio y logotipo de la tienda de cada cuenta."
+        },
+        "shop_templates": {
+          "name": "Plantillas de tienda",
+          "text": "Plantillas de tienda subidas y sus versiones. Las incluidas vuelven al siguiente arranque."
+        },
+        "campaign_setup": {
+          "name": "Contactos y plantillas de campañas",
+          "text": "Listas de contactos, plantillas de correo y sus imágenes."
+        }
+      },
+      "keep": "Conservar",
+      "clear": "Borrar",
+      "rows_one": "{n} fila",
+      "rows_other": "{n} filas",
+      "needs": "Necesita {names}.",
+      "neededBy": "Se conserva porque {names} lo necesita.",
+      "previewTitle": "Qué se borrará",
+      "preview": "Vista previa",
+      "previewHint": "Cuenta cada fila haciendo la limpieza y deshaciéndola. No cambia nada.",
+      "recount": "Contar de nuevo",
+      "continue": "Continuar con el borrado",
+      "nothing": "Con esta elección no hay nada que borrar.",
+      "willRemove": "Se borrarán {n} filas:",
+      "linked": "Filas vinculadas",
+      "linkedHint": "Las filas vinculadas pertenecen a algo que se borra (la marca de un socio borrado, las asignaciones de un proveedor borrado) y se van con ello.",
+      "col": {
+        "table": "Tabla",
+        "now": "Ahora",
+        "removed": "Borradas",
+        "left": "Quedan"
+      },
+      "allTables": "Mostrar las {count} tablas",
+      "fewer": "Mostrar menos",
+      "confirmTitle": "¿Borrar los datos?",
+      "confirmText": "Se borrarán {n} filas para siempre. Las tiendas pierden estos pedidos y clientes, y los registros empiezan de nuevo. Solo una copia de seguridad puede recuperarlos.",
+      "step1": "1. Confirme que es usted con un código de un solo uso",
+      "sendCode": "Enviarme un código por correo",
+      "useApp": "Usar mi aplicación de autenticación",
+      "resend": "Enviar otro código",
+      "resendIn": "Reenviar en {s} s",
+      "code": "Código",
+      "codeSent": "Enviamos un código de 6 dígitos a {email}. Funciona una vez, durante {minutes} minutos.",
+      "codeApp": "No hay servidor de correo configurado: escriba el código de su aplicación de autenticación.",
+      "step2": "2. Escriba {word} para confirmar",
+      "typeHere": "Confirmación",
+      "backupFirst": "Hacer antes una copia de seguridad (recomendado)",
+      "backupFirstHint": "La limpieza se detiene si la copia falla. Puede restaurarla desde Copias de seguridad.",
+      "backupMissing": "Las copias no pueden hacerse en este servidor (faltan las herramientas cliente de MySQL).",
+      "agree": "Entiendo que los datos se borran y solo pueden volver desde una copia de seguridad.",
+      "run": "Borrar datos",
+      "working": "Borrando…",
+      "workingBackup": "Haciendo la copia y después borrando…",
+      "doneTitle": "Reinicio completado",
+      "doneText": "Se borraron {n} filas. Su configuración queda como la eligió.",
+      "doneBackup": "La copia hecha justo antes aparece en Copias de seguridad.",
+      "removedTitle": "Qué se borró",
+      "back": "Volver a Empezar de cero",
+      "wereRemoved": "Se borraron {n} filas:"
     }
   },
   "myAppearance": {
