@@ -373,9 +373,11 @@
     this.unread = 0; this.badge();
     this.remember();
     this.emit("open");
-    if (!this.conv) {
-      if (this.cfg.features.prechat !== "off" && !this.settings.user) this.prechat();
-      else this.start({});
+    if (this.resuming) {
+      // A returning visitor's chat is still loading: wait for it instead of starting another.
+      this.resuming.then(function () { if (self.open && !self.conv) self.begin(); });
+    } else if (!this.conv) {
+      this.begin();
     } else {
       this.poll();
     }
@@ -426,15 +428,25 @@
     return this.starting;
   };
 
+  Widget.prototype.begin = function () {
+    if (this.cfg.features.prechat !== "off" && !this.settings.user) this.prechat();
+    else this.start({});
+  };
+
   Widget.prototype.resume = function (saved) {
     var self = this;
     var body = Object.assign({ visitor_id: saved.visitor_id, conversation_id: saved.conversation_id, token: saved.token, preview: this.preview }, this.identity());
-    return this.req("POST", "/conversations", body).then(function (st) {
+    this.resuming = this.req("POST", "/conversations", body).then(function (st) {
+      self.resuming = null;
       if (st.id !== saved.conversation_id) { self.conv = { id: st.id, token: st.token }; self.remember(); }
       else self.conv = { id: st.id, token: saved.token };
       self.apply(st, true);
       self.schedule();
-    }).catch(function () { var v = self.mem.get(); delete v.conversation_id; delete v.token; self.mem.set(v); });
+    }).catch(function () {
+      self.resuming = null;
+      var v = self.mem.get(); delete v.conversation_id; delete v.token; self.mem.set(v);
+    });
+    return this.resuming;
   };
 
   Widget.prototype.apply = function (st, quiet) {
@@ -618,7 +630,8 @@
         .catch(function () { self.typing(false); self.sys(self.t("error")); })
         .then(function () { self.busy = false; });
     };
-    if (!this.conv) (this.starting || this.start({})).then(go); else go();
+    if (this.resuming) this.resuming.then(function () { return self.conv ? null : self.starting || self.start({}); }).then(go);
+    else if (!this.conv) (this.starting || this.start({})).then(go); else go();
   };
 
   Widget.prototype.poll = function () {

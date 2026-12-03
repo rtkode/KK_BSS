@@ -40,7 +40,7 @@ export type Texts = { title: string; subtitle: string; greeting: string; proacti
 export const LANGS = ["en", "es"] as const;
 export const PERSONAS = ["friendly", "professional", "concise", "playful"] as const;
 export const LAUNCHER_ICONS = ["chat", "bot", "help", "sparkle", "headset"] as const;
-export const ALERT_KINDS = ["negative_sentiment", "keyword", "human_requested", "waiting_too_long", "unanswered", "low_rating", "volume_spike", "service_failed", "knowledge_gap", "ai_error"] as const;
+export const ALERT_KINDS = ["negative_sentiment", "keyword", "human_requested", "waiting_too_long", "unanswered", "low_rating", "volume_spike", "service_failed", "knowledge_gap", "ai_error", "whatsapp"] as const;
 export const SOURCES = ["answer", "knowledge", "catalogue", "account", "ai", "smalltalk", "handoff", "fallback"] as const;
 
 export const skeys = {

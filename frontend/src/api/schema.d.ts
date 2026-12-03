@@ -5384,6 +5384,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/service/bots/{bot_id}/whatsapp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whatsapp Get */
+        get: operations["whatsapp_get_api_v1_service_bots__bot_id__whatsapp_get"];
+        /** Whatsapp Put */
+        put: operations["whatsapp_put_api_v1_service_bots__bot_id__whatsapp_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service/bots/{bot_id}/whatsapp/verify-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Whatsapp New Token */
+        post: operations["whatsapp_new_token_api_v1_service_bots__bot_id__whatsapp_verify_token_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service/bots/{bot_id}/whatsapp/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Whatsapp Agent Add */
+        post: operations["whatsapp_agent_add_api_v1_service_bots__bot_id__whatsapp_agents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service/bots/{bot_id}/whatsapp/agents/{agent_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Whatsapp Agent Update */
+        put: operations["whatsapp_agent_update_api_v1_service_bots__bot_id__whatsapp_agents__agent_id__put"];
+        post?: never;
+        /** Whatsapp Agent Delete */
+        delete: operations["whatsapp_agent_delete_api_v1_service_bots__bot_id__whatsapp_agents__agent_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service/bots/{bot_id}/whatsapp/agents/{agent_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Whatsapp Agent Test */
+        post: operations["whatsapp_agent_test_api_v1_service_bots__bot_id__whatsapp_agents__agent_id__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/view-as/targets": {
         parameters: {
             query?: never;
@@ -9570,6 +9657,8 @@ export interface components {
             visitor_unread: number;
             /** Assigned To */
             assigned_to: string | null;
+            /** Wa Ref */
+            wa_ref?: string | null;
             /** Tags */
             tags: string[];
             /** Is Test */
@@ -9658,6 +9747,8 @@ export interface components {
             visitor_unread: number;
             /** Assigned To */
             assigned_to: string | null;
+            /** Wa Ref */
+            wa_ref?: string | null;
             /** Tags */
             tags: string[];
             /** Is Test */
@@ -16846,6 +16937,63 @@ export interface components {
             /** Viewer Email */
             viewer_email: string;
         };
+        /** WaAgentIn */
+        WaAgentIn: {
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /**
+             * Online
+             * @default true
+             */
+            online: boolean;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+        };
+        /** WaAgentOut */
+        WaAgentOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Online */
+            online: boolean;
+            /** Sort Order */
+            sort_order: number;
+            /** Open Chats */
+            open_chats: number;
+            /** Window Until */
+            window_until: string | null;
+            /** Last Inbound At */
+            last_inbound_at: string | null;
+        };
+        /** WaTestOut */
+        WaTestOut: {
+            /** Ok */
+            ok: boolean;
+            /** Message Id */
+            message_id?: string | null;
+            /** Error */
+            error?: string | null;
+            /**
+             * Template
+             * @default false
+             */
+            template: boolean;
+        };
         /** Waiting */
         Waiting: {
             /** Waiting */
@@ -16966,6 +17114,130 @@ export interface components {
             description: string | null;
             /** Reference */
             reference: string | null;
+        };
+        /** WhatsAppIn */
+        WhatsAppIn: {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Provider
+             * @default meta
+             * @enum {string}
+             */
+            provider: "meta" | "twilio";
+            /** Phone Number Id */
+            phone_number_id?: string | null;
+            /** Business Account Id */
+            business_account_id?: string | null;
+            /**
+             * Api Version
+             * @default v24.0
+             */
+            api_version: string;
+            /** Access Token */
+            access_token?: string | null;
+            /** App Secret */
+            app_secret?: string | null;
+            /** Twilio Account Sid */
+            twilio_account_sid?: string | null;
+            /** Twilio Auth Token */
+            twilio_auth_token?: string | null;
+            /** Display Number */
+            display_number?: string | null;
+            /** Template Name */
+            template_name?: string | null;
+            /**
+             * Template Language
+             * @default en
+             */
+            template_language: string;
+            /**
+             * Routing
+             * @default least_busy
+             * @enum {string}
+             */
+            routing: "least_busy" | "round_robin" | "first";
+            /**
+             * Max Chats Per Agent
+             * @default 3
+             */
+            max_chats_per_agent: number;
+            /**
+             * Accept Minutes
+             * @default 3
+             */
+            accept_minutes: number;
+            /**
+             * History Messages
+             * @default 6
+             */
+            history_messages: number;
+        };
+        /** WhatsAppOut */
+        WhatsAppOut: {
+            /** Bot Id */
+            bot_id: string;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "meta" | "twilio";
+            /** Phone Number Id */
+            phone_number_id: string | null;
+            /** Business Account Id */
+            business_account_id: string | null;
+            /** Api Version */
+            api_version: string;
+            /** Twilio Account Sid */
+            twilio_account_sid: string | null;
+            /** Display Number */
+            display_number: string | null;
+            /** Has Access Token */
+            has_access_token: boolean;
+            /** Has App Secret */
+            has_app_secret: boolean;
+            /** Has Twilio Token */
+            has_twilio_token: boolean;
+            /** Configured */
+            configured: boolean;
+            /** Webhook Url */
+            webhook_url: string;
+            /** Verify Token */
+            verify_token: string;
+            /** Template Name */
+            template_name: string | null;
+            /** Template Language */
+            template_language: string;
+            /**
+             * Routing
+             * @enum {string}
+             */
+            routing: "least_busy" | "round_robin" | "first";
+            /** Max Chats Per Agent */
+            max_chats_per_agent: number;
+            /** Accept Minutes */
+            accept_minutes: number;
+            /** History Messages */
+            history_messages: number;
+            /** Last Inbound At */
+            last_inbound_at: string | null;
+            /** Last Error */
+            last_error: string | null;
+            /** Last Error At */
+            last_error_at: string | null;
+            /** Live Allowed */
+            live_allowed: boolean;
+            /** Agents */
+            agents: components["schemas"]["WaAgentOut"][];
+            /** Updated At */
+            updated_at: string | null;
+            /** Updated By */
+            updated_by: string | null;
         };
         /** DayPoint */
         app__modules__dashboard__router__DayPoint: {
@@ -28254,6 +28526,238 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiTestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    whatsapp_get_api_v1_service_bots__bot_id__whatsapp_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    whatsapp_put_api_v1_service_bots__bot_id__whatsapp_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatsAppIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    whatsapp_new_token_api_v1_service_bots__bot_id__whatsapp_verify_token_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    whatsapp_agent_add_api_v1_service_bots__bot_id__whatsapp_agents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaAgentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    whatsapp_agent_update_api_v1_service_bots__bot_id__whatsapp_agents__agent_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bot_id: string;
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaAgentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    whatsapp_agent_delete_api_v1_service_bots__bot_id__whatsapp_agents__agent_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bot_id: string;
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    whatsapp_agent_test_api_v1_service_bots__bot_id__whatsapp_agents__agent_id__test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bot_id: string;
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaTestOut"];
                 };
             };
             /** @description Validation Error */

@@ -59,6 +59,9 @@ from app.models.service import (
     KnowledgeArticle,
     ServiceAiSettings,
     ServiceAlert,
+    ServiceWaAgent,
+    ServiceWaLink,
+    ServiceWhatsApp,
 )
 from app.models.sim_inventory import SimCard, SimEvent, SimImportBatch, SimStockLevel
 from app.models.storefront import Storefront, StorefrontTemplate, StorefrontTemplateVersion
@@ -129,6 +132,9 @@ __all__ = [
     "SaleShare",
     "ServiceAiSettings",
     "ServiceAlert",
+    "ServiceWaAgent",
+    "ServiceWaLink",
+    "ServiceWhatsApp",
     "SimCard",
     "SimEvent",
     "SimIccid",

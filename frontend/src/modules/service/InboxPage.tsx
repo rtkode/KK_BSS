@@ -150,7 +150,7 @@ function Chat({ id, onBack }: { id: string; onBack: () => void }) {
               {c.verified && <Badge tone="green">{t("service.inbox.verified")}</Badge>}
               <Badge tone={statusTone(c.status)}>{t(`service.inbox.status.${c.status}`)}</Badge>
             </div>
-            <p className="truncate text-xs text-slate-500">{c.bot_name} · {c.language.toUpperCase()} · {t("service.inbox.started", { at: fmtDate(c.created_at) })}{c.assigned_to ? ` · ${t("service.inbox.assigned", { who: c.assigned_to })}` : ""}</p>
+            <p className="truncate text-xs text-slate-500">{c.bot_name} · {c.language.toUpperCase()} · {t("service.inbox.started", { at: fmtDate(c.created_at) })}{c.assigned_to ? ` · ${t("service.inbox.assigned", { who: c.assigned_to })}` : ""}{c.wa_ref ? ` · #${c.wa_ref}` : ""}</p>
           </div>
           {canAgent && (
             <div className="ml-auto flex flex-wrap gap-2" data-tour="inbox-actions">
@@ -251,7 +251,7 @@ function Chat({ id, onBack }: { id: string; onBack: () => void }) {
 
 function Bubble({ m }: { m: Message }) {
   const t = useT();
-  const meta = m.meta as { internal?: boolean; source?: string; model?: string; cards?: unknown[]; sources?: { title: string }[] };
+  const meta = m.meta as { internal?: boolean; via?: string; source?: string; model?: string; cards?: unknown[]; sources?: { title: string }[] };
   if (m.role === "system") {
     if (meta.internal) {
       return (
@@ -269,7 +269,7 @@ function Bubble({ m }: { m: Message }) {
       <div className={cx("max-w-[78%]")}>
         <div className={cx("mb-0.5 flex items-center gap-1.5 text-[11px] text-slate-400", !mine && "justify-end")}>
           {m.role === "bot" ? <><Bot className="size-3" />{t("service.inbox.bot")}{meta.source && <span className="rounded bg-slate-200/70 px-1 text-[10px] uppercase text-slate-600">{t(`service.source.${meta.source}`)}</span>}</>
-            : m.role === "agent" ? <><Headphones className="size-3" />{m.author}</> : <><User className="size-3" />{t("service.inbox.visitor")}</>}
+            : m.role === "agent" ? <><Headphones className="size-3" />{m.author}{meta.via === "whatsapp" && <span className="rounded bg-[#25D366]/15 px-1 text-[10px] font-medium uppercase text-emerald-700">WhatsApp</span>}</> : <><User className="size-3" />{t("service.inbox.visitor")}</>}
           <span>· {new Date(m.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
           {m.sentiment != null && m.sentiment <= -0.4 && <span>😟</span>}
         </div>

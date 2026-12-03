@@ -1153,11 +1153,16 @@ class Context:
 
 
 def agents_available(ctx: Context) -> bool:
-    return (
-        ctx.beh["handoff_enabled"]
-        and module_enabled(ctx.db, ctx.bot.tenant_id, MODULE, "service.live")
-        and in_office_hours(ctx.beh)
-    )
+    if not ctx.beh["handoff_enabled"]:
+        return False
+    if not module_enabled(ctx.db, ctx.bot.tenant_id, MODULE, "service.live"):
+        return False
+    if in_office_hours(ctx.beh):
+        return True
+    # Outside office hours a WhatsApp agent who says they're online still takes chats.
+    from app.services import service_whatsapp
+
+    return service_whatsapp.any_online(ctx.db, ctx.settings, ctx.bot)
 
 
 def handoff_reply(ctx: Context) -> Reply:
@@ -1714,8 +1719,9 @@ def visitor_turn(ctx: Context, text: str) -> list[ChatMessage]:
     conv.sentiment = max(-1.0, min(1.0, conv.sentiment))
     out = [msg]
     if conv.status in ("waiting", "agent"):
-        from app.services import service_monitor
+        from app.services import service_monitor, service_whatsapp
 
+        service_whatsapp.forward_visitor(ctx.db, ctx.settings, bot, conv, text)
         service_monitor.check_message(ctx.db, bot, conv, msg)
         return out
     r = answer(ctx, text)
@@ -1753,6 +1759,9 @@ def visitor_turn(ctx: Context, text: str) -> list[ChatMessage]:
         conv.handoff_at = utcnow()
         conv.resolved_by_bot = False
         out.append(add_message(ctx.db, conv, "system", ctx.say("waiting")))
+        from app.services import service_whatsapp
+
+        service_whatsapp.hand_over(ctx.db, ctx.settings, bot, conv)
     from app.services import service_monitor
 
     service_monitor.check_message(ctx.db, bot, conv, msg, bot_msg)
@@ -1776,6 +1785,8 @@ def close_idle(db: Session) -> int:
         if conv.last_message_at < now - timedelta(minutes=minutes):
             conv.status = "closed"
             conv.closed_at = now
+            if conv.wa_agent_id:
+                conv.wa_agent_id, conv.wa_state = None, None
             n += 1
     return n
 

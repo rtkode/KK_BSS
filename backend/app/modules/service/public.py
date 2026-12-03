@@ -44,6 +44,7 @@ from app.models.base import utcnow
 from app.services import customer_auth, customers
 from app.services import service_bot as sb
 from app.services import service_monitor as mon
+from app.services import service_whatsapp as wa_svc
 from app.services.media import media_path
 from app.services.tenants import module_enabled
 
@@ -522,4 +523,5 @@ def visitor_close(
     bot = _bot(request, db, settings, key, body.preview)
     c = _conv(db, bot, conv_id, body.token)
     c.status, c.closed_at = "closed", utcnow()
+    wa_svc.detach(db, settings, c, "closed by the customer.")
     return _state(db, c, body.after)

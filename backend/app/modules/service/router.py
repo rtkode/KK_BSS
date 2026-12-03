@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import ColumnElement, case, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.core.config import Settings
 from app.core.deps import DbDep, MetaDep, SessionContext, SettingsDep, require, tenant_in_scope
 from app.models import (
     CannedAnswer,
@@ -29,12 +30,14 @@ from app.models import (
     KnowledgeArticle,
     ServiceAiSettings,
     ServiceAlert,
+    ServiceWaAgent,
     Tenant,
 )
 from app.models.base import utcnow
 from app.services import audit, partners
 from app.services import service_bot as sb
 from app.services import service_monitor as mon
+from app.services import service_whatsapp as wa_svc
 from app.services.media import MediaError, save_image
 from app.services.tenants import module_enabled
 
@@ -1055,6 +1058,8 @@ class ConversationRow(BaseModel):
     rating: int | None
     visitor_unread: int
     assigned_to: str | None
+    # Handed to a WhatsApp agent: the chat's reference in their messages.
+    wa_ref: str | None = None
     tags: list[str]
     is_test: bool
     open_alerts: int
@@ -1133,6 +1138,7 @@ def _row(
         rating=c.rating,
         visitor_unread=c.visitor_unread,
         assigned_to=c.assigned_to,
+        wa_ref=c.wa_ref if c.wa_agent_id else None,
         tags=list(c.tags or []),
         is_test=c.is_test,
         open_alerts=alerts.get(c.id, 0),
@@ -1326,25 +1332,28 @@ def _join(db: Session, c: ChatConversation, ctx: SessionContext) -> None:
 
 
 @router.post("/conversations/{conv_id}/take", response_model=ConversationOut)
-def take_over(conv_id: str, db: DbDep, ctx: AgentCtx) -> ConversationOut:
+def take_over(conv_id: str, db: DbDep, ctx: AgentCtx, settings: SettingsDep) -> ConversationOut:
     c = _conv(db, ctx, conv_id)
     _live_on(db, c)
+    wa_svc.detach(db, settings, c, f"taken over by {_agent_name(ctx)} in the inbox.")
     _join(db, c, ctx)
     return _conv_out(db, c, seen=True)
 
 
 @router.post("/conversations/{conv_id}/release", response_model=ConversationOut)
-def release(conv_id: str, db: DbDep, ctx: AgentCtx) -> ConversationOut:
+def release(conv_id: str, db: DbDep, ctx: AgentCtx, settings: SettingsDep) -> ConversationOut:
     """Hand the chat back to the bot."""
     c = _conv(db, ctx, conv_id)
+    wa_svc.detach(db, settings, c, f"handed back to the assistant by {_agent_name(ctx)}.")
     c.status, c.assigned_to = "bot", None
     sb.add_message(db, c, "system", "The assistant is back.", author=_agent_name(ctx))
     return _conv_out(db, c, seen=True)
 
 
 @router.post("/conversations/{conv_id}/close", response_model=ConversationOut)
-def close(conv_id: str, db: DbDep, ctx: AgentCtx) -> ConversationOut:
+def close(conv_id: str, db: DbDep, ctx: AgentCtx, settings: SettingsDep) -> ConversationOut:
     c = _conv(db, ctx, conv_id)
+    wa_svc.detach(db, settings, c, f"closed by {_agent_name(ctx)} in the inbox.")
     c.status, c.closed_at = "closed", utcnow()
     lang = c.language if c.language in sb.SAY else "en"
     sb.add_message(db, c, "system", sb.SAY[lang]["closed"], {"actions": ["rate"]})
@@ -1669,3 +1678,300 @@ def test_ai(body: TenantIn, db: DbDep, settings: SettingsDep, ctx: ManageCtx) ->
         return AiTestOut(ok=True, model=access.model, reply=text, error=None)
     except Exception as e:
         return AiTestOut(ok=False, model=access.model, reply=None, error=str(e)[:300])
+
+
+# ================================================================ WhatsApp agents
+
+
+class WaAgentOut(BaseModel):
+    id: str
+    name: str
+    phone: str
+    enabled: bool
+    online: bool
+    sort_order: int
+    open_chats: int
+    # WhatsApp lets the number write freely to this agent until then (24 h after they last
+    # wrote); outside it new chats go out as the template.
+    window_until: datetime | None
+    last_inbound_at: datetime | None
+
+
+class WhatsAppOut(BaseModel):
+    bot_id: str
+    enabled: bool
+    provider: Literal["meta", "twilio"]
+    phone_number_id: str | None
+    business_account_id: str | None
+    api_version: str
+    twilio_account_sid: str | None
+    display_number: str | None
+    has_access_token: bool
+    has_app_secret: bool
+    has_twilio_token: bool
+    configured: bool
+    webhook_url: str
+    verify_token: str
+    template_name: str | None
+    template_language: str
+    routing: Literal["least_busy", "round_robin", "first"]
+    max_chats_per_agent: int
+    accept_minutes: int
+    history_messages: int
+    last_inbound_at: datetime | None
+    last_error: str | None
+    last_error_at: datetime | None
+    live_allowed: bool
+    agents: list[WaAgentOut]
+    updated_at: datetime | None
+    updated_by: str | None
+
+
+class WhatsAppIn(BaseModel):
+    enabled: bool = False
+    provider: Literal["meta", "twilio"] = "meta"
+    phone_number_id: str | None = Field(None, max_length=40)
+    business_account_id: str | None = Field(None, max_length=40)
+    api_version: str = Field("v24.0", pattern=r"^v\d{1,3}\.\d$")
+    # Secrets: None keeps the stored one, "" clears it.
+    access_token: str | None = Field(None, max_length=1000)
+    app_secret: str | None = Field(None, max_length=200)
+    twilio_account_sid: str | None = Field(None, max_length=64)
+    twilio_auth_token: str | None = Field(None, max_length=200)
+    display_number: str | None = Field(None, max_length=24)
+    template_name: str | None = Field(None, max_length=120)
+    template_language: str = Field("en", max_length=10)
+    routing: Literal["least_busy", "round_robin", "first"] = "least_busy"
+    max_chats_per_agent: int = Field(3, ge=1, le=20)
+    accept_minutes: int = Field(3, ge=0, le=120)
+    history_messages: int = Field(6, ge=1, le=30)
+
+
+class WaAgentIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    phone: str = Field(min_length=6, max_length=24)
+    enabled: bool = True
+    online: bool = True
+    sort_order: int = 0
+
+
+def _wa_out(db: Session, request: Request, settings: Settings, b: ChatBot) -> WhatsAppOut:
+    wa = wa_svc.get_or_new(db, b)
+    rows = wa_svc.agents(db, b.id)
+    load = wa_svc._load(db, [a.id for a in rows])
+    return WhatsAppOut(
+        bot_id=b.id,
+        enabled=wa.enabled,
+        provider=wa.provider,
+        phone_number_id=wa.phone_number_id,
+        business_account_id=wa.business_account_id,
+        api_version=wa.api_version,
+        twilio_account_sid=wa.twilio_account_sid,
+        display_number=wa.display_number,
+        has_access_token=bool(wa.access_token_enc),
+        has_app_secret=bool(wa.app_secret_enc),
+        has_twilio_token=bool(wa.twilio_auth_token_enc),
+        configured=wa_svc.configured(settings, wa),
+        webhook_url=wa_svc.webhook_url(settings, wa, _base(request)),
+        verify_token=wa.verify_token,
+        template_name=wa.template_name,
+        template_language=wa.template_language,
+        routing=wa.routing,
+        max_chats_per_agent=wa.max_chats_per_agent,
+        accept_minutes=wa.accept_minutes,
+        history_messages=wa.history_messages,
+        last_inbound_at=wa.last_inbound_at,
+        last_error=wa.last_error,
+        last_error_at=wa.last_error_at,
+        live_allowed=module_enabled(db, b.tenant_id, sb.MODULE, "service.live"),
+        agents=[
+            WaAgentOut(
+                id=a.id,
+                name=a.name,
+                phone=a.phone,
+                enabled=a.enabled,
+                online=a.online,
+                sort_order=a.sort_order,
+                open_chats=load.get(a.id, 0),
+                window_until=a.last_inbound_at + wa_svc.WINDOW if a.last_inbound_at else None,
+                last_inbound_at=a.last_inbound_at,
+            )
+            for a in rows
+        ],
+        updated_at=wa.updated_at,
+        updated_by=wa.updated_by,
+    )
+
+
+@router.get("/bots/{bot_id}/whatsapp", response_model=WhatsAppOut)
+def whatsapp_get(
+    bot_id: str, request: Request, db: DbDep, settings: SettingsDep, ctx: ViewCtx
+) -> WhatsAppOut:
+    return _wa_out(db, request, settings, _bot(db, ctx, bot_id))
+
+
+@router.put("/bots/{bot_id}/whatsapp", response_model=WhatsAppOut)
+def whatsapp_put(
+    bot_id: str,
+    body: WhatsAppIn,
+    request: Request,
+    db: DbDep,
+    settings: SettingsDep,
+    meta: MetaDep,
+    ctx: ManageCtx,
+) -> WhatsAppOut:
+    b = _bot(db, ctx, bot_id)
+    wa = wa_svc.get_or_new(db, b)
+    enc = wa_svc.crypto(settings)
+    for field_name, attr in (
+        ("access_token", "access_token_enc"),
+        ("app_secret", "app_secret_enc"),
+        ("twilio_auth_token", "twilio_auth_token_enc"),
+    ):
+        v = getattr(body, field_name)
+        if v is not None:
+            setattr(wa, attr, enc.encrypt(v.strip()) if v.strip() else None)
+    number = wa_svc.phone(body.display_number or "") or None
+    wa.provider = body.provider
+    wa.phone_number_id = (body.phone_number_id or "").strip() or None
+    wa.business_account_id = (body.business_account_id or "").strip() or None
+    wa.api_version = body.api_version
+    wa.twilio_account_sid = (body.twilio_account_sid or "").strip() or None
+    wa.display_number = number
+    wa.template_name = (body.template_name or "").strip() or None
+    wa.template_language = body.template_language.strip() or "en"
+    wa.routing = body.routing
+    wa.max_chats_per_agent = body.max_chats_per_agent
+    wa.accept_minutes = body.accept_minutes
+    wa.history_messages = body.history_messages
+    if body.enabled and not wa_svc.configured(settings, wa):
+        raise _bad(
+            "Fill in the Twilio account SID, auth token and WhatsApp number first."
+            if body.provider == "twilio"
+            else "Fill in the phone number ID and access token first."
+        )
+    wa.enabled = body.enabled
+    wa.updated_by = ctx.user.email
+    wa.updated_at = utcnow()
+    _record(
+        db, meta, ctx, "service.whatsapp.update", "service_bot", b.id,
+        {"enabled": wa.enabled, "provider": wa.provider, "number": wa.display_number},
+    )  # fmt: skip
+    db.flush()
+    return _wa_out(db, request, settings, b)
+
+
+@router.post("/bots/{bot_id}/whatsapp/verify-token", response_model=WhatsAppOut)
+def whatsapp_new_token(
+    bot_id: str, request: Request, db: DbDep, settings: SettingsDep, meta: MetaDep, ctx: ManageCtx
+) -> WhatsAppOut:
+    b = _bot(db, ctx, bot_id)
+    wa = wa_svc.get_or_new(db, b)
+    wa.webhook_key, wa.verify_token = wa_svc.new_webhook_key(), wa_svc.new_verify_token()
+    _record(db, meta, ctx, "service.whatsapp.rotate", "service_bot", b.id)
+    db.flush()
+    return _wa_out(db, request, settings, b)
+
+
+def _agent_row(db: Session, b: ChatBot, agent_id: str) -> ServiceWaAgent:
+    a = db.get(ServiceWaAgent, agent_id)
+    if a is None or a.bot_id != b.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    return a
+
+
+def _agent_fields(db: Session, b: ChatBot, a: ServiceWaAgent, body: WaAgentIn) -> None:
+    number = wa_svc.phone(body.phone)
+    if len(number) < 8:
+        raise _bad("Write the WhatsApp number with its country code, e.g. +34 600 111 222.")
+    clash = db.scalar(
+        select(ServiceWaAgent.id).where(
+            ServiceWaAgent.bot_id == b.id, ServiceWaAgent.phone == number, ServiceWaAgent.id != a.id
+        )
+    )
+    if clash is not None:
+        raise _bad("Another agent of this chatbot already has that number.")
+    a.name, a.phone = body.name.strip(), number
+    a.enabled, a.online, a.sort_order = body.enabled, body.online, body.sort_order
+
+
+@router.post("/bots/{bot_id}/whatsapp/agents", response_model=WhatsAppOut, status_code=201)
+def whatsapp_agent_add(
+    bot_id: str,
+    body: WaAgentIn,
+    request: Request,
+    db: DbDep,
+    settings: SettingsDep,
+    meta: MetaDep,
+    ctx: ManageCtx,
+) -> WhatsAppOut:
+    b = _bot(db, ctx, bot_id)
+    a = ServiceWaAgent(bot_id=b.id, created_at=utcnow())
+    _agent_fields(db, b, a, body)
+    db.add(a)
+    _record(db, meta, ctx, "service.whatsapp.agent_add", "service_bot", b.id, {"name": a.name})
+    db.flush()
+    return _wa_out(db, request, settings, b)
+
+
+@router.put("/bots/{bot_id}/whatsapp/agents/{agent_id}", response_model=WhatsAppOut)
+def whatsapp_agent_update(
+    bot_id: str,
+    agent_id: str,
+    body: WaAgentIn,
+    request: Request,
+    db: DbDep,
+    settings: SettingsDep,
+    ctx: ManageCtx,
+) -> WhatsAppOut:
+    b = _bot(db, ctx, bot_id)
+    _agent_fields(db, b, _agent_row(db, b, agent_id), body)
+    db.flush()
+    return _wa_out(db, request, settings, b)
+
+
+@router.delete("/bots/{bot_id}/whatsapp/agents/{agent_id}", response_model=WhatsAppOut)
+def whatsapp_agent_delete(
+    bot_id: str,
+    agent_id: str,
+    request: Request,
+    db: DbDep,
+    settings: SettingsDep,
+    meta: MetaDep,
+    ctx: ManageCtx,
+) -> WhatsAppOut:
+    b = _bot(db, ctx, bot_id)
+    a = _agent_row(db, b, agent_id)
+    for c in wa_svc.open_chats(db, a.id):
+        c.wa_agent_id, c.wa_state, c.assigned_to = None, None, None
+        if c.status == "agent":
+            c.status = "waiting"
+    _record(db, meta, ctx, "service.whatsapp.agent_delete", "service_bot", b.id, {"name": a.name})
+    db.delete(a)
+    db.flush()
+    return _wa_out(db, request, settings, b)
+
+
+class WaTestOut(BaseModel):
+    ok: bool
+    message_id: str | None = None
+    error: str | None = None
+    template: bool = False
+
+
+@router.post("/bots/{bot_id}/whatsapp/agents/{agent_id}/test", response_model=WaTestOut)
+def whatsapp_agent_test(
+    bot_id: str, agent_id: str, db: DbDep, settings: SettingsDep, ctx: ManageCtx
+) -> WaTestOut:
+    b = _bot(db, ctx, bot_id)
+    a = _agent_row(db, b, agent_id)
+    wa = wa_svc.get_or_new(db, b)
+    if not wa_svc.configured(settings, wa):
+        raise _bad("Save the WhatsApp number's details first.")
+    template = not wa_svc._window_open(a) and bool(wa.template_name)
+    try:
+        sent = wa_svc.test_message(settings, wa, a)
+    except wa_svc.WhatsAppError as exc:
+        wa.last_error, wa.last_error_at = str(exc)[:500], utcnow()
+        return WaTestOut(ok=False, error=str(exc), template=template)
+    return WaTestOut(ok=True, message_id=sent.id, template=template)

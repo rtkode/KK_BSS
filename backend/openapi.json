@@ -17846,6 +17846,353 @@
         }
       }
     },
+    "/api/v1/service/bots/{bot_id}/whatsapp": {
+      "get": {
+        "tags": [
+          "service"
+        ],
+        "summary": "Whatsapp Get",
+        "operationId": "whatsapp_get_api_v1_service_bots__bot_id__whatsapp_get",
+        "parameters": [
+          {
+            "name": "bot_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bot Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "service"
+        ],
+        "summary": "Whatsapp Put",
+        "operationId": "whatsapp_put_api_v1_service_bots__bot_id__whatsapp_put",
+        "parameters": [
+          {
+            "name": "bot_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bot Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhatsAppIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/service/bots/{bot_id}/whatsapp/verify-token": {
+      "post": {
+        "tags": [
+          "service"
+        ],
+        "summary": "Whatsapp New Token",
+        "operationId": "whatsapp_new_token_api_v1_service_bots__bot_id__whatsapp_verify_token_post",
+        "parameters": [
+          {
+            "name": "bot_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bot Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/service/bots/{bot_id}/whatsapp/agents": {
+      "post": {
+        "tags": [
+          "service"
+        ],
+        "summary": "Whatsapp Agent Add",
+        "operationId": "whatsapp_agent_add_api_v1_service_bots__bot_id__whatsapp_agents_post",
+        "parameters": [
+          {
+            "name": "bot_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bot Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaAgentIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/service/bots/{bot_id}/whatsapp/agents/{agent_id}": {
+      "put": {
+        "tags": [
+          "service"
+        ],
+        "summary": "Whatsapp Agent Update",
+        "operationId": "whatsapp_agent_update_api_v1_service_bots__bot_id__whatsapp_agents__agent_id__put",
+        "parameters": [
+          {
+            "name": "bot_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bot Id"
+            }
+          },
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WaAgentIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "service"
+        ],
+        "summary": "Whatsapp Agent Delete",
+        "operationId": "whatsapp_agent_delete_api_v1_service_bots__bot_id__whatsapp_agents__agent_id__delete",
+        "parameters": [
+          {
+            "name": "bot_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bot Id"
+            }
+          },
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/service/bots/{bot_id}/whatsapp/agents/{agent_id}/test": {
+      "post": {
+        "tags": [
+          "service"
+        ],
+        "summary": "Whatsapp Agent Test",
+        "operationId": "whatsapp_agent_test_api_v1_service_bots__bot_id__whatsapp_agents__agent_id__test_post",
+        "parameters": [
+          {
+            "name": "bot_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bot Id"
+            }
+          },
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaTestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/view-as/targets": {
       "get": {
         "tags": [
@@ -31717,6 +32064,17 @@
             ],
             "title": "Assigned To"
           },
+          "wa_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wa Ref"
+          },
           "tags": {
             "items": {
               "type": "string"
@@ -32029,6 +32387,17 @@
               }
             ],
             "title": "Assigned To"
+          },
+          "wa_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wa Ref"
           },
           "tags": {
             "items": {
@@ -55926,6 +56295,152 @@
         ],
         "title": "ViewAsState"
       },
+      "WaAgentIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 24,
+            "minLength": 6,
+            "title": "Phone"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "online": {
+            "type": "boolean",
+            "title": "Online",
+            "default": true
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "phone"
+        ],
+        "title": "WaAgentIn"
+      },
+      "WaAgentOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "online": {
+            "type": "boolean",
+            "title": "Online"
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order"
+          },
+          "open_chats": {
+            "type": "integer",
+            "title": "Open Chats"
+          },
+          "window_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Until"
+          },
+          "last_inbound_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Inbound At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "phone",
+          "enabled",
+          "online",
+          "sort_order",
+          "open_chats",
+          "window_until",
+          "last_inbound_at"
+        ],
+        "title": "WaAgentOut"
+      },
+      "WaTestOut": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "message_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Id"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "template": {
+            "type": "boolean",
+            "title": "Template",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "title": "WaTestOut"
+      },
       "Waiting": {
         "properties": {
           "waiting": {
@@ -56336,6 +56851,393 @@
           "reference"
         ],
         "title": "WalletTransaction"
+      },
+      "WhatsAppIn": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": false
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "meta",
+              "twilio"
+            ],
+            "title": "Provider",
+            "default": "meta"
+          },
+          "phone_number_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Number Id"
+          },
+          "business_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Account Id"
+          },
+          "api_version": {
+            "type": "string",
+            "pattern": "^v\\d{1,3}\\.\\d$",
+            "title": "Api Version",
+            "default": "v24.0"
+          },
+          "access_token": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Token"
+          },
+          "app_secret": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Secret"
+          },
+          "twilio_account_sid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Twilio Account Sid"
+          },
+          "twilio_auth_token": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Twilio Auth Token"
+          },
+          "display_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 24
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Number"
+          },
+          "template_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Name"
+          },
+          "template_language": {
+            "type": "string",
+            "maxLength": 10,
+            "title": "Template Language",
+            "default": "en"
+          },
+          "routing": {
+            "type": "string",
+            "enum": [
+              "least_busy",
+              "round_robin",
+              "first"
+            ],
+            "title": "Routing",
+            "default": "least_busy"
+          },
+          "max_chats_per_agent": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Max Chats Per Agent",
+            "default": 3
+          },
+          "accept_minutes": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 0.0,
+            "title": "Accept Minutes",
+            "default": 3
+          },
+          "history_messages": {
+            "type": "integer",
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "History Messages",
+            "default": 6
+          }
+        },
+        "type": "object",
+        "title": "WhatsAppIn"
+      },
+      "WhatsAppOut": {
+        "properties": {
+          "bot_id": {
+            "type": "string",
+            "title": "Bot Id"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "meta",
+              "twilio"
+            ],
+            "title": "Provider"
+          },
+          "phone_number_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Number Id"
+          },
+          "business_account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Account Id"
+          },
+          "api_version": {
+            "type": "string",
+            "title": "Api Version"
+          },
+          "twilio_account_sid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Twilio Account Sid"
+          },
+          "display_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Number"
+          },
+          "has_access_token": {
+            "type": "boolean",
+            "title": "Has Access Token"
+          },
+          "has_app_secret": {
+            "type": "boolean",
+            "title": "Has App Secret"
+          },
+          "has_twilio_token": {
+            "type": "boolean",
+            "title": "Has Twilio Token"
+          },
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "webhook_url": {
+            "type": "string",
+            "title": "Webhook Url"
+          },
+          "verify_token": {
+            "type": "string",
+            "title": "Verify Token"
+          },
+          "template_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Name"
+          },
+          "template_language": {
+            "type": "string",
+            "title": "Template Language"
+          },
+          "routing": {
+            "type": "string",
+            "enum": [
+              "least_busy",
+              "round_robin",
+              "first"
+            ],
+            "title": "Routing"
+          },
+          "max_chats_per_agent": {
+            "type": "integer",
+            "title": "Max Chats Per Agent"
+          },
+          "accept_minutes": {
+            "type": "integer",
+            "title": "Accept Minutes"
+          },
+          "history_messages": {
+            "type": "integer",
+            "title": "History Messages"
+          },
+          "last_inbound_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Inbound At"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "last_error_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error At"
+          },
+          "live_allowed": {
+            "type": "boolean",
+            "title": "Live Allowed"
+          },
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/WaAgentOut"
+            },
+            "type": "array",
+            "title": "Agents"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bot_id",
+          "enabled",
+          "provider",
+          "phone_number_id",
+          "business_account_id",
+          "api_version",
+          "twilio_account_sid",
+          "display_number",
+          "has_access_token",
+          "has_app_secret",
+          "has_twilio_token",
+          "configured",
+          "webhook_url",
+          "verify_token",
+          "template_name",
+          "template_language",
+          "routing",
+          "max_chats_per_agent",
+          "accept_minutes",
+          "history_messages",
+          "last_inbound_at",
+          "last_error",
+          "last_error_at",
+          "live_allowed",
+          "agents",
+          "updated_at",
+          "updated_by"
+        ],
+        "title": "WhatsAppOut"
       },
       "app__modules__dashboard__router__DayPoint": {
         "properties": {
