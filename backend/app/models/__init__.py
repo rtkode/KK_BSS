@@ -51,6 +51,15 @@ from app.models.platform import (
 )
 from app.models.promotion import PromoCode, PromoRedemption, Promotion
 from app.models.s2p import S2PProfileCountry, S2PProfileSupplier, SimIccid
+from app.models.service import (
+    CannedAnswer,
+    ChatBot,
+    ChatConversation,
+    ChatMessage,
+    KnowledgeArticle,
+    ServiceAiSettings,
+    ServiceAlert,
+)
 from app.models.sim_inventory import SimCard, SimEvent, SimImportBatch, SimStockLevel
 from app.models.storefront import Storefront, StorefrontTemplate, StorefrontTemplateVersion
 from app.models.supplier import (
@@ -80,7 +89,11 @@ __all__ = [
     "CampaignRecipient",
     "CampaignTemplate",
     "CampaignUnsubscribe",
+    "CannedAnswer",
     "CatalogueBundle",
+    "ChatBot",
+    "ChatConversation",
+    "ChatMessage",
     "Customer",
     "CustomerDataSettings",
     "CustomerLoginCode",
@@ -94,6 +107,7 @@ __all__ = [
     "GeoNetwork",
     "GeoRegion",
     "GeoRegionCountry",
+    "KnowledgeArticle",
     "MailLayout",
     "MailLog",
     "MailSettings",
@@ -113,6 +127,8 @@ __all__ = [
     "S2PProfileCountry",
     "S2PProfileSupplier",
     "SaleShare",
+    "ServiceAiSettings",
+    "ServiceAlert",
     "SimCard",
     "SimEvent",
     "SimIccid",

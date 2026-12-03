@@ -15,6 +15,14 @@ import { CampaignsPage } from "@/modules/campaigns/CampaignsPage";
 import { ContactsPage } from "@/modules/campaigns/ContactsPage";
 import { TemplateDesigner } from "@/modules/campaigns/TemplateDesigner";
 import { TemplatesPage } from "@/modules/campaigns/TemplatesPage";
+import { AlertsPage } from "@/modules/service/AlertsPage";
+import { AnswersPage } from "@/modules/service/AnswersPage";
+import { BotEditor } from "@/modules/service/BotEditor";
+import { BotsPage } from "@/modules/service/BotsPage";
+import { ChatSettingsPage } from "@/modules/service/ChatSettingsPage";
+import { InboxPage } from "@/modules/service/InboxPage";
+import { KnowledgePage } from "@/modules/service/KnowledgePage";
+import { ServiceOverviewPage } from "@/modules/service/ServiceOverviewPage";
 import { PromotionEditor } from "@/modules/promotions/PromotionEditor";
 import { PromotionsPage } from "@/modules/promotions/PromotionsPage";
 import { GatewaysPage, GatewayWizard } from "@/modules/payments/GatewaysPage";
@@ -92,6 +100,14 @@ export function App() {
         <Route path="campaigns/templates/:templateId" element={<Need any={["campaigns.view"]}><TemplateDesigner /></Need>} />
         <Route path="campaigns/new" element={<Need any={["campaigns.manage"]}><CampaignEditor /></Need>} />
         <Route path="campaigns/:campaignId" element={<Need any={["campaigns.view"]}><CampaignEditor /></Need>} />
+        <Route path="service" element={<Need any={["service.view"]}><ServiceOverviewPage /></Need>} />
+        <Route path="service/inbox" element={<Need any={["service.view"]}><InboxPage /></Need>} />
+        <Route path="service/bots" element={<Need any={["service.view"]}><BotsPage /></Need>} />
+        <Route path="service/bots/:botId" element={<Need any={["service.view"]}><BotEditor /></Need>} />
+        <Route path="service/knowledge" element={<Need any={["service.view"]}><KnowledgePage /></Need>} />
+        <Route path="service/answers" element={<Need any={["service.view"]}><AnswersPage /></Need>} />
+        <Route path="service/alerts" element={<Need any={["service.view"]}><AlertsPage /></Need>} />
+        <Route path="service/settings" element={<Need any={["service.view"]}><ChatSettingsPage /></Need>} />
         <Route path="storefronts" element={<Need any={["storefront.view"]}><StorefrontsPage /></Need>} />
         <Route path="storefronts/:tenantId" element={<Need any={["storefront.view"]}><StorefrontEditor /></Need>} />
         <Route path="customers" element={<Need any={["customers.view"]}><CustomersPage /></Need>} />

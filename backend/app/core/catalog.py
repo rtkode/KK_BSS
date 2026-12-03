@@ -116,6 +116,13 @@ MODULES: tuple[ModuleDef, ...] = (
         False,
         150,
     ),
+    ModuleDef(
+        "service",
+        "Customer Service",
+        "Chatbots on the account's own pages, live chat with customers, knowledge base and alerts",
+        False,
+        145,
+    ),
     ModuleDef("reporting", "Reports and analytics", "Sales, usage and margin reports", False, 160),
 )
 
@@ -136,6 +143,7 @@ AVAILABLE_MODULES = frozenset(
         "reporting",
         "support",
         "notifications",
+        "service",
     }
 )
 
@@ -240,6 +248,21 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "campaigns.approve",
         "notifications",
         "Approve or reject email templates and share approved ones with accounts below",
+    ),
+    PermissionDef(
+        "service.view",
+        "service",
+        "View chatbots, chats, the knowledge base, automated answers and alerts",
+    ),
+    PermissionDef(
+        "service.manage",
+        "service",
+        "Set up chatbots (behaviour, look, rules, embed script), the knowledge base and answers",
+    ),
+    PermissionDef(
+        "service.agent",
+        "service",
+        "Answer customers in live chats, take over from the bot, handle alerts",
     ),
     PermissionDef("users.view", "iam", "View users"),
     PermissionDef("users.manage", "iam", "Create and change users and their roles"),
@@ -364,6 +387,20 @@ SUBMODULES: tuple[SubModuleDef, ...] = (
         ("campaigns.approve",),
     ),
     SubModuleDef(
+        "service.ai",
+        "service",
+        "AI answers",
+        "Chatbots may answer with AI (Claude); off: automated answers and the knowledge base only",
+        (),
+    ),
+    SubModuleDef(
+        "service.live",
+        "service",
+        "Live chat",
+        "People can take over chats from the bot",
+        ("service.agent",),
+    ),
+    SubModuleDef(
         "partner_api.keys",
         "partner_api",
         "API keys",
@@ -411,6 +448,7 @@ _PARTNER_ADMIN = (
     "storefront.view", "storefront.manage", "payments.view", "payments.manage", "reports.view",
     "wallet.view", "wallet.manage", "customers.view", "customers.manage", "customers.settings",
     "campaigns.view", "campaigns.contacts", "campaigns.manage", "campaigns.approve",
+    "service.view", "service.manage", "service.agent",
 )  # fmt: skip
 
 ROLES: tuple[RoleDef, ...] = (
@@ -448,6 +486,7 @@ ROLES: tuple[RoleDef, ...] = (
             "wallet.view",
             "customers.view",
             "campaigns.view",
+            "service.view",
         ),
         ("partner",),
     ),
@@ -484,6 +523,9 @@ ROLES: tuple[RoleDef, ...] = (
             "campaigns.contacts",
             "campaigns.manage",
             "campaigns.approve",
+            "service.view",
+            "service.manage",
+            "service.agent",
         ),
         ("reseller",),
     ),

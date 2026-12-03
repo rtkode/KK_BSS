@@ -96,6 +96,10 @@ class Settings(BaseSettings):
     db_monitor: bool = True
     # Send scheduled marketing campaigns in the background (Campaigns module; off in tests).
     campaign_worker: bool = True
+    # Customer Service: the monitoring agent and idle-chat closing run once a minute (off in
+    # tests), and the AI key bots use when their account has none of its own (optional).
+    service_worker: bool = True
+    anthropic_api_key: SecretStr | None = None
 
     # Setup wizard protection. If unset, a random token is generated and logged at startup.
     setup_token: SecretStr | None = None

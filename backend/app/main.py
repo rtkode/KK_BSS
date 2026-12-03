@@ -46,6 +46,8 @@ from app.modules.payments.router import router as payments_router
 from app.modules.payments.webhooks import router as payment_webhooks_router
 from app.modules.promotions.router import router as promotions_router
 from app.modules.reports.router import router as reports_router
+from app.modules.service.public import router as chat_public_router
+from app.modules.service.router import router as service_router
 from app.modules.setup.router import router as setup_router
 from app.modules.storefronts.account import router as store_account_router
 from app.modules.storefronts.public import router as store_public_router
@@ -63,7 +65,7 @@ from app.modules.tenants.router import router as tenants_router
 from app.modules.view_as.router import router as view_as_router
 from app.modules.wallets.router import router as wallets_router
 from app.services import campaigns as campaign_svc
-from app.services import db_monitor, db_worker, geoip, sessions, view_as
+from app.services import db_monitor, db_worker, geoip, service_monitor, sessions, view_as
 from app.services.bootstrap import bootstrap, start_sandbox
 from app.services.db_switch import SwitchState
 
@@ -147,7 +149,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.campaign_worker and settings.app_env != "test" and app.state.db_config:
             sender = campaign_svc.Worker(app.state, settings)
             sender.start()
+        monitor = None
+        if settings.service_worker and settings.app_env != "test" and app.state.db_config:
+            monitor = service_monitor.Worker(app.state, settings)
+            monitor.start()
         yield
+        if monitor is not None:
+            monitor.shutdown()
         if worker is not None:
             worker.shutdown()
         if sender is not None:
@@ -177,6 +185,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.store_limiter = RateLimiter(settings.store_rate_limit_per_minute)
     app.state.store_quote_limiter = RateLimiter(30)
     app.state.store_checkout_limiter = RateLimiter(10)
+    app.state.chat_write_limiter = RateLimiter(40)
 
     if settings.cors_origins:
         app.add_middleware(
@@ -269,6 +278,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         commerce_router,
         campaigns_router,
         campaign_public_router,
+        service_router,
         view_as_router,
         customers_router,
     )
@@ -277,6 +287,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(partner_api_router)
     app.include_router(store_public_router)
     app.include_router(store_account_router)
+    app.include_router(chat_public_router)
     app.include_router(payment_webhooks_router)
 
     @app.middleware("http")

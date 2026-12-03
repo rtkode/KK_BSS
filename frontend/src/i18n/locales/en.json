@@ -527,6 +527,10 @@
       "storefront": {
         "name": "Storefronts",
         "description": "Customer shops built from templates"
+      },
+      "service": {
+        "name": "Customer Service",
+        "description": "Chatbots on the account's own pages, live chat with customers, knowledge base and alerts"
       }
     },
     "permissions": {
@@ -559,7 +563,10 @@
       "wallet_manage": "Top up and correct the prepaid wallets of accounts below, set their low-balance alerts",
       "customers_view": "View shop customers, their details, eSIMs and services",
       "customers_manage": "Change customers, review identity checks, issue and resend eSIMs, change services",
-      "customers_settings": "Set what the shop asks customers, where they may buy from and when an ID check is needed"
+      "customers_settings": "Set what the shop asks customers, where they may buy from and when an ID check is needed",
+      "service_view": "View chatbots, chats, the knowledge base, automated answers and alerts",
+      "service_manage": "Set up chatbots (behaviour, look, rules, embed script), the knowledge base and answers",
+      "service_agent": "Answer customers in live chats, take over from the bot, handle alerts"
     },
     "scopes": {
       "account_read": "Read the account and key details",
@@ -644,6 +651,14 @@
       "billing_wallets": {
         "name": "Wallets of accounts below",
         "description": "Top up and correct the prepaid wallets of accounts below"
+      },
+      "service_ai": {
+        "name": "AI answers",
+        "description": "Chatbots may answer with AI (Claude); off: automated answers and the knowledge base only"
+      },
+      "service_live": {
+        "name": "Live chat",
+        "description": "People can take over chats from the bot"
       }
     }
   },
@@ -5525,7 +5540,8 @@
       "inventory": "SIM inventory",
       "developers": "Developers",
       "settings": "Settings",
-      "marketing": "Marketing"
+      "marketing": "Marketing",
+      "service": "Customer Service"
     },
     "tours": {
       "gettingStarted": {
@@ -6825,6 +6841,182 @@
             "body": "When it is ready, send it for approval. Someone with the approve right checks it, then it can be used in campaigns."
           }
         }
+      },
+      "serviceOverview": {
+        "title": "Customer Service overview",
+        "summary": "How the chatbots and your team are doing.",
+        "steps": {
+          "intro": {
+            "title": "Customer Service",
+            "body": "Everything about your chatbots in one place: chats, answers, ratings and alerts."
+          },
+          "kpis": {
+            "title": "The key numbers",
+            "body": "Chats, how many the bot solved alone, questions it answered, and what customers think."
+          },
+          "body": {
+            "title": "Trends and gaps",
+            "body": "Chats per day, where answers come from, and questions the bot couldn't answer. Turn those into knowledge base articles."
+          }
+        }
+      },
+      "serviceInbox": {
+        "title": "The inbox",
+        "summary": "Answer customers live and take over from the bot.",
+        "steps": {
+          "intro": {
+            "title": "Inbox",
+            "body": "Every chat, updated live. Customers waiting for a person come first."
+          },
+          "filters": {
+            "title": "Filters",
+            "body": "Waiting chats need a person now. Mine shows the chats you took."
+          },
+          "list": {
+            "title": "Chats",
+            "body": "The badge shows who has the chat: the bot, a person, or no one yet (waiting)."
+          },
+          "chat": {
+            "title": "The conversation",
+            "body": "See exactly what the bot answered and where the answer came from."
+          },
+          "actions": {
+            "title": "Take over",
+            "body": "Take the chat from the bot, give it back, or close it. Closing asks the customer for a rating."
+          },
+          "composer": {
+            "title": "Reply",
+            "body": "Write to the customer, or tick Internal note for a note only your team sees. The buttons insert your automated answers."
+          },
+          "side": {
+            "title": "Customer",
+            "body": "Verified customers show their eSIMs and orders. Get an AI summary and tag the chat."
+          }
+        }
+      },
+      "serviceBots": {
+        "title": "Chatbots",
+        "summary": "Create a chatbot and put it on any page.",
+        "steps": {
+          "intro": {
+            "title": "Chatbots",
+            "body": "Each chatbot has its own look, texts, behaviour, rules and script."
+          },
+          "new": {
+            "title": "New chatbot",
+            "body": "Give it a name, a colour and languages. Starter articles get you going."
+          },
+          "grid": {
+            "title": "Your chatbots",
+            "body": "Open one to set it up. The card shows its chats, rating and open alerts."
+          }
+        }
+      },
+      "serviceBotEditor": {
+        "title": "Chatbot editor",
+        "summary": "Set up behaviour, look and install.",
+        "steps": {
+          "intro": {
+            "title": "The editor",
+            "body": "Changes are saved with Save changes or Ctrl+S."
+          },
+          "tabs": {
+            "title": "Everything about the chatbot",
+            "body": "Setup (data it may use), AI, Look, Texts, Live chat, Answers, Monitoring rules and Install (the script)."
+          },
+          "preview": {
+            "title": "Live preview",
+            "body": "The real widget, following every change before you save. Chat with it to test."
+          },
+          "save": {
+            "title": "Save and go live",
+            "body": "Go live shows it on every page with its script."
+          }
+        }
+      },
+      "serviceKnowledge": {
+        "title": "Knowledge base",
+        "summary": "What the chatbots answer from.",
+        "steps": {
+          "intro": {
+            "title": "Knowledge base",
+            "body": "Articles the chatbots search to answer: how-tos, policies and FAQs."
+          },
+          "new": {
+            "title": "New article",
+            "body": "Write it as you'd explain it to a customer."
+          },
+          "catalogue": {
+            "title": "From your catalogue",
+            "body": "Writes one article per destination with its live plans and prices. Run it again after catalogue changes."
+          },
+          "try": {
+            "title": "Try a question",
+            "body": "See which articles a question finds, the way the chatbot does."
+          },
+          "list": {
+            "title": "Articles",
+            "body": "How often each article was used and whether customers found it helpful."
+          }
+        }
+      },
+      "serviceAnswers": {
+        "title": "Automated answers",
+        "summary": "Fixed replies to set questions.",
+        "steps": {
+          "intro": {
+            "title": "Automated answers",
+            "body": "Your exact words for set questions. They come before AI."
+          },
+          "new": {
+            "title": "New answer",
+            "body": "Pick the words that trigger it, the reply, buttons, and whether to hand over to a person."
+          },
+          "list": {
+            "title": "Answers",
+            "body": "Switch answers on or off and see how often they were used."
+          }
+        }
+      },
+      "serviceAlerts": {
+        "title": "Alerts",
+        "summary": "Customer problems the monitoring agent found.",
+        "steps": {
+          "intro": {
+            "title": "Alerts",
+            "body": "The monitoring agent watches every chat and the customers' eSIMs, and raises alerts here."
+          },
+          "kpis": {
+            "title": "At a glance",
+            "body": "Critical alerts need attention first."
+          },
+          "list": {
+            "title": "Alerts",
+            "body": "Open the chat, acknowledge that you're on it, and resolve when done. Repeats are counted, not duplicated."
+          },
+          "run": {
+            "title": "Check now",
+            "body": "The agent runs every minute by itself; this runs it right away."
+          }
+        }
+      },
+      "serviceSettings": {
+        "title": "Chat settings",
+        "summary": "Scripts and the AI connection.",
+        "steps": {
+          "intro": {
+            "title": "Chat settings",
+            "body": "The script of every chatbot, and the AI key they use."
+          },
+          "scripts": {
+            "title": "Embed scripts",
+            "body": "Copy a chatbot's line and paste it on any page, just before </body>."
+          },
+          "ai": {
+            "title": "AI connection",
+            "body": "Add your Anthropic API key and choose the model. Share it with accounts below if you like."
+          }
+        }
       }
     }
   },
@@ -7445,6 +7637,602 @@
         "subscribed": "Subscribed",
         "active": "Active"
       }
+    }
+  },
+  "service": {
+    "account": "Account",
+    "allAccounts": "All accounts",
+    "ownAccount": "My own account",
+    "off": "off",
+    "bot": "Chatbot",
+    "allBots": "All chatbots",
+    "back": "Back",
+    "lang": {
+      "en": "English",
+      "es": "Spanish"
+    },
+    "day": {
+      "0": "Mon",
+      "1": "Tue",
+      "2": "Wed",
+      "3": "Thu",
+      "4": "Fri",
+      "5": "Sat",
+      "6": "Sun"
+    },
+    "model": {
+      "claude-opus-5-5": "Claude Opus 5.5 (most capable)",
+      "claude-sonnet-5-5": "Claude Sonnet 5.5 (balanced)",
+      "claude-haiku-5-5": "Claude Haiku 5.5 (fastest)",
+      "claude-fable-5-2": "Claude Fable 5.2"
+    },
+    "persona": {
+      "friendly": "Friendly",
+      "professional": "Professional",
+      "concise": "Short and to the point",
+      "playful": "Playful"
+    },
+    "severity": {
+      "critical": "Critical",
+      "warning": "Warning",
+      "info": "Info"
+    },
+    "kind": {
+      "negative_sentiment": "Unhappy customer",
+      "keyword": "Watch word",
+      "human_requested": "Asked for a person",
+      "waiting_too_long": "Waiting too long",
+      "unanswered": "Bot couldn't answer",
+      "low_rating": "Low rating",
+      "volume_spike": "Chat spike",
+      "service_failed": "eSIM problem",
+      "knowledge_gap": "Knowledge gap",
+      "ai_error": "AI error"
+    },
+    "source": {
+      "answer": "Automated answer",
+      "knowledge": "Knowledge base",
+      "catalogue": "Catalogue",
+      "account": "Customer account",
+      "ai": "AI (Claude)",
+      "smalltalk": "Small talk",
+      "handoff": "Handed to a person",
+      "fallback": "Not answered",
+      "greeting": "Greeting"
+    },
+    "tool": {
+      "search_knowledge": {
+        "name": "Search the knowledge base",
+        "text": "Reads your published articles to answer."
+      },
+      "find_plans": {
+        "name": "Find plans",
+        "text": "Looks up live plans and prices for a destination in your catalogue."
+      },
+      "list_destinations": {
+        "name": "List destinations",
+        "text": "Knows every country and region you sell."
+      },
+      "get_my_account": {
+        "name": "My eSIMs and orders",
+        "text": "Only for verified customers: their own eSIMs, data left and orders."
+      },
+      "request_human": {
+        "name": "Get a person",
+        "text": "Hands the chat to your team when it should."
+      }
+    },
+    "kpi": {
+      "chats": "Chats",
+      "chatsSub": "{today} today · {open} open now",
+      "byBot": "Solved by the bot",
+      "byBotSub": "{handed} handed over · {ai} AI answers",
+      "answered": "Questions answered",
+      "answeredSub_one": "{count} question not answered",
+      "answeredSub_other": "{count} questions not answered",
+      "csat": "Customer rating",
+      "csatSub": "{rated} ratings · {csat} satisfied"
+    },
+    "overview": {
+      "title": "Customer Service",
+      "subtitle": "How your chatbots and your team look after customers: chats, answers, ratings and alerts.",
+      "waiting_one": "{count} customer is waiting for a person",
+      "waiting_other": "{count} customers are waiting for a person",
+      "critical_one": "{count} critical alert",
+      "critical_other": "{count} critical alerts",
+      "trend": "Chats per day",
+      "last30": "last 30 days",
+      "chats": "Chats",
+      "byBot": "Solved by the bot",
+      "handedOver": "Handed over",
+      "sources": "Where answers come from",
+      "sourcesNote": "bot replies",
+      "noData": "No chats yet.",
+      "gaps": "Questions the bot couldn't answer",
+      "gapsNote": "add them to the knowledge base",
+      "toKnowledge": "Knowledge base",
+      "noGaps": "Nothing here. The bot answered every question.",
+      "alerts": "Open alerts",
+      "allAlerts": "All alerts",
+      "noAlerts": "No open alerts.",
+      "bots_one": "{count} chatbot",
+      "bots_other": "{count} chatbots",
+      "liveBots_one": "{count} live on a page",
+      "liveBots_other": "{count} live on pages",
+      "articles_one": "{count} article",
+      "articles_other": "{count} articles",
+      "articlesSub": "What the bots answer from",
+      "answers_one": "{count} automated answer",
+      "answers_other": "{count} automated answers",
+      "answersSub": "Fixed replies to set questions"
+    },
+    "bots": {
+      "title": "Chatbots",
+      "subtitle": "Each chatbot has its own behaviour, look, texts and rules, and its own script to put on any web page.",
+      "new": "New chatbot",
+      "emptyTitle": "No chatbots yet",
+      "empty": "Create a chatbot, make it yours, and put it on your shop or any page with one line of script.",
+      "duplicate": "Duplicate",
+      "chats": "Chats",
+      "rating": "Rating",
+      "alerts": "Alerts",
+      "updated": "Changed {at}",
+      "untitled": "Untitled chatbot",
+      "name": "Name",
+      "namePh": "e.g. Shop assistant",
+      "defaultLanguage": "Main language",
+      "color": "Main colour",
+      "bothLanguages": "Speak English and Spanish",
+      "starter": "Add starter articles",
+      "starterHint": "How to install an eSIM, data use, refunds and compatibility, ready to edit.",
+      "create": "Create chatbot",
+      "status": {
+        "draft": "Draft",
+        "live": "Live",
+        "paused": "Paused"
+      }
+    },
+    "editor": {
+      "tab": {
+        "setup": "Setup",
+        "ai": "AI",
+        "look": "Look",
+        "texts": "Texts",
+        "people": "Live chat",
+        "answers": "Answers",
+        "monitor": "Monitoring",
+        "install": "Install"
+      },
+      "updated": "Changed {at} by {by}",
+      "unsaved": "Unsaved changes",
+      "goLive": "Go live",
+      "preview": "Live preview",
+      "desktop": "Desktop",
+      "mobile": "Phone",
+      "restart": "Start a new test chat",
+      "previewError": "The chat widget could not be loaded.",
+      "previewNote": "This is the real widget with your unsaved changes. Chats here are tests and show in the inbox only when you tick “Show tests”.",
+      "danger": "Delete chatbot",
+      "deleteHint": "Deletes the chatbot, its chats and its alerts. Pages with its script stop showing it.",
+      "delete": "Delete chatbot",
+      "confirmDelete": "Delete this chatbot and all its chats?",
+      "basics": "Basics",
+      "status": "Status",
+      "statusHint": {
+        "draft": "Only you can try it here. Pages with the script don't show it yet.",
+        "live": "Shown on every page that has its script.",
+        "paused": "Hidden from pages for now; chats and settings are kept."
+      },
+      "languages": "Languages",
+      "languagesHint": "The chat follows the visitor's browser language, and switches if the customer writes in the other one.",
+      "data": "What the chatbot can use",
+      "dataHint": "The chatbot only answers from what you allow here, and only with this account's data.",
+      "useAnswers": "Automated answers",
+      "useAnswersHint": "Fixed replies you set for questions and words.",
+      "useKnowledge": "Knowledge base",
+      "useKnowledgeHint": "Your articles: how-tos, policies, FAQs.",
+      "useCatalogue": "Catalogue",
+      "useCatalogueHint": "Live plans, prices and destinations from this account's catalogue.",
+      "useCustomer": "Customer data",
+      "useCustomerHint": "Subscribed customers can ask about their own eSIMs, data left and orders.",
+      "verify": "Check who the customer is first",
+      "verifyHint": "Asks for the email and sends a 6-digit code before showing account data (not needed when your page signs the customer in).",
+      "planCards": "Plan cards",
+      "planCardsHint": "Shows plans as cards with price and a Buy button.",
+      "sources": "Show sources",
+      "sourcesHint": "Links to the articles an answer came from.",
+      "storeUrl": "Shop address for Buy links",
+      "storeUrlHint": "Empty: {url}",
+      "storeUrlNone": "Empty: no Buy links (this account has no shop yet).",
+      "aiNotAllowed": "AI answers are switched off for this account (module access). The chatbot answers from automated answers, the knowledge base and the catalogue.",
+      "aiNoKey": "No AI key is connected yet, so the chatbot answers without AI.",
+      "toSettings": "Connect one in Chat settings",
+      "aiSource": {
+        "own": "AI is on with this account's own key.",
+        "above": "AI is on with a key shared by the account above.",
+        "server": "AI is on with the platform's key.",
+        "none": "No AI key."
+      },
+      "ai": "AI answers",
+      "aiHint": "Claude reads the conversation, uses the tools below, and answers in your words and tone. Automated answers always come first.",
+      "aiEnabled": "Answer with AI",
+      "aiEnabledHint": "Off: the chatbot answers by rules only (answers, articles, catalogue).",
+      "model": "Model",
+      "modelDefault": "The account's default",
+      "effort": "Thinking effort",
+      "effortLevel": {
+        "low": "Fast",
+        "medium": "Balanced",
+        "high": "Thorough"
+      },
+      "persona": "Tone",
+      "instructions": "Instructions",
+      "instructionsHint": "Anything the chatbot must know or do: offers, rules, what never to say. Customers don't see this.",
+      "instructionsPh": "e.g. Always mention our 10% student discount. Never promise refunds; hand those to a person.",
+      "maxWords": "Longest answer (words)",
+      "aiTools": "What the AI can look up",
+      "aiToolsHint": "Only this account's data, read only. Account data only after the customer is verified.",
+      "colors": "Colours",
+      "primary": "Main colour",
+      "onPrimary": "Text on main colour",
+      "background": "Window background",
+      "botBubble": "Bot bubbles",
+      "theme": "Theme",
+      "themes": {
+        "light": "Light",
+        "dark": "Dark",
+        "auto": "Follow the visitor's device"
+      },
+      "launcher": "Chat button",
+      "launcherIcon": "Icon",
+      "icons": {
+        "chat": "Chat",
+        "bot": "Bot",
+        "help": "Help",
+        "sparkle": "Sparkle",
+        "headset": "Headset"
+      },
+      "launcherStyle": "Shape",
+      "styles": {
+        "circle": "Round",
+        "pill": "With text"
+      },
+      "position": "Corner",
+      "positions": {
+        "left": "Bottom left",
+        "right": "Bottom right"
+      },
+      "launcherLabel": "Button text",
+      "offsetX": "Distance from the side",
+      "offsetY": "Distance from the bottom",
+      "window": "Chat window",
+      "header": "Header",
+      "headers": {
+        "gradient": "Gradient",
+        "solid": "Solid",
+        "minimal": "Minimal"
+      },
+      "bubbles": "Bubbles",
+      "bubbleStyles": {
+        "rounded": "Rounded",
+        "square": "Square"
+      },
+      "font": "Font",
+      "fonts": {
+        "system": "Clean system font",
+        "inherit": "Same as my page"
+      },
+      "width": "Width",
+      "height": "Height",
+      "radius": "Corner rounding",
+      "avatar": "Bot picture",
+      "avatarHint": "Square PNG, JPG, WebP or SVG. Without one the account's logo or an icon is shown.",
+      "showLogo": "Show the account's logo",
+      "showLogoHint": "In the header when there is no bot picture.",
+      "showBranding": "Show “Powered by”",
+      "showBrandingHint": "“Powered by {brand}” under the message box.",
+      "behaviourOnPage": "On the page",
+      "openOnLoad": "Open the chat when the page loads",
+      "proactive": "Pop up a greeting after",
+      "proactiveHint": "Shows the proactive message next to the button after this many seconds on the page, once per visit. 0: never.",
+      "sound": "Sound for new replies",
+      "mobileFull": "Full screen on phones",
+      "texts": "What the chatbot says",
+      "textsHint": "Per language. The chatbot also understands questions in other words; these are its fixed lines.",
+      "handoff": "Hand over to a person",
+      "handoffHint": "Customers can ask for a person, and the chatbot hands over when it can't help. Your team answers in the inbox.",
+      "handoffOn": "Let customers talk to a person",
+      "handoffWords": "Extra words that mean “a person please”",
+      "handoffWordsHint": "Added to the built-in ones (agent, human, person, operator…).",
+      "handoffWordsPh": "e.g. supervisor",
+      "liveOff": "Live chat is switched off for this account (module access). Customers can leave an email instead.",
+      "hours": "Opening hours",
+      "hoursHint": "Outside these hours customers leave their email and question instead of waiting.",
+      "hoursOn": "Only offer a person during opening hours",
+      "from": "From",
+      "to": "To",
+      "timezone": "Time zone",
+      "conversation": "Conversation",
+      "prechat": "Ask for name and email first",
+      "prechats": {
+        "off": "No",
+        "optional": "Optional",
+        "required": "Required"
+      },
+      "csat": "Ask for a rating",
+      "csatHint": "1 to 5 stars when a chat ends. Low ratings raise an alert.",
+      "autoClose": "Close quiet chats after",
+      "monitorIntro": "The monitoring agent watches every chat and raises alerts on the Alerts page. It runs by itself every minute.",
+      "monitorChat": "In each chat",
+      "monitorAgent": "Across all chats",
+      "monitorAgentHint": "Checks that look at patterns, the customers' eSIMs and the bot's answers.",
+      "notLive": "This chatbot is not live yet: pages with the script won't show it until you set it live (Setup).",
+      "embed": "Embed script",
+      "embedHint": "Paste this line on any page, just before </body>. It works on any site builder that allows custom code.",
+      "step1": "Copy the line above.",
+      "step2": "Paste it before the closing </body> tag of your page (or in your site builder's “custom code” box).",
+      "step3": "Set the chatbot live and reload the page. The chat button appears in the corner.",
+      "domains": "Where it may run",
+      "domainsHint": "Leave empty to allow any site. Otherwise the chatbot only starts on these domains (*.example.com allows sub-domains).",
+      "allowedDomains": "Allowed domains",
+      "identity": "Signed-in customers",
+      "identityHint": "If your site has its own sign-in, pass the customer's email signed with this secret. The chatbot then knows them without asking for a code.",
+      "secretSet": "Secret set",
+      "secretNone": "No secret",
+      "secretLabel": "Identity secret",
+      "secretNote": "Shown once. Keep it on your server only, never in the page.",
+      "newSecret": "Make a new secret",
+      "makeSecret": "Make a secret",
+      "confirmSecret": "Make a new secret? Pages signing with the old one stop being recognised.",
+      "identifyCode": "On your page (before the script)",
+      "signCode": "Signing on your server",
+      "api": "JavaScript controls",
+      "apiHint": "Open the chat from your own buttons, set the language, or react to messages.",
+      "key": "Public key",
+      "keyHint": "Identifies the chatbot in the script. Make a new one if the script was copied where it shouldn't be.",
+      "rotate": "New key",
+      "confirmRotate": "Make a new key? The old script stops working until you replace it on your pages."
+    },
+    "text": {
+      "title": "Title",
+      "subtitle": "Subtitle",
+      "greeting": "First message",
+      "starters": "Suggested questions",
+      "startersHint": "Buttons under the first message.",
+      "proactive": "Proactive message",
+      "placeholder": "Message box placeholder",
+      "fallback": "When it can't answer",
+      "fallbackHint": "The chatbot then offers a person or other questions.",
+      "handoff": "When handing over to a person",
+      "offline": "When no one is available"
+    },
+    "rule": {
+      "negative_sentiment": "Unhappy customers",
+      "negative_sentimentHint": "Alerts when a customer sounds angry or upset.",
+      "keywords": "Watch words",
+      "keywordsHint": "Alerts when a customer uses one of these words.",
+      "keywordList": "Words",
+      "human_requested": "Asked for a person",
+      "human_requestedHint": "Alerts the team when a customer wants a person.",
+      "waiting": "Waiting too long after",
+      "unanswered": "Unanswered questions in a row",
+      "lowRating": "Low rating at or under",
+      "volume_spike": "Chat spikes",
+      "volume_spikeHint": "Many more chats than usual in the last hour: often a sign of an outage.",
+      "service_failures": "eSIM problems",
+      "service_failuresHint": "A customer in chat has an eSIM that failed or was suspended.",
+      "knowledge_gaps": "Knowledge gaps",
+      "knowledge_gapsHint": "The same question went unanswered three times or more.",
+      "ai_summaries": "AI summaries",
+      "ai_summariesHint": "Claude writes a short summary of each handed-over or rated chat."
+    },
+    "answers": {
+      "title": "Automated answers",
+      "subtitle": "Fixed replies to set questions and words. They come before the knowledge base and AI, so the answer is always exactly yours.",
+      "hint": "The first matching answer wins, highest priority first.",
+      "embeddedHint": "Answers for this chatbot and answers shared by all chatbots.",
+      "new": "New answer",
+      "edit": "Edit answer",
+      "empty": "No automated answers yet.",
+      "allBots": "All chatbots",
+      "priorityN": "priority {n}",
+      "hits_one": "used {count} time",
+      "hits_other": "used {count} times",
+      "active": "On",
+      "confirmDelete": "Delete this answer?",
+      "name": "Name",
+      "namePh": "e.g. Opening hours",
+      "bot": "Chatbot",
+      "triggers": "When the customer writes",
+      "triggersHint": "Words or sentences. Press Enter after each one.",
+      "triggersPh": "e.g. opening hours",
+      "matchLabel": "Match",
+      "match": {
+        "contains": "Contains",
+        "keywords": "All words",
+        "exact": "Exactly"
+      },
+      "matchHint": {
+        "contains": "The message contains one of these, in any place.",
+        "keywords": "The message has every word of one of these, in any order.",
+        "exact": "The message is exactly one of these."
+      },
+      "answer": "Answer",
+      "answerHint": "Plain text. **bold**, *italic*, links and lists work in the chat.",
+      "quickReplies": "Buttons under the answer",
+      "quickRepliesHint": "Suggested next questions.",
+      "then": "Then",
+      "action": {
+        "none": "Nothing else",
+        "handoff": "Hand over to a person",
+        "link": "Show a link"
+      },
+      "linkUrl": "Link",
+      "linkLabel": "Link text",
+      "language": "Language",
+      "anyLanguage": "Any language",
+      "priority": "Priority"
+    },
+    "kb": {
+      "title": "Knowledge base",
+      "subtitle": "Articles the chatbots answer from: how-tos, policies, FAQs. Add your own, or write them from your catalogue in one click.",
+      "try": "Try a question",
+      "fromCatalogue": "Write from catalogue",
+      "fromCatalogueDone_one": "{count} article written from your catalogue.",
+      "fromCatalogueDone_other": "{count} articles written from your catalogue.",
+      "new": "New article",
+      "edit": "Edit article",
+      "search": "Search articles",
+      "all": "All",
+      "count_one": "{count} article",
+      "count_other": "{count} articles",
+      "noMatch": "No article matches.",
+      "empty": "No articles yet. Write your first, or write them from your catalogue.",
+      "draft": "Draft",
+      "fromCatalogueBadge": "Catalogue",
+      "uses_one": "used {count} time",
+      "uses_other": "used {count} times",
+      "link": "Link",
+      "confirmDelete": "Delete this article?",
+      "catalogueNote": "Written from the catalogue. If you edit it, it is no longer refreshed from the catalogue.",
+      "titleField": "Title",
+      "titlePh": "e.g. How do I install my eSIM on an iPhone?",
+      "body": "Article",
+      "bodyHint": "Write it as you'd explain it to a customer. Short paragraphs and lists work best.",
+      "category": "Category",
+      "categoryPh": "e.g. Installation",
+      "language": "Language",
+      "tags": "Keywords",
+      "tagsHint": "Other words customers use for this, to help the search.",
+      "url": "Read more link",
+      "urlHint": "Optional: a page with more, shown as a source.",
+      "published": "Published",
+      "publishedHint": "Off: kept as a draft, the chatbots don't use it.",
+      "tryHint": "See which articles a question finds, best first: what the chatbot would answer from.",
+      "tryPh": "e.g. my data isn't working in Spain",
+      "tryGo": "Search",
+      "tryNone": "No article matches this question. The bot would use AI or say it doesn't know.",
+      "score": "score {score}"
+    },
+    "inbox": {
+      "title": "Inbox",
+      "subtitle": "Every chat, live. Take over from the bot, reply, add notes for your team, and close.",
+      "search": "Search name, email or message",
+      "filter": {
+        "open": "Open",
+        "waiting": "Waiting",
+        "agent": "With a person",
+        "mine": "Mine",
+        "bot": "With bot",
+        "closed": "Closed",
+        "all": "All"
+      },
+      "status": {
+        "bot": "Bot",
+        "waiting": "Waiting",
+        "agent": "Person",
+        "closed": "Closed"
+      },
+      "showTests": "Show test chats",
+      "empty": "No chats here.",
+      "pick": "Pick a chat on the left.",
+      "visitor": "Visitor",
+      "you": "You",
+      "test": "Test",
+      "upset": "Unhappy",
+      "verified": "Verified",
+      "started": "started {at}",
+      "assigned": "with {who}",
+      "take": "Take over",
+      "release": "Back to bot",
+      "close": "Close",
+      "notePh": "A note only your team sees…",
+      "replyPh": "Write a reply…",
+      "replyTakePh": "Write a reply (you take over the chat)…",
+      "internal": "Internal note",
+      "enter": "Enter sends, Shift+Enter for a new line",
+      "addNote": "Add note",
+      "send": "Send",
+      "closedNote": "This chat is closed.",
+      "customer": "Customer",
+      "notVerified": "Not verified as a customer.",
+      "summary": "AI summary",
+      "summarize": "Summarise",
+      "refresh": "Refresh",
+      "noSummary": "No summary yet.",
+      "alerts": "Alerts",
+      "tags": "Tags",
+      "tagsPh": "Add a tag",
+      "details": "Details",
+      "page": "Page",
+      "country": "Country",
+      "messages": "Messages",
+      "mood": "Mood",
+      "rating": "Rating",
+      "device": "Device",
+      "noteBy": "Note by {who}",
+      "bot": "Bot",
+      "cards_one": "{count} card",
+      "cards_other": "{count} cards"
+    },
+    "alerts": {
+      "title": "Alerts",
+      "subtitle": "Customer problems the monitoring agent found in chats and in customers' eSIMs. Acknowledge them, open the chat, and resolve.",
+      "runNow": "Check now",
+      "ran_one": "Checked. {count} alert raised or updated.",
+      "ran_other": "Checked. {count} alerts raised or updated.",
+      "resolveAll": "Resolve all",
+      "confirmAll": "Mark every open alert as resolved?",
+      "critical": "Critical, not resolved",
+      "open": "Open",
+      "acknowledged": "Acknowledged",
+      "resolved": "Resolved",
+      "active": "Not resolved",
+      "anySeverity": "Any severity",
+      "anyKind": "Any kind",
+      "autoNote": "Checked by itself every minute",
+      "empty": "All clear. No alerts here.",
+      "seen": "first {first}, last {last} ago",
+      "handled": "by {who}",
+      "openChat": "Open chat",
+      "ack": "Acknowledge",
+      "resolve": "Resolve",
+      "reopen": "Reopen"
+    },
+    "settings": {
+      "title": "Chat settings",
+      "subtitle": "The script for each chatbot, and the AI connection your chatbots use.",
+      "scripts": "Embed scripts",
+      "scriptsHint": "One line per chatbot. Paste it on any page, just before </body>.",
+      "noBots": "No chatbots yet.",
+      "makeBot": "Create one",
+      "installHelp": "Install options",
+      "domains": "Runs on: {list}",
+      "anyDomain": "Runs on any site",
+      "notLive": "not live yet",
+      "ai": "AI connection",
+      "aiHint": "Chatbots answer with Claude using this key. Accounts below can use it too if you share it.",
+      "source": {
+        "own": "Own key",
+        "above": "Shared from above",
+        "server": "Platform key",
+        "none": "Not connected"
+      },
+      "effective": "Chatbots here use {model}.",
+      "key": "Anthropic API key",
+      "keyHint": "Starts with sk-ant-. Stored encrypted; nobody can read it back.",
+      "keySet": "A key ending in {hint} is saved. Type a new one to replace it.",
+      "model": "Default model",
+      "modelInherit": "Same as the account above (or Claude Opus 5.5)",
+      "share": "Share with accounts below",
+      "shareHint": "Partners and resellers below use this key unless they add their own.",
+      "test": "Test the connection",
+      "testOk": "Connected ({model})",
+      "testFail": "The test failed",
+      "clear": "Remove key",
+      "confirmClear": "Remove the saved key?",
+      "updated": "Changed {at} by {by}",
+      "envLabel": "Or, for the whole platform, set this on the server"
     }
   }
 }
