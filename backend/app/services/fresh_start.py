@@ -87,6 +87,19 @@ GROUPS: tuple[Group, ...] = (
         "activity",
         ("campaign_events", "campaign_recipients", "campaign_unsubscribes", "campaigns"),
     ),
+    Group(
+        "support",
+        "activity",
+        (
+            "support_ticket_events",
+            "support_tickets",
+            "service_wa_links",
+            "service_messages",
+            "service_alerts",
+            "service_conversations",
+        ),
+        requires=("service_setup",),
+    ),
     Group("logs", "activity", ("audit_log", "mail_log", "api_request_log", "supplier_api_calls")),
     # --- master and setup: kept by default
     Group(
@@ -132,6 +145,20 @@ GROUPS: tuple[Group, ...] = (
         "shop_templates",
         "master",
         ("storefront_template_versions", "storefront_templates"),
+    ),
+    Group(
+        "service_setup",
+        "master",
+        (
+            "service_wa_agents",
+            "service_whatsapp",
+            "service_knowledge",
+            "service_answers",
+            "service_bots",
+            "support_categories",
+            "support_settings",
+            "service_ai_settings",
+        ),
     ),
     Group(
         "campaign_setup", "master", ("campaign_contacts", "campaign_assets", "campaign_templates")

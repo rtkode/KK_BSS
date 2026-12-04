@@ -3678,6 +3678,14 @@
         "campaign_setup": {
           "name": "Campaign contacts and templates",
           "text": "Contact lists, email templates and their images."
+        },
+        "support": {
+          "name": "Customer service chats and tickets",
+          "text": "Chat conversations and messages, WhatsApp links, alerts, complaint tickets and their history. Needs Customer service setup."
+        },
+        "service_setup": {
+          "name": "Customer service setup",
+          "text": "Chatbots, knowledge base, saved answers, WhatsApp numbers and agents, ticket categories and support settings."
         }
       },
       "keep": "Keep",

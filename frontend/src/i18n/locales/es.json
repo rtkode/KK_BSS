@@ -3893,6 +3893,14 @@
         "campaign_setup": {
           "name": "Contactos y plantillas de campañas",
           "text": "Listas de contactos, plantillas de correo y sus imágenes."
+        },
+        "support": {
+          "name": "Chats y tickets de atención al cliente",
+          "text": "Conversaciones y mensajes de chat, enlaces de WhatsApp, alertas, tickets de reclamación y su historial. Necesita Configuración de atención al cliente."
+        },
+        "service_setup": {
+          "name": "Configuración de atención al cliente",
+          "text": "Chatbots, base de conocimiento, respuestas guardadas, números y agentes de WhatsApp, categorías de tickets y ajustes de soporte."
         }
       },
       "keep": "Conservar",
