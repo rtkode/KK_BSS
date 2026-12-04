@@ -271,7 +271,14 @@
     "turnBackOn": "Volver a activarlo",
     "hideReminder": "Ocultar",
     "hideReminderHint": "Dejar de mostrar este aviso en este navegador. Ajustes > Seguridad lo vuelve a mostrar.",
-    "myAppearance": "Mi apariencia"
+    "myAppearance": "Mi apariencia",
+    "helpGuides": "Ayuda y guías",
+    "sections": {
+      "desk": "Mesa de soporte",
+      "automation": "Chatbots y respuestas",
+      "insights": "Seguimiento",
+      "setup": "Configuración"
+    }
   },
   "customizer": {
     "title": "Personaliza la página de inicio de sesión",
@@ -5925,7 +5932,7 @@
           },
           "menu": {
             "title": "El menú",
-            "body": "Aquí están todos los módulos que puedes usar. Cada módulo se abre para mostrar sus páginas; lo que no tienes permitido no aparece."
+            "body": "Aquí están todos los módulos con los que trabajas. Cada módulo se abre para mostrar sus páginas; lo que no tienes permitido no aparece. La flecha de arriba pliega el menú a iconos."
           },
           "search": {
             "title": "Búsqueda rápida",
@@ -5937,7 +5944,7 @@
           },
           "account": {
             "title": "Tu cuenta",
-            "body": "Aquí están tu apariencia, idioma, seguridad y el cierre de sesión."
+            "body": "Haz clic en tu nombre para abrir Ajustes, Datos maestros y Desarrolladores, tu apariencia, idioma, ayuda y el cierre de sesión."
           },
           "done": {
             "title": "Listo",
@@ -8698,6 +8705,14 @@
         "online": "online / offline",
         "onlineHint": "Recibir chats nuevos, o dejar de recibirlos."
       }
+    },
+    "queue": {
+      "title": "Necesita a una persona ahora",
+      "waiting": "Esperando en el chat",
+      "open": "Tickets abiertos",
+      "unassigned": "Tickets sin asignar",
+      "overdue": "Tickets vencidos",
+      "critical": "Alertas críticas"
     }
   },
   "support": {

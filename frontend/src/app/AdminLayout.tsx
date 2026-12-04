@@ -1,11 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, CornerDownLeft, Eye, LayoutDashboard, LogOut, Menu as MenuIcon, Palette, Search, ShieldAlert, ShieldCheck, X } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, CircleHelp, CornerDownLeft, Eye, Languages, LayoutDashboard, LogOut, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen, Palette, Search, ShieldAlert, X } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, call, setCsrfToken, type Branding } from "@/api/client";
-import { useT } from "@/i18n";
-import { LanguagePicker } from "@/i18n/LanguagePicker";
+import { useI18n, useT } from "@/i18n";
 import { cx } from "@/ui";
 import { BrandMark, useApplyBranding } from "./BrandingProvider";
 import { initials, useNav, type Nav, type NavEntry, type NavGroup, type NavItem } from "./nav";
@@ -13,7 +12,7 @@ import { useCurrentBranding, useMe } from "./queries";
 import { ThemePreviewContext, themeDef, type AppearancePreview, type NavStyle } from "./themes";
 import { WalletBanner } from "@/modules/wallets/WalletBanner";
 import { VIEW_AS, ViewAsBanner } from "@/modules/viewAs/ViewAs";
-import { HelpProvider } from "@/modules/help/HelpProvider";
+import { HelpProvider, useHelp } from "@/modules/help/HelpProvider";
 import { HelpButton } from "@/modules/help/HelpCenter";
 
 type Me = ReturnType<typeof useMe>["data"];
@@ -84,13 +83,13 @@ export function AdminLayout() {
         {/* One tree for every theme, so switching menu styles never remounts the page. */}
         <div className={cx("flex min-h-screen", nav === "topbar" && "flex-col")}>
           {nav === "topbar" ? (
-            <TopBar menu={menu} branding={branding} me={me} onSignOut={signOut} onSearch={() => setPalette(true)} onMenu={() => setDrawer(true)} />
+            <TopBar menu={menu} account={navData.account} branding={branding} me={me} onSignOut={signOut} onSearch={() => setPalette(true)} onMenu={() => setDrawer(true)} />
           ) : (
-            <SideBar menu={menu} branding={branding} me={me} onSignOut={signOut} style={nav}
+            <SideBar menu={menu} account={navData.account} branding={branding} me={me} onSignOut={signOut} style={nav}
               collapsed={collapsed} onToggle={toggleCollapsed} onSearch={() => setPalette(true)} className="hidden lg:flex" />
           )}
           <div className="flex min-w-0 flex-1 flex-col">
-            {nav !== "topbar" && <HeaderBar me={me} onSignOut={signOut} onSearch={() => setPalette(true)} onMenu={() => setDrawer(true)} />}
+            {nav !== "topbar" && <HeaderBar me={me} account={navData.account} onSignOut={signOut} onSearch={() => setPalette(true)} onMenu={() => setDrawer(true)} />}
             <main className="flex-1">
               <div className={cx(CONTAINER, "relative pb-16 pt-6 lg:pt-8")}>
                 <TwoFactorOffBanner me={me} />
@@ -103,7 +102,7 @@ export function AdminLayout() {
         {drawer && (
           <div className="fixed inset-0 z-50 lg:hidden">
             <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm" onClick={() => setDrawer(false)} />
-            <SideBar menu={menu} branding={branding} me={me} onSignOut={signOut} style={nav === "topbar" ? "sidebar" : nav}
+            <SideBar menu={menu} account={navData.account} branding={branding} me={me} onSignOut={signOut} style={nav === "topbar" ? "sidebar" : nav}
               collapsed={false} onSearch={() => { setDrawer(false); setPalette(true); }} onClose={() => setDrawer(false)}
               className="relative flex max-w-[85vw] shadow-2xl" />
           </div>
@@ -115,11 +114,11 @@ export function AdminLayout() {
   );
 }
 
-type BarProps = { menu: NavEntry[]; branding?: Branding; me: Me; onSignOut: () => void; onSearch: () => void };
+type BarProps = { menu: NavEntry[]; account: NavGroup[]; branding?: Branding; me: Me; onSignOut: () => void; onSearch: () => void };
 
 /* ───────────────────────────── Sidebar ───────────────────────────── */
 
-function SideBar({ menu, branding, me, onSignOut, onSearch, style, collapsed, onToggle, onClose, className }: BarProps & {
+function SideBar({ menu, account, branding, me, onSignOut, onSearch, style, collapsed, onToggle, onClose, className }: BarProps & {
   style: NavStyle; collapsed: boolean; onToggle?: () => void; onClose?: () => void; className?: string;
 }) {
   const t = useT();
@@ -131,6 +130,7 @@ function SideBar({ menu, branding, me, onSignOut, onSearch, style, collapsed, on
   const currentId = current?.kind === "group" ? current.group.id : null;
   const [open, setOpen] = useState<string | null>(currentId);
   useEffect(() => setOpen(currentId), [currentId]);
+  const iconBtn = cx("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition", dark ? "text-white/50 hover:bg-white/10 hover:text-white" : "text-slate-400 hover:bg-slate-900/[0.05] hover:text-slate-700");
 
   return (
     <aside data-dark={dark || undefined}
@@ -140,29 +140,31 @@ function SideBar({ menu, branding, me, onSignOut, onSearch, style, collapsed, on
           ? "sticky top-3 m-3 mr-0 h-[calc(100dvh-1.5rem)] rounded-2xl border border-white/70 bg-white/70 shadow-[0_10px_40px_-12px_rgba(15,20,35,0.18)] ring-1 ring-slate-900/5 backdrop-blur-xl"
           : "sticky top-0 h-dvh border-r",
         dark ? "sidebar-dark border-black/60 text-white" : !floating && "sidebar-light border-slate-200/80",
-        collapsed ? "w-[72px]" : "w-[256px] 2xl:w-[272px]",
+        collapsed ? "w-[64px]" : "w-[244px] 2xl:w-[256px]",
         className,
       )}>
-      {/* Brand */}
-      <div className={cx("flex h-16 shrink-0 items-center gap-2", collapsed ? "justify-center px-2" : "justify-between px-4")}>
+      {/* Brand, and the button that folds the menu to icons */}
+      <div className={cx("flex shrink-0 items-center gap-1", collapsed ? "h-[6.5rem] flex-col justify-center" : "h-14 justify-between pl-4 pr-2.5")}>
         <div className={cx("min-w-0", dark && "[&_span]:text-white")}>
           {collapsed ? <BrandMarkSquare branding={branding} /> : <BrandMark branding={branding} />}
         </div>
-        {onClose && (
-          <button type="button" aria-label={t("layout.closeMenu")} onClick={onClose} className={cx("rounded-lg p-1.5", dark ? "text-white/60 hover:bg-white/10" : "text-slate-500 hover:bg-slate-900/5")}>
-            <X className="h-5 w-5" />
+        {onClose ? (
+          <button type="button" aria-label={t("layout.closeMenu")} onClick={onClose} className={iconBtn}><X className="h-5 w-5" /></button>
+        ) : onToggle && (
+          <button type="button" onClick={onToggle} aria-label={collapsed ? t("layout.expandMenu") : t("layout.collapseMenu")} title={collapsed ? t("layout.expandMenu") : t("layout.collapseMenu")} className={iconBtn}>
+            {collapsed ? <PanelLeftOpen className="h-[18px] w-[18px]" /> : <PanelLeftClose className="h-[18px] w-[18px]" />}
           </button>
         )}
       </div>
 
       {/* Quick search */}
-      <div className={cx("shrink-0 pb-3", collapsed ? "px-3" : "px-3")}>
+      <div className="shrink-0 px-2.5 pb-2">
         <button type="button" data-tour="search" onClick={onSearch} aria-label={t("layout.search")}
           className={cx(
-            "flex w-full items-center gap-2.5 rounded-xl text-sm transition",
-            collapsed ? "justify-center py-2" : "px-3 py-1.5",
+            "flex h-9 w-full items-center gap-2.5 rounded-lg text-[0.84rem] transition",
+            collapsed ? "justify-center" : "px-2.5",
             dark ? "bg-white/[0.06] text-white/55 ring-1 ring-white/10 hover:bg-white/10 hover:text-white/80"
-              : "bg-white/80 text-slate-400 shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-slate-200 hover:text-slate-600 hover:ring-slate-300",
+              : "bg-white/70 text-slate-400 ring-1 ring-slate-200/90 hover:bg-white hover:text-slate-600",
           )}>
           <Search className="h-4 w-4 shrink-0" />
           {!collapsed && <><span className="flex-1 text-left">{t("layout.searchDots")}</span><Kbd dark={dark}>{isMac ? "⌘" : "Ctrl"} K</Kbd></>}
@@ -170,7 +172,7 @@ function SideBar({ menu, branding, me, onSignOut, onSearch, style, collapsed, on
       </div>
 
       {/* Menu */}
-      <nav data-tour="main-nav" className="flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden px-3 pb-4" aria-label={t("layout.mainNav")}>
+      <nav data-tour="main-nav" className="flex-1 space-y-px overflow-y-auto overflow-x-hidden px-2.5 pb-3 pt-1" aria-label={t("layout.mainNav")}>
         {menu.map((e) =>
           e.kind === "link" ? (
             <SideLink key={e.item.to} item={e.item} collapsed={collapsed} dark={dark} />
@@ -183,51 +185,33 @@ function SideBar({ menu, branding, me, onSignOut, onSearch, style, collapsed, on
         )}
       </nav>
 
-      {/* Account */}
-      <div className={cx("shrink-0 border-t p-3", dark ? "border-white/10" : "border-slate-200/80")}>
-        <AccountMenu me={me} onSignOut={onSignOut} placement="up" compact={collapsed} dark={dark} />
-        {onToggle && (
-          <button type="button" onClick={onToggle} aria-label={collapsed ? t("layout.expandMenu") : t("layout.collapseMenu")}
-            className={cx(
-              "mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition",
-              collapsed && "justify-center px-0",
-              dark ? "text-white/40 hover:bg-white/5 hover:text-white/80" : "text-slate-400 hover:bg-slate-900/[0.04] hover:text-slate-700",
-            )}>
-            {collapsed ? <ChevronsRight className="h-4 w-4" /> : <><ChevronsLeft className="h-4 w-4" /> {t("layout.collapse")}</>}
-          </button>
-        )}
+      {/* You: settings, language, help and sign out open from here */}
+      <div className={cx("shrink-0 border-t p-2", dark ? "border-white/10" : "border-slate-200/80")}>
+        <span data-tour="account-menu" className="block">
+          <UserMenu me={me} account={account} onSignOut={onSignOut} placement={collapsed ? "side" : "up"} compact={collapsed} dark={dark} />
+        </span>
       </div>
     </aside>
   );
 }
 
-/** The icon tile used by top-level menu rows. */
-function Tile({ icon: Icon, active, dark }: { icon: NavItem["icon"]; active: boolean; dark: boolean }) {
-  return (
-    <span className={cx(
-      "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all duration-200",
-      active
-        ? dark ? "bg-gradient-to-br from-[#e3cf98] to-[#a88d4e] text-[#16161a] shadow-[0_4px_14px_-4px_rgba(201,179,126,0.6)]" : "brand-tile text-white"
-        : dark ? "text-white/55 group-hover/link:text-white" : "text-slate-500 group-hover/link:text-slate-800",
-    )}>
-      <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.2 : 1.8} />
-    </span>
-  );
-}
-
-const rowBase = "group/link relative flex w-full items-center gap-3 rounded-xl text-[0.875rem] font-medium transition-all duration-200";
+const rowBase = "group/link relative flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[0.875rem] font-medium transition-colors duration-150";
 const rowTone = (active: boolean, dark: boolean) => dark
-  ? active ? "bg-gradient-to-r from-white/[0.12] to-white/[0.04] text-[#f1e4bf] ring-1 ring-[#c9b37e]/25" : "text-white/65 hover:bg-white/[0.06] hover:text-white"
-  : active ? "bg-white text-slate-900 shadow-[0_1px_2px_rgba(20,20,30,0.06),0_6px_16px_-8px_rgba(20,20,30,0.18)] ring-1 ring-slate-900/[0.06]" : "text-slate-600 hover:bg-slate-900/[0.04] hover:text-slate-900";
+  ? active ? "bg-white/[0.09] text-white" : "text-white/65 hover:bg-white/[0.05] hover:text-white"
+  : active ? "bg-slate-900/[0.065] text-slate-900" : "text-slate-600 hover:bg-slate-900/[0.04] hover:text-slate-900";
+const iconTone = (active: boolean, dark: boolean) => dark
+  ? active ? "text-[#e3cf98]" : "text-white/45 group-hover/link:text-white/80"
+  : active ? "text-brand-ink" : "text-slate-400 group-hover/link:text-slate-600";
 
 function SideLink({ item, collapsed, dark }: { item: NavItem; collapsed: boolean; dark: boolean }) {
+  const Icon = item.icon;
   return (
     <NavLink to={item.to} end={item.to === "/"} aria-label={collapsed ? item.label : undefined}
-      className={({ isActive }) => cx(rowBase, collapsed ? "justify-center p-1.5" : "py-1 pl-1 pr-3", rowTone(isActive, dark))}>
+      className={({ isActive }) => cx(rowBase, collapsed && "justify-center px-0", rowTone(isActive, dark))}>
       {({ isActive }) => (
         <>
-          {isActive && !collapsed && <span aria-hidden className={cx("nav-indicator absolute -left-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full", dark ? "bg-[#c9b37e]" : "bg-brand")} />}
-          <Tile icon={item.icon} active={isActive} dark={dark} />
+          {isActive && !collapsed && <span aria-hidden className={cx("nav-indicator absolute -left-2.5 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full", dark ? "bg-[#c9b37e]" : "bg-brand")} />}
+          <Icon className={cx("h-[18px] w-[18px] shrink-0", iconTone(isActive, dark))} strokeWidth={isActive ? 2.1 : 1.8} />
           {!collapsed && <span className="truncate">{item.label}</span>}
           {collapsed && <Tip>{item.label}</Tip>}
         </>
@@ -236,34 +220,41 @@ function SideLink({ item, collapsed, dark }: { item: NavItem; collapsed: boolean
   );
 }
 
-/** A module heading; a click opens it to show its pages (and closes the others). */
+/** A module heading; a click opens it to show its pages (and closes the others). Pages with a
+ * section (Customer Service) are listed under small headings. */
 function SideGroup({ group, dark, active, open, onToggle }: { group: NavGroup; dark: boolean; active: boolean; open: boolean; onToggle: () => void }) {
+  const t = useT();
   const id = `menu-${group.id}`;
+  const Icon = group.icon;
   return (
     <div>
       <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={id}
-        className={cx(rowBase, "py-1 pl-1 pr-2", active && !open ? rowTone(true, dark) : rowTone(false, dark))}>
-        <Tile icon={group.icon} active={active} dark={dark} />
+        className={cx(rowBase, rowTone(active && !open, dark), active && open && (dark ? "text-white" : "text-slate-900"))}>
+        <Icon className={cx("h-[18px] w-[18px] shrink-0", iconTone(active, dark))} strokeWidth={active ? 2.1 : 1.8} />
         <span className="flex-1 truncate text-left">{group.label}</span>
-        {!open && <span className={cx("rounded-md px-1.5 text-[0.68rem] font-semibold", dark ? "bg-white/10 text-white/50" : "bg-slate-900/[0.05] text-slate-400")}>{group.items.filter((i) => !i.setup).length}</span>}
-        <ChevronDown className={cx("h-4 w-4 shrink-0 transition-transform duration-200", open ? "rotate-180" : "", dark ? "text-white/40" : "text-slate-400")} />
+        <ChevronRight className={cx("h-3.5 w-3.5 shrink-0 transition-transform duration-200", open && "rotate-90", dark ? "text-white/35" : "text-slate-400")} />
       </button>
       {/* Height animates via grid rows, so long modules still open smoothly. */}
       <div id={id} className={cx("grid transition-[grid-template-rows] duration-200 ease-out", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
         <ul className="overflow-hidden">
-          <div className={cx("relative ml-[19px] mt-0.5 mb-1.5 border-l pl-3", dark ? "border-white/10" : "border-slate-200")}>
-            {group.items.map((i) => (
+          <div className={cx("relative ml-[18px] mb-1 mt-px border-l pl-2", dark ? "border-white/10" : "border-slate-200/90")}>
+            {group.items.map((i, n) => (
               <li key={i.to} className="list-none">
+                {i.section && i.section !== group.items[n - 1]?.section && (
+                  <p className={cx("px-2.5 pb-0.5 pt-2.5 text-[0.65rem] font-semibold uppercase tracking-[0.12em]", dark ? "text-white/35" : "text-slate-400")}>
+                    {t(`layout.sections.${i.section}`)}
+                  </p>
+                )}
                 <NavLink to={i.to} end tabIndex={open ? undefined : -1}
                   className={({ isActive }) => cx(
-                    "relative flex items-center gap-2 rounded-lg px-2.5 py-[7px] text-[0.84rem] transition",
+                    "relative flex h-8 items-center gap-2 rounded-md px-2.5 text-[0.84rem] transition-colors",
                     dark
                       ? isActive ? "bg-white/[0.08] font-medium text-[#f1e4bf]" : "text-white/55 hover:bg-white/[0.05] hover:text-white"
-                      : isActive ? "bg-white font-medium text-slate-900 shadow-[0_1px_2px_rgba(20,20,30,0.06)] ring-1 ring-slate-900/[0.05]" : "text-slate-500 hover:bg-slate-900/[0.04] hover:text-slate-900",
+                      : isActive ? "bg-slate-900/[0.065] font-medium text-slate-900" : "text-slate-500 hover:bg-slate-900/[0.04] hover:text-slate-900",
                   )}>
                   {({ isActive }) => (
                     <>
-                      {isActive && <span aria-hidden className={cx("absolute -left-[13.5px] top-1/2 h-4 w-[2px] -translate-y-1/2 rounded-full", dark ? "bg-[#c9b37e]" : "bg-brand")} />}
+                      {isActive && <span aria-hidden className={cx("absolute -left-[9.5px] top-1/2 h-4 w-[2px] -translate-y-1/2 rounded-full", dark ? "bg-[#c9b37e]" : "bg-brand")} />}
                       <span className="truncate">{i.label}</span>
                     </>
                   )}
@@ -279,22 +270,13 @@ function SideGroup({ group, dark, active, open, onToggle }: { group: NavGroup; d
 
 /** Collapsed sidebar: a module is an icon; a click pops its pages out to the side. */
 function CollapsedGroup({ group, dark, active }: { group: NavGroup; dark: boolean; active: boolean }) {
+  const t = useT();
   const [rect, setRect] = useState<DOMRect | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
   useEffect(() => setRect(null), [pathname]);
-  useEffect(() => {
-    if (!rect) return;
-    const close = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (!panel.current?.contains(t) && !btn.current?.contains(t)) setRect(null);
-    };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setRect(null); };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
-  }, [rect]);
+  useDismiss(!!rect, [panel, btn], () => setRect(null));
   // Keep the pop-out on screen when the module sits low in the menu.
   const [top, setTop] = useState(0);
   useLayoutEffect(() => {
@@ -302,19 +284,26 @@ function CollapsedGroup({ group, dark, active }: { group: NavGroup; dark: boolea
     const h = panel.current.offsetHeight;
     setTop(Math.max(8, Math.min(rect.top - 8, window.innerHeight - h - 8)));
   }, [rect]);
+  const Icon = group.icon;
   return (
     <>
       <button ref={btn} type="button" aria-label={group.label} aria-expanded={!!rect}
         onClick={() => setRect((r) => (r ? null : btn.current!.getBoundingClientRect()))}
-        className={cx(rowBase, "justify-center p-1.5", rowTone(active || !!rect, dark))}>
-        <Tile icon={group.icon} active={active} dark={dark} />
+        className={cx(rowBase, "justify-center px-0", rowTone(active || !!rect, dark))}>
+        <Icon className={cx("h-[18px] w-[18px]", iconTone(active, dark))} strokeWidth={active ? 2.1 : 1.8} />
         {!rect && <Tip>{group.label}</Tip>}
       </button>
       {rect && createPortal(
-        <div ref={panel} style={{ top, left: rect.right + 10 }}
-          className="pop-in fixed z-[70] w-60 rounded-2xl border border-slate-200/80 bg-white/95 p-1.5 text-slate-900 shadow-[0_20px_50px_-12px_rgba(15,20,35,0.3)] backdrop-blur-xl">
+        <div ref={panel} style={{ top, left: rect.right + 10 }} className={cx(POP, "fixed z-[70] w-60 p-1.5")}>
           <p className="px-2.5 pb-1 pt-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-slate-400">{group.label}</p>
-          {group.items.map((i) => <DropRow key={i.to} item={i} />)}
+          {group.items.map((i, n) => (
+            <div key={i.to}>
+              {i.section && i.section !== group.items[n - 1]?.section && (
+                <p className="px-2.5 pb-0.5 pt-2 text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-slate-400">{t(`layout.sections.${i.section}`)}</p>
+              )}
+              <PopLink item={i} />
+            </div>
+          ))}
         </div>,
         document.body,
       )}
@@ -344,15 +333,44 @@ function DropRow({ item }: { item: NavItem }) {
   );
 }
 
+/** A compact page row in a pop-up menu: icon and name, the hint as a tooltip. */
+function PopLink({ item }: { item: NavItem }) {
+  const Icon = item.icon;
+  return (
+    <NavLink to={item.to} end title={item.hint || undefined}
+      className={({ isActive }) => cx(POP_ROW, isActive && "bg-slate-100 font-medium text-slate-900")}>
+      <Icon className="h-4 w-4 shrink-0 text-slate-400" /><span className="truncate">{item.label}</span>
+    </NavLink>
+  );
+}
+
 function BrandMarkSquare({ branding }: { branding?: Branding }) {
   const name = branding?.platform_name ?? "KK BSS";
-  if (branding?.favicon_url) return <img src={branding.favicon_url} alt={name} className="h-9 w-9 rounded-xl object-contain" />;
-  return <div className="brand-tile flex h-9 w-9 items-center justify-center rounded-xl text-sm font-bold text-white">{name.slice(0, 2).toUpperCase()}</div>;
+  if (branding?.favicon_url) return <img src={branding.favicon_url} alt={name} className="h-8 w-8 rounded-lg object-contain" />;
+  return <div className="brand-tile flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold text-white">{name.slice(0, 2).toUpperCase()}</div>;
 }
+
+/** Closes a pop-up on a click outside `inside` or on Escape. */
+function useDismiss(open: boolean, inside: React.RefObject<HTMLElement | null>[], close: () => void) {
+  const latest = useRef(close);
+  latest.current = close;
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: MouseEvent) => { if (!inside.some((r) => r.current?.contains(e.target as Node))) latest.current(); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") latest.current(); };
+    document.addEventListener("mousedown", down);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", down); document.removeEventListener("keydown", esc); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+}
+
+const POP = "pop-in rounded-xl border border-slate-200/80 bg-white/95 text-slate-900 shadow-[0_18px_48px_-12px_rgba(15,20,35,0.28)] backdrop-blur-xl";
+const POP_ROW = "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-left text-[0.85rem] text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900";
 
 /* ───────────────────────────── Header bar ───────────────────────────── */
 
-function HeaderBar({ me, onSignOut, onSearch, onMenu }: { me: Me; onSignOut: () => void; onSearch: () => void; onMenu: () => void }) {
+function HeaderBar({ me, account, onSignOut, onSearch, onMenu }: { me: Me; account: NavGroup[]; onSignOut: () => void; onSearch: () => void; onMenu: () => void }) {
   const t = useT();
   const { pathname } = useLocation();
   const here = useNav().find(pathname);
@@ -387,7 +405,8 @@ function HeaderBar({ me, onSignOut, onSearch, onMenu }: { me: Me; onSignOut: () 
           <Search className="h-5 w-5" />
         </button>
         <HelpButton />
-        <span data-tour="account-menu"><AccountMenu me={me} onSignOut={onSignOut} placement="down" compact /></span>
+        {/* On a wide screen your menu is at the bottom of the sidebar. */}
+        <span data-tour="account-menu" className="lg:hidden"><UserMenu me={me} account={account} onSignOut={onSignOut} placement="down" compact /></span>
       </div>
     </header>
   );
@@ -395,7 +414,7 @@ function HeaderBar({ me, onSignOut, onSearch, onMenu }: { me: Me; onSignOut: () 
 
 /* ───────────────────────────── Top bar (Minimal theme) ───────────────────────────── */
 
-function TopBar({ menu, branding, me, onSignOut, onSearch, onMenu }: BarProps & { onMenu: () => void }) {
+function TopBar({ menu, account, branding, me, onSignOut, onSearch, onMenu }: BarProps & { onMenu: () => void }) {
   const t = useT();
   const { pathname } = useLocation();
   const pill = (active: boolean) => cx(
@@ -437,7 +456,7 @@ function TopBar({ menu, branding, me, onSignOut, onSearch, onMenu }: BarProps & 
             <Search className="h-4 w-4" /><span className="hidden pr-4 text-sm text-slate-400 md:inline">{t("layout.search")}</span><span className="hidden md:inline"><Kbd>{isMac ? "⌘" : "Ctrl"} K</Kbd></span>
           </button>
           <HelpButton />
-          <span data-tour="account-menu"><AccountMenu me={me} onSignOut={onSignOut} placement="down" compact /></span>
+          <span data-tour="account-menu"><UserMenu me={me} account={account} onSignOut={onSignOut} placement="down" compact /></span>
         </div>
       </div>
     </header>
@@ -446,87 +465,178 @@ function TopBar({ menu, branding, me, onSignOut, onSearch, onMenu }: BarProps & 
 
 /* ───────────────────────────── Account menu ───────────────────────────── */
 
-function AccountMenu({ me, onSignOut, placement, compact, dark }: { me: Me; onSignOut: () => void; placement: "up" | "down"; compact?: boolean; dark?: boolean }) {
+/**
+ * The menu that opens from your name: your account, the admin modules (Settings, Master data,
+ * Developers), language, help and sign out. Modules and language open a side panel on hover
+ * or click, or, on a phone, slide in place of the list with a way back.
+ */
+function UserMenu({ me, account, onSignOut, placement, compact, dark }: {
+  me: Me; account: NavGroup[]; onSignOut: () => void; placement: "up" | "side" | "down"; compact?: boolean; dark?: boolean;
+}) {
   const t = useT();
-  const canSecurity = me?.permissions.includes("platform.settings.manage");
+  const { languages, lang, choice, setLanguage, accountLanguage } = useI18n();
+  const { openCenter } = useHelp();
+  const [open, setOpen] = useState(false);
+  const [sub, setSub] = useState<{ id: string; row: DOMRect } | null>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const fly = useRef<HTMLDivElement>(null);
+  const { pathname } = useLocation();
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => { if (!open) setSub(null); }, [open]);
+  useDismiss(open, [btn, panel, fly], () => setOpen(false));
+  const narrow = typeof window !== "undefined" && window.innerWidth < 640;
+
+  // Where the menu opens: above your name, beside the folded sidebar, or under the avatar.
+  const [pos, setPos] = useState<CSSProperties>({ visibility: "hidden" });
+  useLayoutEffect(() => {
+    if (!open || !btn.current) return;
+    const r = btn.current.getBoundingClientRect();
+    const W = window.innerWidth, H = window.innerHeight;
+    const width = Math.min(placement === "up" ? Math.max(r.width, 264) : 272, W - 16);
+    if (placement === "up") setPos({ left: Math.max(8, r.left), bottom: H - r.top + 6, width });
+    else if (placement === "side") setPos({ left: r.right + 10, bottom: Math.max(8, H - r.bottom), width });
+    else setPos({ right: Math.max(8, W - r.right), top: r.bottom + 8, width });
+  }, [open, placement]);
+
+  // The side panel sits next to the row that opened it, kept on screen.
+  const [flyPos, setFlyPos] = useState<CSSProperties>({ visibility: "hidden" });
+  useLayoutEffect(() => {
+    if (!sub || narrow || !panel.current || !fly.current) return;
+    const p = panel.current.getBoundingClientRect();
+    const w = fly.current.offsetWidth, h = fly.current.offsetHeight;
+    const W = window.innerWidth, H = window.innerHeight;
+    const left = p.right + 6 + w <= W - 8 ? p.right + 6 : Math.max(8, p.left - 6 - w);
+    setFlyPos({ left, top: Math.max(8, Math.min(sub.row.top - 6, H - h - 8)) });
+  }, [sub, narrow]);
+
+  const openSub = (id: string, el: HTMLElement) => setSub({ id, row: el.getBoundingClientRect() });
+  const plain = { onMouseEnter: () => !narrow && setSub(null) };
+  const langName = (code: string) => languages.find((l) => l.code === code)?.name ?? code;
+
   const avatar = (size: string) => (
     <span className={cx("brand-avatar flex shrink-0 items-center justify-center rounded-full font-semibold text-white", size)}>{initials(me?.full_name)}</span>
   );
-  return (
-    <Popover align={placement === "up" ? "left" : "right"} placement={placement} full={placement === "up"}
-      button={() => placement === "up" && !compact ? (
-        <span className={cx("flex w-full items-center gap-3 rounded-xl p-2 text-left transition", dark ? "hover:bg-white/[0.06]" : "hover:bg-slate-900/[0.04]")}>
-          {avatar("h-9 w-9 text-sm")}
-          <span className="min-w-0 flex-1">
-            <span className={cx("block truncate text-sm font-medium", dark ? "text-white" : "text-slate-900")}>{me?.full_name}</span>
-            <span className={cx("block truncate text-xs", dark ? "text-white/45" : "text-slate-500")}>{me?.tenant_name}</span>
-          </span>
-          <ChevronDown className={cx("h-4 w-4 rotate-180", dark ? "text-white/40" : "text-slate-400")} />
-        </span>
-      ) : (
-        <span className={cx("flex items-center justify-center rounded-full p-0.5 ring-2 ring-transparent transition hover:ring-slate-300", placement === "up" && "w-full")} aria-label={t("layout.account")}>
-          {avatar("h-9 w-9 text-sm")}
-        </span>
-      )}>
-      <div className="w-64 p-1.5">
-        <div className="flex items-center gap-3 rounded-lg px-2.5 py-2.5">
-          {avatar("h-10 w-10")}
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-slate-900">{me?.full_name}</p>
-            <p className="truncate text-xs text-slate-500">{me?.email}</p>
-          </div>
-        </div>
-        <div className="mx-2.5 mb-1.5 rounded-lg bg-slate-50 px-2.5 py-2 text-xs text-slate-500">
-          <span className="font-medium text-slate-700">{me?.tenant_name}</span>
-          {me?.roles.length ? <> · {me.roles.join(", ")}</> : null}
-        </div>
-        <div className="my-1 h-px bg-slate-100" />
-        <MenuRow to="/me/appearance" icon={<Palette className="h-4 w-4" />}>{t("layout.myAppearance")}</MenuRow>
-        {canSecurity && <MenuRow to="/settings/security" icon={<ShieldCheck className="h-4 w-4" />}>{t("layout.security")}</MenuRow>}
-        {me?.permissions.includes(VIEW_AS) && <MenuRow to="/view-as" icon={<Eye className="h-4 w-4" />}>{t("viewAs.menu")}</MenuRow>}
-        <div className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-sm text-slate-700">
-          <span>{t("language.label")}</span>
-          <LanguagePicker className="[&_select]:max-w-[9.5rem] [&_svg]:hidden" />
-        </div>
-        <button type="button" onClick={onSignOut} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-slate-700 hover:bg-red-50 hover:text-red-700">
-          <LogOut className="h-4 w-4" /> {t("layout.signOut")}
+  const SubRow = ({ id, icon, label, value }: { id: string; icon: ReactNode; label: string; value?: string }) => (
+    <button type="button" aria-haspopup="menu" aria-expanded={sub?.id === id}
+      onMouseEnter={(e) => !narrow && openSub(id, e.currentTarget)} onClick={(e) => openSub(id, e.currentTarget)}
+      className={cx(POP_ROW, sub?.id === id && "bg-slate-100 text-slate-900")}>
+      <span className="text-slate-400">{icon}</span>
+      <span className="flex-1 truncate">{label}</span>
+      {value && <span className="truncate text-xs text-slate-400">{value}</span>}
+      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+    </button>
+  );
+
+  const subContent = (id: string): { title: string; body: ReactNode } | null => {
+    if (id === "language") {
+      const pick = (code: string | null) => { void setLanguage(code); };
+      const Opt = ({ code, label }: { code: string | null; label: string }) => (
+        <button type="button" onClick={() => pick(code)} className={cx(POP_ROW, choice === code && "font-medium text-slate-900")}>
+          <span className="flex-1 truncate">{label}</span>
+          {choice === code && <Check className="h-4 w-4 text-brand-ink" />}
         </button>
-      </div>
-    </Popover>
+      );
+      return {
+        title: t("language.label"),
+        body: <>
+          <Opt code={null} label={t("language.accountDefault", { name: langName(accountLanguage) })} />
+          {languages.map((l) => <Opt key={l.code} code={l.code} label={l.name} />)}
+        </>,
+      };
+    }
+    const g = account.find((x) => x.id === id);
+    return g ? { title: g.label, body: g.items.map((i) => <PopLink key={i.to} item={i} />) } : null;
+  };
+  const opened = sub ? subContent(sub.id) : null;
+
+  return (
+    <>
+      <button ref={btn} type="button" aria-haspopup="menu" aria-expanded={open} aria-label={t("layout.account")} onClick={() => setOpen((v) => !v)}
+        className={cx("block w-full outline-none", !(placement === "up" && !compact) && "w-auto", placement === "side" && "mx-auto")}>
+        {placement === "up" && !compact ? (
+          <span className={cx("flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors",
+            open ? (dark ? "bg-white/[0.08]" : "bg-slate-900/[0.06]") : dark ? "hover:bg-white/[0.06]" : "hover:bg-slate-900/[0.04]")}>
+            {avatar("h-8 w-8 text-xs")}
+            <span className="min-w-0 flex-1">
+              <span className={cx("block truncate text-[0.84rem] font-medium leading-tight", dark ? "text-white" : "text-slate-900")}>{me?.full_name}</span>
+              <span className={cx("block truncate text-xs leading-tight", dark ? "text-white/45" : "text-slate-500")}>{me?.tenant_name}</span>
+            </span>
+            <ChevronsUpDown className={cx("h-4 w-4 shrink-0", dark ? "text-white/40" : "text-slate-400")} />
+          </span>
+        ) : (
+          <span className="flex items-center justify-center rounded-full p-0.5 ring-2 ring-transparent transition hover:ring-slate-300">{avatar("h-8 w-8 text-xs")}</span>
+        )}
+      </button>
+      {open && createPortal(
+        <div ref={panel} role="menu" style={pos} className={cx(POP, "fixed z-[70] p-1.5")}>
+          {narrow && sub && opened ? (
+            <>
+              <button type="button" onClick={() => setSub(null)} className={cx(POP_ROW, "font-medium text-slate-900")}>
+                <ChevronLeft className="h-4 w-4 text-slate-400" /> {opened.title}
+              </button>
+              <div className="my-1 h-px bg-slate-100" />
+              <div className="max-h-[60vh] overflow-y-auto">{opened.body}</div>
+            </>
+          ) : (
+            <>
+              <div className="flex items-center gap-2.5 px-2.5 pb-2 pt-1.5" {...plain}>
+                {avatar("h-9 w-9 text-sm")}
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-slate-900">{me?.full_name}</p>
+                  <p className="truncate text-xs text-slate-500">{me?.email}</p>
+                </div>
+              </div>
+              <p className="mx-1 mb-1 truncate rounded-md bg-slate-50 px-2 py-1.5 text-xs text-slate-500" {...plain}>
+                <span className="font-medium text-slate-700">{me?.tenant_name}</span>
+                {me?.roles.length ? <> · {me.roles.join(", ")}</> : null}
+              </p>
+              {account.length > 0 && <div className="my-1 h-px bg-slate-100" />}
+              {account.map((g) => {
+                const Icon = g.icon;
+                return <SubRow key={g.id} id={g.id} icon={<Icon className="h-4 w-4" />} label={g.label} />;
+              })}
+              <div className="my-1 h-px bg-slate-100" />
+              <Link to="/me/appearance" className={POP_ROW} {...plain}><Palette className="h-4 w-4 text-slate-400" />{t("layout.myAppearance")}</Link>
+              {me?.permissions.includes(VIEW_AS) && <Link to="/view-as" className={POP_ROW} {...plain}><Eye className="h-4 w-4 text-slate-400" />{t("viewAs.menu")}</Link>}
+              {languages.length > 1 && <SubRow id="language" icon={<Languages className="h-4 w-4" />} label={t("language.label")} value={langName(lang)} />}
+              <button type="button" className={POP_ROW} {...plain} onClick={() => { setOpen(false); openCenter(true); }}>
+                <CircleHelp className="h-4 w-4 text-slate-400" />{t("layout.helpGuides")}
+              </button>
+              <div className="my-1 h-px bg-slate-100" />
+              <button type="button" onClick={onSignOut} {...plain} className={cx(POP_ROW, "hover:bg-red-50 hover:text-red-700")}>
+                <LogOut className="h-4 w-4 text-slate-400" /> {t("layout.signOut")}
+              </button>
+            </>
+          )}
+        </div>,
+        document.body,
+      )}
+      {open && !narrow && sub && opened && createPortal(
+        <div ref={fly} role="menu" aria-label={opened.title} style={flyPos} className={cx(POP, "fixed z-[71] max-h-[calc(100vh-16px)] w-60 overflow-y-auto p-1.5")}>
+          <p className="px-2.5 pb-1 pt-1 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-slate-400">{opened.title}</p>
+          {opened.body}
+        </div>,
+        document.body,
+      )}
+    </>
   );
 }
 
-function MenuRow({ to, icon, children }: { to: string; icon: ReactNode; children: ReactNode }) {
-  return <Link to={to} className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-slate-700 hover:bg-slate-50 hover:text-slate-900">{icon}{children}</Link>;
-}
-
 /** A button that opens a floating panel; closes on outside click, Escape or navigation. */
-function Popover({ button, children, align = "left", placement = "down", full }: {
-  button: (open: boolean) => ReactNode; children: ReactNode; align?: "left" | "right"; placement?: "up" | "down"; full?: boolean;
-}) {
+function Popover({ button, children, align = "left" }: { button: (open: boolean) => ReactNode; children: ReactNode; align?: "left" | "right" }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
   useEffect(() => setOpen(false), [pathname]);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
-  }, [open]);
+  useDismiss(open, [ref], () => setOpen(false));
   return (
-    <div ref={ref} className={cx("relative", full && "w-full")}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={cx("block outline-none", full && "w-full")}>
+    <div ref={ref} className="relative">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="block outline-none">
         {button(open)}
       </button>
       {open && (
-        <div className={cx(
-          "pop-in absolute z-50 rounded-2xl border border-slate-200/80 bg-white/95 text-slate-900 shadow-[0_20px_50px_-12px_rgba(15,20,35,0.25)] backdrop-blur-xl",
-          placement === "up" ? "bottom-full mb-2" : "top-full mt-2",
-          align === "right" ? "right-0" : "left-0",
-        )}>
+        <div className={cx(POP, "absolute top-full z-50 mt-2 rounded-2xl", align === "right" ? "right-0" : "left-0")}>
           {children}
         </div>
       )}

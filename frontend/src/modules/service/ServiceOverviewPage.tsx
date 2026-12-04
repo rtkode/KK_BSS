@@ -1,4 +1,7 @@
-import { AlertTriangle, BarChart3, Bell, Bot, BookOpen, CircleHelp, Headphones, MessagesSquare, Smile, Sparkles, Zap } from "lucide-react";
+import { AlertTriangle, BarChart3, Bell, Bot, BookOpen, CircleHelp, Clock, Hand, Headphones, MessagesSquare, Smile, Sparkles, Ticket, Zap, type LucideIcon } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { api, call } from "@/api/client";
+import { useMe } from "@/app/queries";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { PageHeader } from "@/app/AdminLayout";
@@ -39,20 +42,7 @@ export function ServiceOverviewPage() {
               sub={t("service.kpi.csatSub", { rated: fmt.num(tot.rated), csat: pct(tot.csat) })} />
           </div>
 
-          {(tot.waiting > 0 || tot.critical_alerts > 0) && (
-            <div className="mb-6 flex flex-wrap gap-3">
-              {tot.waiting > 0 && (
-                <Link to="/service/inbox?status=waiting" className="flex items-center gap-2 rounded-xl bg-amber-50 px-4 py-2.5 text-sm font-medium text-amber-900 ring-1 ring-amber-200 hover:bg-amber-100">
-                  <Headphones className="size-4" />{t("service.overview.waiting", { count: tot.waiting })}
-                </Link>
-              )}
-              {tot.critical_alerts > 0 && (
-                <Link to="/service/alerts" className="flex items-center gap-2 rounded-xl bg-red-50 px-4 py-2.5 text-sm font-medium text-red-800 ring-1 ring-red-200 hover:bg-red-100">
-                  <AlertTriangle className="size-4" />{t("service.overview.critical", { count: tot.critical_alerts })}
-                </Link>
-              )}
-            </div>
-          )}
+          <WorkQueue waiting={tot.waiting} critical={tot.critical_alerts} tenant={tenant} />
 
           <div className="mb-6 grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <Panel title={t("service.overview.trend")} icon={BarChart3} note={t("service.overview.last30")}>
@@ -136,5 +126,44 @@ function Shortcut({ to, icon: Icon, title, sub }: { to: string; icon: typeof Bot
         <span className="block text-xs text-slate-500">{sub}</span>
       </span>
     </Link>
+  );
+}
+
+/** What needs a person now, side by side: customers waiting in chats and the ticket queue.
+ * Ticket figures only for people who can see tickets. */
+function WorkQueue({ waiting, critical, tenant }: { waiting: number; critical: number; tenant: string }) {
+  const t = useT();
+  const fmt = useFmt();
+  const canTickets = !!useMe().data?.permissions.includes("tickets.view");
+  const tickets = useQuery({
+    queryKey: ["support", "tickets", "queue", tenant],
+    enabled: canTickets,
+    refetchInterval: 30000,
+    queryFn: () => call(api.GET("/api/v1/support/tickets", { params: { query: { view: "open", tenant_id: tenant || undefined } } })),
+  });
+  const c = tickets.data?.counts;
+  const items: { to: string; icon: LucideIcon; label: string; n: number; hot: boolean }[] = [
+    { to: "/service/inbox?status=waiting", icon: Headphones, label: t("service.queue.waiting"), n: waiting, hot: waiting > 0 },
+    ...(canTickets && c ? [
+      { to: "/service/tickets?view=open", icon: Ticket, label: t("service.queue.open"), n: c.open, hot: false },
+      { to: "/service/tickets?view=unassigned", icon: Hand, label: t("service.queue.unassigned"), n: c.unassigned, hot: c.unassigned > 0 },
+      { to: "/service/tickets?view=overdue", icon: Clock, label: t("service.queue.overdue"), n: c.overdue, hot: c.overdue > 0 },
+    ] : []),
+    { to: "/service/alerts", icon: AlertTriangle, label: t("service.queue.critical"), n: critical, hot: critical > 0 },
+  ];
+  return (
+    <div className="mb-6" data-tour="service-queue">
+      <p className="mb-2 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-slate-400">{t("service.queue.title")}</p>
+      <div className={cx("grid gap-3 sm:grid-cols-2", items.length > 3 ? "xl:grid-cols-5" : "xl:grid-cols-3")}>
+        {items.map(({ to, icon: Icon, label, n, hot }) => (
+          <Link key={to} to={to} className={cx("flex items-center gap-3 rounded-xl px-4 py-3 text-sm ring-1 transition hover:-translate-y-0.5",
+            hot ? "bg-amber-50 text-amber-900 ring-amber-200 hover:bg-amber-100" : "bg-white text-slate-600 ring-slate-200/80 hover:ring-slate-300")}>
+            <Icon className={cx("size-4 shrink-0", hot ? "text-amber-600" : "text-slate-400")} />
+            <span className="flex-1 truncate">{label}</span>
+            <span className={cx("text-base font-semibold tabular-nums", hot ? "text-amber-900" : "text-slate-900")}>{fmt.num(n)}</span>
+          </Link>
+        ))}
+      </div>
+    </div>
   );
 }

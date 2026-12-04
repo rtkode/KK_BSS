@@ -271,7 +271,14 @@
     "turnBackOn": "Turn it back on",
     "hideReminder": "Hide",
     "hideReminderHint": "Stop showing this reminder in this browser. Settings > Security brings it back.",
-    "myAppearance": "My appearance"
+    "myAppearance": "My appearance",
+    "helpGuides": "Help and guides",
+    "sections": {
+      "desk": "Support desk",
+      "automation": "Chatbots and answers",
+      "insights": "Monitoring",
+      "setup": "Setup"
+    }
   },
   "customizer": {
     "title": "Customize the sign-in page",
@@ -5710,7 +5717,7 @@
           },
           "menu": {
             "title": "The menu",
-            "body": "Every module you can use is here. A module opens to show its pages; what you don't have access to is not shown."
+            "body": "Every module you work in is here. A module opens to show its pages; what you don't have access to is not shown. The arrow at the top folds the menu to icons."
           },
           "search": {
             "title": "Quick search",
@@ -5722,7 +5729,7 @@
           },
           "account": {
             "title": "Your account",
-            "body": "Your appearance, language, security and sign out live here."
+            "body": "Click your name for Settings, Master data and Developers, your appearance, language, help and sign out."
           },
           "done": {
             "title": "You're set",
@@ -8483,6 +8490,14 @@
         "online": "online / offline",
         "onlineHint": "Take new chats, or stop."
       }
+    },
+    "queue": {
+      "title": "Needs a person now",
+      "waiting": "Waiting in chat",
+      "open": "Open tickets",
+      "unassigned": "Tickets nobody has",
+      "overdue": "Overdue tickets",
+      "critical": "Critical alerts"
     }
   },
   "support": {
