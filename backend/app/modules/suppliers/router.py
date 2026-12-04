@@ -544,11 +544,25 @@ class ConnectionForm(BaseModel):
     def _a(cls, v: str) -> str:
         return _one_of(v, AUTH_TYPES, "sign-in method")
 
+    @model_validator(mode="before")
+    @classmethod
+    def _base_scheme(cls, data: Any) -> Any:
+        """A bare host ("sftp.supplier.com") gets the scheme of its protocol: sftp:// for an
+        sFTP connection, https:// otherwise."""
+        if isinstance(data, dict) and isinstance(data.get("base_url"), str):
+            v = data["base_url"].strip()
+            if v and "://" not in v:
+                scheme = "sftp" if str(data.get("protocol") or "").lower() == "sftp" else "https"
+                data = {**data, "base_url": f"{scheme}://{v}"}
+        return data
+
     @field_validator("base_url", mode="before")
     @classmethod
     def _base(cls, v: Any) -> Any:
         v = v.strip() if isinstance(v, str) else v
-        return _url(v, SFTP_URL)
+        if v is not None and not SFTP_URL.match(v):
+            raise ValueError("Addresses start with https:// (or sftp:// for an sFTP server).")
+        return v
 
     @field_validator("docs_url", "token_url", "callback_url")
     @classmethod
