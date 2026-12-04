@@ -573,6 +573,21 @@ const SECRET_LABEL: Record<string, string> = { api_key: "apiKey", basic: "passwo
 const settingsIn = (x: Record<string, unknown> | undefined) =>
   Object.fromEntries(Object.entries(x ?? {}).map(([k, val]) => [k, typeof val === "boolean" ? val : String(val ?? "")]));
 
+type SftpParts = { host: string; port: string; folder: string };
+
+/** An sFTP address shown as host, port and folder (saved as sftp://host:port/folder). */
+function sftpParts(url: string | null | undefined): SftpParts {
+  const m = /^(?:sftp:\/\/)?([^/:]*)(?::(\d*))?(\/.*)?$/i.exec((url ?? "").trim());
+  return m ? { host: m[1] ?? "", port: m[2] || "22", folder: m[3] ?? "" } : { host: url ?? "", port: "22", folder: "" };
+}
+
+function sftpUrl({ host, port, folder }: SftpParts): string {
+  const h = host.trim().replace(/^sftp:\/\//i, "");
+  if (!h) return "";
+  const f = folder.trim();
+  return `sftp://${h}:${port.trim() || "22"}${f ? (f.startsWith("/") ? f : `/${f}`) : ""}`;
+}
+
 const plain = (x: string | null | undefined) => (x ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 
 /** The one integration that is this supplier's own (by its name or code), if there is exactly one. */
@@ -667,11 +682,24 @@ function ConnectionsStep({ s, index, onNext, onBack }: StepProps) {
               <Select label={t("suppliers.api.environment")} value={r.environment} onChange={(e) => patch(i, { environment: e.target.value })} options={opts(ENVIRONMENTS, (x) => t(`suppliers.env.${x}`))} />
               <Select label={t("suppliers.api.protocol")} value={r.protocol} onChange={(e) => pickProtocol(i, e.target.value)} options={opts(PROTOCOLS, (x) => t(`suppliers.protocol.${x}`))} />
             </div>
-            <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
-              <Field label={t("suppliers.api.baseUrl")} value={r.base_url} required placeholder={r.protocol === "sftp" ? "sftp://cdr.supplier.com:22/outgoing" : "https://api.supplier.com/v1"} onChange={(e) => patch(i, { base_url: e.target.value })} />
-              <Field label={t("suppliers.api.version")} value={v(r.api_version)} onChange={(e) => patch(i, { api_version: e.target.value })} />
-              <Field label={t("suppliers.api.timeout")} type="number" min={1} max={300} value={r.timeout_seconds ?? 30} onChange={(e) => patch(i, { timeout_seconds: Number(e.target.value) })} />
-            </div>
+            {r.protocol === "sftp" ? (() => {
+              const a = sftpParts(r.base_url);
+              const set = (p: Partial<SftpParts>) => patch(i, { base_url: sftpUrl({ ...a, ...p }) });
+              return (
+                <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,0.6fr)_minmax(0,1.4fr)_minmax(0,0.8fr)]">
+                  <Field label={t("suppliers.api.sftpHost")} value={a.host} required placeholder="sftp.supplier.com" onChange={(e) => set({ host: e.target.value })} />
+                  <Field label={t("suppliers.api.sftpPort")} type="number" min={1} max={65535} value={a.port} onChange={(e) => set({ port: e.target.value })} />
+                  <Field label={t("suppliers.api.sftpFolder")} value={a.folder} placeholder="/outgoing" hint={t("suppliers.api.sftpFolderHint")} onChange={(e) => set({ folder: e.target.value })} />
+                  <Field label={t("suppliers.api.timeout")} type="number" min={1} max={300} value={r.timeout_seconds ?? 30} onChange={(e) => patch(i, { timeout_seconds: Number(e.target.value) })} />
+                </div>
+              );
+            })() : (
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                <Field label={t("suppliers.api.baseUrl")} value={r.base_url} required placeholder="https://api.supplier.com/v1" onChange={(e) => patch(i, { base_url: e.target.value })} />
+                <Field label={t("suppliers.api.version")} value={v(r.api_version)} onChange={(e) => patch(i, { api_version: e.target.value })} />
+                <Field label={t("suppliers.api.timeout")} type="number" min={1} max={300} value={r.timeout_seconds ?? 30} onChange={(e) => patch(i, { timeout_seconds: Number(e.target.value) })} />
+              </div>
+            )}
             <Field label={t("suppliers.api.docs")} value={v(r.docs_url)} placeholder="https://" onChange={(e) => patch(i, { docs_url: e.target.value })} />
 
             <IntegrationBox row={r} adapters={adapters} onPick={(k) => pickAdapter(i, k)} onSetting={(k, x) => patch(i, { settings: { ...r.settings, [k]: x } })}
