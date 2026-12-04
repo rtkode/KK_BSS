@@ -30,7 +30,7 @@ def rows(table: str, where: str = "") -> int:
     engine = create_engine(db_config().url())
     try:
         with engine.connect() as c:
-            return int(c.execute(text(f"SELECT COUNT(*) FROM `{table}` {where}")).scalar() or 0)  # noqa: S608
+            return int(c.execute(text(f"SELECT COUNT(*) FROM `{table}` {where}")).scalar() or 0)
     finally:
         engine.dispose()
 
@@ -47,7 +47,7 @@ def test_fresh_start(
     stripe: FakeStripe,  # noqa: F811
     mail_server: tuple[int, Inbox],  # noqa: F811
 ) -> None:
-    pid, slug, nova, hook = _selling_shop(admin)
+    _pid, slug, nova, hook = _selling_shop(admin)
     plan = admin.client.get(f"{STORE}/stores/{slug}/destinations/IN").json()["plans"][0]
     _buy(admin, slug, hook, plan, 1)
     _buy(admin, slug, hook, plan, 2)
