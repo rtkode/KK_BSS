@@ -6921,6 +6921,11 @@ export interface components {
              * @default []
              */
             env_vars: string[];
+            /**
+             * Supplier Names
+             * @default []
+             */
+            supplier_names: string[];
         };
         /** AdjustIn */
         AdjustIn: {

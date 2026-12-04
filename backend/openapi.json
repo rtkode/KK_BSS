@@ -22918,6 +22918,14 @@
             "type": "array",
             "title": "Env Vars",
             "default": []
+          },
+          "supplier_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Supplier Names",
+            "default": []
           }
         },
         "type": "object",

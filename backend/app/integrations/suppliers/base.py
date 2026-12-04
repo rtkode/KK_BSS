@@ -301,6 +301,10 @@ class SupplierAdapter:
     # "secret", "token_url", "scope", "base_url"), "setting:<name>" (a connection setting) or
     # "secret:<name>" (an extra secret). The variables must be declared in core/config.py.
     env_fallbacks: ClassVar[dict[str, str]] = {}
+    # The supplier this integration belongs to, as words found in the supplier's name or code
+    # ("tata"). Empty for a generic integration (sFTP) that any supplier may use. A supplier
+    # whose name matches one is only offered that one and the generic ones (see own_adapter).
+    supplier_names: ClassVar[tuple[str, ...]] = ()
     operations: ClassVar[dict[str, Operation]]
     _handlers: ClassVar[dict[str, str]]
 
@@ -320,6 +324,14 @@ class SupplierAdapter:
         self.config = config
         self.masker = Masker(config.secrets())
         self.exchanges: list[Exchange] = []
+
+    @classmethod
+    def fits(cls, *names: str | None) -> bool:
+        """Whether a supplier with these names (trading name, legal name, code) may use it."""
+        if not cls.supplier_names:
+            return True
+        text = " ".join(_plain(n) for n in names if n)
+        return any(_plain(w) in text for w in cls.supplier_names)
 
     @classmethod
     def for_standard(cls, standard: str) -> Operation | None:
@@ -347,6 +359,10 @@ class SupplierAdapter:
 
     def _last_status(self) -> int | None:
         return self.exchanges[-1].status if self.exchanges else None
+
+
+def _plain(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", text.lower())
 
 
 def _ms(started: float) -> int:

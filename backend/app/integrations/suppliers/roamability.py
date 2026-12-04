@@ -57,6 +57,7 @@ class RoamabilityAdapter(HttpAdapter):
     name = "Roamability"
     description = "eSIM provisioning, prepaid packages, location zones and reseller reports."
     auth_types = ("token",)
+    supplier_names = ("roamability",)
     settings_fields = (
         Param("reseller_id", "Reseller id", "integer", required=True,
               help="Our reseller account number at Roamability (financials, location zones)."),

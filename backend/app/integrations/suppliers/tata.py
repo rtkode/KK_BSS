@@ -70,6 +70,7 @@ class TataMoveAdapter(HttpAdapter):
         "keys come from the server's .env (TATA_*) unless set here."
     )
     auth_types = ("oauth2",)
+    supplier_names = ("tata",)
     env_fallbacks: ClassVar[dict[str, str]] = {
         "token_url": "TATA_TOKEN_URL",
         "scope": "TATA_SCOPE",

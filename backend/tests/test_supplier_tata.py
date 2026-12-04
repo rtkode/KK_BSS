@@ -165,9 +165,36 @@ def test_config_for_reads_env() -> None:
         id="c1", supplier_id="s1", name="Tata", environment="production", protocol="rest",
         base_url="https://api.move.tatacommunications.com", auth_type="oauth2", username=None,
         secret_enc=None, header_name=None, token_url=None, scope=None, private_key_enc=None,
-        settings={}, timeout_seconds=30, adapter="tata",
+        settings={}, timeout_seconds=30, adapter="tata", supplier=None,
     )  # fmt: skip
     config = supplier_api.config_for(conn, _settings())  # type: ignore[arg-type]
     assert config.username == "cid" and config.secret == CLIENT_SECRET
     assert config.token_url and config.token_url.endswith("/api-connect/token")
     assert config.settings["initiator_id"] == "INIT-7"
+
+
+def test_each_supplier_gets_its_own_integration() -> None:
+    from app.integrations.suppliers import ADAPTERS, allowed_for, own_adapter
+
+    roam, sftp = ADAPTERS["roamability"], ADAPTERS["sftp"]
+    assert own_adapter("Tata Communications", None, "TATA") is TataMoveAdapter
+    assert own_adapter("Roamability", None, "ROAM") is roam
+    assert not allowed_for(roam, "Tata Communications", None, "TATA")
+    assert allowed_for(sftp, "Tata Communications", None, "TATA")
+    # A supplier no integration belongs to by name may use any.
+    assert own_adapter("Acme Mobile", None, "ACME") is None
+    assert allowed_for(roam, "Acme Mobile", None, "ACME")
+
+
+def test_tata_connection_uses_tata_not_another_suppliers() -> None:
+    tata = SimpleNamespace(name="Tata Communications", legal_name=None, code="TATA")
+    other = SimpleNamespace(name="Acme Mobile", legal_name=None, code="ACME")
+
+    def conn(supplier: Any, adapter: str | None, protocol: str = "rest") -> Any:
+        return SimpleNamespace(supplier=supplier, adapter=adapter, protocol=protocol)
+
+    assert supplier_api.adapter_key(conn(tata, None)) == "tata"
+    assert supplier_api.adapter_key(conn(tata, "roamability")) == "tata"
+    assert supplier_api.adapter_key(conn(tata, None, "sftp")) == "sftp"
+    assert supplier_api.adapter_key(conn(other, "roamability")) == "roamability"
+    assert supplier_api.adapter_key(conn(other, None)) is None

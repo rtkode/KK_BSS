@@ -87,6 +87,8 @@ class AdapterOut(BaseModel):
     operations: list[OperationOut]
     # Server environment variables (.env) the integration falls back on, e.g. TATA_CLIENT_ID.
     env_vars: list[str] = []
+    # Words of the supplier's name it belongs to; empty for a generic one (sFTP).
+    supplier_names: list[str] = []
 
 
 class StandardOut(BaseModel):
@@ -193,6 +195,7 @@ def _adapter(a: type[SupplierAdapter]) -> AdapterOut:
             changes_service=o.changes_service, standard=o.standard,
         ) for o in a.operations.values()],
         env_vars=list(a.env_fallbacks.values()),
+        supplier_names=list(a.supplier_names),
     )  # fmt: skip
 
 

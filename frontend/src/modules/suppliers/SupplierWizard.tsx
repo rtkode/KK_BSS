@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, ArrowRight, Check as CheckIcon, CircleCheck, Plus, Search, Trash2, Wifi } from "lucide-react";
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, call, type Schemas } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
@@ -573,16 +573,35 @@ const SECRET_LABEL: Record<string, string> = { api_key: "apiKey", basic: "passwo
 const settingsIn = (x: Record<string, unknown> | undefined) =>
   Object.fromEntries(Object.entries(x ?? {}).map(([k, val]) => [k, typeof val === "boolean" ? val : String(val ?? "")]));
 
+const plain = (x: string | null | undefined) => (x ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+
+/** The one integration that is this supplier's own (by its name or code), if there is exactly one. */
+function ownAdapter(adapters: Adapter[], s: Supplier): Adapter | undefined {
+  const text = [s.name, s.legal_name, s.code].map(plain).join(" ");
+  const hits = adapters.filter((a) => a.supplier_names.length > 0 && a.supplier_names.some((w) => text.includes(plain(w))));
+  return hits.length === 1 ? hits[0] : undefined;
+}
+
+/** A supplier is offered its own integration and the generic ones (sFTP), never another supplier's.
+ * Only a supplier none of the integrations belongs to sees them all. */
+function allowedAdapters(adapters: Adapter[], s: Supplier): Adapter[] {
+  const own = ownAdapter(adapters, s);
+  return adapters.filter((a) => a.supplier_names.length === 0 || !own || a.key === own.key);
+}
+
 function ConnectionsStep({ s, index, onNext, onBack }: StepProps) {
   const t = useT();
   const rights = useSupplierRights();
   const qc = useQueryClient();
-  const adapters = useAdapters().data?.adapters ?? [];
+  const allAdapters = useAdapters().data?.adapters;
+  const adapters = useMemo(() => allowedAdapters(allAdapters ?? [], s), [allAdapters, s]);
+  const own = ownAdapter(adapters, s);
   const blank = (n: number): ConnRow => ({
     key: `new-${n}-${Date.now()}`, name: n === 0 ? t("suppliers.api.defaultName") : "", purpose: "provisioning", environment: "production", protocol: "rest",
     base_url: "", auth_type: "api_key", header_name: "X-API-Key", their_ips: "", timeout_seconds: 30, is_active: true,
     secret_set: false, secret_hint: null, callback_secret_set: false, callback_secret_hint: null, clear_secret: false, clear_callback_secret: false,
     adapter: null, settings: {}, clear_private_key: false,
+    ...(own ? { adapter: own.key, auth_type: own.auth_types[0] ?? "none" } : {}),
   });
   const [rows, setRows] = useState<ConnRow[]>(() =>
     s.connections.length ? s.connections.map((c) => ({ ...c, key: c.id, their_ips: c.their_ips.join(", "), settings: settingsIn(c.settings), clear_secret: false, clear_callback_secret: false, clear_private_key: false })) : [],
@@ -599,6 +618,15 @@ function ConnectionsStep({ s, index, onNext, onBack }: StepProps) {
     else patch(i, { protocol, adapter: r.adapter === "sftp" ? null : r.adapter });
   };
   const [dirty, setDirty] = useState(false);
+  /** A web API connection with no integration, or another supplier's, gets this supplier's own. */
+  useEffect(() => {
+    if (!own) return;
+    const allowed = new Set(adapters.map((a) => a.key));
+    const fix = (r: ConnRow) => r.protocol !== "sftp" && (!r.adapter || !allowed.has(r.adapter));
+    if (!rows.some(fix)) return;
+    setDirty(true);
+    setRows((rs) => rs.map((r) => (fix(r) ? { ...r, adapter: own.key, auth_type: own.auth_types.includes(r.auth_type ?? "") ? r.auth_type : own.auth_types[0] ?? "none" } : r)));
+  }, [own, adapters, rows]);
   const patch = (i: number, p: Partial<ConnRow>) => { setDirty(true); setRows((r) => r.map((x, j) => (j === i ? { ...x, ...p } : x))); };
   const save = useStepSave(s, () => {
     const connections = rows.map(({ key: _k, secret_set: _a, secret_hint: _b, callback_secret_set: _c, callback_secret_hint: _d, last_test_ok: _e, last_test_message: _f, last_test_at: _g, private_key_set: _h, private_key_hint: _i, ...r }) => ({

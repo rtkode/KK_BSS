@@ -24,7 +24,9 @@ from app.integrations.suppliers import (
     ConnectionConfig,
     OperationResult,
     SupplierAdapter,
+    allowed_for,
     get_adapter,
+    own_adapter,
 )
 from app.integrations.suppliers.base import Masker
 from app.models import Supplier, SupplierApiCall, SupplierConnection
@@ -35,10 +37,18 @@ MESSAGE_LIMIT = 500
 
 
 def adapter_key(c: SupplierConnection) -> str | None:
-    """The connection's adapter; an sFTP connection uses the sFTP one unless told otherwise."""
-    if c.adapter:
-        return c.adapter
-    return "sftp" if c.protocol == "sftp" else None
+    """The connection's adapter. A supplier only ever uses its own integration (or a generic
+    one): a web API connection with none chosen, or with another supplier's, uses the
+    supplier's own when there is one. An sFTP connection uses the sFTP one by default."""
+    s = c.supplier
+    names = (s.name, s.legal_name, s.code) if s is not None else ()
+    chosen = get_adapter(c.adapter)
+    if chosen is not None and (not names or allowed_for(chosen, *names)):
+        return chosen.key
+    if c.protocol == "sftp":
+        return "sftp"
+    own = own_adapter(*names) if names else None
+    return own.key if own is not None and c.protocol in own.protocols else None
 
 
 def config_for(c: SupplierConnection, settings: Settings) -> ConnectionConfig:
