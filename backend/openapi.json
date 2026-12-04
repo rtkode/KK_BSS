@@ -3078,6 +3078,133 @@
         }
       }
     },
+    "/api/v1/system/database/cleanup": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Cleanup Info",
+        "operationId": "cleanup_info_api_v1_system_database_cleanup_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CleanupInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/database/cleanup/preview": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Cleanup Preview",
+        "description": "What would go, counted by doing it and rolling back. Nothing is changed.",
+        "operationId": "cleanup_preview_api_v1_system_database_cleanup_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CleanupKeepIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CleanupPreviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/database/cleanup/code": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Cleanup Code",
+        "description": "Email a one-time code to the Super Admin. With no mail server set up, the code from\nthe authenticator app is asked for instead.",
+        "operationId": "cleanup_code_api_v1_system_database_cleanup_code_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CleanupCodeOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/database/cleanup/run": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Cleanup Run",
+        "description": "Clear the data. Needs the one-time code and the confirmation words; takes a backup\nfirst unless told not to, and stops if that backup fails.",
+        "operationId": "cleanup_run_api_v1_system_database_cleanup_run_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CleanupRunIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CleanupRunOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/mail/settings": {
       "get": {
         "tags": [
@@ -30268,6 +30395,325 @@
           "note"
         ],
         "title": "ChoiceOut"
+      },
+      "CleanupCodeOut": {
+        "properties": {
+          "via": {
+            "type": "string",
+            "enum": [
+              "email",
+              "app"
+            ],
+            "title": "Via"
+          },
+          "sent_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent To"
+          },
+          "valid_minutes": {
+            "type": "integer",
+            "title": "Valid Minutes"
+          },
+          "resend_after": {
+            "type": "integer",
+            "title": "Resend After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "via",
+          "sent_to",
+          "valid_minutes",
+          "resend_after"
+        ],
+        "title": "CleanupCodeOut"
+      },
+      "CleanupGroupOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "activity",
+              "master"
+            ],
+            "title": "Kind"
+          },
+          "tables": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tables"
+          },
+          "requires": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Requires"
+          },
+          "keep_by_default": {
+            "type": "boolean",
+            "title": "Keep By Default"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "kind",
+          "tables",
+          "requires",
+          "keep_by_default",
+          "rows"
+        ],
+        "title": "CleanupGroupOut"
+      },
+      "CleanupInfo": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/CleanupGroupOut"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "always_kept": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Always Kept"
+          },
+          "confirm_word": {
+            "type": "string",
+            "title": "Confirm Word"
+          },
+          "code_by_email": {
+            "type": "boolean",
+            "title": "Code By Email"
+          },
+          "has_app": {
+            "type": "boolean",
+            "title": "Has App"
+          },
+          "backups_ok": {
+            "type": "boolean",
+            "title": "Backups Ok"
+          },
+          "last_backup_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Backup At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "groups",
+          "always_kept",
+          "confirm_word",
+          "code_by_email",
+          "has_app",
+          "backups_ok",
+          "last_backup_at"
+        ],
+        "title": "CleanupInfo"
+      },
+      "CleanupKeepIn": {
+        "properties": {
+          "keep": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Keep"
+          }
+        },
+        "type": "object",
+        "title": "CleanupKeepIn"
+      },
+      "CleanupPreviewOut": {
+        "properties": {
+          "keep": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keep"
+          },
+          "removed_total": {
+            "type": "integer",
+            "title": "Removed Total"
+          },
+          "groups": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Groups"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/CleanupTableOut"
+            },
+            "type": "array",
+            "title": "Tables"
+          }
+        },
+        "type": "object",
+        "required": [
+          "keep",
+          "removed_total",
+          "groups",
+          "tables"
+        ],
+        "title": "CleanupPreviewOut"
+      },
+      "CleanupRunIn": {
+        "properties": {
+          "keep": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Keep"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 8,
+            "minLength": 4,
+            "title": "Code"
+          },
+          "confirm_word": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Confirm Word"
+          },
+          "backup_first": {
+            "type": "boolean",
+            "title": "Backup First",
+            "default": true
+          },
+          "confirm": {
+            "type": "boolean",
+            "const": true,
+            "title": "Confirm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "confirm_word",
+          "confirm"
+        ],
+        "title": "CleanupRunIn"
+      },
+      "CleanupRunOut": {
+        "properties": {
+          "keep": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keep"
+          },
+          "removed_total": {
+            "type": "integer",
+            "title": "Removed Total"
+          },
+          "groups": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Groups"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/CleanupTableOut"
+            },
+            "type": "array",
+            "title": "Tables"
+          },
+          "backup_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backup Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "keep",
+          "removed_total",
+          "groups",
+          "tables",
+          "backup_id"
+        ],
+        "title": "CleanupRunOut"
+      },
+      "CleanupTableOut": {
+        "properties": {
+          "table": {
+            "type": "string",
+            "title": "Table"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
+          },
+          "before": {
+            "type": "integer",
+            "title": "Before"
+          },
+          "removed": {
+            "type": "integer",
+            "title": "Removed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "table",
+          "group",
+          "before",
+          "removed"
+        ],
+        "title": "CleanupTableOut"
       },
       "CodeCheck": {
         "properties": {

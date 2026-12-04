@@ -93,7 +93,12 @@
     "already_viewing": "You're already viewing as a partner. Exit that view first.",
     "user_not_found": "That person isn't in this account.",
     "confirm_live_change": "This changes a live service. Confirm to run it.",
-    "unknown_operation": "This connection's integration has no such operation."
+    "unknown_operation": "This connection's integration has no such operation.",
+    "keep_requires": "Something you keep needs a group you are clearing. Keep that group too.",
+    "unknown_group": "That data group doesn't exist. Reload the page.",
+    "confirm_word_mismatch": "Type the confirmation words exactly as shown.",
+    "cleanup_busy": "A cleanup is already running. Wait for it to finish.",
+    "cleanup_backup_failed": "The backup before the cleanup failed, so nothing was cleared. Check Backups."
   },
   "_meta": {
     "name": "English"
@@ -1402,6 +1407,10 @@
       "login_code": {
         "name": "Login code",
         "description": "Sent when a user chooses to sign in with a code by email instead of a password. Contains a 6-digit code."
+      },
+      "data_cleanup_code": {
+        "name": "Fresh start code",
+        "description": "Sent to a Super Admin who asks to clear test data (Database server > Fresh start). Contains a 6-digit code."
       }
     }
   },
@@ -3214,7 +3223,8 @@
       "backups": "Backups",
       "alerts": "Alerts",
       "settings": "Server settings",
-      "move": "Move server"
+      "move": "Move server",
+      "fresh": "Fresh start"
     },
     "status": {
       "healthy": "Healthy",
@@ -3580,6 +3590,144 @@
     "restore": {
       "title": "Restoring the database",
       "text": "Every table is being put back from the backup. The platform is paused until it finishes, which usually takes a minute or two. This page carries on by itself."
+    },
+    "fresh": {
+      "introTitle": "Start fresh before going live",
+      "intro": "Clear the test data (orders, customers, SIM stock, logs and so on) and keep your setup. Pick below what to keep, preview exactly what goes, then confirm with a one-time code. This can't be undone, except by restoring a backup.",
+      "lastBackup": "Last good backup: {when}.",
+      "noBackup": "There is no backup yet.",
+      "openBackups": "Open backups",
+      "activityTitle": "Test and activity data",
+      "activityText": "Cleared unless you tick it to keep.",
+      "masterTitle": "Master data and setup",
+      "masterText": "Kept unless you untick it.",
+      "alwaysTitle": "Always kept",
+      "always": {
+        "countries": "Countries, regions and networks",
+        "platform": "The platform account and its Super Admins",
+        "settings": "System and security settings, branding, menus",
+        "mail": "Mail server, email design and message wording",
+        "access": "Modules, roles and permissions",
+        "backups": "Database backups and health history"
+      },
+      "groups": {
+        "orders": {
+          "name": "Shop orders and payments",
+          "text": "Every order, payment and how its money split along the chain."
+        },
+        "wallets": {
+          "name": "Wallet movements",
+          "text": "Top-ups, charges and holds. Wallet balances go back to zero; low-balance levels stay."
+        },
+        "customers": {
+          "name": "Customers",
+          "text": "Shop customers, their services, SIMs, sessions and login codes."
+        },
+        "promo_uses": {
+          "name": "Promotion uses",
+          "text": "Who used which code. Use counters on kept promotions start again at zero."
+        },
+        "sims": {
+          "name": "SIM stock",
+          "text": "Every eSIM and pSIM, their history and the supplier files they were loaded from."
+        },
+        "campaigns": {
+          "name": "Sent campaigns",
+          "text": "Campaigns, recipients, opens, clicks and unsubscribes."
+        },
+        "logs": {
+          "name": "Logs",
+          "text": "Audit log, sent-mail log, partner API and supplier API call logs. The fresh start itself is the first new entry."
+        },
+        "suppliers": {
+          "name": "Suppliers",
+          "text": "Suppliers with their contacts, services, countries, API connections, portals, rate cards and low-stock levels."
+        },
+        "payment_gateways": {
+          "name": "Payment gateways",
+          "text": "Gateway setup and each account's own gateway keys."
+        },
+        "partners": {
+          "name": "Partner network",
+          "text": "Partners, sub-partners and resellers, with their people and everything they own (branding, rate cards, shops, wallets)."
+        },
+        "staff": {
+          "name": "Platform staff",
+          "text": "Other people of the platform account. Super Admins are always kept."
+        },
+        "api_keys": {
+          "name": "Partner API keys",
+          "text": "Sandbox and live API keys of every account."
+        },
+        "rate_cards": {
+          "name": "Partner rate cards and catalogues",
+          "text": "What each partner pays, and the packages it sells."
+        },
+        "promotions": {
+          "name": "Promotions",
+          "text": "Promotions and their codes."
+        },
+        "storefronts": {
+          "name": "Shops",
+          "text": "Each account's shop settings, domain and logo."
+        },
+        "shop_templates": {
+          "name": "Shop templates",
+          "text": "Uploaded shop templates and their versions. Built-in ones come back at the next start."
+        },
+        "campaign_setup": {
+          "name": "Campaign contacts and templates",
+          "text": "Contact lists, email templates and their images."
+        }
+      },
+      "keep": "Keep",
+      "clear": "Clear",
+      "rows_one": "{n} row",
+      "rows_other": "{n} rows",
+      "needs": "Needs {names}.",
+      "neededBy": "Kept because {names} needs it.",
+      "previewTitle": "What will be removed",
+      "preview": "Preview",
+      "previewHint": "Counts every row by doing the cleanup and undoing it. Nothing changes.",
+      "recount": "Count again",
+      "continue": "Continue to clear",
+      "nothing": "Nothing to clear with this choice.",
+      "willRemove": "{n} rows will be removed:",
+      "linked": "Linked rows",
+      "linkedHint": "Linked rows belong to something being cleared (a cleared partner's branding, a cleared supplier's assignments) and go with it.",
+      "col": {
+        "table": "Table",
+        "now": "Now",
+        "removed": "Removed",
+        "left": "Left"
+      },
+      "allTables": "Show all {count} tables",
+      "fewer": "Show fewer",
+      "confirmTitle": "Clear the data?",
+      "confirmText": "{n} rows will be removed for good. Shops lose these orders and customers, and the logs start again. Only a backup can bring them back.",
+      "step1": "1. Confirm it's you with a one-time code",
+      "sendCode": "Email me a code",
+      "useApp": "Use my authenticator app",
+      "resend": "Send another code",
+      "resendIn": "Send again in {s}s",
+      "code": "Code",
+      "codeSent": "We sent a 6-digit code to {email}. It works once, for {minutes} minutes.",
+      "codeApp": "No mail server is set up, so type the code from your authenticator app.",
+      "step2": "2. Type {word} to confirm",
+      "typeHere": "Confirmation",
+      "backupFirst": "Take a backup first (recommended)",
+      "backupFirstHint": "The cleanup stops if the backup fails. You can restore it from Backups.",
+      "backupMissing": "Backups can't run on this server (the MySQL client tools are missing).",
+      "agree": "I understand the data is removed and can only come back from a backup.",
+      "run": "Clear data",
+      "working": "Clearing…",
+      "workingBackup": "Backing up, then clearing…",
+      "doneTitle": "Fresh start done",
+      "doneText": "{n} rows were removed. Your setup is as you chose.",
+      "doneBackup": "The backup taken just before is listed under Backups.",
+      "removedTitle": "What was removed",
+      "back": "Back to fresh start",
+      "wereRemoved": "{n} rows were removed:"
     }
   },
   "myAppearance": {

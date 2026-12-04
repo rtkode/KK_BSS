@@ -235,6 +235,20 @@ TEMPLATES: tuple[TemplateDef, ...] = (
         (*_COMMON, "code", "minutes"),
     ),
     TemplateDef(
+        "data_cleanup_code",
+        "Fresh start code",
+        "Sent to a Super Admin who asks to clear test data (Database server > Fresh start)."
+        " Contains a 6-digit code.",
+        "{{code}} is your code to clear data on {{platform_name}}",
+        "# Confirm the data cleanup\n\nHello {{name}}, you asked to clear data on"
+        " {{platform_name}} for a fresh start. Type this code to confirm:\n\n**`{{code}}`**\n\n"
+        "It works once and expires in {{minutes}} minutes.\n\nIf this wasn't you, don't share"
+        " the code: change your password and contact {{support_email}} straight away.",
+        None,
+        None,
+        (*_COMMON, "code", "minutes"),
+    ),
+    TemplateDef(
         "db_alert",
         "Database alert",
         "Sent to the platform's admins when the database breaks an alert rule.",
@@ -483,7 +497,7 @@ SAMPLE_VALUES = {
 
 def sample_values(key: str) -> dict[str, str]:
     """Sample details for a preview or test of one message."""
-    if key == "login_code":
+    if key in ("login_code", "data_cleanup_code"):
         return {**SAMPLE_VALUES, "code": "482193"}
     return dict(SAMPLE_VALUES)
 
