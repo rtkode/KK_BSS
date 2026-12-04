@@ -1864,6 +1864,7 @@
       "integration": "Integration",
       "noIntegration": "None (record only)",
       "integrationHint": "Choose the integration that speaks this supplier's API so the platform can call it and you can try it in the API console.",
+      "envNote": "Sign-in values left empty here are read from the server's .env: {names}.",
       "openConsole": "Try it in the API console",
       "tokenNote": "The platform signs in at the token URL with this username and password, then sends the token it gets with every call."
     },
@@ -5606,6 +5607,7 @@
     "save": "Save"
   },
   "supplierApi": {
+    "fromEnv": "From server .env",
     "title": "API console",
     "subtitle": "Try each supplier's API before the platform uses it: check the connection, run an operation and see exactly what was sent and what came back.",
     "noConnections": "No supplier has an API connection yet. Add one in the supplier's setup (step API connections), choose its integration, then come back here.",

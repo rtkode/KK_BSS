@@ -40,6 +40,7 @@ class HttpAdapter(SupplierAdapter):
         *,
         label: str,
         json_body: Any = None,
+        form_body: dict[str, str] | None = None,
         params: dict[str, Any] | None = None,
         headers: dict[str, str] | None = None,
         signed: bool = True,
@@ -50,13 +51,15 @@ class HttpAdapter(SupplierAdapter):
         hdrs = {"Accept": "application/json", "User-Agent": USER_AGENT}
         if json_body is not None:
             hdrs["Content-Type"] = "application/json"
+        elif form_body is not None:
+            hdrs["Content-Type"] = "application/x-www-form-urlencoded"
         if signed:
             hdrs.update(self.auth_headers())
         hdrs.update(headers or {})
         ex = Exchange(
             label=label, method=method, url=self.masker.text(shown_url),
             request_headers=self.masker.headers(hdrs),
-            request_body=self.masker.value(json_body) if json_body is not None else None,
+            request_body=self.masker.value(json_body if json_body is not None else form_body),
         )  # fmt: skip
         self.exchanges.append(ex)
         started = time.monotonic()
@@ -65,7 +68,9 @@ class HttpAdapter(SupplierAdapter):
                 timeout=self.config.timeout_seconds, transport=transport_override,
                 follow_redirects=False,
             ) as client:  # fmt: skip
-                resp = client.request(method, url, json=json_body, params=params, headers=hdrs)
+                resp = client.request(
+                    method, url, json=json_body, data=form_body, params=params, headers=hdrs
+                )
         except httpx.TimeoutException as exc:
             ex.error = "The supplier did not answer in time."
             raise SupplierApiError(ex.error) from exc

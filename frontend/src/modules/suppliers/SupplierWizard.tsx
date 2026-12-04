@@ -729,6 +729,7 @@ function IntegrationBox({ row: r, adapters, onPick, onSetting, consoleLink }: {
           ))}
         </div>
       )}
+      {a && a.env_vars.length > 0 && <p className="text-xs text-slate-500">{t("suppliers.api.envNote", { names: a.env_vars.join(", ") })}</p>}
       {consoleLink && <Link to={consoleLink} className="inline-block text-sm font-medium text-brand-ink hover:underline">{t("suppliers.api.openConsole")}</Link>}
     </div>
   );

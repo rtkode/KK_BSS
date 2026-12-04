@@ -47,7 +47,7 @@ STANDARD_OPERATIONS: dict[str, str] = {
 MASK = "••••••"
 _SECRET_KEY = re.compile(
     r"(pass(word)?|secret|token|jwt|authorization|api[-_]?key|private[-_]?key|passphrase|"
-    r"activation[-_]?code|matching[-_]?id|\bpin\b|\bpuk\b|cookie)",
+    r"subscription[-_]?key|activation[-_]?code|matching[-_]?id|\bpin\b|\bpuk\b|cookie)",
     re.IGNORECASE,
 )
 BODY_LIMIT = 64_000  # characters of a request/response body kept in the log
@@ -112,9 +112,13 @@ class ConnectionConfig:
     private_key: str | None = None
     settings: dict[str, Any] = field(default_factory=dict)
     timeout_seconds: int = 30
+    # Other secrets the adapter needs (subscription keys...), e.g. read from the server's .env.
+    extra_secrets: dict[str, str] = field(default_factory=dict)
+    # Which values came from the server's environment rather than the saved connection.
+    from_env: tuple[str, ...] = ()
 
     def secrets(self) -> list[str]:
-        return [s for s in (self.secret, self.private_key) if s]
+        return [s for s in (self.secret, self.private_key, *self.extra_secrets.values()) if s]
 
 
 @dataclass
@@ -292,6 +296,11 @@ class SupplierAdapter:
     auth_types: ClassVar[tuple[str, ...]] = ()
     protocols: ClassVar[tuple[str, ...]] = ("rest",)
     settings_fields: ClassVar[tuple[Param, ...]] = ()
+    # Values taken from the server's environment (.env) when the connection leaves them empty:
+    # {target: environment variable}. A target is a ConnectionConfig field ("username",
+    # "secret", "token_url", "scope", "base_url"), "setting:<name>" (a connection setting) or
+    # "secret:<name>" (an extra secret). The variables must be declared in core/config.py.
+    env_fallbacks: ClassVar[dict[str, str]] = {}
     operations: ClassVar[dict[str, Operation]]
     _handlers: ClassVar[dict[str, str]]
 

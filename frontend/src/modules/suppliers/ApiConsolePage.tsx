@@ -125,7 +125,7 @@ function Workbench({ supplier, connection: c, adapter }: { supplier: ConsoleSupp
         </div>
         <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
           <Fact k={t("supplierApi.signIn")} v={t(`suppliers.auth.${c.auth_type}`)} />
-          <Fact k={t("supplierApi.credentials")} v={c.username_set && (c.secret_set || c.private_key_set) ? t("supplierApi.saved") : t("supplierApi.missing")} bad={!(c.username_set && (c.secret_set || c.private_key_set)) && c.auth_type !== "none"} />
+          <Fact k={t("supplierApi.credentials")} v={c.username_set && (c.secret_set || c.private_key_set) ? (c.env_set.length > 0 ? t("supplierApi.fromEnv") : t("supplierApi.saved")) : t("supplierApi.missing")} bad={!(c.username_set && (c.secret_set || c.private_key_set)) && c.auth_type !== "none"} />
           <Fact k={t("supplierApi.lastTest")} v={c.last_test_at ? `${c.last_test_ok ? "✓" : "✕"} ${fmtDate(c.last_test_at)}` : "—"} />
         </dl>
         {Object.keys(c.settings).length > 0 && (

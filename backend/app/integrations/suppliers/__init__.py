@@ -16,8 +16,11 @@ from app.integrations.suppliers.base import (
 )
 from app.integrations.suppliers.roamability import RoamabilityAdapter
 from app.integrations.suppliers.sftp import SftpAdapter
+from app.integrations.suppliers.tata import TataMoveAdapter
 
-ADAPTERS: dict[str, type[SupplierAdapter]] = {a.key: a for a in (RoamabilityAdapter, SftpAdapter)}
+ADAPTERS: dict[str, type[SupplierAdapter]] = {
+    a.key: a for a in (RoamabilityAdapter, SftpAdapter, TataMoveAdapter)
+}
 
 
 def get_adapter(key: str | None) -> type[SupplierAdapter] | None:

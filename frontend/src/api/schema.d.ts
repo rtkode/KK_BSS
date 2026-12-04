@@ -6916,6 +6916,11 @@ export interface components {
             settings_fields: components["schemas"]["ParamOut"][];
             /** Operations */
             operations: components["schemas"]["OperationOut"][];
+            /**
+             * Env Vars
+             * @default []
+             */
+            env_vars: string[];
         };
         /** AdjustIn */
         AdjustIn: {
@@ -9874,6 +9879,11 @@ export interface components {
             secret_set: boolean;
             /** Private Key Set */
             private_key_set: boolean;
+            /**
+             * Env Set
+             * @default []
+             */
+            env_set: string[];
             /** Settings */
             settings: {
                 [key: string]: unknown;

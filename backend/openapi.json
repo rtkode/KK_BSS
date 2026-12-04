@@ -22910,6 +22910,14 @@
             },
             "type": "array",
             "title": "Operations"
+          },
+          "env_vars": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Env Vars",
+            "default": []
           }
         },
         "type": "object",
@@ -32599,6 +32607,14 @@
           "private_key_set": {
             "type": "boolean",
             "title": "Private Key Set"
+          },
+          "env_set": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Env Set",
+            "default": []
           },
           "settings": {
             "additionalProperties": true,

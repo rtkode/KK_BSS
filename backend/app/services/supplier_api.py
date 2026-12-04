@@ -15,6 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from pydantic import SecretStr
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -42,7 +43,7 @@ def adapter_key(c: SupplierConnection) -> str | None:
 
 def config_for(c: SupplierConnection, settings: Settings) -> ConnectionConfig:
     box = supplier_svc.crypto(settings)
-    return ConnectionConfig(
+    config = ConnectionConfig(
         connection_id=c.id, supplier_id=c.supplier_id, name=c.name, environment=c.environment,
         protocol=c.protocol, base_url=c.base_url, auth_type=c.auth_type, username=c.username,
         secret=box.decrypt(c.secret_enc) if c.secret_enc else None,
@@ -50,6 +51,51 @@ def config_for(c: SupplierConnection, settings: Settings) -> ConnectionConfig:
         private_key=box.decrypt(c.private_key_enc) if c.private_key_enc else None,
         settings=dict(c.settings or {}), timeout_seconds=c.timeout_seconds,
     )  # fmt: skip
+    cls = get_adapter(adapter_key(c))
+    return apply_env(config, cls, settings) if cls else config
+
+
+def env_value(settings: Settings, name: str) -> str | None:
+    """A server environment value (declared in core/config.py), as plain text."""
+    v = getattr(settings, name.lower(), None)
+    if isinstance(v, SecretStr):
+        v = v.get_secret_value()
+    if v is None:
+        return None
+    return str(v).strip() or None
+
+
+def apply_env(
+    config: ConnectionConfig, cls: type[SupplierAdapter], settings: Settings
+) -> ConnectionConfig:
+    """Fill what the connection leaves empty from the server's environment (.env), as the
+    adapter asks (SupplierAdapter.env_fallbacks)."""
+    used: list[str] = []
+    for target, var in cls.env_fallbacks.items():
+        value = env_value(settings, var)
+        if not value:
+            continue
+        kind, _, name = target.partition(":") if ":" in target else ("field", "", target)
+        if kind == "setting":
+            if config.settings.get(name) in (None, ""):
+                config.settings[name] = value
+                used.append(target)
+        elif kind == "secret":
+            if not config.extra_secrets.get(name):
+                config.extra_secrets[name] = value
+                used.append(target)
+        elif not getattr(config, target, None):
+            setattr(config, target, value)
+            used.append(target)
+    config.from_env = tuple(used)
+    return config
+
+
+def env_ready(cls: type[SupplierAdapter] | None, settings: Settings) -> list[str]:
+    """The adapter's environment variables that are set on this server."""
+    if cls is None:
+        return []
+    return [v for v in cls.env_fallbacks.values() if env_value(settings, v)]
 
 
 def build(c: SupplierConnection, settings: Settings) -> SupplierAdapter | None:
