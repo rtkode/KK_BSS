@@ -13,7 +13,7 @@ again once if Tata answers 401.
 
 Credentials come from the server's .env (TATA_TOKEN_URL, TATA_SCOPE, TATA_CLIENT_ID,
 TATA_CLIENT_SECRET, TATA_SUBSCRIPTION_KEY, TATA_INITIATOR_ID, TATA_IOT_SUBSCRIPTION_KEY)
-unless the saved connection sets its own.
+and win over anything saved on the connection (used only where .env is empty).
 
 Endpoints are the ones the previous system (TELEAdminBSS) used against
 https://api.move.tatacommunications.com: MOVE SIM Connect RT under /movertapi/v4 and the
@@ -67,10 +67,14 @@ class TataMoveAdapter(HttpAdapter):
     description = (
         "MOVE SIM Connect: subscriptions, status, add-ons (plans), balances, people and eSIM "
         "profile reservation. Base URL: https://api.move.tatacommunications.com. Sign-in and "
-        "keys come from the server's .env (TATA_*) unless set here."
+        "keys come from the server's .env (TATA_*); values saved here are used only where it "
+        "is empty."
     )
     auth_types = ("oauth2",)
     supplier_names = ("tata",)
+    # The server's .env is the source of Tata's credentials: a value set there wins over one
+    # saved on the connection (which is only used when .env leaves it empty).
+    env_first = True
     env_fallbacks: ClassVar[dict[str, str]] = {
         "token_url": "TATA_TOKEN_URL",
         "scope": "TATA_SCOPE",
@@ -134,10 +138,17 @@ class TataMoveAdapter(HttpAdapter):
                 "client_secret": c.secret}  # fmt: skip
         if c.scope:
             form["scope"] = c.scope
-        body = self.send_json(
-            "POST", c.token_url, label="Sign in (get token)", signed=False, form_body=form,
-            ok_statuses=(200,),
-        )  # fmt: skip
+        try:
+            body = self.send_json(
+                "POST", c.token_url, label="Sign in (get token)", signed=False, form_body=form,
+                ok_statuses=(200,),
+            )  # fmt: skip
+        except SupplierApiError as exc:
+            if exc.http_status in (400, 401):
+                where = ("TATA_CLIENT_SECRET in the server's .env" if "secret" in c.from_env
+                         else "the client secret saved on this connection")  # fmt: skip
+                exc.message += f" (The secret sent was {where}.)"
+            raise
         token = body.get("access_token") if isinstance(body, dict) else None
         if not token:
             raise SupplierApiError("Signed in, but the answer had no access_token.")

@@ -79,22 +79,23 @@ def apply_env(
     config: ConnectionConfig, cls: type[SupplierAdapter], settings: Settings
 ) -> ConnectionConfig:
     """Fill what the connection leaves empty from the server's environment (.env), as the
-    adapter asks (SupplierAdapter.env_fallbacks)."""
+    adapter asks (SupplierAdapter.env_fallbacks); with env_first, the environment wins."""
     used: list[str] = []
     for target, var in cls.env_fallbacks.items():
         value = env_value(settings, var)
         if not value:
             continue
         kind, _, name = target.partition(":") if ":" in target else ("field", "", target)
+        force = cls.env_first
         if kind == "setting":
-            if config.settings.get(name) in (None, ""):
+            if force or config.settings.get(name) in (None, ""):
                 config.settings[name] = value
                 used.append(target)
         elif kind == "secret":
-            if not config.extra_secrets.get(name):
+            if force or not config.extra_secrets.get(name):
                 config.extra_secrets[name] = value
                 used.append(target)
-        elif not getattr(config, target, None):
+        elif force or not getattr(config, target, None):
             setattr(config, target, value)
             used.append(target)
     config.from_env = tuple(used)

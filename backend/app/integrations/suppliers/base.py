@@ -301,6 +301,8 @@ class SupplierAdapter:
     # "secret", "token_url", "scope", "base_url"), "setting:<name>" (a connection setting) or
     # "secret:<name>" (an extra secret). The variables must be declared in core/config.py.
     env_fallbacks: ClassVar[dict[str, str]] = {}
+    # True: a value set in the server's environment wins over the one saved on the connection.
+    env_first: ClassVar[bool] = False
     # The supplier this integration belongs to, as words found in the supplier's name or code
     # ("tata"). Empty for a generic integration (sFTP) that any supplier may use. A supplier
     # whose name matches one is only offered that one and the generic ones (see own_adapter).

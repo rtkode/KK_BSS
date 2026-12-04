@@ -109,13 +109,19 @@ def test_registered() -> None:
     assert "TATA_CLIENT_ID" in TataMoveAdapter.env_fallbacks.values()
 
 
-def test_env_fills_only_what_connection_leaves_empty() -> None:
-    a = _adapter(username="own-id", settings={"initiator_id": "OWN"})
-    assert a.config.username == "own-id"
+def test_env_wins_and_connection_fills_gaps() -> None:
+    a = _adapter(username="own-id", secret="saved-secret-id", settings={"initiator_id": "OWN"})
+    assert a.config.username == "cid"
     assert a.config.secret == CLIENT_SECRET
-    assert a.config.settings["initiator_id"] == "OWN"
+    assert a.config.settings["initiator_id"] == "INIT-7"
     assert a.config.extra_secrets == {"subscription_key": SUB_KEY, "iot_subscription_key": IOT_KEY}
-    assert "username" not in a.config.from_env and "secret" in a.config.from_env
+    b = _adapter(_settings(tata_client_secret=None), secret="saved-secret-value")
+    assert b.config.secret == "saved-secret-value" and "secret" not in b.config.from_env
+
+
+def test_rejected_secret_says_where_it_came_from(tata: FakeTata) -> None:
+    r = _adapter(_settings(tata_client_secret="wrong-secret-id")).run("test_connection", {})
+    assert not r.ok and "TATA_CLIENT_SECRET" in r.message
 
 
 def test_test_connection_signs_in_and_reads_account(tata: FakeTata) -> None:
