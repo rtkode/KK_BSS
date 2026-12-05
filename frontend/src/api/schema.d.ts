@@ -7890,6 +7890,8 @@ export interface components {
             platform_name: string;
             /** Logo Url */
             logo_url: string | null;
+            /** Logo Dark Url */
+            logo_dark_url?: string | null;
             /** Favicon Url */
             favicon_url: string | null;
             /** Primary Color */

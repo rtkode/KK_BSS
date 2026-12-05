@@ -60,6 +60,7 @@ def create_child(
             if parent.type is TenantType.PLATFORM
             else (parent_branding.platform_name if parent_branding else name),
             logo_file=parent_branding.logo_file if parent_branding else None,
+            logo_dark_file=parent_branding.logo_dark_file if parent_branding else None,
             favicon_file=parent_branding.favicon_file if parent_branding else None,
             primary_color=parent_branding.primary_color if parent_branding else "#2563EB",
             accent_color=parent_branding.accent_color if parent_branding else "#0F172A",

@@ -36,7 +36,12 @@ HEX = r"^#[0-9A-Fa-f]{6}$"
 _DOMAIN_RE = re.compile(r"^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
 TenantQuery = Annotated[uuid.UUID | None, Query()]
 # Uploadable images and the column each is kept in.
-IMAGE_KINDS = {"logo": "logo_file", "favicon": "favicon_file", "login-background": "login_bg_file"}
+IMAGE_KINDS = {
+    "logo": "logo_file",
+    "logo-dark": "logo_dark_file",  # the logo for dark themes
+    "favicon": "favicon_file",
+    "login-background": "login_bg_file",
+}
 
 Theme = Literal["standard", "minimal", "classic", "elegant", "classy", "modern"]
 LoginLayout = Literal[
@@ -108,6 +113,7 @@ class LoginCustom(BaseModel):
 class BrandingOut(BaseModel):
     platform_name: str
     logo_url: str | None
+    logo_dark_url: str | None = None  # for dark themes (None: logo_url everywhere)
     favicon_url: str | None
     primary_color: str
     accent_color: str
@@ -187,6 +193,7 @@ def _out(
         **extra,
         platform_name=b.platform_name,
         logo_url=_media_url(b.logo_file),
+        logo_dark_url=_media_url(b.logo_dark_file),
         favicon_url=_media_url(b.favicon_file),
         primary_color=b.primary_color,
         accent_color=b.accent_color,
@@ -221,6 +228,7 @@ def _snapshot(b: Branding) -> dict[str, Any]:
     return {
         "platform_name": b.platform_name,
         "logo_file": b.logo_file,
+        "logo_dark_file": b.logo_dark_file,
         "favicon_file": b.favicon_file,
         "primary_color": b.primary_color,
         "accent_color": b.accent_color,

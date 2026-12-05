@@ -355,7 +355,11 @@
     "loginPageOwn": "Tu equipo inicia sesión aquí, con tu logotipo y colores. Comparte esta dirección; si configuras un dominio propio, se usa esa dirección.",
     "loginPageParent": "Tu equipo usa la página de inicio de sesión de la cuenta superior:",
     "copy": "Copiar",
-    "copied": "Copiado"
+    "copied": "Copiado",
+    "logoLight": "Logo para temas claros",
+    "logoLightHint": "Letras oscuras, se muestra en páginas claras y correos. PNG, JPG o WebP, hasta 1 MB. Los logos anchos quedan mejor.",
+    "logoDark": "Logo para temas oscuros",
+    "logoDarkHint": "Letras claras, se muestra cuando alguien elige un tema oscuro, en el menú oscuro y en páginas de acceso oscuras. Sin él, se usa el logo de arriba en todas partes."
   },
   "fonts": {
     "inter": "Neutra y muy legible",

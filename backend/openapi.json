@@ -26098,6 +26098,17 @@
             ],
             "title": "Logo Url"
           },
+          "logo_dark_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Dark Url"
+          },
           "favicon_url": {
             "anyOf": [
               {

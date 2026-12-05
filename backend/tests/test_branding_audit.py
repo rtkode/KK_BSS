@@ -59,6 +59,19 @@ def test_logo_upload_and_serving(admin: Session) -> None:
     assert img.content == PNG
 
 
+def test_dark_theme_logo(admin: Session) -> None:
+    r = admin.post("/api/v1/branding/logo-dark", files={"file": ("dark.png", PNG, "image/png")})
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert out["logo_dark_url"].startswith("/api/v1/media/")
+    assert out["logo_dark_url"] != out["logo_url"]
+    assert (
+        admin.client.get("/api/v1/branding/public").json()["logo_dark_url"] == out["logo_dark_url"]
+    )
+    r = admin.delete("/api/v1/branding/logo-dark")
+    assert r.status_code == 200 and r.json()["logo_dark_url"] is None
+
+
 def test_upload_rejects_disguised_files(admin: Session) -> None:
     svg = b"<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>"
     r = admin.post("/api/v1/branding/logo", files={"file": ("logo.png", svg, "image/png")})

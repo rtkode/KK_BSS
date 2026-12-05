@@ -79,8 +79,15 @@ const MARK_SIZES = {
 export function BrandMark({ branding, size = "md" }: { branding?: Branding; size?: keyof typeof MARK_SIZES }) {
   const name = branding?.platform_name ?? DEFAULT_NAME;
   const s = MARK_SIZES[size];
-  if (branding?.logo_url) {
-    return <img src={branding.logo_url} alt={name} className={`${s.h} ${s.w} w-auto object-contain`} />;
+  if (branding?.logo_url || branding?.logo_dark_url) {
+    const cls = `${s.h} ${s.w} w-auto object-contain`;
+    // Both logos are in the page; CSS shows the one that suits the background (index.css, "logo-on").
+    return (
+      <>
+        {branding.logo_url && <img src={branding.logo_url} alt={name} className={`${cls} logo-on-light${branding.logo_dark_url ? " has-dark" : ""}`} />}
+        {branding.logo_dark_url && <img src={branding.logo_dark_url} alt={name} className={`${cls} logo-on-dark${branding.logo_url ? "" : " only"}`} />}
+      </>
+    );
   }
   return (
     <div className="flex items-center gap-2">

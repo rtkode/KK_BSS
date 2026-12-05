@@ -426,6 +426,16 @@ body {
 }
 
 
+/* Two logos (Settings > Branding): the normal one on light backgrounds, the one with light
+   lettering on dark themes, the dark menu and dark sign-in pages. */
+.logo-on-dark:not(.only) { display: none; }
+:root[data-mode="dark"] .logo-on-light.has-dark,
+[data-dark] .logo-on-light.has-dark,
+.auth-dark .logo-on-light.has-dark { display: none; }
+:root[data-mode="dark"] .logo-on-dark,
+[data-dark] .logo-on-dark,
+.auth-dark .logo-on-dark { display: block; }
+
 /* Headings: weight follows the heading font (BrandingProvider sets it). */
 .font-display {
   font-weight: var(--font-display-weight, 500);

@@ -222,6 +222,8 @@ class Branding(Base):
     )
     platform_name: Mapped[str] = mapped_column(String(100), nullable=False)
     logo_file: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    # A second logo for dark themes (light lettering). None: the logo above is used everywhere.
+    logo_dark_file: Mapped[str | None] = mapped_column(String(100), nullable=True)
     favicon_file: Mapped[str | None] = mapped_column(String(100), nullable=True)
     primary_color: Mapped[str] = mapped_column(String(7), nullable=False, default="#2563EB")
     accent_color: Mapped[str] = mapped_column(String(7), nullable=False, default="#0F172A")

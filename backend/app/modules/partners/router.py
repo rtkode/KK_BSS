@@ -1232,6 +1232,9 @@ def upload_logo(
     above = db.get(Branding, t.parent_id) if t.parent_id else None
     if b is not None and b.logo_file in (None, t.logo_file, above.logo_file if above else None):
         b.logo_file = name
+        # The dark-theme logo came from above too: drop it, so the partner's own logo shows.
+        if above is None or b.logo_dark_file == above.logo_dark_file:
+            b.logo_dark_file = None
     t.logo_file = name
     _record(db, meta, ctx, t, "partner.logo_changed", {"logo": name})
     db.flush()

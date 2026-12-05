@@ -355,7 +355,11 @@
     "loginPageOwn": "Your people sign in here, with your logo and colours. Share this address with them; with a custom domain set, that address is used.",
     "loginPageParent": "Your people use the sign-in page of the account above you:",
     "copy": "Copy",
-    "copied": "Copied"
+    "copied": "Copied",
+    "logoLight": "Logo for light themes",
+    "logoLightHint": "Dark lettering, shown on light pages and emails. PNG, JPG or WebP, up to 1 MB. Wide logos work best.",
+    "logoDark": "Logo for dark themes",
+    "logoDarkHint": "Light lettering, shown when someone picks a dark theme, on the dark menu and on dark sign-in pages. Without one, the logo above is used everywhere."
   },
   "fonts": {
     "inter": "Neutral and highly legible",

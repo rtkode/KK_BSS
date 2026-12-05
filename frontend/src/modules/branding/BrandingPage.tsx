@@ -5,7 +5,7 @@ import { PageHeader } from "@/app/AdminLayout";
 import { BrandMark } from "@/app/BrandingProvider";
 import { keys, useMe } from "@/app/queries";
 import { LANGUAGES, useT } from "@/i18n";
-import { Alert, Button, Card, Field, Select, Spinner } from "@/ui";
+import { Alert, Button, Card, Field, Select, Spinner, cx } from "@/ui";
 
 type Form = {
   platform_name: string;
@@ -121,7 +121,8 @@ export function BrandingPage() {
               </button>
             </div>
           </Card>
-          <ImageCard kind="logo" title={t("branding.logo")} hint={t("branding.logoHint")} current={branding.data.logo_url} canEdit={canEdit} onChange={refresh} />
+          <ImageCard kind="logo" title={t("branding.logoLight")} hint={t("branding.logoLightHint")} current={branding.data.logo_url} canEdit={canEdit} onChange={refresh} backdrop="light" />
+          <ImageCard kind="logo-dark" title={t("branding.logoDark")} hint={t("branding.logoDarkHint")} current={branding.data.logo_dark_url ?? null} canEdit={canEdit} onChange={refresh} backdrop="dark" />
           <ImageCard kind="favicon" title={t("branding.favicon")} hint={t("branding.faviconHint")} current={branding.data.favicon_url} canEdit={canEdit} onChange={refresh} />
         </div>
       </div>
@@ -178,8 +179,10 @@ function ColorField({ label, value, onChange }: { label: string; value: string; 
   );
 }
 
-function ImageCard({ kind, title, hint, current, canEdit, onChange }: {
-  kind: "logo" | "favicon"; title: string; hint: string; current: string | null; canEdit: boolean; onChange: (b: Branding) => void;
+function ImageCard({ kind, title, hint, current, canEdit, onChange, backdrop }: {
+  kind: "logo" | "logo-dark" | "favicon"; title: string; hint: string; current: string | null; canEdit: boolean; onChange: (b: Branding) => void;
+  /** Logos are previewed on the kind of background they are made for. */
+  backdrop?: "light" | "dark";
 }) {
   const t = useT();
   const input = useRef<HTMLInputElement>(null);
@@ -198,8 +201,9 @@ function ImageCard({ kind, title, hint, current, canEdit, onChange }: {
   return (
     <Card title={title}>
       <div className="flex items-center gap-4">
-        <div className="flex h-16 w-24 items-center justify-center rounded border border-dashed border-slate-300 bg-slate-50">
-          {current ? <img src={current} alt={title} className="max-h-14 max-w-20 object-contain" /> : <span className="text-xs text-slate-400">{t("common.none")}</span>}
+        <div className={cx("flex h-16 shrink-0 items-center justify-center rounded border border-dashed border-slate-300", backdrop ? "w-40" : "w-24 bg-slate-50")}
+          style={backdrop ? { background: backdrop === "dark" ? "linear-gradient(160deg, #132a5c, #050b1e)" : "#ffffff" } : undefined}>
+          {current ? <img src={current} alt={title} className={cx("max-h-14 object-contain", backdrop ? "max-w-36" : "max-w-20")} /> : <span className="text-xs text-slate-400">{t("common.none")}</span>}
         </div>
         {canEdit && (
           <div className="space-x-2">
