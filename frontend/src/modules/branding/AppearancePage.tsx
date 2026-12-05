@@ -5,7 +5,7 @@ import { api, call, type Branding, type Schemas } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { FONTS, fontDef, loadFont, type FontDef } from "@/app/fonts";
 import { keys, useMe } from "@/app/queries";
-import { LOGIN_LAYOUTS, THEMES, loginLayoutFor, themeDef, useThemePreview, type LoginLayout, type ThemeDef, type ThemeId } from "@/app/themes";
+import { LOGIN_LAYOUTS, THEMES, loginLayoutFor, themeDef, useThemePreview, type LoginLayout, type LightThemeId, type ThemeDef } from "@/app/themes";
 import { useT } from "@/i18n";
 import { Alert, Button, Card, Spinner, cx } from "@/ui";
 import { LoginCustomizer, NO_CUSTOM, type LoginCustom } from "./LoginCustomizer";
@@ -19,7 +19,7 @@ export function AppearancePage() {
   const branding = useQuery({ queryKey: keys.branding, queryFn: () => call(api.GET("/api/v1/branding")) });
   const preview = useThemePreview();
 
-  const [theme, setTheme] = useState<ThemeId | null>(null);
+  const [theme, setTheme] = useState<LightThemeId | null>(null);
   // null = follow the theme's own sign-in layout.
   const [layout, setLayout] = useState<LoginLayout | null | undefined>(undefined);
   // null = the theme's own font.
@@ -28,7 +28,7 @@ export function AppearancePage() {
   const [custom, setCustom] = useState<LoginCustom>(NO_CUSTOM);
   const reset = (b: Branding) => {
     setCustom(b.login_custom ?? NO_CUSTOM);
-    setTheme(themeDef(b.theme).id);
+    setTheme(themeDef(b.theme).id as LightThemeId); // an account theme is always a light one
     setLayout(b.login_layout ?? null);
     setFontBody(b.font_body ?? null);
     setFontHeading(b.font_heading ?? null);

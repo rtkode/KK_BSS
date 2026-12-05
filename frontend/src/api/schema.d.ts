@@ -119,7 +119,7 @@ export interface paths {
         get?: never;
         /**
          * Set Appearance
-         * @description The signed-in user's own theme and fonts. Only they see them.
+         * @description The signed-in user's own theme, fonts and text colour. Only they see them.
          */
         put: operations["set_appearance_api_v1_auth_me_appearance_put"];
         post?: never;
@@ -12771,11 +12771,13 @@ export interface components {
          */
         MyAppearance: {
             /** Theme */
-            theme?: ("standard" | "minimal" | "classic" | "elegant" | "classy" | "modern") | null;
+            theme?: ("standard" | "minimal" | "classic" | "elegant" | "classy" | "modern") | ("midnight" | "obsidian" | "aurora" | "carbon" | "nebula" | "abyss") | null;
             /** Font Body */
             font_body?: ("inter" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
             /** Font Heading */
             font_heading?: ("inter" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
+            /** Font Color */
+            font_color?: ("graphite" | "jet" | "navy" | "forest" | "plum" | "espresso") | ("snow" | "silver" | "ice" | "mint" | "lavender" | "sand") | null;
             /** Dashboard Style */
             dashboard_style?: ("ivory" | "pearl" | "sage" | "rose" | "midnight" | "mono") | null;
             /** Dashboard Size */

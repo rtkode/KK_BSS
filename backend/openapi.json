@@ -227,7 +227,7 @@
           "auth"
         ],
         "summary": "Set Appearance",
-        "description": "The signed-in user's own theme and fonts. Only they see them.",
+        "description": "The signed-in user's own theme, fonts and text colour. Only they see them.",
         "operationId": "set_appearance_api_v1_auth_me_appearance_put",
         "requestBody": {
           "content": {
@@ -41781,6 +41781,17 @@
                 ]
               },
               {
+                "type": "string",
+                "enum": [
+                  "midnight",
+                  "obsidian",
+                  "aurora",
+                  "carbon",
+                  "nebula",
+                  "abyss"
+                ]
+              },
+              {
                 "type": "null"
               }
             ],
@@ -41871,6 +41882,36 @@
               }
             ],
             "title": "Font Heading"
+          },
+          "font_color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "graphite",
+                  "jet",
+                  "navy",
+                  "forest",
+                  "plum",
+                  "espresso"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "snow",
+                  "silver",
+                  "ice",
+                  "mint",
+                  "lavender",
+                  "sand"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Font Color"
           },
           "dashboard_style": {
             "anyOf": [

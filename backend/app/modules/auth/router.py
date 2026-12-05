@@ -4,7 +4,7 @@ sent by email)."""
 from __future__ import annotations
 
 from datetime import timedelta
-from typing import Literal
+from typing import Literal, get_args
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
@@ -85,14 +85,23 @@ class Me(BaseModel):
 
 DashboardStyle = Literal["ivory", "pearl", "sage", "rose", "midnight", "mono"]
 DashboardSize = Literal["full", "compact"]
+# Dark themes are a personal choice only; an account's own look stays one of the light themes.
+DarkTheme = Literal["midnight", "obsidian", "aurora", "carbon", "nebula", "abyss"]
+# Text colours: dark inks for light themes, light inks for dark themes. The app only uses one
+# that suits the theme in effect, so text always stays readable.
+LightThemeFontColor = Literal["graphite", "jet", "navy", "forest", "plum", "espresso"]
+DarkThemeFontColor = Literal["snow", "silver", "ice", "mint", "lavender", "sand"]
+FontColor = LightThemeFontColor | DarkThemeFontColor
 
 
 class MyAppearance(BaseModel):
     """None for any part: follow the account's appearance."""
 
-    theme: Theme | None = None
+    theme: Theme | DarkTheme | None = None
     font_body: Font | None = None
     font_heading: Font | None = None
+    # Text colour (None: the theme's own). Must suit the theme: see _font_color_fits.
+    font_color: FontColor | None = None
     # The look of the dashboard's opening banner (None: the default, ivory).
     dashboard_style: DashboardStyle | None = None
     # How tall that banner is (None: full).
@@ -348,11 +357,23 @@ def _my_appearance(u: User) -> MyAppearance:
         return MyAppearance()  # a theme or font that no longer exists: follow the account
 
 
+def _font_color_fits(theme: str | None, color: str) -> bool:
+    """Light inks only on dark themes, dark inks only on light ones (None: the account's
+    theme, always light)."""
+    dark = theme in get_args(DarkTheme)
+    return color in get_args(DarkThemeFontColor if dark else LightThemeFontColor)
+
+
 @router.put("/me/appearance", response_model=Me)
 def set_appearance(
     form: MyAppearance, ctx: SessionDep, db: DbDep, settings: SettingsDep, request: Request
 ) -> Me:
-    """The signed-in user's own theme and fonts. Only they see them."""
+    """The signed-in user's own theme, fonts and text colour. Only they see them."""
+    if form.font_color is not None and not _font_color_fits(form.theme, form.font_color):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            ["Pick a light text colour for a dark theme, or a dark one for a light theme."],
+        )
     value = form.model_dump(exclude_none=True)
     ctx.user.appearance = value or None
     db.flush()

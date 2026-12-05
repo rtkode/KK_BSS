@@ -24,11 +24,12 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
  * Picking a theme without fonts uses that theme's own fonts. */
 function personalLook(b: Branding | undefined, me: Me | undefined): AppearancePreview | null {
   const mine = me?.appearance;
-  if (!b || !mine || (!mine.theme && !mine.font_body && !mine.font_heading)) return null;
+  if (!b || !mine || (!mine.theme && !mine.font_body && !mine.font_heading && !mine.font_color)) return null;
   return {
     theme: themeDef(mine.theme ?? b.theme).id,
     font_body: mine.font_body ?? (mine.theme ? null : b.font_body ?? null),
     font_heading: mine.font_heading ?? (mine.theme ? null : b.font_heading ?? null),
+    font_color: mine.font_color ?? null,
   };
 }
 

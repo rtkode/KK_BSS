@@ -413,6 +413,30 @@
     "modern": {
       "name": "Modern",
       "description": "Crisp neutrals, bold sans-serif headings and a floating glass menu."
+    },
+    "midnight": {
+      "name": "Midnight",
+      "description": "Deep navy with an electric blue glow and a floating glass menu."
+    },
+    "obsidian": {
+      "name": "Obsidian",
+      "description": "True black for OLED screens, sharp white type and an ember accent."
+    },
+    "aurora": {
+      "name": "Aurora",
+      "description": "Indigo night with violet and teal light, soft rounded glass."
+    },
+    "carbon": {
+      "name": "Carbon",
+      "description": "Graphite and terminal green. Tight corners, built for long sessions."
+    },
+    "nebula": {
+      "name": "Nebula",
+      "description": "Plum-black with a magenta glow. Bold and a little playful."
+    },
+    "abyss": {
+      "name": "Abyss",
+      "description": "Deep-sea teal with cyan highlights. Calm and cool on the eyes."
     }
   },
   "loginLayouts": {
@@ -3792,7 +3816,32 @@
         "name": "Compact",
         "text": "One slim band, about a third of the height."
       }
-    }
+    },
+    "modeLight": "Light",
+    "modeDark": "Dark",
+    "modeIntro": "Light themes use dark text on pale pages. Dark themes use light text on near-black pages, easier on the eyes at night.",
+    "darkNote": "Dark themes are only for you. If your account's brand colour is too dark to see on black, the theme's own accent colour is used for buttons instead.",
+    "textColour": "Text colour",
+    "textColourIntro": "The colour of headings and main text. Only colours that stay readable on a {mode} theme are offered.",
+    "textColourLight": "light",
+    "textColourDark": "dark",
+    "themeInk": "Theme colour",
+    "colours": {
+      "graphite": "Graphite",
+      "jet": "Jet black",
+      "navy": "Navy",
+      "forest": "Forest",
+      "plum": "Plum",
+      "espresso": "Espresso",
+      "snow": "Snow white",
+      "silver": "Silver",
+      "ice": "Ice blue",
+      "mint": "Mint",
+      "lavender": "Lavender",
+      "sand": "Sand"
+    },
+    "sample": "Revenue is up 12% this week",
+    "sampleText": "Headings and body text show in your colour; muted notes stay softer."
   },
   "s2p": {
     "countries_one": "{count} country",

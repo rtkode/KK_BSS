@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from "react";
 import type { Branding } from "@/api/client";
 import { fontDef, loadFont } from "./fonts";
 import { usePublicBranding, useSetupStatus } from "./queries";
-import { themeDef, type AppearancePreview } from "./themes";
+import { fontColorFor, themeDef, themeMode, type AppearancePreview } from "./themes";
 
 const DEFAULT_NAME = "KK BSS";
 
@@ -19,9 +19,24 @@ export function useApplyBranding(b: Branding | undefined, override?: AppearanceP
   const theme = themeDef(override ? override.theme : b?.theme);
   const body = fontDef((override ? override.font_body : b?.font_body) ?? theme.fonts.body);
   const heading = fontDef((override ? override.font_heading : b?.font_heading) ?? theme.fonts.heading);
+  const mode = themeMode(theme);
+  const ink = fontColorFor(override?.font_color, mode)?.color ?? null;
   useEffect(() => {
     document.documentElement.dataset.theme = theme.id;
-  }, [theme.id]);
+    document.documentElement.dataset.mode = mode;
+  }, [theme.id, mode]);
+  useEffect(() => {
+    // A chosen text colour replaces the strongest inks; the next steps down blend it towards the
+    // theme's muted grey, so secondary text keeps its place below headings.
+    const root = document.documentElement.style;
+    const names = ["--color-slate-950", "--color-slate-900", "--color-slate-800", "--color-slate-700", "--color-ink"];
+    if (!ink) { names.forEach((n) => root.removeProperty(n)); return; }
+    root.setProperty("--color-slate-950", ink);
+    root.setProperty("--color-slate-900", ink);
+    root.setProperty("--color-ink", ink);
+    root.setProperty("--color-slate-800", `color-mix(in oklab, ${ink} 86%, var(--color-slate-500))`);
+    root.setProperty("--color-slate-700", `color-mix(in oklab, ${ink} 66%, var(--color-slate-500))`);
+  }, [ink]);
   useEffect(() => {
     const root = document.documentElement.style;
     void loadFont(body?.id);
@@ -33,12 +48,25 @@ export function useApplyBranding(b: Branding | undefined, override?: AppearanceP
   }, [body, heading]);
   useEffect(() => {
     const root = document.documentElement;
-    root.style.setProperty("--brand-primary", b?.primary_color ?? "#1f1e1b");
+    // On a dark theme a dark brand colour would vanish: use the theme's own accent instead.
+    const brand = b?.primary_color ?? "#1f1e1b";
+    root.style.setProperty("--brand-primary", mode === "dark" && !visibleOnDark(brand) ? theme.accent ?? "#3d6df5" : brand);
     root.style.setProperty("--brand-accent", b?.accent_color ?? "#0f172a");
     document.title = b?.platform_name ?? DEFAULT_NAME;
     const icon = document.getElementById("favicon") as HTMLLinkElement | null;
     if (icon) icon.href = b?.favicon_url ?? "/favicon.svg";
-  }, [b]);
+  }, [b, mode, theme.accent]);
+}
+
+/** True when a colour is light enough to stand out on a near-black page and still dark enough
+ * to carry white button text (relative luminance roughly 0.07 to 0.45). */
+function visibleOnDark(hex: string): boolean {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return false;
+  const n = parseInt(m[1]!, 16);
+  const lin = (c: number) => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const l = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+  return l >= 0.07 && l <= 0.45;
 }
 
 const MARK_SIZES = {

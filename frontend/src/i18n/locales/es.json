@@ -413,6 +413,30 @@
     "modern": {
       "name": "Moderno",
       "description": "Neutros nítidos, títulos sin serifa contundentes y un menú flotante de cristal."
+    },
+    "midnight": {
+      "name": "Medianoche",
+      "description": "Azul marino profundo con un brillo azul eléctrico y un menú flotante de cristal."
+    },
+    "obsidian": {
+      "name": "Obsidiana",
+      "description": "Negro puro para pantallas OLED, letra blanca nítida y un acento color brasa."
+    },
+    "aurora": {
+      "name": "Aurora",
+      "description": "Noche índigo con luz violeta y turquesa, cristal suave y redondeado."
+    },
+    "carbon": {
+      "name": "Carbono",
+      "description": "Grafito y verde terminal. Esquinas rectas, pensado para sesiones largas."
+    },
+    "nebula": {
+      "name": "Nébula",
+      "description": "Negro ciruela con un brillo magenta. Atrevido y algo divertido."
+    },
+    "abyss": {
+      "name": "Abismo",
+      "description": "Turquesa de mar profundo con toques cian. Sereno y descansado para la vista."
     }
   },
   "loginLayouts": {
@@ -4007,7 +4031,32 @@
         "name": "Compacto",
         "text": "Una franja estrecha, cerca de un tercio de la altura."
       }
-    }
+    },
+    "modeLight": "Claro",
+    "modeDark": "Oscuro",
+    "modeIntro": "Los temas claros usan texto oscuro sobre páginas claras. Los oscuros usan texto claro sobre páginas casi negras, más cómodos de noche.",
+    "darkNote": "Los temas oscuros son solo para ti. Si el color de marca de tu cuenta es demasiado oscuro para verse sobre negro, los botones usan el color de acento del tema.",
+    "textColour": "Color del texto",
+    "textColourIntro": "El color de los títulos y del texto principal. Solo se ofrecen colores que se leen bien en un tema {mode}.",
+    "textColourLight": "claro",
+    "textColourDark": "oscuro",
+    "themeInk": "Color del tema",
+    "colours": {
+      "graphite": "Grafito",
+      "jet": "Negro azabache",
+      "navy": "Azul marino",
+      "forest": "Bosque",
+      "plum": "Ciruela",
+      "espresso": "Café",
+      "snow": "Blanco nieve",
+      "silver": "Plata",
+      "ice": "Azul hielo",
+      "mint": "Menta",
+      "lavender": "Lavanda",
+      "sand": "Arena"
+    },
+    "sample": "Los ingresos suben un 12 % esta semana",
+    "sampleText": "Los títulos y el texto principal salen en tu color; las notas secundarias quedan más suaves."
   },
   "s2p": {
     "countries_one": "{count} país",

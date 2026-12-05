@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { getLanguage, useT } from "@/i18n";
 import { cx } from "@/ui";
 import type { Tone } from "./widgets";
+import { themeDef, themeMode } from "@/app/themes";
 
 export type Light = { key: string; icon: LucideIcon; tone: Tone; text: string; to: string };
 export type Station = { key: string; icon: LucideIcon; value: string; label: string; sub: string; tone: Tone; to: string };
@@ -20,6 +21,9 @@ const JEWEL: Record<Tone, string> = { ok: "var(--s-ok)", warn: "var(--s-warn)", 
  */
 export const BANNER_STYLES = ["ivory", "pearl", "sage", "rose", "midnight", "mono"] as const;
 export type BannerStyle = (typeof BANNER_STYLES)[number];
+/** The banner a person gets until they pick one: ivory, or midnight on a dark theme. */
+export const defaultBanner = (theme: string | null | undefined): BannerStyle =>
+  themeMode(themeDef(theme)) === "dark" ? "midnight" : "ivory";
 /** Full shows the look's whole layout; compact folds it into one slim band. */
 export const BANNER_SIZES = ["full", "compact"] as const;
 export type BannerSize = (typeof BANNER_SIZES)[number];

@@ -9,7 +9,7 @@ import { api, call, type Me, type Schemas } from "@/api/client";
 import { useT } from "@/i18n";
 import { Alert, Spinner, cx } from "@/ui";
 import { CommerceSection } from "./CommerceSection";
-import { NocHero, type BannerSize, type BannerStyle, type Light } from "./NocHero";
+import { NocHero, defaultBanner, type BannerSize, type BannerStyle, type Light } from "./NocHero";
 import { Columns, Dot, Kpi, Panel, Ring, Split, TONE, useFmt, type Tone } from "./widgets";
 
 type D = Schemas["DashboardOut"];
@@ -43,7 +43,7 @@ export function OpsDashboard({ me }: { me: Me }) {
 
   return (
     <div className="space-y-5">
-      <NocHero look={(me.appearance?.dashboard_style as BannerStyle | null | undefined) ?? "ivory"} size={(me.appearance?.dashboard_size as BannerSize | null | undefined) ?? "full"} name={me.full_name.split(" ")[0] ?? ""} overall={worst} quick={QUICK} updated={fmt.time(d.generated_at)}
+      <NocHero look={(me.appearance?.dashboard_style as BannerStyle | null | undefined) ?? defaultBanner(me.appearance?.theme)} size={(me.appearance?.dashboard_size as BannerSize | null | undefined) ?? "full"} name={me.full_name.split(" ")[0] ?? ""} overall={worst} quick={QUICK} updated={fmt.time(d.generated_at)}
         fetching={q.isFetching} onRefresh={() => void q.refetch()}
         health={lights.filter((l) => ["db", "api", "mail"].includes(l.key))}
         stations={[
