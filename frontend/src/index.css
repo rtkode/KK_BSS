@@ -150,72 +150,73 @@ body {
 }
 
 /* ───────────── Dark themes (My appearance, per person) ─────────────
- * BrandingProvider sets <html data-mode="dark"> for these. The neutral scale is flipped (slate-50
+ * BrandingProvider sets <html data-mode="dark"> for these; the sign-in page puts the same
+ * attributes on its own wrapper, so every rule here works on any element, not only <html>. The neutral scale is flipped (slate-50
  * is now a raised dark surface, slate-900 the brightest text), cards that are `bg-white` take the
  * theme's surface colour, and coloured tints are flipped by the generated block further down.
  * --dark-gradient paints the page; --dark-accent stands in for the brand colour when that colour
  * is too dark to see on the page.
  */
-:root[data-theme="navy"] {
+[data-theme="navy"] {
   --color-slate-50: #202d4a; --color-slate-100: #283451; --color-slate-200: #36425e; --color-slate-300: #4c5770; --color-slate-400: #727b91; --color-slate-500: #959daf; --color-slate-600: #b2b9c8; --color-slate-700: #c8cedb; --color-slate-800: #dce1ec; --color-slate-900: #e9eef7; --color-slate-950: #eff3fc;
   --color-paper: #050b1e; --color-ink: #e9eef7; --color-surface: #152241; --color-raise: #202d4a;
   --dark-gradient: linear-gradient(160deg, #132a5c 0%, #0a1838 55%, #050b1e 100%); --dark-accent: #3b82f6; --dark-glow: #60a5fa;
   --radius-md: 0.375rem; --radius-lg: 0.562rem; --radius-xl: 0.75rem; --radius-2xl: 0.938rem;
 }
-:root[data-theme="royal"] {
+[data-theme="royal"] {
   --color-slate-50: #203b74; --color-slate-100: #284279; --color-slate-200: #364f83; --color-slate-300: #4c6292; --color-slate-400: #7284aa; --color-slate-500: #95a3c2; --color-slate-600: #b2bdd5; --color-slate-700: #c8d1e3; --color-slate-800: #dce2f0; --color-slate-900: #e9eef9; --color-slate-950: #eff3fd;
   --color-paper: #06143a; --color-ink: #e9eef9; --color-surface: #15316d; --color-raise: #203a74;
   --dark-gradient: linear-gradient(160deg, #0f3f9e 0%, #0a2766 55%, #06143a 100%); --dark-accent: #2563eb; --dark-glow: #38bdf8;
   --radius-md: 0.438rem; --radius-lg: 0.656rem; --radius-xl: 0.875rem; --radius-2xl: 1.09rem;
 }
-:root[data-theme="graphite"] {
+[data-theme="graphite"] {
   --color-slate-50: #3b3f45; --color-slate-100: #42464b; --color-slate-200: #4f5358; --color-slate-300: #63666b; --color-slate-400: #85888c; --color-slate-500: #a5a7aa; --color-slate-600: #bfc1c3; --color-slate-700: #d3d5d7; --color-slate-800: #e5e6e8; --color-slate-900: #f1f2f3; --color-slate-950: #f6f7f8;
   --color-paper: #16181c; --color-ink: #f1f2f3; --color-surface: #31353b; --color-raise: #3a3e44;
   --dark-gradient: linear-gradient(160deg, #3d434d 0%, #272b32 55%, #16181c 100%); --dark-accent: #6366f1; --dark-glow: #a5b4fc;
   --radius-md: 0.25rem; --radius-lg: 0.375rem; --radius-xl: 0.5rem; --radius-2xl: 0.625rem;
 }
-:root[data-theme="obsidian"] {
+[data-theme="obsidian"] {
   --color-slate-50: #202021; --color-slate-100: #282829; --color-slate-200: #373738; --color-slate-300: #4e4e4f; --color-slate-400: #757576; --color-slate-500: #9a9a9a; --color-slate-600: #b8b8b8; --color-slate-700: #cececf; --color-slate-800: #e3e3e3; --color-slate-900: #f1f1f1; --color-slate-950: #f7f7f7;
   --color-paper: #000000; --color-ink: #f1f1f1; --color-surface: #151516; --color-raise: #202021;
   --dark-gradient: linear-gradient(160deg, #1a1a1c 0%, #0a0a0b 55%, #000000 100%); --dark-accent: #ea580c; --dark-glow: #fb923c;
   --radius-md: 0.188rem; --radius-lg: 0.281rem; --radius-xl: 0.375rem; --radius-2xl: 0.469rem;
 }
-:root[data-theme="forest"] {
+[data-theme="forest"] {
   --color-slate-50: #1e3c30; --color-slate-100: #264338; --color-slate-200: #345045; --color-slate-300: #4b645a; --color-slate-400: #71867d; --color-slate-500: #94a69f; --color-slate-600: #b1c0ba; --color-slate-700: #c8d4ce; --color-slate-800: #dce6e1; --color-slate-900: #e9f2ee; --color-slate-950: #eff7f3;
   --color-paper: #03120c; --color-ink: #e9f2ee; --color-surface: #133226; --color-raise: #1e3b30;
   --dark-gradient: linear-gradient(160deg, #0f4430 0%, #08281c 55%, #03120c 100%); --dark-accent: #059669; --dark-glow: #34d399;
   --radius-md: 0.188rem; --radius-lg: 0.281rem; --radius-xl: 0.375rem; --radius-2xl: 0.469rem;
 }
-:root[data-theme="teal"] {
+[data-theme="teal"] {
   --color-slate-50: #1c4148; --color-slate-100: #24484f; --color-slate-200: #33545b; --color-slate-300: #49686e; --color-slate-400: #6f898e; --color-slate-500: #93a8ac; --color-slate-600: #b0c1c4; --color-slate-700: #c6d5d7; --color-slate-800: #dbe6e8; --color-slate-900: #e8f2f3; --color-slate-950: #eef7f8;
   --color-paper: #021418; --color-ink: #e8f2f3; --color-surface: #11373f; --color-raise: #1c4148;
   --dark-gradient: linear-gradient(160deg, #0b4f5c 0%, #062e36 55%, #021418 100%); --dark-accent: #0891b2; --dark-glow: #22d3ee;
   --radius-md: 0.375rem; --radius-lg: 0.562rem; --radius-xl: 0.75rem; --radius-2xl: 0.938rem;
 }
-:root[data-theme="plum"] {
+[data-theme="plum"] {
   --color-slate-50: #3a2350; --color-slate-100: #412b57; --color-slate-200: #4e3963; --color-slate-300: #624f75; --color-slate-400: #847494; --color-slate-500: #a598b2; --color-slate-600: #bfb4ca; --color-slate-700: #d3cadc; --color-slate-800: #e5deed; --color-slate-900: #f1ebf8; --color-slate-950: #f6f1fc;
   --color-paper: #10051c; --color-ink: #f1ebf8; --color-surface: #301847; --color-raise: #3a234f;
   --dark-gradient: linear-gradient(160deg, #43186a 0%, #260d3e 55%, #10051c 100%); --dark-accent: #9333ea; --dark-glow: #c084fc;
   --radius-md: 0.438rem; --radius-lg: 0.656rem; --radius-xl: 0.875rem; --radius-2xl: 1.09rem;
 }
-:root[data-theme="wine"] {
+[data-theme="wine"] {
   --color-slate-50: #46202d; --color-slate-100: #4d2834; --color-slate-200: #593642; --color-slate-300: #6d4d57; --color-slate-400: #8e737b; --color-slate-500: #ad969d; --color-slate-600: #c6b3b9; --color-slate-700: #dacace; --color-slate-800: #ecdee1; --color-slate-900: #f7ebee; --color-slate-950: #fcf1f3;
   --color-paper: #14040a; --color-ink: #f7ebee; --color-surface: #3c1522; --color-raise: #45202d;
   --dark-gradient: linear-gradient(160deg, #5a1229 0%, #330a18 55%, #14040a 100%); --dark-accent: #e11d48; --dark-glow: #fb7185;
   --radius-md: 0.25rem; --radius-lg: 0.375rem; --radius-xl: 0.5rem; --radius-2xl: 0.625rem;
 }
-:root[data-theme="aurora"] {
+[data-theme="aurora"] {
   --color-slate-50: #254f65; --color-slate-100: #2d556b; --color-slate-200: #3b6075; --color-slate-300: #517286; --color-slate-400: #7690a1; --color-slate-500: #9aacbb; --color-slate-600: #b6c2d0; --color-slate-700: #ccd4e0; --color-slate-800: #e0e4ef; --color-slate-900: #edeef9; --color-slate-950: #f3f2fd;
   --color-paper: #3d1048; --color-ink: #edeef9; --color-surface: #1a465d; --color-raise: #254e64;
   --dark-gradient: linear-gradient(135deg, #2a2470 0%, #0f3d55 55%, #3d1048 100%); --dark-accent: #7c3aed; --dark-glow: #22d3ee;
   --radius-md: 0.5rem; --radius-lg: 0.75rem; --radius-xl: 1rem; --radius-2xl: 1.25rem;
 }
 
-:root[data-mode="dark"] { color-scheme: dark; }
-:root[data-mode="dark"] ::selection { background: color-mix(in srgb, var(--brand-primary) 45%, transparent); color: #fff; }
+[data-mode="dark"] { color-scheme: dark; }
+[data-mode="dark"] ::selection { background: color-mix(in srgb, var(--brand-primary) 45%, transparent); color: #fff; }
 
 /* The page: a faint glow of the accent in the corners, no paper texture. */
-:root[data-mode="dark"] .app-canvas {
+[data-mode="dark"] .app-canvas {
   background-color: var(--color-paper);
   background-image:
     radial-gradient(1000px 520px at 92% -14%, color-mix(in srgb, var(--dark-glow) 16%, transparent), transparent 62%),
@@ -223,23 +224,23 @@ body {
   background-attachment: fixed;
 }
 /* The menu sits on the gradient as tinted glass. */
-:root[data-mode="dark"] .sidebar-light {
+[data-mode="dark"] .sidebar-light {
   background:
     radial-gradient(320px 220px at 0% 0%, color-mix(in srgb, var(--dark-glow) 14%, transparent), transparent 70%),
     linear-gradient(180deg, color-mix(in srgb, var(--color-raise) 70%, transparent), color-mix(in srgb, var(--color-surface) 55%, transparent));
   backdrop-filter: blur(16px);
 }
-:root[data-mode="dark"] .brand-tile-soft {
+[data-mode="dark"] .brand-tile-soft {
   background: color-mix(in srgb, var(--brand-primary) 18%, var(--color-surface));
   color: color-mix(in srgb, var(--brand-primary) 45%, white);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-primary) 32%, transparent);
 }
-:root[data-mode="dark"] .text-brand-ink { color: color-mix(in srgb, var(--brand-primary) 45%, white); }
-:root[data-mode="dark"] .shadow-card {
+[data-mode="dark"] .text-brand-ink { color: color-mix(in srgb, var(--brand-primary) 45%, white); }
+[data-mode="dark"] .shadow-card {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.03), 0 18px 40px -22px rgba(0, 0, 0, 0.7);
 }
-:root[data-mode="dark"] main table tbody tr:hover { background-color: color-mix(in srgb, var(--color-slate-100) 70%, transparent); }
-:root[data-mode="dark"] .help-veil { background: rgba(0, 0, 0, 0.6); }
+[data-mode="dark"] main table tbody tr:hover { background-color: color-mix(in srgb, var(--color-slate-100) 70%, transparent); }
+[data-mode="dark"] .help-veil { background: rgba(0, 0, 0, 0.6); }
 
 /*
  * White surfaces. `bg-white` is how every card, input and menu is painted, so in a dark theme it
@@ -247,27 +248,27 @@ body {
  * Kept in the utilities layer with no extra weight, so hover and focus colours still win.
  */
 @layer utilities {
-  :where(:root[data-mode="dark"]) .bg-white { background-color: var(--color-surface); }
-  :where(:root[data-mode="dark"]) .hover\:bg-white:hover { background-color: var(--color-raise); }
-  :where(:root[data-mode="dark"]) .bg-white\/95 { background-color: color-mix(in oklab, var(--color-surface) 95%, transparent); }
-  :where(:root[data-mode="dark"]) .bg-white\/90 { background-color: color-mix(in oklab, var(--color-surface) 90%, transparent); }
-  :where(:root[data-mode="dark"]) .bg-white\/80 { background-color: color-mix(in oklab, var(--color-surface) 80%, transparent); }
-  :where(:root[data-mode="dark"]) .bg-white\/70 { background-color: color-mix(in oklab, var(--color-surface) 72%, transparent); }
-  :where(:root[data-mode="dark"]) .hover\:bg-white\/70:hover { background-color: color-mix(in oklab, var(--color-raise) 80%, transparent); }
-  :where(:root[data-mode="dark"]) .bg-white\/60 { background-color: color-mix(in oklab, var(--color-surface) 62%, transparent); }
-  :where(:root[data-mode="dark"]) .to-white { --tw-gradient-to: var(--color-surface); }
-  :where(:root[data-mode="dark"]) .ring-white { --tw-ring-color: var(--color-surface); }
-  :where(:root[data-mode="dark"]) .border-white\/70,
-  :where(:root[data-mode="dark"]) .border-white\/80 { border-color: color-mix(in oklab, var(--color-slate-300) 60%, transparent); }
+  :where([data-mode="dark"]) .bg-white { background-color: var(--color-surface); }
+  :where([data-mode="dark"]) .hover\:bg-white:hover { background-color: var(--color-raise); }
+  :where([data-mode="dark"]) .bg-white\/95 { background-color: color-mix(in oklab, var(--color-surface) 95%, transparent); }
+  :where([data-mode="dark"]) .bg-white\/90 { background-color: color-mix(in oklab, var(--color-surface) 90%, transparent); }
+  :where([data-mode="dark"]) .bg-white\/80 { background-color: color-mix(in oklab, var(--color-surface) 80%, transparent); }
+  :where([data-mode="dark"]) .bg-white\/70 { background-color: color-mix(in oklab, var(--color-surface) 72%, transparent); }
+  :where([data-mode="dark"]) .hover\:bg-white\/70:hover { background-color: color-mix(in oklab, var(--color-raise) 80%, transparent); }
+  :where([data-mode="dark"]) .bg-white\/60 { background-color: color-mix(in oklab, var(--color-surface) 62%, transparent); }
+  :where([data-mode="dark"]) .to-white { --tw-gradient-to: var(--color-surface); }
+  :where([data-mode="dark"]) .ring-white { --tw-ring-color: var(--color-surface); }
+  :where([data-mode="dark"]) .border-white\/70,
+  :where([data-mode="dark"]) .border-white\/80 { border-color: color-mix(in oklab, var(--color-slate-300) 60%, transparent); }
   /* "Selected" chips are dark with white text; flipped, they are light, so their text goes dark. */
-  :where(:root[data-mode="dark"]) .bg-slate-900.text-white,
-  :where(:root[data-mode="dark"]) .bg-slate-800.text-white,
-  :where(:root[data-mode="dark"]) .bg-slate-950.text-white { color: var(--color-paper); }
+  :where([data-mode="dark"]) .bg-slate-900.text-white,
+  :where([data-mode="dark"]) .bg-slate-800.text-white,
+  :where([data-mode="dark"]) .bg-slate-950.text-white { color: var(--color-paper); }
 }
 
 /* Generated: Tailwind's colour scales flipped for dark themes, so tinted backgrounds (-50, -100)
    turn into deep tints and coloured text (-700, -800) turns light. 400-600 stay as they are. */
-:root[data-mode="dark"] {
+[data-mode="dark"] {
   --color-red-50: color-mix(in oklab, oklch(25.8% 0.092 26.042) 70%, transparent);
   --color-red-100: color-mix(in oklab, oklch(39.6% 0.141 25.723) 80%, transparent);
   --color-red-200: oklch(44.4% 0.177 26.899);
@@ -406,33 +407,33 @@ body {
   --color-rose-950: oklch(96.9% 0.015 12.422);
 }
 @layer utilities {
-  :where(:root[data-mode="dark"]) .text-red-600, :where(:root[data-mode="dark"]) .text-red-500 { color: oklch(70.4% 0.191 22.216); }
-  :where(:root[data-mode="dark"]) .text-orange-600, :where(:root[data-mode="dark"]) .text-orange-500 { color: oklch(75% 0.183 55.934); }
-  :where(:root[data-mode="dark"]) .text-amber-600, :where(:root[data-mode="dark"]) .text-amber-500 { color: oklch(82.8% 0.189 84.429); }
-  :where(:root[data-mode="dark"]) .text-yellow-600, :where(:root[data-mode="dark"]) .text-yellow-500 { color: oklch(85.2% 0.199 91.936); }
-  :where(:root[data-mode="dark"]) .text-lime-600, :where(:root[data-mode="dark"]) .text-lime-500 { color: oklch(84.1% 0.238 128.85); }
-  :where(:root[data-mode="dark"]) .text-green-600, :where(:root[data-mode="dark"]) .text-green-500 { color: oklch(79.2% 0.209 151.711); }
-  :where(:root[data-mode="dark"]) .text-emerald-600, :where(:root[data-mode="dark"]) .text-emerald-500 { color: oklch(76.5% 0.177 163.223); }
-  :where(:root[data-mode="dark"]) .text-teal-600, :where(:root[data-mode="dark"]) .text-teal-500 { color: oklch(77.7% 0.152 181.912); }
-  :where(:root[data-mode="dark"]) .text-cyan-600, :where(:root[data-mode="dark"]) .text-cyan-500 { color: oklch(78.9% 0.154 211.53); }
-  :where(:root[data-mode="dark"]) .text-sky-600, :where(:root[data-mode="dark"]) .text-sky-500 { color: oklch(74.6% 0.16 232.661); }
-  :where(:root[data-mode="dark"]) .text-blue-600, :where(:root[data-mode="dark"]) .text-blue-500 { color: oklch(70.7% 0.165 254.624); }
-  :where(:root[data-mode="dark"]) .text-indigo-600, :where(:root[data-mode="dark"]) .text-indigo-500 { color: oklch(67.3% 0.182 276.935); }
-  :where(:root[data-mode="dark"]) .text-violet-600, :where(:root[data-mode="dark"]) .text-violet-500 { color: oklch(70.2% 0.183 293.541); }
-  :where(:root[data-mode="dark"]) .text-purple-600, :where(:root[data-mode="dark"]) .text-purple-500 { color: oklch(71.4% 0.203 305.504); }
-  :where(:root[data-mode="dark"]) .text-fuchsia-600, :where(:root[data-mode="dark"]) .text-fuchsia-500 { color: oklch(74% 0.238 322.16); }
-  :where(:root[data-mode="dark"]) .text-pink-600, :where(:root[data-mode="dark"]) .text-pink-500 { color: oklch(71.8% 0.202 349.761); }
-  :where(:root[data-mode="dark"]) .text-rose-600, :where(:root[data-mode="dark"]) .text-rose-500 { color: oklch(71.2% 0.194 13.428); }
+  :where([data-mode="dark"]) .text-red-600, :where([data-mode="dark"]) .text-red-500 { color: oklch(70.4% 0.191 22.216); }
+  :where([data-mode="dark"]) .text-orange-600, :where([data-mode="dark"]) .text-orange-500 { color: oklch(75% 0.183 55.934); }
+  :where([data-mode="dark"]) .text-amber-600, :where([data-mode="dark"]) .text-amber-500 { color: oklch(82.8% 0.189 84.429); }
+  :where([data-mode="dark"]) .text-yellow-600, :where([data-mode="dark"]) .text-yellow-500 { color: oklch(85.2% 0.199 91.936); }
+  :where([data-mode="dark"]) .text-lime-600, :where([data-mode="dark"]) .text-lime-500 { color: oklch(84.1% 0.238 128.85); }
+  :where([data-mode="dark"]) .text-green-600, :where([data-mode="dark"]) .text-green-500 { color: oklch(79.2% 0.209 151.711); }
+  :where([data-mode="dark"]) .text-emerald-600, :where([data-mode="dark"]) .text-emerald-500 { color: oklch(76.5% 0.177 163.223); }
+  :where([data-mode="dark"]) .text-teal-600, :where([data-mode="dark"]) .text-teal-500 { color: oklch(77.7% 0.152 181.912); }
+  :where([data-mode="dark"]) .text-cyan-600, :where([data-mode="dark"]) .text-cyan-500 { color: oklch(78.9% 0.154 211.53); }
+  :where([data-mode="dark"]) .text-sky-600, :where([data-mode="dark"]) .text-sky-500 { color: oklch(74.6% 0.16 232.661); }
+  :where([data-mode="dark"]) .text-blue-600, :where([data-mode="dark"]) .text-blue-500 { color: oklch(70.7% 0.165 254.624); }
+  :where([data-mode="dark"]) .text-indigo-600, :where([data-mode="dark"]) .text-indigo-500 { color: oklch(67.3% 0.182 276.935); }
+  :where([data-mode="dark"]) .text-violet-600, :where([data-mode="dark"]) .text-violet-500 { color: oklch(70.2% 0.183 293.541); }
+  :where([data-mode="dark"]) .text-purple-600, :where([data-mode="dark"]) .text-purple-500 { color: oklch(71.4% 0.203 305.504); }
+  :where([data-mode="dark"]) .text-fuchsia-600, :where([data-mode="dark"]) .text-fuchsia-500 { color: oklch(74% 0.238 322.16); }
+  :where([data-mode="dark"]) .text-pink-600, :where([data-mode="dark"]) .text-pink-500 { color: oklch(71.8% 0.202 349.761); }
+  :where([data-mode="dark"]) .text-rose-600, :where([data-mode="dark"]) .text-rose-500 { color: oklch(71.2% 0.194 13.428); }
 }
 
 
 /* Two logos (Settings > Branding): the normal one on light backgrounds, the one with light
    lettering on dark themes, the dark menu and dark sign-in pages. */
 .logo-on-dark:not(.only) { display: none; }
-:root[data-mode="dark"] .logo-on-light.has-dark,
+[data-mode="dark"] .logo-on-light.has-dark,
 [data-dark] .logo-on-light.has-dark,
 .auth-dark .logo-on-light.has-dark { display: none; }
-:root[data-mode="dark"] .logo-on-dark,
+[data-mode="dark"] .logo-on-dark,
 [data-dark] .logo-on-dark,
 .auth-dark .logo-on-dark { display: block; }
 

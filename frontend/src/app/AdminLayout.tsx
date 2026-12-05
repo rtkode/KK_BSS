@@ -9,6 +9,7 @@ import { cx } from "@/ui";
 import { BrandMark, useApplyBranding } from "./BrandingProvider";
 import { initials, useNav, type Nav, type NavEntry, type NavGroup, type NavItem } from "./nav";
 import { useCurrentBranding, useMe } from "./queries";
+import { rememberSigninLook } from "./signinLook";
 import { ThemePreviewContext, themeDef, type AppearancePreview, type NavStyle } from "./themes";
 import { WalletBanner } from "@/modules/wallets/WalletBanner";
 import { VIEW_AS, ViewAsBanner } from "@/modules/viewAs/ViewAs";
@@ -43,6 +44,9 @@ export function AdminLayout() {
   const [preview, setPreview] = useState<AppearancePreview | null>(null);
   const personal = personalLook(branding, me);
   useApplyBranding(branding, preview ?? personal);
+  // The sign-in page follows this person's saved theme next time (light or dark).
+  const savedTheme = me ? (personal?.theme ?? branding?.theme ?? null) : undefined;
+  useEffect(() => { if (savedTheme !== undefined && !me?.view_as) rememberSigninLook(savedTheme); }, [savedTheme, me?.view_as]);
   const nav = themeDef(preview ? preview.theme : personal ? personal.theme : branding?.theme).nav;
   const qc = useQueryClient();
   const logout = useMutation({

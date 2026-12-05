@@ -1,8 +1,10 @@
 import type { CSSProperties, ReactNode } from "react";
-import { BrandMark } from "@/app/BrandingProvider";
+import { Moon, Sun } from "lucide-react";
+import { BrandMark, visibleOnDark } from "@/app/BrandingProvider";
 import type { Branding, Schemas } from "@/api/client";
 import { usePublicBranding } from "@/app/queries";
-import { loginLayoutFor, type LoginLayout } from "@/app/themes";
+import { useSigninLook } from "@/app/signinLook";
+import { loginLayoutFor, themeDef, type DarkThemeId, type LoginLayout } from "@/app/themes";
 import { useT } from "@/i18n";
 import { LanguagePicker } from "@/i18n/LanguagePicker";
 import { cx } from "@/ui";
@@ -22,17 +24,38 @@ type Custom = Schemas["LoginCustom"];
  */
 export function AuthShell({ title, subtitle, children }: { title?: string; subtitle?: string; children: ReactNode }) {
   const { data: branding } = usePublicBranding(true);
+  const [look, setDark] = useSigninLook();
+  const dark = look === "light" ? undefined : look;
   return (
-    <AuthLayout branding={branding} layout={loginLayoutFor(branding?.theme, branding?.login_layout)} custom={branding?.login_custom ?? null}
-      title={title} subtitle={subtitle}>
-      {children}
-    </AuthLayout>
+    <>
+      <AuthLayout branding={branding} layout={loginLayoutFor(branding?.theme, branding?.login_layout)} custom={branding?.login_custom ?? null}
+        title={title} subtitle={subtitle} dark={dark}>
+        {children}
+      </AuthLayout>
+      <ModeSwitch dark={!!dark} onChange={setDark} />
+    </>
+  );
+}
+
+/** Sun / moon in the top corner: switches the sign-in page between light and dark. */
+function ModeSwitch({ dark, onChange }: { dark: boolean; onChange: (dark: boolean) => void }) {
+  const t = useT();
+  const label = t(dark ? "auth.lightMode" : "auth.darkMode");
+  return (
+    <button type="button" onClick={() => onChange(!dark)} aria-label={label} title={label}
+      className={cx("fixed right-4 top-4 z-50 inline-flex h-10 items-center gap-2 rounded-full px-3.5 text-sm font-medium shadow-sm ring-1 backdrop-blur-md transition sm:right-6 sm:top-6",
+        dark ? "bg-white/10 text-white ring-white/20 hover:bg-white/20" : "bg-white/85 text-[#1f1e1b] ring-black/10 hover:bg-white")}>
+      {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+      <span className="hidden sm:inline">{label}</span>
+    </button>
   );
 }
 
 /** The sign-in page itself; `contained` fits it in a box (the Appearance preview). */
-export function AuthLayout({ branding, layout, custom, title, subtitle, children, contained }: {
+export function AuthLayout({ branding, layout, custom, title, subtitle, children, contained, dark }: {
   branding?: Branding; layout: LoginLayout; custom: Custom | null; title?: string; subtitle?: string; children: ReactNode; contained?: boolean;
+  /** Show the dark sign-in page in this dark theme instead of the account's own page. */
+  dark?: DarkThemeId;
 }) {
   const t = useT();
   const name = branding?.platform_name ?? "KK BSS";
@@ -61,6 +84,31 @@ export function AuthLayout({ branding, layout, custom, title, subtitle, children
       </span>
     </footer>
   );
+
+  if (dark) {
+    // The account's look in the person's dark theme: its gradient, a glass card, the dark logo.
+    // A brand colour too dark to see on it gives way to the theme's accent, as in the app.
+    const th = themeDef(dark);
+    const brand = branding?.primary_color;
+    const style = brand && visibleOnDark(brand) ? undefined : ({ "--brand-primary": th.accent } as CSSProperties);
+    return (
+      <div data-theme={th.id} data-mode="dark" style={style} className="text-slate-900">
+        <div className={`app-canvas relative flex ${H} flex-col items-center overflow-hidden px-4 py-10 sm:px-6`}>
+          <div aria-hidden className="pointer-events-none absolute -top-40 left-1/2 h-[28rem] w-[56rem] -translate-x-1/2 rounded-full opacity-40 blur-3xl"
+            style={{ background: "radial-gradient(closest-side, var(--dark-glow), transparent)" }} />
+          <main className="relative flex w-full flex-1 flex-col items-center justify-center">
+            <div className="mb-8 flex justify-center"><BrandMark branding={branding} size="lg" /></div>
+            <div className="w-full max-w-[420px] rounded-2xl border border-slate-200 bg-white/80 p-8 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.75)] backdrop-blur-xl sm:p-10">
+              {form}
+              {trust}
+            </div>
+            {branding?.login_subtitle && <p className="mt-6 max-w-sm text-center text-sm text-slate-500">{branding.login_subtitle}</p>}
+          </main>
+          <div className="relative w-full max-w-[420px] pt-8">{footer}</div>
+        </div>
+      </div>
+    );
+  }
 
   if (custom) {
     return <CustomLayout {...{ branding, layout, custom, name, H, form, trust, footer }} />;

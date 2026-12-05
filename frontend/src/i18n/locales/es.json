@@ -147,7 +147,9 @@
         "title": "API para socios",
         "text": "Claves de pruebas y de producción con ámbitos, listas de IP permitidas y rotación."
       }
-    }
+    },
+    "darkMode": "Oscuro",
+    "lightMode": "Claro"
   },
   "login": {
     "email": "Correo electrónico",

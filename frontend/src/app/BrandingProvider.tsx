@@ -60,7 +60,7 @@ export function useApplyBranding(b: Branding | undefined, override?: AppearanceP
 
 /** True when a colour is light enough to stand out on a near-black page and still dark enough
  * to carry white button text (relative luminance roughly 0.07 to 0.45). */
-function visibleOnDark(hex: string): boolean {
+export function visibleOnDark(hex: string): boolean {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
   if (!m) return false;
   const n = parseInt(m[1]!, 16);
