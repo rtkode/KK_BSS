@@ -166,6 +166,17 @@ def require(permission: str) -> Callable[[SessionContext], SessionContext]:
     return checker
 
 
+def require_any(*permissions: str) -> Callable[[SessionContext], SessionContext]:
+    """Like `require`, but any one of the permissions will do."""
+
+    def checker(ctx: CurrentDep) -> SessionContext:
+        if not any(p in ctx.permissions for p in permissions):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "permission_denied")
+        return ctx
+
+    return checker
+
+
 def tenant_in_scope(
     db: Session, ctx: SessionContext, tenant_id: uuid.UUID | None, *, below_only: bool = False
 ) -> Tenant:

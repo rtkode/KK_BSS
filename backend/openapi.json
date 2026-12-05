@@ -52369,6 +52369,15 @@
               }
             ],
             "title": "Address"
+          },
+          "customer_data": {
+            "type": "string",
+            "enum": [
+              "own",
+              "inherited",
+              "default"
+            ],
+            "title": "Customer Data"
           }
         },
         "type": "object",
@@ -52387,7 +52396,8 @@
           "newer_version",
           "enabled",
           "open",
-          "address"
+          "address",
+          "customer_data"
         ],
         "title": "ShopAccount"
       },

@@ -1,12 +1,15 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Check as CheckIcon, Circle, Copy, ExternalLink, Eye, ImageUp, Monitor, Plus, Power, RotateCcw, Smartphone, Store, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
+import { useMe } from "@/app/queries";
 import { useT } from "@/i18n";
 import { Alert, Badge, Button, Card, Check, Field, Select, Spinner, cx, fmtDate } from "@/ui";
 import { PartnerLogo } from "@/modules/network/partners";
+import { Segmented } from "@/modules/catalogues/CataloguesPage";
+import { CustomerDataSettings } from "./CustomerData";
 import {
   groupFields, initialValue, useShopSaved, useStorefront, useTemplates,
   type SettingField, type Storefront, type Template,
@@ -23,7 +26,40 @@ export function StorefrontEditor() {
       <PageHeader title={a ? (a.own ? t("catalogues.yours", { name: a.name }) : a.name) : t("storefronts.title")}
         icon={a ? <PartnerLogo name={a.name} url={a.logo_url} className="size-12 rounded-2xl text-base" /> : undefined}
         subtitle={t("storefronts.editorSubtitle")} />
-      <ShopSetup tenantId={tenantId} />
+      <ShopPanels tenantId={tenantId} />
+    </div>
+  );
+}
+
+type Section = "shop" | "customer-data";
+
+/** One shop's two sides: its set-up (template, content, open/close) and its customer data
+ *  settings (what checkout asks, where it sells, identity checks). Each partner's shop has its
+ *  own customer data settings; one without uses the account above's. Also the Storefront tab
+ *  on a partner. */
+export function ShopPanels({ tenantId }: { tenantId: string }) {
+  const t = useT();
+  const me = useMe().data;
+  const [params, setParams] = useSearchParams();
+  const canData = !!me && (me.permissions.includes("storefront.view") || me.permissions.includes("customers.view"));
+  const section: Section = canData && params.get("section") === "customer-data" ? "customer-data" : "shop";
+  const go = (v: Section) => {
+    const next = new URLSearchParams(params);
+    if (v === "shop") next.delete("section"); else next.set("section", v);
+    setParams(next, { replace: true });
+  };
+  return (
+    <div>
+      {canData && (
+        <div className="mb-5">
+          <Segmented value={section} onChange={go}
+            options={[["shop", t("storefronts.sectionShop")], ["customer-data", t("storefronts.sectionCustomerData")]]} />
+        </div>
+      )}
+      {section === "shop" ? <ShopSetup tenantId={tenantId} /> : (
+        <CustomerDataSettings tenant={tenantId}
+          intro={<p className="max-w-3xl text-sm text-slate-600">{t("storefronts.customerDataHint")}</p>} />
+      )}
     </div>
   );
 }

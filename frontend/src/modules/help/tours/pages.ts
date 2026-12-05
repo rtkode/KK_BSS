@@ -83,6 +83,7 @@ export const storefronts = pageTour({
   steps: [
     { id: "upload", target: btn("storefronts.upload"), optional: true },
     { id: "list", target: BODY },
+    { id: "customerData", target: btn("storefronts.defaults"), optional: true },
   ],
 });
 
@@ -92,7 +93,6 @@ export const customers = pageTour({
   steps: [
     { id: "search", target: input("customers.search"), optional: true },
     { id: "list", target: BODY },
-    { id: "settings", target: card("customers.set.fieldsTitle"), optional: true },
   ],
 });
 

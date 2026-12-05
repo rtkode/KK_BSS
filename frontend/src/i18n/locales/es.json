@@ -5093,7 +5093,15 @@
     "previewReplay": "Repetir",
     "previewOpen": "Abrir en una pestaña nueva",
     "previewNeedsTemplate": "Guarda la tienda con una plantilla para ver la vista previa.",
-    "previewHint": "Muestra tu elección antes de guardarla, con ofertas de ejemplo en los colores de tu tienda."
+    "previewHint": "Muestra tu elección antes de guardarla, con ofertas de ejemplo en los colores de tu tienda.",
+    "sectionShop": "Configuración de la tienda",
+    "sectionCustomerData": "Datos de clientes",
+    "customerDataHint": "Qué pide esta tienda a los clientes al pagar, dónde vende y si verifica la identidad. Cada tienda puede tener los suyos; una tienda sin ajustes propios usa los de la cuenta superior o los de la plataforma.",
+    "defaults": "Datos de clientes por defecto",
+    "defaultsHint": "Los ajustes de datos de clientes que usa cada tienda hasta que tenga los suyos. Para cambiar los de un partner, ve a su tienda, en Datos de clientes.",
+    "customerData_own": "datos de clientes propios",
+    "customerData_inherited": "datos de clientes heredados",
+    "customerData_default": "datos de clientes por defecto"
   },
   "payments": {
     "back": "Atrás",
@@ -5885,7 +5893,10 @@
     "emailsTitle": "Emails enviados",
     "noEmails": "Aún no hay emails.",
     "cancel": "Cancelar",
-    "save": "Guardar"
+    "save": "Guardar",
+    "settingsMoved": "Los ajustes de datos ahora van por tienda: cada tienda de partner tiene los suyos, en Tiendas > la tienda > Datos de clientes.",
+    "settingsMovedLink": "Abrir Tiendas",
+    "dataSettingsLink": "Los ajustes de datos de clientes están en Tiendas"
   },
   "supplierApi": {
     "title": "Consola de API",
@@ -6796,6 +6807,10 @@
           "list": {
             "title": "Tiendas",
             "body": "Abre una cuenta para configurar su tienda: plantilla, nombre, dirección, contenido y vista previa en vivo."
+          },
+          "customerData": {
+            "title": "Los datos de clientes de cada tienda",
+            "body": "Abre una tienda y elige Datos de clientes para decidir qué se pide al pagar, el consentimiento, la verificación de identidad y dónde vende. Las tiendas sin ajustes propios usan los valores por defecto."
           }
         }
       },
@@ -6814,10 +6829,6 @@
           "list": {
             "title": "Abrir uno",
             "body": "Ve sus eSIM, pedidos y correos; reenvía una eSIM o bloquea al cliente."
-          },
-          "settings": {
-            "title": "Qué piden las tiendas",
-            "body": "Elige los datos que se piden al pagar, el consentimiento, la verificación de identidad y de dónde sale el país del visitante."
           }
         }
       },

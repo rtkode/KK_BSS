@@ -21,7 +21,7 @@ import { OnboardingPanel } from "./OnboardingPanel";
 import { PartnerRatesPanel } from "./PartnerRatesPanel";
 import { AccountCatalogues } from "@/modules/catalogues/CataloguesPage";
 import { AccountPromotions } from "@/modules/promotions/PromotionsPage";
-import { ShopSetup } from "@/modules/storefronts/StorefrontEditor";
+import { ShopPanels } from "@/modules/storefronts/StorefrontEditor";
 import { PaymentSettings } from "@/modules/payments/PaymentsPage";
 import { WalletPanel } from "@/modules/wallets/WalletsPage";
 
@@ -137,7 +137,7 @@ export function PartnerPage() {
       {tab === "rates" && <PartnerRatesPanel p={p} />}
       {tab === "catalogues" && <AccountCatalogues tenantId={p.id} embedded />}
       {tab === "promotions" && <AccountPromotions tenantId={p.id} />}
-      {tab === "storefront" && <ShopSetup tenantId={p.id} />}
+      {tab === "storefront" && <ShopPanels tenantId={p.id} />}
       {tab === "payments" && <PaymentSettings tenantId={p.id} />}
       {tab === "wallet" && <WalletPanel tenantId={p.id} />}
       {tab === "stock" && <StockTab p={p} onSaved={onSaved} />}

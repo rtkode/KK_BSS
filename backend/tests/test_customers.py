@@ -278,6 +278,34 @@ def test_access_rules(admin: Session) -> None:
     assert globex.get(f"{CUST}/settings", params={"tenant_id": other}).status_code == 404
 
 
+def test_data_settings_per_shop(admin: Session) -> None:
+    """Customer data settings are set per partner from its shop in Storefronts: a partner with
+    the Storefronts module (and not Customers) can still see and change its own, and the shop
+    list says whose settings each shop uses."""
+    aid, acme = partner_with_admin(admin, "Acme", modules=["catalogue", "storefront"])
+    bid, _ = partner_with_admin(admin, "Bolt", modules=["catalogue", "storefront"])
+    assert acme.get(f"{CUST}/accounts").status_code == 403  # no Customers module
+    s = acme.get(f"{CUST}/settings").json()
+    assert s["source"] == "default" and s["can_edit"] is True
+    phone = {"data": "optional", "full": "required"}
+    r = acme.put(f"{CUST}/settings", json={"fields": {"phone": phone}})
+    assert r.status_code == 200, r.text
+    assert r.json()["source"] == "own" and r.json()["fields"]["phone"] == phone
+    # Acme's choice is Acme's alone: Bolt still asks what the platform (defaults) asks.
+    b = admin.get(f"{CUST}/settings", params={"tenant_id": bid}).json()
+    assert b["source"] == "default" and b["fields"]["phone"]["full"] == "hidden"
+    shops = {a["id"]: a for a in admin.get(f"{SHOPS}/accounts").json()}
+    assert (shops[aid]["customer_data"], shops[bid]["customer_data"]) == ("own", "default")
+    # The platform's own settings become the default for every shop without its own.
+    r = admin.put(f"{CUST}/settings", json={"fields": {}, "ask_marketing": True})
+    assert r.status_code == 200, r.text
+    shops = {a["id"]: a for a in admin.get(f"{SHOPS}/accounts").json()}
+    assert (shops[aid]["customer_data"], shops[bid]["customer_data"]) == ("own", "inherited")
+    assert acme.get(f"{CUST}/settings", params={"tenant_id": bid}).status_code == 404
+    # Location source stays a platform setting.
+    assert acme.get(f"{CUST}/settings/location").json()["can_edit"] is False
+
+
 def test_esim_email_has_a_qr_code(admin: Session) -> None:
     r = admin.post("/api/v1/mail/preview", json={"key": "customer_esim"})
     assert r.status_code == 200, r.text

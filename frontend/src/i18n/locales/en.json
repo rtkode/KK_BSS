@@ -4878,7 +4878,15 @@
     "previewReplay": "Replay",
     "previewOpen": "Open in a new tab",
     "previewNeedsTemplate": "Save the shop with a template to see the preview.",
-    "previewHint": "Shows your choice before you save it, with sample offers in your shop's colours."
+    "previewHint": "Shows your choice before you save it, with sample offers in your shop's colours.",
+    "sectionShop": "Shop set-up",
+    "sectionCustomerData": "Customer data",
+    "customerDataHint": "What this shop asks customers at checkout, where it sells and whether it checks identity. Each shop can have its own; a shop without its own uses the account above's, or the platform default.",
+    "defaults": "Customer data defaults",
+    "defaultsHint": "The customer data settings every shop uses until it sets its own. Change one partner's in its shop, under Customer data.",
+    "customerData_own": "own customer data",
+    "customerData_inherited": "inherited customer data",
+    "customerData_default": "default customer data"
   },
   "payments": {
     "back": "Back",
@@ -5670,7 +5678,10 @@
     "emailsTitle": "Emails sent",
     "noEmails": "No emails yet.",
     "cancel": "Cancel",
-    "save": "Save"
+    "save": "Save",
+    "settingsMoved": "Data settings are now set per shop: each partner's shop has its own, under Storefronts > the shop > Customer data.",
+    "settingsMovedLink": "Open Storefronts",
+    "dataSettingsLink": "Customer data settings are in Storefronts"
   },
   "supplierApi": {
     "title": "API console",
@@ -6581,6 +6592,10 @@
           "list": {
             "title": "Shops",
             "body": "Open an account to set up its shop: template, name, address, content and live preview."
+          },
+          "customerData": {
+            "title": "Each shop's customer data",
+            "body": "Open a shop and pick Customer data to choose the details collected at checkout, consent, identity checks and where it sells. Shops without their own use the defaults."
           }
         }
       },
@@ -6599,10 +6614,6 @@
           "list": {
             "title": "Open one",
             "body": "See their eSIMs, orders and emails; resend an eSIM or block the customer."
-          },
-          "settings": {
-            "title": "What shops ask for",
-            "body": "Choose the details collected at checkout, consent, identity checks and where visitors' country comes from."
           }
         }
       },

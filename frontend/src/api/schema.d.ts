@@ -15820,6 +15820,11 @@ export interface components {
             open: boolean;
             /** Address */
             address: string | null;
+            /**
+             * Customer Data
+             * @enum {string}
+             */
+            customer_data: "own" | "inherited" | "default";
         };
         /** ShopCheckOut */
         ShopCheckOut: {

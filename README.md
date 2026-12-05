@@ -90,8 +90,12 @@ The app is on http://localhost:8080. Put it behind HTTPS before real use. Custom
 
 ### Shop customers and eSIM delivery
 
-What a shop asks its buyers (names, address, country, identity check, terms) is set per account
-under Customers > Settings and inherited down the partner tree. After payment the order is
+What a shop asks its buyers (names, address, country, identity check, terms) is set per shop,
+so one partner's onboarding can differ from another's: Storefronts > the shop > **Customer data**
+(also the Storefront tab on a partner). A shop without its own settings uses the account above's;
+the platform's, under Storefronts > **Customer data defaults**, are the default for every shop.
+`storefront.view` / `storefront.manage` reach these settings as well as `customers.view` /
+`customers.settings`. After payment the order is
 fulfilled on its own: the buyer's eSIM is taken from stock (the seller's, then the accounts
 above, then unassigned stock) and emailed with its QR code. eSIMs need an activation code in
 their secret fields to be issued. Each eSIM goes to one customer only, even when many people
@@ -107,7 +111,7 @@ module: when it is off for an account, its shops hide the link. Blocking a custo
 their email signs them out everywhere.
 
 Selling to some countries only needs the visitor's country. The platform picks where it comes
-from in Customers > Settings > "Where the shops get the visitor's country":
+from in Storefronts > Customer data defaults > "Where the shops get the visitor's country":
 
 - **IP lookup**: the visitor's IP in a free country database (DB-IP Lite, CC BY 4.0) kept as
   `instance/geoip-country.mmdb`. It downloads on startup when missing or older than 35 days

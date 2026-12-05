@@ -6,6 +6,10 @@ asks them.
                        services (switched on, paused, ended)
 - `customers.settings` the customer data settings of the caller's account and those below
 
+Customer data settings are set per shop: they are edited in Storefronts (each partner's shop has
+a Customer data section), so `storefront.view` / `storefront.manage` reach them as well as
+`customers.view` / `customers.settings`. An account without its own uses the account above's.
+
 Every list takes `tenant_id` to look at one account; without it, the caller's own account and
 everything below it.
 """
@@ -29,6 +33,7 @@ from app.core.deps import (
     SettingsDep,
     client_ip,
     require,
+    require_any,
     tenant_in_scope,
 )
 from app.models import Customer, CustomerService, MailLog, StoreOrder, Tenant
@@ -43,7 +48,13 @@ router = APIRouter(prefix="/customers", tags=["customers"])
 
 ViewCtx = Annotated[SessionContext, Depends(require("customers.view"))]
 ManageCtx = Annotated[SessionContext, Depends(require("customers.manage"))]
-SettingsCtx = Annotated[SessionContext, Depends(require("customers.settings"))]
+# Customer data settings: from Customers or from the shop's page in Storefronts.
+SettingsViewCtx = Annotated[
+    SessionContext, Depends(require_any("customers.view", "storefront.view"))
+]
+SettingsCtx = Annotated[
+    SessionContext, Depends(require_any("customers.settings", "storefront.manage"))
+]
 Mode = Literal["required", "optional", "hidden"]
 
 
@@ -471,6 +482,10 @@ def list_services(
 # ---------------------------------------------------------------- data settings
 
 
+def _can_edit_settings(ctx: SessionContext) -> bool:
+    return "customers.settings" in ctx.permissions or "storefront.manage" in ctx.permissions
+
+
 def _settings_out(db: Session, ctx: SessionContext, t: Tenant) -> DataSettingsOut:
     eff = svc.settings_for(db, t.id)
     source: Literal["own", "inherited", "default"] = (
@@ -480,7 +495,7 @@ def _settings_out(db: Session, ctx: SessionContext, t: Tenant) -> DataSettingsOu
         tenant_id=t.id, tenant_name=t.name, source=source,
         source_name=svc.tenant_name(db, eff.owner) if eff.owner else None,
         updated_at=eff.updated_at, updated_by=eff.updated_by,
-        can_edit="customers.settings" in ctx.permissions,
+        can_edit=_can_edit_settings(ctx),
         field_keys=list(CUSTOMER_FIELDS), documents=list(KYC_DOCUMENTS),
         fields={k: FieldModes(**v) for k, v in eff.fields.items()},
         titles=eff.titles, allowed_countries=eff.allowed_countries,
@@ -494,7 +509,9 @@ def _settings_out(db: Session, ctx: SessionContext, t: Tenant) -> DataSettingsOu
 
 
 @router.get("/settings", response_model=DataSettingsOut)
-def get_settings(db: DbDep, ctx: ViewCtx, tenant_id: uuid.UUID | None = None) -> DataSettingsOut:
+def get_settings(
+    db: DbDep, ctx: SettingsViewCtx, tenant_id: uuid.UUID | None = None
+) -> DataSettingsOut:
     return _settings_out(db, ctx, tenant_in_scope(db, ctx, tenant_id))
 
 
@@ -512,12 +529,13 @@ def _location_out(db: Session, settings: SettingsDep, request: Request,
         mode=src.source, headers=src.headers, database_ready=st.ready,
         database_updated_at=st.updated_at, test_country=settings.geo_test_country or None,
         country=country, source=source,
-        can_edit=_platform(db, ctx) and "customers.settings" in ctx.permissions,
+        can_edit=_platform(db, ctx) and _can_edit_settings(ctx),
     )  # fmt: skip
 
 
 @router.get("/settings/location", response_model=LocationOut)
-def get_location(request: Request, db: DbDep, settings: SettingsDep, ctx: ViewCtx) -> LocationOut:
+def get_location(request: Request, db: DbDep, settings: SettingsDep,
+                 ctx: SettingsViewCtx) -> LocationOut:  # fmt: skip
     """Where visitors' country comes from, and the country the shops see for you now."""
     return _location_out(db, settings, request, ctx)
 

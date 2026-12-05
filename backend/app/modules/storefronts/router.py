@@ -34,7 +34,7 @@ from app.models import (
     TenantType,
 )
 from app.models.base import utcnow
-from app.services import audit, partners
+from app.services import audit, customers, partners
 from app.services import partner_rates as pr
 from app.services import storefront_templates as tpl
 from app.services import storefronts as svc
@@ -129,6 +129,9 @@ class ShopAccount(BaseModel):
     enabled: bool
     open: bool
     address: str | None
+    # Whose customer data settings the shop uses: its own, an account above it's, or the
+    # defaults (edited under the shop's Customer data section).
+    customer_data: Literal["own", "inherited", "default"]
 
 
 class ShopCheckOut(BaseModel):
@@ -272,6 +275,7 @@ def _shop_account(
         else None
     )  # fmt: skip
     shop = svc.Shop(sf, t) if sf else None
+    owner = customers.settings_for(db, t.id).owner
     return ShopAccount(
         id=t.id, name=t.name, type=t.type.value, status=t.status,
         parent_name=parent.name if parent and parent.type is not TenantType.PLATFORM else None,
@@ -281,6 +285,7 @@ def _shop_account(
         version=sf.version.version if sf and sf.version else None, newer_version=newer,
         enabled=bool(sf and sf.enabled), open=bool(shop and svc.is_open(db, shop)),
         address=svc.addresses(settings, shop, _fallback(request))[0] if shop else None,
+        customer_data="default" if owner is None else "own" if owner == t.id else "inherited",
     )  # fmt: skip
 
 

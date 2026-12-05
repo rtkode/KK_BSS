@@ -4,27 +4,41 @@ import { useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
+import { useMe } from "@/app/queries";
 import { useT } from "@/i18n";
 import { Alert, Badge, Button, Check, Field, Modal, Spinner, cx, fmtDate } from "@/ui";
 import { PartnerLogo } from "@/modules/network/partners";
 import { Segmented } from "@/modules/catalogues/CataloguesPage";
+import { CustomerDataSettings } from "./CustomerData";
 import { kb, shopKeys, useShopAccounts, useTemplates, useUploadTemplate, type ShopAccount, type Template } from "./storefronts";
 
-type View = "shops" | "templates";
+type View = "shops" | "templates" | "customer-data";
 
-/** Storefronts: each account's customer shop, and the library of templates shops are built from. */
+/** Storefronts: each account's customer shop, the library of templates shops are built from,
+ *  and (for the platform) the default customer data settings every shop starts from. */
 export function StorefrontsPage() {
   const t = useT();
+  const me = useMe().data;
   const [params, setParams] = useSearchParams();
-  const view: View = params.get("view") === "templates" ? "templates" : "shops";
+  // The platform has no shop of its own: its customer data settings are every shop's default.
+  const platform = !!me && me.tenant_type === "platform";
+  const raw = params.get("view");
+  const view: View = raw === "templates" ? "templates" : raw === "customer-data" && platform ? "customer-data" : "shops";
+  const options: [View, string][] = [["shops", t("storefronts.shops")], ["templates", t("storefronts.templates")]];
+  if (platform) options.push(["customer-data", t("storefronts.defaults")]);
   return (
     <div>
       <PageHeader title={t("storefronts.title")} subtitle={t("storefronts.subtitle")} />
       <div className="mb-5">
         <Segmented value={view} onChange={(v) => setParams(v === "shops" ? {} : { view: v }, { replace: true })}
-          options={[["shops", t("storefronts.shops")], ["templates", t("storefronts.templates")]]} />
+          options={options} />
       </div>
-      {view === "shops" ? <Shops /> : <Templates />}
+      {view === "shops" && <Shops />}
+      {view === "templates" && <Templates />}
+      {view === "customer-data" && me && (
+        <CustomerDataSettings tenant={me.tenant_id}
+          intro={<p className="max-w-3xl text-sm text-slate-600">{t("storefronts.defaultsHint")}</p>} />
+      )}
     </div>
   );
 }
@@ -72,6 +86,7 @@ function ShopCard({ a }: { a: ShopAccount }) {
       <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-3.5 py-2 text-xs">
         <span className={cx("truncate", a.catalogues_on_sale ? "text-slate-500" : "text-amber-700")}>
           {a.catalogues_on_sale ? t("promos.dash.onSale", { count: a.catalogues_on_sale }) : t("promos.dash.nothingOnSale")}
+          <span className="text-slate-400"> · {t(`storefronts.customerData_${a.customer_data}`)}</span>
         </span>
         <span className="inline-flex shrink-0 items-center gap-1 font-medium text-brand">{t("storefronts.setUp")}<ArrowRight className="size-3.5" /></span>
       </div>
