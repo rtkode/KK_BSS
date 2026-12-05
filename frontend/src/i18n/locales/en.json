@@ -583,6 +583,10 @@
       "service": {
         "name": "Customer Service",
         "description": "Chatbots on the account's own pages, live chat with customers, knowledge base and alerts"
+      },
+      "control": {
+        "name": "Control Center",
+        "description": "Everyday tools in one place: generate QR codes, quick fixes, reminders and more"
       }
     },
     "permissions": {
@@ -618,7 +622,10 @@
       "customers_settings": "Set what the shop asks customers, where they may buy from and when an ID check is needed",
       "service_view": "View chatbots, chats, the knowledge base, automated answers and alerts",
       "service_manage": "Set up chatbots (behaviour, look, rules, embed script), the knowledge base and answers",
-      "service_agent": "Answer customers in live chats, take over from the bot, handle alerts"
+      "service_agent": "Answer customers in live chats, take over from the bot, handle alerts",
+      "control_qr": "Generate QR codes (Control Center)",
+      "control_fix": "Run quick fixes (Control Center)",
+      "control_reminders": "Set reminders (Control Center)"
     },
     "scopes": {
       "account_read": "Read the account and key details",
@@ -711,6 +718,18 @@
       "service_live": {
         "name": "Live chat",
         "description": "People can take over chats from the bot"
+      },
+      "control_qr": {
+        "name": "Generate QR codes",
+        "description": "Make QR codes, e.g. for eSIM installs and shop links"
+      },
+      "control_fix": {
+        "name": "Quick Fix",
+        "description": "One-click fixes for common problems"
+      },
+      "control_reminders": {
+        "name": "Set Reminders",
+        "description": "Reminders for yourself and your team"
       }
     }
   },

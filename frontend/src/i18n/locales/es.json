@@ -583,6 +583,10 @@
       "service": {
         "name": "Atención al cliente",
         "description": "Chatbots en las páginas de la cuenta, chat en vivo con clientes, base de conocimiento y alertas"
+      },
+      "control": {
+        "name": "Centro de control",
+        "description": "Herramientas del día a día en un solo lugar: generar códigos QR, arreglos rápidos, recordatorios y más"
       }
     },
     "permissions": {
@@ -618,7 +622,10 @@
       "customers_settings": "Definir qué pide la tienda a los clientes, desde dónde pueden comprar y cuándo hace falta verificar la identidad",
       "service_view": "Ver chatbots, chats, la base de conocimiento, respuestas automáticas y alertas",
       "service_manage": "Configurar chatbots (comportamiento, aspecto, reglas, script), la base de conocimiento y las respuestas",
-      "service_agent": "Atender a clientes en chats en vivo, tomar el relevo del bot y gestionar alertas"
+      "service_agent": "Atender a clientes en chats en vivo, tomar el relevo del bot y gestionar alertas",
+      "control_qr": "Generar códigos QR (Centro de control)",
+      "control_fix": "Hacer arreglos rápidos (Centro de control)",
+      "control_reminders": "Programar recordatorios (Centro de control)"
     },
     "scopes": {
       "account_read": "Leer los datos de la cuenta y de la clave",
@@ -711,6 +718,18 @@
       "service_live": {
         "name": "Chat en vivo",
         "description": "Las personas pueden tomar el relevo del bot en los chats"
+      },
+      "control_qr": {
+        "name": "Generar códigos QR",
+        "description": "Crea códigos QR, p. ej. para instalar eSIM y enlaces de la tienda"
+      },
+      "control_fix": {
+        "name": "Arreglo rápido",
+        "description": "Arreglos de un clic para problemas comunes"
+      },
+      "control_reminders": {
+        "name": "Recordatorios",
+        "description": "Recordatorios para ti y tu equipo"
       }
     }
   },
@@ -1549,7 +1568,15 @@
     "Alerts": "Alertas",
     "Customer problems the monitoring agent found": "Problemas de clientes que encontró el agente de supervisión",
     "Chat settings": "Ajustes del chat",
-    "Embed scripts and the AI connection": "Scripts para insertar y conexión de IA"
+    "Embed scripts and the AI connection": "Scripts para insertar y conexión de IA",
+    "Control Center": "Centro de control",
+    "Everyday tools: QR codes, quick fixes, reminders and more": "Herramientas del día a día: códigos QR, arreglos rápidos, recordatorios y más",
+    "Generate QR codes": "Generar códigos QR",
+    "Make QR codes, e.g. for eSIM installs and shop links": "Crea códigos QR, p. ej. para instalar eSIM y enlaces de la tienda",
+    "Quick Fix": "Arreglo rápido",
+    "One-click fixes for common problems": "Arreglos de un clic para problemas comunes",
+    "Set Reminders": "Recordatorios",
+    "Reminders for yourself and your team": "Recordatorios para ti y tu equipo"
   },
   "server": {
     "Unknown language.": "Idioma desconocido.",
