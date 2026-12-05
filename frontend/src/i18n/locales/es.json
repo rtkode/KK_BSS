@@ -414,29 +414,41 @@
       "name": "Moderno",
       "description": "Neutros nítidos, títulos sin serifa contundentes y un menú flotante de cristal."
     },
-    "midnight": {
-      "name": "Medianoche",
-      "description": "Azul marino profundo con un brillo azul eléctrico y un menú flotante de cristal."
+    "navy": {
+      "name": "Azul marino",
+      "description": "Azul marino profundo que se funde en medianoche, con un acento azul brillante."
+    },
+    "royal": {
+      "name": "Azul oscuro",
+      "description": "Azul cobalto intenso que se oscurece hacia abajo. Vivo y seguro."
+    },
+    "graphite": {
+      "name": "Grafito",
+      "description": "Gris acero frío que pasa a carbón. Neutro y cómodo para la vista."
     },
     "obsidian": {
-      "name": "Obsidiana",
-      "description": "Negro puro para pantallas OLED, letra blanca nítida y un acento color brasa."
+      "name": "Negro",
+      "description": "Negro puro con un leve brillo. Texto blanco nítido, pensado para OLED."
+    },
+    "forest": {
+      "name": "Bosque",
+      "description": "Verde profundo que llega al negro, con un acento esmeralda."
+    },
+    "teal": {
+      "name": "Turquesa profundo",
+      "description": "Turquesa de océano que se hunde en lo profundo. Sereno y fresco."
+    },
+    "plum": {
+      "name": "Ciruela",
+      "description": "Púrpura aterciopelado que se apaga casi en negro, con un brillo violeta."
+    },
+    "wine": {
+      "name": "Vino",
+      "description": "Rojo burdeos que se oscurece hasta el negro. Cálido y formal."
     },
     "aurora": {
       "name": "Aurora",
-      "description": "Noche índigo con luz violeta y turquesa, cristal suave y redondeado."
-    },
-    "carbon": {
-      "name": "Carbono",
-      "description": "Grafito y verde terminal. Esquinas rectas, pensado para sesiones largas."
-    },
-    "nebula": {
-      "name": "Nébula",
-      "description": "Negro ciruela con un brillo magenta. Atrevido y algo divertido."
-    },
-    "abyss": {
-      "name": "Abismo",
-      "description": "Turquesa de mar profundo con toques cian. Sereno y descansado para la vista."
+      "description": "Luz índigo, turquesa y magenta mezclada en la noche."
     }
   },
   "loginLayouts": {

@@ -12771,7 +12771,7 @@ export interface components {
          */
         MyAppearance: {
             /** Theme */
-            theme?: ("standard" | "minimal" | "classic" | "elegant" | "classy" | "modern") | ("midnight" | "obsidian" | "aurora" | "carbon" | "nebula" | "abyss") | null;
+            theme?: ("standard" | "minimal" | "classic" | "elegant" | "classy" | "modern") | ("navy" | "royal" | "graphite" | "obsidian" | "forest" | "teal" | "plum" | "wine" | "aurora") | null;
             /** Font Body */
             font_body?: ("inter" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
             /** Font Heading */

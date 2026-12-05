@@ -253,7 +253,7 @@ export function ThemeThumb({ t }: { t: ThemeDef }) {
     </div>
   );
   return (
-    <div aria-hidden className="flex h-32 overflow-hidden rounded-lg border border-slate-200" style={{ background: p.paper }}>
+    <div aria-hidden className="flex h-32 overflow-hidden rounded-lg border border-slate-200" style={{ background: p.gradient ?? p.paper }}>
       {t.nav === "topbar" ? (
         <div className="flex flex-1 flex-col">
           <div className="flex items-center gap-2 px-3 py-2" style={{ borderBottom: `1px solid ${p.line}`, background: p.nav }}>

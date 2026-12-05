@@ -153,54 +153,61 @@ body {
  * BrandingProvider sets <html data-mode="dark"> for these. The neutral scale is flipped (slate-50
  * is now a raised dark surface, slate-900 the brightest text), cards that are `bg-white` take the
  * theme's surface colour, and coloured tints are flipped by the generated block further down.
- * --dark-accent stands in for the brand colour when that colour is too dark to see on black.
+ * --dark-gradient paints the page; --dark-accent stands in for the brand colour when that colour
+ * is too dark to see on the page.
  */
-:root[data-theme="midnight"] {
-  --color-slate-50: #151d33; --color-slate-100: #1a2340; --color-slate-200: #243050; --color-slate-300: #34416a;
-  --color-slate-400: #5b6889; --color-slate-500: #8592b0; --color-slate-600: #a9b4cd; --color-slate-700: #c6cee2;
-  --color-slate-800: #dde3f0; --color-slate-900: #eef2fb; --color-slate-950: #f8faff;
-  --color-paper: #0a0f1e; --color-ink: #eef2fb; --color-surface: #10172a; --color-raise: #172038;
-  --dark-accent: #3d6df5; --dark-glow: #3d6df5;
-  --radius-md: 0.5rem; --radius-lg: 0.75rem; --radius-xl: 1rem; --radius-2xl: 1.25rem;
+:root[data-theme="navy"] {
+  --color-slate-50: #202d4a; --color-slate-100: #283451; --color-slate-200: #36425e; --color-slate-300: #4c5770; --color-slate-400: #727b91; --color-slate-500: #959daf; --color-slate-600: #b2b9c8; --color-slate-700: #c8cedb; --color-slate-800: #dce1ec; --color-slate-900: #e9eef7; --color-slate-950: #eff3fc;
+  --color-paper: #050b1e; --color-ink: #e9eef7; --color-surface: #152241; --color-raise: #202d4a;
+  --dark-gradient: linear-gradient(160deg, #132a5c 0%, #0a1838 55%, #050b1e 100%); --dark-accent: #3b82f6; --dark-glow: #60a5fa;
+  --radius-md: 0.375rem; --radius-lg: 0.562rem; --radius-xl: 0.75rem; --radius-2xl: 0.938rem;
 }
-:root[data-theme="obsidian"] {
-  --color-slate-50: #161618; --color-slate-100: #1c1c1f; --color-slate-200: #28282c; --color-slate-300: #38383e;
-  --color-slate-400: #5e5e66; --color-slate-500: #8a8a93; --color-slate-600: #ababb3; --color-slate-700: #c9c9cf;
-  --color-slate-800: #e1e1e5; --color-slate-900: #f3f3f5; --color-slate-950: #fafafa;
-  --color-paper: #050506; --color-ink: #f3f3f5; --color-surface: #0e0e10; --color-raise: #18181b;
-  --dark-accent: #ea580c; --dark-glow: #f97316;
-  --radius-md: 0.375rem; --radius-lg: 0.5rem; --radius-xl: 0.625rem; --radius-2xl: 0.75rem;
+:root[data-theme="royal"] {
+  --color-slate-50: #203b74; --color-slate-100: #284279; --color-slate-200: #364f83; --color-slate-300: #4c6292; --color-slate-400: #7284aa; --color-slate-500: #95a3c2; --color-slate-600: #b2bdd5; --color-slate-700: #c8d1e3; --color-slate-800: #dce2f0; --color-slate-900: #e9eef9; --color-slate-950: #eff3fd;
+  --color-paper: #06143a; --color-ink: #e9eef9; --color-surface: #15316d; --color-raise: #203a74;
+  --dark-gradient: linear-gradient(160deg, #0f3f9e 0%, #0a2766 55%, #06143a 100%); --dark-accent: #2563eb; --dark-glow: #38bdf8;
+  --radius-md: 0.438rem; --radius-lg: 0.656rem; --radius-xl: 0.875rem; --radius-2xl: 1.09rem;
 }
-:root[data-theme="aurora"] {
-  --color-slate-50: #1a1630; --color-slate-100: #201b3b; --color-slate-200: #2c2650; --color-slate-300: #3e3669;
-  --color-slate-400: #655c8e; --color-slate-500: #8f87b3; --color-slate-600: #b2abd0; --color-slate-700: #cdc8e5;
-  --color-slate-800: #e3dff4; --color-slate-900: #f2f0fc; --color-slate-950: #fbfaff;
-  --color-paper: #0b0918; --color-ink: #f2f0fc; --color-surface: #120f24; --color-raise: #1a1631;
-  --dark-accent: #7c4dff; --dark-glow: #22d3ee;
-  --radius-md: 0.5rem; --radius-lg: 0.75rem; --radius-xl: 1rem; --radius-2xl: 1.5rem;
-}
-:root[data-theme="carbon"] {
-  --color-slate-50: #151a18; --color-slate-100: #1a201d; --color-slate-200: #252d29; --color-slate-300: #343e39;
-  --color-slate-400: #5a6660; --color-slate-500: #85918b; --color-slate-600: #a8b3ad; --color-slate-700: #c6cfca;
-  --color-slate-800: #dee5e1; --color-slate-900: #eff4f1; --color-slate-950: #f8fbf9;
-  --color-paper: #070a09; --color-ink: #eff4f1; --color-surface: #0e1311; --color-raise: #151b18;
-  --dark-accent: #059669; --dark-glow: #34d399;
+:root[data-theme="graphite"] {
+  --color-slate-50: #3b3f45; --color-slate-100: #42464b; --color-slate-200: #4f5358; --color-slate-300: #63666b; --color-slate-400: #85888c; --color-slate-500: #a5a7aa; --color-slate-600: #bfc1c3; --color-slate-700: #d3d5d7; --color-slate-800: #e5e6e8; --color-slate-900: #f1f2f3; --color-slate-950: #f6f7f8;
+  --color-paper: #16181c; --color-ink: #f1f2f3; --color-surface: #31353b; --color-raise: #3a3e44;
+  --dark-gradient: linear-gradient(160deg, #3d434d 0%, #272b32 55%, #16181c 100%); --dark-accent: #6366f1; --dark-glow: #a5b4fc;
   --radius-md: 0.25rem; --radius-lg: 0.375rem; --radius-xl: 0.5rem; --radius-2xl: 0.625rem;
 }
-:root[data-theme="nebula"] {
-  --color-slate-50: #1f1424; --color-slate-100: #26192c; --color-slate-200: #34223b; --color-slate-300: #483152;
-  --color-slate-400: #725b7c; --color-slate-500: #9d87a6; --color-slate-600: #bda9c5; --color-slate-700: #d6c7dc;
-  --color-slate-800: #e9dfed; --color-slate-900: #f7f1f9; --color-slate-950: #fdfaff;
-  --color-paper: #0f0912; --color-ink: #f7f1f9; --color-surface: #170e1b; --color-raise: #201526;
-  --dark-accent: #db2777; --dark-glow: #f472b6;
-  --radius-md: 0.5rem; --radius-lg: 0.75rem; --radius-xl: 1rem; --radius-2xl: 1.25rem;
+:root[data-theme="obsidian"] {
+  --color-slate-50: #202021; --color-slate-100: #282829; --color-slate-200: #373738; --color-slate-300: #4e4e4f; --color-slate-400: #757576; --color-slate-500: #9a9a9a; --color-slate-600: #b8b8b8; --color-slate-700: #cececf; --color-slate-800: #e3e3e3; --color-slate-900: #f1f1f1; --color-slate-950: #f7f7f7;
+  --color-paper: #000000; --color-ink: #f1f1f1; --color-surface: #151516; --color-raise: #202021;
+  --dark-gradient: linear-gradient(160deg, #1a1a1c 0%, #0a0a0b 55%, #000000 100%); --dark-accent: #ea580c; --dark-glow: #fb923c;
+  --radius-md: 0.188rem; --radius-lg: 0.281rem; --radius-xl: 0.375rem; --radius-2xl: 0.469rem;
 }
-:root[data-theme="abyss"] {
-  --color-slate-50: #0f1f26; --color-slate-100: #13262e; --color-slate-200: #1b333d; --color-slate-300: #284551;
-  --color-slate-400: #4d6c78; --color-slate-500: #7895a0; --color-slate-600: #9fb8c1; --color-slate-700: #c0d3da;
-  --color-slate-800: #dae7ec; --color-slate-900: #edf5f8; --color-slate-950: #f7fbfc;
-  --color-paper: #041016; --color-ink: #edf5f8; --color-surface: #08171e; --color-raise: #0e1f27;
-  --dark-accent: #0891b2; --dark-glow: #22d3ee;
+:root[data-theme="forest"] {
+  --color-slate-50: #1e3c30; --color-slate-100: #264338; --color-slate-200: #345045; --color-slate-300: #4b645a; --color-slate-400: #71867d; --color-slate-500: #94a69f; --color-slate-600: #b1c0ba; --color-slate-700: #c8d4ce; --color-slate-800: #dce6e1; --color-slate-900: #e9f2ee; --color-slate-950: #eff7f3;
+  --color-paper: #03120c; --color-ink: #e9f2ee; --color-surface: #133226; --color-raise: #1e3b30;
+  --dark-gradient: linear-gradient(160deg, #0f4430 0%, #08281c 55%, #03120c 100%); --dark-accent: #059669; --dark-glow: #34d399;
+  --radius-md: 0.188rem; --radius-lg: 0.281rem; --radius-xl: 0.375rem; --radius-2xl: 0.469rem;
+}
+:root[data-theme="teal"] {
+  --color-slate-50: #1c4148; --color-slate-100: #24484f; --color-slate-200: #33545b; --color-slate-300: #49686e; --color-slate-400: #6f898e; --color-slate-500: #93a8ac; --color-slate-600: #b0c1c4; --color-slate-700: #c6d5d7; --color-slate-800: #dbe6e8; --color-slate-900: #e8f2f3; --color-slate-950: #eef7f8;
+  --color-paper: #021418; --color-ink: #e8f2f3; --color-surface: #11373f; --color-raise: #1c4148;
+  --dark-gradient: linear-gradient(160deg, #0b4f5c 0%, #062e36 55%, #021418 100%); --dark-accent: #0891b2; --dark-glow: #22d3ee;
+  --radius-md: 0.375rem; --radius-lg: 0.562rem; --radius-xl: 0.75rem; --radius-2xl: 0.938rem;
+}
+:root[data-theme="plum"] {
+  --color-slate-50: #3a2350; --color-slate-100: #412b57; --color-slate-200: #4e3963; --color-slate-300: #624f75; --color-slate-400: #847494; --color-slate-500: #a598b2; --color-slate-600: #bfb4ca; --color-slate-700: #d3cadc; --color-slate-800: #e5deed; --color-slate-900: #f1ebf8; --color-slate-950: #f6f1fc;
+  --color-paper: #10051c; --color-ink: #f1ebf8; --color-surface: #301847; --color-raise: #3a234f;
+  --dark-gradient: linear-gradient(160deg, #43186a 0%, #260d3e 55%, #10051c 100%); --dark-accent: #9333ea; --dark-glow: #c084fc;
+  --radius-md: 0.438rem; --radius-lg: 0.656rem; --radius-xl: 0.875rem; --radius-2xl: 1.09rem;
+}
+:root[data-theme="wine"] {
+  --color-slate-50: #46202d; --color-slate-100: #4d2834; --color-slate-200: #593642; --color-slate-300: #6d4d57; --color-slate-400: #8e737b; --color-slate-500: #ad969d; --color-slate-600: #c6b3b9; --color-slate-700: #dacace; --color-slate-800: #ecdee1; --color-slate-900: #f7ebee; --color-slate-950: #fcf1f3;
+  --color-paper: #14040a; --color-ink: #f7ebee; --color-surface: #3c1522; --color-raise: #45202d;
+  --dark-gradient: linear-gradient(160deg, #5a1229 0%, #330a18 55%, #14040a 100%); --dark-accent: #e11d48; --dark-glow: #fb7185;
+  --radius-md: 0.25rem; --radius-lg: 0.375rem; --radius-xl: 0.5rem; --radius-2xl: 0.625rem;
+}
+:root[data-theme="aurora"] {
+  --color-slate-50: #254f65; --color-slate-100: #2d556b; --color-slate-200: #3b6075; --color-slate-300: #517286; --color-slate-400: #7690a1; --color-slate-500: #9aacbb; --color-slate-600: #b6c2d0; --color-slate-700: #ccd4e0; --color-slate-800: #e0e4ef; --color-slate-900: #edeef9; --color-slate-950: #f3f2fd;
+  --color-paper: #3d1048; --color-ink: #edeef9; --color-surface: #1a465d; --color-raise: #254e64;
+  --dark-gradient: linear-gradient(135deg, #2a2470 0%, #0f3d55 55%, #3d1048 100%); --dark-accent: #7c3aed; --dark-glow: #22d3ee;
   --radius-md: 0.5rem; --radius-lg: 0.75rem; --radius-xl: 1rem; --radius-2xl: 1.25rem;
 }
 
@@ -211,13 +218,16 @@ body {
 :root[data-mode="dark"] .app-canvas {
   background-color: var(--color-paper);
   background-image:
-    radial-gradient(1000px 520px at 92% -14%, color-mix(in srgb, var(--brand-primary) 18%, transparent), transparent 62%),
-    radial-gradient(760px 420px at -10% 110%, color-mix(in srgb, var(--dark-glow) 9%, transparent), transparent 60%);
+    radial-gradient(1000px 520px at 92% -14%, color-mix(in srgb, var(--dark-glow) 16%, transparent), transparent 62%),
+    var(--dark-gradient);
+  background-attachment: fixed;
 }
+/* The menu sits on the gradient as tinted glass. */
 :root[data-mode="dark"] .sidebar-light {
   background:
-    radial-gradient(320px 220px at 0% 0%, color-mix(in srgb, var(--brand-primary) 14%, transparent), transparent 70%),
-    linear-gradient(180deg, var(--color-raise), var(--color-surface));
+    radial-gradient(320px 220px at 0% 0%, color-mix(in srgb, var(--dark-glow) 14%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--color-raise) 70%, transparent), color-mix(in srgb, var(--color-surface) 55%, transparent));
+  backdrop-filter: blur(16px);
 }
 :root[data-mode="dark"] .brand-tile-soft {
   background: color-mix(in srgb, var(--brand-primary) 18%, var(--color-surface));

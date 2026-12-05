@@ -41783,12 +41783,15 @@
               {
                 "type": "string",
                 "enum": [
-                  "midnight",
+                  "navy",
+                  "royal",
+                  "graphite",
                   "obsidian",
-                  "aurora",
-                  "carbon",
-                  "nebula",
-                  "abyss"
+                  "forest",
+                  "teal",
+                  "plum",
+                  "wine",
+                  "aurora"
                 ]
               },
               {

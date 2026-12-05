@@ -174,16 +174,16 @@ def test_appearance_is_personal(admin: Session) -> None:
 
 def test_dark_themes_and_text_colour(admin: Session) -> None:
     url = f"{API}/auth/me/appearance"
-    r = admin.put(url, json={"theme": "midnight", "font_color": "ice", "font_body": "inter"})
+    r = admin.put(url, json={"theme": "navy", "font_color": "ice", "font_body": "inter"})
     assert r.status_code == 200
     mine = r.json()["appearance"]
-    assert (mine["theme"], mine["font_color"], mine["font_body"]) == ("midnight", "ice", "inter")
+    assert (mine["theme"], mine["font_color"], mine["font_body"]) == ("navy", "ice", "inter")
     # Text colours have to suit the theme: light on dark, dark on light.
-    assert admin.put(url, json={"theme": "midnight", "font_color": "navy"}).status_code == 422
+    assert admin.put(url, json={"theme": "navy", "font_color": "navy"}).status_code == 422
     assert admin.put(url, json={"theme": "classic", "font_color": "snow"}).status_code == 422
     assert admin.put(url, json={"font_color": "snow"}).status_code == 422  # account theme: light
     assert admin.put(url, json={"font_color": "navy"}).status_code == 200
     assert admin.put(url, json={"theme": "classic", "font_color": "neon"}).status_code == 422
     # A dark theme is personal: an account can't pick one for everybody.
-    assert admin.put(f"{API}/branding/appearance", json={"theme": "midnight"}).status_code == 422
+    assert admin.put(f"{API}/branding/appearance", json={"theme": "navy"}).status_code == 422
     admin.put(url, json={})

@@ -86,7 +86,9 @@ class Me(BaseModel):
 DashboardStyle = Literal["ivory", "pearl", "sage", "rose", "midnight", "mono"]
 DashboardSize = Literal["full", "compact"]
 # Dark themes are a personal choice only; an account's own look stays one of the light themes.
-DarkTheme = Literal["midnight", "obsidian", "aurora", "carbon", "nebula", "abyss"]
+DarkTheme = Literal[
+    "navy", "royal", "graphite", "obsidian", "forest", "teal", "plum", "wine", "aurora"
+]
 # Text colours: dark inks for light themes, light inks for dark themes. The app only uses one
 # that suits the theme in effect, so text always stays readable.
 LightThemeFontColor = Literal["graphite", "jet", "navy", "forest", "plum", "espresso"]

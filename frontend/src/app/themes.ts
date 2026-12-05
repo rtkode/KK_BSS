@@ -7,7 +7,7 @@ import { createContext, useContext } from "react";
  */
 export type LightThemeId = "standard" | "minimal" | "classic" | "elegant" | "classy" | "modern";
 /** Dark themes are a personal choice only (Profile > My appearance), never an account's look. */
-export type DarkThemeId = "midnight" | "obsidian" | "aurora" | "carbon" | "nebula" | "abyss";
+export type DarkThemeId = "navy" | "royal" | "graphite" | "obsidian" | "forest" | "teal" | "plum" | "wine" | "aurora";
 export type ThemeId = LightThemeId | DarkThemeId;
 export type ThemeMode = "light" | "dark";
 export type LoginLayout = "split" | "split_reverse" | "centered" | "glass" | "paper" | "studio" | "aurora" | "horizon";
@@ -25,7 +25,7 @@ export type ThemeDef<I extends ThemeId = ThemeId> = {
   /** The theme's own fonts (ids from fonts.ts); an account can swap either one. */
   fonts: { body: string; heading: string };
   /** Fixed colours for the little preview card (the live palette is in index.css). */
-  preview: { paper: string; surface: string; line: string; ink: string; muted: string; nav: string; navInk: string; font: string; radius: number };
+  preview: { paper: string; gradient?: string; surface: string; line: string; ink: string; muted: string; nav: string; navInk: string; font: string; radius: number };
 };
 
 export const THEMES: ThemeDef<LightThemeId>[] = [
@@ -85,55 +85,79 @@ export const THEMES: ThemeDef<LightThemeId>[] = [
   },
 ];
 
-/** Ultra-modern dark looks. Palettes are in index.css ([data-theme] blocks under "Dark themes"). */
+/** Ultra-modern dark looks, each on its own gradient. Palettes are in index.css ([data-theme] blocks under "Dark themes"). */
 export const DARK_THEMES: ThemeDef<DarkThemeId>[] = [
   {
-    id: "midnight", mode: "dark", accent: "#3d6df5",
-    name: "Midnight",
-    description: "Deep navy with an electric blue glow and a floating glass menu.",
+    id: "navy", mode: "dark", accent: "#3b82f6",
+    name: "Navy",
+    description: "Deep navy fading into midnight, with a bright blue accent.",
     nav: "sidebar-floating", login: "split",
     fonts: { body: "inter", heading: "sora" },
-    preview: { paper: "#0a0f1e", surface: "#10172a", line: "#243050", ink: "#eef2fb", muted: "#5b6889", nav: "#151d33", navInk: "#a9b4cd", font: "system-ui, sans-serif", radius: 12 },
+    preview: { paper: "#050b1e", gradient: "linear-gradient(160deg, #132a5c 0%, #0a1838 55%, #050b1e 100%)", surface: "#152241", line: "#4c5770", ink: "#e9eef7", muted: "#727b91", nav: "#213766", navInk: "#b2b9c8", font: "system-ui, sans-serif", radius: 12 },
+  },
+  {
+    id: "royal", mode: "dark", accent: "#2563eb",
+    name: "Dark blue",
+    description: "Rich cobalt blue that deepens down the page. Vivid and confident.",
+    nav: "sidebar-floating", login: "split",
+    fonts: { body: "plus-jakarta-sans", heading: "plus-jakarta-sans" },
+    preview: { paper: "#06143a", gradient: "linear-gradient(160deg, #0f3f9e 0%, #0a2766 55%, #06143a 100%)", surface: "#15316d", line: "#4c6292", ink: "#e9eef9", muted: "#7284aa", nav: "#1d4ba4", navInk: "#b2bdd5", font: "system-ui, sans-serif", radius: 14 },
+  },
+  {
+    id: "graphite", mode: "dark", accent: "#6366f1",
+    name: "Graphite",
+    description: "Cool grey steel shading to charcoal. Neutral and easy on the eyes.",
+    nav: "sidebar", login: "split",
+    fonts: { body: "inter", heading: "inter" },
+    preview: { paper: "#16181c", gradient: "linear-gradient(160deg, #3d434d 0%, #272b32 55%, #16181c 100%)", surface: "#31353b", line: "#63666b", ink: "#f1f2f3", muted: "#85888c", nav: "#494e58", navInk: "#bfc1c3", font: "system-ui, sans-serif", radius: 8 },
   },
   {
     id: "obsidian", mode: "dark", accent: "#ea580c",
-    name: "Obsidian",
-    description: "True black for OLED screens, sharp white type and an ember accent.",
+    name: "Black",
+    description: "Pure black with a faint sheen. Sharp white text, made for OLED.",
     nav: "sidebar", login: "split",
     fonts: { body: "manrope", heading: "space-grotesk" },
-    preview: { paper: "#050506", surface: "#0e0e10", line: "#28282c", ink: "#f3f3f5", muted: "#5e5e66", nav: "#121214", navInk: "#ababb3", font: "system-ui, sans-serif", radius: 6 },
+    preview: { paper: "#000000", gradient: "linear-gradient(160deg, #1a1a1c 0%, #0a0a0b 55%, #000000 100%)", surface: "#151516", line: "#4e4e4f", ink: "#f1f1f1", muted: "#757576", nav: "#28282a", navInk: "#b8b8b8", font: "system-ui, sans-serif", radius: 6 },
   },
   {
-    id: "aurora", mode: "dark", accent: "#7c4dff",
-    name: "Aurora",
-    description: "Indigo night with violet and teal light, soft rounded glass.",
-    nav: "sidebar-floating", login: "aurora",
-    fonts: { body: "outfit", heading: "outfit" },
-    preview: { paper: "#0b0918", surface: "#120f24", line: "#2c2650", ink: "#f2f0fc", muted: "#655c8e", nav: "#1a1630", navInk: "#b2abd0", font: "system-ui, sans-serif", radius: 14 },
-  },
-  {
-    id: "carbon", mode: "dark", accent: "#059669",
-    name: "Carbon",
-    description: "Graphite and terminal green. Tight corners, built for long sessions.",
+    id: "forest", mode: "dark", accent: "#059669",
+    name: "Forest",
+    description: "Deep green running into black, with an emerald accent.",
     nav: "sidebar", login: "studio",
     fonts: { body: "work-sans", heading: "space-grotesk" },
-    preview: { paper: "#070a09", surface: "#0e1311", line: "#252d29", ink: "#eff4f1", muted: "#5a6660", nav: "#121816", navInk: "#a8b3ad", font: "system-ui, sans-serif", radius: 4 },
+    preview: { paper: "#03120c", gradient: "linear-gradient(160deg, #0f4430 0%, #08281c 55%, #03120c 100%)", surface: "#133226", line: "#4b645a", ink: "#e9f2ee", muted: "#71867d", nav: "#1d4f3c", navInk: "#b1c0ba", font: "system-ui, sans-serif", radius: 6 },
   },
   {
-    id: "nebula", mode: "dark", accent: "#db2777",
-    name: "Nebula",
-    description: "Plum-black with a magenta glow. Bold and a little playful.",
-    nav: "sidebar-floating", login: "aurora",
-    fonts: { body: "plus-jakarta-sans", heading: "urbanist" },
-    preview: { paper: "#0f0912", surface: "#170e1b", line: "#34223b", ink: "#f7f1f9", muted: "#725b7c", nav: "#1f1424", navInk: "#bda9c5", font: "system-ui, sans-serif", radius: 12 },
-  },
-  {
-    id: "abyss", mode: "dark", accent: "#0891b2",
-    name: "Abyss",
-    description: "Deep-sea teal with cyan highlights. Calm and cool on the eyes.",
-    nav: "sidebar", login: "studio",
+    id: "teal", mode: "dark", accent: "#0891b2",
+    name: "Deep teal",
+    description: "Ocean teal sinking into the deep. Calm and cool.",
+    nav: "sidebar-floating", login: "split",
     fonts: { body: "figtree", heading: "lexend" },
-    preview: { paper: "#041016", surface: "#08171e", line: "#1b333d", ink: "#edf5f8", muted: "#4d6c78", nav: "#0f1f26", navInk: "#9fb8c1", font: "system-ui, sans-serif", radius: 12 },
+    preview: { paper: "#021418", gradient: "linear-gradient(160deg, #0b4f5c 0%, #062e36 55%, #021418 100%)", surface: "#11373f", line: "#49686e", ink: "#e8f2f3", muted: "#6f898e", nav: "#1a5a66", navInk: "#b0c1c4", font: "system-ui, sans-serif", radius: 12 },
+  },
+  {
+    id: "plum", mode: "dark", accent: "#9333ea",
+    name: "Plum",
+    description: "Velvet purple fading to near-black, with a violet glow.",
+    nav: "sidebar-floating", login: "aurora",
+    fonts: { body: "outfit", heading: "outfit" },
+    preview: { paper: "#10051c", gradient: "linear-gradient(160deg, #43186a 0%, #260d3e 55%, #10051c 100%)", surface: "#301847", line: "#624f75", ink: "#f1ebf8", muted: "#847494", nav: "#4e2673", navInk: "#bfb4ca", font: "system-ui, sans-serif", radius: 14 },
+  },
+  {
+    id: "wine", mode: "dark", accent: "#e11d48",
+    name: "Wine",
+    description: "Burgundy red shading into black. Warm and formal.",
+    nav: "sidebar", login: "split",
+    fonts: { body: "dm-sans", heading: "dm-sans" },
+    preview: { paper: "#14040a", gradient: "linear-gradient(160deg, #5a1229 0%, #330a18 55%, #14040a 100%)", surface: "#3c1522", line: "#6d4d57", ink: "#f7ebee", muted: "#8e737b", nav: "#642036", navInk: "#c6b3b9", font: "system-ui, sans-serif", radius: 8 },
+  },
+  {
+    id: "aurora", mode: "dark", accent: "#7c3aed",
+    name: "Aurora",
+    description: "Indigo, teal and magenta light blended across the night.",
+    nav: "sidebar-floating", login: "aurora",
+    fonts: { body: "urbanist", heading: "urbanist" },
+    preview: { paper: "#3d1048", gradient: "linear-gradient(135deg, #2a2470 0%, #0f3d55 55%, #3d1048 100%)", surface: "#1a465d", line: "#517286", ink: "#edeef9", muted: "#7690a1", nav: "#373179", navInk: "#b6c2d0", font: "system-ui, sans-serif", radius: 14 },
   },
 ];
 

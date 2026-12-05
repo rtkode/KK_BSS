@@ -414,29 +414,41 @@
       "name": "Modern",
       "description": "Crisp neutrals, bold sans-serif headings and a floating glass menu."
     },
-    "midnight": {
-      "name": "Midnight",
-      "description": "Deep navy with an electric blue glow and a floating glass menu."
+    "navy": {
+      "name": "Navy",
+      "description": "Deep navy fading into midnight, with a bright blue accent."
+    },
+    "royal": {
+      "name": "Dark blue",
+      "description": "Rich cobalt blue that deepens down the page. Vivid and confident."
+    },
+    "graphite": {
+      "name": "Graphite",
+      "description": "Cool grey steel shading to charcoal. Neutral and easy on the eyes."
     },
     "obsidian": {
-      "name": "Obsidian",
-      "description": "True black for OLED screens, sharp white type and an ember accent."
+      "name": "Black",
+      "description": "Pure black with a faint sheen. Sharp white text, made for OLED."
+    },
+    "forest": {
+      "name": "Forest",
+      "description": "Deep green running into black, with an emerald accent."
+    },
+    "teal": {
+      "name": "Deep teal",
+      "description": "Ocean teal sinking into the deep. Calm and cool."
+    },
+    "plum": {
+      "name": "Plum",
+      "description": "Velvet purple fading to near-black, with a violet glow."
+    },
+    "wine": {
+      "name": "Wine",
+      "description": "Burgundy red shading into black. Warm and formal."
     },
     "aurora": {
       "name": "Aurora",
-      "description": "Indigo night with violet and teal light, soft rounded glass."
-    },
-    "carbon": {
-      "name": "Carbon",
-      "description": "Graphite and terminal green. Tight corners, built for long sessions."
-    },
-    "nebula": {
-      "name": "Nebula",
-      "description": "Plum-black with a magenta glow. Bold and a little playful."
-    },
-    "abyss": {
-      "name": "Abyss",
-      "description": "Deep-sea teal with cyan highlights. Calm and cool on the eyes."
+      "description": "Indigo, teal and magenta light blended across the night."
     }
   },
   "loginLayouts": {
