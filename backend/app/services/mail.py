@@ -26,6 +26,7 @@ from datetime import datetime
 from email.message import EmailMessage, MIMEPart
 from email.utils import formataddr, formatdate, make_msgid
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import segno
 from sqlalchemy import select
@@ -223,8 +224,14 @@ def render_for(
     logo: tuple[bytes, str] | None = None
     logo_src = logo_url
     if logo_url is None and b is not None and b.logo_file:
+        hosted = hosted_media_url(settings, b.logo_file)
         path = media_path(settings, b.logo_file)
-        if path is not None:
+        if hosted is not None and path is not None:
+            # Linked from the site, so mail apps show it in the message and never list it as
+            # an attachment.
+            logo_src = hosted
+        elif path is not None:
+            # No public https address to link to: carry it inside the message instead.
             logo = (path.read_bytes(), CONTENT_TYPES[path.suffix.lstrip(".")].split("/")[1])
             logo_src = "cid:logo"
     brand = brand_for(db, tenant_id, logo_src=logo_src)
@@ -256,6 +263,20 @@ def render_for(
     return Rendered(subject, html_body, text, logo, qr, lock)
 
 
+def hosted_media_url(settings: Settings, name: str) -> str | None:
+    """The public https address of an uploaded picture, for linking from emails; None when the
+    site has no public https address (PUBLIC_BASE_URL) that mail apps could load it from."""
+    base = (settings.public_base_url or "").strip().rstrip("/")
+    host = urlsplit(base).hostname or ""
+    if (
+        not base.startswith("https://")
+        or host in ("localhost", "127.0.0.1")
+        or host.endswith(".local")
+    ):
+        return None
+    return f"{base}/api/v1/media/{name}"
+
+
 def qr_png(data: str) -> bytes:
     """A QR code picture for an eSIM activation code (LPA:1$...)."""
     buf = io.BytesIO()
@@ -282,7 +303,8 @@ def build_message(
         data, subtype = rendered.logo
         html_part = msg.get_body(preferencelist=("html",))
         assert isinstance(html_part, MIMEPart)
-        html_part.add_related(data, maintype="image", subtype=subtype, cid="<logo>")
+        html_part.add_related(data, maintype="image", subtype=subtype, cid="<logo>",
+                              disposition="inline", filename=f"logo.{subtype}")  # fmt: skip
     if rendered.qr is not None:
         html_part = msg.get_body(preferencelist=("html",))
         assert isinstance(html_part, MIMEPart)

@@ -319,3 +319,18 @@ def test_without_a_server_nothing_breaks(admin: Session) -> None:
     r = admin.post(f"{API}/mail/test-send", json={})
     assert r.json()["ok"] is False
     assert admin.get(f"{API}/mail/log").json() == []
+
+
+def test_logo_is_linked_when_the_site_has_a_public_address() -> None:
+    from app.core.config import Settings
+    from app.services.mail import hosted_media_url
+
+    def s(url: str | None) -> Settings:
+        return Settings.model_construct(public_base_url=url)
+
+    # Linked (shown in the message, never listed as an attachment) from a public https site.
+    url = hosted_media_url(s("https://admin.example.com/"), "abc.png")
+    assert url == "https://admin.example.com/api/v1/media/abc.png"
+    # Otherwise the logo travels inside the message.
+    for base in (None, "http://admin.example.com", "https://localhost:8080"):
+        assert hosted_media_url(s(base), "abc.png") is None
