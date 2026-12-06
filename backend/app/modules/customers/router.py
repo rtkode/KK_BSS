@@ -7,8 +7,11 @@ asks them.
 - `customers.settings` the customer data settings of the caller's account and those below
 
 Customer data settings are set per shop: they are edited in Storefronts (each partner's shop has
-a Customer data section), so `storefront.view` / `storefront.manage` reach them as well as
-`customers.view` / `customers.settings`. An account without its own uses the account above's.
+a Customer data section), so `storefront.view` / `storefront.customer_data` reach them as well
+as `customers.view` / `customers.settings`. Switching off the part "Customer data settings" of
+Storefronts for an account takes both edit permissions away: its people see the settings
+read-only, and the account above sets them (or the account keeps inheriting). An account
+without its own uses the account above's.
 
 Every list takes `tenant_id` to look at one account; without it, the caller's own account and
 everything below it.
@@ -53,7 +56,7 @@ SettingsViewCtx = Annotated[
     SessionContext, Depends(require_any("customers.view", "storefront.view"))
 ]
 SettingsCtx = Annotated[
-    SessionContext, Depends(require_any("customers.settings", "storefront.manage"))
+    SessionContext, Depends(require_any("customers.settings", "storefront.customer_data"))
 ]
 Mode = Literal["required", "optional", "hidden"]
 
@@ -483,7 +486,7 @@ def list_services(
 
 
 def _can_edit_settings(ctx: SessionContext) -> bool:
-    return "customers.settings" in ctx.permissions or "storefront.manage" in ctx.permissions
+    return "customers.settings" in ctx.permissions or "storefront.customer_data" in ctx.permissions
 
 
 def _settings_out(db: Session, ctx: SessionContext, t: Tenant) -> DataSettingsOut:

@@ -609,6 +609,7 @@
       "catalogue_manage": "Crear y cambiar catálogos, planes y sus precios",
       "storefront_view": "Ver la tienda para clientes de la cuenta y las plantillas que puede usar",
       "storefront_manage": "Configurar, abrir y cerrar la tienda para clientes de la cuenta",
+      "storefront_customer_data": "Definir qué pide la tienda a los clientes al pagar, dónde vende y cuándo hace falta verificar la identidad",
       "storefront_templates": "Subir plantillas de tienda y elegir cuáles se ofrecen",
       "payments_view": "Ver la pasarela de pago de la cuenta y los pagos de su tienda",
       "payments_manage": "Introducir las claves de la pasarela, verificarlas y activarla o apagarla",
@@ -713,6 +714,10 @@
       "service_live": {
         "name": "Chat en vivo",
         "description": "Las personas pueden tomar el relevo del bot en los chats"
+      },
+      "storefront_customer_data": {
+        "name": "Ajustes de datos de clientes",
+        "description": "Elegir sus propios datos al pagar, países de venta y verificación de identidad (desactivado: los define la cuenta superior)"
       }
     }
   },
@@ -3449,6 +3454,14 @@
           "title": "Catálogo a la venta",
           "hint": "Pon al menos un catálogo a la venta."
         },
+        "shop": {
+          "title": "Tienda abierta",
+          "hint": "Elige una plantilla y abre su tienda para clientes."
+        },
+        "customer_data": {
+          "title": "Ajustes de datos de clientes",
+          "hint": "Elige qué pide su tienda a los clientes, o sigue con los valores por defecto."
+        },
         "stock": {
           "title": "Stock de SIM",
           "hint": "Asígnale stock de SIM de sus proveedores."
@@ -3938,6 +3951,10 @@
         "shop_templates": {
           "name": "Plantillas de tienda",
           "text": "Plantillas de tienda subidas y sus versiones. Las incluidas vuelven al siguiente arranque."
+        },
+        "customer_data": {
+          "name": "Ajustes de datos de clientes",
+          "text": "Qué pide cada tienda a los clientes al pagar, dónde vende y su verificación de identidad. Las tiendas vuelven a los valores por defecto."
         },
         "campaign_setup": {
           "name": "Contactos y plantillas de campañas",

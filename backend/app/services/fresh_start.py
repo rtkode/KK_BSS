@@ -146,6 +146,9 @@ GROUPS: tuple[Group, ...] = (
         "master",
         ("storefront_template_versions", "storefront_templates"),
     ),
+    # What each shop asks customers (set per shop in Storefronts, the platform's are the
+    # default). Cleared, every shop is back on the built-in defaults.
+    Group("customer_data", "master", ("customer_data_settings",)),
     Group(
         "service_setup",
         "master",

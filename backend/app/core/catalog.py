@@ -182,6 +182,12 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Pick a shop's template, change its texts and address, open and close it",
     ),
     PermissionDef(
+        "storefront.customer_data",
+        "storefront",
+        "Set what the shop asks customers at checkout, where it sells and when an ID check is"
+        " needed",
+    ),
+    PermissionDef(
         "storefront.templates",
         "storefront",
         "Upload storefront templates and their new versions (platform only)",
@@ -390,6 +396,15 @@ SUBMODULES: tuple[SubModuleDef, ...] = (
         ("promo.view", "promo.manage"),
     ),
     SubModuleDef(
+        "storefront.customer_data",
+        "storefront",
+        "Customer data settings",
+        "Choose its own checkout details, selling countries and ID checks (off: the account"
+        " above sets them)",
+        # customers.settings too, so switching the part off closes the Customers route as well.
+        ("storefront.customer_data", "customers.settings"),
+    ),
+    SubModuleDef(
         "billing.wallets",
         "billing",
         "Wallets of accounts below",
@@ -470,7 +485,8 @@ _PARTNER_ADMIN = (
     "users.view", "users.manage", "roles.manage", "masters.view",
     "api.credentials.view", "api.credentials.manage", "api.live.approve",
     "inventory.view", "catalogue.view", "catalogue.manage", "promo.view", "promo.manage",
-    "storefront.view", "storefront.manage", "payments.view", "payments.manage", "reports.view",
+    "storefront.view", "storefront.manage", "storefront.customer_data",
+    "payments.view", "payments.manage", "reports.view",
     "wallet.view", "wallet.manage", "customers.view", "customers.manage", "customers.settings",
     "campaigns.view", "campaigns.contacts", "campaigns.manage", "campaigns.approve",
     "service.view", "service.manage", "service.agent",
@@ -542,6 +558,7 @@ ROLES: tuple[RoleDef, ...] = (
             "promo.manage",
             "storefront.view",
             "storefront.manage",
+            "storefront.customer_data",
             "payments.view",
             "payments.manage",
             "reports.view",

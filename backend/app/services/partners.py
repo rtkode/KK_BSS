@@ -21,11 +21,13 @@ from sqlalchemy.orm import Session
 
 from app.core import catalog
 from app.models import (
+    CustomerDataSettings,
     Module,
     PartnerCatalogue,
     PartnerRateCard,
     SimCard,
     SimEvent,
+    Storefront,
     Supplier,
     Tenant,
     TenantModule,
@@ -394,6 +396,13 @@ def onboarding(db: Session, tenant: Tenant, p: TenantProfile | None) -> list[Onb
             .limit(1)
         )
         items.append(OnboardItem("catalogue", "live", selling is not None, False, "tab:catalogues"))
+    if "storefront" in on:
+        sf = db.get(Storefront, tenant.id)
+        shop_open = bool(sf and sf.enabled and sf.version_id)
+        items.append(OnboardItem("shop", "live", shop_open, False, "tab:storefront"))
+        # What its shop asks customers: its own settings (the default is the account above's).
+        own = db.get(CustomerDataSettings, tenant.id) is not None
+        items.append(OnboardItem("customer_data", "live", own, False, "tab:storefront"))
     if "inventory" in on and assigned_supplier_ids(db, tenant.id):
         sims = db.scalar(select(SimCard.id).where(SimCard.partner_id == tenant.id).limit(1))
         items.append(OnboardItem("stock", "live", sims is not None, False, "tab:stock"))

@@ -57,8 +57,13 @@ def test_fresh_start(
     assert nova.get(API).status_code == 403
     assert nova.post(f"{API}/preview", json={"keep": []}).status_code == 403
 
+    # The platform's customer data settings (every shop's default) are setup, kept by default.
+    r = admin.put("/api/v1/customers/settings", json={"fields": {}, "ask_marketing": True})
+    assert r.status_code == 200, r.text
+
     info = admin.get(API).json()
     groups = {g["key"]: g for g in info["groups"]}
+    assert groups["customer_data"]["keep_by_default"] and groups["customer_data"]["rows"] == 1
     assert groups["orders"]["rows"] >= 2 and not groups["orders"]["keep_by_default"]
     assert groups["suppliers"]["keep_by_default"] and groups["payment_gateways"]["keep_by_default"]
     assert info["confirm_word"] == "FRESH START" and "countries" in info["always_kept"]
@@ -97,6 +102,7 @@ def test_fresh_start(
     assert rows("tenants", "WHERE type <> 'platform'") == 1  # the partner is kept
     assert rows("payment_gateways") == 1 and rows("tenant_payment_gateways") == 1
     assert rows("storefronts") == 1 and rows("suppliers") >= 1
+    assert rows("customer_data_settings") == 1
     # The log starts again with the fresh start itself.
     assert rows("audit_log", "WHERE action = 'database.fresh_start'") == 1
     assert rows("audit_log", "WHERE action <> 'database.fresh_start'") == 0
@@ -112,7 +118,7 @@ def test_fresh_start(
     assert r.status_code == 200, r.text
     assert rows("tenants") == 1 and rows("users") == 1  # the platform and its Super Admin
     for t in ("suppliers", "payment_gateways", "storefronts", "promotions", "partner_rate_cards",
-              "api_credentials", "storefront_templates"):  # fmt: skip
+              "api_credentials", "storefront_templates", "customer_data_settings"):  # fmt: skip
         assert rows(t) == 0, t
     assert rows("geo_countries") > 200  # countries are always kept
     assert rows("branding") == 1 and rows("mail_settings") == 1

@@ -609,6 +609,7 @@
       "catalogue_manage": "Create and change catalogues, bundles and their prices",
       "storefront_view": "View the account's customer shop and the templates it can use",
       "storefront_manage": "Set up, open and close the account's customer shop",
+      "storefront_customer_data": "Set what the shop asks customers at checkout, where it sells and when an ID check is needed",
       "storefront_templates": "Upload storefront templates and choose which are offered",
       "payments_view": "View the account's payment gateway and its shop's payments",
       "payments_manage": "Enter payment gateway keys, verify them and switch the gateway on or off",
@@ -713,6 +714,10 @@
       "service_live": {
         "name": "Live chat",
         "description": "People can take over chats from the bot"
+      },
+      "storefront_customer_data": {
+        "name": "Customer data settings",
+        "description": "Choose its own checkout details, selling countries and ID checks (off: the account above sets them)"
       }
     }
   },
@@ -3234,6 +3239,14 @@
           "title": "Catalogue on sale",
           "hint": "Put at least one catalogue on sale."
         },
+        "shop": {
+          "title": "Shop open",
+          "hint": "Pick a template and open its customer shop."
+        },
+        "customer_data": {
+          "title": "Customer data settings",
+          "hint": "Choose what its shop asks customers, or keep using the defaults."
+        },
         "stock": {
           "title": "SIM stock",
           "hint": "Give it SIM stock from its suppliers."
@@ -3723,6 +3736,10 @@
         "shop_templates": {
           "name": "Shop templates",
           "text": "Uploaded shop templates and their versions. Built-in ones come back at the next start."
+        },
+        "customer_data": {
+          "name": "Customer data settings",
+          "text": "What each shop asks customers at checkout, where it sells and its ID checks. Shops go back to the defaults."
         },
         "campaign_setup": {
           "name": "Campaign contacts and templates",

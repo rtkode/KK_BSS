@@ -305,6 +305,26 @@ def test_data_settings_per_shop(admin: Session) -> None:
     # Location source stays a platform setting.
     assert acme.get(f"{CUST}/settings/location").json()["can_edit"] is False
 
+    # The partner's onboarding lists its shop and its own customer data settings.
+    items = {i["key"]: i for i in admin.get(f"/api/v1/partners/{aid}").json()["onboarding"]}
+    assert items["customer_data"]["ok"] is True and items["shop"]["ok"] is False
+    assert items["customer_data"]["target"] == "tab:storefront"
+    items = {i["key"]: i for i in admin.get(f"/api/v1/partners/{bid}").json()["onboarding"]}
+    assert items["customer_data"]["ok"] is False
+
+    # Switching off the "Customer data settings" part: Acme sees them read-only and the
+    # account above sets them; Customers' own permission is closed too.
+    r = admin.put(f"/api/v1/partners/{aid}/access",
+                  json={"modules": {}, "parts": {"storefront.customer_data": False}})  # fmt: skip
+    assert r.status_code == 200, r.text
+    me = acme.get("/api/v1/auth/me").json()["permissions"]
+    assert "storefront.customer_data" not in me and "storefront.manage" in me
+    s = acme.get(f"{CUST}/settings").json()
+    assert s["can_edit"] is False and s["source"] == "own"
+    assert acme.put(f"{CUST}/settings", json={"fields": {}}).status_code == 403
+    r = admin.put(f"{CUST}/settings", params={"tenant_id": aid}, json={"fields": {}})
+    assert r.status_code == 200, r.text
+
 
 def test_esim_email_has_a_qr_code(admin: Session) -> None:
     r = admin.post("/api/v1/mail/preview", json={"key": "customer_esim"})
