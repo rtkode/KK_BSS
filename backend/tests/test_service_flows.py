@@ -120,7 +120,7 @@ def test_flow_on_open_links_and_tags(admin: Session) -> None:
             "question",
             text="New here?",
             options=[_opt("q1", "Yes", "t"), _opt("q2", "No", None)],
-        ),  # noqa: E501
+        ),
         _node("t", "action", action="tag", tag="newbie", next="l"),
         _node(
             "l",
@@ -129,7 +129,7 @@ def test_flow_on_open_links_and_tags(admin: Session) -> None:
             url="https://acme.test/start",
             label="Start here",
             next="e",
-        ),  # noqa: E501
+        ),
         _node("e", "end", text="Welcome!"),
     ]
     r = acme.post(
