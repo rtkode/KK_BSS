@@ -6,6 +6,7 @@ import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { useT } from "@/i18n";
 import { Alert, Badge, Button, Check, Spinner, cx } from "@/ui";
+import { PowerOffNotice, PowerSwitch } from "./PowerSwitch";
 import { AGENT_ICON, LANES, checkHint, useAutomationChanged, useOverview, type Agent, type Overview } from "./automation";
 
 const INTERVALS = [5, 10, 15, 30, 60, 120, 360, 1440];
@@ -22,9 +23,10 @@ export function AgentSettingsPage() {
   const d = q.data;
   return (
     <div>
-      <PageHeader title={t("automation.settings.title")} subtitle={t("automation.settings.subtitle")} />
+      <PageHeader title={t("automation.settings.title")} subtitle={t("automation.settings.subtitle")} actions={d && <PowerSwitch d={d} />} />
       {q.isPending ? <Spinner /> : q.error ? <Alert>{q.error.message}</Alert> : d && (
         <div className="space-y-5">
+          <PowerOffNotice d={d} />
           <EmailCard d={d} />
           {LANES.map((lane) => {
             const list = d.agents.filter((a) => a.lane === lane);

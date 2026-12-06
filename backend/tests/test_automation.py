@@ -210,3 +210,38 @@ def test_fresh_start_groups(admin: Session) -> None:
     groups = {g["key"]: g for g in info["groups"]}
     assert not groups["automation"]["keep_by_default"]
     assert groups["automation_setup"]["keep_by_default"]
+
+
+def test_switch_all_agents_off(admin: Session) -> None:
+    partner_with_admin(admin, "Acme")
+    sql("UPDATE tenants SET status = 'active' WHERE slug = 'acme'")
+    assert admin.post(f"{API}/run").json()["ran"] >= 3
+    assert admin.get(f"{API}/issues").json()["total"] >= 1  # Acme has no rate card
+    assert admin.get(API).json()["settings"]["agents_on"] is True
+
+    # One agent off on its own, then everything off.
+    admin.put(f"{API}/agents/stock", json={"enabled": False, "interval_minutes": 15})
+    r = admin.put(f"{API}/power", json={"agents_on": False})
+    assert r.status_code == 200, r.text
+    assert r.json()["agents_on"] is False
+    ov = admin.get(API).json()
+    assert ov["active"] == 0 and {a["status"] for a in ov["agents"]} == {"off"}
+    assert ov["health"] is None
+    # Open issues are closed, nothing runs, by hand or on schedule.
+    assert admin.get(f"{API}/issues").json()["total"] == 0
+    done = admin.get(f"{API}/issues?state=resolved").json()["items"]
+    assert done and done[0]["note"] == "All agents switched off"
+    assert admin.post(f"{API}/run").json()["ran"] == 0
+    assert admin.post(f"{API}/agents/partners/run").status_code == 409
+    database = admin.client.app.state.database  # type: ignore[attr-defined]
+    with database.session() as db:
+        platform = db.query(Tenant).filter(Tenant.parent_id.is_(None)).one()
+        assert svc.due_agents(db, platform) == []
+
+    # Back on: each agent as it was (stock stays off).
+    r = admin.put(f"{API}/power", json={"agents_on": True})
+    assert r.json()["agents_on"] is True
+    a = agents(admin)
+    assert a["stock"]["status"] == "off" and a["partners"]["status"] != "off"
+    assert admin.post(f"{API}/agents/partners/run").status_code == 200
+    assert admin.get(f"{API}/issues").json()["total"] >= 1

@@ -60,6 +60,7 @@ def upgrade() -> None:
     op.create_table(
         "automation_settings",
         sa.Column("tenant_id", sa.BINARY(length=16), nullable=False),
+        sa.Column("agents_on", sa.Boolean(), nullable=False, server_default=sa.true()),
         sa.Column("email_on", sa.Boolean(), nullable=False),
         sa.Column("email_min_severity", sa.String(length=10), nullable=False),
         sa.Column("extra_emails", sa.JSON(), nullable=False),

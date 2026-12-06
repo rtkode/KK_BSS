@@ -9362,6 +9362,19 @@
       "note": "last sweep {ago} · {on} of {total} on",
       "open": "Open agents",
       "health": "health"
+    },
+    "power": {
+      "label": "All agents",
+      "on": "All agents on",
+      "off": "All agents off",
+      "confirmTitle": "Switch every agent off?",
+      "confirmText": "No agent will check anything, and no alert emails will go out, until you switch them back on. Each agent keeps its own settings, so switching back on returns them to how they are now.",
+      "confirmIssues_one": "The {count} open issue will be closed, because nothing would check it again.",
+      "confirmIssues_other": "The {count} open issues will be closed, because nothing would check them again.",
+      "confirm": "Switch all off",
+      "offTitle": "All agents are switched off.",
+      "offText": "Nothing is being checked and no alert emails are sent.",
+      "switchOn": "Switch all on"
     }
   }
 }

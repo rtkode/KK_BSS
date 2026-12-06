@@ -12,6 +12,7 @@ import { useT } from "@/i18n";
 import { Alert, Badge, Button, Spinner, cx } from "@/ui";
 import { useFmt } from "@/modules/dashboard/widgets";
 import { FlowCanvas, type Edge } from "./FlowCanvas";
+import { PowerOffNotice, PowerSwitch } from "./PowerSwitch";
 import {
   AGENT_ICON, GRADE_TONE, LANES, akeys, checkHint, issueText, statLines, tone, useAutomationChanged, useOverview,
   type Agent, type Overview,
@@ -29,13 +30,15 @@ export function AgentsPage() {
     <div>
       <PageHeader title={t("automation.agents.title")} subtitle={t("automation.agents.subtitle")}
         actions={d && <>
+          <PowerSwitch d={d} />
           <Link to="/automation/issues"><Button variant="secondary"><BellRing className="size-4" />{t("automation.agents.issuesN", { count: d.open_issues })}</Button></Link>
-          {d.can_manage && <Button busy={runAll.isPending} onClick={() => runAll.mutate()}><Play className="size-4" />{t("automation.agents.runAll")}</Button>}
+          {d.can_manage && <Button busy={runAll.isPending} disabled={!d.settings.agents_on} onClick={() => runAll.mutate()}><Play className="size-4" />{t("automation.agents.runAll")}</Button>}
         </>} />
       {runAll.data && <div className="mb-4"><Alert tone="success">{t("automation.agents.ran", { count: runAll.data.ran })}</Alert></div>}
       {runAll.error && <div className="mb-4"><Alert>{runAll.error.message}</Alert></div>}
       {q.isPending ? <div className="flex justify-center py-20"><Spinner /></div> : q.error ? <Alert>{q.error.message}</Alert> : d && (
         <>
+          <PowerOffNotice d={d} />
           <Summary d={d} />
           <Board d={d} running={runAll.isPending} onOpen={setOpen} />
         </>

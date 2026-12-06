@@ -9593,6 +9593,19 @@
       "note": "última revisión {ago} · {on} de {total} activos",
       "open": "Abrir agentes",
       "health": "salud"
+    },
+    "power": {
+      "label": "Todos los agentes",
+      "on": "Todos los agentes activos",
+      "off": "Todos los agentes desactivados",
+      "confirmTitle": "¿Desactivar todos los agentes?",
+      "confirmText": "Ningún agente comprobará nada ni se enviarán avisos por correo hasta que los vuelvas a activar. Cada agente conserva sus ajustes, así que al reactivarlos quedarán como están ahora.",
+      "confirmIssues_one": "Se cerrará {count} incidencia abierta, porque nadie volvería a comprobarla.",
+      "confirmIssues_other": "Se cerrarán las {count} incidencias abiertas, porque nadie volvería a comprobarlas.",
+      "confirm": "Desactivar todos",
+      "offTitle": "Todos los agentes están desactivados.",
+      "offText": "No se comprueba nada y no se envían avisos por correo.",
+      "switchOn": "Activar todos"
     }
   }
 }

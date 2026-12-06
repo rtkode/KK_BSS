@@ -15,7 +15,7 @@ export function AutomationPanel() {
   const sev = d.by_severity as Record<string, number>;
   return (
     <Panel title={t("automation.panel.title")} icon={Bot} className="mt-5"
-      note={d.last_run_at ? t("automation.panel.note", { ago: f.ago(d.last_run_at), on: d.active, total: d.total }) : undefined}
+      note={!d.settings.agents_on ? t("automation.power.offTitle") : d.last_run_at ? t("automation.panel.note", { ago: f.ago(d.last_run_at), on: d.active, total: d.total }) : undefined}
       action={{ label: t("automation.panel.open"), to: "/automation" }}>
       <div className="flex flex-wrap items-center gap-5">
         <div className="flex items-baseline gap-1.5">
