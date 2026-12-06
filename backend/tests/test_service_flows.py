@@ -108,6 +108,17 @@ def test_flow_runs_in_the_chat(admin: Session) -> None:
     assert f["node_hits"]["menu"] == 2 and f["node_hits"]["menu:menuo2"] == 1
     assert acme.get(f"{API}/flows", params={"bot_id": bot["id"]}).json()[0]["id"] == f["id"]
 
+    # Chatbot automation switched off on the chatbot: no menu button, no flow.
+    r = acme.put(
+        f"{API}/bots/{bot['id']}", json={"behaviour": {"ai_enabled": False, "use_flows": False}}
+    )
+    assert r.status_code == 200 and r.json()["behaviour"]["use_flows"] is False
+    conv = _start(acme, key)
+    assert "Get help" not in conv["messages"][0]["quick_replies"]
+    st = _say(acme, key, conv, "Get help")
+    assert _last_bot(st)["body"] != "Hi! What can I help you with?"
+    assert acme.get(f"{API}/flows/{flow['id']}").json()["runs"] == 2
+
 
 def test_flow_on_open_links_and_tags(admin: Session) -> None:
     acme_id, acme = partner_with_admin(admin, "Acme")

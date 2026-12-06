@@ -8543,7 +8543,12 @@
       "key": "Clave pública",
       "keyHint": "Identifica el chatbot en el script. Crea una nueva si el script se copió donde no debía.",
       "rotate": "Clave nueva",
-      "confirmRotate": "¿Crear una clave nueva? El script antiguo deja de funcionar hasta que lo sustituyas en tus páginas."
+      "confirmRotate": "¿Crear una clave nueva? El script antiguo deja de funcionar hasta que lo sustituyas en tus páginas.",
+      "flowsSwitch": "Automatización en este chatbot",
+      "useFlows": "Usar la automatización del chatbot",
+      "useFlowsHint": "Seguir los flujos de preguntas y respuestas dibujados en Automatización del chatbot.",
+      "useFlowsOn": "Activada: este chatbot sigue los flujos de abajo que estén activos (botones del menú, palabras clave, flujos al abrir el chat).",
+      "useFlowsOff": "Desactivada: este chatbot no usa ningún flujo; los flujos no cambian."
     },
     "text": {
       "title": "Título",

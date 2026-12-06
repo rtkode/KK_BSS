@@ -121,6 +121,7 @@ BEHAVIOUR: dict[str, Any] = {
     "persona": "friendly",  # friendly | professional | concise | playful
     "instructions": "",
     "use_answers": True,
+    "use_flows": True,  # follow the account's chatbot automations (services/service_flow)
     "use_knowledge": True,
     "use_catalogue": True,
     "use_customer_data": True,
@@ -302,6 +303,7 @@ def merged_behaviour(raw: dict[str, Any] | None) -> dict[str, Any]:
     for k in (
         "ai_enabled",
         "use_answers",
+        "use_flows",
         "use_knowledge",
         "use_catalogue",
         "use_customer_data",

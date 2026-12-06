@@ -186,6 +186,8 @@ def start_node(flow: ChatFlow) -> dict[str, Any] | None:
 
 
 def flows_for(ctx: Context) -> list[ChatFlow]:
+    if not ctx.beh.get("use_flows", True):
+        return []  # chatbot automation is switched off for this chatbot
     rows = ctx.db.scalars(
         select(ChatFlow)
         .where(
@@ -386,7 +388,7 @@ def continue_flow(ctx: Context, text: str) -> Reply | None:
     from app.services import service_bot as sb
 
     st = waiting_on(ctx)
-    if st is None:
+    if st is None or not ctx.beh.get("use_flows", True):
         return None
     flow = ctx.db.get(ChatFlow, st.get("id") or "")
     if flow is None or not flow.is_active or flow.tenant_id != ctx.bot.tenant_id:

@@ -24,7 +24,7 @@ export type Appearance = {
 };
 export type Behaviour = {
   ai_enabled: boolean; model: string; effort: "low" | "medium" | "high"; persona: string; instructions: string;
-  use_answers: boolean; use_knowledge: boolean; use_catalogue: boolean; use_customer_data: boolean;
+  use_answers: boolean; use_flows: boolean; use_knowledge: boolean; use_catalogue: boolean; use_customer_data: boolean;
   handoff_enabled: boolean; handoff_words: string[];
   office_hours: { enabled: boolean; timezone: string; days: number[]; start: string; end: string };
   prechat: "off" | "optional" | "required"; verify_customers: boolean; max_words: number; show_sources: boolean;

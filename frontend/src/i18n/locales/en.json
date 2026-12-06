@@ -8310,7 +8310,12 @@
       "key": "Public key",
       "keyHint": "Identifies the chatbot in the script. Make a new one if the script was copied where it shouldn't be.",
       "rotate": "New key",
-      "confirmRotate": "Make a new key? The old script stops working until you replace it on your pages."
+      "confirmRotate": "Make a new key? The old script stops working until you replace it on your pages.",
+      "flowsSwitch": "Chatbot automation on this chatbot",
+      "useFlows": "Use chatbot automation",
+      "useFlowsHint": "Follow the question-and-answer flows drawn in Chatbot automation.",
+      "useFlowsOn": "On: this chatbot follows the flows below that are switched on (menu buttons, trigger words, on-open flows).",
+      "useFlowsOff": "Off: this chatbot ignores every flow; the flows themselves stay as they are."
     },
     "text": {
       "title": "Title",

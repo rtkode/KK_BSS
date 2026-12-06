@@ -129,7 +129,15 @@ function Editor({ bot }: { bot: Bot }) {
             {tab === "people" && <PeopleTab d={d} beh={beh} bot={bot} />}
             {tab === "whatsapp" && <WhatsAppTab bot={bot} canManage={canManage} />}
             {tab === "answers" && <AnswersList tenant={bot.tenant_id} bot={bot.id} embedded />}
-            {tab === "flows" && <FlowsList tenant={bot.tenant_id} bot={bot.id} embedded />}
+            {tab === "flows" && (
+              <>
+                <Section title={t("service.editor.flowsSwitch")}>
+                  <Toggle label={t("service.editor.useFlows")} hint={d.behaviour.use_flows ? t("service.editor.useFlowsOn") : t("service.editor.useFlowsOff")}
+                    checked={d.behaviour.use_flows} onChange={(v) => { beh("use_flows", v); save.mutate({ behaviour: { ...d.behaviour, use_flows: v } }); }} />
+                </Section>
+                <div className={cx(!d.behaviour.use_flows && "opacity-60")}><FlowsList tenant={bot.tenant_id} bot={bot.id} embedded /></div>
+              </>
+            )}
             {tab === "monitor" && <MonitorTab d={d} mon={mon} />}
             {tab === "install" && <InstallTab d={d} set={set} bot={bot} />}
             {tab === "setup" && canManage && (
@@ -188,6 +196,7 @@ function SetupTab({ d, set, beh, bot }: { d: Draft; set: SetFn; beh: BehFn; bot:
       </Section>
       <Section title={t("service.editor.data")} hint={t("service.editor.dataHint")}>
         <Toggle label={t("service.editor.useAnswers")} hint={t("service.editor.useAnswersHint")} checked={d.behaviour.use_answers} onChange={(v) => beh("use_answers", v)} />
+        <Toggle label={t("service.editor.useFlows")} hint={t("service.editor.useFlowsHint")} checked={d.behaviour.use_flows} onChange={(v) => beh("use_flows", v)} />
         <Toggle label={t("service.editor.useKnowledge")} hint={t("service.editor.useKnowledgeHint")} checked={d.behaviour.use_knowledge} onChange={(v) => beh("use_knowledge", v)} />
         <Toggle label={t("service.editor.useCatalogue")} hint={t("service.editor.useCatalogueHint")} checked={d.behaviour.use_catalogue} onChange={(v) => beh("use_catalogue", v)} />
         <Toggle label={t("service.editor.useCustomer")} hint={t("service.editor.useCustomerHint")} checked={d.behaviour.use_customer_data} onChange={(v) => beh("use_customer_data", v)} />
