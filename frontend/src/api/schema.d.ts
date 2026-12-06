@@ -6271,6 +6271,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/service/flows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Flows */
+        get: operations["list_flows_api_v1_service_flows_get"];
+        put?: never;
+        /** Create Flow */
+        post: operations["create_flow_api_v1_service_flows_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service/flows/{flow_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Flow */
+        get: operations["get_flow_api_v1_service_flows__flow_id__get"];
+        /** Update Flow */
+        put: operations["update_flow_api_v1_service_flows__flow_id__put"];
+        post?: never;
+        /** Delete Flow */
+        delete: operations["delete_flow_api_v1_service_flows__flow_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service/flows/{flow_id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Duplicate Flow */
+        post: operations["duplicate_flow_api_v1_service_flows__flow_id__duplicate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/service/flows/{flow_id}/reset-stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset Stats */
+        post: operations["reset_stats_api_v1_service_flows__flow_id__reset_stats_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/partner-api/v1/ping": {
         parameters: {
             query?: never;
@@ -11928,6 +11999,217 @@ export interface components {
             /** Avg Rating */
             avg_rating: number | null;
         };
+        /** FlowIn */
+        FlowIn: {
+            /** Tenant Id */
+            tenant_id?: string | null;
+            /** Bot Id */
+            bot_id?: string | null;
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /**
+             * Start On
+             * @default words
+             * @enum {string}
+             */
+            start_on: "words" | "open";
+            /** Triggers */
+            triggers?: string[];
+            /** Menu Label */
+            menu_label?: string | null;
+            /** Language */
+            language?: ("en" | "es") | null;
+            /**
+             * Priority
+             * @default 0
+             */
+            priority: number;
+            /**
+             * Is Active
+             * @default false
+             */
+            is_active: boolean;
+            /** Nodes */
+            nodes?: components["schemas"]["FlowNode"][] | null;
+        };
+        /** FlowNode */
+        FlowNode: {
+            /** Id */
+            id: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "start" | "message" | "question" | "action" | "end";
+            /**
+             * X
+             * @default 0
+             */
+            x: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y: number;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /** Next */
+            next?: string | null;
+            /** Options */
+            options?: components["schemas"]["FlowOption"][];
+            /** Action */
+            action?: ("handoff" | "ticket" | "link" | "account" | "tag" | "rate" | "flow") | null;
+            /** Url */
+            url?: string | null;
+            /** Label */
+            label?: string | null;
+            /** Tag */
+            tag?: string | null;
+            /** Flow Id */
+            flow_id?: string | null;
+        };
+        /** FlowOption */
+        FlowOption: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Next */
+            next?: string | null;
+        };
+        /** FlowOut */
+        FlowOut: {
+            /** Id */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Bot Id */
+            bot_id: string | null;
+            /** Bot Name */
+            bot_name: string | null;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Start On
+             * @enum {string}
+             */
+            start_on: "words" | "open";
+            /** Triggers */
+            triggers: string[];
+            /** Menu Label */
+            menu_label: string | null;
+            /** Language */
+            language: string | null;
+            /** Priority */
+            priority: number;
+            /** Is Active */
+            is_active: boolean;
+            /** Steps */
+            steps: number;
+            /** Questions */
+            questions: number;
+            /** Runs */
+            runs: number;
+            /** Finished */
+            finished: number;
+            /** Handoffs */
+            handoffs: number;
+            /** Problems */
+            problems: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Updated By */
+            updated_by: string | null;
+            /** Nodes */
+            nodes: components["schemas"]["FlowNode"][];
+            /** Node Hits */
+            node_hits: {
+                [key: string]: number;
+            };
+            /** Problem List */
+            problem_list: components["schemas"]["FlowProblem"][];
+        };
+        /** FlowProblem */
+        FlowProblem: {
+            /** Node */
+            node: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "unreached" | "no_next" | "option_open";
+            /** Option */
+            option?: string | null;
+        };
+        /** FlowRow */
+        FlowRow: {
+            /** Id */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Bot Id */
+            bot_id: string | null;
+            /** Bot Name */
+            bot_name: string | null;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Start On
+             * @enum {string}
+             */
+            start_on: "words" | "open";
+            /** Triggers */
+            triggers: string[];
+            /** Menu Label */
+            menu_label: string | null;
+            /** Language */
+            language: string | null;
+            /** Priority */
+            priority: number;
+            /** Is Active */
+            is_active: boolean;
+            /** Steps */
+            steps: number;
+            /** Questions */
+            questions: number;
+            /** Runs */
+            runs: number;
+            /** Finished */
+            finished: number;
+            /** Handoffs */
+            handoffs: number;
+            /** Problems */
+            problems: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Updated By */
+            updated_by: string | null;
+        };
         /** FontOption */
         FontOption: {
             /** Key */
@@ -13266,6 +13548,47 @@ export interface components {
             iso3: string;
             /** Numeric Code */
             numeric_code?: string | null;
+        };
+        /** NewFlowIn */
+        NewFlowIn: {
+            /** Tenant Id */
+            tenant_id?: string | null;
+            /** Bot Id */
+            bot_id?: string | null;
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /**
+             * Start On
+             * @default words
+             * @enum {string}
+             */
+            start_on: "words" | "open";
+            /** Triggers */
+            triggers?: string[];
+            /** Menu Label */
+            menu_label?: string | null;
+            /** Language */
+            language?: ("en" | "es") | null;
+            /**
+             * Priority
+             * @default 0
+             */
+            priority: number;
+            /**
+             * Is Active
+             * @default false
+             */
+            is_active: boolean;
+            /** Nodes */
+            nodes?: components["schemas"]["FlowNode"][] | null;
+            /**
+             * Template
+             * @default blank
+             * @enum {string}
+             */
+            template: "blank" | "yes_no" | "menu";
         };
         /** NowOut */
         NowOut: {
@@ -31956,6 +32279,228 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_flows_api_v1_service_flows_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+                bot_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_flow_api_v1_service_flows_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewFlowIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_flow_api_v1_service_flows__flow_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_flow_api_v1_service_flows__flow_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlowIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_flow_api_v1_service_flows__flow_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    duplicate_flow_api_v1_service_flows__flow_id__duplicate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_stats_api_v1_service_flows__flow_id__reset_stats_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowOut"];
                 };
             };
             /** @description Validation Error */

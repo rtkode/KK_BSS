@@ -21,6 +21,8 @@ import { TemplatesPage } from "@/modules/campaigns/TemplatesPage";
 import { AlertsPage } from "@/modules/service/AlertsPage";
 import { AnswersPage } from "@/modules/service/AnswersPage";
 import { BotEditor } from "@/modules/service/BotEditor";
+import { FlowEditor } from "@/modules/service/FlowEditor";
+import { FlowsPage } from "@/modules/service/FlowsPage";
 import { BotsPage } from "@/modules/service/BotsPage";
 import { ChatSettingsPage } from "@/modules/service/ChatSettingsPage";
 import { InboxPage } from "@/modules/service/InboxPage";
@@ -115,6 +117,8 @@ export function App() {
         <Route path="service/bots/:botId" element={<Need any={["service.view"]}><BotEditor /></Need>} />
         <Route path="service/knowledge" element={<Need any={["service.view"]}><KnowledgePage /></Need>} />
         <Route path="service/answers" element={<Need any={["service.view"]}><AnswersPage /></Need>} />
+        <Route path="service/flows" element={<Need any={["service.view"]}><FlowsPage /></Need>} />
+        <Route path="service/flows/:flowId" element={<Need any={["service.view"]}><FlowEditor /></Need>} />
         <Route path="service/alerts" element={<Need any={["service.view"]}><AlertsPage /></Need>} />
         <Route path="service/settings" element={<Need any={["service.view"]}><ChatSettingsPage /></Need>} />
         <Route path="automation" element={<Need any={["automation.view"]}><AgentsPage /></Need>} />

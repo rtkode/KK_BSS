@@ -1610,7 +1610,9 @@
     "Issues": "Incidencias",
     "What the agents found, to acknowledge and resolve": "Lo que encontraron los agentes, para revisar y resolver",
     "Agent settings": "Ajustes de agentes",
-    "Switch agents on or off, their limits and email alerts": "Activa o desactiva agentes, sus límites y los avisos por correo"
+    "Switch agents on or off, their limits and email alerts": "Activa o desactiva agentes, sus límites y los avisos por correo",
+    "Chatbot automation": "Automatización del chatbot",
+    "Draw question-and-answer flows the chatbots follow": "Dibuja flujos de preguntas y respuestas que siguen los chatbots"
   },
   "server": {
     "Unknown language.": "Idioma desconocido.",
@@ -8350,7 +8352,8 @@
         "people": "Chat en vivo",
         "answers": "Respuestas",
         "monitor": "Supervisión",
-        "install": "Instalar"
+        "install": "Instalar",
+        "flows": "Flujos"
       },
       "updated": "Cambiado {at} por {by}",
       "unsaved": "Cambios sin guardar",
@@ -8882,6 +8885,196 @@
       "unassigned": "Tickets sin asignar",
       "overdue": "Tickets vencidos",
       "critical": "Alertas críticas"
+    },
+    "flows": {
+      "title": "Automatización del chatbot",
+      "subtitle": "Dibuja la conversación como un diagrama: el bot pregunta, el cliente elige una respuesta y cada respuesta lleva a la siguiente pregunta, un mensaje o una acción.",
+      "hint": "Cada flujo es un diagrama de preguntas y respuestas. Empieza con un botón del menú, con palabras que escribe el cliente o nada más abrir el chat.",
+      "embeddedHint": "Flujos que sigue este chatbot: los suyos y los compartidos por todos los chatbots.",
+      "empty": "Aún no hay flujos. Empieza con uno ya hecho y adáptalo.",
+      "untitled": "Flujo sin nombre",
+      "on": "Activo",
+      "off": "Inactivo",
+      "switchOn": "Activar",
+      "yes": "Sí",
+      "no": "No",
+      "stepsN_one": "{count} paso",
+      "stepsN_other": "{count} pasos",
+      "runsN_one": "{count} chat",
+      "runsN_other": "{count} chats",
+      "reached_one": "Alcanzado {count} vez",
+      "reached_other": "Alcanzado {count} veces",
+      "stat": {
+        "runs": "chats",
+        "finished": "terminados",
+        "handoffs": "a una persona"
+      },
+      "addStep": "Añadir paso",
+      "addAnswer": "Añadir respuesta",
+      "makeYesNo": "Convertir en sí / no",
+      "zoomIn": "Acercar",
+      "zoomOut": "Alejar",
+      "fit": "Ajustar a la pantalla",
+      "tidy": "Ordenar el diagrama",
+      "undo": "Deshacer",
+      "dragToConnect": "Arrastra a otro paso para unirlos, o a un hueco vacío para añadir uno",
+      "clickToCut": "Haz clic para quitar esta línea",
+      "open": "termina",
+      "endsHere": "— El flujo termina aquí —",
+      "endsFlow": "El flujo termina aquí.",
+      "startHint": "Donde empieza el flujo. Arrastra desde el punto al primer paso.",
+      "unreached": "Ninguna línea lleva a este paso",
+      "unreachedN_one": "{count} paso no se alcanza desde el inicio.",
+      "unreachedN_other": "{count} pasos no se alcanzan desde el inicio.",
+      "openN_one": "{count} respuesta no lleva a ninguna parte: el flujo termina ahí.",
+      "openN_other": "{count} respuestas no llevan a ninguna parte: el flujo termina ahí.",
+      "checks": "Conviene revisar",
+      "copyStep": "Copiar paso",
+      "deleteStep": "Eliminar paso",
+      "duplicate": "Duplicar flujo",
+      "resetStats": "Poner contadores a cero",
+      "delete": "Eliminar flujo",
+      "confirmDelete": "¿Eliminar este flujo? Los chats que estén en él seguirán como chats normales.",
+      "confirmReset": "¿Volver a contar los chats de este flujo desde cero?",
+      "side": {
+        "step": "Paso",
+        "flow": "Flujo",
+        "try": "Probar"
+      },
+      "tryTitle": "Prueba el flujo (no se envía ni se guarda nada)",
+      "restart": "Empezar de nuevo",
+      "typeAnswer": "Escribe una respuesta o pulsa una de arriba",
+      "sim": {
+        "done": "¡Gracias! ¿Te puedo ayudar en algo más?",
+        "pick": "Elige una de las opciones de arriba, por favor.",
+        "ended": "Fin del flujo. A partir de aquí el bot responde como siempre.",
+        "handoff": "→ Pasa el chat a una persona (o pide un correo si el equipo no está)",
+        "ticket": "→ Abre un ticket de soporte (pide antes el correo si hace falta)",
+        "account": "→ Muestra las eSIM del cliente (tras comprobar que es él)",
+        "tag": "→ Etiqueta el chat #{tag}",
+        "rate": "→ Pide al cliente que valore el chat",
+        "flow": "→ Sigue en otro flujo{flow}",
+        "link": "→ Muestra un enlace"
+      },
+      "how": {
+        "title": "Cómo dibujar un flujo",
+        "add": "Añadir paso pone un mensaje, una pregunta o una acción en el lienzo.",
+        "connect": "Arrastra desde el punto de color a la derecha de un paso (o de una respuesta) hasta otro paso para unirlos.",
+        "drop": "Suelta en un hueco vacío para añadir ahí mismo el siguiente paso, ya unido.",
+        "move": "Arrastra los pasos para moverlos; arrastra el fondo para desplazarte; Ctrl + rueda acerca o aleja.",
+        "remove": "Haz clic en una línea para quitarla; selecciona un paso y pulsa Supr para eliminarlo. Ctrl+Z deshace.",
+        "try": "Probar recorre el flujo como un cliente, iluminando cada paso."
+      },
+      "group": {
+        "steps": "Pasos",
+        "actions": "Acciones"
+      },
+      "kind": {
+        "start": "Inicio",
+        "message": "Mensaje",
+        "question": "Pregunta",
+        "yesno": "Pregunta sí / no",
+        "end": "Fin",
+        "action_handoff": "Pasar a una persona",
+        "action_ticket": "Abrir un ticket",
+        "action_link": "Mostrar un enlace",
+        "action_account": "Mostrar sus eSIM",
+        "action_tag": "Etiquetar el chat",
+        "action_rate": "Pedir una valoración",
+        "action_flow": "Ir a otro flujo"
+      },
+      "kindHint": {
+        "start": "Donde empieza el flujo",
+        "message": "El bot dice algo y sigue",
+        "question": "El bot pregunta; cada respuesta lleva a un sitio",
+        "yesno": "Una pregunta con Sí y No",
+        "end": "Termina con un último mensaje",
+        "action_handoff": "Una persona del equipo atiende el chat",
+        "action_ticket": "Registra una reclamación para soporte",
+        "action_link": "Un botón a una página, y sigue",
+        "action_account": "Sus eSIM y pedidos, una vez verificado",
+        "action_tag": "Marca el chat para la bandeja y los informes, y sigue",
+        "action_rate": "El cliente valora el chat",
+        "action_flow": "Continúa en otro flujo"
+      },
+      "field": {
+        "name": "Nombre",
+        "description": "Para qué sirve",
+        "bot": "Chatbot",
+        "startOn": "Empieza",
+        "menuLabel": "Botón del menú",
+        "menuLabelHint": "Se muestra bajo el saludo; al pulsarlo empieza el flujo.",
+        "menuLabelPh": "p. ej. Mi eSIM no funciona",
+        "triggers": "O cuando el cliente escribe",
+        "triggersHint": "Palabras o frases. Pulsa Intro después de cada una.",
+        "triggersPh": "p. ej. no funciona",
+        "active": "Activo",
+        "activeHint": "Mientras está inactivo, los chatbots no lo usan. Puedes probarlo aquí igualmente.",
+        "action": "Qué pasa",
+        "answers": "Respuestas",
+        "answersHint": "Se muestran como botones. El cliente también puede escribir la respuesta o su número.",
+        "answerN": "Respuesta {n}",
+        "thenGoTo": "Después ir a",
+        "url": "Enlace",
+        "linkLabel": "Texto del botón",
+        "tag": "Etiqueta",
+        "tagHint": "En minúsculas, p. ej. roaming",
+        "flow": "Flujo",
+        "chooseFlow": "Elige un flujo…",
+        "text": {
+          "start": "Mensaje inicial (opcional)",
+          "message": "Lo que dice el bot",
+          "question": "La pregunta",
+          "action": "Mensaje antes (opcional)",
+          "end": "Último mensaje (opcional)"
+        },
+        "textHint": {
+          "start": "Se dice al empezar el flujo, antes del primer paso.",
+          "message": "**negrita**, *cursiva*, enlaces y listas funcionan en el chat.",
+          "question": "Que sea corta; las respuestas se muestran como botones debajo.",
+          "action": "Se dice justo antes de la acción.",
+          "end": "Después, el bot responde como siempre."
+        }
+      },
+      "startOn": {
+        "words": "Con un botón o palabras",
+        "open": "Al abrir el chat"
+      },
+      "startOnHint": {
+        "words": "Empieza cuando el cliente pulsa el botón del menú o escribe una de las frases.",
+        "open": "Se ejecuta nada más abrir el chat, en lugar de los botones de inicio habituales."
+      },
+      "legend": {
+        "yes": "Sí",
+        "no": "No",
+        "option": "Otras respuestas",
+        "now": "La prueba está aquí"
+      },
+      "new": {
+        "title": "Nuevo flujo",
+        "create": "Crear y abrir",
+        "startFrom": "Empezar con",
+        "message": "Escribe lo que dice el bot.",
+        "question": "¿Qué te gustaría hacer?",
+        "yesno": "¿Te ha ayudado?",
+        "option": "Respuesta {n}",
+        "end": "¡Gracias! ¿Algo más?",
+        "linkLabel": "Abrir la página"
+      },
+      "template": {
+        "menu": {
+          "name": "Menú de ayuda",
+          "hint": "Un menú de opciones con una ruta para resolver problemas, un ticket y paso a una persona."
+        },
+        "yes_no": {
+          "name": "¿Te ha ayudado?",
+          "hint": "Una pregunta sí / no: sí termina bien, no pasa a una persona."
+        },
+        "blank": {
+          "name": "Flujo en blanco",
+          "hint": "Solo el inicio. Lo dibujas todo tú."
+        }
+      }
     }
   },
   "support": {

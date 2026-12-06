@@ -47,6 +47,7 @@ from app.modules.payments.router import router as payments_router
 from app.modules.payments.webhooks import router as payment_webhooks_router
 from app.modules.promotions.router import router as promotions_router
 from app.modules.reports.router import router as reports_router
+from app.modules.service.flows import router as service_flows_router
 from app.modules.service.public import router as chat_public_router
 from app.modules.service.router import router as service_router
 from app.modules.service.support_public import router as support_public_router
@@ -303,6 +304,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         support_router,
         view_as_router,
         customers_router,
+        service_flows_router,
     )
     for router in admin_routers:
         app.include_router(router, prefix=API_PREFIX)

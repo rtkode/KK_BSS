@@ -159,6 +159,7 @@ GROUPS: tuple[Group, ...] = (
             "service_whatsapp",
             "service_knowledge",
             "service_answers",
+            "service_flows",
             "service_bots",
             "support_categories",
             "support_settings",

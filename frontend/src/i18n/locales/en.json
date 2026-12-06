@@ -8119,7 +8119,8 @@
         "people": "Live chat",
         "answers": "Answers",
         "monitor": "Monitoring",
-        "install": "Install"
+        "install": "Install",
+        "flows": "Flows"
       },
       "updated": "Changed {at} by {by}",
       "unsaved": "Unsaved changes",
@@ -8651,6 +8652,196 @@
       "unassigned": "Tickets nobody has",
       "overdue": "Overdue tickets",
       "critical": "Critical alerts"
+    },
+    "flows": {
+      "title": "Chatbot automation",
+      "subtitle": "Draw the conversation as a flow chart: the bot asks, the customer picks an answer, and each answer leads to the next question, a message or an action.",
+      "hint": "Each flow is a chart of questions and answers. Start one from a menu button, from words the customer writes, or as soon as a chat opens.",
+      "embeddedHint": "Flows this chatbot follows: its own and those shared by all chatbots.",
+      "empty": "No flows yet. Start from a ready-made one and change it to suit you.",
+      "untitled": "Untitled flow",
+      "on": "On",
+      "off": "Off",
+      "switchOn": "Switch on",
+      "yes": "Yes",
+      "no": "No",
+      "stepsN_one": "{count} step",
+      "stepsN_other": "{count} steps",
+      "runsN_one": "{count} chat",
+      "runsN_other": "{count} chats",
+      "reached_one": "Reached {count} time",
+      "reached_other": "Reached {count} times",
+      "stat": {
+        "runs": "chats",
+        "finished": "finished",
+        "handoffs": "to a person"
+      },
+      "addStep": "Add step",
+      "addAnswer": "Add answer",
+      "makeYesNo": "Make it yes / no",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "fit": "Fit to screen",
+      "tidy": "Tidy up the chart",
+      "undo": "Undo",
+      "dragToConnect": "Drag to another step to connect, or to an empty spot to add one",
+      "clickToCut": "Click to remove this line",
+      "open": "ends",
+      "endsHere": "— Ends the flow here —",
+      "endsFlow": "The flow ends here.",
+      "startHint": "Where the flow begins. Drag from the dot to the first step.",
+      "unreached": "No line leads to this step",
+      "unreachedN_one": "{count} step can't be reached from the start.",
+      "unreachedN_other": "{count} steps can't be reached from the start.",
+      "openN_one": "{count} answer leads nowhere: the flow ends there.",
+      "openN_other": "{count} answers lead nowhere: the flow ends there.",
+      "checks": "Worth a look",
+      "copyStep": "Copy step",
+      "deleteStep": "Delete step",
+      "duplicate": "Duplicate flow",
+      "resetStats": "Reset counts",
+      "delete": "Delete flow",
+      "confirmDelete": "Delete this flow? Chats already in it will carry on as normal chats.",
+      "confirmReset": "Start counting this flow's chats from zero?",
+      "side": {
+        "step": "Step",
+        "flow": "Flow",
+        "try": "Try it"
+      },
+      "tryTitle": "Test the flow (nothing is sent or saved)",
+      "restart": "Start again",
+      "typeAnswer": "Type an answer, or tap one above",
+      "sim": {
+        "done": "Thanks! Is there anything else I can help with?",
+        "pick": "Please choose one of the options above.",
+        "ended": "End of the flow. The bot answers as usual from here.",
+        "handoff": "→ Hands the chat to a person (or asks for an email when the team is offline)",
+        "ticket": "→ Opens a support ticket (asks for the email first if needed)",
+        "account": "→ Shows the customer's eSIMs (after checking it's them)",
+        "tag": "→ Tags the chat #{tag}",
+        "rate": "→ Asks the customer to rate the chat",
+        "flow": "→ Goes on to another flow{flow}",
+        "link": "→ Shows a link"
+      },
+      "how": {
+        "title": "How to draw a flow",
+        "add": "Add step puts a message, a question or an action on the canvas.",
+        "connect": "Drag from the coloured dot on the right of a step (or of an answer) to another step to join them.",
+        "drop": "Let go on an empty spot to add the next step right there, already joined.",
+        "move": "Drag steps to move them; drag the background to move around; Ctrl + scroll zooms.",
+        "remove": "Click a line to remove it; select a step and press Delete to remove the step. Ctrl+Z undoes.",
+        "try": "Try it walks through the flow like a customer, lighting up each step."
+      },
+      "group": {
+        "steps": "Steps",
+        "actions": "Actions"
+      },
+      "kind": {
+        "start": "Start",
+        "message": "Message",
+        "question": "Question",
+        "yesno": "Yes / no question",
+        "end": "End",
+        "action_handoff": "Hand over to a person",
+        "action_ticket": "Open a ticket",
+        "action_link": "Show a link",
+        "action_account": "Show their eSIMs",
+        "action_tag": "Tag the chat",
+        "action_rate": "Ask for a rating",
+        "action_flow": "Go to another flow"
+      },
+      "kindHint": {
+        "start": "Where the flow begins",
+        "message": "The bot says something, then goes on",
+        "question": "The bot asks; each answer leads somewhere",
+        "yesno": "A question with Yes and No",
+        "end": "Finish with a last message",
+        "action_handoff": "A person from the team takes the chat",
+        "action_ticket": "Logs a complaint for the support desk",
+        "action_link": "A button to a page, then goes on",
+        "action_account": "Their eSIMs and orders, once verified",
+        "action_tag": "Marks the chat for the inbox and reports, then goes on",
+        "action_rate": "The customer rates the chat",
+        "action_flow": "Carries on in another flow"
+      },
+      "field": {
+        "name": "Name",
+        "description": "What it's for",
+        "bot": "Chatbot",
+        "startOn": "Starts",
+        "menuLabel": "Menu button",
+        "menuLabelHint": "Shown under the greeting; tapping it starts the flow.",
+        "menuLabelPh": "e.g. My eSIM isn't working",
+        "triggers": "Or when the customer writes",
+        "triggersHint": "Words or sentences. Press Enter after each one.",
+        "triggersPh": "e.g. not working",
+        "active": "On",
+        "activeHint": "While it's off, the chatbots don't use it. You can still test it here.",
+        "action": "What happens",
+        "answers": "Answers",
+        "answersHint": "Shown as buttons. The customer can also type the answer or its number.",
+        "answerN": "Answer {n}",
+        "thenGoTo": "Then go to",
+        "url": "Link",
+        "linkLabel": "Button text",
+        "tag": "Tag",
+        "tagHint": "Lower case, e.g. roaming",
+        "flow": "Flow",
+        "chooseFlow": "Choose a flow…",
+        "text": {
+          "start": "Opening message (optional)",
+          "message": "What the bot says",
+          "question": "The question",
+          "action": "Message first (optional)",
+          "end": "Last message (optional)"
+        },
+        "textHint": {
+          "start": "Said when the flow starts, before the first step.",
+          "message": "**bold**, *italic*, links and lists work in the chat.",
+          "question": "Keep it short; the answers show as buttons below it.",
+          "action": "Said just before the action.",
+          "end": "The bot answers as usual after this."
+        }
+      },
+      "startOn": {
+        "words": "From a button or words",
+        "open": "When a chat opens"
+      },
+      "startOnHint": {
+        "words": "Starts when the customer taps the menu button or writes one of the phrases.",
+        "open": "Runs as soon as a customer opens the chat, instead of the usual starter buttons."
+      },
+      "legend": {
+        "yes": "Yes",
+        "no": "No",
+        "option": "Other answers",
+        "now": "Test chat is here"
+      },
+      "new": {
+        "title": "New flow",
+        "create": "Create and open",
+        "startFrom": "Start from",
+        "message": "Write what the bot says.",
+        "question": "What would you like to do?",
+        "yesno": "Did that help?",
+        "option": "Answer {n}",
+        "end": "Thanks! Anything else?",
+        "linkLabel": "Open the page"
+      },
+      "template": {
+        "menu": {
+          "name": "Help menu",
+          "hint": "A menu of choices with a troubleshooting path, a ticket and a hand-over."
+        },
+        "yes_no": {
+          "name": "Did that help?",
+          "hint": "One yes / no question: yes ends happily, no gets a person."
+        },
+        "blank": {
+          "name": "Blank flow",
+          "hint": "Just the start. Draw everything yourself."
+        }
+      }
     }
   },
   "support": {

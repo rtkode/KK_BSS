@@ -14,6 +14,10 @@ guides, policies. An article belongs to one bot or (bot_id empty) to every bot o
 "opening hours"), answered before anything else, with optional quick replies, a link or a
 hand-over to a person.
 
+**Chatbot automations** (`ChatFlow`) are flow charts drawn by the account: questions with
+yes/no or several answers, each answer leading to another question, a message or an action
+(hand over to a person, open a ticket, show a link, show the customer's eSIMs, tag the chat).
+
 A **conversation** (`ChatConversation`) is one visitor's chat with one bot: the bot answers
 until a person takes over (status "waiting" until someone picks it up, then "agent"), and it
 ends "closed". The visitor holds a secret token (only its hash is kept). A visitor can prove who
@@ -156,6 +160,42 @@ class CannedAnswer(TimestampMixin, Base):
     priority: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     hits: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    updated_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
+
+
+class ChatFlow(TimestampMixin, Base):
+    """A chatbot automation: a flow chart of questions, answers and actions (services/service_flow).
+
+    `nodes` is the chart: each node has an id, a type (start, message, question, action, end),
+    its place on the canvas (x, y) and where it leads (`next`, or one `next` per option of a
+    question). A flow starts when the visitor's message matches one of its `triggers` (or taps
+    its `menu_label` button), or, with `start_on` "open", as soon as a chat opens.
+    """
+
+    __tablename__ = "service_flows"
+
+    id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    bot_id: Mapped[str | None] = mapped_column(
+        SupplierId, ForeignKey("service_bots.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    description: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    start_on: Mapped[str] = mapped_column(String(10), nullable=False, default="words")
+    triggers: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    menu_label: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    language: Mapped[str | None] = mapped_column(String(5), nullable=True)
+    priority: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    nodes: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
+    # How it is used: chats that started it, reached an end, were handed to a person; and how
+    # many times each node was reached ({node_id: count}).
+    runs: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    finished: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    handoffs: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    node_hits: Mapped[dict[str, int]] = mapped_column(JSON, nullable=False, default=dict)
     updated_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
 
 

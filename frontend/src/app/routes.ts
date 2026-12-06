@@ -27,6 +27,7 @@ export const KNOWN_ROUTES: { path: string; label: string }[] = [
   { path: "/service/bots", label: "Chatbots" },
   { path: "/service/knowledge", label: "Knowledge base" },
   { path: "/service/answers", label: "Automated answers" },
+  { path: "/service/flows", label: "Chatbot automation" },
   { path: "/service/alerts", label: "Service alerts" },
   { path: "/service/settings", label: "Chat settings" },
   { path: "/automation", label: "Automation agents" },

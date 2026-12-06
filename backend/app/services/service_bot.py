@@ -3,7 +3,9 @@
 How a visitor's message is answered, in order:
 
 1. A request for a person ("talk to an agent") hands the chat over (when the bot allows it).
-2. Automated answers: the account's fixed replies to set phrases or words.
+2. Chatbot automations (services/service_flow): a flow the chat is in follows the visitor's
+   answer; a flow whose trigger phrase or menu button the visitor used starts.
+   Automated answers: the account's fixed replies to set phrases or words.
 3. Small talk: hello, thanks, goodbye.
 4. AI, when it is on for the bot and an API key is set (see ai_key_for): Claude answers with the
    bot's persona and instructions, and looks things up with tools that only reach this account's
@@ -1143,6 +1145,8 @@ class Reply:
     model: str | None = None
     answer_id: str | None = None
     article_ids: list[str] = field(default_factory=list)
+    # A chatbot automation waiting on the visitor's answer: {"id", "node", "miss"}.
+    flow: dict[str, Any] | None = None
 
 
 @dataclass
@@ -1498,11 +1502,19 @@ def answer(ctx: Context, text: str) -> Reply:
     tk = ticket_step(ctx, text)
     if tk is not None:
         return tk
+    from app.services import service_flow
+
+    fl = service_flow.continue_flow(ctx, text)
+    if fl is not None:
+        return fl
     if text.strip() == ctx.say("talk_to_person") or (
         beh["handoff_enabled"]
         and (HANDOFF_WORDS.search(ft) or any(fold(w) in ft for w in beh["handoff_words"]))
     ):
         return handoff_reply(ctx)
+    fl = service_flow.start_by_words(ctx, text)
+    if fl is not None:
+        return fl
     if beh["use_answers"]:
         a = match_answer(ctx, text)
         if a is not None:
@@ -1839,7 +1851,18 @@ def visitor_turn(ctx: Context, text: str) -> list[ChatMessage]:
         service_monitor.check_message(ctx.db, bot, conv, msg)
         return out
     r = answer(ctx, text)
-    meta = {
+    out += bot_reply(ctx, r)
+    from app.services import service_monitor
+
+    service_monitor.check_message(ctx.db, bot, conv, msg, out[1])
+    return out
+
+
+def bot_reply(ctx: Context, r: Reply) -> list[ChatMessage]:
+    """Store the bot's reply (and the queue notice when it hands the chat over)."""
+    conv, bot = ctx.conv, ctx.bot
+    out: list[ChatMessage] = []
+    meta: dict[str, Any] = {
         "intent": r.intent,
         "source": r.source,
         "confidence": round(r.confidence, 2),
@@ -1850,6 +1873,8 @@ def visitor_turn(ctx: Context, text: str) -> list[ChatMessage]:
         "answered": r.answered,
         "model": r.model,
     }
+    if r.flow:
+        meta["flow"] = r.flow
     bot_msg = add_message(ctx.db, conv, "bot", r.body, meta, author=bot.name)
     out.append(bot_msg)
     if not r.answered:
@@ -1876,9 +1901,6 @@ def visitor_turn(ctx: Context, text: str) -> list[ChatMessage]:
         from app.services import service_whatsapp
 
         service_whatsapp.hand_over(ctx.db, ctx.settings, bot, conv)
-    from app.services import service_monitor
-
-    service_monitor.check_message(ctx.db, bot, conv, msg, bot_msg)
     return out
 
 

@@ -797,5 +797,11 @@ main table tbody tr:hover { background-color: color-mix(in srgb, var(--color-sla
   background-size: 18px 18px;
 }
 .flow-dash { animation: flow-dash 1.1s linear infinite; }
+/* Chatbot automation: the step a test chat is on glows. */
+.flow-glow { animation: flow-glow 1.6s ease-in-out infinite; }
+@keyframes flow-glow {
+  0%, 100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-primary) 55%, transparent), 0 0 18px 2px color-mix(in srgb, var(--brand-primary) 35%, transparent); }
+  50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--brand-primary) 25%, transparent), 0 0 34px 8px color-mix(in srgb, var(--brand-primary) 30%, transparent); }
+}
 @keyframes flow-dash { to { stroke-dashoffset: -16; } }
-@media (prefers-reduced-motion: reduce) { .flow-dash { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .flow-dash, .flow-glow { animation: none; } }

@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import {
-  ArrowLeft, Bell, BrainCircuit, Code, Headphones, Languages, MessageCircle, Palette, Settings2, ShieldCheck, Sparkles, Trash2, Upload, Zap,
+  ArrowLeft, Bell, BrainCircuit, Code, Headphones, Languages, MessageCircle, Palette, Settings2, ShieldCheck, Sparkles, Trash2, Upload, Workflow, Zap,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -10,6 +10,7 @@ import { useT } from "@/i18n";
 import { Alert, Badge, Button, Field, SecretOnce, Spinner, cx, fmtDate } from "@/ui";
 import { launcherIcon } from "./BotsPage";
 import { AnswersList } from "./AnswersPage";
+import { FlowsList } from "./FlowsPage";
 import { Choice, ColorInput, CopyBox, ListInput, Range, Section, Tabs, TextArea, Toggle } from "./parts";
 import {
   LANGS, LAUNCHER_ICONS, PERSONAS, skeys, statusTone, useBot, useServiceChanged, widgetConfig,
@@ -19,7 +20,7 @@ import { WhatsAppTab } from "./WhatsAppTab";
 import { WidgetPreview } from "./WidgetPreview";
 import { useQueryClient } from "@tanstack/react-query";
 
-type Tab = "setup" | "ai" | "look" | "texts" | "people" | "whatsapp" | "answers" | "monitor" | "install";
+type Tab = "setup" | "ai" | "look" | "texts" | "people" | "whatsapp" | "answers" | "flows" | "monitor" | "install";
 type Draft = {
   name: string; status: string; default_language: string; languages: string[]; allowed_domains: string[];
   texts: Record<string, Texts>; appearance: Appearance; behaviour: Behaviour; monitor: Rules;
@@ -91,6 +92,7 @@ function Editor({ bot }: { bot: Bot }) {
     { id: "people", label: t("service.editor.tab.people"), icon: Headphones },
     { id: "whatsapp", label: "WhatsApp", icon: MessageCircle },
     { id: "answers", label: t("service.editor.tab.answers"), icon: Zap },
+    { id: "flows", label: t("service.editor.tab.flows"), icon: Workflow },
     { id: "monitor", label: t("service.editor.tab.monitor"), icon: Bell },
     { id: "install", label: t("service.editor.tab.install"), icon: Code },
   ];
@@ -127,6 +129,7 @@ function Editor({ bot }: { bot: Bot }) {
             {tab === "people" && <PeopleTab d={d} beh={beh} bot={bot} />}
             {tab === "whatsapp" && <WhatsAppTab bot={bot} canManage={canManage} />}
             {tab === "answers" && <AnswersList tenant={bot.tenant_id} bot={bot.id} embedded />}
+            {tab === "flows" && <FlowsList tenant={bot.tenant_id} bot={bot.id} embedded />}
             {tab === "monitor" && <MonitorTab d={d} mon={mon} />}
             {tab === "install" && <InstallTab d={d} set={set} bot={bot} />}
             {tab === "setup" && canManage && (

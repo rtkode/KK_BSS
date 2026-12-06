@@ -43,6 +43,7 @@ from app.models import Branding, ChatBot, ChatConversation, ChatMessage, Custome
 from app.models.base import utcnow
 from app.services import customer_auth, customers, support
 from app.services import service_bot as sb
+from app.services import service_flow as sf
 from app.services import service_monitor as mon
 from app.services import service_whatsapp as wa_svc
 from app.services.media import media_path
@@ -309,7 +310,19 @@ def start(
     db.flush()
     _identify(db, settings, bot, c, body)
     texts = sb.merged_texts(bot.texts, langs)[lang]
-    qr = list(texts.get("starters") or [])
+    ctx = sb.Context(
+        db=db,
+        settings=settings,
+        bot=bot,
+        conv=c,
+        beh=sb.merged_behaviour(bot.behaviour),
+        lang=lang,
+        fallback_url=str(request.base_url),
+    )
+    # A chatbot automation that starts when the chat opens asks its first question right away;
+    # otherwise the greeting offers the starters and the automations' menu buttons.
+    first = sf.opening(ctx)
+    qr = [] if first else [*(texts.get("starters") or []), *sf.menu_labels(ctx)][:6]
     sb.add_message(
         db,
         c,
@@ -318,6 +331,8 @@ def start(
         {"intent": "greeting", "source": "greeting", "quick_replies": qr},
         author=bot.name,
     )
+    if first is not None:
+        sb.bot_reply(ctx, first)
     c.agent_unread = 0
     return {"token": token, **_state(db, c)}
 

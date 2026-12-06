@@ -27,6 +27,7 @@ const SECTION_OF: Record<string, SectionKey> = {
   "/service/bots": "automation",
   "/service/knowledge": "automation",
   "/service/answers": "automation",
+  "/service/flows": "automation",
   "/service/alerts": "insights",
   "/service/tickets/reports": "insights",
   "/service/settings": "setup",
