@@ -22,6 +22,7 @@ from app.models import ApiRequestLog
 from app.modules.api_access.router import router as api_access_router
 from app.modules.audit.router import router as audit_router
 from app.modules.auth.router import router as auth_router
+from app.modules.automation.router import router as automation_router
 from app.modules.branding.router import router as branding_router
 from app.modules.campaigns.public import router as campaign_public_router
 from app.modules.campaigns.router import router as campaigns_router
@@ -68,8 +69,16 @@ from app.modules.system.security_router import router as security_router
 from app.modules.tenants.router import router as tenants_router
 from app.modules.view_as.router import router as view_as_router
 from app.modules.wallets.router import router as wallets_router
+from app.services import (
+    automation,
+    db_monitor,
+    db_worker,
+    geoip,
+    service_monitor,
+    sessions,
+    view_as,
+)
 from app.services import campaigns as campaign_svc
-from app.services import db_monitor, db_worker, geoip, service_monitor, sessions, view_as
 from app.services.bootstrap import bootstrap, start_sandbox
 from app.services.db_switch import SwitchState
 
@@ -157,7 +166,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.service_worker and settings.app_env != "test" and app.state.db_config:
             monitor = service_monitor.Worker(app.state, settings)
             monitor.start()
+        agents = None
+        if settings.automation_worker and settings.app_env != "test" and app.state.db_config:
+            agents = automation.Worker(app.state, settings)
+            agents.start()
         yield
+        if agents is not None:
+            agents.shutdown()
         if monitor is not None:
             monitor.shutdown()
         if worker is not None:
@@ -254,6 +269,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         auth_router,
         branding_router,
         audit_router,
+        automation_router,
         system_router,
         tenants_router,
         iam_router,

@@ -1,6 +1,9 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { ApiKeysPage } from "@/modules/api/ApiKeysPanel";
 import { AuditPage } from "@/modules/audit/AuditPage";
+import { AgentSettingsPage } from "@/modules/automation/AgentSettingsPage";
+import { AgentsPage } from "@/modules/automation/AgentsPage";
+import { IssuesPage } from "@/modules/automation/IssuesPage";
 import { ChangePasswordPage } from "@/modules/auth/ChangePasswordPage";
 import { LoginPage } from "@/modules/auth/LoginPage";
 import { MfaSetupPage, MfaVerifyPage } from "@/modules/auth/MfaPages";
@@ -114,6 +117,9 @@ export function App() {
         <Route path="service/answers" element={<Need any={["service.view"]}><AnswersPage /></Need>} />
         <Route path="service/alerts" element={<Need any={["service.view"]}><AlertsPage /></Need>} />
         <Route path="service/settings" element={<Need any={["service.view"]}><ChatSettingsPage /></Need>} />
+        <Route path="automation" element={<Need any={["automation.view"]}><AgentsPage /></Need>} />
+        <Route path="automation/issues" element={<Need any={["automation.view"]}><IssuesPage /></Need>} />
+        <Route path="automation/settings" element={<Need any={["automation.view"]}><AgentSettingsPage /></Need>} />
         <Route path="storefronts" element={<Need any={["storefront.view"]}><StorefrontsPage /></Need>} />
         <Route path="storefronts/:tenantId" element={<Need any={["storefront.view"]}><StorefrontEditor /></Need>} />
         <Route path="customers" element={<Need any={["customers.view"]}><CustomersPage /></Need>} />

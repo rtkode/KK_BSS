@@ -261,6 +261,19 @@ TEMPLATES: tuple[TemplateDef, ...] = (
         (*_COMMON, "alert", "severity", "panel_url"),
     ),
     TemplateDef(
+        "automation_alert",
+        "Automation: new issue",
+        "Sent to the people who can see the monitoring agents (and any extra addresses in Agent"
+        " settings) when an agent finds a new issue at or above the chosen severity.",
+        "{{agent}} agent: {{issue}}",
+        "# Your agents found an issue\n\nHello {{name}}, the **{{agent}}** agent of"
+        " {{account_name}} found a new {{severity}} issue:\n\n**{{issue}}**\n\n{{more}}\n\n"
+        "{{button}}",
+        "Open the issues",
+        "issues_url",
+        (*_COMMON, "agent", "issue", "severity", "more", "issues_url"),
+    ),
+    TemplateDef(
         "wallet_low",
         "Wallet balance low",
         "Sent to an account on wallet billing (its billing contact and the users who can see the"
@@ -455,6 +468,10 @@ TEMPLATES: tuple[TemplateDef, ...] = (
 TEMPLATE_BY_KEY = {t.key: t for t in TEMPLATES}
 
 SAMPLE_VALUES = {
+    "agent": "Payments",
+    "issue": "42% of payments failed at Acme Mobile in the last 60 min",
+    "more": "2 more new issues are waiting in the app.",
+    "issues_url": "https://admin.example.com/automation/issues",
     "name": "Asha Verma",
     "email": "asha@example.com",
     "temporary_password": "Xk7pQ2m-4Rt9wLz!",

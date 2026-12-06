@@ -7,6 +7,7 @@ import { useMe } from "@/app/queries";
 import { getLanguage, useT } from "@/i18n";
 import { useCatalog } from "@/i18n/catalog";
 import { cx } from "@/ui";
+import { AutomationPanel } from "@/modules/automation/AutomationPanel";
 import { CommerceSection } from "./CommerceSection";
 import { OpsDashboard } from "./OpsDashboard";
 
@@ -30,6 +31,7 @@ export function DashboardPage() {
       {me && !ops && <div className="mb-8 max-w-xl"><WelcomeCard me={me} /></div>}
       {me && !ops && <CommerceSection />}
       {me && ops && <OpsDashboard me={me} />}
+      {me?.permissions.includes("automation.view") && <AutomationPanel />}
 
       {shortcuts.length > 0 && (
         <section className="mt-8">

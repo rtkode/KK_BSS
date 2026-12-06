@@ -1,3 +1,9 @@
+from app.models.automation import (
+    AutomationAgentSetting,
+    AutomationIssue,
+    AutomationRun,
+    AutomationSettings,
+)
 from app.models.base import Base
 from app.models.campaign import (
     Campaign,
@@ -89,6 +95,10 @@ __all__ = [
     "ApiRequestLog",
     "AuditLog",
     "AuthSession",
+    "AutomationAgentSetting",
+    "AutomationIssue",
+    "AutomationRun",
+    "AutomationSettings",
     "Base",
     "Branding",
     "Campaign",

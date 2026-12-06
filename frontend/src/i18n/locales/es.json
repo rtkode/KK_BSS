@@ -589,6 +589,10 @@
       "control": {
         "name": "Centro de control",
         "description": "Herramientas del día a día en un solo lugar: generar códigos QR, arreglos rápidos, recordatorios y más"
+      },
+      "automation": {
+        "name": "Automatización",
+        "description": "Agentes de supervisión que vigilan cada área del negocio y avisan de incidencias"
       }
     },
     "permissions": {
@@ -628,7 +632,10 @@
       "service_agent": "Atender a clientes en chats en vivo, tomar el relevo del bot y gestionar alertas",
       "control_qr": "Generar códigos QR (Centro de control)",
       "control_fix": "Hacer arreglos rápidos (Centro de control)",
-      "control_reminders": "Programar recordatorios (Centro de control)"
+      "control_reminders": "Programar recordatorios (Centro de control)",
+      "automation_view": "Ver los agentes de supervisión, sus boletines y las incidencias que abren",
+      "automation_manage": "Activar o desactivar agentes, ajustar sus comprobaciones y límites, ejecutarlos ahora y configurar los avisos por correo",
+      "automation_issues": "Marcar como vistas y resolver las incidencias de los agentes"
     },
     "scopes": {
       "account_read": "Leer los datos de la cuenta y de la clave",
@@ -737,6 +744,14 @@
       "control_reminders": {
         "name": "Recordatorios",
         "description": "Recordatorios para ti y tu equipo"
+      },
+      "automation_network": {
+        "name": "Vigilar las cuentas de abajo",
+        "description": "Los agentes vigilan también los subsocios y revendedores de abajo (desactivado: solo la propia cuenta)"
+      },
+      "automation_alerts": {
+        "name": "Avisos por correo",
+        "description": "Los agentes envían por correo las incidencias nuevas a la gente de la cuenta (desactivado: solo en la app)"
       }
     }
   },
@@ -1484,6 +1499,10 @@
       "data_cleanup_code": {
         "name": "Código para empezar de cero",
         "description": "Se envía a un superadministrador que pide borrar los datos de prueba (Servidor de base de datos > Empezar de cero). Contiene un código de 6 dígitos."
+      },
+      "automation_alert": {
+        "name": "Automatización: incidencia nueva",
+        "description": "Se envía a quien puede ver los agentes de supervisión cuando un agente encuentra una incidencia nueva de la gravedad elegida o mayor."
       }
     }
   },
@@ -1583,7 +1602,15 @@
     "Quick Fix": "Arreglo rápido",
     "One-click fixes for common problems": "Arreglos de un clic para problemas comunes",
     "Set Reminders": "Recordatorios",
-    "Reminders for yourself and your team": "Recordatorios para ti y tu equipo"
+    "Reminders for yourself and your team": "Recordatorios para ti y tu equipo",
+    "Automation": "Automatización",
+    "Monitoring agents that watch the business and report issues": "Agentes de supervisión que vigilan el negocio y avisan de incidencias",
+    "Agents": "Agentes",
+    "Every agent, what it checks and its report card": "Cada agente, lo que comprueba y su boletín",
+    "Issues": "Incidencias",
+    "What the agents found, to acknowledge and resolve": "Lo que encontraron los agentes, para revisar y resolver",
+    "Agent settings": "Ajustes de agentes",
+    "Switch agents on or off, their limits and email alerts": "Activa o desactiva agentes, sus límites y los avisos por correo"
   },
   "server": {
     "Unknown language.": "Idioma desconocido.",
@@ -3994,6 +4021,14 @@
         "service_setup": {
           "name": "Configuración de atención al cliente",
           "text": "Chatbots, base de conocimiento, respuestas guardadas, números y agentes de WhatsApp, categorías de tickets y ajustes de soporte."
+        },
+        "automation": {
+          "name": "Incidencias y ejecuciones de automatización",
+          "text": "Lo que encontraron los agentes y su historial. Los boletines empiezan de nuevo."
+        },
+        "automation_setup": {
+          "name": "Ajustes de los agentes",
+          "text": "Lo que cada cuenta eligió para sus agentes, límites y avisos por correo. Los agentes vuelven a sus valores por defecto."
         }
       },
       "keep": "Conservar",
@@ -9132,5 +9167,432 @@
     "fixIn": "Resolver en {span}",
     "empty": "No hay tickets aquí.",
     "emptyMine": "No tienes nada asignado. ¡Buen trabajo!"
+  },
+  "automation": {
+    "agents": {
+      "title": "Agentes de automatización",
+      "subtitle": "Cada agente vigila una parte del negocio, ejecuta sus subtareas según su horario y te avisa de lo que te necesita.",
+      "issuesN_one": "{count} incidencia abierta",
+      "issuesN_other": "{count} incidencias abiertas",
+      "runAll": "Ejecutar todos ahora",
+      "ran_one": "Se ejecutó {count} agente.",
+      "ran_other": "Se ejecutaron {count} agentes."
+    },
+    "summary": {
+      "health": "Salud general",
+      "noRuns": "Aún sin ejecuciones",
+      "healthWord": {
+        "great": "Todo bien",
+        "good": "Casi todo bien",
+        "attention": "Necesita atención",
+        "poor": "Te necesita ya"
+      },
+      "active": "Agentes activos",
+      "watching_one": "Vigilando {count} cuenta",
+      "watching_other": "Vigilando {count} cuentas",
+      "open": "Incidencias abiertas",
+      "lastSweep": "Última revisión",
+      "emailed_one": "{count} aviso por correo en 24 h",
+      "emailed_other": "{count} avisos por correo en 24 h",
+      "emailsOff": "Los avisos por correo están desactivados"
+    },
+    "lanes": {
+      "customers": "Recorrido del cliente",
+      "partners": "Red de socios",
+      "operations": "Suministro, dinero y plataforma"
+    },
+    "board": {
+      "issues": "Bandeja de incidencias",
+      "issuesLine_one": "{count} incidencia abierta",
+      "issuesLine_other": "{count} incidencias abiertas",
+      "email": "Avisos por correo",
+      "emailOn": "Activados, desde {level}",
+      "emailOff": "Desactivados: las incidencias solo se ven en la app",
+      "dashboard": "Panel",
+      "dashboardLine": "Salud e incidencias de un vistazo",
+      "laneLine": "{on} de {total} agentes activos",
+      "subTasks": "Subtareas"
+    },
+    "state": {
+      "ok": "Todo en orden",
+      "warning": "Requiere revisión",
+      "critical": "Crítico",
+      "error": "Falló una comprobación",
+      "idle": "Aún no se ha ejecutado",
+      "off": "Desactivado",
+      "switchedOff": "Desactivado",
+      "moduleOff": "Módulo no activo",
+      "moduleOffLong": "Esta cuenta no tiene el módulo que vigila este agente.",
+      "allClear": "Todo en orden"
+    },
+    "severity": {
+      "critical": "Crítica",
+      "warning": "Aviso",
+      "info": "Info"
+    },
+    "status": {
+      "open": "Abierta",
+      "acknowledged": "Vista",
+      "resolved": "Resuelta"
+    },
+    "card": {
+      "title": "Boletín",
+      "lastRun": "Última ejecución {ago} · {ms} ms",
+      "every_one": "cada {count} min",
+      "every_other": "cada {count} min",
+      "subTasks": "Subtareas",
+      "found_one": "{count} encontrada",
+      "found_other": "{count} encontradas",
+      "openIssues": "Incidencias abiertas",
+      "allIssues": "Todas las incidencias",
+      "noIssues": "Nada abierto: el área de este agente está sana.",
+      "history": "Últimas ejecuciones",
+      "noHistory": "Aún sin ejecuciones.",
+      "runNow": "Ejecutar ahora",
+      "switchOff": "Desactivar",
+      "switchOn": "Activar",
+      "limits": "Límites"
+    },
+    "agent": {
+      "customers": {
+        "name": "Alta de clientes",
+        "short": "Vigila clientes nuevos, verificaciones de identidad y entrega de eSIM en cada tienda.",
+        "long": "Sigue a cada cliente desde la tienda hasta su eSIM, en tu cuenta y en los socios por debajo: verificaciones de identidad sin revisar, pedidos pagados sin eSIM y altas que caen."
+      },
+      "support": {
+        "name": "Atención al cliente",
+        "short": "Tickets fuera de plazo, urgentes sin asignar, alertas de chat.",
+        "long": "Vigila la atención al cliente: tickets fuera de plazo, tickets urgentes que nadie ha cogido, alertas críticas de chat y valoraciones bajas."
+      },
+      "campaigns": {
+        "name": "Campañas",
+        "short": "Correos de campaña que fallan y plantillas pendientes de aprobación.",
+        "long": "Comprueba que las campañas salen: correos de campaña que no se envían y plantillas que esperan aprobación."
+      },
+      "partners": {
+        "name": "Salud de socios",
+        "short": "Socios atascados en el alta o activos sin tarifa.",
+        "long": "Cuida de los socios, subsocios y revendedores por debajo de ti: altas paradas, cuentas activas sin tarifa activa y cuentas cuya gente nunca ha iniciado sesión."
+      },
+      "stock": {
+        "name": "Stock de SIM",
+        "short": "Stock bajo o a punto de caducar, socios sin stock, SIM defectuosas.",
+        "long": "Vigila el stock de SIM: stock de proveedor por debajo de su nivel mínimo, socios que se quedan sin su propio stock, SIM a punto de caducar y SIM marcadas como defectuosas."
+      },
+      "wallets": {
+        "name": "Monederos",
+        "short": "Monederos prepago bajos o vacíos, con ventas en pausa.",
+        "long": "Vigila los monederos prepago de tu cuenta y de las de abajo: monederos por debajo de su nivel de aviso y monederos vacíos con las ventas en pausa."
+      },
+      "suppliers": {
+        "name": "API de proveedores",
+        "short": "Llamadas a la API de proveedores que fallan, fallan seguidas o van lentas.",
+        "long": "Vigila las llamadas de la plataforma a las API de los proveedores: la proporción que falla, llamadas que fallan seguidas, respuestas lentas y conexiones que no pasaron su comprobación."
+      },
+      "payments": {
+        "name": "Pagos",
+        "short": "Picos de pagos fallidos, pasarelas con fallos, tiendas que no cobran.",
+        "long": "Vigila los pagos de cada tienda: un pico de pagos fallidos, pasarelas que no pasaron su comprobación y tiendas abiertas sin pasarela activa."
+      },
+      "platform": {
+        "name": "Plataforma",
+        "short": "Alertas de base de datos, copias, errores de la API de socios y correos fallidos.",
+        "long": "Vigila la propia plataforma: alertas abiertas de la base de datos, copias de seguridad fallidas o antiguas, errores de servidor en la API de socios y correos del sistema que no se enviaron."
+      }
+    },
+    "checks": {
+      "customers": {
+        "kyc_waiting": {
+          "name": "Identidades sin revisar",
+          "desc": "Verificaciones de identidad esperando revisión más de {hours} h"
+        },
+        "orders_stuck": {
+          "name": "Pagado, sin eSIM",
+          "desc": "Pedidos pagados sin eSIM tras {minutes} min"
+        },
+        "signup_drop": {
+          "name": "Caída de altas",
+          "desc": "Clientes nuevos un {pct}% o más por debajo de la semana anterior (desde {min_customers} a la semana)"
+        }
+      },
+      "support": {
+        "overdue_tickets": {
+          "name": "Tickets fuera de plazo",
+          "desc": "Desde {min_tickets} ticket(s) abiertos fuera de plazo"
+        },
+        "unassigned_urgent": {
+          "name": "Urgentes sin coger",
+          "desc": "Tickets altos o urgentes sin asignar tras {minutes} min"
+        },
+        "chat_alerts": {
+          "name": "Alertas críticas de chat",
+          "desc": "Desde {min_alerts} alerta(s) crítica(s) de chat abiertas"
+        },
+        "low_ratings": {
+          "name": "Valoraciones bajas",
+          "desc": "Desde {min_ratings} valoraciones de 1 o 2 estrellas esta semana"
+        }
+      },
+      "campaigns": {
+        "send_failures": {
+          "name": "Correos que fallan",
+          "desc": "Un {pct}% o más de correos de campaña fallaron en 24 h (desde {min_sends} envíos)"
+        },
+        "approvals_waiting": {
+          "name": "Aprobaciones pendientes",
+          "desc": "Plantillas esperando aprobación más de {hours} h"
+        }
+      },
+      "partners": {
+        "stuck_onboarding": {
+          "name": "Alta atascada",
+          "desc": "Aún en alta tras {days} días"
+        },
+        "no_rate_card": {
+          "name": "Sin tarifa",
+          "desc": "Cuentas activas sin tarifa activa"
+        },
+        "never_signed_in": {
+          "name": "Nunca han entrado",
+          "desc": "Activas desde hace {days} días y nadie ha iniciado sesión"
+        }
+      },
+      "stock": {
+        "low_stock": {
+          "name": "Stock de proveedor bajo",
+          "desc": "Stock por debajo de los niveles mínimos del inventario de SIM"
+        },
+        "partner_stock": {
+          "name": "Socios sin stock",
+          "desc": "Cuentas con stock propio y menos de {min_sims} SIM disponibles"
+        },
+        "expiring": {
+          "name": "Stock que caduca",
+          "desc": "Desde {min_sims} SIM en stock que caducan en {days} días"
+        },
+        "faulty": {
+          "name": "SIM defectuosas",
+          "desc": "{count} o más SIM marcadas como defectuosas en 24 h"
+        }
+      },
+      "wallets": {
+        "wallet_low": {
+          "name": "Saldo bajo",
+          "desc": "Monederos por debajo de su nivel de aviso"
+        },
+        "wallet_paused": {
+          "name": "Ventas en pausa",
+          "desc": "Monederos vacíos, con las ventas rechazadas"
+        }
+      },
+      "suppliers": {
+        "api_failures": {
+          "name": "Tasa de fallos",
+          "desc": "Un {pct}% o más de llamadas fallaron en {minutes} min (desde {min_calls} llamadas)"
+        },
+        "api_streak": {
+          "name": "Fallos seguidos",
+          "desc": "Las últimas {calls} llamadas de la plataforma fallaron todas"
+        },
+        "api_slow": {
+          "name": "Respuestas lentas",
+          "desc": "Respuesta media por encima de {ms} ms en la última hora"
+        },
+        "connections_down": {
+          "name": "Comprobación de conexiones",
+          "desc": "Conexiones activas que no pasaron su última comprobación"
+        }
+      },
+      "payments": {
+        "payment_failures": {
+          "name": "Pico de fallos",
+          "desc": "Un {pct}% o más de pagos fallaron en {minutes} min (desde {min_payments} pagos)"
+        },
+        "gateway_checks": {
+          "name": "Comprobación de pasarelas",
+          "desc": "Pasarelas activas que no pasaron su última comprobación"
+        },
+        "shop_no_gateway": {
+          "name": "Tiendas sin cobro",
+          "desc": "Tiendas abiertas sin pasarela de pago activa"
+        }
+      },
+      "platform": {
+        "db_alerts": {
+          "name": "Alertas de base de datos",
+          "desc": "Alertas abiertas del panel de base de datos"
+        },
+        "backups": {
+          "name": "Copias de seguridad",
+          "desc": "La última copia falló, o no hay ninguna desde hace {hours} h"
+        },
+        "api_errors": {
+          "name": "Errores de la API de socios",
+          "desc": "Un {pct}% o más de errores de servidor en la última hora (desde {min_calls} llamadas)"
+        },
+        "mail_failures": {
+          "name": "Correos que fallan",
+          "desc": "{count} o más correos del sistema fallaron en 24 h"
+        }
+      }
+    },
+    "issue": {
+      "kyc_waiting": "{count} verificación(es) de identidad esperando más de {limit} h en {account}",
+      "orders_stuck": "{count} pedido(s) pagado(s) sin eSIM desde hace más de {minutes} min en {account}",
+      "signup_drop": "Los clientes nuevos de {account} bajan un {pct}% respecto a la semana anterior ({now} frente a {before})",
+      "overdue_tickets": "{count} ticket(s) fuera de plazo en {account}",
+      "unassigned_urgent": "{count} ticket(s) de prioridad alta sin coger en {account}",
+      "chat_alerts": "{count} alerta(s) crítica(s) de chat abiertas en {account}",
+      "low_ratings": "{count} valoración(es) baja(s) esta semana en {account}",
+      "send_failures": "Falló el {pct}% de los correos de campaña en 24 h en {account} ({failed} de {tried})",
+      "approvals_waiting": "{count} plantilla(s) esperando aprobación más de {hours} h ({account})",
+      "stuck_onboarding": "{account} lleva {days} días en alta",
+      "no_rate_card": "{account} está activo sin tarifa activa",
+      "never_signed_in": "Nadie de {account} ha iniciado sesión todavía",
+      "low_stock": "Stock {kind} de {supplier} bajo: quedan {have} (mínimo {min})",
+      "partner_stock": "A {account} le quedan {have} SIM en su stock",
+      "expiring": "{count} SIM en stock caducan en {days} días",
+      "faulty": "{count} SIM marcadas como defectuosas en las últimas 24 h",
+      "wallet_low": "El monedero de {account} se está agotando ({balance})",
+      "wallet_paused": "Ventas en pausa en {account}: su monedero está vacío",
+      "api_failures": "Falló el {pct}% de las llamadas a la API de {supplier} en los últimos {minutes} min ({failed} de {calls})",
+      "api_streak": "Las últimas {calls} llamadas a {supplier} fallaron todas",
+      "api_slow": "La API de {supplier} va lenta: {ms} ms de media",
+      "connections_down": "La conexión «{connection}» de {supplier} no pasó su última comprobación",
+      "payment_failures": "Falló el {pct}% de los pagos en {account} en los últimos {minutes} min ({failed} de {tried})",
+      "gateway_checks": "La pasarela de pago de {account} no pasó su última comprobación",
+      "shop_no_gateway": "La tienda de {account} está abierta pero no puede cobrar",
+      "db_alerts": "Base de datos: {message}",
+      "backups": "Las copias de seguridad necesitan revisión",
+      "api_errors": "El {pct}% de las llamadas a la API de socios dio error de servidor en la última hora",
+      "mail_failures": "{count} correo(s) del sistema no se enviaron en 24 h"
+    },
+    "stats": {
+      "new_7d": "{v} nuevos en 7 días",
+      "kyc_waiting": "{v} identidades sin revisar",
+      "delivered_7d": "{v} eSIM entregadas",
+      "open_tickets": "{v} tickets abiertos",
+      "overdue": "{v} fuera de plazo",
+      "rating_30d": "valoración {v}/5",
+      "sent_7d": "{v} correos enviados",
+      "open_rate": "{v}% abiertos",
+      "scheduled": "{v} programadas",
+      "partners": "{v} cuentas",
+      "onboarding": "{v} en alta",
+      "suspended": "{v} suspendidas",
+      "available": "{v} SIM disponibles",
+      "in_use": "{v} en uso",
+      "faulty": "{v} defectuosas",
+      "wallets": "{v} monederos",
+      "low": "{v} bajos",
+      "paused": "{v} en pausa",
+      "calls_24h": "{v} llamadas en 24 h",
+      "success_pct": "{v}% correctas",
+      "avg_ms": "{v} ms de media",
+      "paid_24h": "{v} pagados en 24 h",
+      "failed_24h": "{v} fallidos",
+      "db_alerts": "{v} alertas de base de datos",
+      "api_calls_24h": "{v} llamadas a la API",
+      "emails_24h": "{v} correos enviados"
+    },
+    "statLabel": {
+      "new_7d": "Clientes nuevos, 7 días",
+      "kyc_waiting": "Identidades sin revisar",
+      "delivered_7d": "eSIM entregadas, 7 días",
+      "open_tickets": "Tickets abiertos",
+      "overdue": "Fuera de plazo",
+      "rating_30d": "Valoración, 30 días",
+      "sent_7d": "Correos enviados, 7 días",
+      "open_rate": "Abiertos",
+      "scheduled": "Programadas o enviándose",
+      "partners": "Cuentas por debajo",
+      "onboarding": "En alta",
+      "suspended": "Suspendidas",
+      "available": "Disponibles",
+      "in_use": "En uso",
+      "faulty": "Defectuosas",
+      "wallets": "Monederos",
+      "low": "Bajos",
+      "paused": "Ventas en pausa",
+      "calls_24h": "Llamadas, 24 h",
+      "success_pct": "Correctas",
+      "avg_ms": "ms de media",
+      "paid_24h": "Pagados, 24 h",
+      "failed_24h": "Fallidos, 24 h",
+      "db_alerts": "Alertas de base de datos",
+      "api_calls_24h": "Llamadas a la API, 24 h",
+      "emails_24h": "Correos enviados, 24 h"
+    },
+    "issues": {
+      "title": "Incidencias",
+      "subtitle": "Lo que encontraron los agentes. Una incidencia se cierra sola cuando su agente ya no la encuentra.",
+      "toAgents": "Volver a los agentes",
+      "mostAffected": "Más afectadas:",
+      "active_one": "Activas · {count}",
+      "active_other": "Activas · {count}",
+      "all": "Todas",
+      "anyAgent": "Cualquier agente",
+      "anySeverity": "Cualquier gravedad",
+      "anyAccount": "Cualquier cuenta",
+      "autoNote": "Se comprueba según el horario de cada agente",
+      "empty": "No hay incidencias. Los agentes no han encontrado nada que te necesite.",
+      "seen_one": "vista por primera vez {first} · encontrada {count} vez",
+      "seen_other": "vista por primera vez {first} · encontrada {count} veces",
+      "ackBy": "vista por {who}",
+      "resolvedBy": "resuelta por {who}",
+      "resolvedItself": "se resolvió sola",
+      "openWhere": "Abrir donde ocurrió",
+      "ack": "Marcar vista",
+      "resolve": "Resolver",
+      "reopen": "Reabrir"
+    },
+    "settings": {
+      "title": "Ajustes de agentes",
+      "subtitle": "Activa o desactiva agentes y sus subtareas, cada cuánto se ejecutan, sus límites y a quién se avisa.",
+      "emailTitle": "Avisos por correo",
+      "emailHint": "Las incidencias nuevas se envían por correo a quien puede ver los agentes, una vez por incidencia (otra vez si empeora).",
+      "emailNotAllowed": "La cuenta superior ha desactivado los avisos por correo para esta cuenta: las incidencias solo se ven en la app.",
+      "networkOff": "La cuenta superior ha desactivado «Vigilar las cuentas de abajo»: los agentes solo vigilan esta cuenta.",
+      "emailOn": "Avisar de incidencias nuevas por correo",
+      "level": "Avisar desde",
+      "levelOpt": {
+        "critical": "Solo incidencias críticas",
+        "warning": "Avisos y críticas",
+        "info": "Todas las incidencias"
+      },
+      "extra": "Avisar también a",
+      "extraHint": "Direcciones adicionales, una por línea (hasta 20).",
+      "saved": "Guardado.",
+      "on": "Activado",
+      "off": "Desactivado",
+      "every": "Se ejecuta cada",
+      "minutes_one": "{count} minuto",
+      "minutes_other": "{count} minutos",
+      "hours_one": "{count} hora",
+      "hours_other": "{count} horas"
+    },
+    "limits": {
+      "hours": "Horas",
+      "minutes": "Minutos",
+      "pct": "Porcentaje",
+      "min_customers": "Mín. a la semana",
+      "min_tickets": "Mín. tickets",
+      "min_alerts": "Mín. alertas",
+      "min_ratings": "Mín. valoraciones",
+      "min_sends": "Mín. envíos",
+      "days": "Días",
+      "min_sims": "Mín. SIM",
+      "count": "Cantidad",
+      "min_calls": "Mín. llamadas",
+      "calls": "Llamadas",
+      "ms": "Milisegundos",
+      "min_payments": "Mín. pagos"
+    },
+    "panel": {
+      "title": "Agentes de automatización",
+      "note": "última revisión {ago} · {on} de {total} activos",
+      "open": "Abrir agentes",
+      "health": "salud"
+    }
   }
 }

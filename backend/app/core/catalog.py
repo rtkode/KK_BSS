@@ -131,6 +131,13 @@ MODULES: tuple[ModuleDef, ...] = (
         148,
     ),
     ModuleDef("reporting", "Reports and analytics", "Sales, usage and margin reports", False, 160),
+    ModuleDef(
+        "automation",
+        "Automation",
+        "Monitoring agents that watch each area of the business and report issues",
+        False,
+        170,
+    ),
 )
 
 # Modules that are built and can be switched on. The rest show as "coming later".
@@ -152,6 +159,7 @@ AVAILABLE_MODULES = frozenset(
         "notifications",
         "service",
         "control",
+        "automation",
     }
 )
 
@@ -297,6 +305,21 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "service",
         "Set up support: categories and time limits, escalation, who handles the tickets of"
         " accounts below; support reports",
+    ),
+    PermissionDef(
+        "automation.view",
+        "automation",
+        "See the monitoring agents, their report cards and the issues they raise",
+    ),
+    PermissionDef(
+        "automation.manage",
+        "automation",
+        "Switch agents on or off, set their checks and limits, run them now, set email alerts",
+    ),
+    PermissionDef(
+        "automation.issues",
+        "automation",
+        "Acknowledge and resolve the issues the agents raise",
     ),
     PermissionDef("users.view", "iam", "View users"),
     PermissionDef("users.manage", "iam", "Create and change users and their roles"),
@@ -473,6 +496,20 @@ SUBMODULES: tuple[SubModuleDef, ...] = (
         ("control.reminders",),
     ),
     SubModuleDef(
+        "automation.network",
+        "automation",
+        "Watch accounts below",
+        "Agents also watch the sub-partners and resellers below (off: only the account itself)",
+        (),
+    ),
+    SubModuleDef(
+        "automation.alerts",
+        "automation",
+        "Email alerts",
+        "Agents email new issues to the account's people (off: issues show in the app only)",
+        (),
+    ),
+    SubModuleDef(
         "partner_api.keys",
         "partner_api",
         "API keys",
@@ -524,6 +561,7 @@ _PARTNER_ADMIN = (
     "service.view", "service.manage", "service.agent",
     "tickets.view", "tickets.work", "tickets.manage",
     "control.qr", "control.fix", "control.reminders",
+    "automation.view", "automation.manage", "automation.issues",
 )  # fmt: skip
 
 # Someone who only solves customer complaints: the ticket workspace and nothing else.
@@ -566,6 +604,7 @@ ROLES: tuple[RoleDef, ...] = (
             "campaigns.view",
             "service.view",
             "tickets.view",
+            "automation.view",
         ),
         ("partner",),
     ),
@@ -612,6 +651,9 @@ ROLES: tuple[RoleDef, ...] = (
             "control.qr",
             "control.fix",
             "control.reminders",
+            "automation.view",
+            "automation.manage",
+            "automation.issues",
         ),
         ("reseller",),
     ),

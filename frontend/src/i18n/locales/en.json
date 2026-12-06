@@ -589,6 +589,10 @@
       "control": {
         "name": "Control Center",
         "description": "Everyday tools in one place: generate QR codes, quick fixes, reminders and more"
+      },
+      "automation": {
+        "name": "Automation",
+        "description": "Monitoring agents that watch each area of the business and report issues"
       }
     },
     "permissions": {
@@ -628,7 +632,10 @@
       "service_agent": "Answer customers in live chats, take over from the bot, handle alerts",
       "control_qr": "Generate QR codes (Control Center)",
       "control_fix": "Run quick fixes (Control Center)",
-      "control_reminders": "Set reminders (Control Center)"
+      "control_reminders": "Set reminders (Control Center)",
+      "automation_view": "See the monitoring agents, their report cards and the issues they raise",
+      "automation_manage": "Switch agents on or off, set their checks and limits, run them now, set email alerts",
+      "automation_issues": "Acknowledge and resolve the issues the agents raise"
     },
     "scopes": {
       "account_read": "Read the account and key details",
@@ -737,6 +744,14 @@
       "control_reminders": {
         "name": "Set Reminders",
         "description": "Reminders for yourself and your team"
+      },
+      "automation_network": {
+        "name": "Watch accounts below",
+        "description": "Agents also watch the sub-partners and resellers below (off: only the account itself)"
+      },
+      "automation_alerts": {
+        "name": "Email alerts",
+        "description": "Agents email new issues to the account's people (off: issues show in the app only)"
       }
     }
   },
@@ -1484,6 +1499,10 @@
       "data_cleanup_code": {
         "name": "Fresh start code",
         "description": "Sent to a Super Admin who asks to clear test data (Database server > Fresh start). Contains a 6-digit code."
+      },
+      "automation_alert": {
+        "name": "Automation: new issue",
+        "description": "Sent to the people who can see the monitoring agents when an agent finds a new issue at or above the chosen severity."
       }
     }
   },
@@ -3771,6 +3790,14 @@
         "service_setup": {
           "name": "Customer service setup",
           "text": "Chatbots, knowledge base, saved answers, WhatsApp numbers and agents, ticket categories and support settings."
+        },
+        "automation": {
+          "name": "Automation issues and runs",
+          "text": "What the agents found and their run history. Report cards start again."
+        },
+        "automation_setup": {
+          "name": "Automation agent settings",
+          "text": "Each account's agent choices, limits and email alerts. Agents go back to their defaults."
         }
       },
       "keep": "Keep",
@@ -8909,5 +8936,432 @@
     "fixIn": "Solve in {span}",
     "empty": "No tickets here.",
     "emptyMine": "Nothing assigned to you. Nice work!"
+  },
+  "automation": {
+    "agents": {
+      "title": "Automation agents",
+      "subtitle": "Each agent looks after one part of the business, runs its sub-tasks on a schedule and reports what needs you.",
+      "issuesN_one": "{count} open issue",
+      "issuesN_other": "{count} open issues",
+      "runAll": "Run all now",
+      "ran_one": "{count} agent ran.",
+      "ran_other": "{count} agents ran."
+    },
+    "summary": {
+      "health": "Overall health",
+      "noRuns": "No runs yet",
+      "healthWord": {
+        "great": "All good",
+        "good": "Mostly fine",
+        "attention": "Needs attention",
+        "poor": "Needs you now"
+      },
+      "active": "Agents active",
+      "watching_one": "Watching {count} account",
+      "watching_other": "Watching {count} accounts",
+      "open": "Open issues",
+      "lastSweep": "Last sweep",
+      "emailed_one": "{count} email alert in 24 h",
+      "emailed_other": "{count} email alerts in 24 h",
+      "emailsOff": "Email alerts are off"
+    },
+    "lanes": {
+      "customers": "Customer journey",
+      "partners": "Partner network",
+      "operations": "Supply, money and platform"
+    },
+    "board": {
+      "issues": "Issues inbox",
+      "issuesLine_one": "{count} open issue",
+      "issuesLine_other": "{count} open issues",
+      "email": "Email alerts",
+      "emailOn": "On, from {level}",
+      "emailOff": "Off: issues show in the app only",
+      "dashboard": "Dashboard",
+      "dashboardLine": "Health and issues at a glance",
+      "laneLine": "{on} of {total} agents on",
+      "subTasks": "Sub-tasks"
+    },
+    "state": {
+      "ok": "All clear",
+      "warning": "Needs a look",
+      "critical": "Critical",
+      "error": "A check failed",
+      "idle": "Not run yet",
+      "off": "Off",
+      "switchedOff": "Switched off",
+      "moduleOff": "Module not on",
+      "moduleOffLong": "This account doesn't have the module this agent watches.",
+      "allClear": "All clear"
+    },
+    "severity": {
+      "critical": "Critical",
+      "warning": "Warning",
+      "info": "Info"
+    },
+    "status": {
+      "open": "Open",
+      "acknowledged": "Acknowledged",
+      "resolved": "Resolved"
+    },
+    "card": {
+      "title": "Report card",
+      "lastRun": "Last run {ago} · {ms} ms",
+      "every_one": "every {count} min",
+      "every_other": "every {count} min",
+      "subTasks": "Sub-tasks",
+      "found_one": "{count} found",
+      "found_other": "{count} found",
+      "openIssues": "Open issues",
+      "allIssues": "All issues",
+      "noIssues": "Nothing open: this agent's area looks healthy.",
+      "history": "Recent runs",
+      "noHistory": "No runs yet.",
+      "runNow": "Run now",
+      "switchOff": "Switch off",
+      "switchOn": "Switch on",
+      "limits": "Limits"
+    },
+    "agent": {
+      "customers": {
+        "name": "Customer onboarding",
+        "short": "Watches new customers, ID checks and eSIM delivery in every shop.",
+        "long": "Follows each customer from the shop to their eSIM, in your account and the partners below: identity checks left waiting, paid orders without an eSIM, and sign-ups falling off."
+      },
+      "support": {
+        "name": "Support desk",
+        "short": "Tickets past their time limit, urgent ones nobody took, chat alerts.",
+        "long": "Keeps an eye on customer support: tickets past their time limits, urgent tickets nobody has picked up, critical chat alerts and poor customer ratings."
+      },
+      "campaigns": {
+        "name": "Campaigns",
+        "short": "Failed campaign emails and templates waiting for approval.",
+        "long": "Checks that marketing campaigns go out: campaign emails failing to send and email templates left waiting for approval."
+      },
+      "partners": {
+        "name": "Partner health",
+        "short": "Partners stuck in onboarding or live without a rate card.",
+        "long": "Looks after the partners, sub-partners and resellers below you: onboarding that has stalled, live accounts without an active rate card, and accounts whose people never signed in."
+      },
+      "stock": {
+        "name": "SIM stock",
+        "short": "Low and expiring stock, partners running out, faulty SIMs.",
+        "long": "Watches SIM stock: supplier stock under its low-stock level, partners running out of their own stock, SIMs about to expire and SIMs marked faulty."
+      },
+      "wallets": {
+        "name": "Wallets",
+        "short": "Prepaid wallets running low or out, with sales paused.",
+        "long": "Watches the prepaid wallets of your account and those below: wallets under their alert level, and wallets that ran out so sales are paused."
+      },
+      "suppliers": {
+        "name": "Supplier APIs",
+        "short": "Failing, failing-in-a-row and slow supplier API calls.",
+        "long": "Watches the calls the platform makes to suppliers' APIs: the share that fail, calls failing in a row, slow responses and connections that failed their check."
+      },
+      "payments": {
+        "name": "Payments",
+        "short": "Payment failure spikes, broken gateways, shops that can't take payments.",
+        "long": "Watches payments in every shop: a spike in failed payments, payment gateways that failed their check, and open shops with no gateway switched on."
+      },
+      "platform": {
+        "name": "Platform",
+        "short": "Database alerts, backups, partner API errors and failing emails.",
+        "long": "Watches the platform itself: open database alerts, backups that failed or are too old, server errors on the partner API and system emails that failed to send."
+      }
+    },
+    "checks": {
+      "customers": {
+        "kyc_waiting": {
+          "name": "ID checks waiting",
+          "desc": "Identity checks waiting for review over {hours} h"
+        },
+        "orders_stuck": {
+          "name": "Paid, no eSIM",
+          "desc": "Paid orders without an eSIM after {minutes} min"
+        },
+        "signup_drop": {
+          "name": "Sign-ups falling",
+          "desc": "New customers down {pct}% or more on the week before (from {min_customers} a week)"
+        }
+      },
+      "support": {
+        "overdue_tickets": {
+          "name": "Overdue tickets",
+          "desc": "From {min_tickets} open ticket(s) past their time limit"
+        },
+        "unassigned_urgent": {
+          "name": "Urgent, not taken",
+          "desc": "High or urgent tickets nobody has taken after {minutes} min"
+        },
+        "chat_alerts": {
+          "name": "Critical chat alerts",
+          "desc": "From {min_alerts} critical chat alert(s) still open"
+        },
+        "low_ratings": {
+          "name": "Poor ratings",
+          "desc": "From {min_ratings} ratings of 1 or 2 stars this week"
+        }
+      },
+      "campaigns": {
+        "send_failures": {
+          "name": "Emails failing",
+          "desc": "{pct}% or more of campaign emails failed in 24 h (from {min_sends} sends)"
+        },
+        "approvals_waiting": {
+          "name": "Approvals waiting",
+          "desc": "Email templates waiting for approval over {hours} h"
+        }
+      },
+      "partners": {
+        "stuck_onboarding": {
+          "name": "Stuck onboarding",
+          "desc": "Still onboarding after {days} days"
+        },
+        "no_rate_card": {
+          "name": "No rate card",
+          "desc": "Live accounts without an active rate card"
+        },
+        "never_signed_in": {
+          "name": "Never signed in",
+          "desc": "Live for {days} days and nobody has signed in"
+        }
+      },
+      "stock": {
+        "low_stock": {
+          "name": "Low supplier stock",
+          "desc": "Stock under the low-stock levels set in SIM inventory"
+        },
+        "partner_stock": {
+          "name": "Partners running out",
+          "desc": "Accounts with their own stock and fewer than {min_sims} SIMs available"
+        },
+        "expiring": {
+          "name": "Expiring stock",
+          "desc": "From {min_sims} SIM(s) in stock expiring within {days} days"
+        },
+        "faulty": {
+          "name": "Faulty SIMs",
+          "desc": "{count} or more SIMs marked faulty in 24 h"
+        }
+      },
+      "wallets": {
+        "wallet_low": {
+          "name": "Running low",
+          "desc": "Wallets under their alert level"
+        },
+        "wallet_paused": {
+          "name": "Sales paused",
+          "desc": "Wallets that ran out, so sales are turned away"
+        }
+      },
+      "suppliers": {
+        "api_failures": {
+          "name": "Failure rate",
+          "desc": "{pct}% or more of calls failed in {minutes} min (from {min_calls} calls)"
+        },
+        "api_streak": {
+          "name": "Failing in a row",
+          "desc": "The last {calls} calls the platform made all failed"
+        },
+        "api_slow": {
+          "name": "Slow responses",
+          "desc": "Average response over {ms} ms in the last hour"
+        },
+        "connections_down": {
+          "name": "Connection checks",
+          "desc": "Active connections that failed their last check"
+        }
+      },
+      "payments": {
+        "payment_failures": {
+          "name": "Failure spike",
+          "desc": "{pct}% or more of payments failed in {minutes} min (from {min_payments} payments)"
+        },
+        "gateway_checks": {
+          "name": "Gateway checks",
+          "desc": "Switched-on gateways that failed their last check"
+        },
+        "shop_no_gateway": {
+          "name": "Shops without payments",
+          "desc": "Open shops with no payment gateway switched on"
+        }
+      },
+      "platform": {
+        "db_alerts": {
+          "name": "Database alerts",
+          "desc": "Open alerts from the database panel"
+        },
+        "backups": {
+          "name": "Backups",
+          "desc": "Last backup failed, or none for {hours} h"
+        },
+        "api_errors": {
+          "name": "Partner API errors",
+          "desc": "{pct}% or more server errors in the last hour (from {min_calls} calls)"
+        },
+        "mail_failures": {
+          "name": "Emails failing",
+          "desc": "{count} or more system emails failed in 24 h"
+        }
+      }
+    },
+    "issue": {
+      "kyc_waiting": "{count} identity check(s) waiting over {limit} h at {account}",
+      "orders_stuck": "{count} paid order(s) without an eSIM for over {minutes} min at {account}",
+      "signup_drop": "New customers at {account} down {pct}% on the week before ({now} against {before})",
+      "overdue_tickets": "{count} ticket(s) past their time limit at {account}",
+      "unassigned_urgent": "{count} high-priority ticket(s) nobody has taken at {account}",
+      "chat_alerts": "{count} critical chat alert(s) open at {account}",
+      "low_ratings": "{count} poor customer rating(s) this week at {account}",
+      "send_failures": "{pct}% of campaign emails failed in 24 h at {account} ({failed} of {tried})",
+      "approvals_waiting": "{count} email template(s) waiting for approval over {hours} h ({account})",
+      "stuck_onboarding": "{account} has been onboarding for {days} days",
+      "no_rate_card": "{account} is live without an active rate card",
+      "never_signed_in": "Nobody at {account} has signed in yet",
+      "low_stock": "{supplier} {kind} stock is low: {have} left (keep {min})",
+      "partner_stock": "{account} has {have} SIM(s) left in its stock",
+      "expiring": "{count} SIM(s) in stock expire within {days} days",
+      "faulty": "{count} SIM(s) marked faulty in the last 24 h",
+      "wallet_low": "{account}'s wallet is running low ({balance})",
+      "wallet_paused": "Sales are paused at {account}: its wallet is empty",
+      "api_failures": "{pct}% of {supplier} API calls failed in the last {minutes} min ({failed} of {calls})",
+      "api_streak": "The last {calls} calls to {supplier} all failed",
+      "api_slow": "{supplier} API is slow: {ms} ms on average",
+      "connections_down": "{supplier} connection “{connection}” failed its last check",
+      "payment_failures": "{pct}% of payments failed at {account} in the last {minutes} min ({failed} of {tried})",
+      "gateway_checks": "{account}'s payment gateway failed its last check",
+      "shop_no_gateway": "{account}'s shop is open but can't take payments",
+      "db_alerts": "Database: {message}",
+      "backups": "Database backups need a look",
+      "api_errors": "{pct}% of partner API calls failed with a server error in the last hour",
+      "mail_failures": "{count} system email(s) failed to send in 24 h"
+    },
+    "stats": {
+      "new_7d": "{v} new in 7 days",
+      "kyc_waiting": "{v} ID checks waiting",
+      "delivered_7d": "{v} eSIMs delivered",
+      "open_tickets": "{v} open tickets",
+      "overdue": "{v} overdue",
+      "rating_30d": "rated {v}/5",
+      "sent_7d": "{v} emails sent",
+      "open_rate": "{v}% opened",
+      "scheduled": "{v} scheduled",
+      "partners": "{v} accounts",
+      "onboarding": "{v} onboarding",
+      "suspended": "{v} suspended",
+      "available": "{v} SIMs available",
+      "in_use": "{v} in use",
+      "faulty": "{v} faulty",
+      "wallets": "{v} wallets",
+      "low": "{v} low",
+      "paused": "{v} paused",
+      "calls_24h": "{v} calls in 24 h",
+      "success_pct": "{v}% succeed",
+      "avg_ms": "{v} ms average",
+      "paid_24h": "{v} paid in 24 h",
+      "failed_24h": "{v} failed",
+      "db_alerts": "{v} database alerts",
+      "api_calls_24h": "{v} API calls",
+      "emails_24h": "{v} emails sent"
+    },
+    "statLabel": {
+      "new_7d": "New customers, 7 days",
+      "kyc_waiting": "ID checks waiting",
+      "delivered_7d": "eSIMs delivered, 7 days",
+      "open_tickets": "Open tickets",
+      "overdue": "Overdue",
+      "rating_30d": "Rating, 30 days",
+      "sent_7d": "Emails sent, 7 days",
+      "open_rate": "Opened",
+      "scheduled": "Scheduled or sending",
+      "partners": "Accounts below",
+      "onboarding": "Onboarding",
+      "suspended": "Suspended",
+      "available": "Available",
+      "in_use": "In use",
+      "faulty": "Faulty",
+      "wallets": "Wallets",
+      "low": "Low",
+      "paused": "Sales paused",
+      "calls_24h": "Calls, 24 h",
+      "success_pct": "Succeeded",
+      "avg_ms": "Average ms",
+      "paid_24h": "Paid, 24 h",
+      "failed_24h": "Failed, 24 h",
+      "db_alerts": "Database alerts",
+      "api_calls_24h": "Partner API calls, 24 h",
+      "emails_24h": "Emails sent, 24 h"
+    },
+    "issues": {
+      "title": "Issues",
+      "subtitle": "What the agents found. An issue closes by itself once its agent no longer finds it.",
+      "toAgents": "Back to agents",
+      "mostAffected": "Most affected:",
+      "active_one": "Active · {count}",
+      "active_other": "Active · {count}",
+      "all": "All",
+      "anyAgent": "Any agent",
+      "anySeverity": "Any severity",
+      "anyAccount": "Any account",
+      "autoNote": "Checked on each agent's schedule",
+      "empty": "No issues here. The agents haven't found anything that needs you.",
+      "seen_one": "first seen {first} · found {count} time",
+      "seen_other": "first seen {first} · found {count} times",
+      "ackBy": "acknowledged by {who}",
+      "resolvedBy": "resolved by {who}",
+      "resolvedItself": "cleared by itself",
+      "openWhere": "Open where it happened",
+      "ack": "Acknowledge",
+      "resolve": "Resolve",
+      "reopen": "Reopen"
+    },
+    "settings": {
+      "title": "Agent settings",
+      "subtitle": "Switch agents and their sub-tasks on or off, set how often they run, their limits and who is emailed.",
+      "emailTitle": "Email alerts",
+      "emailHint": "New issues are emailed to the people who can see the agents, once per issue (again if it gets worse).",
+      "emailNotAllowed": "The account above has switched email alerts off for this account: issues show in the app only.",
+      "networkOff": "The account above has switched “Watch accounts below” off: the agents only watch this account.",
+      "emailOn": "Email new issues",
+      "level": "Email from",
+      "levelOpt": {
+        "critical": "Critical issues only",
+        "warning": "Warnings and critical",
+        "info": "Every issue"
+      },
+      "extra": "Also email",
+      "extraHint": "Extra addresses, one per line (up to 20).",
+      "saved": "Saved.",
+      "on": "On",
+      "off": "Off",
+      "every": "Runs every",
+      "minutes_one": "{count} minute",
+      "minutes_other": "{count} minutes",
+      "hours_one": "{count} hour",
+      "hours_other": "{count} hours"
+    },
+    "limits": {
+      "hours": "Hours",
+      "minutes": "Minutes",
+      "pct": "Percent",
+      "min_customers": "Min. a week",
+      "min_tickets": "Min. tickets",
+      "min_alerts": "Min. alerts",
+      "min_ratings": "Min. ratings",
+      "min_sends": "Min. sends",
+      "days": "Days",
+      "min_sims": "Min. SIMs",
+      "count": "Count",
+      "min_calls": "Min. calls",
+      "calls": "Calls",
+      "ms": "Milliseconds",
+      "min_payments": "Min. payments"
+    },
+    "panel": {
+      "title": "Automation agents",
+      "note": "last sweep {ago} · {on} of {total} on",
+      "open": "Open agents",
+      "health": "health"
+    }
   }
 }

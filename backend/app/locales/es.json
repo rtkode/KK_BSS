@@ -48,6 +48,11 @@
         "body": "# Funciona\n\nHola {{name}}, este es un correo de prueba de {{platform_name}}. Si puede leerlo, el envío de correo está bien configurado.\n\n{{button}}",
         "button_label": "Abrir {{platform_name}}"
       },
+      "automation_alert": {
+        "subject": "Agente {{agent}}: {{issue}}",
+        "body": "# Sus agentes encontraron un problema\n\nHola {{name}}, el agente **{{agent}}** de {{account_name}} encontró un nuevo problema ({{severity}}):\n\n**{{issue}}**\n\n{{more}}\n\n{{button}}",
+        "button_label": "Abrir los problemas"
+      },
       "db_alert": {
         "subject": "Alerta de base de datos ({{severity}}): {{alert}}",
         "body": "# Alerta de base de datos\n\nHola {{name}}, la base de datos de {{platform_name}} necesita atención:\n\n**{{alert}}**\n\nGravedad: {{severity}}. El panel de control muestra la causa.\n\n{{button}}",

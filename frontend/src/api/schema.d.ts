@@ -416,6 +416,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/automation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["overview_api_v1_automation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/automation/agents/{key}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agent Runs */
+        get: operations["agent_runs_api_v1_automation_agents__key__runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/automation/agents/{key}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run Agent */
+        post: operations["run_agent_api_v1_automation_agents__key__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/automation/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run All */
+        post: operations["run_all_api_v1_automation_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/automation/agents/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Agent */
+        put: operations["save_agent_api_v1_automation_agents__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/automation/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Settings */
+        put: operations["save_settings_api_v1_automation_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/automation/issues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Issues */
+        get: operations["issues_api_v1_automation_issues_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/automation/issues/{issue_id}/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Act On Issue */
+        post: operations["act_on_issue_api_v1_automation_issues__issue_id___action__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -7444,6 +7580,265 @@ export interface components {
             status: "ok" | "password_change_required" | "mfa_enrollment_required" | "mfa_required";
             /** Csrf Token */
             csrf_token: string;
+        };
+        /** AutomationAccountIssues */
+        AutomationAccountIssues: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Open */
+            open: number;
+            /** Critical */
+            critical: number;
+        };
+        /** AutomationAgentIn */
+        AutomationAgentIn: {
+            /** Enabled */
+            enabled: boolean;
+            /** Interval Minutes */
+            interval_minutes: number;
+            /** Checks */
+            checks?: {
+                [key: string]: components["schemas"]["AutomationCheckIn"];
+            };
+        };
+        /** AutomationAgentOut */
+        AutomationAgentOut: {
+            /** Key */
+            key: string;
+            /** Lane */
+            lane: string;
+            /** Icon */
+            icon: string;
+            /** Module */
+            module: string;
+            /** Available */
+            available: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /** Interval Minutes */
+            interval_minutes: number;
+            /** Status */
+            status: string;
+            /** Score */
+            score: number | null;
+            /** Grade */
+            grade: string | null;
+            /** Last Run At */
+            last_run_at: string | null;
+            /** Next Run At */
+            next_run_at: string | null;
+            /** Duration Ms */
+            duration_ms: number | null;
+            /** Stats */
+            stats: {
+                [key: string]: unknown;
+            };
+            /** Checks */
+            checks: components["schemas"]["AutomationCheckOut"][];
+            /** Open Issues */
+            open_issues: number;
+            /** Critical Issues */
+            critical_issues: number;
+            /** Trend */
+            trend: number[];
+        };
+        /** AutomationCheckIn */
+        AutomationCheckIn: {
+            /**
+             * On
+             * @default true
+             */
+            on: boolean;
+            /** Limits */
+            limits?: {
+                [key: string]: number;
+            };
+        };
+        /** AutomationCheckOut */
+        AutomationCheckOut: {
+            /** Key */
+            key: string;
+            /** On */
+            on: boolean;
+            /** Status */
+            status: string | null;
+            /** Found */
+            found: number;
+            /** Value */
+            value: number | null;
+            /** Limits */
+            limits: components["schemas"]["AutomationLimitOut"][];
+        };
+        /** AutomationEmailSettings */
+        AutomationEmailSettings: {
+            /** Email On */
+            email_on: boolean;
+            /** Email Min Severity */
+            email_min_severity: string;
+            /** Extra Emails */
+            extra_emails: string[];
+            /** Allowed */
+            allowed: boolean;
+            /** Network */
+            network: boolean;
+        };
+        /** AutomationEmailSettingsIn */
+        AutomationEmailSettingsIn: {
+            /** Email On */
+            email_on: boolean;
+            /**
+             * Email Min Severity
+             * @enum {string}
+             */
+            email_min_severity: "info" | "warning" | "critical";
+            /** Extra Emails */
+            extra_emails?: string[];
+        };
+        /** AutomationIssueAction */
+        AutomationIssueAction: {
+            /** Note */
+            note?: string | null;
+        };
+        /** AutomationIssueOut */
+        AutomationIssueOut: {
+            /** Id */
+            id: string;
+            /** Agent Key */
+            agent_key: string;
+            /** Check Key */
+            check_key: string;
+            /** Severity */
+            severity: string;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+            /** Data */
+            data: {
+                [key: string]: unknown;
+            };
+            /** Subject */
+            subject: string | null;
+            /** Account Id */
+            account_id: string | null;
+            /** Account Name */
+            account_name: string | null;
+            /** Link */
+            link: string | null;
+            /** Count */
+            count: number;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Acknowledged At */
+            acknowledged_at: string | null;
+            /** Acknowledged By */
+            acknowledged_by: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Resolved By */
+            resolved_by: string | null;
+            /** Note */
+            note: string | null;
+        };
+        /** AutomationIssuePage */
+        AutomationIssuePage: {
+            /** Items */
+            items: components["schemas"]["AutomationIssueOut"][];
+            /** Total */
+            total: number;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+        };
+        /** AutomationLimitOut */
+        AutomationLimitOut: {
+            /** Key */
+            key: string;
+            /** Value */
+            value: number;
+            /** Default */
+            default: number;
+            /** Min */
+            min: number;
+            /** Max */
+            max: number;
+        };
+        /** AutomationOverview */
+        AutomationOverview: {
+            /** Agents */
+            agents: components["schemas"]["AutomationAgentOut"][];
+            /** Health */
+            health: number | null;
+            /** Active */
+            active: number;
+            /** Total */
+            total: number;
+            /** Open Issues */
+            open_issues: number;
+            /** By Severity */
+            by_severity: {
+                [key: string]: number;
+            };
+            /** Last Run At */
+            last_run_at: string | null;
+            /** Accounts Watched */
+            accounts_watched: number;
+            /** Top Accounts */
+            top_accounts: components["schemas"]["AutomationAccountIssues"][];
+            /** Emailed 24H */
+            emailed_24h: number;
+            settings: components["schemas"]["AutomationEmailSettings"];
+            /** Can Manage */
+            can_manage: boolean;
+            /** Can Handle */
+            can_handle: boolean;
+        };
+        /** AutomationRunAll */
+        AutomationRunAll: {
+            /** Ran */
+            ran: number;
+        };
+        /** AutomationRunOut */
+        AutomationRunOut: {
+            /** Id */
+            id: number;
+            /** Trigger */
+            trigger: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Status */
+            status: string;
+            /** Score */
+            score: number;
+            /** Grade */
+            grade: string;
+            /** Checks */
+            checks: {
+                [key: string]: unknown;
+            };
+            /** Stats */
+            stats: {
+                [key: string]: unknown;
+            };
         };
         /** AverageOut */
         AverageOut: {
@@ -19359,6 +19754,250 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overview_api_v1_automation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationOverview"];
+                };
+            };
+        };
+    };
+    agent_runs_api_v1_automation_agents__key__runs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationRunOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_agent_api_v1_automation_agents__key__run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_all_api_v1_automation_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationRunAll"];
+                };
+            };
+        };
+    };
+    save_agent_api_v1_automation_agents__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationAgentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationAgentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_settings_api_v1_automation_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationEmailSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationEmailSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    issues_api_v1_automation_issues_get: {
+        parameters: {
+            query?: {
+                state?: "open" | "acknowledged" | "resolved" | "active" | "all";
+                agent?: string | null;
+                severity?: ("info" | "warning" | "critical") | null;
+                account?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationIssuePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    act_on_issue_api_v1_automation_issues__issue_id___action__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issue_id: string;
+                action: "acknowledge" | "resolve" | "reopen";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationIssueAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationIssueOut"];
                 };
             };
             /** @description Validation Error */

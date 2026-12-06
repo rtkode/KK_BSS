@@ -19,7 +19,7 @@ def test_seeded_menu_follows_permissions(admin: Session) -> None:
     menu = admin.get(f"{API}/menu").json()
     assert [m["label"] for m in menu] == [
         "Dashboard", "Partners", "Reports", "Marketing", "Customer Service", "Control Center",
-        "Master data", "Suppliers & Inventory",
+        "Automation", "Master data", "Suppliers & Inventory",
         "Developers", "Settings",
     ]  # fmt: skip
     assert [p["route_path"] for p in _by_label(menu)["Reports"]["pages"]] == ["/reports"]
@@ -36,6 +36,9 @@ def test_seeded_menu_follows_permissions(admin: Session) -> None:
     assert [p["route_path"] for p in _by_label(menu)["Control Center"]["pages"]] == [
         "/control/qr-codes", "/control/quick-fix", "/control/reminders"
     ]  # fmt: skip
+    assert [p["route_path"] for p in _by_label(menu)["Automation"]["pages"]] == [
+        "/automation", "/automation/issues", "/automation/settings"
+    ]  # fmt: skip
 
     # A partner admin has no platform settings: no Security, Database or Menu pages.
     _, acme = partner_with_admin(admin, "Acme")
@@ -51,7 +54,7 @@ def test_add_reorder_hide_and_delete(admin: Session) -> None:
     )
     assert r.status_code == 201, r.text
     mod = r.json()
-    assert mod["sequence"] == 54 and not mod["is_system"]
+    assert mod["sequence"] == 55 and not mod["is_system"]
 
     # A module with no pages yet: the Super Admin sees it, marked empty, so it can be set up
     # from the sidebar; nobody else sees it until it gets a page.

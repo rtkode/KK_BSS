@@ -780,3 +780,12 @@ main table tbody tr:hover { background-color: color-mix(in srgb, var(--color-sla
 @media (prefers-reduced-motion: reduce) {
   .help-ring-wait, .help-ping, .help-drawer { animation: none; }
 }
+
+/* Automation: the agents' canvas. A dotted board, and dots moving along an agent's lines. */
+.flow-grid {
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--color-slate-400) 45%, transparent) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+}
+.flow-dash { animation: flow-dash 1.1s linear infinite; }
+@keyframes flow-dash { to { stroke-dashoffset: -16; } }
+@media (prefers-reduced-motion: reduce) { .flow-dash { animation: none; } }

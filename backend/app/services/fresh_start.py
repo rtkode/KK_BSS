@@ -100,6 +100,8 @@ GROUPS: tuple[Group, ...] = (
         ),
         requires=("service_setup",),
     ),
+    # What the automation agents found and their run history (report cards start again).
+    Group("automation", "activity", ("automation_issues", "automation_runs")),
     Group("logs", "activity", ("audit_log", "mail_log", "api_request_log", "supplier_api_calls")),
     # --- master and setup: kept by default
     Group(
@@ -163,6 +165,8 @@ GROUPS: tuple[Group, ...] = (
             "service_ai_settings",
         ),
     ),
+    # Each account's agent choices (on/off, limits) and email alerts. Cleared: the defaults.
+    Group("automation_setup", "master", ("automation_agent_settings", "automation_settings")),
     Group(
         "campaign_setup", "master", ("campaign_contacts", "campaign_assets", "campaign_templates")
     ),
