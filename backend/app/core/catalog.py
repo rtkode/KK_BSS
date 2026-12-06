@@ -123,6 +123,13 @@ MODULES: tuple[ModuleDef, ...] = (
         False,
         145,
     ),
+    ModuleDef(
+        "control",
+        "Control Center",
+        "Everyday tools in one place: generate QR codes, quick fixes, reminders and more",
+        False,
+        148,
+    ),
     ModuleDef("reporting", "Reports and analytics", "Sales, usage and margin reports", False, 160),
 )
 
@@ -144,6 +151,7 @@ AVAILABLE_MODULES = frozenset(
         "support",
         "notifications",
         "service",
+        "control",
     }
 )
 
@@ -255,6 +263,9 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "notifications",
         "Approve or reject email templates and share approved ones with accounts below",
     ),
+    PermissionDef("control.qr", "control", "Generate QR codes (Control Center)"),
+    PermissionDef("control.fix", "control", "Run quick fixes (Control Center)"),
+    PermissionDef("control.reminders", "control", "Set reminders (Control Center)"),
     PermissionDef(
         "service.view",
         "service",
@@ -441,6 +452,27 @@ SUBMODULES: tuple[SubModuleDef, ...] = (
         ("tickets.view", "tickets.work", "tickets.manage"),
     ),
     SubModuleDef(
+        "control.qr",
+        "control",
+        "Generate QR codes",
+        "Make QR codes, e.g. for eSIM installs and shop links",
+        ("control.qr",),
+    ),
+    SubModuleDef(
+        "control.fix",
+        "control",
+        "Quick Fix",
+        "One-click fixes for common problems",
+        ("control.fix",),
+    ),
+    SubModuleDef(
+        "control.reminders",
+        "control",
+        "Set Reminders",
+        "Reminders for yourself and your team",
+        ("control.reminders",),
+    ),
+    SubModuleDef(
         "partner_api.keys",
         "partner_api",
         "API keys",
@@ -491,6 +523,7 @@ _PARTNER_ADMIN = (
     "campaigns.view", "campaigns.contacts", "campaigns.manage", "campaigns.approve",
     "service.view", "service.manage", "service.agent",
     "tickets.view", "tickets.work", "tickets.manage",
+    "control.qr", "control.fix", "control.reminders",
 )  # fmt: skip
 
 # Someone who only solves customer complaints: the ticket workspace and nothing else.
@@ -576,6 +609,9 @@ ROLES: tuple[RoleDef, ...] = (
             "tickets.view",
             "tickets.work",
             "tickets.manage",
+            "control.qr",
+            "control.fix",
+            "control.reminders",
         ),
         ("reseller",),
     ),
