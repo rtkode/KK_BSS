@@ -389,7 +389,7 @@ def set_appearance(
             ["Pick a light text colour for a dark theme, or a dark one for a light theme."],
         )
     if form.menu_color is not None:
-        theme = form.theme
+        theme: str | None = form.theme
         if theme is None:  # following the account: its theme decides how the menu looks
             branding = db.get(Branding, ctx.user.tenant_id)
             theme = branding.theme if branding else "standard"
