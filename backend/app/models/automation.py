@@ -56,6 +56,8 @@ class AutomationSettings(Base):
     tenant_id: Mapped[uuid.UUID] = mapped_column(
         UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), primary_key=True
     )
+    # The master switch: off stops every agent at once (each agent keeps its own setting).
+    agents_on: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     # Email the people who can see the agents (and any extra addresses) about new issues.
     email_on: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     email_min_severity: Mapped[str] = mapped_column(String(10), nullable=False, default="critical")

@@ -121,6 +121,8 @@ class AutomationAccountIssues(BaseModel):
 
 
 class AutomationEmailSettings(BaseModel):
+    # The master switch for every agent of the account.
+    agents_on: bool
     email_on: bool
     email_min_severity: str
     extra_emails: list[str]
@@ -150,6 +152,7 @@ def _settings_out(db: Session, tenant: Tenant) -> AutomationEmailSettings:
     s = svc.settings_for(db, tenant.id)
     platform = tenant.parent_id is None
     return AutomationEmailSettings(
+        agents_on=s.agents_on,
         email_on=s.email_on,
         email_min_severity=s.email_min_severity,
         extra_emails=list(s.extra_emails or []),
@@ -165,7 +168,7 @@ def _agent_out(
     s = svc.agent_setting(db, tenant.id, agent)
     params = svc.merged_params(agent, s.params)
     avail = svc.available(db, tenant, agent)
-    on = avail and s.enabled
+    on = avail and s.enabled and svc.settings_for(db, tenant.id).agents_on
     checks = []
     for chk in agent.checks:
         p = params[chk.key]
@@ -328,6 +331,8 @@ def run_agent(key: str, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> AutomationR
     agent = _agent(db, tenant, key)
     if not svc.available(db, tenant, agent):
         raise HTTPException(status.HTTP_409_CONFLICT, "module_off")
+    if not svc.settings_for(db, tenant.id).agents_on:
+        raise HTTPException(status.HTTP_409_CONFLICT, "agents_off")
     run = svc.run_agent(db, tenant, agent, "manual")
     _record(db, meta, ctx, "automation.run", agent.key, {"score": run.score})
     return _run_out(run)
@@ -408,6 +413,45 @@ def save_agent(
     ).one()  # fmt: skip
     counts = {agent.key: (int(n[0] or 0), int(n[1] or 0))}
     return _agent_out(db, tenant, agent, last, counts, _trend(db, tenant.id, agent.key))
+
+
+# ================================================================ master switch
+
+
+class AutomationPowerIn(BaseModel):
+    agents_on: bool
+
+
+@router.put("/power", response_model=AutomationEmailSettings)
+def set_power(
+    body: AutomationPowerIn, db: DbDep, meta: MetaDep, ctx: ManageCtx
+) -> AutomationEmailSettings:
+    """Switch every agent of the account off (or back on) at once. Each agent keeps its own
+    on/off choice, so switching back on returns to how they were."""
+    tenant = _tenant(db, ctx)
+    row = db.get(AutomationSettings, tenant.id)
+    if row is None:
+        row = svc.settings_for(db, tenant.id)
+        db.add(row)
+    before = row.agents_on
+    row.agents_on = body.agents_on
+    row.updated_by = ctx.user.email
+    closed = 0
+    if not body.agents_on:
+        # Nothing will check them again, so they would never close by themselves.
+        for i in db.scalars(
+            select(AutomationIssue).where(
+                AutomationIssue.tenant_id == tenant.id,
+                AutomationIssue.status.in_(OPEN_ISSUE_STATUSES),
+            )
+        ):
+            i.status, i.resolved_at, i.resolved_by = "resolved", utcnow(), ctx.user.email
+            i.note = "All agents switched off"
+            closed += 1
+    after = {"agents_on": row.agents_on, "issues_closed": closed}
+    _record(db, meta, ctx, "automation.power", str(tenant.id), after, {"agents_on": before})
+    db.flush()
+    return _settings_out(db, tenant)
 
 
 # ================================================================ email settings

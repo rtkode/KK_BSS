@@ -501,6 +501,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/automation/power": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Power
+         * @description Switch every agent of the account off (or back on) at once. Each agent keeps its own
+         *     on/off choice, so switching back on returns to how they were.
+         */
+        put: operations["set_power_api_v1_automation_power_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/automation/settings": {
         parameters: {
             query?: never;
@@ -7747,6 +7768,8 @@ export interface components {
         };
         /** AutomationEmailSettings */
         AutomationEmailSettings: {
+            /** Agents On */
+            agents_on: boolean;
             /** Email On */
             email_on: boolean;
             /** Email Min Severity */
@@ -7877,6 +7900,11 @@ export interface components {
             can_manage: boolean;
             /** Can Handle */
             can_handle: boolean;
+        };
+        /** AutomationPowerIn */
+        AutomationPowerIn: {
+            /** Agents On */
+            agents_on: boolean;
         };
         /** AutomationRunAll */
         AutomationRunAll: {
@@ -20220,6 +20248,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AutomationAgentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_power_api_v1_automation_power_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationPowerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationEmailSettings"];
                 };
             };
             /** @description Validation Error */

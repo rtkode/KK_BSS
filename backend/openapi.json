@@ -1249,6 +1249,48 @@
         }
       }
     },
+    "/api/v1/automation/power": {
+      "put": {
+        "tags": [
+          "automation"
+        ],
+        "summary": "Set Power",
+        "description": "Switch every agent of the account off (or back on) at once. Each agent keeps its own\non/off choice, so switching back on returns to how they were.",
+        "operationId": "set_power_api_v1_automation_power_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutomationPowerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationEmailSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/automation/settings": {
       "put": {
         "tags": [
@@ -25654,6 +25696,10 @@
       },
       "AutomationEmailSettings": {
         "properties": {
+          "agents_on": {
+            "type": "boolean",
+            "title": "Agents On"
+          },
           "email_on": {
             "type": "boolean",
             "title": "Email On"
@@ -25680,6 +25726,7 @@
         },
         "type": "object",
         "required": [
+          "agents_on",
           "email_on",
           "email_min_severity",
           "extra_emails",
@@ -26067,6 +26114,19 @@
           "can_handle"
         ],
         "title": "AutomationOverview"
+      },
+      "AutomationPowerIn": {
+        "properties": {
+          "agents_on": {
+            "type": "boolean",
+            "title": "Agents On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "agents_on"
+        ],
+        "title": "AutomationPowerIn"
       },
       "AutomationRunAll": {
         "properties": {

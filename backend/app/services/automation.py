@@ -1297,7 +1297,11 @@ def settings_for(db: Session, tenant_id: uuid.UUID) -> AutomationSettings:
     row = db.get(AutomationSettings, tenant_id)
     if row is None:
         row = AutomationSettings(
-            tenant_id=tenant_id, email_on=True, email_min_severity="critical", extra_emails=[]
+            tenant_id=tenant_id,
+            agents_on=True,
+            email_on=True,
+            email_min_severity="critical",
+            extra_emails=[],
         )
     return row
 
@@ -1433,6 +1437,8 @@ def last_runs(db: Session, tenant_id: uuid.UUID) -> dict[str, AutomationRun]:
 
 
 def due_agents(db: Session, tenant: Tenant) -> list[AgentDef]:
+    if not settings_for(db, tenant.id).agents_on:
+        return []
     last = last_runs(db, tenant.id)
     now = utcnow()
     out = []
@@ -1449,8 +1455,10 @@ def due_agents(db: Session, tenant: Tenant) -> list[AgentDef]:
 
 
 def run_all(db: Session, tenant: Tenant, trigger: str = "manual") -> list[AutomationRun]:
-    """Every agent the account has switched on, now."""
-    runs = []
+    """Every agent the account has switched on, now (none while all agents are off)."""
+    runs: list[AutomationRun] = []
+    if not settings_for(db, tenant.id).agents_on:
+        return runs
     for agent in agents_for(db, tenant):
         if available(db, tenant, agent) and agent_setting(db, tenant.id, agent).enabled:
             runs.append(run_agent(db, tenant, agent, trigger))
