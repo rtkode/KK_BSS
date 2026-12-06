@@ -3922,7 +3922,19 @@
       "sand": "Sand"
     },
     "sample": "Revenue is up 12% this week",
-    "sampleText": "Headings and body text show in your colour; muted notes stay softer."
+    "sampleText": "Headings and body text show in your colour; muted notes stay softer.",
+    "menu": "Menu",
+    "menuIntro": "How the labels in the side menu (or the top bar) look. Only colours that stay readable on a {mode} menu are offered.",
+    "menuColour": "Menu text colour",
+    "menuWeight": "Menu font weight",
+    "weights": {
+      "regular": "Regular",
+      "medium": "Medium (theme)",
+      "semibold": "Semibold",
+      "bold": "Bold"
+    },
+    "menuSampleCustomers": "Customers",
+    "menuSampleOrders": "Orders"
   },
   "s2p": {
     "countries_one": "{count} country",

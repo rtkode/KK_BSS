@@ -186,6 +186,18 @@ export function fontColorFor(id: string | null | undefined, mode: ThemeMode): Fo
   return FONT_COLORS.find((c) => c.id === id && c.mode === mode);
 }
 export const themeMode = (t: ThemeDef): ThemeMode => t.mode ?? "light";
+/** Whether the menu is a dark panel (every dark theme, and light themes with a dark sidebar).
+ * The menu's text colour choices follow this, not the page, so menu labels always stay readable. */
+export const menuMode = (t: ThemeDef): ThemeMode => (themeMode(t) === "dark" || t.nav === "sidebar-dark" ? "dark" : "light");
+
+/** How heavy the menu's labels are. `null` keeps the theme's own (medium). */
+export type MenuWeight = "regular" | "medium" | "semibold" | "bold";
+export const MENU_WEIGHTS: { id: MenuWeight; weight: number }[] = [
+  { id: "regular", weight: 400 },
+  { id: "medium", weight: 500 },
+  { id: "semibold", weight: 600 },
+  { id: "bold", weight: 700 },
+];
 
 export const LOGIN_LAYOUTS: { id: LoginLayout; name: string; description: string }[] = [
   { id: "split", name: "Form left", description: "Sign-in form on the left, your headline panel on the right." },
@@ -208,7 +220,10 @@ export function loginLayoutFor(theme: string | null | undefined, layout: string 
 }
 
 /** What the Appearance page is trying on before it is saved. */
-export type AppearancePreview = { theme: ThemeId; font_body: string | null; font_heading: string | null; font_color?: string | null };
+export type AppearancePreview = {
+  theme: ThemeId; font_body: string | null; font_heading: string | null; font_color?: string | null;
+  menu_color?: string | null; menu_weight?: string | null;
+};
 
 /** Lets the Appearance page try a theme and fonts on the whole admin screen before saving. */
 export const ThemePreviewContext = createContext<(p: AppearancePreview | null) => void>(() => {});

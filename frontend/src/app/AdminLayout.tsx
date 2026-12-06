@@ -25,12 +25,14 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
  * Picking a theme without fonts uses that theme's own fonts. */
 function personalLook(b: Branding | undefined, me: Me | undefined): AppearancePreview | null {
   const mine = me?.appearance;
-  if (!b || !mine || (!mine.theme && !mine.font_body && !mine.font_heading && !mine.font_color)) return null;
+  if (!b || !mine || (!mine.theme && !mine.font_body && !mine.font_heading && !mine.font_color && !mine.menu_color && !mine.menu_weight)) return null;
   return {
     theme: themeDef(mine.theme ?? b.theme).id,
     font_body: mine.font_body ?? (mine.theme ? null : b.font_body ?? null),
     font_heading: mine.font_heading ?? (mine.theme ? null : b.font_heading ?? null),
     font_color: mine.font_color ?? null,
+    menu_color: mine.menu_color ?? null,
+    menu_weight: mine.menu_weight ?? null,
   };
 }
 
@@ -200,13 +202,13 @@ function SideBar({ menu, account, branding, me, onSignOut, onSearch, style, coll
   );
 }
 
-const rowBase = "group/link relative flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[0.875rem] font-medium transition-colors duration-150";
+const rowBase = "menu-row group/link relative flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[0.875rem] font-medium transition-colors duration-150";
 const rowTone = (active: boolean, dark: boolean) => dark
   ? active ? "bg-white/[0.09] text-white" : "text-white/65 hover:bg-white/[0.05] hover:text-white"
   : active ? "bg-slate-900/[0.065] text-slate-900" : "text-slate-600 hover:bg-slate-900/[0.04] hover:text-slate-900";
 const iconTone = (active: boolean, dark: boolean) => dark
-  ? active ? "text-[#e3cf98]" : "text-white/45 group-hover/link:text-white/80"
-  : active ? "text-brand-ink" : "text-slate-400 group-hover/link:text-slate-600";
+  ? active ? "text-[#e3cf98]" : "menu-icon text-white/45 group-hover/link:text-white/80"
+  : active ? "text-brand-ink" : "menu-icon text-slate-400 group-hover/link:text-slate-600";
 
 function SideLink({ item, collapsed, dark }: { item: NavItem; collapsed: boolean; dark: boolean }) {
   const Icon = item.icon;
@@ -237,7 +239,7 @@ function SideGroup({ group, dark, active, open, onToggle }: { group: NavGroup; d
         className={cx(rowBase, rowTone(active && !open, dark), active && open && (dark ? "text-white" : "text-slate-900"))}>
         <Icon className={cx("h-[18px] w-[18px] shrink-0", iconTone(active, dark))} strokeWidth={active ? 2.1 : 1.8} />
         <span className="flex-1 truncate text-left">{group.label}</span>
-        <ChevronRight className={cx("h-3.5 w-3.5 shrink-0 transition-transform duration-200", open && "rotate-90", dark ? "text-white/35" : "text-slate-400")} />
+        <ChevronRight className={cx("menu-icon h-3.5 w-3.5 shrink-0 transition-transform duration-200", open && "rotate-90", dark ? "text-white/35" : "text-slate-400")} />
       </button>
       {/* Height animates via grid rows, so long modules still open smoothly. */}
       <div id={id} className={cx("grid transition-[grid-template-rows] duration-200 ease-out", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
@@ -246,13 +248,13 @@ function SideGroup({ group, dark, active, open, onToggle }: { group: NavGroup; d
             {group.items.map((i, n) => (
               <li key={i.to} className="list-none">
                 {i.section && i.section !== group.items[n - 1]?.section && (
-                  <p className={cx("px-2.5 pb-0.5 pt-2.5 text-[0.65rem] font-semibold uppercase tracking-[0.12em]", dark ? "text-white/35" : "text-slate-400")}>
+                  <p className={cx("menu-head px-2.5 pb-0.5 pt-2.5 text-[0.65rem] font-semibold uppercase tracking-[0.12em]", dark ? "text-white/35" : "text-slate-400")}>
                     {t(`layout.sections.${i.section}`)}
                   </p>
                 )}
                 <NavLink to={i.to} end tabIndex={open ? undefined : -1}
                   className={({ isActive }) => cx(
-                    "relative flex h-8 items-center gap-2 rounded-md px-2.5 text-[0.84rem] transition-colors",
+                    "relative flex h-8 items-center gap-2 rounded-md px-2.5 text-[0.84rem] transition-colors", isActive ? "menu-sub-on" : "menu-sub",
                     dark
                       ? isActive ? "bg-white/[0.08] font-medium text-[#f1e4bf]" : "text-white/55 hover:bg-white/[0.05] hover:text-white"
                       : isActive ? "bg-slate-900/[0.065] font-medium text-slate-900" : "text-slate-500 hover:bg-slate-900/[0.04] hover:text-slate-900",
@@ -424,7 +426,7 @@ function TopBar({ menu, account, branding, me, onSignOut, onSearch, onMenu }: Ba
   const { pathname } = useLocation();
   const pill = (active: boolean) => cx(
     "flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium transition",
-    active ? "bg-slate-900 text-white shadow-sm" : "text-slate-600 hover:bg-slate-900/5 hover:text-slate-900",
+    active ? "bg-slate-900 text-white shadow-sm" : "menu-row text-slate-600 hover:bg-slate-900/5 hover:text-slate-900",
   );
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-paper/75 backdrop-blur-xl">

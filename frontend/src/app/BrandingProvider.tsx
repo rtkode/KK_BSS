@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from "react";
 import type { Branding } from "@/api/client";
 import { fontDef, loadFont } from "./fonts";
 import { usePublicBranding, useSetupStatus } from "./queries";
-import { fontColorFor, themeDef, themeMode, type AppearancePreview } from "./themes";
+import { MENU_WEIGHTS, fontColorFor, menuMode, themeDef, themeMode, type AppearancePreview } from "./themes";
 
 const DEFAULT_NAME = "KK BSS";
 
@@ -21,6 +21,8 @@ export function useApplyBranding(b: Branding | undefined, override?: AppearanceP
   const heading = fontDef((override ? override.font_heading : b?.font_heading) ?? theme.fonts.heading);
   const mode = themeMode(theme);
   const ink = fontColorFor(override?.font_color, mode)?.color ?? null;
+  const menuInk = fontColorFor(override?.menu_color, menuMode(theme))?.color ?? null;
+  const menuWeight = MENU_WEIGHTS.find((w) => w.id === override?.menu_weight)?.weight ?? null;
   useEffect(() => {
     document.documentElement.dataset.theme = theme.id;
     document.documentElement.dataset.mode = mode;
@@ -37,6 +39,14 @@ export function useApplyBranding(b: Branding | undefined, override?: AppearanceP
     root.setProperty("--color-slate-800", `color-mix(in oklab, ${ink} 86%, var(--color-slate-500))`);
     root.setProperty("--color-slate-700", `color-mix(in oklab, ${ink} 66%, var(--color-slate-500))`);
   }, [ink]);
+  useEffect(() => {
+    // The menu's own colour and weight: index.css paints the menu labels from these when set.
+    const el = document.documentElement;
+    if (menuInk) { el.dataset.menuInk = ""; el.style.setProperty("--menu-ink", menuInk); }
+    else { delete el.dataset.menuInk; el.style.removeProperty("--menu-ink"); }
+    if (menuWeight) { el.dataset.menuWeight = ""; el.style.setProperty("--menu-weight", String(menuWeight)); }
+    else { delete el.dataset.menuWeight; el.style.removeProperty("--menu-weight"); }
+  }, [menuInk, menuWeight]);
   useEffect(() => {
     const root = document.documentElement.style;
     void loadFont(body?.id);

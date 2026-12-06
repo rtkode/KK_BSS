@@ -227,7 +227,7 @@
           "auth"
         ],
         "summary": "Set Appearance",
-        "description": "The signed-in user's own theme, fonts and text colour. Only they see them.",
+        "description": "The signed-in user's own theme, fonts, text colour and menu style. Only they see them.",
         "operationId": "set_appearance_api_v1_auth_me_appearance_put",
         "requestBody": {
           "content": {
@@ -43110,6 +43110,53 @@
               }
             ],
             "title": "Font Color"
+          },
+          "menu_color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "graphite",
+                  "jet",
+                  "navy",
+                  "forest",
+                  "plum",
+                  "espresso"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "snow",
+                  "silver",
+                  "ice",
+                  "mint",
+                  "lavender",
+                  "sand"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Menu Color"
+          },
+          "menu_weight": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "regular",
+                  "medium",
+                  "semibold",
+                  "bold"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Menu Weight"
           },
           "dashboard_style": {
             "anyOf": [

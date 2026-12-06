@@ -493,6 +493,16 @@ body {
   color: color-mix(in srgb, var(--brand-primary) 82%, black);
 }
 
+/* My appearance > Menu: a person's own colour and weight for the menu's labels (BrandingProvider
+   sets --menu-ink and --menu-weight). Pages and icons stay a step softer so the open module reads first. */
+[data-menu-ink] .menu-row, [data-menu-ink] .menu-sub-on { color: var(--menu-ink); }
+[data-menu-ink] .menu-sub { color: color-mix(in oklab, var(--menu-ink) 80%, transparent); }
+[data-menu-ink] .menu-sub:hover { color: var(--menu-ink); }
+[data-menu-ink] .menu-icon { color: color-mix(in oklab, var(--menu-ink) 62%, transparent); }
+[data-menu-ink] .group\/link:hover .menu-icon { color: color-mix(in oklab, var(--menu-ink) 85%, transparent); }
+[data-menu-ink] .menu-head { color: color-mix(in oklab, var(--menu-ink) 55%, transparent); }
+[data-menu-weight] .menu-row, [data-menu-weight] .menu-sub, [data-menu-weight] .menu-sub-on { font-weight: var(--menu-weight); }
+
 .shadow-card {
   box-shadow: 0 1px 2px rgba(20, 20, 30, 0.04), 0 10px 30px -16px rgba(20, 20, 30, 0.16);
 }

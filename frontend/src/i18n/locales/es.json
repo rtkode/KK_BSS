@@ -4153,7 +4153,19 @@
       "sand": "Arena"
     },
     "sample": "Los ingresos suben un 12 % esta semana",
-    "sampleText": "Los títulos y el texto principal salen en tu color; las notas secundarias quedan más suaves."
+    "sampleText": "Los títulos y el texto principal salen en tu color; las notas secundarias quedan más suaves.",
+    "menu": "Menú",
+    "menuIntro": "Cómo se ven los nombres del menú lateral (o de la barra superior). Solo se ofrecen colores que se leen bien en un menú {mode}.",
+    "menuColour": "Color del texto del menú",
+    "menuWeight": "Grosor de la fuente del menú",
+    "weights": {
+      "regular": "Normal",
+      "medium": "Media (tema)",
+      "semibold": "Seminegrita",
+      "bold": "Negrita"
+    },
+    "menuSampleCustomers": "Clientes",
+    "menuSampleOrders": "Pedidos"
   },
   "s2p": {
     "countries_one": "{count} país",

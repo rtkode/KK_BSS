@@ -151,6 +151,8 @@ def test_appearance_is_personal(admin: Session) -> None:
         "font_body": None,
         "font_heading": None,
         "font_color": None,
+        "menu_color": None,
+        "menu_weight": None,
         "dashboard_style": None,
         "dashboard_size": None,
     }
@@ -186,4 +188,29 @@ def test_dark_themes_and_text_colour(admin: Session) -> None:
     assert admin.put(url, json={"theme": "classic", "font_color": "neon"}).status_code == 422
     # A dark theme is personal: an account can't pick one for everybody.
     assert admin.put(f"{API}/branding/appearance", json={"theme": "navy"}).status_code == 422
+    admin.put(url, json={})
+
+
+def test_menu_colour_and_weight(admin: Session) -> None:
+    url = f"{API}/auth/me/appearance"
+    r = admin.put(url, json={"theme": "classic", "menu_color": "forest", "menu_weight": "semibold"})
+    assert r.status_code == 200, r.text
+    mine = r.json()["appearance"]
+    assert (mine["menu_color"], mine["menu_weight"]) == ("forest", "semibold")
+    # The menu colour is set apart from the text colour.
+    r = admin.put(url, json={"theme": "navy", "font_color": "snow", "menu_color": "mint"})
+    assert r.status_code == 200 and r.json()["appearance"]["menu_color"] == "mint"
+    # It has to suit the menu: light on a dark menu, dark on a light one.
+    assert admin.put(url, json={"theme": "navy", "menu_color": "navy"}).status_code == 422
+    assert admin.put(url, json={"theme": "classic", "menu_color": "snow"}).status_code == 422
+    # Classy is a light theme with a dark menu panel, so it takes the light inks.
+    assert admin.put(url, json={"theme": "classy", "menu_color": "sand"}).status_code == 200
+    assert admin.put(url, json={"theme": "classy", "menu_color": "jet"}).status_code == 422
+    # Following the account: the account's theme decides.
+    assert admin.put(url, json={"menu_color": "navy"}).status_code == 200
+    assert admin.put(url, json={"menu_color": "snow"}).status_code == 422
+    assert admin.put(url, json={"menu_weight": "heavy"}).status_code == 422
+    assert (
+        admin.put(url, json={"menu_weight": "bold"}).json()["appearance"]["menu_weight"] == "bold"
+    )
     admin.put(url, json={})

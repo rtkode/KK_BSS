@@ -94,6 +94,10 @@ DarkTheme = Literal[
 LightThemeFontColor = Literal["graphite", "jet", "navy", "forest", "plum", "espresso"]
 DarkThemeFontColor = Literal["snow", "silver", "ice", "mint", "lavender", "sand"]
 FontColor = LightThemeFontColor | DarkThemeFontColor
+# How heavy the menu's labels are (None: the theme's own, medium).
+MenuWeight = Literal["regular", "medium", "semibold", "bold"]
+# Light themes whose menu is a dark panel: their menu takes the light inks.
+DARK_MENU_THEMES = ("classy",)
 
 
 class MyAppearance(BaseModel):
@@ -104,6 +108,9 @@ class MyAppearance(BaseModel):
     font_heading: Font | None = None
     # Text colour (None: the theme's own). Must suit the theme: see _font_color_fits.
     font_color: FontColor | None = None
+    # Colour of the menu's labels (None: the theme's own). Must suit the menu: see _menu_dark.
+    menu_color: FontColor | None = None
+    menu_weight: MenuWeight | None = None
     # The look of the dashboard's opening banner (None: the default, ivory).
     dashboard_style: DashboardStyle | None = None
     # How tall that banner is (None: full).
@@ -366,16 +373,32 @@ def _font_color_fits(theme: str | None, color: str) -> bool:
     return color in get_args(DarkThemeFontColor if dark else LightThemeFontColor)
 
 
+def _menu_dark(theme: str) -> bool:
+    """True when the menu is a dark panel: every dark theme, and light ones with a dark menu."""
+    return theme in get_args(DarkTheme) or theme in DARK_MENU_THEMES
+
+
 @router.put("/me/appearance", response_model=Me)
 def set_appearance(
     form: MyAppearance, ctx: SessionDep, db: DbDep, settings: SettingsDep, request: Request
 ) -> Me:
-    """The signed-in user's own theme, fonts and text colour. Only they see them."""
+    """The signed-in user's own theme, fonts, text colour and menu style. Only they see them."""
     if form.font_color is not None and not _font_color_fits(form.theme, form.font_color):
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             ["Pick a light text colour for a dark theme, or a dark one for a light theme."],
         )
+    if form.menu_color is not None:
+        theme = form.theme
+        if theme is None:  # following the account: its theme decides how the menu looks
+            branding = db.get(Branding, ctx.user.tenant_id)
+            theme = branding.theme if branding else "standard"
+        dark = _menu_dark(theme)
+        if form.menu_color not in get_args(DarkThemeFontColor if dark else LightThemeFontColor):
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                ["Pick a light menu colour for a dark menu, or a dark one for a light menu."],
+            )
     value = form.model_dump(exclude_none=True)
     ctx.user.appearance = value or None
     db.flush()

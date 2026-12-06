@@ -4,11 +4,11 @@ import { api, call, type Schemas } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { fontDef } from "@/app/fonts";
 import { keys, useCurrentBranding, useMe } from "@/app/queries";
-import { DARK_THEMES, THEMES, fontColorFor, fontColorsFor, themeDef, themeMode, useThemePreview, type ThemeDef, type ThemeId, type ThemeMode } from "@/app/themes";
+import { DARK_THEMES, MENU_WEIGHTS, THEMES, fontColorFor, fontColorsFor, menuMode, themeDef, themeMode, useThemePreview, type MenuWeight, type ThemeDef, type ThemeId, type ThemeMode } from "@/app/themes";
 import { useT } from "@/i18n";
 import { FontPicker, FontSample, ThemeThumb } from "@/modules/branding/AppearancePage";
 import { BANNER_SIZES, BANNER_STYLES, defaultBanner, type BannerSize, type BannerStyle } from "@/modules/dashboard/NocHero";
-import { Check, Moon, Sun } from "lucide-react";
+import { Check, LayoutDashboard, Moon, ShoppingBag, Sun, Users } from "lucide-react";
 import { Alert, Button, Card, Spinner, cx } from "@/ui";
 
 type Mine = Schemas["MyAppearance"];
@@ -28,6 +28,8 @@ export function MyAppearancePage() {
   const [fontBody, setFontBody] = useState<string | null>(null);
   const [fontHeading, setFontHeading] = useState<string | null>(null);
   const [fontColor, setFontColor] = useState<string | null>(null);
+  const [menuColor, setMenuColor] = useState<string | null>(null);
+  const [menuWeight, setMenuWeight] = useState<MenuWeight | null>(null);
   // Which set of themes is on show (light or dark); follows the chosen theme.
   const [tab, setTab] = useState<ThemeMode>("light");
   const [look, setLook] = useState<BannerStyle | null>(null);
@@ -37,6 +39,8 @@ export function MyAppearancePage() {
     setFontBody(m.font_body ?? null);
     setFontHeading(m.font_heading ?? null);
     setFontColor(m.font_color ?? null);
+    setMenuColor(m.menu_color ?? null);
+    setMenuWeight(m.menu_weight ?? null);
     setTab(themeMode(themeDef(m.theme)));
     setLook((m.dashboard_style as BannerStyle | null | undefined) ?? null);
     setSize((m.dashboard_size as BannerSize | null | undefined) ?? null);
@@ -46,11 +50,13 @@ export function MyAppearancePage() {
   const accountTheme = themeDef(branding?.theme).id;
   const shownTheme = theme ?? accountTheme;
   const mode = themeMode(themeDef(shownTheme));
+  const navMode = menuMode(themeDef(shownTheme));
   // A text colour made for the other mode is dropped when the theme switches between light and dark.
   const pickTheme = (id: ThemeId | null) => {
     setTheme(id);
     const m = themeMode(themeDef(id ?? accountTheme));
     if (fontColor && !fontColorFor(fontColor, m)) setFontColor(null);
+    if (menuColor && !fontColorFor(menuColor, menuMode(themeDef(id ?? accountTheme)))) setMenuColor(null);
   };
   // Fonts left on "theme font": the chosen theme's own, or the account's when following it.
   const baseBody = theme ? themeDef(theme).fonts.body : branding?.font_body ?? themeDef(accountTheme).fonts.body;
@@ -58,8 +64,8 @@ export function MyAppearancePage() {
 
   useEffect(() => {
     if (theme === undefined || !branding) return;
-    preview({ theme: shownTheme, font_body: fontBody ?? baseBody, font_heading: fontHeading ?? baseHeading, font_color: fontColor });
-  }, [theme, shownTheme, fontBody, fontHeading, fontColor, baseBody, baseHeading, branding, preview]);
+    preview({ theme: shownTheme, font_body: fontBody ?? baseBody, font_heading: fontHeading ?? baseHeading, font_color: fontColor, menu_color: menuColor, menu_weight: menuWeight });
+  }, [theme, shownTheme, fontBody, fontHeading, fontColor, menuColor, menuWeight, baseBody, baseHeading, branding, preview]);
   useEffect(() => () => preview(null), [preview]);
 
   const save = useMutation({
@@ -71,9 +77,10 @@ export function MyAppearancePage() {
   const dirty = theme !== (saved.theme ? themeDef(saved.theme).id : null)
     || fontBody !== (saved.font_body ?? null) || fontHeading !== (saved.font_heading ?? null)
     || fontColor !== (saved.font_color ?? null)
+    || menuColor !== (saved.menu_color ?? null) || menuWeight !== (saved.menu_weight ?? null)
     || look !== (saved.dashboard_style ?? null) || size !== (saved.dashboard_size ?? null);
-  const following = theme === null && fontBody === null && fontHeading === null && fontColor === null && look === null && size === null;
-  const body: Mine = { theme: theme as Mine["theme"], font_body: fontBody as Font | null, font_heading: fontHeading as Font | null, font_color: fontColor as FontColor | null, dashboard_style: look, dashboard_size: size };
+  const following = theme === null && fontBody === null && fontHeading === null && fontColor === null && menuColor === null && menuWeight === null && look === null && size === null;
+  const body: Mine = { theme: theme as Mine["theme"], font_body: fontBody as Font | null, font_heading: fontHeading as Font | null, font_color: fontColor as FontColor | null, menu_color: menuColor as FontColor | null, menu_weight: menuWeight, dashboard_style: look, dashboard_size: size };
   const bannerDefault = defaultBanner(shownTheme);
   const themeCard = (th: ThemeDef) => (
     <button key={th.id} type="button" role="radio" aria-checked={theme === th.id} onClick={() => pickTheme(th.id)}
@@ -166,6 +173,46 @@ export function MyAppearancePage() {
         </Card>
       </div>
       <div className="mt-6">
+        <Card title={t("myAppearance.menu")}>
+          <p className="-mt-1 mb-5 text-sm text-slate-500">
+            {t("myAppearance.menuIntro", { mode: t(navMode === "dark" ? "myAppearance.textColourDark" : "myAppearance.textColourLight") })}
+          </p>
+          <div className="grid gap-6 lg:grid-cols-[1fr_minmax(0,22rem)]">
+            <div className="min-w-0 space-y-5">
+              <div>
+                <div className="mb-3 text-sm font-medium text-slate-800">{t("myAppearance.menuColour")}</div>
+                <div role="radiogroup" aria-label={t("myAppearance.menuColour")} className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-7">
+                  <InkSwatch on={menuColor === null} onClick={() => setMenuColor(null)} label={t("myAppearance.themeInk")}
+                    color={themeDef(shownTheme).preview.navInk} paper={themeDef(shownTheme).preview.nav} />
+                  {fontColorsFor(navMode).map((c) => (
+                    <InkSwatch key={c.id} on={menuColor === c.id} onClick={() => setMenuColor(c.id)} label={t(`myAppearance.colours.${c.id}`)}
+                      color={c.color} paper={themeDef(shownTheme).preview.nav} />
+                  ))}
+                </div>
+              </div>
+              <div className="border-t border-slate-100 pt-5">
+                <div className="mb-3 text-sm font-medium text-slate-800">{t("myAppearance.menuWeight")}</div>
+                <div role="radiogroup" aria-label={t("myAppearance.menuWeight")} className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:max-w-2xl">
+                  {MENU_WEIGHTS.map((w) => {
+                    const on = (menuWeight ?? "medium") === w.id;
+                    return (
+                      <button key={w.id} type="button" role="radio" aria-checked={on} onClick={() => setMenuWeight(w.id === "medium" ? null : w.id)}
+                        className={cx("flex flex-col items-start rounded-xl border bg-white px-3 py-2.5 text-left transition", on ? "border-brand ring-2 ring-brand/30" : "border-slate-200 hover:border-slate-300")}>
+                        <span className="text-base leading-tight text-slate-900" style={{ fontWeight: w.weight }}>{t("layout.dashboard")}</span>
+                        <span className="mt-1 text-xs text-slate-500">{t(`myAppearance.weights.${w.id}`)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+            <MenuSample theme={themeDef(shownTheme)} ink={fontColorFor(menuColor, navMode)?.color}
+              weight={MENU_WEIGHTS.find((w) => w.id === (menuWeight ?? "medium"))!.weight}
+              labels={[t("layout.dashboard"), t("myAppearance.menuSampleCustomers"), t("myAppearance.menuSampleOrders")]} />
+          </div>
+        </Card>
+      </div>
+      <div className="mt-6">
         <Card title={t("myAppearance.banner")}>
           <p className="-mt-1 mb-5 text-sm text-slate-500">{t("myAppearance.bannerIntro")}</p>
           <div role="radiogroup" aria-label={t("myAppearance.banner")} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
@@ -203,7 +250,7 @@ export function MyAppearancePage() {
       </div>
       {!following && (
         <p className="mt-4 text-sm text-slate-500">
-          <button type="button" className="font-medium text-brand-ink hover:underline" onClick={() => { setTheme(null); setFontBody(null); setFontHeading(null); setFontColor(null); setTab("light"); setLook(null); setSize(null); }}>
+          <button type="button" className="font-medium text-brand-ink hover:underline" onClick={() => { setTheme(null); setFontBody(null); setFontHeading(null); setFontColor(null); setMenuColor(null); setMenuWeight(null); setTab("light"); setLook(null); setSize(null); }}>
             {t("myAppearance.backToDefault")}
           </button>
         </p>
@@ -244,6 +291,27 @@ function SizeThumb({ size, look }: { size: BannerSize; look: BannerStyle }) {
       <div data-look={look} className={cx("salon rounded", size === "full" ? "h-7" : "h-3")} />
       <div className="h-1.5 rounded-sm bg-slate-200" />
       <div className="h-1.5 w-2/3 rounded-sm bg-slate-200" />
+    </div>
+  );
+}
+
+/** A small menu painted in the theme's menu colours, with this person's colour and weight. */
+function MenuSample({ theme, ink, weight, labels }: { theme: ThemeDef; ink?: string; weight: number; labels: string[] }) {
+  const p = theme.preview;
+  const color = ink ?? p.navInk;
+  const icons = [LayoutDashboard, Users, ShoppingBag];
+  return (
+    <div className="self-start rounded-xl p-3 ring-1 ring-slate-200" style={{ background: p.nav }} aria-hidden>
+      {labels.map((label, n) => {
+        const Icon = icons[n]!;
+        return (
+          <div key={label} className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[0.875rem]"
+            style={{ color, fontWeight: weight, background: n === 0 ? "color-mix(in srgb, currentColor 9%, transparent)" : undefined }}>
+            <Icon className="h-[18px] w-[18px] shrink-0" style={{ opacity: n === 0 ? 1 : 0.62 }} />
+            <span className="truncate">{label}</span>
+          </div>
+        );
+      })}
     </div>
   );
 }
