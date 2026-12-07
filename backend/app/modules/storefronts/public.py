@@ -504,6 +504,19 @@ def builder_media(slug: str, name: str, request: Request, db: DbDep,
                                        "Access-Control-Allow-Origin": "*"})  # fmt: skip
 
 
+@router.get(f"{STORE_API}/stores/{{slug}}/token-icon", include_in_schema=False)
+def token_icon(slug: str, request: Request, db: DbDep, settings: SettingsDep) -> FileResponse:
+    """The shop's token picture, when the partner uploaded one."""
+    _limit(request)
+    shop = svc.by_slug(db, slug)
+    ts = tokens.settings_of(db, shop.tenant.id) if shop is not None else None
+    name = ts.icon_file if ts is not None and ts.enabled and ts.icon == "image" else None
+    path = media_path(settings, name) if name else None
+    if path is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    return FileResponse(path, headers={"Cache-Control": "public, max-age=300"})
+
+
 @router.get(f"{STORE_API}/stores/{{slug}}/logo", include_in_schema=False)
 @router.get(f"{STORE_API}/stores/{{slug}}/favicon", include_in_schema=False)
 def logo(slug: str, request: Request, db: DbDep, settings: SettingsDep) -> FileResponse:

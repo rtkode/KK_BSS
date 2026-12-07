@@ -12,8 +12,13 @@ import "./tokens.css";
 export type TokenPack = { tokens: number; bonus: number; price: number };
 
 export type TokenInfo = {
+  /** Shown as the partner typed it (any case). */
   name: string;
   symbol: string;
+  /** The token's picture: a built-in icon ("coin", "star", "gem", "bolt", "crown", "heart",
+   *  "leaf", "flame", "rocket", "gift"), or "image" with `icon_url`. Missing on older servers. */
+  icon?: string;
+  icon_url?: string | null;
   /** What one token is worth, in `currency`. */
   value: number;
   currency: string;
@@ -55,8 +60,36 @@ export function TokenTag({ info, price, tokens, prefix = "", className }: {
   if (n == null) return null;
   return (
     <span className={`kk-tok${className ? ` ${className}` : ""}`} title={info.name}>
-      <Coin />{prefix}{fmtTokens(n, info.symbol)}
+      <TokenIcon info={info} />{prefix}{fmtTokens(n, info.symbol)}
     </span>
+  );
+}
+
+/* Built-in token icons, drawn on a 24 x 24 grid with a stroke (the coin is the default). */
+const ICON_PATHS: Record<string, string[]> = {
+  star: ["M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"],
+  gem: ["M6 3h12l4 6-10 13L2 9z", "M11 3 8 9l4 13 4-13-3-6", "M2 9h20"],
+  bolt: ["M13 2 3 14h9l-1 8 10-12h-9z"],
+  crown: ["M3 18 2 7l5 4 5-7 5 7 5-4-1 11z", "M3 21h18"],
+  heart: ["M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"],
+  leaf: ["M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z", "M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"],
+  flame: ["M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"],
+  rocket: ["M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z", "M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z", "M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0", "M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"],
+  gift: ["M3 8h18v4H3z", "M12 8v13", "M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7", "M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"],
+};
+
+/** The shop's token picture: the partner's upload, a built-in icon, or the coin. */
+export function TokenIcon({ info, size = 12 }: { info: Pick<TokenInfo, "icon" | "icon_url"> | null | undefined; size?: number }) {
+  if (info?.icon === "image" && info.icon_url) {
+    return <img className="kk-tok-coin kk-tok-img" src={info.icon_url} width={size} height={size} alt="" />;
+  }
+  const paths = info?.icon ? ICON_PATHS[info.icon] : undefined;
+  if (!paths) return <Coin size={size} />;
+  return (
+    <svg className="kk-tok-coin" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {paths.map((d) => <path key={d} d={d} />)}
+    </svg>
   );
 }
 
@@ -128,7 +161,7 @@ export function PayChoice({ state, money, accountHref = "#/account" }: {
   if (!state.signedIn) {
     return (
       <p className="kk-pay-hint">
-        <Coin size={14} /> Have {info.name.toLowerCase()}? <a href={accountHref}>Sign in</a> to pay with them.
+        <TokenIcon info={info} size={14} /> Have {info.name}? <a href={accountHref}>Sign in</a> to pay with them.
       </p>
     );
   }

@@ -176,6 +176,8 @@ class TokenRateOut(BaseModel):
     value: float
     currency: str
     decimals: int
+    icon: str = "coin"
+    icon_url: str | None = None
 
 
 class CatalogueDetail(CatalogueSummary):
@@ -408,8 +410,10 @@ def _token_rate(db: Session, tenant_id: uuid.UUID, currency: str | None) -> Toke
     ts = token_svc.active(db, tenant_id, currency)
     if ts is None or not ts.show_prices:
         return None
+    url = media_url(ts.icon_file) if ts.icon == "image" else None
     return TokenRateOut(name=ts.name, symbol=ts.symbol, value=float(ts.value),
-                        currency=ts.currency, decimals=ts.decimals)  # fmt: skip
+                        currency=ts.currency, decimals=ts.decimals, icon=ts.icon,
+                        icon_url=url)  # fmt: skip
 
 
 def _record(db: Session, meta: MetaDep, ctx: SessionContext, c: PartnerCatalogue, action: str,

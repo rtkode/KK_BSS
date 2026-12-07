@@ -139,7 +139,7 @@ def test_top_up_pay_with_tokens_refund_and_report(admin: Session, stripe: FakeSt
 
     # Not enough tokens: refused, nothing kept.
     r = c.post(f"{STORE}/stores/{slug}/checkout", json=body, headers=me)
-    assert r.status_code == 409 and "Not enough coins" in r.text
+    assert r.status_code == 409 and "Not enough Coins" in r.text
 
     # Top up: a pack, then the payment page; tokens arrive when it is paid.
     bad = c.post(f"{acc}/wallet/top-ups", headers=me, json={"pack": 33})
@@ -249,3 +249,36 @@ def test_partner_admin_sees_only_own_branch(admin: Session, stripe: FakeStripe) 
     # A random customer id or another account's id is not found.
     assert admin.get(f"{TOK}/customers/nope").status_code == 404
     assert admin.get(f"{TOK}/accounts/00000000-0000-0000-0000-000000000000").status_code == 404
+
+
+def test_icon_and_name_case(admin: Session, stripe: FakeStripe) -> None:  # noqa: F811
+    shop = _shop(admin)
+    pid, slug, c = shop["pid"], shop["slug"], admin.client
+
+    # Name and symbol keep the case the partner typed.
+    d = _on(admin, pid, name="miniCoins", symbol="mC", icon="gem")
+    assert d["settings"]["name"] == "miniCoins" and d["settings"]["symbol"] == "mC"
+    info = c.get(f"{STORE}/stores/{slug}").json()["tokens"]
+    assert info["name"] == "miniCoins" and info["icon"] == "gem" and info["icon_url"] is None
+
+    # An uploaded picture: picking "image" needs one first.
+    bad = admin.put(f"{TOK}/accounts/{pid}/settings", json={**SETTINGS, "icon": "image"})
+    assert bad.status_code == 422 and "picture" in bad.text
+    png = b"\x89PNG\r\n\x1a\n" + b"\0" * 64
+    r = admin.post(f"{TOK}/accounts/{pid}/icon", files={"file": ("t.png", png, "image/png")})
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["settings"]["icon"] == "image" and d["settings"]["icon_url"]
+    info = c.get(f"{STORE}/stores/{slug}").json()["tokens"]
+    assert info["icon"] == "image"
+    assert info["icon_url"].startswith(f"{STORE}/stores/{slug}/token-icon")
+    assert c.get(info["icon_url"]).status_code == 200
+    # Switching to a built-in icon keeps the picture for later; the shop stops serving it.
+    d = _on(admin, pid, icon="star")
+    assert d["settings"]["icon"] == "star" and d["settings"]["icon_url"]
+    assert c.get(f"{STORE}/stores/{slug}/token-icon").status_code == 404
+    # Removing it: back to the coin.
+    _on(admin, pid, icon="image")
+    d = admin.delete(f"{TOK}/accounts/{pid}/icon").json()
+    assert d["settings"]["icon"] == "coin" and d["settings"]["icon_url"] is None
+    assert admin.get(f"{TOK}/accounts").json()[0]["icon"] is not None

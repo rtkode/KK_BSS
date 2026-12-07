@@ -331,18 +331,19 @@ def store_info(db: Session, settings: Settings, shop: Shop, api_base: str, *,
         "accounts": module_enabled(db, t.id, "support"),
         # The shop's own token (see services/tokens.py), or null when tokens are off. Paying
         # with tokens and topping up need a signed-in customer, so customer accounts too.
-        "tokens": tokens_info(db, t.id, card.currency if card else None),
+        "tokens": tokens_info(db, t.id, card.currency if card else None, api_base),
         # The builder's pages and blocks (templates with a builder), else null. Uploaded
         # pictures are "asset:<name>", served at {api}/media/<name>.
         "layout": builder.shop_layout(sf, draft) if v else None,
     }
 
 
-def tokens_info(db: Session, tenant_id: uuid.UUID, currency: str | None) -> dict[str, Any] | None:
+def tokens_info(db: Session, tenant_id: uuid.UUID, currency: str | None,
+                api_base: str | None = None) -> dict[str, Any] | None:  # fmt: skip
     ts = token_svc.active(db, tenant_id, currency)
     if ts is None:
         return None
-    out = token_svc.shop_info(ts)
+    out = token_svc.shop_info(ts, api_base)
     out["wallets"] = module_enabled(db, tenant_id, "support")
     if not out["wallets"]:
         out["pay"] = False

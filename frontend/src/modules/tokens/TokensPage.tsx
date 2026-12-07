@@ -1,8 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import {
-  ArrowDownLeft, ArrowRight, ArrowUpRight, CircleAlert, CircleCheck, Coins, CreditCard, Download, Gift, Plus, Search, ShoppingBag, Sparkles, Trash2, Users, Wallet,
+  ArrowDownLeft, ArrowRight, ArrowUpRight, CircleAlert, CircleCheck, Coins, CreditCard, Download, Gift, Plus, Search, ShoppingBag, Sparkles, Trash2, Upload, Users, Wallet,
 } from "lucide-react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
@@ -10,7 +10,7 @@ import { useT } from "@/i18n";
 import { Alert, Badge, Button, Card, Check, Field, Spinner, cx, fmtDate } from "@/ui";
 import { PartnerLogo } from "@/modules/network/partners";
 import {
-  KIND_TONE, fmtMoney, fmtTokens, toTokens, useTokenAccount, useTokenAccounts, useTokenReport, useTokenWallets, useTokensSaved,
+  KIND_TONE, TOKEN_ICONS, TokenIcon, fmtMoney, fmtTokens, toTokens, uploadTokenIcon, useTokenAccount, useTokenAccounts, useTokenReport, useTokenWallets, useTokensSaved,
   type AccountTokens, type TokenAccount, type TokenEntry, type TokenSettingsOut,
 } from "./tokens";
 
@@ -90,6 +90,7 @@ function AccountCard({ a }: { a: TokenAccount }) {
             {a.enabled && a.value != null ? t("tokens.rateLine", { symbol: a.symbol ?? "", price: fmtMoney(a.value, a.currency) }) : a.parent_name ? t("wallets.heldWith", { name: a.parent_name }) : t("tokens.notSetUp")}
           </p>
         </div>
+        {a.enabled && <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-800"><TokenIcon icon={a.icon} url={a.icon_url} className="size-4" /></span>}
         <StatusBadge a={a} />
       </div>
       <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-3.5 py-2 text-xs">
@@ -184,13 +185,13 @@ function Kpi({ icon, label, value, sub }: { icon: ReactNode; label: string; valu
 }
 
 /** The token as a coin: its name, symbol and what one is worth. */
-function CoinCard({ s, working }: { s: TokenSettingsOut; working: boolean }) {
+function CoinCard({ s, working, icon }: { s: TokenSettingsOut; working: boolean; icon?: string }) {
   const t = useT();
   return (
     <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-amber-100 via-amber-50 to-white p-5 ring-1 ring-amber-200">
       <div className="flex items-center gap-4">
-        <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 to-amber-500 text-lg font-bold text-amber-950 shadow-[inset_0_-3px_0_rgba(0,0,0,0.15),0_4px_14px_rgba(217,119,6,0.35)] ring-4 ring-amber-200">
-          {s.symbol.slice(0, 3)}
+        <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-amber-300 to-amber-500 text-lg font-bold text-amber-950 shadow-[inset_0_-3px_0_rgba(0,0,0,0.15),0_4px_14px_rgba(217,119,6,0.35)] ring-4 ring-amber-200">
+          {(icon ?? s.icon) === "coin" ? s.symbol.slice(0, 3) : <TokenIcon icon={icon ?? s.icon} url={s.icon_url} className="size-8" />}
         </span>
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">{s.name}</p>
@@ -257,7 +258,7 @@ function SettingsForm({ tenantId, d }: { tenantId: string; d: AccountTokens }) {
   const s = d.settings;
   const can = d.can_manage;
   const [f, setF] = useState({
-    enabled: s.enabled, name: s.name, symbol: s.symbol, value: String(Number(s.value)), decimals: s.decimals,
+    enabled: s.enabled, name: s.name, symbol: s.symbol, icon: s.icon, value: String(Number(s.value)), decimals: s.decimals,
     pay_with_tokens: s.pay_with_tokens, show_prices: s.show_prices, custom_amount: s.custom_amount,
     min_top_up: String(Number(s.min_top_up)), max_top_up: String(Number(s.max_top_up)),
     max_balance: s.max_balance != null ? String(Number(s.max_balance)) : "",
@@ -271,7 +272,7 @@ function SettingsForm({ tenantId, d }: { tenantId: string; d: AccountTokens }) {
     mutationFn: () => call(api.PUT("/api/v1/tokens/accounts/{tenant_id}/settings", {
       params: { path: { tenant_id: tenantId } },
       body: {
-        enabled: f.enabled, name: f.name, symbol: f.symbol, value: f.value, decimals: f.decimals,
+        enabled: f.enabled, name: f.name, symbol: f.symbol, icon: f.icon, value: f.value, decimals: f.decimals,
         pay_with_tokens: f.pay_with_tokens, show_prices: f.show_prices, custom_amount: f.custom_amount,
         min_top_up: f.min_top_up, max_top_up: f.max_top_up, max_balance: f.max_balance.trim() || null,
         packs: packs.filter((p) => p.tokens.trim()).map((p) => ({ tokens: Number(p.tokens), bonus: Number(p.bonus || 0) })),
@@ -292,11 +293,13 @@ function SettingsForm({ tenantId, d }: { tenantId: string; d: AccountTokens }) {
 
         <section className="grid gap-4 sm:grid-cols-3">
           <Field label={t("tokens.form.name")} value={f.name} maxLength={30} disabled={!can} onChange={(e) => set({ name: e.target.value })} hint={t("tokens.form.nameHint")} />
-          <Field label={t("tokens.form.symbol")} value={f.symbol} maxLength={6} disabled={!can} onChange={(e) => set({ symbol: e.target.value.toUpperCase() })} hint={t("tokens.form.symbolHint")} />
+          <Field label={t("tokens.form.symbol")} value={f.symbol} maxLength={6} disabled={!can} onChange={(e) => set({ symbol: e.target.value })} hint={t("tokens.form.symbolHint")} />
           <Field label={t("tokens.form.value", { currency: s.currency })} inputMode="decimal" value={f.value} disabled={!can}
             onChange={(e) => set({ value: e.target.value.replace(/[^\d.]/g, "") })}
             hint={value > 0 ? t("tokens.form.valueHint", { symbol: f.symbol || "TK", price: fmtMoney(value, s.currency), per: fmtTokens(Math.round((1 / value) * 100) / 100, f.symbol) , one: fmtMoney(1, s.currency) }) : undefined} />
         </section>
+
+        <IconPicker tenantId={tenantId} s={s} value={f.icon} can={can} onChange={(icon) => set({ icon })} />
 
         <section className="space-y-3">
           <h4 className="text-sm font-semibold text-slate-800">{t("tokens.form.inShop")}</h4>
@@ -379,6 +382,57 @@ function SettingsForm({ tenantId, d }: { tenantId: string; d: AccountTokens }) {
         {save.error && <Alert>{save.error.message}</Alert>}
       </form>
     </Card>
+  );
+}
+
+/** The token's icon: one of the built-in ones, or the partner's own picture. */
+function IconPicker({ tenantId, s, value, can, onChange }: {
+  tenantId: string; s: TokenSettingsOut; value: string; can: boolean; onChange: (icon: TokenSettingsOut["icon"]) => void;
+}) {
+  const t = useT();
+  const saved = useTokensSaved(tenantId);
+  const file = useRef<HTMLInputElement>(null);
+  const upload = useMutation({ mutationFn: (f: File) => uploadTokenIcon(tenantId, f), onSuccess: (d) => { saved(d); onChange("image"); } });
+  const remove = useMutation({
+    mutationFn: () => call(api.DELETE("/api/v1/tokens/accounts/{tenant_id}/icon", { params: { path: { tenant_id: tenantId } } })),
+    onSuccess: (d) => { saved(d); if (value === "image") onChange("coin"); },
+  });
+  const tile = (on: boolean) => cx("flex size-10 items-center justify-center rounded-xl ring-1 transition disabled:opacity-60",
+    on ? "bg-amber-100 text-amber-800 ring-2 ring-amber-500" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300");
+  return (
+    <section className="space-y-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h4 className="text-sm font-semibold text-slate-800">{t("tokens.form.icon")}</h4>
+        <span className="text-xs text-slate-500">{t("tokens.form.iconHint")}</span>
+      </div>
+      <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label={t("tokens.form.icon")}>
+        {TOKEN_ICONS.map(([k, Icon]) => (
+          <button key={k} type="button" role="radio" aria-checked={value === k} aria-label={t(`tokens.icons.${k}`)} title={t(`tokens.icons.${k}`)}
+            disabled={!can} onClick={() => onChange(k as TokenSettingsOut["icon"])} className={tile(value === k)}>
+            <Icon className="size-5" />
+          </button>
+        ))}
+        {s.icon_url && (
+          <button type="button" role="radio" aria-checked={value === "image"} aria-label={t("tokens.form.ownIcon")} title={t("tokens.form.ownIcon")}
+            disabled={!can} onClick={() => onChange("image")} className={cx(tile(value === "image"), "overflow-hidden p-1")}>
+            <img src={s.icon_url} alt="" className="size-full rounded-lg object-cover" />
+          </button>
+        )}
+        {can && (
+          <>
+            <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" className="hidden"
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = ""; }} />
+            <Button type="button" variant="secondary" busy={upload.isPending} onClick={() => file.current?.click()}>
+              <Upload className="size-4" />{s.icon_url ? t("tokens.form.replaceIcon") : t("tokens.form.uploadIcon")}
+            </Button>
+            {s.icon_url && (
+              <button type="button" onClick={() => remove.mutate()} className="text-sm font-medium text-slate-500 hover:text-red-600">{t("tokens.form.removeIcon")}</button>
+            )}
+          </>
+        )}
+      </div>
+      {(upload.error || remove.error) && <Alert>{(upload.error ?? remove.error)?.message}</Alert>}
+    </section>
   );
 }
 

@@ -1754,6 +1754,7 @@
     "Only plans paid with tokens can be refunded to the wallet.": "Solo los planes pagados con tokens se pueden devolver al monedero.",
     "The customer is gone.": "El cliente ya no existe.",
     "Pick at most three years.": "Elige como máximo tres años.",
+    "Upload a picture for the token first.": "Primero sube una imagen para el token.",
     "A page holds a list of blocks.": "Una página contiene una lista de bloques.",
     "A page is not readable.": "No se puede leer una página.",
     "A page's address is lower-case letters, digits and -.": "La dirección de una página usa letras minúsculas, cifras y -.",
@@ -9921,9 +9922,9 @@
       "on": "Tokens activos",
       "off": "Tokens desactivados",
       "name": "Nombre",
-      "nameHint": "Lo ven los clientes, por ejemplo Créditos o Monedas.",
+      "nameHint": "Lo ven los clientes, por ejemplo Créditos, monedas o eCash. Se guarda tal como lo escribes.",
       "symbol": "Símbolo",
-      "symbolHint": "Hasta 6 letras, por ejemplo TK.",
+      "symbolHint": "Hasta 6 caracteres, por ejemplo TK, Pts o ₹c. Se guarda tal como lo escribes.",
       "value": "Valor de 1 token ({currency})",
       "valueHint": "1 {symbol} = {price}, así que {one} compra {per}.",
       "inShop": "En la tienda",
@@ -9950,7 +9951,13 @@
       "noLimit": "Sin límite",
       "save": "Guardar ajustes",
       "saved": "Guardado",
-      "lastChange": "Último cambio de {who}, {when}"
+      "lastChange": "Último cambio de {who}, {when}",
+      "icon": "Icono",
+      "iconHint": "Se muestra junto a los precios en tokens y en el monedero.",
+      "ownIcon": "Tu propia imagen",
+      "uploadIcon": "Subir una imagen",
+      "replaceIcon": "Cambiar imagen",
+      "removeIcon": "Quitar imagen"
     },
     "wallets": {
       "title": "Monederos de clientes",
@@ -10045,7 +10052,19 @@
       "refundGo": "Devolver tokens"
     },
     "price": "Precio en tokens",
-    "paidWith": "Tokens"
+    "paidWith": "Tokens",
+    "icons": {
+      "coin": "Moneda",
+      "star": "Estrella",
+      "gem": "Gema",
+      "bolt": "Rayo",
+      "crown": "Corona",
+      "heart": "Corazón",
+      "leaf": "Hoja",
+      "flame": "Llama",
+      "rocket": "Cohete",
+      "gift": "Regalo"
+    }
   },
   "builder": {
     "addHint": "Arrastra un bloque a la página, o haz clic para añadirlo bajo el bloque seleccionado.",

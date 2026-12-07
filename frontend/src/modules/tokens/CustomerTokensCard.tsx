@@ -1,12 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Coins, Lock, LockOpen, Plus, RotateCcw } from "lucide-react";
+import { Lock, LockOpen, Plus, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { api, call } from "@/api/client";
 import { useMe } from "@/app/queries";
 import { useT } from "@/i18n";
 import { Alert, Button, Card, Field, Modal, fmtDate } from "@/ui";
 import { EntryTokens, KindChip } from "./TokensPage";
-import { fmtMoney, fmtTokens, tokenKeys, useCustomerTokens, type CustomerTokenWallet } from "./tokens";
+import { TokenIcon, fmtMoney, fmtTokens, tokenKeys, useCustomerTokens, type CustomerTokenWallet } from "./tokens";
 
 /** The customer's token wallet on their page: balance, history, and the partner's tools. */
 export function CustomerTokensCard({ customerId }: { customerId: string }) {
@@ -40,7 +40,7 @@ export function CustomerTokensCard({ customerId }: { customerId: string }) {
     )}>
       <div className="flex flex-wrap items-center gap-6">
         <div className="flex items-center gap-3">
-          <span className="flex size-12 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 to-amber-500 text-amber-950 ring-4 ring-amber-100"><Coins className="size-5" /></span>
+          <span className="flex size-12 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-amber-300 to-amber-500 text-amber-950 ring-4 ring-amber-100"><TokenIcon icon={w.icon} url={w.icon_url} className={w.icon === "image" ? "size-12" : "size-5"} /></span>
           <div>
             <p className="text-2xl font-semibold tabular-nums text-slate-900">{fmtTokens(w.balance, w.symbol)}</p>
             <p className="text-xs text-slate-500">{w.balance_value != null ? t("tokens.customer.worth", { value: fmtMoney(w.balance_value, w.currency) }) : ""}</p>

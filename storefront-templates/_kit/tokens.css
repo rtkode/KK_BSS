@@ -14,3 +14,4 @@
 .kk-pay-note { margin: 2px 2px 0; font-size: 12.5px; color: var(--kk-acc-muted, #6e6e73); }
 .kk-pay-hint { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; font-size: 13px; color: var(--kk-acc-muted, #6e6e73); }
 .kk-pay-hint .kk-tok-coin, .kk-pay-body .kk-tok-coin { color: var(--kk-tok, #a26b00); }
+.kk-tok-img { border-radius: 50%; object-fit: cover; }

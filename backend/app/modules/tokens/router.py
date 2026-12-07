@@ -26,9 +26,9 @@ import io
 import uuid
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, status
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
@@ -59,7 +59,7 @@ from app.services import catalogues as cat
 from app.services import partner_rates as pr
 from app.services import storefronts as shops
 from app.services import tokens as svc
-from app.services.media import media_url
+from app.services.media import MediaError, media_url, save_image
 from app.services.tenants import module_enabled
 
 router = APIRouter(prefix="/tokens", tags=["tokens"])
@@ -82,6 +82,10 @@ class TokenSettingsIO(BaseModel):
     enabled: bool
     name: str = Field(min_length=1, max_length=30)
     symbol: str = Field(min_length=1, max_length=6)
+    # A built-in icon, or "image" for the uploaded picture (POST .../icon). Name and symbol keep
+    # the case the partner types.
+    icon: Literal["coin", "star", "gem", "bolt", "crown", "heart", "leaf", "flame", "rocket",
+                  "gift", "image"] = "coin"  # fmt: skip
     value: Decimal = Field(gt=0, max_digits=12, decimal_places=4)
     decimals: int = Field(ge=0, le=2)
     pay_with_tokens: bool
@@ -94,6 +98,8 @@ class TokenSettingsIO(BaseModel):
 
 
 class TokenSettingsOut(TokenSettingsIO):
+    # The uploaded picture (kept while a built-in icon is picked, so it can be picked again).
+    icon_url: str | None = None
     currency: str
     saved: bool
     updated_at: datetime | None
@@ -112,6 +118,8 @@ class TokenAccount(BaseModel):
     working: bool  # on, and working in the shop now
     symbol: str | None
     token_name: str | None
+    icon: str | None
+    icon_url: str | None
     value: float | None
     wallets: int
     outstanding: float  # tokens customers hold now
@@ -234,6 +242,8 @@ class CustomerTokenWalletOut(BaseModel):
     enabled: bool
     symbol: str
     token_name: str
+    icon: str
+    icon_url: str | None
     value: float | None
     currency: str | None
     balance: float
@@ -285,6 +295,7 @@ def _currency(db: Session, tenant_id: uuid.UUID) -> str | None:
 def _settings_out(ts: TokenSettings, saved: bool) -> TokenSettingsOut:
     return TokenSettingsOut(
         enabled=ts.enabled, name=ts.name, symbol=ts.symbol, value=Decimal(ts.value),
+        icon=ts.icon if ts.icon in svc.ICONS else "coin", icon_url=media_url(ts.icon_file),
         decimals=ts.decimals, pay_with_tokens=ts.pay_with_tokens, show_prices=ts.show_prices,
         packs=[TokenPackIO(tokens=p["tokens"], bonus=p.get("bonus") or 0,
                       price=float(svc.to_money(ts, p["tokens"]))) for p in ts.packs or []],
@@ -299,6 +310,7 @@ def _settings_out(ts: TokenSettings, saved: bool) -> TokenSettingsOut:
 def _snap(ts: TokenSettings) -> dict[str, Any]:
     return {
         "enabled": ts.enabled, "name": ts.name, "symbol": ts.symbol, "value": str(ts.value),
+        "icon": ts.icon, "icon_file": ts.icon_file,
         "currency": ts.currency, "decimals": ts.decimals, "pay": ts.pay_with_tokens,
         "show_prices": ts.show_prices, "packs": ts.packs, "custom": ts.custom_amount,
         "min": str(ts.min_top_up), "max": str(ts.max_top_up),
@@ -323,6 +335,8 @@ def _row(
         own=t.id == ctx.user.tenant_id, logo_url=media_url(t.logo_file), currency=currency,
         enabled=bool(ts and ts.enabled), working=not svc.problems(db, ts, currency),
         symbol=ts.symbol if ts else None, token_name=ts.name if ts else None,
+        icon=ts.icon if ts else None,
+        icon_url=media_url(ts.icon_file) if ts and ts.icon == "image" else None,
         value=float(ts.value) if ts else None, wallets=n, outstanding=_f(held),
     )  # fmt: skip
 
@@ -457,7 +471,8 @@ def _customer_wallet(db: Session, ctx: SessionContext, c: Customer) -> CustomerT
     return CustomerTokenWalletOut(
         customer_id=c.id, tenant_id=c.tenant_id,
         enabled=not svc.problems(db, ts, currency), symbol=ts.symbol if ts else svc.SYMBOL_DEFAULT,
-        token_name=ts.name if ts else svc.NAME_DEFAULT,
+        token_name=ts.name if ts else svc.NAME_DEFAULT, icon=ts.icon if ts else "coin",
+        icon_url=media_url(ts.icon_file) if ts and ts.icon == "image" else None,
         value=float(ts.value) if ts else None, currency=ts.currency if ts else currency,
         balance=float(balance), balance_value=float(svc.to_money(ts, balance)) if ts else None,
         topped_up=_f(w.topped_up) if w else 0.0, spent=_f(w.spent) if w else 0.0,
@@ -539,11 +554,14 @@ def save_settings(tenant_id: uuid.UUID, body: TokenSettingsIO, db: DbDep, meta: 
             Decimal(str(p["tokens"] + p["bonus"])) > body.max_balance for p in packs):  # fmt: skip
         raise _bad("A top-up pack is bigger than the wallet limit.")
     ts = svc.settings_of(db, t.id)
+    if body.icon == "image" and not (ts and ts.icon_file):
+        raise _bad("Upload a picture for the token first.")
     before = _snap(ts) if ts else None
     if ts is None:
         ts = svc.defaults(t.id, currency)
         db.add(ts)
     ts.enabled = body.enabled
+    ts.icon = body.icon
     ts.name, ts.symbol = body.name.strip(), body.symbol.strip()
     ts.value = body.value
     ts.currency = currency or ts.currency
@@ -559,6 +577,51 @@ def save_settings(tenant_id: uuid.UUID, body: TokenSettingsIO, db: DbDep, meta: 
     _audit(db, meta, ctx, t.id, "tokens.settings", "token_settings", str(t.id), before,
            _snap(ts))  # fmt: skip
     db.commit()
+    return _detail(db, ctx, t)
+
+
+@router.post("/accounts/{tenant_id}/icon", response_model=AccountTokensOut)
+def upload_icon(tenant_id: uuid.UUID, file: UploadFile, db: DbDep, meta: MetaDep,
+                settings: SettingsDep, ctx: ManageCtx) -> AccountTokensOut:  # fmt: skip
+    """The token's own picture (PNG, JPG or WebP, square works best), used instead of a
+    built-in icon. Saved at once, like a logo; the other settings are untouched."""
+    t = _account(db, ctx, tenant_id)
+    data = file.file.read(settings.max_upload_bytes + 1)
+    try:
+        name = save_image(settings, data, allow_ico=False, max_bytes=512 * 1024)
+    except MediaError as exc:
+        raise _bad(str(exc)) from None
+    ts = svc.settings_of(db, t.id)
+    before = _snap(ts) if ts else None
+    if ts is None:
+        ts = svc.defaults(t.id, _currency(db, t.id))
+        db.add(ts)
+    ts.icon, ts.icon_file = "image", name
+    ts.updated_at = utcnow()
+    ts.updated_by = ctx.user.email
+    db.flush()
+    _audit(db, meta, ctx, t.id, "tokens.icon", "token_settings", str(t.id), before, _snap(ts))
+    db.commit()
+    return _detail(db, ctx, t)
+
+
+@router.delete("/accounts/{tenant_id}/icon", response_model=AccountTokensOut)
+def remove_icon(tenant_id: uuid.UUID, db: DbDep, meta: MetaDep,
+                ctx: ManageCtx) -> AccountTokensOut:  # fmt: skip
+    """Forget the uploaded picture: the token goes back to the coin."""
+    t = _account(db, ctx, tenant_id)
+    ts = svc.settings_of(db, t.id)
+    if ts is not None and ts.icon_file:
+        before = _snap(ts)
+        ts.icon_file = None
+        if ts.icon == "image":
+            ts.icon = "coin"
+        ts.updated_at = utcnow()
+        ts.updated_by = ctx.user.email
+        db.flush()
+        _audit(db, meta, ctx, t.id, "tokens.icon", "token_settings", str(t.id), before,
+               _snap(ts))  # fmt: skip
+        db.commit()
     return _detail(db, ctx, t)
 
 

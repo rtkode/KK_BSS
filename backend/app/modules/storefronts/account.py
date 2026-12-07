@@ -175,7 +175,7 @@ def _wallet(db: Any, shop: svc.Shop, c: Customer, *, entries: int = 25,
         "currency": ts.currency, "topped_up": float(w.topped_up) if w else 0.0,
         "spent": float(w.spent) if w else 0.0, "frozen": bool(w and w.frozen),
         "entries": [_entry(e) for e in rows[:entries]], "more": len(rows) > entries,
-        "token": tokens.shop_info(ts),
+        "token": tokens.shop_info(ts, f"{STORE_API}/stores/{shop.tenant.slug}"),
     }  # fmt: skip
 
 
