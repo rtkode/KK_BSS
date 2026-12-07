@@ -4563,7 +4563,11 @@ export interface paths {
         /** List Contacts */
         get: operations["list_contacts_api_v1_campaigns_contacts_get"];
         put?: never;
-        /** Create Contact */
+        /**
+         * Create Contact
+         * @description Add a person. If the email is already a contact of the account, that contact is filled
+         *     in with what it lacks (and the new tags and fields) instead of adding it twice.
+         */
         post: operations["create_contact_api_v1_campaigns_contacts_post"];
         delete?: never;
         options?: never;
@@ -7596,6 +7600,8 @@ export interface components {
              * @default all
              */
             status: string;
+            /** Customer */
+            customer?: string[];
             /** Countries */
             countries?: string[];
             /** Tags */
@@ -8500,7 +8506,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "tag" | "untag" | "activate" | "deactivate" | "unsubscribe" | "delete";
+            action: "tag" | "untag" | "unsubscribe" | "delete";
             /** Tag */
             tag?: string | null;
         };
@@ -8724,6 +8730,8 @@ export interface components {
             subscribed: number;
             /** Active */
             active: number;
+            /** Expired */
+            expired: number;
             /** Campaigns */
             campaigns: number;
         };
@@ -10431,6 +10439,10 @@ export interface components {
             unsubscribed_at: string | null;
             /** Is Active */
             is_active: boolean;
+            /** Customer State */
+            customer_state: string;
+            /** Plan Ended At */
+            plan_ended_at: string | null;
             /** Tags */
             tags: string[];
             /** Customer Id */
@@ -10514,11 +10526,6 @@ export interface components {
              * @default true
              */
             subscribed: boolean;
-            /**
-             * Is Active
-             * @default true
-             */
-            is_active: boolean;
             /** Tags */
             tags?: string[];
             /** Attributes */
@@ -10576,6 +10583,10 @@ export interface components {
             subscribed: number;
             /** Active */
             active: number;
+            /** Expired */
+            expired: number;
+            /** Never */
+            never: number;
         };
         /** ContactRow */
         ContactRow: {
@@ -10610,6 +10621,10 @@ export interface components {
             unsubscribed_at: string | null;
             /** Is Active */
             is_active: boolean;
+            /** Customer State */
+            customer_state: string;
+            /** Plan Ended At */
+            plan_ended_at: string | null;
             /** Tags */
             tags: string[];
             /** Customer Id */
@@ -10628,6 +10643,66 @@ export interface components {
              */
             created_at: string;
         };
+        /** ContactSaved */
+        ContactSaved: {
+            /** Id */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Email */
+            email: string;
+            /** First Name */
+            first_name: string | null;
+            /** Last Name */
+            last_name: string | null;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string | null;
+            /** Country */
+            country: string | null;
+            /** Language */
+            language: string | null;
+            /** Source */
+            source: string;
+            /** Subscribed */
+            subscribed: boolean;
+            /** Unsubscribed At */
+            unsubscribed_at: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Customer State */
+            customer_state: string;
+            /** Plan Ended At */
+            plan_ended_at: string | null;
+            /** Tags */
+            tags: string[];
+            /** Customer Id */
+            customer_id: string | null;
+            /** Emails Sent */
+            emails_sent: number;
+            /** Emails Opened */
+            emails_opened: number;
+            /** Last Sent At */
+            last_sent_at: string | null;
+            /** Last Opened At */
+            last_opened_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Merged
+             * @default false
+             */
+            merged: boolean;
+        };
         /** ContactUpdate */
         ContactUpdate: {
             /** First Name */
@@ -10640,8 +10715,6 @@ export interface components {
             country?: string | null;
             /** Language */
             language?: string | null;
-            /** Is Active */
-            is_active?: boolean | null;
             /** Tags */
             tags?: string[] | null;
             /** Attributes */
@@ -12591,8 +12664,6 @@ export interface components {
             tags?: string[] | string | null;
             /** Subscribed */
             subscribed?: boolean | string | null;
-            /** Active */
-            active?: boolean | string | null;
             /** Attributes */
             attributes?: {
                 [key: string]: string;
@@ -28380,7 +28451,7 @@ export interface operations {
                 tenant_id?: string | null;
                 q?: string | null;
                 subscribed?: ("yes" | "no") | null;
-                state?: ("active" | "inactive") | null;
+                state?: ("none" | "active" | "expired" | "customer" | "inactive") | null;
                 source?: ("shop" | "import" | "manual") | null;
                 tag?: string | null;
                 country?: string | null;
@@ -28434,7 +28505,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ContactRow"];
+                    "application/json": components["schemas"]["ContactSaved"];
                 };
             };
             /** @description Validation Error */

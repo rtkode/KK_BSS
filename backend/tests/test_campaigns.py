@@ -137,9 +137,12 @@ def test_contacts_follow_the_tree_and_shop_consent(admin: Session) -> None:
     rows = {c["email"]: c for c in page["items"]}
     assert set(rows) == {"ana@example.com", "bob@example.com", "cleo@example.com"}
     assert rows["ana@example.com"]["subscribed"] and rows["ana@example.com"]["is_active"]
+    assert rows["ana@example.com"]["customer_state"] == "active"
+    assert rows["bob@example.com"]["customer_state"] == "none"  # an account, no plan bought
     assert not rows["bob@example.com"]["subscribed"] and not rows["bob@example.com"]["is_active"]
     assert rows["cleo@example.com"]["tenant_name"] == "Acme North"
     assert page["total"] == 3 and page["subscribed"] == 2 and page["active"] == 1
+    assert page["never"] == 2 and page["expired"] == 0
     # The platform sees everyone; a partner never sees another partner's contacts.
     assert admin.get(f"{API}/contacts").json()["total"] == 4
     dan = admin.get(f"{API}/contacts", params={"q": "dan@"}).json()["items"][0]
@@ -162,7 +165,10 @@ def test_contacts_follow_the_tree_and_shop_consent(admin: Session) -> None:
     )
     assert r.status_code == 201, r.text
     assert r.json()["email"] == "eve@example.com" and r.json()["tags"] == ["vip"]
-    assert acme.post(f"{API}/contacts", json={"email": "eve@example.com"}).status_code == 422
+    # The same email again fills in the contact instead of adding it twice.
+    r = acme.post(f"{API}/contacts", json={"email": "eve@example.com", "last_name": "Ray"})
+    assert r.status_code == 201 and r.json()["merged"] and r.json()["id"] == r.json()["id"]
+    assert r.json()["first_name"] == "Eve" and r.json()["last_name"] == "Ray"
     r = acme.post(
         f"{API}/contacts/import",
         json={
@@ -432,9 +438,9 @@ def test_scheduled_campaign_pause_resume_and_audience(
     est = acme.post(f"{API}/estimate", json={"audience": {"countries": ["ES"]}}).json()
     assert est["reachable"] == 4
     est = acme.post(f"{API}/estimate", json={"audience": {"status": "active"}}).json()
-    assert est["reachable"] == 3  # two live shop customers and the imported contact
+    assert est["reachable"] == 2  # the two live shop customers; the import never bought
     est = acme.post(f"{API}/estimate", json={"audience": {"status": "inactive"}}).json()
-    assert est["reachable"] == 4
+    assert est["reachable"] == 5
     est = acme.post(f"{API}/estimate", json={"audience": {"tags": ["vip"]}}).json()
     assert est["reachable"] == 1
     est = acme.post(f"{API}/estimate", json={"audience": {"exclude_tags": ["vip"]}}).json()
@@ -498,3 +504,61 @@ def test_campaign_rights(admin: Session) -> None:
     assert acme.post(f"{API}/contacts", json={"email": "a@example.com"}).status_code == 403
     with admin.client.app.state.database.session() as db:  # type: ignore[attr-defined]
         assert db.scalar(select(Campaign.id)) is None
+
+
+def test_library_keeps_one_contact_per_email_through_the_customer_life(admin: Session) -> None:
+    """Imported first, then they buy, then the plan ends: always the same contact, whose
+    customer status follows the shop, and campaigns can pick people by that status."""
+    acme_id, acme = partner_with_admin(admin, "Acme")
+    _enable(admin, acme_id)
+    r = acme.post(
+        f"{API}/contacts/import",
+        json={
+            "consent": True,
+            "rows": [
+                {"email": "Rajiv@Example.com", "first_name": "Rajiv", "attributes": {"city": "Pune"}},
+                {"email": "lea@example.com"},
+            ],
+        },
+    )
+    assert r.status_code == 200 and r.json()["added"] == 2, r.text
+
+    def contact() -> dict[str, Any]:
+        items = acme.get(f"{API}/contacts", params={"q": "rajiv@"}).json()["items"]
+        assert len(items) == 1
+        return dict(items[0])
+
+    c = contact()
+    assert c["customer_state"] == "none" and not c["is_active"] and c["customer_id"] is None
+    assert acme.get(f"{API}/contacts", params={"state": "none"}).json()["total"] == 2
+
+    # They buy a plan in the shop: same contact, now linked, active, details filled in.
+    cust = _customer(
+        admin, acme_id, "rajiv@example.com", False, live=True, last_name="Tomer", phone="+34600"
+    )
+    c2 = contact()
+    assert c2["id"] == c["id"] and c2["customer_id"] == cust and c2["source"] == "import"
+    assert c2["customer_state"] == "active" and c2["is_active"]
+    assert (c2["first_name"], c2["last_name"], c2["phone"]) == ("Rajiv", "Tomer", "+34600")
+    assert c2["subscribed"]  # their consent from the import stays
+    page = acme.get(f"{API}/contacts").json()
+    assert page["total"] == 2 and page["active"] == 1 and page["never"] == 1
+
+    # The plan ends: still a customer, no longer active.
+    with admin.client.app.state.database.session() as db:  # type: ignore[attr-defined]
+        for s in db.scalars(select(CustomerService).where(CustomerService.customer_id == cust)):
+            s.status = "expired"
+            s.ended_at = datetime(2026, 11, 30, tzinfo=UTC)
+        db.commit()
+    c3 = contact()
+    assert c3["customer_state"] == "expired" and not c3["is_active"]
+    assert c3["plan_ended_at"].startswith("2026-11-30")
+    assert acme.get(f"{API}/contacts", params={"state": "expired"}).json()["total"] == 1
+    assert acme.get(f"{API}/contacts", params={"state": "inactive"}).json()["total"] == 2
+
+    # Campaigns can go only to people whose plan ended, or only to those who never bought.
+    est = lambda **a: acme.post(f"{API}/estimate", json={"audience": a}).json()  # noqa: E731
+    assert est(customer=["expired"])["reachable"] == 1
+    assert est(customer=["none"])["reachable"] == 1
+    assert est(customer=["active"])["reachable"] == 0
+    assert est(customer=["none", "expired"])["reachable"] == 2

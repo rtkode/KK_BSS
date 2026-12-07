@@ -11,12 +11,20 @@ import { getLanguage, useT } from "@/i18n";
 import { Columns, Panel, Split, useFmt } from "@/modules/dashboard/widgets";
 import { Alert, Badge, Button, Check, EmptyRow, Modal, Spinner, cx, fmtDate } from "@/ui";
 import {
-  ckeys, defaultAudience, pct, statusTone, useCampaign, useCampaignAccounts, useCampaignsChanged, useReport, useTags, useTemplates,
+  CUSTOMER_STATES, ckeys, defaultAudience, pct, statusTone, useCampaign, useCampaignAccounts, useCampaignsChanged, useReport, useTags, useTemplates,
   type Audience, type CampaignAccount, type CampaignOut,
 } from "./campaigns";
 import { PreviewModal } from "./TemplateDesigner";
 import { Thumb } from "./TemplatesPage";
 import type { Design } from "./render";
+
+/** A saved audience, with the older active / inactive choice shown as customer statuses. */
+function loadAudience(saved: Partial<Audience> | undefined): Audience {
+  const a = { ...defaultAudience(), ...saved };
+  if (a.status === "active" && !a.customer.length) return { ...a, status: "all", customer: ["active"] };
+  if (a.status === "inactive" && !a.customer.length) return { ...a, status: "all", customer: ["none", "expired"] };
+  return a;
+}
 
 type Step = "details" | "content" | "audience" | "send";
 const STEPS: [Step, LucideIcon][] = [["details", Settings2], ["content", Eye], ["audience", Target], ["send", Rocket]];
@@ -49,7 +57,7 @@ function Editor({ c }: { c: CampaignOut | null }) {
   const [step, setStep] = useState<Step>("details");
   const [f, setF] = useState<Form>(() => ({
     name: c?.name ?? "", template_id: c?.template_id ?? null, subject: c?.subject ?? "", preheader: c?.preheader ?? "",
-    from_name: c?.from_name ?? "", reply_to: c?.reply_to ?? "", audience: { ...defaultAudience(), ...(c?.audience as Partial<Audience> | undefined) },
+    from_name: c?.from_name ?? "", reply_to: c?.reply_to ?? "", audience: loadAudience(c?.audience as Partial<Audience> | undefined),
     rate_per_minute: c?.rate_per_minute ?? 120, track_opens: c?.track_opens ?? true, track_clicks: c?.track_clicks ?? true,
   }));
   const [dirty, setDirty] = useState(false);
@@ -311,10 +319,12 @@ function AudienceStep({ f, set, sender, accounts }: { f: Form; set: (p: Partial<
             <div>
               <span className="mb-1.5 block text-sm font-medium text-slate-700">{t("campaigns.aud.status")}</span>
               <div className="flex flex-wrap gap-2">
-                {(["all", "active", "inactive"] as const).map((s) => (
-                  <Chip key={s} on={a.status === s} onClick={() => setA({ status: s })}>{t(`campaigns.aud.st.${s}`)}</Chip>
+                <Chip on={!a.customer.length && a.status === "all"} onClick={() => setA({ customer: [], status: "all" })}>{t("campaigns.aud.st.all")}</Chip>
+                {CUSTOMER_STATES.map((s) => (
+                  <Chip key={s} on={a.customer.includes(s)} onClick={() => setA({ customer: toggle(a.customer, s), status: "all" })}>{t(`campaigns.cstate.${s}`)}</Chip>
                 ))}
               </div>
+              <p className="mt-1.5 text-xs text-slate-500">{t("campaigns.aud.statusHint")}</p>
             </div>
             <ChipPick label={t("campaigns.aud.tags")} hint={t("campaigns.aud.tagsHint")} options={tags.data ?? []} value={a.tags} onChange={(v) => setA({ tags: v })} />
             <ChipPick label={t("campaigns.aud.excludeTags")} options={tags.data ?? []} value={a.exclude_tags} onChange={(v) => setA({ exclude_tags: v })} tone="red" />

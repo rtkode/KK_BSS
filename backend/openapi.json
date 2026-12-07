@@ -14492,7 +14492,10 @@
               "anyOf": [
                 {
                   "enum": [
+                    "none",
                     "active",
+                    "expired",
+                    "customer",
                     "inactive"
                   ],
                   "type": "string"
@@ -14611,6 +14614,7 @@
           "campaigns"
         ],
         "summary": "Create Contact",
+        "description": "Add a person. If the email is already a contact of the account, that contact is filled\nin with what it lacks (and the new tags and fields) instead of adding it twice.",
         "operationId": "create_contact_api_v1_campaigns_contacts_post",
         "parameters": [
           {
@@ -14647,7 +14651,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ContactRow"
+                  "$ref": "#/components/schemas/ContactSaved"
                 }
               }
             }
@@ -25180,6 +25184,14 @@
             "title": "Status",
             "default": "all"
           },
+          "customer": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Customer"
+          },
           "countries": {
             "items": {
               "type": "string"
@@ -28190,8 +28202,6 @@
             "enum": [
               "tag",
               "untag",
-              "activate",
-              "deactivate",
               "unsubscribe",
               "delete"
             ],
@@ -28922,6 +28932,10 @@
             "type": "integer",
             "title": "Active"
           },
+          "expired": {
+            "type": "integer",
+            "title": "Expired"
+          },
           "campaigns": {
             "type": "integer",
             "title": "Campaigns"
@@ -28937,6 +28951,7 @@
           "contacts",
           "subscribed",
           "active",
+          "expired",
           "campaigns"
         ],
         "title": "CampaignAccountOut"
@@ -34384,6 +34399,22 @@
             "type": "boolean",
             "title": "Is Active"
           },
+          "customer_state": {
+            "type": "string",
+            "title": "Customer State"
+          },
+          "plan_ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Ended At"
+          },
           "tags": {
             "items": {
               "type": "string"
@@ -34521,6 +34552,8 @@
           "subscribed",
           "unsubscribed_at",
           "is_active",
+          "customer_state",
+          "plan_ended_at",
           "tags",
           "customer_id",
           "emails_sent",
@@ -34704,11 +34737,6 @@
           "subscribed": {
             "type": "boolean",
             "title": "Subscribed",
-            "default": true
-          },
-          "is_active": {
-            "type": "boolean",
-            "title": "Is Active",
             "default": true
           },
           "tags": {
@@ -34928,6 +34956,14 @@
           "active": {
             "type": "integer",
             "title": "Active"
+          },
+          "expired": {
+            "type": "integer",
+            "title": "Expired"
+          },
+          "never": {
+            "type": "integer",
+            "title": "Never"
           }
         },
         "type": "object",
@@ -34935,7 +34971,9 @@
           "items",
           "total",
           "subscribed",
-          "active"
+          "active",
+          "expired",
+          "never"
         ],
         "title": "ContactPage"
       },
@@ -35041,6 +35079,22 @@
             "type": "boolean",
             "title": "Is Active"
           },
+          "customer_state": {
+            "type": "string",
+            "title": "Customer State"
+          },
+          "plan_ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Ended At"
+          },
           "tags": {
             "items": {
               "type": "string"
@@ -35113,6 +35167,8 @@
           "subscribed",
           "unsubscribed_at",
           "is_active",
+          "customer_state",
+          "plan_ended_at",
           "tags",
           "customer_id",
           "emails_sent",
@@ -35122,6 +35178,213 @@
           "created_at"
         ],
         "title": "ContactRow"
+      },
+      "ContactSaved": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "tenant_name": {
+            "type": "string",
+            "title": "Tenant Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "first_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Name"
+          },
+          "last_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Name"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "subscribed": {
+            "type": "boolean",
+            "title": "Subscribed"
+          },
+          "unsubscribed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unsubscribed At"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "customer_state": {
+            "type": "string",
+            "title": "Customer State"
+          },
+          "plan_ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Ended At"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id"
+          },
+          "emails_sent": {
+            "type": "integer",
+            "title": "Emails Sent"
+          },
+          "emails_opened": {
+            "type": "integer",
+            "title": "Emails Opened"
+          },
+          "last_sent_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sent At"
+          },
+          "last_opened_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Opened At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "merged": {
+            "type": "boolean",
+            "title": "Merged",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tenant_id",
+          "tenant_name",
+          "email",
+          "first_name",
+          "last_name",
+          "name",
+          "phone",
+          "country",
+          "language",
+          "source",
+          "subscribed",
+          "unsubscribed_at",
+          "is_active",
+          "customer_state",
+          "plan_ended_at",
+          "tags",
+          "customer_id",
+          "emails_sent",
+          "emails_opened",
+          "last_sent_at",
+          "last_opened_at",
+          "created_at"
+        ],
+        "title": "ContactSaved"
       },
       "ContactUpdate": {
         "properties": {
@@ -35184,17 +35447,6 @@
               }
             ],
             "title": "Language"
-          },
-          "is_active": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Is Active"
           },
           "tags": {
             "anyOf": [
@@ -41464,20 +41716,6 @@
               }
             ],
             "title": "Subscribed"
-          },
-          "active": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Active"
           },
           "attributes": {
             "additionalProperties": {

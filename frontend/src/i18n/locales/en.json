@@ -7086,7 +7086,7 @@
           },
           "kpis": {
             "title": "Your audience",
-            "body": "How many contacts you have, how many are subscribed and how many are active customers."
+            "body": "Everyone in the library by customer status: subscribed and active (a live plan), subscribed but not active (the plan ended) and not subscribed (never bought). Click a card to show just those people."
           },
           "add": {
             "title": "Add a contact",
@@ -7094,11 +7094,11 @@
           },
           "import": {
             "title": "Import a list",
-            "body": "Drop a CSV file, match its columns and confirm consent. Existing contacts can be updated."
+            "body": "Drop a CSV file and match its columns; any other column is kept as an extra detail. An email that is already here is filled in, never added twice. When that person buys a plan later, the same contact becomes subscribed and active."
           },
           "filters": {
             "title": "Find and act",
-            "body": "Filter by subscription, status, source or tag. Select contacts to tag, unsubscribe or remove them."
+            "body": "Filter by customer status, whether they accept emails, source or tag. Select contacts to tag, unsubscribe or remove them."
           }
         }
       },
@@ -7373,7 +7373,7 @@
     "unschedule": "Back to draft",
     "isScheduled": "This campaign is scheduled for {at} ({tz}). Put it back to draft to change it.",
     "kpi": {
-      "audience": "Subscribed contacts",
+      "audience": "Contacts who get emails",
       "audienceSub": "{contacts} contacts · {unsub} unsubscribed",
       "delivered": "Mails delivered",
       "deliveredSub": "{rate} delivered · {failed} failed",
@@ -7483,14 +7483,12 @@
       "allBelow": "All accounts",
       "picked_one": "{count} account",
       "picked_other": "{count} accounts",
-      "subscribedN_one": "{count} subscribed",
-      "subscribedN_other": "{count} subscribed",
+      "subscribedN_one": "{count} gets emails",
+      "subscribedN_other": "{count} get emails",
       "filters": "Filters",
       "status": "Customer status",
       "st": {
-        "all": "Everyone",
-        "active": "Active only",
-        "inactive": "Inactive only"
+        "all": "Everyone"
       },
       "tags": "With any of these tags",
       "tagsHint": "None picked: everyone.",
@@ -7504,10 +7502,11 @@
       "willReceive": "Will receive it",
       "ofMatching_one": "of {count} matching contact",
       "ofMatching_other": "of {count} matching contacts",
-      "notSubscribed": "Not subscribed",
+      "notSubscribed": "Not accepting emails",
       "onUnsubList": "On the unsubscribe list",
       "byAccount": "By account",
-      "consentNote": "Only subscribed contacts get campaigns. People who unsubscribed from this sender are always left out."
+      "consentNote": "Only contacts who accept marketing email get campaigns. People who unsubscribed from this sender are always left out.",
+      "statusHint": "Pick one or more, e.g. \"Subscribed · not active\" to win back people whose plan ended."
     },
     "send": {
       "when": "When should it go out?",
@@ -7829,7 +7828,7 @@
     },
     "contacts": {
       "title": "Contacts",
-      "subtitle": "Everyone you can email: shop customers, imported lists and people added by hand, subscribed or not.",
+      "subtitle": "One record per email: shop customers, imported lists and people added by hand. Adding an email that is already here fills in its details instead of making a copy.",
       "export": "Export CSV",
       "sync": "Sync shop customers",
       "syncHint": "Bring new shop customers into the contacts",
@@ -7839,9 +7838,11 @@
       "add": "Add contact",
       "kpi": {
         "total": "Contacts",
-        "subscribed": "Subscribed",
-        "unsubscribed": "Not subscribed",
-        "active": "Active customers"
+        "getEmails_one": "{count} gets emails",
+        "getEmails_other": "{count} get emails",
+        "activeSub": "Has a live plan",
+        "expiredSub": "Bought before, plan has ended",
+        "noneSub": "Never bought a plan"
       },
       "tab": {
         "contacts": "Contacts",
@@ -7849,23 +7850,19 @@
       },
       "search": "Search name or email",
       "f": {
-        "anySubscription": "Any subscription",
-        "anyState": "Active or not",
+        "anySubscription": "Emails on or off",
+        "anyState": "Any customer status",
         "anySource": "Any source",
         "anyTag": "Any tag"
       },
-      "subscribed": "Subscribed",
-      "unsubscribed": "Unsubscribed",
-      "active": "Active",
-      "inactive": "Inactive",
+      "subscribed": "Gets emails",
+      "unsubscribed": "No emails",
       "count_one": "{count} contact",
       "count_other": "{count} contacts",
       "picked_one": "{count} selected",
       "picked_other": "{count} selected",
       "bulk": {
         "tag": "Tag",
-        "activate": "Mark active",
-        "deactivate": "Mark inactive",
         "unsubscribe": "Unsubscribe"
       },
       "bulkDone_one": "{count} contact changed.",
@@ -7886,7 +7883,8 @@
         "via": "How",
         "campaign": "Campaign",
         "reason": "Reason",
-        "when": "When"
+        "when": "When",
+        "customer": "Customer status"
       },
       "empty": "No contacts match.",
       "sent": "Mails sent",
@@ -7901,7 +7899,7 @@
       "language": "Language",
       "notes": "Notes",
       "consent": "This person agreed to receive marketing emails",
-      "consentHint": "Without consent the contact is saved but not subscribed.",
+      "consentHint": "Without consent the contact is saved but gets no campaigns.",
       "addTag": "Add tag",
       "removeTag": "Remove tag",
       "contact": "Contact",
@@ -7918,12 +7916,13 @@
         "language": "Language",
         "tags": "Tags (comma separated)"
       },
-      "activeHint": "Inactive contacts can be left out of campaigns.",
       "consentAt": "Consent given",
       "mails": "Campaign mails",
       "unsubscribe": "Unsubscribe",
       "resubscribe": "Subscribe again",
-      "confirmResub": "Only subscribe this person again if they asked for it. Continue?"
+      "confirmResub": "Only subscribe this person again if they asked for it. Continue?",
+      "planEnded": "plan ended {date}",
+      "merged": "{email} was already in the library: its details were filled in."
     },
     "import": {
       "drop": "Drop a CSV file here or click to choose one",
@@ -7935,8 +7934,8 @@
       "needEmail": "Match one column to Email to continue.",
       "tags": "Tag everyone in this file",
       "consent": "These people agreed to receive marketing emails",
-      "consentHint": "Required to subscribe them. Without it they are added as not subscribed.",
-      "update": "Update contacts that already exist",
+      "consentHint": "Required to email them. Without it they are added but get no campaigns.",
+      "update": "Fill in contacts that are already here (matched by email)",
       "run_one": "Import {count} row",
       "run_other": "Import {count} rows",
       "done": "Import finished: {added} added, {updated} updated, {skipped} skipped.",
@@ -7950,9 +7949,15 @@
         "country": "Country",
         "language": "Language",
         "tags": "Tags",
-        "subscribed": "Subscribed",
-        "active": "Active"
+        "subscribed": "Accepts emails",
+        "extra": "Keep as extra detail"
       }
+    },
+    "cstate": {
+      "active": "Subscribed · active",
+      "expired": "Subscribed · not active",
+      "none": "Not subscribed",
+      "inactive": "Not active (expired or never bought)"
     }
   },
   "service": {

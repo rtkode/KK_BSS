@@ -3,8 +3,11 @@
 **Contacts** (`CampaignContact`) are the marketing master data: one row per person per account,
 known by email. Shop customers come in by themselves (see services/campaigns.sync_customers);
 others are added by hand or imported. `subscribed` is the person's consent to marketing email
-from that account; `is_active` says whether they are a live customer (a ready or active eSIM)
-for shop customers, and is set by hand for others.
+from that account. `customer_state` is where the person stands as a customer, worked out from
+the shop: "none" (never bought a plan: imported or added by hand), "active" (has a live plan)
+or "expired" (bought before, nothing live now). `is_active` is kept equal to state "active".
+An email is one contact per account: importing, adding or a new shop customer with the same
+email fills in the existing contact instead of adding a second one.
 
 **Unsubscribes** (`CampaignUnsubscribe`) are the suppression list: an email address that asked
 an account (the sender) to stop. Nothing from that account goes to it again, from any list,
@@ -59,6 +62,8 @@ CAMPAIGN_STATUSES = ("draft", "scheduled", "sending", "paused", "sent", "cancell
 # failed   the mail server refused it, or there was no mail server
 # skipped  not sent: unsubscribed, no consent, or the address was already in this campaign
 RECIPIENT_STATUSES = ("queued", "sent", "failed", "skipped")
+# Where a contact stands as a customer: never bought, a live plan, or plans that ended.
+CUSTOMER_STATES = ("none", "active", "expired")
 
 
 class CampaignContact(TimestampMixin, Base):
@@ -66,6 +71,7 @@ class CampaignContact(TimestampMixin, Base):
     __table_args__ = (
         UniqueConstraint("tenant_id", "email"),
         Index("ix_campaign_contacts_tenant_sub", "tenant_id", "subscribed", "is_active"),
+        Index("ix_campaign_contacts_tenant_state", "tenant_id", "customer_state"),
     )
 
     id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
@@ -87,7 +93,10 @@ class CampaignContact(TimestampMixin, Base):
     consent_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     unsubscribed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     unsubscribe_reason: Mapped[str | None] = mapped_column(String(300), nullable=True)
-    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    customer_state: Mapped[str] = mapped_column(String(8), nullable=False, default="none")
+    # When the last plan ended, for state "expired".
+    plan_ended_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     tags: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     # Extra values a template can use, e.g. {"plan": "Europe 10 GB"}.
     attributes: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)

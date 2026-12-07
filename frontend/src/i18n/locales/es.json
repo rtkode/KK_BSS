@@ -7319,7 +7319,7 @@
           },
           "kpis": {
             "title": "Tu audiencia",
-            "body": "Cuántos contactos tienes, cuántos están suscritos y cuántos son clientes activos."
+            "body": "Todos los contactos según su estado de cliente: suscrito y activo (plan en vigor), suscrito pero no activo (el plan terminó) y no suscrito (nunca compró). Haz clic en una tarjeta para ver solo a esas personas."
           },
           "add": {
             "title": "Añadir un contacto",
@@ -7327,11 +7327,11 @@
           },
           "import": {
             "title": "Importar una lista",
-            "body": "Suelta un archivo CSV, asigna sus columnas y confirma el consentimiento. Los contactos existentes se pueden actualizar."
+            "body": "Suelta un archivo CSV y asigna sus columnas; las demás se guardan como datos extra. Un email que ya existe se completa, nunca se duplica. Si esa persona compra un plan después, el mismo contacto pasa a suscrito y activo."
           },
           "filters": {
             "title": "Buscar y actuar",
-            "body": "Filtra por suscripción, estado, origen o etiqueta. Selecciona contactos para etiquetarlos, darlos de baja o eliminarlos."
+            "body": "Filtra por estado de cliente, si aceptan emails, origen o etiqueta. Selecciona contactos para etiquetarlos, darlos de baja o eliminarlos."
           }
         }
       },
@@ -7606,7 +7606,7 @@
     "unschedule": "Volver a borrador",
     "isScheduled": "Esta campaña está programada para el {at} ({tz}). Vuelve a borrador para cambiarla.",
     "kpi": {
-      "audience": "Contactos suscritos",
+      "audience": "Contactos que reciben emails",
       "audienceSub": "{contacts} contactos · {unsub} dados de baja",
       "delivered": "Correos entregados",
       "deliveredSub": "{rate} entregados · {failed} fallidos",
@@ -7716,14 +7716,12 @@
       "allBelow": "Todas las cuentas",
       "picked_one": "{count} cuenta",
       "picked_other": "{count} cuentas",
-      "subscribedN_one": "{count} suscrito",
-      "subscribedN_other": "{count} suscritos",
+      "subscribedN_one": "{count} recibe emails",
+      "subscribedN_other": "{count} reciben emails",
       "filters": "Filtros",
-      "status": "Estado del cliente",
+      "status": "Estado de cliente",
       "st": {
-        "all": "Todos",
-        "active": "Solo activos",
-        "inactive": "Solo inactivos"
+        "all": "Todos"
       },
       "tags": "Con alguna de estas etiquetas",
       "tagsHint": "Ninguna elegida: todos.",
@@ -7737,10 +7735,11 @@
       "willReceive": "Lo recibirán",
       "ofMatching_one": "de {count} contacto que coincide",
       "ofMatching_other": "de {count} contactos que coinciden",
-      "notSubscribed": "No suscritos",
+      "notSubscribed": "No aceptan emails",
       "onUnsubList": "En la lista de bajas",
       "byAccount": "Por cuenta",
-      "consentNote": "Solo los contactos suscritos reciben campañas. Quien se dio de baja de este remitente siempre queda fuera."
+      "consentNote": "Solo reciben campañas los contactos que aceptan emails de marketing. Quienes se dieron de baja de este remitente siempre quedan fuera.",
+      "statusHint": "Elige uno o varios, p. ej. «Suscrito · no activo» para recuperar a quienes se les acabó el plan."
     },
     "send": {
       "when": "¿Cuándo debe salir?",
@@ -8062,7 +8061,7 @@
     },
     "contacts": {
       "title": "Contactos",
-      "subtitle": "Todas las personas a las que puedes escribir: clientes de la tienda, listas importadas y personas añadidas a mano, suscritas o no.",
+      "subtitle": "Un registro por email: clientes de la tienda, listas importadas y personas añadidas a mano. Si añades un email que ya existe, se completan sus datos en vez de duplicarlo.",
       "export": "Exportar CSV",
       "sync": "Sincronizar clientes",
       "syncHint": "Traer los nuevos clientes de la tienda a los contactos",
@@ -8072,9 +8071,11 @@
       "add": "Añadir contacto",
       "kpi": {
         "total": "Contactos",
-        "subscribed": "Suscritos",
-        "unsubscribed": "No suscritos",
-        "active": "Clientes activos"
+        "getEmails_one": "{count} recibe emails",
+        "getEmails_other": "{count} reciben emails",
+        "activeSub": "Tiene un plan en vigor",
+        "expiredSub": "Compró antes, su plan terminó",
+        "noneSub": "Nunca compró un plan"
       },
       "tab": {
         "contacts": "Contactos",
@@ -8082,23 +8083,19 @@
       },
       "search": "Buscar nombre o correo",
       "f": {
-        "anySubscription": "Cualquier suscripción",
-        "anyState": "Activo o no",
+        "anySubscription": "Emails sí o no",
+        "anyState": "Cualquier estado de cliente",
         "anySource": "Cualquier origen",
         "anyTag": "Cualquier etiqueta"
       },
-      "subscribed": "Suscrito",
-      "unsubscribed": "Dado de baja",
-      "active": "Activo",
-      "inactive": "Inactivo",
+      "subscribed": "Recibe emails",
+      "unsubscribed": "No recibe emails",
       "count_one": "{count} contacto",
       "count_other": "{count} contactos",
       "picked_one": "{count} seleccionado",
       "picked_other": "{count} seleccionados",
       "bulk": {
         "tag": "Etiquetar",
-        "activate": "Marcar activos",
-        "deactivate": "Marcar inactivos",
         "unsubscribe": "Dar de baja"
       },
       "bulkDone_one": "{count} contacto cambiado.",
@@ -8119,7 +8116,8 @@
         "via": "Cómo",
         "campaign": "Campaña",
         "reason": "Motivo",
-        "when": "Cuándo"
+        "when": "Cuándo",
+        "customer": "Estado de cliente"
       },
       "empty": "Ningún contacto coincide.",
       "sent": "Correos enviados",
@@ -8134,7 +8132,7 @@
       "language": "Idioma",
       "notes": "Notas",
       "consent": "Esta persona aceptó recibir correos de marketing",
-      "consentHint": "Sin consentimiento el contacto se guarda pero no queda suscrito.",
+      "consentHint": "Sin consentimiento el contacto se guarda pero no recibe campañas.",
       "addTag": "Añadir etiqueta",
       "removeTag": "Quitar etiqueta",
       "contact": "Contacto",
@@ -8151,12 +8149,13 @@
         "language": "Idioma",
         "tags": "Etiquetas (separadas por comas)"
       },
-      "activeHint": "Los contactos inactivos se pueden excluir de las campañas.",
       "consentAt": "Consentimiento dado",
       "mails": "Correos de campañas",
       "unsubscribe": "Dar de baja",
       "resubscribe": "Suscribir de nuevo",
-      "confirmResub": "Suscribe de nuevo a esta persona solo si lo ha pedido. ¿Continuar?"
+      "confirmResub": "Suscribe de nuevo a esta persona solo si lo ha pedido. ¿Continuar?",
+      "planEnded": "plan terminado el {date}",
+      "merged": "{email} ya estaba en la biblioteca: se completaron sus datos."
     },
     "import": {
       "drop": "Suelta aquí un archivo CSV o haz clic para elegirlo",
@@ -8168,8 +8167,8 @@
       "needEmail": "Asigna una columna a Correo para continuar.",
       "tags": "Etiquetar a todos los de este archivo",
       "consent": "Estas personas aceptaron recibir correos de marketing",
-      "consentHint": "Necesario para suscribirlas. Sin ello se añaden como no suscritas.",
-      "update": "Actualizar los contactos que ya existen",
+      "consentHint": "Necesario para enviarles emails. Sin esto se añaden pero no reciben campañas.",
+      "update": "Completar los contactos que ya existen (por email)",
       "run_one": "Importar {count} fila",
       "run_other": "Importar {count} filas",
       "done": "Importación terminada: {added} añadidos, {updated} actualizados, {skipped} omitidos.",
@@ -8183,9 +8182,15 @@
         "country": "País",
         "language": "Idioma",
         "tags": "Etiquetas",
-        "subscribed": "Suscrito",
-        "active": "Activo"
+        "subscribed": "Acepta emails",
+        "extra": "Guardar como dato extra"
       }
+    },
+    "cstate": {
+      "active": "Suscrito · activo",
+      "expired": "Suscrito · no activo",
+      "none": "No suscrito",
+      "inactive": "No activo (caducado o nunca compró)"
     }
   },
   "service": {

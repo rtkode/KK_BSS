@@ -242,7 +242,7 @@ export const STARTERS: { key: string; category: (typeof CATEGORIES)[number]; sub
 ];
 
 export const defaultAudience = (): Audience => ({
-  tenant_ids: [], status: "all", countries: [], tags: [], exclude_tags: [], sources: [], languages: [], contact_ids: [],
+  tenant_ids: [], status: "all", customer: [], countries: [], tags: [], exclude_tags: [], sources: [], languages: [], contact_ids: [],
 });
 
 /** A browser-side CSV reader: handles quotes, commas, semicolons and tabs. */
@@ -271,7 +271,14 @@ export function parseCsv(text: string): string[][] {
   return rows;
 }
 
-export const IMPORT_FIELDS = ["email", "first_name", "last_name", "phone", "country", "language", "tags", "subscribed", "active"] as const;
+export const IMPORT_FIELDS = ["email", "first_name", "last_name", "phone", "country", "language", "tags", "subscribed", "extra"] as const;
+
+/** Where a contact stands as a customer: never bought, a live plan, or plans that ended. */
+export const CUSTOMER_STATES = ["active", "expired", "none"] as const;
+export const customerTone = (s: string): "green" | "amber" | "slate" => (s === "active" ? "green" : s === "expired" ? "amber" : "slate");
+
+/** A column header as the key of an extra detail ("Plan bought" -> "plan_bought"). */
+export const attrKey = (h: string) => h.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);
 
 /** Guess which column is which from the header row. */
 export function guessColumn(header: string): (typeof IMPORT_FIELDS)[number] | "" {
@@ -285,7 +292,7 @@ export function guessColumn(header: string): (typeof IMPORT_FIELDS)[number] | ""
     language: "language", lang: "language", idioma: "language",
     tags: "tags", tag: "tags", etiquetas: "tags", segment: "tags",
     subscribed: "subscribed", opt_in: "subscribed", consent: "subscribed", marketing: "subscribed",
-    active: "active", status: "active", activo: "active",
   };
-  return map[h] ?? "";
+  // Any other column is kept as an extra detail of the contact.
+  return map[h] ?? (attrKey(header) ? "extra" : "");
 }

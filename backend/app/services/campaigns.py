@@ -44,6 +44,7 @@ from app.models import (
     Tenant,
 )
 from app.models.base import utcnow
+from app.models.campaign import CUSTOMER_STATES
 from app.services import campaign_render as cr
 from app.services import mail
 from app.services.tenancy import visible_tenant_ids
@@ -79,21 +80,31 @@ def norm_email(email: str) -> str:
     return email.strip().lower()
 
 
+LIVE_SERVICE = ("pending_kyc", "awaiting_stock", "ready", "active")
+
+
 def sync_customers(db: Session, tenant_ids: Iterable[uuid.UUID]) -> int:
-    """Bring shop customers into the contacts of their account: new customers are added (their
-    consent from checkout), and names, country and whether they are a live customer are kept
-    up to date. Returns how many contacts were added."""
+    """Bring shop customers into the contacts of their account, matched by email: a customer
+    whose email is already a contact (imported or added by hand) is linked to it and fills in
+    what it lacks, a new one is added (with their consent from checkout). Where each one stands
+    as a customer is kept up to date: "active" with a live plan, "expired" once every plan
+    ended, "none" if they never bought one. Returns how many contacts were added."""
     ids = list(tenant_ids)
     if not ids:
         return 0
-    live = (
-        select(CustomerService.customer_id)
-        .where(CustomerService.status.in_(("ready", "active")))
-        .distinct()
+    S = CustomerService
+    plans = (
+        select(
+            S.customer_id.label("customer_id"),
+            func.max(case((S.status.in_(LIVE_SERVICE), 1), else_=0)).label("live"),
+            func.max(func.coalesce(S.ended_at, S.expires_at)).label("ended"),
+        )
+        .where(S.tenant_id.in_(ids))
+        .group_by(S.customer_id)
         .subquery()
     )
     rows = db.execute(
-        select(Customer, CampaignContact, live.c.customer_id)
+        select(Customer, CampaignContact, plans.c.live, plans.c.ended)
         .outerjoin(
             CampaignContact,
             and_(
@@ -101,13 +112,19 @@ def sync_customers(db: Session, tenant_ids: Iterable[uuid.UUID]) -> int:
                 CampaignContact.email == Customer.email,
             ),
         )
-        .outerjoin(live, live.c.customer_id == Customer.id)
+        .outerjoin(plans, plans.c.customer_id == Customer.id)
         .where(Customer.tenant_id.in_(ids))
     ).all()
     added = 0
     now = utcnow()
-    for cust, contact, live_id in rows:
-        active = live_id is not None and cust.status == "active"
+    for cust, contact, live, ended in rows:
+        if live is None:
+            state = "none"
+        elif live and cust.status == "active":
+            state = "active"
+        else:
+            state = "expired"
+        ended_at = ended if state == "expired" else None
         if contact is None:
             db.add(
                 CampaignContact(
@@ -121,7 +138,9 @@ def sync_customers(db: Session, tenant_ids: Iterable[uuid.UUID]) -> int:
                     source="shop",
                     subscribed=bool(cust.marketing_opt_in),
                     consent_at=now if cust.marketing_opt_in else None,
-                    is_active=active,
+                    is_active=state == "active",
+                    customer_state=state,
+                    plan_ended_at=ended_at,
                     tags=[],
                     attributes={},
                 )
@@ -131,7 +150,9 @@ def sync_customers(db: Session, tenant_ids: Iterable[uuid.UUID]) -> int:
         changes: dict[str, Any] = {}
         for attr, val in (
             ("customer_id", cust.id),
-            ("is_active", active),
+            ("customer_state", state),
+            ("is_active", state == "active"),
+            ("plan_ended_at", ended_at),
             ("first_name", contact.first_name or cust.first_name),
             ("last_name", contact.last_name or cust.last_name),
             ("phone", contact.phone or cust.phone),
@@ -153,7 +174,11 @@ class Audience(BaseModel):
 
     # Accounts whose contacts to include; empty: the sender and every account below it.
     tenant_ids: list[uuid.UUID] = Field(default_factory=list, max_length=500)
+    # Kept for campaigns saved before `customer`: "active" is a live plan, "inactive" is not.
     status: str = Field("all", pattern="^(all|active|inactive)$")
+    # Where they stand as customers: "none" never bought, "active" live plan, "expired" plan
+    # ended. Empty: everyone.
+    customer: list[str] = Field(default_factory=list, max_length=3)
     countries: list[str] = Field(default_factory=list, max_length=260)
     tags: list[str] = Field(default_factory=list, max_length=50)
     exclude_tags: list[str] = Field(default_factory=list, max_length=50)
@@ -182,6 +207,9 @@ def audience_query(db: Session, sender: uuid.UUID, aud: Audience) -> Select[Any]
         stmt = stmt.where(CampaignContact.is_active.is_(True))
     elif aud.status == "inactive":
         stmt = stmt.where(CampaignContact.is_active.is_(False))
+    states = [x for x in aud.customer if x in CUSTOMER_STATES]
+    if states:
+        stmt = stmt.where(CampaignContact.customer_state.in_(states))
     if aud.countries:
         stmt = stmt.where(CampaignContact.country_iso2.in_([c.upper() for c in aud.countries]))
     if aud.tags:

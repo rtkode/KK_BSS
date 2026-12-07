@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
-  BellOff, BellRing, CheckCircle2, Download, FileUp, MailOpen, MousePointerClick, Plus, RefreshCw, Search, Send, Tag, Trash2, UserCheck, UserX, Users,
+  BellOff, BellRing, CheckCircle2, Download, FileUp, MailOpen, MousePointerClick, Plus, RefreshCw, Search, Send, Tag, Trash2, UserCheck, UserPlus, UserX, Users,
 } from "lucide-react";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { api, call } from "@/api/client";
@@ -10,7 +10,7 @@ import { useT } from "@/i18n";
 import { Segmented } from "@/modules/catalogues/CataloguesPage";
 import { Alert, Badge, Button, Check, EmptyRow, Modal, Spinner, cx, fmtDate } from "@/ui";
 import {
-  IMPORT_FIELDS, ckeys, guessColumn, parseCsv, statusTone, useCampaignAccounts, useCampaignsChanged, useTags, type CampaignAccount,
+  CUSTOMER_STATES, IMPORT_FIELDS, attrKey, ckeys, customerTone, guessColumn, parseCsv, statusTone, useCampaignAccounts, useCampaignsChanged, useTags, type CampaignAccount,
 } from "./campaigns";
 
 const SIZE = 50;
@@ -50,7 +50,7 @@ export function ContactsPage() {
   const reset = (f: () => void) => { f(); setPage(1); setPicked(new Set()); };
 
   const bulk = useMutation({
-    mutationFn: (b: { action: "tag" | "untag" | "activate" | "deactivate" | "unsubscribe" | "delete"; tag?: string }) =>
+    mutationFn: (b: { action: "tag" | "untag" | "unsubscribe" | "delete"; tag?: string }) =>
       call(api.POST("/api/v1/campaigns/contacts/bulk", { body: { ids: [...picked], action: b.action, tag: b.tag ?? null } })),
     onSuccess: (d) => { setPicked(new Set()); setModal(null); changed(); setNotice({ tone: "success", text: t("campaigns.contacts.bulkDone", { count: d.changed }) }); },
     onError: (e) => setNotice({ tone: "error", text: e.message }),
@@ -63,7 +63,8 @@ export function ContactsPage() {
 
   const totals = useMemo(() => {
     const rows = (accounts.data ?? []).filter((a) => !tenant || a.id === tenant);
-    return rows.reduce((s, a) => ({ contacts: s.contacts + a.contacts, subscribed: s.subscribed + a.subscribed, active: s.active + a.active }), { contacts: 0, subscribed: 0, active: 0 });
+    return rows.reduce((s, a) => ({ contacts: s.contacts + a.contacts, subscribed: s.subscribed + a.subscribed, active: s.active + a.active, expired: s.expired + a.expired }),
+      { contacts: 0, subscribed: 0, active: 0, expired: 0 });
   }, [accounts.data, tenant]);
   const items = list.data?.items ?? [];
   const allPicked = items.length > 0 && items.every((c) => picked.has(c.id));
@@ -83,11 +84,14 @@ export function ContactsPage() {
         } />
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" data-tour="contacts-kpis">
-        <Kpi icon={<Users className="size-5" />} label={t("campaigns.contacts.kpi.total")} value={totals.contacts} tone="from-indigo-500 to-violet-500" />
-        <Kpi icon={<BellRing className="size-5" />} label={t("campaigns.contacts.kpi.subscribed")} value={totals.subscribed} tone="from-emerald-500 to-teal-500"
-          sub={totals.contacts ? `${Math.round((totals.subscribed / totals.contacts) * 100)}%` : undefined} />
-        <Kpi icon={<BellOff className="size-5" />} label={t("campaigns.contacts.kpi.unsubscribed")} value={totals.contacts - totals.subscribed} tone="from-rose-500 to-orange-400" />
-        <Kpi icon={<UserCheck className="size-5" />} label={t("campaigns.contacts.kpi.active")} value={totals.active} tone="from-sky-500 to-cyan-400" />
+        <Kpi icon={<Users className="size-5" />} label={t("campaigns.contacts.kpi.total")} value={totals.contacts} tone="from-indigo-500 to-violet-500"
+          sub={t("campaigns.contacts.kpi.getEmails", { count: totals.subscribed })} on={!state} onClick={() => reset(() => setState(""))} />
+        <Kpi icon={<UserCheck className="size-5" />} label={t("campaigns.cstate.active")} value={totals.active} tone="from-emerald-500 to-teal-500"
+          sub={t("campaigns.contacts.kpi.activeSub")} on={state === "active"} onClick={() => reset(() => setState("active"))} />
+        <Kpi icon={<UserX className="size-5" />} label={t("campaigns.cstate.expired")} value={totals.expired} tone="from-amber-500 to-orange-400"
+          sub={t("campaigns.contacts.kpi.expiredSub")} on={state === "expired"} onClick={() => reset(() => setState("expired"))} />
+        <Kpi icon={<UserPlus className="size-5" />} label={t("campaigns.cstate.none")} value={totals.contacts - totals.active - totals.expired} tone="from-slate-500 to-slate-400"
+          sub={t("campaigns.contacts.kpi.noneSub")} on={state === "none"} onClick={() => reset(() => setState("none"))} />
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -113,7 +117,7 @@ export function ContactsPage() {
             <Filter value={subscribed} onChange={(v) => reset(() => setSubscribed(v))} all={t("campaigns.contacts.f.anySubscription")}
               options={[["yes", t("campaigns.contacts.subscribed")], ["no", t("campaigns.contacts.unsubscribed")]]} />
             <Filter value={state} onChange={(v) => reset(() => setState(v))} all={t("campaigns.contacts.f.anyState")}
-              options={[["active", t("campaigns.contacts.active")], ["inactive", t("campaigns.contacts.inactive")]]} />
+              options={[...CUSTOMER_STATES.map((s) => [s, t(`campaigns.cstate.${s}`)] as [string, string]), ["inactive", t("campaigns.cstate.inactive")]]} />
             <Filter value={source} onChange={(v) => reset(() => setSource(v))} all={t("campaigns.contacts.f.anySource")}
               options={(["shop", "import", "manual"] as const).map((s) => [s, t(`campaigns.source.${s}`)])} />
             <Filter value={tag} onChange={(v) => reset(() => setTag(v))} all={t("campaigns.contacts.f.anyTag")} options={(tags.data ?? []).map((x) => [x, x])} />
@@ -124,8 +128,6 @@ export function ContactsPage() {
             <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 bg-brand/5 px-3 py-2 text-sm">
               <b>{t("campaigns.contacts.picked", { count: picked.size })}</b>
               <Button variant="secondary" className="!py-1 text-xs" onClick={() => setModal("tag")}><Tag className="size-3.5" />{t("campaigns.contacts.bulk.tag")}</Button>
-              <Button variant="secondary" className="!py-1 text-xs" onClick={() => bulk.mutate({ action: "activate" })}><UserCheck className="size-3.5" />{t("campaigns.contacts.bulk.activate")}</Button>
-              <Button variant="secondary" className="!py-1 text-xs" onClick={() => bulk.mutate({ action: "deactivate" })}><UserX className="size-3.5" />{t("campaigns.contacts.bulk.deactivate")}</Button>
               <Button variant="secondary" className="!py-1 text-xs" onClick={() => { if (window.confirm(t("campaigns.contacts.confirmUnsub", { count: picked.size }))) bulk.mutate({ action: "unsubscribe" }); }}><BellOff className="size-3.5" />{t("campaigns.contacts.bulk.unsubscribe")}</Button>
               <Button variant="secondary" className="!py-1 text-xs text-red-600" onClick={() => { if (window.confirm(t("campaigns.contacts.confirmDelete", { count: picked.size }))) bulk.mutate({ action: "delete" }); }}><Trash2 className="size-3.5" />{t("common.delete")}</Button>
               <button className="ml-auto text-xs text-slate-500 hover:underline" onClick={() => setPicked(new Set())}>{t("campaigns.contacts.clear")}</button>
@@ -168,8 +170,10 @@ export function ContactsPage() {
                     {(accounts.data?.length ?? 0) > 1 && <td className="px-3 py-2 text-slate-600">{c.tenant_name}</td>}
                     <td className="px-3 py-2">
                       <div className="flex flex-wrap gap-1">
-                        <Badge tone={c.subscribed ? "green" : "red"}>{t(c.subscribed ? "campaigns.contacts.subscribed" : "campaigns.contacts.unsubscribed")}</Badge>
-                        {!c.is_active && <Badge>{t("campaigns.contacts.inactive")}</Badge>}
+                        <Badge tone={customerTone(c.customer_state)}>{t(`campaigns.cstate.${c.customer_state}`)}</Badge>
+                        {c.subscribed
+                          ? <span title={t("campaigns.contacts.subscribed")} className="inline-flex items-center text-emerald-600"><BellRing className="size-3.5" /></span>
+                          : <span title={t("campaigns.contacts.unsubscribed")} className="inline-flex items-center text-rose-500"><BellOff className="size-3.5" /></span>}
                       </div>
                     </td>
                     <td className="px-3 py-2"><div className="flex max-w-[14rem] flex-wrap gap-1">{c.tags.map((x) => <span key={x} className="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">{x}</span>)}</div></td>
@@ -202,17 +206,16 @@ export function ContactsPage() {
   );
 }
 
-function Kpi({ icon, label, value, tone, sub }: { icon: ReactNode; label: string; value: number; tone: string; sub?: string }) {
+function Kpi({ icon, label, value, tone, sub, on, onClick }: { icon: ReactNode; label: string; value: number; tone: string; sub?: string; on?: boolean; onClick?: () => void }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200/80">
+    <button type="button" onClick={onClick} aria-pressed={on}
+      className={cx("relative overflow-hidden rounded-2xl bg-white p-4 text-left shadow-sm ring-1 transition hover:shadow-md", on ? "ring-2 ring-brand" : "ring-slate-200/80")}>
       <div className={cx("absolute -right-6 -top-6 size-24 rounded-full bg-gradient-to-br opacity-15", tone)} />
       <div className={cx("mb-3 inline-flex rounded-xl bg-gradient-to-br p-2 text-white shadow-sm", tone)}>{icon}</div>
       <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</div>
-      <div className="flex items-baseline gap-2">
-        <span className="font-display text-2xl text-slate-900">{value.toLocaleString()}</span>
-        {sub && <span className="text-sm text-slate-500">{sub}</span>}
-      </div>
-    </div>
+      <div className="font-display text-2xl text-slate-900">{value.toLocaleString()}</div>
+      {sub && <div className="mt-0.5 text-xs text-slate-500">{sub}</div>}
+    </button>
   );
 }
 
@@ -299,10 +302,10 @@ function AddContact({ accounts, tenant, onClose, onDone }: { accounts: CampaignA
       body: {
         email: f.email.trim(), first_name: f.first_name || null, last_name: f.last_name || null, phone: f.phone || null,
         country: f.country.toUpperCase() || null, language: f.language || null, tags: f.tags.split(",").map((x) => x.trim()).filter(Boolean),
-        notes: f.notes || null, subscribed: consent, is_active: true, attributes: {},
+        notes: f.notes || null, subscribed: consent, attributes: {},
       },
     })),
-    onSuccess: (d) => { changed(); onDone(t("campaigns.contacts.added", { email: d.email })); },
+    onSuccess: (d) => { changed(); onDone(t(d.merged ? "campaigns.contacts.merged" : "campaigns.contacts.added", { email: d.email })); },
   });
   return (
     <Modal title={t("campaigns.contacts.add")} onClose={onClose} wide>
@@ -358,9 +361,14 @@ function ImportContacts({ accounts, tenant, onClose, onDone }: { accounts: Campa
     mutationFn: () => {
       const data = body.map((r) => {
         const o: Record<string, string> = {};
-        map.forEach((m, i) => { if (m && r[i] !== undefined) o[m] = r[i]!.trim(); });
+        const attributes: Record<string, string> = {};
+        map.forEach((m, i) => {
+          const v = r[i]?.trim();
+          if (!m || !v) return;
+          if (m === "extra") { const k = attrKey(header[i] ?? ""); if (k) attributes[k] = v; } else o[m] = v;
+        });
         return { email: o.email ?? "", first_name: o.first_name || null, last_name: o.last_name || null, phone: o.phone || null, country: o.country || null,
-          language: o.language || null, tags: o.tags || null, subscribed: o.subscribed || null, active: o.active || null };
+          language: o.language || null, tags: o.tags || null, subscribed: o.subscribed || null, attributes };
       }).filter((r) => r.email);
       return call(api.POST("/api/v1/campaigns/contacts/import", {
         params: { query: owner ? { tenant_id: owner } : {} },
@@ -463,7 +471,10 @@ function ContactDrawer({ id, canEdit, onClose }: { id: string; canEdit: boolean;
               <div className="truncate font-semibold">{c.email}</div>
               <div className="text-xs text-slate-500">{c.tenant_name} · {t(`campaigns.source.${c.source}`)} · {t("campaigns.contacts.since", { date: fmtDate(c.created_at) })}</div>
             </div>
-            <Badge tone={c.subscribed ? "green" : "red"}>{t(c.subscribed ? "campaigns.contacts.subscribed" : "campaigns.contacts.unsubscribed")}</Badge>
+            <div className="flex flex-col items-end gap-1">
+              <Badge tone={customerTone(c.customer_state)}>{t(`campaigns.cstate.${c.customer_state}`)}</Badge>
+              <Badge tone={c.subscribed ? "green" : "red"}>{t(c.subscribed ? "campaigns.contacts.subscribed" : "campaigns.contacts.unsubscribed")}</Badge>
+            </div>
           </div>
 
           <div className="grid grid-cols-3 gap-3 text-center">
@@ -486,13 +497,12 @@ function ContactDrawer({ id, canEdit, onClose }: { id: string; canEdit: boolean;
                 <L key={k} label={t(`campaigns.contacts.field.${k}`)}><input value={edit[k] ?? ""} onChange={(e) => setEdit({ ...edit, [k]: e.target.value })} className={inputCls} /></L>
               ))}
               <div className="sm:col-span-2"><L label={t("campaigns.contacts.notes")}><textarea value={edit.notes ?? ""} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} rows={2} className={inputCls} /></L></div>
-              <div className="sm:col-span-2"><Check label={t("campaigns.contacts.active")} hint={t("campaigns.contacts.activeHint")} checked={edit.active === "1"} onChange={(v) => setEdit({ ...edit, active: v ? "1" : "" })} /></div>
               {save.error && <div className="sm:col-span-2"><Alert>{save.error.message}</Alert></div>}
               <div className="flex justify-end gap-2 sm:col-span-2">
                 <Button variant="secondary" onClick={() => setEdit(null)}>{t("common.cancel")}</Button>
                 <Button busy={save.isPending} onClick={() => save.mutate({
                   first_name: edit.first_name || null, last_name: edit.last_name || null, phone: edit.phone || null, country: edit.country?.toUpperCase() || null,
-                  language: edit.language || null, notes: edit.notes || null, is_active: edit.active === "1",
+                  language: edit.language || null, notes: edit.notes || null,
                   tags: (edit.tags ?? "").split(",").map((x) => x.trim()).filter(Boolean),
                 })}>{t("common.save")}</Button>
               </div>
@@ -502,7 +512,8 @@ function ContactDrawer({ id, canEdit, onClose }: { id: string; canEdit: boolean;
               <Row k={t("campaigns.contacts.phone")} v={c.phone} />
               <Row k={t("campaigns.contacts.country")} v={c.country} />
               <Row k={t("campaigns.contacts.language")} v={c.language} />
-              <Row k={t("campaigns.contacts.col.status")} v={t(c.is_active ? "campaigns.contacts.active" : "campaigns.contacts.inactive")} />
+              <Row k={t("campaigns.contacts.col.customer")} v={t(`campaigns.cstate.${c.customer_state}`)
+                + (c.customer_state === "expired" && c.plan_ended_at ? ` · ${t("campaigns.contacts.planEnded", { date: fmtDate(c.plan_ended_at) })}` : "")} />
               <Row k={t("campaigns.contacts.consentAt")} v={c.consent_at ? fmtDate(c.consent_at) : null} />
               <Row k={t("campaigns.contacts.col.tags")} v={c.tags.join(", ")} />
               {Object.entries(c.attributes).map(([k, v]) => <Row key={k} k={k} v={String(v)} />)}
@@ -533,7 +544,7 @@ function ContactDrawer({ id, canEdit, onClose }: { id: string; canEdit: boolean;
                 : <Button variant="secondary" busy={sub.isPending} onClick={() => { if (window.confirm(t("campaigns.contacts.confirmResub"))) sub.mutate(true); }}><CheckCircle2 className="size-4" />{t("campaigns.contacts.resubscribe")}</Button>}
               <Button onClick={() => setEdit({
                 first_name: c.first_name ?? "", last_name: c.last_name ?? "", phone: c.phone ?? "", country: c.country ?? "", language: c.language ?? "",
-                tags: c.tags.join(", "), notes: c.notes ?? "", active: c.is_active ? "1" : "",
+                tags: c.tags.join(", "), notes: c.notes ?? "",
               })}>{t("common.edit")}</Button>
             </div>
           )}

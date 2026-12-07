@@ -129,6 +129,7 @@ class CampaignAccountOut(BaseModel):
     contacts: int
     subscribed: int
     active: int
+    expired: int
     campaigns: int
 
 
@@ -145,7 +146,8 @@ def accounts(db: DbDep, ctx: ViewCtx) -> list[CampaignAccountOut]:
                 C.tenant_id,
                 func.count(),
                 func.sum(case((C.subscribed, 1), else_=0)),
-                func.sum(case((C.is_active, 1), else_=0)),
+                func.sum(case((C.customer_state == "active", 1), else_=0)),
+                func.sum(case((C.customer_state == "expired", 1), else_=0)),
             )
             .where(C.tenant_id.in_(_in(ids)))
             .group_by(C.tenant_id)
@@ -162,7 +164,7 @@ def accounts(db: DbDep, ctx: ViewCtx) -> list[CampaignAccountOut]:
     )
     out = []
     for t in db.scalars(select(Tenant).where(Tenant.id.in_(_in(ids)))):
-        n, sub, act = rows.get(t.id, (0, 0, 0))
+        n, sub, act, exp = rows.get(t.id, (0, 0, 0, 0))
         out.append(
             CampaignAccountOut(
                 id=t.id,
@@ -173,6 +175,7 @@ def accounts(db: DbDep, ctx: ViewCtx) -> list[CampaignAccountOut]:
                 contacts=int(n or 0),
                 subscribed=int(sub or 0),
                 active=int(act or 0),
+                expired=int(exp or 0),
                 campaigns=camps.get(t.id, 0),
             )
         )
@@ -397,6 +400,9 @@ class ContactRow(BaseModel):
     subscribed: bool
     unsubscribed_at: datetime | None
     is_active: bool
+    # "none" never bought a plan, "active" has a live plan, "expired" plans ended.
+    customer_state: str
+    plan_ended_at: datetime | None
     tags: list[str]
     customer_id: str | None
     emails_sent: int
@@ -411,6 +417,13 @@ class ContactPage(BaseModel):
     total: int
     subscribed: int
     active: int
+    expired: int
+    never: int
+
+
+class ContactSaved(ContactRow):
+    # True when the email was already a contact and its details were filled in instead.
+    merged: bool = False
 
 
 class ContactMail(BaseModel):
@@ -441,7 +454,6 @@ class ContactIn(BaseModel):
     country: str | None = Field(None, max_length=2)
     language: str | None = Field(None, max_length=5)
     subscribed: bool = True
-    is_active: bool = True
     tags: list[Annotated[str, Field(max_length=40)]] = Field(default_factory=list, max_length=30)
     attributes: dict[str, str] = Field(default_factory=dict)
     notes: str | None = Field(None, max_length=5000)
@@ -472,7 +484,6 @@ class ContactUpdate(BaseModel):
     phone: str | None = Field(None, max_length=20)
     country: str | None = Field(None, max_length=2)
     language: str | None = Field(None, max_length=5)
-    is_active: bool | None = None
     tags: list[Annotated[str, Field(max_length=40)]] | None = Field(None, max_length=30)
     attributes: dict[str, str] | None = None
     notes: str | None = Field(None, max_length=5000)
@@ -492,7 +503,6 @@ class ImportRow(BaseModel):
     language: str | None = Field(None, max_length=5)
     tags: list[str] | str | None = None
     subscribed: bool | str | None = None
-    active: bool | str | None = None
     attributes: dict[str, str] = Field(default_factory=dict)
 
 
@@ -513,7 +523,7 @@ class ImportOut(BaseModel):
 
 class BulkIn(BaseModel):
     ids: list[str] = Field(min_length=1, max_length=5000)
-    action: Literal["tag", "untag", "activate", "deactivate", "unsubscribe", "delete"]
+    action: Literal["tag", "untag", "unsubscribe", "delete"]
     tag: str | None = Field(None, max_length=40)
 
 
@@ -547,6 +557,8 @@ def _contact_row(c: CampaignContact, names: dict[uuid.UUID, str]) -> ContactRow:
         subscribed=c.subscribed,
         unsubscribed_at=c.unsubscribed_at,
         is_active=c.is_active,
+        customer_state=c.customer_state,
+        plan_ended_at=c.plan_ended_at,
         tags=list(c.tags or []),
         customer_id=c.customer_id,
         emails_sent=c.emails_sent,
@@ -589,10 +601,12 @@ def _contact_filter(
         stmt = stmt.where(C.subscribed.is_(True))
     elif subscribed == "no":
         stmt = stmt.where(C.subscribed.is_(False))
-    if state == "active":
-        stmt = stmt.where(C.is_active.is_(True))
+    if state in ("none", "active", "expired"):
+        stmt = stmt.where(C.customer_state == state)
+    elif state == "customer":
+        stmt = stmt.where(C.customer_state != "none")
     elif state == "inactive":
-        stmt = stmt.where(C.is_active.is_(False))
+        stmt = stmt.where(C.customer_state != "active")
     if source:
         stmt = stmt.where(C.source == source)
     if tag:
@@ -609,7 +623,9 @@ def list_contacts(
     tenant_id: TenantQ = None,
     q: Annotated[str | None, Query(max_length=100)] = None,
     subscribed: Annotated[Literal["yes", "no"] | None, Query()] = None,
-    state: Annotated[Literal["active", "inactive"] | None, Query()] = None,
+    state: Annotated[
+        Literal["none", "active", "expired", "customer", "inactive"] | None, Query()
+    ] = None,
     source: Annotated[Literal["shop", "import", "manual"] | None, Query()] = None,
     tag: Annotated[str | None, Query(max_length=40)] = None,
     country: Annotated[str | None, Query(max_length=2)] = None,
@@ -623,11 +639,12 @@ def list_contacts(
         select(C).where(C.tenant_id.in_(_in(scope))), q, subscribed, state, source, tag, country
     )
     sub = base.subquery()
-    total, subs, act = db.execute(
+    total, subs, act, exp = db.execute(
         select(
             func.count(),
             func.sum(case((sub.c.subscribed, 1), else_=0)),
-            func.sum(case((sub.c.is_active, 1), else_=0)),
+            func.sum(case((sub.c.customer_state == "active", 1), else_=0)),
+            func.sum(case((sub.c.customer_state == "expired", 1), else_=0)),
         ).select_from(sub)
     ).one()
     rows = list(
@@ -641,6 +658,8 @@ def list_contacts(
         total=int(total or 0),
         subscribed=int(subs or 0),
         active=int(act or 0),
+        expired=int(exp or 0),
+        never=int(total or 0) - int(act or 0) - int(exp or 0),
     )
 
 
@@ -671,7 +690,8 @@ def export_contacts(
             "account",
             "source",
             "subscribed",
-            "active",
+            "customer_status",
+            "plan_ended",
             "tags",
             "emails_sent",
             "emails_opened",
@@ -689,7 +709,8 @@ def export_contacts(
                 names.get(c.tenant_id, ""),
                 c.source,
                 "yes" if c.subscribed else "no",
-                "yes" if c.is_active else "no",
+                c.customer_state,
+                c.plan_ended_at.date().isoformat() if c.plan_ended_at else "",
                 ";".join(c.tags or []),
                 c.emails_sent,
                 c.emails_opened,
@@ -753,53 +774,73 @@ def unsubscribes(db: DbDep, ctx: ViewCtx, tenant_id: TenantQ = None) -> list[Uns
     ]
 
 
-@router.post("/contacts", response_model=ContactRow, status_code=201)
+@router.post("/contacts", response_model=ContactSaved, status_code=201)
 def create_contact(
     body: ContactIn, db: DbDep, meta: MetaDep, ctx: ContactsCtx, tenant_id: TenantQ = None
-) -> ContactRow:
+) -> ContactSaved:
+    """Add a person. If the email is already a contact of the account, that contact is filled
+    in with what it lacks (and the new tags and fields) instead of adding it twice."""
     tenant = tenant_in_scope(db, ctx, tenant_id)
     email = svc.norm_email(str(body.email))
-    if db.scalar(
-        select(CampaignContact.id).where(
-            CampaignContact.tenant_id == tenant.id, CampaignContact.email == email
-        )
-    ):
-        raise _bad("This email is already a contact of this account.")
     gone = db.scalar(
         select(CampaignUnsubscribe.id).where(
             CampaignUnsubscribe.tenant_id == tenant.id, CampaignUnsubscribe.email == email
         )
     )
     now = utcnow()
-    c = CampaignContact(
-        tenant_id=tenant.id,
-        email=email,
-        first_name=body.first_name,
-        last_name=body.last_name,
-        phone=body.phone,
-        country_iso2=(body.country or "").upper() or None,
-        language=body.language,
-        source="manual",
-        subscribed=body.subscribed and not gone,
-        consent_at=now if body.subscribed and not gone else None,
-        unsubscribed_at=now if gone else None,
-        is_active=body.is_active,
-        tags=body.tags,
-        attributes=body.attributes,
-        notes=body.notes,
+    c = db.scalar(
+        select(CampaignContact).where(
+            CampaignContact.tenant_id == tenant.id, CampaignContact.email == email
+        )
     )
-    db.add(c)
+    merged = c is not None
+    if c is not None:
+        c.first_name = c.first_name or body.first_name
+        c.last_name = c.last_name or body.last_name
+        c.phone = c.phone or body.phone
+        c.country_iso2 = c.country_iso2 or (body.country or "").upper() or None
+        c.language = c.language or body.language
+        c.tags = sorted({*(c.tags or []), *body.tags})
+        c.attributes = {**body.attributes, **(c.attributes or {})}
+        if body.notes:
+            c.notes = f"{c.notes}\n\n{body.notes}" if c.notes else body.notes
+        # Never re-subscribes someone who unsubscribed.
+        if body.subscribed and not c.subscribed and c.unsubscribed_at is None and not gone:
+            c.subscribed, c.consent_at = True, now
+    else:
+        c = CampaignContact(
+            tenant_id=tenant.id,
+            email=email,
+            first_name=body.first_name,
+            last_name=body.last_name,
+            phone=body.phone,
+            country_iso2=(body.country or "").upper() or None,
+            language=body.language,
+            source="manual",
+            subscribed=body.subscribed and not gone,
+            consent_at=now if body.subscribed and not gone else None,
+            unsubscribed_at=now if gone else None,
+            is_active=False,
+            customer_state="none",
+            tags=body.tags,
+            attributes=body.attributes,
+            notes=body.notes,
+        )
+        db.add(c)
     db.flush()
+    # Someone who already bought from the shop is linked to their customer record at once.
+    svc.sync_customers(db, [tenant.id])
     _record(
         db,
         meta,
         ctx,
-        "campaigns.contact.create",
+        "campaigns.contact.merge" if merged else "campaigns.contact.create",
         "campaign_contact",
         c.id,
         after={"email": email, "tenant": str(tenant.id)},
     )
-    return _contact_row(c, {tenant.id: tenant.name})
+    row = _contact_row(c, {tenant.id: tenant.name})
+    return ContactSaved(**row.model_dump(), merged=merged)
 
 
 def _flag(v: bool | str | None, default: bool) -> bool:
@@ -860,6 +901,8 @@ def import_contacts(
             c = CampaignContact(
                 tenant_id=tenant.id,
                 email=email,
+                customer_state="none",
+                is_active=False,
                 first_name=row.first_name,
                 last_name=row.last_name,
                 phone=row.phone,
@@ -868,7 +911,6 @@ def import_contacts(
                 source="import",
                 subscribed=want_sub,
                 consent_at=now if want_sub else None,
-                is_active=_flag(row.active, True),
                 tags=tags_clean,
                 attributes={k[:40]: str(v)[:300] for k, v in row.attributes.items()},
             )
@@ -882,8 +924,6 @@ def import_contacts(
             c.country_iso2 = iso or c.country_iso2
             c.language = row.language or c.language
             c.tags = sorted(set(c.tags or []) | set(tags_clean))
-            if row.active is not None and row.active != "":
-                c.is_active = _flag(row.active, c.is_active)
             if row.attributes:
                 c.attributes = {
                     **(c.attributes or {}),
@@ -896,6 +936,8 @@ def import_contacts(
         else:
             skipped += 1
     db.flush()
+    # Emails that already bought from the shop are linked to their customer record at once.
+    svc.sync_customers(db, [tenant.id])
     _record(
         db,
         meta,
@@ -925,8 +967,6 @@ def bulk(body: BulkIn, db: DbDep, meta: MetaDep, ctx: ContactsCtx) -> BulkOut:
             c.tags = sorted({*(c.tags or []), tag})
         elif body.action == "untag" and tag in (c.tags or []):
             c.tags = [t for t in c.tags if t != tag]
-        elif body.action in ("activate", "deactivate"):
-            c.is_active = body.action == "activate"
         elif body.action == "unsubscribe" and c.subscribed:
             svc.unsubscribe(db, sender=c.tenant_id, email=c.email, via="admin", reason=None)
         elif body.action == "delete":
