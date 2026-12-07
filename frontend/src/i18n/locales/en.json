@@ -9749,7 +9749,7 @@
       "usedHint_one": "{tokens} in {count} plan",
       "usedHint_other": "{tokens} in {count} plans",
       "back": "Given back and adjusted",
-      "backHint": "Refunds {refunded}, adjustments {adjusted}, card refunds −{reversed}",
+      "backHint": "Refunds {refunded}, adjustments {adjusted}, card refunds {reversed}",
       "owed": "Still held by customers",
       "owedHint": "{tokens} today, not yet spent",
       "month": "Month",

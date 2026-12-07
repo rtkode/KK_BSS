@@ -9998,7 +9998,7 @@
       "usedHint_one": "{tokens} en {count} plan",
       "usedHint_other": "{tokens} en {count} planes",
       "back": "Devueltos y ajustados",
-      "backHint": "Devoluciones {refunded}, ajustes {adjusted}, reembolsos de tarjeta −{reversed}",
+      "backHint": "Devoluciones {refunded}, ajustes {adjusted}, reembolsos de tarjeta {reversed}",
       "owed": "Aún en manos de clientes",
       "owedHint": "{tokens} hoy, sin gastar",
       "month": "Mes",

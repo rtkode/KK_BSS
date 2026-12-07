@@ -570,7 +570,7 @@ function ReportCard({ tenantId, s }: { tenantId: string; s: TokenSettingsOut }) 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Fig label={t("tokens.report.inflow")} value={fmtMoney(r.period.top_up_money, s.currency)} sub={t("tokens.report.inflowHint", { tokens: fmtTokens(r.period.topped_up_tokens, s.symbol), bonus: fmtTokens(r.period.bonus_tokens) })} />
             <Fig label={t("tokens.report.used")} value={fmtMoney(r.period.spent_money, s.currency)} sub={t("tokens.report.usedHint", { tokens: fmtTokens(r.period.spent_tokens, s.symbol), count: r.period.purchases })} />
-            <Fig label={t("tokens.report.back")} value={fmtTokens(r.period.refunded_tokens + r.period.adjusted_tokens - r.period.reversed_tokens, s.symbol)} sub={t("tokens.report.backHint", { refunded: fmtTokens(r.period.refunded_tokens), adjusted: fmtTokens(r.period.adjusted_tokens), reversed: fmtTokens(r.period.reversed_tokens) })} />
+            <Fig label={t("tokens.report.back")} value={fmtTokens(r.period.refunded_tokens + r.period.adjusted_tokens - r.period.reversed_tokens, s.symbol)} sub={t("tokens.report.backHint", { refunded: fmtTokens(r.period.refunded_tokens), adjusted: fmtTokens(r.period.adjusted_tokens), reversed: r.period.reversed_tokens > 0 ? `−${fmtTokens(r.period.reversed_tokens)}` : "0" })} />
             <Fig label={t("tokens.report.owed")} value={fmtMoney(r.period.outstanding_value, s.currency)} sub={t("tokens.report.owedHint", { tokens: fmtTokens(r.period.outstanding, s.symbol) })} strong />
           </div>
           <MonthBars rows={r.months} symbol={s.symbol} />
