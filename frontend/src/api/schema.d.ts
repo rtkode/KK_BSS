@@ -3304,6 +3304,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tokens/accounts/{tenant_id}/icon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Icon
+         * @description The token's own picture (PNG, JPG or WebP, square works best), used instead of a
+         *     built-in icon. Saved at once, like a logo; the other settings are untouched.
+         */
+        post: operations["upload_icon_api_v1_tokens_accounts__tenant_id__icon_post"];
+        /**
+         * Remove Icon
+         * @description Forget the uploaded picture: the token goes back to the coin.
+         */
+        delete: operations["remove_icon_api_v1_tokens_accounts__tenant_id__icon_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tokens/accounts/{tenant_id}/wallets": {
         parameters: {
             query?: never;
@@ -8499,6 +8524,11 @@ export interface components {
             /** File */
             file: string;
         };
+        /** Body_upload_icon_api_v1_tokens_accounts__tenant_id__icon_post */
+        Body_upload_icon_api_v1_tokens_accounts__tenant_id__icon_post: {
+            /** File */
+            file: string;
+        };
         /** Body_upload_image_api_v1_branding__kind__post */
         Body_upload_image_api_v1_branding__kind__post: {
             /** File */
@@ -11832,6 +11862,10 @@ export interface components {
             symbol: string;
             /** Token Name */
             token_name: string;
+            /** Icon */
+            icon: string;
+            /** Icon Url */
+            icon_url: string | null;
             /** Value */
             value: number | null;
             /** Currency */
@@ -18963,6 +18997,10 @@ export interface components {
             symbol: string | null;
             /** Token Name */
             token_name: string | null;
+            /** Icon */
+            icon: string | null;
+            /** Icon Url */
+            icon_url: string | null;
             /** Value */
             value: number | null;
             /** Wallets */
@@ -19135,6 +19173,13 @@ export interface components {
             currency: string;
             /** Decimals */
             decimals: number;
+            /**
+             * Icon
+             * @default coin
+             */
+            icon: string;
+            /** Icon Url */
+            icon_url?: string | null;
         };
         /** TokenRefundIn */
         TokenRefundIn: {
@@ -19159,6 +19204,12 @@ export interface components {
             name: string;
             /** Symbol */
             symbol: string;
+            /**
+             * Icon
+             * @default coin
+             * @enum {string}
+             */
+            icon: "coin" | "star" | "gem" | "bolt" | "crown" | "heart" | "leaf" | "flame" | "rocket" | "gift" | "image";
             /** Value */
             value: number | string;
             /** Decimals */
@@ -19186,6 +19237,12 @@ export interface components {
             name: string;
             /** Symbol */
             symbol: string;
+            /**
+             * Icon
+             * @default coin
+             * @enum {string}
+             */
+            icon: "coin" | "star" | "gem" | "bolt" | "crown" | "heart" | "leaf" | "flame" | "rocket" | "gift" | "image";
             /** Value */
             value: string;
             /** Decimals */
@@ -19204,6 +19261,8 @@ export interface components {
             max_top_up: string;
             /** Max Balance */
             max_balance?: string | null;
+            /** Icon Url */
+            icon_url?: string | null;
             /** Currency */
             currency: string;
             /** Saved */
@@ -26652,6 +26711,72 @@ export interface operations {
                 "application/json": components["schemas"]["TokenSettingsIO"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountTokensOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_icon_api_v1_tokens_accounts__tenant_id__icon_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_icon_api_v1_tokens_accounts__tenant_id__icon_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountTokensOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_icon_api_v1_tokens_accounts__tenant_id__icon_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Coins } from "lucide-react";
+import { Coins, Crown, Flame, Gem, Gift, Heart, Leaf, Rocket, Star, Zap, type LucideIcon } from "lucide-react";
 import { createContext, useContext, type ReactNode } from "react";
 import { api, call, type Schemas } from "@/api/client";
 import { getLanguage } from "@/i18n";
@@ -110,6 +110,27 @@ export function TokenRateProvider({ rate, children }: { rate: TokenRate | null |
 
 export const useTokenRate = () => useContext(RateContext);
 
+/** The built-in token icons (the same keys as the server's and the shop kit's). */
+export const TOKEN_ICONS: [string, LucideIcon][] = [
+  ["coin", Coins], ["star", Star], ["gem", Gem], ["bolt", Zap], ["crown", Crown],
+  ["heart", Heart], ["leaf", Leaf], ["flame", Flame], ["rocket", Rocket], ["gift", Gift],
+];
+
+/** The token's picture: a built-in icon, or the partner's uploaded image. */
+export function TokenIcon({ icon, url, className }: { icon?: string | null; url?: string | null; className?: string }) {
+  if (icon === "image" && url) return <img src={url} alt="" className={cx("shrink-0 rounded-full object-cover", className)} />;
+  const Icon = TOKEN_ICONS.find(([k]) => k === icon)?.[1] ?? Coins;
+  return <Icon className={className} />;
+}
+
+export function uploadTokenIcon(tenantId: string, f: File) {
+  const body = new FormData();
+  body.append("file", f);
+  return call(api.POST("/api/v1/tokens/accounts/{tenant_id}/icon", {
+    params: { path: { tenant_id: tenantId } }, body: body as never, bodySerializer: (b) => b as unknown as FormData,
+  }));
+}
+
 /** "≈ 12 KC" under a price, when the account's tokens are on. */
 export function TokenPrice({ price, className }: { price: number | null | undefined; className?: string }) {
   const rate = useTokenRate();
@@ -117,7 +138,7 @@ export function TokenPrice({ price, className }: { price: number | null | undefi
   if (!rate || v == null) return null;
   return (
     <span className={cx("inline-flex items-center gap-0.5 whitespace-nowrap text-[11px] font-medium tabular-nums text-amber-700", className)} title={rate.name}>
-      <Coins className="size-3" />{fmtTokens(v, rate.symbol)}
+      <TokenIcon icon={rate.icon} url={rate.icon_url} className="size-3" />{fmtTokens(v, rate.symbol)}
     </span>
   );
 }

@@ -9662,9 +9662,9 @@
       "on": "Tokens on",
       "off": "Tokens off",
       "name": "Name",
-      "nameHint": "Shown to customers, such as Credits or Coins.",
+      "nameHint": "Shown to customers, such as Credits, coins or eCash. Kept as you type it.",
       "symbol": "Symbol",
-      "symbolHint": "Up to 6 letters, such as TK.",
+      "symbolHint": "Up to 6 characters, such as TK, Pts or ₹c. Kept as you type it.",
       "value": "Value of 1 token ({currency})",
       "valueHint": "1 {symbol} = {price}, so {one} buys {per}.",
       "inShop": "In the shop",
@@ -9691,7 +9691,13 @@
       "noLimit": "No limit",
       "save": "Save settings",
       "saved": "Saved",
-      "lastChange": "Last changed by {who}, {when}"
+      "lastChange": "Last changed by {who}, {when}",
+      "icon": "Icon",
+      "iconHint": "Shown next to token prices and in the wallet.",
+      "ownIcon": "Your own picture",
+      "uploadIcon": "Upload a picture",
+      "replaceIcon": "Replace picture",
+      "removeIcon": "Remove picture"
     },
     "wallets": {
       "title": "Customer wallets",
@@ -9786,6 +9792,18 @@
       "refundGo": "Refund tokens"
     },
     "price": "Price in tokens",
-    "paidWith": "Tokens"
+    "paidWith": "Tokens",
+    "icons": {
+      "coin": "Coin",
+      "star": "Star",
+      "gem": "Gem",
+      "bolt": "Bolt",
+      "crown": "Crown",
+      "heart": "Heart",
+      "leaf": "Leaf",
+      "flame": "Flame",
+      "rocket": "Rocket",
+      "gift": "Gift"
+    }
   }
 }

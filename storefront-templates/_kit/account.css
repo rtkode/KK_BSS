@@ -77,3 +77,5 @@
 .kk-wal-in { color: #1b7f3b; }
 .kk-wal-back.is-ok { border-color: #a6dcb4; background: #eefaf1; }
 .kk-wal-back.is-wait { border-color: #f1d58a; background: #fffaeb; }
+.kk-wal-coin.is-img { background: none; box-shadow: none; overflow: hidden; }
+.kk-wal-coin.is-img img { border-radius: 50%; object-fit: cover; }

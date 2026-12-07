@@ -6,7 +6,7 @@
  *  `client` that calls the Store API. The markup uses `field` labels like the checkout and
  *  `kk-acc-*` classes; each template styles them. Buttons take the template's own classes. */
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Coin, fmtTokens, type TokenInfo } from "./tokens";
+import { TokenIcon, fmtTokens, type TokenInfo } from "./tokens";
 
 export type AccountClient = {
   /** False for the demo (sample data, nothing is sent). */
@@ -439,7 +439,7 @@ function AccountView({ account, client, token, classes, onBuy, onSignOut, onChan
         </div>
         {w && (
           <button type="button" className="kk-acc-balance" onClick={() => setTab("wallet")}>
-            <Coin size={16} /><span>{fmtTokens(w.balance, w.token.symbol)}</span>
+            <TokenIcon info={w.token} size={16} /><span>{fmtTokens(w.balance, w.token.symbol)}</span>
           </button>
         )}
         <div className="kk-acc-actions">
@@ -699,9 +699,9 @@ function WalletView({ wallet, account, client, token, classes, onChange }: {
         </div>
       )}
       <div className="kk-acc-card kk-wal-head">
-        <div className="kk-wal-coin"><Coin size={30} /></div>
+        <div className={`kk-wal-coin${info.icon === "image" && info.icon_url ? " is-img" : ""}`}><TokenIcon info={info} size={info.icon === "image" ? 62 : 30} /></div>
         <div>
-          <p className="kk-acc-muted kk-acc-small">Your {info.name.toLowerCase()}</p>
+          <p className="kk-acc-muted kk-acc-small">Your {info.name}</p>
           <p className="kk-wal-balance">{fmtTokens(wallet.balance, info.symbol)}</p>
           <p className="kk-acc-muted kk-acc-small">
             1 {info.symbol} = {money(info.value, info.currency)}{info.pay ? " · use them to pay for plans" : ""}
@@ -742,7 +742,7 @@ function WalletView({ wallet, account, client, token, classes, onChange }: {
 
       <div className="kk-acc-card">
         <h3 className="kk-acc-sub kk-wal-title">History</h3>
-        {entries.length === 0 ? <p className="kk-acc-muted">Nothing yet. Your top-ups and the plans you pay with {info.name.toLowerCase()} show here.</p> : (
+        {entries.length === 0 ? <p className="kk-acc-muted">Nothing yet. Your top-ups and the plans you pay with {info.name} show here.</p> : (
           <ul className="kk-wal-history">
             {entries.map((e) => (
               <li key={e.id}>

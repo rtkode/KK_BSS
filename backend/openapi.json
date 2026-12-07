@@ -9873,6 +9873,102 @@
         }
       }
     },
+    "/api/v1/tokens/accounts/{tenant_id}/icon": {
+      "post": {
+        "tags": [
+          "tokens"
+        ],
+        "summary": "Upload Icon",
+        "description": "The token's own picture (PNG, JPG or WebP, square works best), used instead of a\nbuilt-in icon. Saved at once, like a logo; the other settings are untouched.",
+        "operationId": "upload_icon_api_v1_tokens_accounts__tenant_id__icon_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_icon_api_v1_tokens_accounts__tenant_id__icon_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountTokensOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "tokens"
+        ],
+        "summary": "Remove Icon",
+        "description": "Forget the uploaded picture: the token goes back to the coin.",
+        "operationId": "remove_icon_api_v1_tokens_accounts__tenant_id__icon_delete",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountTokensOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tokens/accounts/{tenant_id}/wallets": {
       "get": {
         "tags": [
@@ -28143,6 +28239,20 @@
         ],
         "title": "Body_upload_avatar_api_v1_service_bots__bot_id__avatar_post"
       },
+      "Body_upload_icon_api_v1_tokens_accounts__tenant_id__icon_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_icon_api_v1_tokens_accounts__tenant_id__icon_post"
+      },
       "Body_upload_image_api_v1_branding__kind__post": {
         "properties": {
           "file": {
@@ -39226,6 +39336,21 @@
             "type": "string",
             "title": "Token Name"
           },
+          "icon": {
+            "type": "string",
+            "title": "Icon"
+          },
+          "icon_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon Url"
+          },
           "value": {
             "anyOf": [
               {
@@ -39306,6 +39431,8 @@
           "enabled",
           "symbol",
           "token_name",
+          "icon",
+          "icon_url",
           "value",
           "currency",
           "balance",
@@ -63117,6 +63244,28 @@
             ],
             "title": "Token Name"
           },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "icon_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon Url"
+          },
           "value": {
             "anyOf": [
               {
@@ -63150,6 +63299,8 @@
           "working",
           "symbol",
           "token_name",
+          "icon",
+          "icon_url",
           "value",
           "wallets",
           "outstanding"
@@ -63624,6 +63775,22 @@
           "decimals": {
             "type": "integer",
             "title": "Decimals"
+          },
+          "icon": {
+            "type": "string",
+            "title": "Icon",
+            "default": "coin"
+          },
+          "icon_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon Url"
           }
         },
         "type": "object",
@@ -63702,6 +63869,24 @@
             "maxLength": 6,
             "minLength": 1,
             "title": "Symbol"
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "coin",
+              "star",
+              "gem",
+              "bolt",
+              "crown",
+              "heart",
+              "leaf",
+              "flame",
+              "rocket",
+              "gift",
+              "image"
+            ],
+            "title": "Icon",
+            "default": "coin"
           },
           "value": {
             "anyOf": [
@@ -63815,6 +64000,24 @@
             "minLength": 1,
             "title": "Symbol"
           },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "coin",
+              "star",
+              "gem",
+              "bolt",
+              "crown",
+              "heart",
+              "leaf",
+              "flame",
+              "rocket",
+              "gift",
+              "image"
+            ],
+            "title": "Icon",
+            "default": "coin"
+          },
           "value": {
             "type": "string",
             "title": "Value"
@@ -63863,6 +64066,17 @@
               }
             ],
             "title": "Max Balance"
+          },
+          "icon_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon Url"
           },
           "currency": {
             "type": "string",

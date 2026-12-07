@@ -184,13 +184,17 @@ Style it with `_kit/account.css` and the `--kk-acc-*` variables.
 When the account has tokens on, `store.tokens` describes them (else it is null):
 
 ```json
-{ "name": "Credits", "symbol": "CR", "value": 1.0, "currency": "USD", "decimals": 0,
+{ "name": "Credits", "symbol": "CR", "icon": "coin", "icon_url": null,
+  "value": 1.0, "currency": "USD", "decimals": 0,
   "pay": true, "show_prices": true, "wallets": true,
   "packs": [{"tokens": 25, "bonus": 2, "price": 25.0}],
   "custom": {"min": 5, "max": 200} | null, "max_balance": 500 | null }
 ```
 
-`value` is what one token is worth in `currency`; plans carry `token_price` (rounded up to whole
+`name` and `symbol` are shown as the partner typed them (keep their case). `icon` is a built-in
+icon (`coin`, `star`, `gem`, `bolt`, `crown`, `heart`, `leaf`, `flame`, `rocket`, `gift`) or
+`image`, the partner's own picture at `icon_url` (`GET {api}/token-icon`); `TokenIcon` in
+`_kit/tokens.tsx` draws either. `value` is what one token is worth in `currency`; plans carry `token_price` (rounded up to whole
 tokens when `decimals` is 0, else to 0.01), shown when `show_prices` is true. Customers hold
 tokens in a wallet that belongs to their customer account, so everything below needs a signed-in
 customer (`Authorization: Bearer <token>`):

@@ -78,11 +78,34 @@ def settings_of(db: Session, tenant_id: uuid.UUID) -> TokenSettings | None:
     return db.get(TokenSettings, tenant_id)
 
 
+# The built-in token icons (drawn by the admin and the shop kit); "image" is an uploaded one.
+ICONS = (
+    "coin",
+    "star",
+    "gem",
+    "bolt",
+    "crown",
+    "heart",
+    "leaf",
+    "flame",
+    "rocket",
+    "gift",
+    "image",
+)
+
+
+def icon_url(ts: TokenSettings, api_base: str | None) -> str | None:
+    """Where a shop page loads the token's uploaded picture (None: a built-in icon)."""
+    if ts.icon != "image" or not ts.icon_file or not api_base:
+        return None
+    return f"{api_base}/token-icon?v={ts.icon_file[:8]}"
+
+
 def defaults(tenant_id: uuid.UUID, currency: str | None) -> TokenSettings:
     """What a new account starts from (not saved)."""
     return TokenSettings(
         tenant_id=tenant_id, enabled=False, name=NAME_DEFAULT, symbol=SYMBOL_DEFAULT,
-        value=Decimal(1), currency=currency or "USD", decimals=2, pay_with_tokens=True,
+        value=Decimal(1), currency=currency or "USD", decimals=2, icon="coin", pay_with_tokens=True,
         show_prices=True, packs=[dict(p) for p in DEFAULT_PACKS], custom_amount=True,
         min_top_up=Decimal(5), max_top_up=Decimal(500), max_balance=None,
     )  # fmt: skip
@@ -154,10 +177,12 @@ def to_money(ts: TokenSettings, tokens: Decimal | float) -> Decimal:
     return q2(Decimal(str(tokens)) * Decimal(ts.value))
 
 
-def shop_info(ts: TokenSettings) -> dict[str, Any]:
+def shop_info(ts: TokenSettings, api_base: str | None = None) -> dict[str, Any]:
     """What a shop page gets about the token (Store API `store.tokens`)."""
     return {
         "name": ts.name, "symbol": ts.symbol, "value": float(ts.value),
+        "icon": ts.icon if ts.icon != "image" or ts.icon_file else "coin",
+        "icon_url": icon_url(ts, api_base),
         "currency": ts.currency, "decimals": ts.decimals,
         "pay": ts.pay_with_tokens, "show_prices": ts.show_prices,
         "packs": [
@@ -249,7 +274,7 @@ def spend(db: Session, customer: Customer, ts: TokenSettings, order: StoreOrder)
     if w.frozen:
         raise TokenError("Your token wallet is on hold. Please contact the shop.")
     if q2(w.balance) < tokens:
-        raise TokenError(f"Not enough {ts.name.lower()}: this plan needs {num(tokens)}"
+        raise TokenError(f"Not enough {ts.name}: this plan needs {num(tokens)}"
                          f" {ts.symbol}, you have {num(q2(w.balance))}.")  # fmt: skip
     w.spent = q2(w.spent) + tokens
     order.tokens = tokens

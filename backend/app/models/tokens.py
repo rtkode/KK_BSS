@@ -56,6 +56,10 @@ class TokenSettings(Base):
     # What customers see: "Tokens" and "TK", or "Coins" and "C" ...
     name: Mapped[str] = mapped_column(String(30), nullable=False, default="Tokens")
     symbol: Mapped[str] = mapped_column(String(6), nullable=False, default="TK")
+    # The token's picture: one of the built-in icons (services/tokens.ICONS), or "image" for
+    # the partner's own upload (icon_file, a media file name).
+    icon: Mapped[str] = mapped_column(String(20), nullable=False, default="coin")
+    icon_file: Mapped[str | None] = mapped_column(String(64), nullable=True)
     # What one token is worth in `currency` (the shop's currency when it was set).
     value: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False, default=1)
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="USD")
