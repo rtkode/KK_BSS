@@ -34,7 +34,7 @@ export function FlowsList({ tenant, bot, embedded }: { tenant: string; bot: stri
   const [creating, setCreating] = useState(false);
   return (
     <div>
-      <div className={cx("mb-4 flex flex-wrap items-center gap-3", !embedded && "rounded-2xl bg-gradient-to-r from-violet-50 via-white to-emerald-50 p-4 ring-1 ring-slate-200/80")}>
+      <div className={cx("mb-4 flex flex-wrap items-center gap-3", !embedded && "rounded-2xl bg-white bg-[linear-gradient(90deg,color-mix(in_srgb,var(--brand-primary)_12%,transparent),transparent_70%)] p-4 ring-1 ring-slate-200/80")}>
         {!embedded && <span className="brand-tile-soft flex size-10 items-center justify-center rounded-xl"><Workflow className="size-5" /></span>}
         <p className="min-w-0 flex-1 text-sm text-slate-600">{embedded ? t("service.flows.embeddedHint") : t("service.flows.hint")}</p>
         {canManage && <Button onClick={() => setCreating(true)}><Plus className="size-4" />{t("service.flows.new.title")}</Button>}
