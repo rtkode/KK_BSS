@@ -39818,6 +39818,8 @@
               "start",
               "message",
               "question",
+              "ask",
+              "condition",
               "action",
               "end"
             ],
@@ -39867,7 +39869,8 @@
                   "account",
                   "tag",
                   "rate",
-                  "flow"
+                  "flow",
+                  "plans"
                 ]
               },
               {
@@ -39919,6 +39922,64 @@
               }
             ],
             "title": "Flow Id"
+          },
+          "input": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "name",
+                  "email",
+                  "phone",
+                  "number",
+                  "country"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "check": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "has_email",
+                  "verified",
+                  "agents_online",
+                  "answer"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Check"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
           }
         },
         "type": "object",
@@ -44638,7 +44699,8 @@
             "enum": [
               "blank",
               "yes_no",
-              "menu"
+              "menu",
+              "lead"
             ],
             "title": "Template",
             "default": "blank"

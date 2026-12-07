@@ -30,10 +30,16 @@ from app.services.service_bot import fold, words
 if TYPE_CHECKING:
     from app.services.service_bot import Context, Reply
 
-NODE_TYPES = ("start", "message", "question", "action", "end")
-ACTIONS = ("handoff", "ticket", "link", "account", "tag", "rate", "flow")
+NODE_TYPES = ("start", "message", "question", "ask", "condition", "action", "end")
+ACTIONS = ("handoff", "ticket", "link", "account", "tag", "rate", "flow", "plans")
 # Actions after which the flow carries on to the node they point to; the others end it.
-PASS_THROUGH = ("link", "tag")
+PASS_THROUGH = ("link", "tag", "plans")
+# "ask" steps: what the bot collects and checks.
+INPUTS = ("text", "name", "email", "phone", "number", "country")
+# "condition" steps: what they check. Each has a Yes and a No way out.
+CHECKS = ("has_email", "verified", "agents_online", "answer")
+FIELD = re.compile(r"^[a-z][a-z0-9_]{0,23}$")
+PHONE = re.compile(r"^\+?[0-9][0-9 ()./-]{5,22}$")
 START_ON = ("words", "open")
 MAX_NODES = 80
 MAX_OPTIONS = 8
@@ -48,10 +54,24 @@ SAY = {
     "en": {
         "pick": "Please choose one of the options below.",
         "done": "Thanks! Is there anything else I can help with?",
+        "bad_email": "That doesn't look like an email address. Could you check it?",
+        "bad_phone": "That doesn't look like a phone number. Please include the country code.",
+        "bad_number": "Please answer with a number.",
+        "bad_country": "I couldn't find that country. Could you write its name?",
+        "bad_text": "Sorry, I didn't catch that. Could you write it again?",
+        "yes": "Yes",
+        "no": "No",
     },
     "es": {
         "pick": "Elige una de las opciones de abajo, por favor.",
         "done": "¡Gracias! ¿Te puedo ayudar en algo más?",
+        "bad_email": "Eso no parece un correo electrónico. ¿Puedes revisarlo?",
+        "bad_phone": "Eso no parece un número de teléfono. Incluye el código del país.",
+        "bad_number": "Responde con un número, por favor.",
+        "bad_country": "No encontré ese país. ¿Puedes escribir su nombre?",
+        "bad_text": "Perdona, no lo entendí. ¿Puedes escribirlo otra vez?",
+        "yes": "Sí",
+        "no": "No",
     },
 }
 
@@ -115,6 +135,31 @@ def clean_nodes(raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
             if len(opts) > MAX_OPTIONS:
                 raise FlowError(f"A question can have at most {MAX_OPTIONS} answers.")
             node["options"] = opts
+            node["next"] = None
+        if kind == "ask":
+            if not node["text"]:
+                raise FlowError("A collect-info step needs the question to ask.")
+            inp = str(n.get("input")) if n.get("input") in INPUTS else "text"
+            node["input"] = inp
+            fld = _s(n.get("field"), 24).lower() or inp
+            if not FIELD.match(fld):
+                raise FlowError("Collect-info step: the answer's name uses letters, digits and _.")
+            node["field"] = fld
+        if kind == "condition":
+            check = n.get("check")
+            if check not in CHECKS:
+                raise FlowError("Choose what the condition step checks.")
+            node["check"] = check
+            if check == "answer":
+                node["field"] = _s(n.get("field"), 24).lower()
+                node["value"] = _s(n.get("value"), 80)
+                if not node["field"] or not node["value"]:
+                    raise FlowError("Condition step: choose the answer and the words to look for.")
+            given = {(o or {}).get("id"): (o or {}).get("next") for o in n.get("options") or []}
+            node["options"] = [
+                {"id": f"{nid}y", "label": "Yes", "next": _s(given.get(f"{nid}y"), 24) or None},
+                {"id": f"{nid}n", "label": "No", "next": _s(given.get(f"{nid}n"), 24) or None},
+            ]
             node["next"] = None
         if kind == "action":
             act = n.get("action")
@@ -225,8 +270,16 @@ class _Walk:
     quick: list[str] = field(default_factory=list)
     sources: list[dict[str, Any]] = field(default_factory=list)
     actions: list[str] = field(default_factory=list)
+    cards: list[dict[str, Any]] = field(default_factory=list)
     end: Reply | None = None  # a reply an action made (hand-over, ticket, account...)
     state: dict[str, Any] | None = None
+
+
+def _hit_option(flow: ChatFlow, nid: str, oid: str) -> None:
+    hits = dict(flow.node_hits or {})
+    key = f"{nid}:{oid}"
+    hits[key] = int(hits.get(key, 0)) + 1
+    flow.node_hits = hits
 
 
 def _hit(flow: ChatFlow, nid: str) -> None:
@@ -235,10 +288,38 @@ def _hit(flow: ChatFlow, nid: str) -> None:
     flow.node_hits = hits
 
 
-def run(ctx: Context, flow: ChatFlow, node_id: str | None) -> Reply:
+def fill(text: str, data: dict[str, str]) -> str:
+    """Put the visitor's answers into a text: "Thanks {name}!"."""
+    if not data or "{" not in text:
+        return text
+    return re.sub(r"\{([a-z][a-z0-9_]{0,23})\}", lambda m: data.get(m.group(1), m.group(0)), text)
+
+
+def check(ctx: Context, n: dict[str, Any], data: dict[str, str]) -> bool:
+    """A condition step: is it a yes?"""
+    from app.services import service_bot as sb
+
+    c = n.get("check")
+    if c == "has_email":
+        return bool(ctx.conv.email or data.get("email"))
+    if c == "verified":
+        return bool(ctx.conv.verified_by and ctx.conv.customer_id)
+    if c == "agents_online":
+        return sb.agents_available(ctx)
+    if c == "answer":
+        got = fold(data.get(n.get("field") or "", ""))
+        want = [w for w in (fold(x).strip() for x in str(n.get("value") or "").split(",")) if w]
+        return any(re.search(rf"(^|\W){re.escape(w)}($|\W)", got) for w in want)
+    return False
+
+
+def run(
+    ctx: Context, flow: ChatFlow, node_id: str | None, data: dict[str, str] | None = None
+) -> Reply:
     """Say what the chart says from `node_id` on, up to the next question or the end."""
     from app.services import service_bot as sb
 
+    data = dict(data or {})
     w = _Walk()
     nodes = {n["id"]: n for n in flow.nodes or []}
     cur = node_id
@@ -254,20 +335,29 @@ def run(ctx: Context, flow: ChatFlow, node_id: str | None) -> Reply:
         cur = n.get("next")
         if kind in ("message", "end", "start"):
             if n.get("text"):
-                w.bodies.append(n["text"])
+                w.bodies.append(fill(n["text"], data))
             if kind == "end":
                 break
             continue
-        if kind == "question":
-            w.bodies.append(n["text"])
+        if kind in ("question", "ask"):
+            w.bodies.append(fill(n["text"], data))
             w.quick = [o["label"] for o in n.get("options", [])]
-            w.state = {"id": flow.id, "node": n["id"], "miss": 0}
+            w.state = {"id": flow.id, "node": n["id"], "miss": 0, "data": data}
             finished = False
             break
+        if kind == "condition":
+            yes = check(ctx, n, data)
+            opt = next(
+                (o for o in n.get("options", []) if o["id"].endswith("y" if yes else "n")), None
+            )
+            if opt is not None:
+                _hit_option(flow, n["id"], opt["id"])
+            cur = opt.get("next") if opt else None
+            continue
         # an action
         act = n.get("action")
         if n.get("text"):
-            w.bodies.append(n["text"])
+            w.bodies.append(fill(n["text"], data))
         if act == "link":
             w.sources.append({"title": n.get("label") or n["url"], "url": n["url"]})
             w.actions.append("link")
@@ -283,18 +373,23 @@ def run(ctx: Context, flow: ChatFlow, node_id: str | None) -> Reply:
             elif not ctx.conv.email:
                 w.end = sb.Reply(ctx.say("ticket_email"), "ticket", "ticket_email")
             else:
-                w.end = sb._open_ticket(ctx, _transcript(flow, ctx))
+                w.end = sb._open_ticket(ctx, _transcript(flow, ctx, data))
         elif act == "account":
             w.end = sb.account_reply(ctx)
         elif act == "rate":
             w.actions.append("rate")
+        elif act == "plans":
+            cat = sb.catalogue_reply(ctx, data.get("country") or "plans")
+            if cat is not None:
+                w.bodies.append(cat.body)
+                w.cards += cat.cards
         elif act == "flow":
             other = ctx.db.get(ChatFlow, n.get("flow_id") or "")
             if other is not None and other.tenant_id == flow.tenant_id and other.id != flow.id:
                 flow.finished = (flow.finished or 0) + 1
                 other.runs = (other.runs or 0) + 1
                 st = start_node(other)
-                r = run(ctx, other, st["id"] if st else None)
+                r = run(ctx, other, st["id"] if st else None, data)
                 r.body = "\n\n".join([*w.bodies, r.body]) if w.bodies else r.body
                 return r
     if finished:
@@ -311,14 +406,23 @@ def _reply(ctx: Context, flow: ChatFlow, w: _Walk) -> Reply:
         r.body = "\n\n".join([*w.bodies, r.body]) if w.bodies else r.body
         r.sources = [*w.sources, *r.sources]
         r.actions = [*w.actions, *r.actions]
+        r.cards = [*w.cards, *r.cards]
         return r
     body = "\n\n".join(w.bodies) or SAY.get(ctx.lang, SAY["en"])["done"]
-    r = sb.Reply(body, "flow", intent, quick_replies=w.quick, sources=w.sources, actions=w.actions)
+    r = sb.Reply(
+        body,
+        "flow",
+        intent,
+        quick_replies=w.quick,
+        sources=w.sources,
+        actions=w.actions,
+        cards=w.cards if ctx.beh.get("show_plan_cards", True) else [],
+    )
     r.flow = w.state
     return r
 
 
-def _transcript(flow: ChatFlow, ctx: Context) -> str:
+def _transcript(flow: ChatFlow, ctx: Context, data: dict[str, str] | None = None) -> str:
     """What the visitor answered in the flow, for the ticket."""
     from app.models import ChatMessage
 
@@ -329,7 +433,10 @@ def _transcript(flow: ChatFlow, ctx: Context) -> str:
         .limit(6)
     )
     said = [m.body for m in rows][::-1]
-    return f"{flow.name}: " + " / ".join(said) if said else flow.name
+    text = f"{flow.name}: " + " / ".join(said) if said else flow.name
+    if data:
+        text += "\n\n" + "\n".join(f"{k}: {v}" for k, v in data.items())
+    return text
 
 
 # ================================================================ the visitor's answer
@@ -394,18 +501,19 @@ def continue_flow(ctx: Context, text: str) -> Reply | None:
     if flow is None or not flow.is_active or flow.tenant_id != ctx.bot.tenant_id:
         return None
     node = next((n for n in flow.nodes or [] if n["id"] == st["node"]), None)
-    if node is None or node["type"] != "question":
+    if node is None or node["type"] not in ("question", "ask"):
         return None
+    data = {str(k): str(v) for k, v in (st.get("data") or {}).items()}
+    say = SAY.get(ctx.lang, SAY["en"])
+    if node["type"] == "ask":
+        return _answer_ask(ctx, flow, node, st, data, text)
     opt = pick(node.get("options", []), text)
     if opt is not None:
-        hits = dict(flow.node_hits or {})
-        key = f"{node['id']}:{opt['id']}"
-        hits[key] = int(hits.get(key, 0)) + 1
-        flow.node_hits = hits
+        _hit_option(flow, node["id"], opt["id"])
         if not opt.get("next"):
             flow.finished = (flow.finished or 0) + 1
-            return sb.Reply(SAY.get(ctx.lang, SAY["en"])["done"], "flow", f"flow:{flow.name}"[:60])
-        return run(ctx, flow, opt["next"])
+            return sb.Reply(say["done"], "flow", f"flow:{flow.name}"[:60])
+        return run(ctx, flow, opt["next"], data)
     ft = fold(text)
     leave = (
         int(st.get("miss") or 0) >= 1
@@ -417,12 +525,73 @@ def continue_flow(ctx: Context, text: str) -> Reply | None:
     if leave:
         return None
     r = sb.Reply(
-        SAY.get(ctx.lang, SAY["en"])["pick"] + "\n\n" + node["text"],
+        say["pick"] + "\n\n" + fill(node["text"], data),
         "flow",
         f"flow:{flow.name}"[:60],
         quick_replies=[o["label"] for o in node.get("options", [])],
     )
-    r.flow = {"id": flow.id, "node": node["id"], "miss": 1}
+    r.flow = {"id": flow.id, "node": node["id"], "miss": 1, "data": data}
+    return r
+
+
+def read_input(ctx: Context, kind: str, text: str) -> str | None:
+    """The visitor's answer to a collect-info step, cleaned, or None when it isn't one."""
+    from app.services import service_bot as sb
+
+    t = text.strip()
+    if kind == "email":
+        m = sb.EMAIL.search(t)
+        return m.group(0).lower()[:254] if m else None
+    if kind == "phone":
+        return t if PHONE.match(t) and 6 <= sum(ch.isdigit() for ch in t) <= 15 else None
+    if kind == "number":
+        m = re.search(r"-?\d+(?:[.,]\d+)?", t)
+        return m.group(0).replace(",", ".") if m else None
+    if kind == "country":
+        c = sb.find_country(ctx.db, t)
+        return c.name if c else None
+    if kind == "name":
+        name = re.sub(r"^(my name is|i am|i'm|me llamo|soy)\s+", "", t, flags=re.I).strip(" .!")
+        return name[:120] if name and len(name.split()) <= 5 else None
+    return t[:500] or None
+
+
+def _answer_ask(
+    ctx: Context,
+    flow: ChatFlow,
+    node: dict[str, Any],
+    st: dict[str, Any],
+    data: dict[str, str],
+    text: str,
+) -> Reply | None:
+    from app.services import service_bot as sb
+
+    kind = node.get("input") or "text"
+    value = read_input(ctx, kind, text)
+    if value is not None:
+        data[node.get("field") or kind] = value
+        if kind == "email" and not ctx.conv.email:
+            ctx.conv.email = value
+        if kind == "name" and not ctx.conv.name:
+            ctx.conv.name = value
+        _hit_option(flow, node["id"], "ok")
+        if not node.get("next"):
+            flow.finished = (flow.finished or 0) + 1
+            return sb.Reply(SAY.get(ctx.lang, SAY["en"])["done"], "flow", f"flow:{flow.name}"[:60])
+        return run(ctx, flow, node["next"], data)
+    ft = fold(text)
+    if (
+        int(st.get("miss") or 0) >= 1
+        or sb.HANDOFF_WORDS.search(ft) is not None
+        or text.strip() in (ctx.say("talk_to_person"), ctx.say("raise_ticket"))
+    ):
+        return None
+    r = sb.Reply(
+        SAY.get(ctx.lang, SAY["en"]).get(f"bad_{kind}") or SAY["en"]["bad_text"],
+        "flow",
+        f"flow:{flow.name}"[:60],
+    )
+    r.flow = {"id": flow.id, "node": node["id"], "miss": 1, "data": data}
     return r
 
 
@@ -503,7 +672,24 @@ def template(name: str) -> list[dict[str, Any]]:
                "team.", action="ticket"),
             _n("person", "action", 640, 560, "", action="handoff"),
         ]  # fmt: skip
+    if name == "lead":
+        return [
+            _n("start", "start", 40, 240, nxt="name"),
+            _n("name", "ask", 300, 220, "Happy to help! What's your name?", "email",
+               input="name", field="name"),
+            _n("email", "ask", 600, 220, "Thanks {name}! What's your email, in case we get "
+               "cut off?", "need", input="email", field="email"),
+            _n("need", "ask", 900, 220, "What can we help you with?", "online", input="text",
+               field="need"),
+            {**_n("online", "condition", 1200, 220, check="agents_online"),
+             "options": [{"id": "onliney", "label": "Yes", "next": "agent"},
+                         {"id": "onlinen", "label": "No", "next": "ticket"}]},
+            _n("agent", "action", 1500, 120, "Connecting you with our team now…",
+               action="handoff"),
+            _n("ticket", "action", 1500, 340, "Our team is away right now. I'll open a ticket "
+               "and we'll email you at {email}.", action="ticket"),
+        ]  # fmt: skip
     return [_n("start", "start", 40, 200)]
 
 
-TEMPLATES = ("blank", "yes_no", "menu")
+TEMPLATES = ("blank", "yes_no", "menu", "lead")

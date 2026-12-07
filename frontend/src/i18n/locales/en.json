@@ -8726,7 +8726,11 @@
         "tag": "→ Tags the chat #{tag}",
         "rate": "→ Asks the customer to rate the chat",
         "flow": "→ Goes on to another flow{flow}",
-        "link": "→ Shows a link"
+        "link": "→ Shows a link",
+        "plans": "→ Shows plan cards for {country}",
+        "anyCountry": "the country they gave",
+        "check": "Checks: {check}. Pick what happens in the test:",
+        "asks": "Type the answer to go on"
       },
       "how": {
         "title": "How to draw a flow",
@@ -8735,7 +8739,8 @@
         "drop": "Let go on an empty spot to add the next step right there, already joined.",
         "move": "Drag steps to move them; drag the background to move around; Ctrl + scroll zooms.",
         "remove": "Click a line to remove it; select a step and press Delete to remove the step. Ctrl+Z undoes.",
-        "try": "Try it walks through the flow like a customer, lighting up each step."
+        "try": "Try it walks through the flow like a customer, lighting up each step.",
+        "palette": "Drag a step from the Steps list onto an answer (Yes, No or any option) or onto a step to add it right after, already joined. The + next to an open answer does the same."
       },
       "group": {
         "steps": "Steps",
@@ -8753,7 +8758,10 @@
         "action_account": "Show their eSIMs",
         "action_tag": "Tag the chat",
         "action_rate": "Ask for a rating",
-        "action_flow": "Go to another flow"
+        "action_flow": "Go to another flow",
+        "ask": "Collect info",
+        "condition": "Check (if / else)",
+        "action_plans": "Show plans"
       },
       "kindHint": {
         "start": "Where the flow begins",
@@ -8767,7 +8775,10 @@
         "action_account": "Their eSIMs and orders, once verified",
         "action_tag": "Marks the chat for the inbox and reports, then goes on",
         "action_rate": "The customer rates the chat",
-        "action_flow": "Carries on in another flow"
+        "action_flow": "Carries on in another flow",
+        "ask": "Asks for a name, email, phone… and keeps the answer",
+        "condition": "Goes Yes or No by a check, without asking",
+        "action_plans": "Plan cards for the country they gave, then goes on"
       },
       "field": {
         "name": "Name",
@@ -8798,15 +8809,28 @@
           "message": "What the bot says",
           "question": "The question",
           "action": "Message first (optional)",
-          "end": "Last message (optional)"
+          "end": "Last message (optional)",
+          "ask": "What the bot asks",
+          "condition": "Note for your team (optional)"
         },
         "textHint": {
           "start": "Said when the flow starts, before the first step.",
           "message": "**bold**, *italic*, links and lists work in the chat.",
           "question": "Keep it short; the answers show as buttons below it.",
           "action": "Said just before the action.",
-          "end": "The bot answers as usual after this."
-        }
+          "end": "The bot answers as usual after this.",
+          "ask": "Use {name}, {email} or any answer's name to put earlier answers in a text.",
+          "condition": "Not shown to customers."
+        },
+        "input": "Answer type",
+        "saveAs": "Keep the answer as",
+        "saveAsHint": "Use it in later texts as {example}. Letters, digits and _.",
+        "check": "Check",
+        "checkField": "Which answer",
+        "checkValue": "Contains any of",
+        "checkValueHint": "Words separated by commas, e.g. refund, money back",
+        "yesGoTo": "If yes, go to",
+        "noGoTo": "If not, go to"
       },
       "startOn": {
         "words": "From a button or words",
@@ -8831,7 +8855,8 @@
         "yesno": "Did that help?",
         "option": "Answer {n}",
         "end": "Thanks! Anything else?",
-        "linkLabel": "Open the page"
+        "linkLabel": "Open the page",
+        "ask": "What's your email?"
       },
       "template": {
         "menu": {
@@ -8845,8 +8870,42 @@
         "blank": {
           "name": "Blank flow",
           "hint": "Just the start. Draw everything yourself."
+        },
+        "lead": {
+          "name": "Collect details",
+          "hint": "Asks name, email and need, then a person if online or a ticket if not."
         }
-      }
+      },
+      "input": {
+        "text": "Any text",
+        "name": "Name",
+        "email": "Email",
+        "phone": "Phone number",
+        "number": "Number",
+        "country": "Country"
+      },
+      "inputHint": {
+        "text": "Anything they write.",
+        "name": "Also saved as the chat's name.",
+        "email": "Checked, and saved as the chat's email (used for tickets).",
+        "phone": "Checked: digits with the country code.",
+        "number": "Checked: must contain a number.",
+        "country": "Checked against the country list; Show plans uses it."
+      },
+      "check": {
+        "has_email": "We have their email",
+        "verified": "They've proved who they are",
+        "agents_online": "Someone from the team is online",
+        "answer": "An answer contains words"
+      },
+      "palette": {
+        "title": "Steps",
+        "hint": "Drag onto an answer or a step's dot to add it after it. Click to add after the selected step.",
+        "hide": "Hide steps",
+        "show": "Show steps"
+      },
+      "dropHere": "Drop here",
+      "addNext": "Add the next step here"
     }
   },
   "support": {

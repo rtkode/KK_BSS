@@ -176,3 +176,66 @@ def test_flow_on_open_links_and_tags(admin: Session) -> None:
     assert acme.delete(f"{API}/flows/{flow['id']}").status_code == 422
     assert acme.delete(f"{API}/flows/{other.json()['id']}").status_code == 204
     assert acme.delete(f"{API}/flows/{flow['id']}").status_code == 204
+
+
+def test_collect_info_and_conditions(admin: Session) -> None:
+    assert sf.problems(sf.clean_nodes(sf.template("lead"))) == []
+    # A condition always has its Yes and No ways out, whatever the editor sent.
+    cond = _node("c", "condition", check="verified", options=[_opt("cy", "x", "s")])
+    c = sf.clean_nodes([_node("s", "start", next="c"), cond])
+    assert [(o["id"], o["next"]) for o in c[1]["options"]] == [("cy", "s"), ("cn", None)]
+
+    acme_id, acme = partner_with_admin(admin, "Acme")
+    _enable(admin, acme_id)
+    bot = _bot(acme, behaviour={"ai_enabled": False})
+    nodes = [
+        _node("s", "start", next="name"),
+        _node("name", "ask", text="Your name?", input="name", field="name", next="mail"),
+        _node("mail", "ask", text="Hi {name}! Your email?", input="email", next="topic"),
+        _node("topic", "ask", text="What is it about?", field="topic", next="c"),
+        _node(
+            "c",
+            "condition",
+            check="answer",
+            field="topic",
+            value="refund, money back",
+            options=[_opt("cy", "Yes", "r"), _opt("cn", "No", "e")],
+        ),
+        _node("r", "message", text="Refunds take 5 days, {name}.", next="has"),
+        _node(
+            "has",
+            "condition",
+            check="has_email",
+            options=[_opt("hasy", "Yes", "e2"), _opt("hasn", "No", None)],
+        ),
+        _node("e2", "end", text="We'll write to {email}."),
+        _node("e", "end", text="Thanks!"),
+    ]
+    r = acme.post(
+        f"{API}/flows",
+        json={"name": "Lead", "start_on": "open", "is_active": True, "nodes": nodes},
+    )
+    assert r.status_code == 201, r.text
+    flow = r.json()
+    key = bot["public_key"]
+    conv = _start(acme, key)
+    assert conv["messages"][-1]["body"] == "Your name?"
+    assert (
+        _last_bot(_say(acme, key, conv, "My name is Ana Lopez"))["body"]
+        == "Hi Ana Lopez! Your email?"
+    )
+    # A bad email is asked again once, with a hint.
+    assert "email" in _last_bot(_say(acme, key, conv, "not sure"))["body"]
+    assert _last_bot(_say(acme, key, conv, "ana@acme.test"))["body"] == "What is it about?"
+    m = _last_bot(_say(acme, key, conv, "I want my money back"))
+    assert m["body"] == "Refunds take 5 days, Ana Lopez.\n\nWe'll write to ana@acme.test."
+    c = acme.get(f"{API}/conversations/{conv['id']}").json()
+    assert c["email"] == "ana@acme.test" and c["name"] == "Ana Lopez"
+    hits = acme.get(f"{API}/flows/{flow['id']}").json()["node_hits"]
+    assert hits["c:cy"] == 1 and hits["has:hasy"] == 1 and hits["mail"] == 1
+
+    # The other way through the condition.
+    conv = _start(acme, key, visitor_id="v2")
+    for said in ("Bo", "bo@acme.test", "a question about plans"):
+        st = _say(acme, key, conv, said)
+    assert _last_bot(st)["body"] == "Thanks!"

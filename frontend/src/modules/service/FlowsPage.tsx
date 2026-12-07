@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, Headphones, MessagesSquare, MousePointerClick, Plus, Sparkles, Workflow, Zap } from "lucide-react";
+import { AlertTriangle, ArrowRight, ClipboardList, Headphones, MessagesSquare, MousePointerClick, Plus, Sparkles, Workflow, Zap } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, call } from "@/api/client";
@@ -101,7 +101,7 @@ function NewFlow({ tenant, bot, onClose }: { tenant: string; bot: string; onClos
     })),
     onSuccess: (f) => { void changed(); nav(`/service/flows/${f.id}`); },
   });
-  const icons = { menu: Sparkles, yes_no: MessagesSquare, blank: Plus } as const;
+  const icons = { menu: Sparkles, lead: ClipboardList, yes_no: MessagesSquare, blank: Plus } as const;
   return (
     <Modal title={t("service.flows.new.title")} onClose={onClose} wide>
       <div className="space-y-4">
@@ -116,7 +116,7 @@ function NewFlow({ tenant, bot, onClose }: { tenant: string; bot: string; onClos
         <Field label={t("service.flows.field.name")} value={name} onChange={(e) => setName(e.target.value)} placeholder={t(`service.flows.template.${tpl}.name`)} maxLength={120} />
         <div>
           <span className="mb-2 block text-sm font-medium text-slate-700">{t("service.flows.new.startFrom")}</span>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {TEMPLATES.map((k) => {
               const Icon = icons[k];
               return (
