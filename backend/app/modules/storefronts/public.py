@@ -142,9 +142,15 @@ def domain_check(request: Request, db: DbDep, settings: SettingsDep,
 
 @router.get(f"{STORE_API}/stores/{{slug}}")
 def store(slug: str, request: Request, db: DbDep, settings: SettingsDep,
-          preview: str | None = Preview) -> dict[str, Any]:  # fmt: skip
+          preview: str | None = Preview, draft: bool = False) -> dict[str, Any]:  # fmt: skip
     shop = _shop(request, db, settings, slug, preview)
-    return svc.store_info(db, settings, shop, _api_base(shop.tenant.slug))
+    return svc.store_info(db, settings, shop, _api_base(shop.tenant.slug),
+                          draft=_draft(settings, shop, preview, draft))  # fmt: skip
+
+
+def _draft(settings: Settings, shop: svc.Shop, preview: str | None, asked: bool) -> bool:
+    """The builder's draft instead of the published layout: only with a valid preview link."""
+    return asked and svc.check_preview(settings, preview, shop.tenant.id)
 
 
 @router.get(f"{STORE_API}/stores/{{slug}}/destinations")
@@ -482,6 +488,22 @@ def order_status(slug: str, order_id: str, request: Request, db: DbDep, settings
     return _order_out(o)
 
 
+@router.get(f"{STORE_API}/stores/{{slug}}/media/{{name}}", include_in_schema=False)
+def builder_media(slug: str, name: str, request: Request, db: DbDep,
+                  settings: SettingsDep) -> FileResponse:  # fmt: skip
+    """A picture uploaded in the shop's builder (only the shop's own)."""
+    _limit(request)
+    shop = svc.by_slug(db, slug)
+    if shop is None or name not in (shop.storefront.layout_assets or []):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    path = media_path(settings, name)
+    if path is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    # The name changes with each upload, so it can be kept a long time.
+    return FileResponse(path, headers={"Cache-Control": "public, max-age=86400",
+                                       "Access-Control-Allow-Origin": "*"})  # fmt: skip
+
+
 @router.get(f"{STORE_API}/stores/{{slug}}/logo", include_in_schema=False)
 @router.get(f"{STORE_API}/stores/{{slug}}/favicon", include_in_schema=False)
 def logo(slug: str, request: Request, db: DbDep, settings: SettingsDep) -> FileResponse:
@@ -540,7 +562,8 @@ def _serve(request: Request, db: Session, settings: Settings, shop: svc.Shop | N
     if entry is None:
         return HTMLResponse(NOT_OPEN, status_code=404, headers=headers)
     base = _api_base(shop.tenant.slug)
-    info = svc.store_info(db, settings, shop, base)
+    asked = request.query_params.get("draft") == "1"
+    info = svc.store_info(db, settings, shop, base, draft=_draft(settings, shop, preview, asked))
     ok_preview = preview if preview and not svc.is_open(db, shop) else None
     html = svc.inject(entry.read_text("utf-8"), svc.config_script(info, base, ok_preview))
     headers["Cache-Control"] = "no-store"

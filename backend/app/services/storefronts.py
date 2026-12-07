@@ -40,6 +40,7 @@ from app.models import (
 )
 from app.services import catalogues as cat
 from app.services import customers
+from app.services import storefront_builder as builder
 from app.services import storefront_templates as tpl
 from app.services import suppliers as supplier_svc
 from app.services import tokens as token_svc
@@ -298,8 +299,10 @@ def shop_favicon(sf: Storefront, b: Branding | None) -> str | None:
     return sf.favicon_file or (b.favicon_file if b else None)
 
 
-def store_info(db: Session, settings: Settings, shop: Shop, api_base: str) -> dict[str, Any]:
-    """The shop's name, look and texts, as the template gets them."""
+def store_info(db: Session, settings: Settings, shop: Shop, api_base: str, *,
+               draft: bool = False) -> dict[str, Any]:  # fmt: skip
+    """The shop's name, look and texts, as the template gets them. `draft` (a preview link that
+    asks for it) gives the builder's unpublished draft as the layout."""
     sf, t = shop.storefront, shop.tenant
     b = db.get(Branding, t.id)
     v = sf.version
@@ -329,6 +332,9 @@ def store_info(db: Session, settings: Settings, shop: Shop, api_base: str) -> di
         # The shop's own token (see services/tokens.py), or null when tokens are off. Paying
         # with tokens and topping up need a signed-in customer, so customer accounts too.
         "tokens": tokens_info(db, t.id, card.currency if card else None),
+        # The builder's pages and blocks (templates with a builder), else null. Uploaded
+        # pictures are "asset:<name>", served at {api}/media/<name>.
+        "layout": builder.shop_layout(sf, draft) if v else None,
     }
 
 

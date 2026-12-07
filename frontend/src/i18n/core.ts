@@ -82,7 +82,7 @@ export function translate(lang: string, key: string, vars?: Vars): string {
 }
 
 /** Text that arrives in English (menu labels, API messages): translated if the language has it. */
-export function translateText(lang: string, area: "menu" | "server", english: string): string {
+export function translateText(lang: string, area: "menu" | "server" | "builderText", english: string): string {
   const dict = LOCALES[lang]?.[area];
   const hit = typeof dict === "object" ? dict[english] : undefined;
   return typeof hit === "string" ? hit : english;

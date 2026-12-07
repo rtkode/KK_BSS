@@ -102,6 +102,8 @@ class ShopTemplateOut(BaseModel):
     shops: int
     versions: list[TemplateVersionOut]
     created_at: datetime
+    # The latest version has the drag-and-drop builder.
+    builder: bool = False
 
 
 class TemplatesOut(BaseModel):
@@ -164,6 +166,10 @@ class StorefrontOut(BaseModel):
     favicon_url: str | None
     own_logo: bool
     own_favicon: bool
+    # The shop's template version has the drag-and-drop builder (Builder page).
+    builder: bool = False
+    builder_published_at: datetime | None = None
+    builder_changed: bool = False
 
 
 class StorefrontIn(BaseModel):
@@ -238,6 +244,7 @@ def _template_out(t: StorefrontTemplate, usage: dict[str, int]) -> ShopTemplateO
         latest_version_id=latest.id if latest else None,
         preview_url=_preview_url(latest) if latest else None,
         shops=sum(v.shops for v in versions), versions=versions, created_at=t.created_at,
+        builder=bool(latest and latest.manifest.get("builder")),
     )  # fmt: skip
 
 
@@ -339,6 +346,9 @@ def _out(
         logo_url=media_url(svc.shop_logo(sf, t, b) if sf else (_b_logo(b) or t.logo_file)),
         favicon_url=media_url(svc.shop_favicon(sf, b) if sf else (b.favicon_file if b else None)),
         own_logo=bool(sf and sf.logo_file), own_favicon=bool(sf and sf.favicon_file),
+        builder=bool(sf and sf.version and sf.version.manifest.get("builder")),
+        builder_published_at=sf.layout_published_at if sf else None,
+        builder_changed=bool(sf and sf.layout_draft is not None),
     )  # fmt: skip
 
 

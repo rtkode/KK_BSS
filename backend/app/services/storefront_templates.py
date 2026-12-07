@@ -28,6 +28,7 @@ shop's data at run time (see services/storefronts.py), so one upload serves ever
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
@@ -83,6 +84,9 @@ COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,63}$")
 PHONE = re.compile(r"^[+0-9 ().-]{3,30}$")
 URL = re.compile(r"^(https?://|mailto:|tel:|#|/)\S*$")
+
+
+_CHECKED_BUILDERS: set[str] = set()
 
 
 class TemplateError(ValueError):
@@ -168,6 +172,21 @@ class Manifest(BaseModel):
     # What the template can sell: "esim", "psim" (informational for now).
     sells: list[Literal["esim", "psim"]] = Field(default_factory=lambda: ["esim"])  # type: ignore[arg-type]
     settings: list[SettingField] = Field(default_factory=list, max_length=80)
+    # The drag-and-drop builder's blocks, pages and presets (services/storefront_builder.py).
+    builder: dict[str, Any] | None = None
+
+    @field_validator("builder")
+    @classmethod
+    def _builder(cls, v: dict[str, Any] | None) -> dict[str, Any] | None:
+        if v is not None:
+            from app.services.storefront_builder import parse_spec
+
+            # Checked once per spec: the manifest is read on every shop page.
+            sig = hashlib.sha256(json.dumps(v, sort_keys=True).encode()).hexdigest()
+            if sig not in _CHECKED_BUILDERS:
+                parse_spec(v)
+                _CHECKED_BUILDERS.add(sig)
+        return v
 
     @field_validator("key")
     @classmethod

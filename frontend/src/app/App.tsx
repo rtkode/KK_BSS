@@ -40,6 +40,7 @@ import { WalletPage, WalletsPage } from "@/modules/wallets/WalletsPage";
 import { AccountTokensPage, TokensPage } from "@/modules/tokens/TokensPage";
 import { StorefrontEditor } from "@/modules/storefronts/StorefrontEditor";
 import { StorefrontsPage } from "@/modules/storefronts/StorefrontsPage";
+import { BuilderPage } from "@/modules/storefronts/builder/BuilderPage";
 import { DashboardPage } from "@/modules/dashboard/DashboardPage";
 import { RolesPage, UsersPage } from "@/modules/iam/RolesPage";
 import { NetworkPage } from "@/modules/network/NetworkPage";
@@ -84,6 +85,7 @@ export function App() {
       <Route path="/login/mfa-setup" element={<Gate area="auth"><MfaSetupPage /></Gate>} />
       <Route path="/login/mfa" element={<Gate area="auth"><MfaVerifyPage /></Gate>} />
       <Route path="/login/next" element={<Gate area="auth"><></></Gate>} />
+      <Route path="/storefronts/:tenantId/builder" element={<Gate area="app"><Need any={["storefront.view"]}><BuilderPage /></Need></Gate>} />
       <Route element={<Gate area="app"><AdminLayout /></Gate>}>
         <Route index element={<DashboardPage />} />
         <Route path="settings" element={<SettingsHomePage />} />

@@ -7996,6 +7996,354 @@
         }
       }
     },
+    "/api/v1/storefronts/{tenant_id}/builder": {
+      "get": {
+        "tags": [
+          "storefronts"
+        ],
+        "summary": "Get Builder",
+        "operationId": "get_builder_api_v1_storefronts__tenant_id__builder_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuilderOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storefronts/{tenant_id}/builder/draft": {
+      "put": {
+        "tags": [
+          "storefronts"
+        ],
+        "summary": "Save Draft",
+        "description": "The partner's work in progress (the builder saves it as they go).",
+        "operationId": "save_draft_api_v1_storefronts__tenant_id__builder_draft_put",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storefronts/{tenant_id}/builder/publish": {
+      "post": {
+        "tags": [
+          "storefronts"
+        ],
+        "summary": "Publish",
+        "description": "The draft becomes what customers see, and is kept in the history.",
+        "operationId": "publish_api_v1_storefronts__tenant_id__builder_publish_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuilderOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storefronts/{tenant_id}/builder/discard": {
+      "post": {
+        "tags": [
+          "storefronts"
+        ],
+        "summary": "Discard",
+        "description": "Throw the draft away: back to what customers see.",
+        "operationId": "discard_api_v1_storefronts__tenant_id__builder_discard_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuilderOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storefronts/{tenant_id}/builder/history/{layout_id}/restore": {
+      "post": {
+        "tags": [
+          "storefronts"
+        ],
+        "summary": "Restore",
+        "description": "An earlier published layout becomes the draft (publish it to put it live again).",
+        "operationId": "restore_api_v1_storefronts__tenant_id__builder_history__layout_id__restore_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "layout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Layout Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuilderOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storefronts/{tenant_id}/builder/assets": {
+      "post": {
+        "tags": [
+          "storefronts"
+        ],
+        "summary": "Upload Asset",
+        "description": "A picture for the builder (PNG, JPG or WebP, up to 5 MB).",
+        "operationId": "upload_asset_api_v1_storefronts__tenant_id__builder_assets_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_asset_api_v1_storefronts__tenant_id__builder_assets_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuilderAsset"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storefronts/{tenant_id}/builder/assets/{name}": {
+      "delete": {
+        "tags": [
+          "storefronts"
+        ],
+        "summary": "Remove Asset",
+        "description": "Take a picture out of the shop's list. One the draft, the live shop or a kept version\nstill uses stays.",
+        "operationId": "remove_asset_api_v1_storefronts__tenant_id__builder_assets__name__delete",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/storefronts/templates": {
       "get": {
         "tags": [
@@ -22093,6 +22441,16 @@
               ],
               "title": "Preview"
             }
+          },
+          {
+            "name": "draft",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Draft"
+            }
           }
         ],
         "responses": {
@@ -28129,6 +28487,20 @@
         ],
         "title": "Body_upload_asset_api_v1_campaigns_assets_post"
       },
+      "Body_upload_asset_api_v1_storefronts__tenant_id__builder_assets_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_asset_api_v1_storefronts__tenant_id__builder_assets_post"
+      },
       "Body_upload_avatar_api_v1_service_bots__bot_id__avatar_post": {
         "properties": {
           "file": {
@@ -29124,6 +29496,224 @@
           "count"
         ],
         "title": "Bucket"
+      },
+      "BuilderAsset": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "ref",
+          "url"
+        ],
+        "title": "BuilderAsset"
+      },
+      "BuilderOut": {
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "shop_name": {
+            "type": "string",
+            "title": "Shop Name"
+          },
+          "template": {
+            "$ref": "#/components/schemas/BuilderTemplate"
+          },
+          "spec": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Spec"
+          },
+          "draft": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Draft"
+          },
+          "published": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "published_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published By"
+          },
+          "changed": {
+            "type": "boolean",
+            "title": "Changed"
+          },
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/BuilderAsset"
+            },
+            "type": "array",
+            "title": "Assets"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/BuilderVersion"
+            },
+            "type": "array",
+            "title": "History"
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage"
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open"
+          },
+          "preview_url": {
+            "type": "string",
+            "title": "Preview Url"
+          },
+          "store_api": {
+            "type": "string",
+            "title": "Store Api"
+          },
+          "preview_token": {
+            "type": "string",
+            "title": "Preview Token"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tenant_id",
+          "shop_name",
+          "template",
+          "spec",
+          "draft",
+          "published",
+          "published_at",
+          "published_by",
+          "changed",
+          "assets",
+          "history",
+          "can_manage",
+          "open",
+          "preview_url",
+          "store_api",
+          "preview_token",
+          "address"
+        ],
+        "title": "BuilderOut"
+      },
+      "BuilderTemplate": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "version"
+        ],
+        "title": "BuilderTemplate"
+      },
+      "BuilderVersion": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "blocks": {
+            "type": "integer",
+            "title": "Blocks"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "note",
+          "blocks",
+          "created_by",
+          "created_at"
+        ],
+        "title": "BuilderVersion"
       },
       "BulkAction": {
         "properties": {
@@ -40370,6 +40960,45 @@
         ],
         "title": "DocumentOut"
       },
+      "DraftIn": {
+        "properties": {
+          "layout": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Layout"
+          }
+        },
+        "type": "object",
+        "required": [
+          "layout"
+        ],
+        "title": "DraftIn"
+      },
+      "DraftOut": {
+        "properties": {
+          "draft": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Draft"
+          },
+          "changed": {
+            "type": "boolean",
+            "title": "Changed"
+          },
+          "saved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Saved At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "draft",
+          "changed",
+          "saved_at"
+        ],
+        "title": "DraftOut"
+      },
       "EffectiveLine": {
         "properties": {
           "data_per_mb": {
@@ -49980,6 +50609,24 @@
         ],
         "title": "ProviderOut"
       },
+      "PublishIn": {
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "title": "PublishIn"
+      },
       "QueriesOut": {
         "properties": {
           "statements": {
@@ -56344,6 +56991,11 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "builder": {
+            "type": "boolean",
+            "title": "Builder",
+            "default": false
           }
         },
         "type": "object",
@@ -59067,6 +59719,28 @@
           "own_favicon": {
             "type": "boolean",
             "title": "Own Favicon"
+          },
+          "builder": {
+            "type": "boolean",
+            "title": "Builder",
+            "default": false
+          },
+          "builder_published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Builder Published At"
+          },
+          "builder_changed": {
+            "type": "boolean",
+            "title": "Builder Changed",
+            "default": false
           }
         },
         "type": "object",

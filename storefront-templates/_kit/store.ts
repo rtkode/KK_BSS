@@ -31,6 +31,8 @@ export type StoreInfo = {
   accounts?: boolean;
   /** The shop's subscriber tokens, when they are on (see _kit/tokens.tsx). */
   tokens?: TokenInfo | null;
+  /** The builder's pages and blocks, for templates with a builder (see studio/). */
+  layout?: unknown;
 };
 
 type Config = { api: string; preview: string | null; store: StoreInfo };

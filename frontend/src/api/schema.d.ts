@@ -2663,6 +2663,144 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefronts/{tenant_id}/builder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Builder */
+        get: operations["get_builder_api_v1_storefronts__tenant_id__builder_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefronts/{tenant_id}/builder/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Draft
+         * @description The partner's work in progress (the builder saves it as they go).
+         */
+        put: operations["save_draft_api_v1_storefronts__tenant_id__builder_draft_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefronts/{tenant_id}/builder/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish
+         * @description The draft becomes what customers see, and is kept in the history.
+         */
+        post: operations["publish_api_v1_storefronts__tenant_id__builder_publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefronts/{tenant_id}/builder/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discard
+         * @description Throw the draft away: back to what customers see.
+         */
+        post: operations["discard_api_v1_storefronts__tenant_id__builder_discard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefronts/{tenant_id}/builder/history/{layout_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore
+         * @description An earlier published layout becomes the draft (publish it to put it live again).
+         */
+        post: operations["restore_api_v1_storefronts__tenant_id__builder_history__layout_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefronts/{tenant_id}/builder/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Asset
+         * @description A picture for the builder (PNG, JPG or WebP, up to 5 MB).
+         */
+        post: operations["upload_asset_api_v1_storefronts__tenant_id__builder_assets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefronts/{tenant_id}/builder/assets/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Asset
+         * @description Take a picture out of the shop's list. One the draft, the live shop or a kept version
+         *     still uses stays.
+         */
+        delete: operations["remove_asset_api_v1_storefronts__tenant_id__builder_assets__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/storefronts/templates": {
         parameters: {
             query?: never;
@@ -8494,6 +8632,11 @@ export interface components {
             /** File */
             file: string;
         };
+        /** Body_upload_asset_api_v1_storefronts__tenant_id__builder_assets_post */
+        Body_upload_asset_api_v1_storefronts__tenant_id__builder_assets_post: {
+            /** File */
+            file: string;
+        };
         /** Body_upload_avatar_api_v1_service_bots__bot_id__avatar_post */
         Body_upload_avatar_api_v1_service_bots__bot_id__avatar_post: {
             /** File */
@@ -8774,6 +8917,85 @@ export interface components {
             key: string;
             /** Count */
             count: number;
+        };
+        /** BuilderAsset */
+        BuilderAsset: {
+            /** Name */
+            name: string;
+            /** Ref */
+            ref: string;
+            /** Url */
+            url: string;
+        };
+        /** BuilderOut */
+        BuilderOut: {
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Shop Name */
+            shop_name: string;
+            template: components["schemas"]["BuilderTemplate"];
+            /** Spec */
+            spec: {
+                [key: string]: unknown;
+            };
+            /** Draft */
+            draft: {
+                [key: string]: unknown;
+            };
+            /** Published */
+            published: {
+                [key: string]: unknown;
+            } | null;
+            /** Published At */
+            published_at: string | null;
+            /** Published By */
+            published_by: string | null;
+            /** Changed */
+            changed: boolean;
+            /** Assets */
+            assets: components["schemas"]["BuilderAsset"][];
+            /** History */
+            history: components["schemas"]["BuilderVersion"][];
+            /** Can Manage */
+            can_manage: boolean;
+            /** Open */
+            open: boolean;
+            /** Preview Url */
+            preview_url: string;
+            /** Store Api */
+            store_api: string;
+            /** Preview Token */
+            preview_token: string;
+            /** Address */
+            address: string;
+        };
+        /** BuilderTemplate */
+        BuilderTemplate: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Version */
+            version: string;
+        };
+        /** BuilderVersion */
+        BuilderVersion: {
+            /** Id */
+            id: string;
+            /** Note */
+            note: string | null;
+            /** Blocks */
+            blocks: number;
+            /** Created By */
+            created_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** BulkAction */
         BulkAction: {
@@ -12194,6 +12416,27 @@ export interface components {
             /** Document Number */
             document_number: string | null;
         };
+        /** DraftIn */
+        DraftIn: {
+            /** Layout */
+            layout: {
+                [key: string]: unknown;
+            };
+        };
+        /** DraftOut */
+        DraftOut: {
+            /** Draft */
+            draft: {
+                [key: string]: unknown;
+            };
+            /** Changed */
+            changed: boolean;
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+        };
         /** EffectiveLine */
         EffectiveLine: {
             /** Data Per Mb */
@@ -15230,6 +15473,11 @@ export interface components {
             /** Steps */
             steps: string[];
         };
+        /** PublishIn */
+        PublishIn: {
+            /** Note */
+            note?: string | null;
+        };
         /** QueriesOut */
         QueriesOut: {
             /** Statements */
@@ -17037,6 +17285,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Builder
+             * @default false
+             */
+            builder: boolean;
         };
         /** SimCreate */
         SimCreate: {
@@ -17774,6 +18027,18 @@ export interface components {
             own_logo: boolean;
             /** Own Favicon */
             own_favicon: boolean;
+            /**
+             * Builder
+             * @default false
+             */
+            builder: boolean;
+            /** Builder Published At */
+            builder_published_at?: string | null;
+            /**
+             * Builder Changed
+             * @default false
+             */
+            builder_changed: boolean;
         };
         /** SubFieldOut */
         SubFieldOut: {
@@ -25468,6 +25733,235 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PromotionDetail"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_builder_api_v1_storefronts__tenant_id__builder_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuilderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_draft_api_v1_storefronts__tenant_id__builder_draft_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publish_api_v1_storefronts__tenant_id__builder_publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuilderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discard_api_v1_storefronts__tenant_id__builder_discard_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuilderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_api_v1_storefronts__tenant_id__builder_history__layout_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                layout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuilderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_asset_api_v1_storefronts__tenant_id__builder_assets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_asset_api_v1_storefronts__tenant_id__builder_assets_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuilderAsset"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_asset_api_v1_storefronts__tenant_id__builder_assets__name__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -33849,6 +34343,7 @@ export interface operations {
         parameters: {
             query?: {
                 preview?: string | null;
+                draft?: boolean;
             };
             header?: never;
             path: {

@@ -1,0 +1,2728 @@
+{
+  "key": "studio",
+  "name": "Studio",
+  "version": "1.0.0",
+  "description": "Build your own shop by drag and drop: 30 blocks (hero, destinations, plans, offers, wallet, reviews, questions…), your own pages, colours and fonts. Starts from a Travel, Operator or Minimal layout.",
+  "author": "KK BSS",
+  "entry": "index.html",
+  "preview": "preview.png",
+  "sells": [
+    "esim"
+  ],
+  "settings": [
+    {
+      "key": "offers_look",
+      "label": "How offers look at checkout",
+      "type": "select",
+      "group": "Checkout",
+      "options": [
+        "ticket",
+        "elegant",
+        "detailed",
+        "compact",
+        "minimal"
+      ],
+      "default": "ticket",
+      "preview": "#/offers-look"
+    },
+    {
+      "key": "offers_animate",
+      "label": "Animate offers",
+      "type": "boolean",
+      "group": "Checkout",
+      "default": true
+    },
+    {
+      "key": "checkout_notice",
+      "label": "Note when payment isn't open",
+      "type": "text",
+      "group": "Checkout",
+      "default": "Online payment is coming soon. You can check your plan and price now."
+    }
+  ],
+  "builder": {
+    "pages": [
+      {
+        "key": "home",
+        "label": "Home",
+        "route": "#/"
+      },
+      {
+        "key": "destinations",
+        "label": "All destinations",
+        "route": "#/destinations",
+        "core": "destination_list"
+      },
+      {
+        "key": "country",
+        "label": "A country's plans",
+        "route": "#/d/{country}",
+        "core": "country_plans"
+      }
+    ],
+    "custom_pages": 12,
+    "theme": [
+      {
+        "key": "color_primary",
+        "label": "Main colour",
+        "type": "color",
+        "default": "#2563EB",
+        "group": "Colours"
+      },
+      {
+        "key": "color_accent",
+        "label": "Accent colour",
+        "type": "color",
+        "default": "#F59E0B",
+        "group": "Colours"
+      },
+      {
+        "key": "color_bg",
+        "label": "Page background",
+        "type": "color",
+        "default": "#FFFFFF",
+        "group": "Colours"
+      },
+      {
+        "key": "color_surface",
+        "label": "Panels and cards",
+        "type": "color",
+        "default": "#F4F6FB",
+        "group": "Colours"
+      },
+      {
+        "key": "color_text",
+        "label": "Text",
+        "type": "color",
+        "default": "#0F172A",
+        "group": "Colours"
+      },
+      {
+        "key": "color_muted",
+        "label": "Quiet text",
+        "type": "color",
+        "default": "#5B6479",
+        "group": "Colours"
+      },
+      {
+        "key": "color_dark",
+        "label": "Dark sections",
+        "type": "color",
+        "default": "#0B1220",
+        "group": "Colours"
+      },
+      {
+        "key": "font_heading",
+        "label": "Headings font",
+        "type": "select",
+        "options": [
+          "jakarta",
+          "inter",
+          "outfit",
+          "space",
+          "fraunces",
+          "system"
+        ],
+        "default": "jakarta",
+        "group": "Text"
+      },
+      {
+        "key": "font_body",
+        "label": "Body font",
+        "type": "select",
+        "options": [
+          "jakarta",
+          "inter",
+          "outfit",
+          "space",
+          "fraunces",
+          "system"
+        ],
+        "default": "inter",
+        "group": "Text"
+      },
+      {
+        "key": "heading_weight",
+        "label": "Headings weight",
+        "type": "select",
+        "options": [
+          "500",
+          "600",
+          "700",
+          "800"
+        ],
+        "default": "700",
+        "group": "Text"
+      },
+      {
+        "key": "base_size",
+        "label": "Text size",
+        "type": "number",
+        "default": 16,
+        "group": "Text",
+        "min": 14,
+        "max": 19,
+        "step": 1,
+        "unit": "px"
+      },
+      {
+        "key": "heading_case",
+        "label": "Headings case",
+        "type": "select",
+        "options": [
+          "normal",
+          "uppercase"
+        ],
+        "default": "normal",
+        "group": "Text"
+      },
+      {
+        "key": "radius",
+        "label": "Corner rounding",
+        "type": "number",
+        "default": 14,
+        "group": "Shapes",
+        "min": 0,
+        "max": 32,
+        "step": 1,
+        "unit": "px"
+      },
+      {
+        "key": "button_shape",
+        "label": "Button shape",
+        "type": "select",
+        "options": [
+          "rounded",
+          "pill",
+          "square"
+        ],
+        "default": "rounded",
+        "group": "Shapes"
+      },
+      {
+        "key": "button_style",
+        "label": "Button look",
+        "type": "select",
+        "options": [
+          "solid",
+          "gradient",
+          "outline"
+        ],
+        "default": "solid",
+        "group": "Shapes"
+      },
+      {
+        "key": "shadow",
+        "label": "Shadows",
+        "type": "select",
+        "options": [
+          "none",
+          "soft",
+          "strong"
+        ],
+        "default": "soft",
+        "group": "Shapes"
+      },
+      {
+        "key": "content_width",
+        "label": "Page width",
+        "type": "number",
+        "default": 1180,
+        "group": "Layout",
+        "min": 960,
+        "max": 1440,
+        "step": 20,
+        "unit": "px"
+      },
+      {
+        "key": "spacing",
+        "label": "Space between sections",
+        "type": "select",
+        "options": [
+          "compact",
+          "comfortable",
+          "airy"
+        ],
+        "default": "comfortable",
+        "group": "Layout"
+      },
+      {
+        "key": "motion",
+        "label": "Animate sections as they scroll in",
+        "type": "boolean",
+        "default": true,
+        "group": "Layout"
+      },
+      {
+        "key": "page_title",
+        "label": "Browser tab title",
+        "type": "text",
+        "group": "Shop",
+        "help": "Empty: the shop's name and “eSIM plans”."
+      },
+      {
+        "key": "seo_description",
+        "label": "Search engine description",
+        "type": "textarea",
+        "group": "Shop",
+        "max_length": 300
+      }
+    ],
+    "style": [
+      {
+        "key": "bg",
+        "label": "Background",
+        "type": "select",
+        "options": [
+          "none",
+          "surface",
+          "primary",
+          "accent",
+          "dark",
+          "gradient",
+          "color",
+          "image"
+        ],
+        "default": "none"
+      },
+      {
+        "key": "bg_color",
+        "label": "Background colour",
+        "type": "color",
+        "help": "With the background set to Colour or Gradient."
+      },
+      {
+        "key": "bg_image",
+        "label": "Background picture",
+        "type": "image",
+        "help": "With the background set to Picture."
+      },
+      {
+        "key": "overlay",
+        "label": "Darken the picture",
+        "type": "number",
+        "default": 40,
+        "min": 0,
+        "max": 90,
+        "step": 5,
+        "unit": "%"
+      },
+      {
+        "key": "text",
+        "label": "Text colour",
+        "type": "select",
+        "options": [
+          "auto",
+          "light",
+          "dark"
+        ],
+        "default": "auto"
+      },
+      {
+        "key": "pad_top",
+        "label": "Space above",
+        "type": "select",
+        "options": [
+          "none",
+          "s",
+          "m",
+          "l",
+          "xl"
+        ],
+        "default": "m"
+      },
+      {
+        "key": "pad_bottom",
+        "label": "Space below",
+        "type": "select",
+        "options": [
+          "none",
+          "s",
+          "m",
+          "l",
+          "xl"
+        ],
+        "default": "m"
+      },
+      {
+        "key": "width",
+        "label": "Width",
+        "type": "select",
+        "options": [
+          "narrow",
+          "normal",
+          "wide",
+          "full"
+        ],
+        "default": "normal"
+      },
+      {
+        "key": "align",
+        "label": "Alignment",
+        "type": "select",
+        "options": [
+          "left",
+          "center"
+        ],
+        "default": "left"
+      },
+      {
+        "key": "animate",
+        "label": "Entrance",
+        "type": "select",
+        "options": [
+          "none",
+          "fade",
+          "rise",
+          "zoom",
+          "slide"
+        ],
+        "default": "rise"
+      },
+      {
+        "key": "hide_on",
+        "label": "Hide on",
+        "type": "select",
+        "options": [
+          "none",
+          "phone",
+          "desktop"
+        ],
+        "default": "none"
+      },
+      {
+        "key": "anchor",
+        "label": "Link name",
+        "type": "text",
+        "help": "Lets a button or menu link jump here with #name.",
+        "max_length": 40
+      }
+    ],
+    "blocks": [
+      {
+        "type": "announcement",
+        "label": "Announcement bar",
+        "group": "Header and footer",
+        "icon": "megaphone",
+        "places": [
+          "top"
+        ],
+        "max": 1,
+        "description": "A slim bar above the header for a promo code, news or a phone number.",
+        "fields": [
+          {
+            "key": "icon",
+            "label": "Icon",
+            "type": "icon",
+            "options": [
+              "bolt",
+              "check",
+              "globe",
+              "shield",
+              "phone",
+              "wifi",
+              "clock",
+              "star",
+              "heart",
+              "gift",
+              "tag",
+              "lock",
+              "support",
+              "plane",
+              "map",
+              "card",
+              "leaf",
+              "sparkles",
+              "chat",
+              "qr",
+              "signal",
+              "infinity",
+              "coins",
+              "smile"
+            ],
+            "default": "gift"
+          },
+          {
+            "key": "text",
+            "label": "Text",
+            "type": "text",
+            "default": "New here? Take 10% off your first eSIM with code WELCOME10",
+            "max_length": 160
+          },
+          {
+            "key": "link_label",
+            "label": "Link",
+            "type": "text",
+            "default": "Shop now"
+          },
+          {
+            "key": "link_url",
+            "label": "Link link",
+            "type": "url",
+            "default": "#/destinations"
+          },
+          {
+            "key": "closable",
+            "label": "Visitors can close it",
+            "type": "boolean",
+            "default": true
+          }
+        ]
+      },
+      {
+        "type": "header",
+        "label": "Header and menu",
+        "group": "Header and footer",
+        "icon": "panel-top",
+        "places": [
+          "top"
+        ],
+        "max": 1,
+        "description": "Your logo, menu links, sign-in and a button. Stays on every page.",
+        "fields": [
+          {
+            "key": "layout",
+            "label": "Layout",
+            "type": "select",
+            "options": [
+              "logo_left",
+              "logo_center",
+              "menu_right"
+            ],
+            "default": "logo_left"
+          },
+          {
+            "key": "show_name",
+            "label": "Show the shop's name next to the logo",
+            "type": "boolean",
+            "default": false
+          },
+          {
+            "key": "logo_height",
+            "label": "Logo height",
+            "type": "number",
+            "default": 36,
+            "min": 20,
+            "max": 80,
+            "unit": "px"
+          },
+          {
+            "key": "links",
+            "label": "Menu links",
+            "type": "list",
+            "fields": [
+              {
+                "key": "label",
+                "label": "Label",
+                "type": "text"
+              },
+              {
+                "key": "url",
+                "label": "Link",
+                "type": "url"
+              }
+            ],
+            "max_items": 12,
+            "default": [
+              {
+                "label": "Destinations",
+                "url": "#/destinations"
+              },
+              {
+                "label": "How it works",
+                "url": "#how"
+              },
+              {
+                "label": "Help",
+                "url": "#help"
+              }
+            ]
+          },
+          {
+            "key": "show_pages",
+            "label": "Add my own pages to the menu",
+            "type": "boolean",
+            "default": true
+          },
+          {
+            "key": "show_account",
+            "label": "Show Sign in / My account",
+            "type": "boolean",
+            "default": true
+          },
+          {
+            "key": "button_label",
+            "label": "Button",
+            "type": "text",
+            "default": "Shop plans"
+          },
+          {
+            "key": "button_url",
+            "label": "Button link",
+            "type": "url",
+            "default": "#/destinations"
+          },
+          {
+            "key": "sticky",
+            "label": "Stays at the top when scrolling",
+            "type": "boolean",
+            "default": true
+          },
+          {
+            "key": "transparent",
+            "label": "See-through over the first section",
+            "type": "boolean",
+            "default": false
+          }
+        ]
+      },
+      {
+        "type": "footer",
+        "label": "Footer",
+        "group": "Header and footer",
+        "icon": "panel-bottom",
+        "places": [
+          "bottom"
+        ],
+        "max": 1,
+        "description": "Logo, a few words about you, link columns, social links and the legal line.",
+        "fields": [
+          {
+            "key": "about",
+            "label": "About the shop",
+            "type": "textarea",
+            "default": "Travel eSIMs with fair prices and real people on support, in more than a hundred countries.",
+            "max_length": 400
+          },
+          {
+            "key": "links",
+            "label": "Links",
+            "type": "list",
+            "fields": [
+              {
+                "key": "column",
+                "label": "Column",
+                "type": "text"
+              },
+              {
+                "key": "label",
+                "label": "Label",
+                "type": "text"
+              },
+              {
+                "key": "url",
+                "label": "Link",
+                "type": "url"
+              }
+            ],
+            "max_items": 24,
+            "default": [
+              {
+                "column": "Shop",
+                "label": "All destinations",
+                "url": "#/destinations"
+              },
+              {
+                "column": "Shop",
+                "label": "My account",
+                "url": "#/account"
+              },
+              {
+                "column": "Help",
+                "label": "Questions",
+                "url": "#help"
+              },
+              {
+                "column": "Legal",
+                "label": "Terms",
+                "url": "https://example.com/terms"
+              },
+              {
+                "column": "Legal",
+                "label": "Privacy",
+                "url": "https://example.com/privacy"
+              }
+            ]
+          },
+          {
+            "key": "social",
+            "label": "Social links",
+            "type": "list",
+            "fields": [
+              {
+                "key": "network",
+                "label": "Network",
+                "type": "select",
+                "options": [
+                  "instagram",
+                  "facebook",
+                  "x",
+                  "tiktok",
+                  "youtube",
+                  "linkedin",
+                  "whatsapp"
+                ]
+              },
+              {
+                "key": "url",
+                "label": "Link",
+                "type": "url"
+              }
+            ],
+            "max_items": 12
+          },
+          {
+            "key": "show_contact",
+            "label": "Show the support email",
+            "type": "boolean",
+            "default": true
+          },
+          {
+            "key": "legal",
+            "label": "Legal name",
+            "type": "text",
+            "help": "Empty: the shop's name."
+          },
+          {
+            "key": "show_payments",
+            "label": "Show “Secure payments” line",
+            "type": "boolean",
+            "default": true
+          }
+        ]
+      },
+      {
+        "type": "hero",
+        "label": "Hero",
+        "group": "Basics",
+        "icon": "sparkles",
+        "places": [
+          "page"
+        ],
+        "description": "The big first section: headline, text, buttons, a picture and the plan finder.",
+        "fields": [
+          {
+            "key": "eyebrow",
+            "label": "Small line above",
+            "type": "text",
+            "default": "Travel eSIM",
+            "max_length": 60
+          },
+          {
+            "key": "title",
+            "label": "Headline",
+            "type": "textarea",
+            "default": "Land, switch on, stay connected.",
+            "max_length": 140
+          },
+          {
+            "key": "subtitle",
+            "label": "Text under the headline",
+            "type": "textarea",
+            "default": "Data plans in 190+ destinations. Delivered by email in seconds, no roaming bills.",
+            "max_length": 300
+          },
+          {
+            "key": "button_label",
+            "label": "Button",
+            "type": "text",
+            "default": "Find your plan"
+          },
+          {
+            "key": "button_url",
+            "label": "Button link",
+            "type": "url",
+            "default": "#/destinations"
+          },
+          {
+            "key": "button2_label",
+            "label": "Second button",
+            "type": "text",
+            "default": "How it works"
+          },
+          {
+            "key": "button2_url",
+            "label": "Second button link",
+            "type": "url",
+            "default": "#how"
+          },
+          {
+            "key": "show_search",
+            "label": "Show the plan finder",
+            "type": "boolean",
+            "default": true
+          },
+          {
+            "key": "ticks",
+            "label": "Tick lines",
+            "type": "list",
+            "fields": [
+              {
+                "key": "text",
+                "label": "Text",
+                "type": "text"
+              }
+            ],
+            "max_items": 4,
+            "default": [
+              {
+                "text": "Instant QR delivery"
+              },
+              {
+                "text": "Keep your WhatsApp number"
+              },
+              {
+                "text": "No contract"
+              }
+            ]
+          },
+          {
+            "key": "image",
+            "label": "Picture",
+            "type": "image"
+          },
+          {
+            "key": "media",
+            "label": "Picture place",
+            "type": "select",
+            "options": [
+              "right",
+              "left",
+              "behind",
+              "none"
+            ],
+            "default": "right"
+          },
+          {
+            "key": "height",
+            "label": "Height",
+            "type": "select",
+            "options": [
+              "auto",
+              "tall",
+              "screen"
+            ],
+            "default": "auto"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "label": "Heading",
+        "group": "Basics",
+        "icon": "heading",
+        "description": "A title with a small line above and text below, to open a part of the page.",
+        "fields": [
+          {
+            "key": "eyebrow",
+            "label": "Small line above",
+            "type": "text"
+          },
+          {
+            "key": "title",
+            "label": "Title",
+            "type": "textarea",
+            "default": "A title for this part",
+            "max_length": 160
+          },
+          {
+            "key": "subtitle",
+            "label": "Text",
+            "type": "textarea"
+          },
+          {
+            "key": "size",
+            "label": "Size",
+            "type": "select",
+            "options": [
+              "s",
+              "m",
+              "l",
+              "xl"
+            ],
+            "default": "l"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "label": "Text",
+        "group": "Basics",
+        "icon": "pilcrow",
+        "description": "Paragraphs with **bold**, lists (lines starting with -) and [links](https://…).",
+        "fields": [
+          {
+            "key": "title",
+            "label": "Title",
+            "type": "text"
+          },
+          {
+            "key": "body",
+            "label": "Text",
+            "type": "textarea",
+            "default": "Write something about your shop here.\n\n- Short paragraphs read best\n- **Bold** what matters",
+            "max_length": 8000
+          },
+          {
+            "key": "columns",
+            "label": "Columns",
+            "type": "select",
+            "options": [
+              "1",
+              "2"
+            ],
+            "default": "1"
+          }
+        ]
+      },
+      {
+        "type": "image",
+        "label": "Picture",
+        "group": "Basics",
+        "icon": "image",
+        "description": "One picture, with a caption and a link.",
+        "fields": [
+          {
+            "key": "image",
+            "label": "Picture",
+            "type": "image"
+          },
+          {
+            "key": "alt",
+            "label": "Describe it (for screen readers)",
+            "type": "text"
+          },
+          {
+            "key": "caption",
+            "label": "Caption",
+            "type": "text"
+          },
+          {
+            "key": "link",
+            "label": "Link",
+            "type": "url"
+          },
+          {
+            "key": "ratio",
+            "label": "Shape",
+            "type": "select",
+            "options": [
+              "auto",
+              "16:9",
+              "4:3",
+              "1:1",
+              "21:9"
+            ],
+            "default": "16:9"
+          },
+          {
+            "key": "rounded",
+            "label": "Rounded corners",
+            "type": "boolean",
+            "default": true
+          }
+        ]
+      },
+      {
+        "type": "image_text",
+        "label": "Picture and text",
+        "group": "Basics",
+        "icon": "layout-panel-left",
+        "description": "A picture beside a title, text and a button.",
+        "fields": [
+          {
+            "key": "image",
+            "label": "Picture",
+            "type": "image"
+          },
+          {
+            "key": "side",
+            "label": "Picture side",
+            "type": "select",
+            "options": [
+              "left",
+              "right"
+            ],
+            "default": "left"
+          },
+          {
+            "key": "eyebrow",
+            "label": "Small line above",
+            "type": "text"
+          },
+          {
+            "key": "title",
+            "label": "Title",
+            "type": "textarea",
+            "default": "Made for travellers"
+          },
+          {
+            "key": "body",
+            "label": "Text",
+            "type": "textarea",
+            "default": "Buy before you fly, install in a minute and switch on when you land. Your home SIM stays in your phone.",
+            "max_length": 2000
+          },
+          {
+            "key": "button_label",
+            "label": "Button",
+            "type": "text",
+            "default": ""
+          },
+          {
+            "key": "button_url",
+            "label": "Button link",
+            "type": "url",
+            "default": ""
+          },
+          {
+            "key": "ratio",
+            "label": "Picture shape",
+            "type": "select",
+            "options": [
+              "4:3",
+              "1:1",
+              "3:4",
+              "16:9"
+            ],
+            "default": "4:3"
+          }
+        ]
+      },
+      {
+        "type": "video",
+        "label": "Video",
+        "group": "Basics",
+        "icon": "play",
+        "description": "A YouTube or Vimeo video, or an .mp4 link.",
+        "fields": [
+          {
+            "key": "url",
+            "label": "Video link",
+            "type": "url",
+            "default": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+          },
+          {
+            "key": "title",
+            "label": "Title",
+            "type": "text"
+          },
+          {
+            "key": "ratio",
+            "label": "Shape",
+            "type": "select",
+            "options": [
+              "16:9",
+              "4:3",
+              "1:1",
+              "9:16"
+            ],
+            "default": "16:9"
+          }
+        ]
+      },
+      {
+        "type": "buttons",
+        "label": "Buttons",
+        "group": "Basics",
+        "icon": "mouse-pointer-click",
+        "description": "One or more buttons in a row.",
+        "fields": [
+          {
+            "key": "items",
+            "label": "Buttons",
+            "type": "list",
+            "fields": [
+              {
+                "key": "label",
+                "label": "Label",
+                "type": "text"
+              },
+              {
+                "key": "url",
+                "label": "Link",
+                "type": "url"
+              },
+              {
+                "key": "look",
+                "label": "Look",
+                "type": "select",
+                "options": [
+                  "main",
+                  "second",
+                  "link"
+                ]
+              }
+            ],
+            "max_items": 4,
+            "default": [
+              {
+                "label": "Browse destinations",
+                "url": "#/destinations",
+                "look": "main"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "spacer",
+        "label": "Space or line",
+        "group": "Basics",
+        "icon": "separator-horizontal",
+        "description": "Empty space between sections, with a line if you like.",
+        "fields": [
+          {
+            "key": "size",
+            "label": "Height",
+            "type": "number",
+            "default": 48,
+            "min": 8,
+            "max": 240,
+            "step": 8,
+            "unit": "px"
+          },
+          {
+            "key": "line",
+            "label": "Line",
+            "type": "select",
+            "options": [
+              "none",
+              "line",
+              "dots"
+            ],
+            "default": "none"
+          }
+        ]
+      },
+      {
+        "type": "search",
+        "label": "Plan finder",
+        "group": "Shop",
+        "icon": "search",
+        "description": "A search box for destinations, with popular picks under it.",
+        "fields": [
+          {
+            "key": "title",
+            "label": "Title",
+            "type": "text",
+            "default": "Where are you going?"
+          },
+          {
+            "key": "placeholder",
+            "label": "Hint in the box",
+            "type": "text",
+            "default": "Search 190+ destinations"
+          },
+          {
+            "key": "show_popular",
+            "label": "Show popular destinations",
+            "type": "boolean",
+            "default": true
+          },
+          {
+            "key": "look",
+            "label": "Look",
+            "type": "select",
+            "options": [
+              "card",
+              "bar"
+            ],
+            "default": "card"
+          }
+        ]
+      },
+      {
+        "type": "destinations",
+        "label": "Destinations",
+        "group": "Shop",
+        "icon": "globe",
+        "description": "Countries with their lowest price: popular ones, your picks, a continent or all.",
+        "fields": [
+          {
+            "key": "title",
+            "label": "Title",
+            "type": "text",
+            "default": "Popular destinations"
+          },
+          {
+            "key": "subtitle",
+            "label": "Text",
+            "type": "text"
+          },
+          {
+            "key": "source",
+            "label": "Which countries",
+            "type": "select",
+            "options": [
+              "popular",
+              "picked",
+              "continent",
+              "all"
+            ],
+            "default": "popular"
+          },
+          {
+            "key": "countries",
+            "label": "Countries (codes)",
+            "type": "text",
+            "help": "With “picked”: country codes or names, separated by commas, e.g. JP, US, FR."
+          },
+          {
+            "key": "continent",
+            "label": "Continent",
+            "type": "select",
+            "options": [
+              "Europe",
+              "Asia",
+              "North America",
+              "South America",
+              "Africa",
+              "Oceania"
+            ],
+            "default": "Europe"
+          },
+          {
+            "key": "count",
+            "label": "How many",
+            "type": "number",
+            "default": 8,
+            "min": 1,
+            "max": 48
+          },
+          {
+            "key": "columns",
+            "label": "Columns",
+            "type": "number",
+            "default": 4,
+            "min": 2,
+            "max": 6
+          },
+          {
+            "key": "look",
+            "label": "Look",
+            "type": "select",
+            "options": [
+              "cards",
+              "tiles",
+              "list",
+              "flags"
+            ],
+            "default": "cards"
+          },
+          {
+            "key": "show_price",
+            "label": "Show the lowest price",
+            "type": "boolean",
+            "default": true
+          },
+          {
+            "key": "more_label",
+            "label": "Link to all",
+            "type": "text",
+            "default": "See all destinations"
+          }
+        ]
+      },
+      {
+        "type": "continents",
+        "label": "Coverage by continent",
+        "group": "Shop",
+        "icon": "map",
+        "description": "Tabs per continent with each country's lowest price.",
+        "fields": [
+          {
+            "key": "title",
+            "label": "Title",
+            "type": "text",
+            "default": "Coverage on every continent"
+          },
+          {
+            "key": "per_tab",
+            "label": "Countries per tab",
+            "type": "number",
+            "default": 16,
+            "min": 4,
+            "max": 60
+          }
+        ]
+      },
+      {
+        "type": "plans",
+        "label": "Plans",
+        "group": "Shop",
+        "icon": "credit-card",
+        "description": "Plan cards from a country or a catalogue, with a buy button.",
+        "fields": [
+          {
+            "key": "title",
+            "label": "Title",
+            "type": "text",
+            "default": "Plans for Japan"
+          },
+          {
+            "key": "source",
+            "label": "Plans from",
+            "type": "select",
+            "options": [
+              "country",
+              "catalogue"
+            ],
+            "default": "country"
+          },
+          {
+            "key": "country",
+            "label": "Country",
+            "type": "country",
+            "default": "JP"
+          },
+          {
+            "key": "catalogue",
+            "label": "Catalogue",
+            "type": "catalogue"
+          },
+          {
+            "key": "count",
+            "label": "How many",
+            "type": "number",
+            "default": 4,
+            "min": 1,
+            "max": 12
+          },
+          {
+            "key": "look",
+            "label": "Look",
+            "type": "select",
+            "options": [
+              "cards",
+              "rows"
+            ],
+            "default": "cards"
+          },
+          {
+            "key": "highlight",
+            "label": "Highlight",
+            "type": "select",
+            "options": [
+              "best_value",
+              "popular",
+              "none"
+            ],
+            "default": "best_value"
+          },
+          {
+            "key": "buy_label",
+            "label": "Buy button",
+            "type": "text",
+            "default": "Buy now"
+          }
+        ]
+      },
+      {
+        "type": "catalogues",
+        "label": "Regional and global packs",
+        "group": "Shop",
+        "icon": "layers",
+        "description": "Your catalogues covering many countries, with their plans from the lowest price.",
+        "fields": [
+          {
+            "key": "title",
+            "label": "Title",
+            "type": "text",
+            "default": "One eSIM, many countries"
+          },
+          {
+            "key": "kind",
+            "label": "Which",
+            "type": "select",
+            "options": [
+              "regional_global",
+              "regional",
+              "global",
+              "all"
+            ],
+            "default": "regional_global"
+          },
+          {
+            "key": "count",
+            "label": "How many",
+            "type": "number",
+            "default": 3,
+            "min": 1,
+            "max": 12
+          }
+        ]
+      },
+      {
+        "type": "offers",
+        "label": "Offers",
+        "group": "Shop",
+        "icon": "badge-percent",
+        "description": "The offers running now (set under Promotions), with codes and countdowns.",
+        "fields": [
+          {
+            "key": "title",
+            "label": "Title",
+            "type": "text",
+            "default": "Offers this week"
+          },
+          {
+            "key": "look",
+            "label": "Look",
+            "type": "select",
+            "options": [
+              "ticket",
+              "elegant",
+              "detailed",
+              "compact",
+              "minimal"
+            ],
+            "default": "ticket"
+          },
+          {
+            "key": "animate",
+            "label": "Motion",
+            "type": "boolean",
+            "default": true
+          }
+        ]
+      },
+      {
+        "type": "wallet",
+        "label": "Tokens wallet",
+        "group": "Shop",
+        "icon": "coins",
+        "description": "Your token packs and a link to top up. Shows only when tokens are on.",
+        "fields": [
+          {
+            "key": "title",
+            "label": "Title",
+            "type": "text",
+            "default": "Top up once, travel more"
+          },
+          {
+            "key": "text",
+            "label": "Text",
+            "type": "textarea",
+            "default": "Buy credits in advance, get bonus credits on bigger packs and pay for any plan in one tap."
+          },
+          {
+            "key": "button_label",
+            "label": "Button",
+            "type": "text",
+            "default": "Top up my wallet"
+          }
+        ]
+      },
+      {
+        "type": "account_cta",
+        "label": "Sign-in prompt",
+        "group": "Shop",
+        "icon": "user-round",
+        "description": "Invites customers to sign in to see their eSIMs, orders and wallet.",
+        "fields": [
+          {
+            "key": "title",
+            "label": "Title",
+            "type": "text",
+            "default": "Your eSIMs in one place"
+          },
+          {
+            "key": "text",
+            "label": "Text",
+            "type": "textarea",
+            "default": "Sign in with your email to see your plans, data left and orders. No password needed."
+          },
+          {
+            "key": "button_label",
+            "label": "Button",
+            "type": "text",
+            "default": "Sign in"
+          }
+        ]
+      },
+      {
+        "type": "destination_list",
+        "label": "All destinations",
+        "group": "Shop",
+        "icon": "list",
+        "places": [
+          "page"
+        ],
+        "pages": [
+          "destinations"
+        ],
+        "core": true,
+        "description": "The list of every destination with a search box (this page's main part).",
+        "fields": [
+          {
+            "key": "title",
+            "label": "Title",
+            "type": "text",
+            "default": "Pick your destination"
+          },
+          {
+            "key": "placeholder",
+            "label": "Hint in the box",
+            "type": "text",
+            "default": "Search countries"
+          },
+          {
+            "key": "group",
+            "label": "Group",
+            "type": "select",
+            "options": [
+              "none",
+              "continent"
+            ],
+            "default": "continent"
+          },
+          {
+            "key": "show_price",
+            "label": "Show the lowest price",
+            "type": "boolean",
+            "default": true
+          }
+        ]
+      },
+      {
+        "type": "country_plans",
+        "label": "A country's plans",
+        "group": "Shop",
+        "icon": "smartphone",
+        "places": [
+          "page"
+        ],
+        "pages": [
+          "country"
+        ],
+        "core": true,
+        "description": "The plans of the country a customer picked (this page's main part).",
+        "fields": [
+          {
+            "key": "title",
+            "label": "Title",
+            "type": "text",
+            "default": "{country} eSIM",
+            "help": "{country} becomes the country's name."
+          },
+          {
+            "key": "lead",
+            "label": "Text",
+            "type": "text",
+            "default": "Prepaid data plans. Instant delivery. No contract."
+          },
+          {
+            "key": "show_offers",
+            "label": "Show running offers",
+            "type": "boolean",
+            "default": true
+          },
+          {
+            "key": "look",
+            "label": "Look",
+            "type": "select",
+            "options": [
+              "cards",
+              "rows"
+            ],
+            "default": "cards"
+          },
+          {
+            "key": "buy_label",
+            "label": "Buy button",
+            "type": "text",
+            "default": "Buy now"
+          },
+          {
+            "key": "note",
+            "label": "Small print",
+            "type": "textarea",
+            "default": "Prices include all taxes. Your plan starts when you first connect at your destination."
+          }
+        ]
+      },
+      {
+        "type": "features",
+        "label": "Features",
+        "group": "Trust",
+        "icon": "grid-2x2",
+        "description": "Reasons to buy: an icon, a title and a line each.",
+        "fields": [
+          {
+            "key": "title",
+            "label": "Title",
+            "type": "text",
+            "default": "Why travellers choose us"
+          },
+          {
+            "key": "subtitle",
+            "label": "Text",
+            "type": "text"
+          },
+          {
+            "key": "items",
+            "label": "Items",
+            "type": "list",
+            "fields": [
+              {
+                "key": "icon",
+                "label": "Icon",
+                "type": "icon",
+                "options": [
+                  "bolt",
+                  "check",
+                  "globe",
+                  "shield",
+                  "phone",
+                  "wifi",
+                  "clock",
+                  "star",
+                  "heart",
+                  "gift",
+                  "tag",
+                  "lock",
+                  "support",
+                  "plane",
+                  "map",
+                  "card",
+                  "leaf",
+                  "sparkles",
+                  "chat",
+                  "qr",
+                  "signal",
+                  "infinity",
+                  "coins",
+                  "smile"
+                ]
+              },
+              {
+                "key": "title",
+                "label": "Title",
+                "type": "text"
+              },
+              {
+                "key": "text",
+                "label": "Text",
+                "type": "textarea"
+              }
+            ],
+            "max_items": 12,
+            "default": [
+              {
+                "icon": "bolt",
+                "title": "Fast local networks",
+                "text": "4G and 5G on the best network wherever you land."
+              },
+              {
+                "icon": "qr",
+                "title": "Live in minutes",
+                "text": "Scan a QR code and you're online. No store visit."
+              },
+              {
+                "icon": "support",
+                "title": "Help, day and night",
+                "text": "Real people on chat and email, every day."
+              },
+              {
+                "icon": "shield",
+                "title": "No contract",
+                "text": "Pay once per trip. Nothing renews behind your back."
+              }
+            ]
+          },
+          {
+            "key": "columns",
+            "label": "Columns",
+            "type": "number",
+            "default": 4,
+            "min": 2,
+            "max": 4
+          },
+          {
+            "key": "look",
+            "label": "Look",
+            "type": "select",
+            "options": [
+              "cards",
+              "plain",
+              "side"
+            ],
+            "default": "cards"
+          }
+        ]
+      },
+      {
+        "type": "steps",
+        "label": "How it works",
+        "group": "Trust",
+        "icon": "list-ordered",
+        "description": "Numbered steps from buying to being online.",
+        "fields": [
+          {
+            "key": "title",
+            "label": "Title",
+            "type": "text",
+            "default": "Online in three steps"
+          },
+          {
+            "key": "items",
+            "label": "Steps",
+            "type": "list",
+            "fields": [
+              {
+                "key": "title",
+                "label": "Title",
+                "type": "text"
+              },
+              {
+                "key": "text",
+                "label": "Text",
+                "type": "textarea"
+              }
+            ],
+            "max_items": 6,
+            "default": [
+              {
+                "title": "Pick a plan",
+                "text": "Choose your destination and how much data you need."
+              },
+              {
+                "title": "Scan the QR code",
+                "text": "It arrives by email in seconds. Install it before you fly."
+              },
+              {
+                "title": "Land and connect",
+                "text": "Switch the eSIM on when you arrive. That's it."
+              }
+            ]
+          },
+          {
+            "key": "look",
+            "label": "Look",
+            "type": "select",
+            "options": [
+              "numbers",
+              "line"
+            ],
+            "default": "numbers"
+          }
+        ]
+      },
+      {
+        "type": "stats",
+        "label": "Numbers",
+        "group": "Trust",
+        "icon": "chart-no-axes-column",
+        "description": "A few big numbers: countries, customers, rating.",
+        "fields": [
+          {
+            "key": "items",
+            "label": "Numbers",
+            "type": "list",
+            "fields": [
+              {
+                "key": "value",
+                "label": "Number",
+                "type": "text"
+              },
+              {
+                "key": "label",
+                "label": "Label",
+                "type": "text"
+              }
+            ],
+            "max_items": 5,
+            "default": [
+              {
+                "value": "190+",
+                "label": "destinations"
+              },
+              {
+                "value": "2M",
+                "label": "travellers"
+              },
+              {
+                "value": "4.8★",
+                "label": "average rating"
+              },
+              {
+                "value": "24/7",
+                "label": "support"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "testimonials",
+        "label": "Reviews",
+        "group": "Trust",
+        "icon": "quote",
+        "description": "What customers say, with stars.",
+        "fields": [
+          {
+            "key": "title",
+            "label": "Title",
+            "type": "text",
+            "default": "Loved by travellers"
+          },
+          {
+            "key": "items",
+            "label": "Reviews",
+            "type": "list",
+            "fields": [
+              {
+                "key": "quote",
+                "label": "Review",
+                "type": "textarea"
+              },
+              {
+                "key": "name",
+                "label": "Name",
+                "type": "text"
+              },
+              {
+                "key": "detail",
+                "label": "Trip or place",
+                "type": "text"
+              },
+              {
+                "key": "rating",
+                "label": "Stars",
+                "type": "number",
+                "min": 1,
+                "max": 5
+              }
+            ],
+            "max_items": 12,
+            "default": [
+              {
+                "quote": "Worked the moment we landed in Tokyo. Setup took two minutes.",
+                "name": "Maya",
+                "detail": "Japan, 2 weeks",
+                "rating": 5
+              },
+              {
+                "quote": "So much cheaper than roaming, and support answered in minutes.",
+                "name": "Tom",
+                "detail": "Italy and France",
+                "rating": 5
+              },
+              {
+                "quote": "I travel monthly for work. This is the only eSIM I use now.",
+                "name": "Priya",
+                "detail": "Business traveller",
+                "rating": 5
+              }
+            ]
+          },
+          {
+            "key": "look",
+            "label": "Look",
+            "type": "select",
+            "options": [
+              "cards",
+              "quote"
+            ],
+            "default": "cards"
+          }
+        ]
+      },
+      {
+        "type": "faq",
+        "label": "Questions",
+        "group": "Trust",
+        "icon": "circle-help",
+        "description": "Questions and answers that open on click.",
+        "fields": [
+          {
+            "key": "title",
+            "label": "Title",
+            "type": "text",
+            "default": "Questions, answered"
+          },
+          {
+            "key": "items",
+            "label": "Questions",
+            "type": "list",
+            "fields": [
+              {
+                "key": "q",
+                "label": "Question",
+                "type": "text"
+              },
+              {
+                "key": "a",
+                "label": "Answer",
+                "type": "textarea"
+              }
+            ],
+            "max_items": 30,
+            "default": [
+              {
+                "q": "Which phones work with eSIM?",
+                "a": "Most recent iPhone, Samsung Galaxy and Google Pixel models. The phone must be unlocked."
+              },
+              {
+                "q": "When does my plan start?",
+                "a": "When your phone first connects to a network at your destination, not when you buy it."
+              },
+              {
+                "q": "Can I keep my WhatsApp number?",
+                "a": "Yes. WhatsApp keeps your number; the eSIM only carries the data."
+              },
+              {
+                "q": "What if it doesn't work?",
+                "a": "Contact us and we'll fix it or refund you."
+              }
+            ]
+          },
+          {
+            "key": "look",
+            "label": "Look",
+            "type": "select",
+            "options": [
+              "list",
+              "two_columns"
+            ],
+            "default": "list"
+          },
+          {
+            "key": "open_first",
+            "label": "First one open",
+            "type": "boolean",
+            "default": false
+          }
+        ]
+      },
+      {
+        "type": "logos",
+        "label": "Logos",
+        "group": "Trust",
+        "icon": "award",
+        "description": "Partners, networks or press that mention you.",
+        "fields": [
+          {
+            "key": "title",
+            "label": "Title",
+            "type": "text",
+            "default": "As seen in"
+          },
+          {
+            "key": "items",
+            "label": "Logos",
+            "type": "list",
+            "fields": [
+              {
+                "key": "image",
+                "label": "Logo",
+                "type": "image"
+              },
+              {
+                "key": "name",
+                "label": "Name",
+                "type": "text"
+              },
+              {
+                "key": "url",
+                "label": "Link",
+                "type": "url"
+              }
+            ],
+            "max_items": 12,
+            "default": [
+              {
+                "name": "Travel Weekly"
+              },
+              {
+                "name": "Nomad List"
+              },
+              {
+                "name": "TechRadar"
+              },
+              {
+                "name": "Lonely Planet"
+              }
+            ]
+          },
+          {
+            "key": "grey",
+            "label": "Grey until hovered",
+            "type": "boolean",
+            "default": true
+          }
+        ]
+      },
+      {
+        "type": "cta",
+        "label": "Call to action",
+        "group": "Trust",
+        "icon": "megaphone",
+        "description": "A bold band with a title, text and a button.",
+        "fields": [
+          {
+            "key": "title",
+            "label": "Title",
+            "type": "textarea",
+            "default": "Ready for your next trip?"
+          },
+          {
+            "key": "text",
+            "label": "Text",
+            "type": "textarea",
+            "default": "Get your eSIM in two minutes and land connected."
+          },
+          {
+            "key": "button_label",
+            "label": "Button",
+            "type": "text",
+            "default": "Find your plan"
+          },
+          {
+            "key": "button_url",
+            "label": "Button link",
+            "type": "url",
+            "default": "#/destinations"
+          },
+          {
+            "key": "code",
+            "label": "Promo code to show",
+            "type": "text"
+          },
+          {
+            "key": "look",
+            "label": "Look",
+            "type": "select",
+            "options": [
+              "band",
+              "card",
+              "split"
+            ],
+            "default": "card"
+          },
+          {
+            "key": "image",
+            "label": "Picture",
+            "type": "image"
+          }
+        ]
+      },
+      {
+        "type": "countdown",
+        "label": "Countdown",
+        "group": "Trust",
+        "icon": "timer",
+        "description": "Counts down to the end of a sale. Hides itself once it's over.",
+        "fields": [
+          {
+            "key": "title",
+            "label": "Title",
+            "type": "text",
+            "default": "Black Friday ends in"
+          },
+          {
+            "key": "ends",
+            "label": "Ends at",
+            "type": "text",
+            "default": "2026-12-31T23:59",
+            "help": "Year-month-day and time, e.g. 2026-12-31T23:59 (the visitor's time)."
+          },
+          {
+            "key": "text",
+            "label": "Text",
+            "type": "text",
+            "default": "Up to 30% off every plan."
+          },
+          {
+            "key": "button_label",
+            "label": "Button",
+            "type": "text",
+            "default": "Shop the sale"
+          },
+          {
+            "key": "button_url",
+            "label": "Button link",
+            "type": "url",
+            "default": "#/destinations"
+          }
+        ]
+      },
+      {
+        "type": "contact",
+        "label": "Contact",
+        "group": "Trust",
+        "icon": "mail",
+        "description": "How to reach you: email, phone, WhatsApp and opening hours.",
+        "fields": [
+          {
+            "key": "title",
+            "label": "Title",
+            "type": "text",
+            "default": "We're here to help"
+          },
+          {
+            "key": "text",
+            "label": "Text",
+            "type": "textarea",
+            "default": "Questions before or after you buy? Write to us."
+          },
+          {
+            "key": "email",
+            "label": "Email",
+            "type": "email",
+            "help": "Empty: the shop's support email."
+          },
+          {
+            "key": "phone",
+            "label": "Phone",
+            "type": "phone"
+          },
+          {
+            "key": "whatsapp",
+            "label": "WhatsApp number",
+            "type": "phone"
+          },
+          {
+            "key": "hours",
+            "label": "Opening hours",
+            "type": "text",
+            "default": "Every day, 24 hours"
+          }
+        ]
+      }
+    ],
+    "presets": [
+      {
+        "key": "travel",
+        "name": "Travel",
+        "description": "Bright and friendly: big hero with the plan finder, popular countries, reviews.",
+        "layout": {
+          "theme": {
+            "color_primary": "#0EA5E9",
+            "color_accent": "#F97316",
+            "color_surface": "#F0F7FC",
+            "color_dark": "#0B2540",
+            "font_heading": "jakarta",
+            "font_body": "inter",
+            "radius": 18,
+            "button_shape": "pill"
+          },
+          "top": [
+            {
+              "id": "tra-1",
+              "type": "announcement",
+              "props": {},
+              "style": {
+                "bg": "dark",
+                "pad_top": "none",
+                "pad_bottom": "none"
+              }
+            },
+            {
+              "id": "tra-2",
+              "type": "header",
+              "props": {},
+              "style": {}
+            }
+          ],
+          "bottom": [
+            {
+              "id": "tra-3",
+              "type": "footer",
+              "props": {},
+              "style": {
+                "bg": "dark"
+              }
+            }
+          ],
+          "pages": [
+            {
+              "key": "home",
+              "blocks": [
+                {
+                  "id": "tra-4",
+                  "type": "hero",
+                  "props": {},
+                  "style": {
+                    "bg": "surface",
+                    "pad_top": "l",
+                    "pad_bottom": "l",
+                    "animate": "fade"
+                  }
+                },
+                {
+                  "id": "tra-5",
+                  "type": "destinations",
+                  "props": {},
+                  "style": {}
+                },
+                {
+                  "id": "tra-6",
+                  "type": "offers",
+                  "props": {},
+                  "style": {}
+                },
+                {
+                  "id": "tra-7",
+                  "type": "features",
+                  "props": {},
+                  "style": {
+                    "bg": "surface",
+                    "align": "center"
+                  }
+                },
+                {
+                  "id": "tra-8",
+                  "type": "steps",
+                  "props": {},
+                  "style": {
+                    "anchor": "how",
+                    "align": "center"
+                  }
+                },
+                {
+                  "id": "tra-9",
+                  "type": "stats",
+                  "props": {},
+                  "style": {
+                    "bg": "primary",
+                    "align": "center"
+                  }
+                },
+                {
+                  "id": "tra-10",
+                  "type": "testimonials",
+                  "props": {},
+                  "style": {
+                    "align": "center"
+                  }
+                },
+                {
+                  "id": "tra-11",
+                  "type": "faq",
+                  "props": {},
+                  "style": {
+                    "anchor": "help",
+                    "width": "narrow"
+                  }
+                },
+                {
+                  "id": "tra-12",
+                  "type": "cta",
+                  "props": {},
+                  "style": {}
+                }
+              ]
+            },
+            {
+              "key": "destinations",
+              "blocks": [
+                {
+                  "id": "tra-13",
+                  "type": "destination_list",
+                  "props": {},
+                  "style": {}
+                },
+                {
+                  "id": "tra-14",
+                  "type": "cta",
+                  "props": {
+                    "look": "band"
+                  },
+                  "style": {
+                    "bg": "dark",
+                    "align": "center"
+                  }
+                }
+              ]
+            },
+            {
+              "key": "country",
+              "blocks": [
+                {
+                  "id": "tra-15",
+                  "type": "country_plans",
+                  "props": {},
+                  "style": {}
+                },
+                {
+                  "id": "tra-16",
+                  "type": "steps",
+                  "props": {},
+                  "style": {
+                    "bg": "surface",
+                    "align": "center"
+                  }
+                },
+                {
+                  "id": "tra-17",
+                  "type": "faq",
+                  "props": {},
+                  "style": {
+                    "width": "narrow"
+                  }
+                }
+              ]
+            },
+            {
+              "key": "custom",
+              "slug": "about",
+              "title": "About us",
+              "nav": false,
+              "blocks": [
+                {
+                  "id": "tra-18",
+                  "type": "heading",
+                  "props": {
+                    "title": "About us",
+                    "subtitle": "Who we are and why we started."
+                  },
+                  "style": {
+                    "align": "center"
+                  }
+                },
+                {
+                  "id": "tra-19",
+                  "type": "text",
+                  "props": {},
+                  "style": {}
+                },
+                {
+                  "id": "tra-20",
+                  "type": "contact",
+                  "props": {},
+                  "style": {
+                    "bg": "surface"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "key": "operator",
+        "name": "Operator",
+        "description": "Bold mobile-operator style: dark hero, deal cards, coverage tabs, wallet.",
+        "layout": {
+          "theme": {
+            "color_primary": "#6D28D9",
+            "color_accent": "#F43F5E",
+            "color_surface": "#F5F3FF",
+            "color_dark": "#140A33",
+            "font_heading": "outfit",
+            "font_body": "outfit",
+            "heading_weight": "800",
+            "radius": 12,
+            "button_style": "gradient",
+            "shadow": "strong"
+          },
+          "top": [
+            {
+              "id": "ope-1",
+              "type": "announcement",
+              "props": {
+                "icon": "tag"
+              },
+              "style": {
+                "bg": "accent",
+                "pad_top": "none",
+                "pad_bottom": "none"
+              }
+            },
+            {
+              "id": "ope-2",
+              "type": "header",
+              "props": {
+                "layout": "menu_right"
+              },
+              "style": {}
+            }
+          ],
+          "bottom": [
+            {
+              "id": "ope-3",
+              "type": "footer",
+              "props": {},
+              "style": {
+                "bg": "dark"
+              }
+            }
+          ],
+          "pages": [
+            {
+              "key": "home",
+              "blocks": [
+                {
+                  "id": "ope-4",
+                  "type": "hero",
+                  "props": {
+                    "eyebrow": "5G in 190+ countries",
+                    "title": "Unlimited places.\nOne smart eSIM.",
+                    "media": "none"
+                  },
+                  "style": {
+                    "bg": "dark",
+                    "pad_top": "xl",
+                    "pad_bottom": "xl",
+                    "align": "center"
+                  }
+                },
+                {
+                  "id": "ope-5",
+                  "type": "destinations",
+                  "props": {
+                    "title": "Top travel deals",
+                    "look": "tiles",
+                    "count": 4
+                  },
+                  "style": {}
+                },
+                {
+                  "id": "ope-6",
+                  "type": "countdown",
+                  "props": {},
+                  "style": {
+                    "bg": "accent",
+                    "align": "center"
+                  }
+                },
+                {
+                  "id": "ope-7",
+                  "type": "continents",
+                  "props": {},
+                  "style": {
+                    "bg": "surface",
+                    "align": "center"
+                  }
+                },
+                {
+                  "id": "ope-8",
+                  "type": "catalogues",
+                  "props": {},
+                  "style": {}
+                },
+                {
+                  "id": "ope-9",
+                  "type": "wallet",
+                  "props": {},
+                  "style": {
+                    "bg": "dark"
+                  }
+                },
+                {
+                  "id": "ope-10",
+                  "type": "features",
+                  "props": {
+                    "look": "side",
+                    "columns": 2
+                  },
+                  "style": {
+                    "anchor": "how"
+                  }
+                },
+                {
+                  "id": "ope-11",
+                  "type": "faq",
+                  "props": {
+                    "look": "two_columns"
+                  },
+                  "style": {
+                    "anchor": "help",
+                    "bg": "surface"
+                  }
+                }
+              ]
+            },
+            {
+              "key": "destinations",
+              "blocks": [
+                {
+                  "id": "ope-12",
+                  "type": "destination_list",
+                  "props": {},
+                  "style": {}
+                },
+                {
+                  "id": "ope-13",
+                  "type": "cta",
+                  "props": {
+                    "look": "band"
+                  },
+                  "style": {
+                    "bg": "dark",
+                    "align": "center"
+                  }
+                }
+              ]
+            },
+            {
+              "key": "country",
+              "blocks": [
+                {
+                  "id": "ope-14",
+                  "type": "country_plans",
+                  "props": {},
+                  "style": {}
+                },
+                {
+                  "id": "ope-15",
+                  "type": "steps",
+                  "props": {},
+                  "style": {
+                    "bg": "surface",
+                    "align": "center"
+                  }
+                },
+                {
+                  "id": "ope-16",
+                  "type": "faq",
+                  "props": {},
+                  "style": {
+                    "width": "narrow"
+                  }
+                }
+              ]
+            },
+            {
+              "key": "custom",
+              "slug": "about",
+              "title": "About us",
+              "nav": false,
+              "blocks": [
+                {
+                  "id": "ope-17",
+                  "type": "heading",
+                  "props": {
+                    "title": "About us",
+                    "subtitle": "Who we are and why we started."
+                  },
+                  "style": {
+                    "align": "center"
+                  }
+                },
+                {
+                  "id": "ope-18",
+                  "type": "text",
+                  "props": {},
+                  "style": {}
+                },
+                {
+                  "id": "ope-19",
+                  "type": "contact",
+                  "props": {},
+                  "style": {
+                    "bg": "surface"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "key": "minimal",
+        "name": "Minimal",
+        "description": "Quiet and elegant: serif headlines, lots of white space, one accent colour.",
+        "layout": {
+          "theme": {
+            "color_primary": "#111827",
+            "color_accent": "#B45309",
+            "color_surface": "#FAF7F2",
+            "color_dark": "#1C1917",
+            "font_heading": "fraunces",
+            "font_body": "inter",
+            "heading_weight": "500",
+            "radius": 4,
+            "button_shape": "square",
+            "button_style": "outline",
+            "shadow": "none",
+            "spacing": "airy"
+          },
+          "top": [
+            {
+              "id": "min-1",
+              "type": "header",
+              "props": {
+                "layout": "logo_center",
+                "button_label": ""
+              },
+              "style": {}
+            }
+          ],
+          "bottom": [
+            {
+              "id": "min-2",
+              "type": "footer",
+              "props": {
+                "show_payments": false
+              },
+              "style": {
+                "bg": "surface"
+              }
+            }
+          ],
+          "pages": [
+            {
+              "key": "home",
+              "blocks": [
+                {
+                  "id": "min-3",
+                  "type": "hero",
+                  "props": {
+                    "eyebrow": "",
+                    "title": "Travel light.\nStay connected.",
+                    "media": "none",
+                    "button2_label": ""
+                  },
+                  "style": {
+                    "align": "center",
+                    "pad_top": "xl",
+                    "pad_bottom": "l",
+                    "width": "narrow"
+                  }
+                },
+                {
+                  "id": "min-4",
+                  "type": "destinations",
+                  "props": {
+                    "look": "list",
+                    "columns": 3,
+                    "count": 9,
+                    "title": "Where to next"
+                  },
+                  "style": {}
+                },
+                {
+                  "id": "min-5",
+                  "type": "image_text",
+                  "props": {
+                    "side": "right"
+                  },
+                  "style": {
+                    "bg": "surface"
+                  }
+                },
+                {
+                  "id": "min-6",
+                  "type": "steps",
+                  "props": {
+                    "look": "line"
+                  },
+                  "style": {
+                    "anchor": "how"
+                  }
+                },
+                {
+                  "id": "min-7",
+                  "type": "testimonials",
+                  "props": {
+                    "look": "quote",
+                    "title": ""
+                  },
+                  "style": {
+                    "align": "center",
+                    "bg": "surface"
+                  }
+                },
+                {
+                  "id": "min-8",
+                  "type": "faq",
+                  "props": {},
+                  "style": {
+                    "anchor": "help",
+                    "width": "narrow"
+                  }
+                }
+              ]
+            },
+            {
+              "key": "destinations",
+              "blocks": [
+                {
+                  "id": "min-9",
+                  "type": "destination_list",
+                  "props": {},
+                  "style": {}
+                },
+                {
+                  "id": "min-10",
+                  "type": "cta",
+                  "props": {
+                    "look": "band"
+                  },
+                  "style": {
+                    "bg": "dark",
+                    "align": "center"
+                  }
+                }
+              ]
+            },
+            {
+              "key": "country",
+              "blocks": [
+                {
+                  "id": "min-11",
+                  "type": "country_plans",
+                  "props": {},
+                  "style": {}
+                },
+                {
+                  "id": "min-12",
+                  "type": "steps",
+                  "props": {},
+                  "style": {
+                    "bg": "surface",
+                    "align": "center"
+                  }
+                },
+                {
+                  "id": "min-13",
+                  "type": "faq",
+                  "props": {},
+                  "style": {
+                    "width": "narrow"
+                  }
+                }
+              ]
+            },
+            {
+              "key": "custom",
+              "slug": "about",
+              "title": "About us",
+              "nav": false,
+              "blocks": [
+                {
+                  "id": "min-14",
+                  "type": "heading",
+                  "props": {
+                    "title": "About us",
+                    "subtitle": "Who we are and why we started."
+                  },
+                  "style": {
+                    "align": "center"
+                  }
+                },
+                {
+                  "id": "min-15",
+                  "type": "text",
+                  "props": {},
+                  "style": {}
+                },
+                {
+                  "id": "min-16",
+                  "type": "contact",
+                  "props": {},
+                  "style": {
+                    "bg": "surface"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

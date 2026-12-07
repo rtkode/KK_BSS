@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Check as CheckIcon, Circle, Copy, ExternalLink, Eye, ImageUp, Monitor, Plus, Power, RotateCcw, Smartphone, Store, Trash2, X } from "lucide-react";
+import { Check as CheckIcon, Circle, Copy, ExternalLink, Eye, ImageUp, Monitor, Plus, Power, RotateCcw, Smartphone, Store, Trash2, Wand2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { useMe } from "@/app/queries";
@@ -124,6 +124,7 @@ export function ShopSetup({ tenantId }: { tenantId: string }) {
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="min-w-0 space-y-5">
+        {s.builder && s.template_id && !switched && <BuilderCard s={s} tenantId={tenantId} />}
         <Card title={t("storefronts.template")}>
           {templates.length === 0 ? <p className="text-sm text-slate-500">{t("storefronts.noTemplates")}</p> : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3">
@@ -144,6 +145,7 @@ export function ShopSetup({ tenantId }: { tenantId: string }) {
             <p className="mt-3 text-sm text-amber-700">{t("storefronts.newerHint", { version: s.account.newer_version })}</p>
           )}
         </Card>
+
 
         <Card title={t("storefronts.details")}>
           <div className="grid gap-4 md:grid-cols-2">
@@ -188,6 +190,27 @@ export function ShopSetup({ tenantId }: { tenantId: string }) {
   );
 }
 
+/** For templates with the drag-and-drop builder: where the shop's pages are designed. */
+function BuilderCard({ s, tenantId }: { s: Storefront; tenantId: string }) {
+  const t = useT();
+  return (
+    <div className="flex flex-wrap items-center gap-4 rounded-2xl bg-gradient-to-br from-brand/10 via-white to-white p-5 ring-1 ring-brand/20">
+      <span className="grid size-12 place-items-center rounded-xl bg-brand text-white"><Wand2 className="size-6" /></span>
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold text-slate-900">{t("builder.cardTitle")}</p>
+        <p className="text-sm text-slate-600">{t("builder.cardText")}</p>
+        <p className="mt-1 text-xs text-slate-500">
+          {s.builder_published_at ? t("builder.cardPublished", { when: fmtDate(s.builder_published_at) }) : t("builder.neverPublished")}
+          {s.builder_changed && <> · <span className="font-semibold text-amber-700">{t("builder.unpublished")}</span></>}
+        </p>
+      </div>
+      <Link to={`/storefronts/${tenantId}/builder`} className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:brightness-110">
+        <Wand2 className="size-4" />{t("builder.open")}
+      </Link>
+    </div>
+  );
+}
+
 function TemplateChoice({ x, picked, disabled, onPick }: { x: Template; picked: boolean; disabled: boolean; onPick: () => void }) {
   const t = useT();
   return (
@@ -201,6 +224,7 @@ function TemplateChoice({ x, picked, disabled, onPick }: { x: Template; picked: 
       <div className="p-2.5">
         <p className="text-sm font-semibold text-slate-900">{x.name} <span className="font-normal text-slate-500">{x.latest_version}</span></p>
         {x.description && <p className="line-clamp-2 text-xs text-slate-500">{x.description}</p>}
+        {x.builder && <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-semibold text-brand"><Wand2 className="size-3" />{t("builder.dragAndDrop")}</p>}
         {!x.is_active && <p className="text-xs text-amber-700">{t("storefronts.notOffered")}</p>}
       </div>
     </button>

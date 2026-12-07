@@ -95,6 +95,30 @@ class Storefront(Base):
         UTCDateTime, default=utcnow, onupdate=utcnow, nullable=False
     )
     updated_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    # The builder (templates with a "builder" section, see services/storefront_builder.py):
+    # what customers see, the partner's unpublished draft, and the pictures uploaded for it.
+    layout: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    layout_draft: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    layout_assets: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    layout_published_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    layout_published_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
 
     template: Mapped[StorefrontTemplate | None] = relationship(lazy="joined")
     version: Mapped[StorefrontTemplateVersion | None] = relationship(lazy="joined")
+
+
+class StorefrontLayout(Base):
+    """A published builder layout, kept so a partner can go back to it (the newest 20)."""
+
+    __tablename__ = "storefront_layouts"
+
+    id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("storefronts.tenant_id", ondelete="CASCADE"), nullable=False,
+        index=True,
+    )  # fmt: skip
+    layout: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    note: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    blocks: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, nullable=False)

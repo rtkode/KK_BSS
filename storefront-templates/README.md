@@ -5,15 +5,16 @@ A storefront template is a customer shop design, built outside KK BSS and upload
 sub-partner or reseller picks one template for its shop and fills in its settings. The same
 template serves every shop that uses it; KK BSS puts each shop's own data into the page.
 
-Three templates ship with the platform and install on start-up:
+Four templates ship with the platform and install on start-up:
 
 | Folder | Look |
 | --- | --- |
 | `emosim/` | Bright travel shop, converted from the emosim design |
 | `lumen/` | Quiet and elegant: big type, white space, one accent colour |
 | `signal/` | Bold mobile-operator style: promo bar, plan finder, deal cards, coverage by continent |
+| `studio/` | Built in the **drag-and-drop builder**: 30 blocks, own pages, theme, three starters |
 
-`lumen` and `signal` share `_kit/` (reading the shop, the Store API calls, demo data and hash
+`lumen`, `signal` and `studio` share `_kit/` (reading the shop, the Store API calls, demo data and hash
 routes); it is bundled into each build, so a template zip never depends on it.
 
 ## What goes in the zip
@@ -210,10 +211,61 @@ customer's `token` (`accountToken(slug)` from `_kit/account.tsx`). The customer 
 Wallet tab with packs, a custom amount and the history, and handles the `?topup=` return by
 itself. Style it with `_kit/tokens.css` (imported by `tokens.tsx`) and the `--kk-acc-*` variables.
 
+## The drag-and-drop builder
+
+A template can add a `"builder"` section to `storefront.json`. Shops on that template then get
+**Open builder** on their shop page: a full-screen editor where partners drag blocks onto their
+pages, edit text in place, pick pictures, set colours and fonts, add pages of their own, and
+publish when ready (with a draft, undo, and the last 20 published versions to restore).
+
+The builder is generic: it shows whatever the spec describes, and the template draws it.
+
+```json
+"builder": {
+  "custom_pages": 8,                       // pages of the partner's own (0-30, default 10)
+  "theme":  [ /* fields: colours, fonts, shapes for the whole shop */ ],
+  "style":  [ /* fields every block gets on its Style tab: background, spacing, width... */ ],
+  "pages": [
+    {"key": "home", "label": "Home", "route": "#/"},
+    {"key": "destinations", "label": "Destinations", "route": "#/destinations",
+     "core": "destination_list"}           // the page's main part: always there, once
+  ],
+  "blocks": [
+    {"type": "hero", "label": "Hero", "group": "Basics", "icon": "sparkles",
+     "description": "The big first section", "places": ["page"],   // "top", "page", "bottom"
+     "max": 1, "pages": ["home"],           // optional limits
+     "fields": [{"key": "title", "label": "Headline", "type": "text", "default": "Hi"}]}
+  ],
+  "presets": [{"key": "travel", "name": "Travel", "description": "...", "layout": { ... }}]
+}
+```
+
+Field types are the setting types plus `number` (`min`, `max`, `step`, `unit`), `image`
+(an uploaded picture `asset:<name>` or an https link), `country` (ISO code), `catalogue` (one
+of the shop's catalogues) and `icon`. Every field can have `group`, `help` and `default`.
+Defaults are not stored: the template applies them.
+
+The shop gets the layout in the store info as `layout`:
+
+```json
+{"v": 1, "theme": {...}, "top": [blocks], "bottom": [blocks],
+ "pages": [{"key": "home", "blocks": [{"id": "b1a2", "type": "hero", "props": {...},
+            "style": {...}, "hidden": true}]},
+           {"key": "custom", "slug": "about", "title": "About us", "nav": true, "blocks": [...]}]}
+```
+
+Until the partner publishes, `layout` is the first preset. Pictures load from
+`{api}/media/<name>`. A preview link with `&draft=1` shows the unpublished draft.
+
+Inside the builder the page is framed with `?builder=1` and talks to the editor with
+`postMessage` (`kk-builder-*` messages: layout updates, selecting and dragging blocks, inline text
+edits, block positions). `studio/src/builder.ts` is the reference implementation;
+`studio/scripts/spec.mjs` writes the spec into `public/storefront.json`.
+
 ## Building a template
 
 ```bash
-cd storefront-templates/emosim      # or lumen, signal
+cd storefront-templates/emosim      # or lumen, signal, studio
 npm install
 npm run dev            # demo data; add ?store=<shop> to use a real shop through the dev proxy
 npm run package        # builds, writes ../emosim-<version>.zip and the copy KK BSS installs

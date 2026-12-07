@@ -25,12 +25,12 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".json") && f !== "
     // Plural forms differ between languages: only the _other form is required.
     if (/_(zero|one|two|few|many)$/.test(k)) continue;
     if (!(k in other)) problems.push(`${file}: missing ${k}`);
-    else if (vars(en[k]) !== vars(other[k]) && !k.startsWith("menu.") && !k.startsWith("server."))
+    else if (vars(en[k]) !== vars(other[k]) && !k.startsWith("menu.") && !k.startsWith("server.") && !k.startsWith("builderText."))
       problems.push(`${file}: ${k} uses {${vars(other[k])}}, English uses {${vars(en[k])}}`);
   }
   for (const k of Object.keys(other)) {
     const base = k.replace(/_(zero|one|two|few|many|other)$/, "");
-    if (!(k in en) && !(`${base}_other` in en) && !/^(_meta|menu|server)\./.test(k)) problems.push(`${file}: ${k} is not in English`);
+    if (!(k in en) && !(`${base}_other` in en) && !/^(_meta|menu|server|builderText)\./.test(k)) problems.push(`${file}: ${k} is not in English`);
   }
 }
 

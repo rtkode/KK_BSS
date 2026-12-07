@@ -55,6 +55,7 @@ from app.modules.service.tickets import router as support_router
 from app.modules.service.whatsapp import router as whatsapp_router
 from app.modules.setup.router import router as setup_router
 from app.modules.storefronts.account import router as store_account_router
+from app.modules.storefronts.builder import router as storefront_builder_router
 from app.modules.storefronts.public import router as store_public_router
 from app.modules.storefronts.router import router as storefronts_router
 from app.modules.suppliers.api_console import router as supplier_api_router
@@ -288,6 +289,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         partner_rates_router,
         catalogues_router,
         promotions_router,
+        storefront_builder_router,
         storefronts_router,
         payments_router,
         wallets_router,

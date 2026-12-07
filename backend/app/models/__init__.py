@@ -71,7 +71,12 @@ from app.models.service import (
     ServiceWhatsApp,
 )
 from app.models.sim_inventory import SimCard, SimEvent, SimImportBatch, SimStockLevel
-from app.models.storefront import Storefront, StorefrontTemplate, StorefrontTemplateVersion
+from app.models.storefront import (
+    Storefront,
+    StorefrontLayout,
+    StorefrontTemplate,
+    StorefrontTemplateVersion,
+)
 from app.models.supplier import (
     Supplier,
     SupplierApiCall,
@@ -163,6 +168,7 @@ __all__ = [
     "SimStockLevel",
     "StoreOrder",
     "Storefront",
+    "StorefrontLayout",
     "StorefrontTemplate",
     "StorefrontTemplateVersion",
     "Supplier",
