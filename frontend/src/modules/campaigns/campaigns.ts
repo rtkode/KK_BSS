@@ -275,7 +275,6 @@ export const IMPORT_FIELDS = ["email", "first_name", "last_name", "phone", "coun
 
 /** Where a contact stands as a customer: never bought, a live plan, or plans that ended. */
 export const CUSTOMER_STATES = ["active", "expired", "none"] as const;
-export const customerTone = (s: string): "green" | "amber" | "slate" => (s === "active" ? "green" : s === "expired" ? "amber" : "slate");
 
 /** A column header as the key of an extra detail ("Plan bought" -> "plan_bought"). */
 export const attrKey = (h: string) => h.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);

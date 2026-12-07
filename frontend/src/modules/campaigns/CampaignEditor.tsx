@@ -10,6 +10,7 @@ import { useMe } from "@/app/queries";
 import { getLanguage, useT } from "@/i18n";
 import { Columns, Panel, Split, useFmt } from "@/modules/dashboard/widgets";
 import { Alert, Badge, Button, Check, EmptyRow, Modal, Spinner, cx, fmtDate } from "@/ui";
+import { STATE_STYLE } from "./StatusPills";
 import {
   CUSTOMER_STATES, ckeys, defaultAudience, pct, statusTone, useCampaign, useCampaignAccounts, useCampaignsChanged, useReport, useTags, useTemplates,
   type Audience, type CampaignAccount, type CampaignOut,
@@ -320,9 +321,17 @@ function AudienceStep({ f, set, sender, accounts }: { f: Form; set: (p: Partial<
               <span className="mb-1.5 block text-sm font-medium text-slate-700">{t("campaigns.aud.status")}</span>
               <div className="flex flex-wrap gap-2">
                 <Chip on={!a.customer.length && a.status === "all"} onClick={() => setA({ customer: [], status: "all" })}>{t("campaigns.aud.st.all")}</Chip>
-                {CUSTOMER_STATES.map((s) => (
-                  <Chip key={s} on={a.customer.includes(s)} onClick={() => setA({ customer: toggle(a.customer, s), status: "all" })}>{t(`campaigns.cstate.${s}`)}</Chip>
-                ))}
+                {CUSTOMER_STATES.map((s) => {
+                  const st = STATE_STYLE[s]!;
+                  const on = a.customer.includes(s);
+                  return (
+                    <button key={s} type="button" aria-pressed={on} onClick={() => setA({ customer: toggle(a.customer, s), status: "all" })}
+                      className={cx("inline-flex items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-sm font-medium ring-1 transition", on ? st.on : cx(st.pill, "hover:shadow-sm"))}>
+                      <span className={cx("inline-flex size-6 items-center justify-center rounded-full", on ? "bg-white/25" : st.icon_bg)}><st.icon className="size-3.5" strokeWidth={2.5} /></span>
+                      {t(`campaigns.cstate.${s}`)}
+                    </button>
+                  );
+                })}
               </div>
               <p className="mt-1.5 text-xs text-slate-500">{t("campaigns.aud.statusHint")}</p>
             </div>

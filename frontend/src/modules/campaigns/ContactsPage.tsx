@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
-  BellOff, BellRing, CheckCircle2, Download, FileUp, MailOpen, MousePointerClick, Plus, RefreshCw, Search, Send, Tag, Trash2, UserCheck, UserPlus, UserX, Users,
+  BellOff, CheckCircle2, Download, FileUp, MailOpen, MousePointerClick, Plus, RefreshCw, Search, Send, Tag, Trash2, Users,
 } from "lucide-react";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { api, call } from "@/api/client";
@@ -9,8 +9,9 @@ import { useMe } from "@/app/queries";
 import { useT } from "@/i18n";
 import { Segmented } from "@/modules/catalogues/CataloguesPage";
 import { Alert, Badge, Button, Check, EmptyRow, Modal, Spinner, cx, fmtDate } from "@/ui";
+import { CustomerPill, EmailPill, STATE_STYLE } from "./StatusPills";
 import {
-  CUSTOMER_STATES, IMPORT_FIELDS, attrKey, ckeys, customerTone, guessColumn, parseCsv, statusTone, useCampaignAccounts, useCampaignsChanged, useTags, type CampaignAccount,
+  CUSTOMER_STATES, IMPORT_FIELDS, attrKey, ckeys, guessColumn, parseCsv, statusTone, useCampaignAccounts, useCampaignsChanged, useTags, type CampaignAccount,
 } from "./campaigns";
 
 const SIZE = 50;
@@ -86,11 +87,11 @@ export function ContactsPage() {
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" data-tour="contacts-kpis">
         <Kpi icon={<Users className="size-5" />} label={t("campaigns.contacts.kpi.total")} value={totals.contacts} tone="from-indigo-500 to-violet-500"
           sub={t("campaigns.contacts.kpi.getEmails", { count: totals.subscribed })} on={!state} onClick={() => reset(() => setState(""))} />
-        <Kpi icon={<UserCheck className="size-5" />} label={t("campaigns.cstate.active")} value={totals.active} tone="from-emerald-500 to-teal-500"
+        <Kpi icon={<StateIcon s="active" />} label={t("campaigns.cstate.active")} value={totals.active} tone={STATE_STYLE.active!.card}
           sub={t("campaigns.contacts.kpi.activeSub")} on={state === "active"} onClick={() => reset(() => setState("active"))} />
-        <Kpi icon={<UserX className="size-5" />} label={t("campaigns.cstate.expired")} value={totals.expired} tone="from-amber-500 to-orange-400"
+        <Kpi icon={<StateIcon s="expired" />} label={t("campaigns.cstate.expired")} value={totals.expired} tone={STATE_STYLE.expired!.card}
           sub={t("campaigns.contacts.kpi.expiredSub")} on={state === "expired"} onClick={() => reset(() => setState("expired"))} />
-        <Kpi icon={<UserPlus className="size-5" />} label={t("campaigns.cstate.none")} value={totals.contacts - totals.active - totals.expired} tone="from-slate-500 to-slate-400"
+        <Kpi icon={<StateIcon s="none" />} label={t("campaigns.cstate.none")} value={totals.contacts - totals.active - totals.expired} tone={STATE_STYLE.none!.card}
           sub={t("campaigns.contacts.kpi.noneSub")} on={state === "none"} onClick={() => reset(() => setState("none"))} />
       </div>
 
@@ -170,10 +171,8 @@ export function ContactsPage() {
                     {(accounts.data?.length ?? 0) > 1 && <td className="px-3 py-2 text-slate-600">{c.tenant_name}</td>}
                     <td className="px-3 py-2">
                       <div className="flex flex-wrap gap-1">
-                        <Badge tone={customerTone(c.customer_state)}>{t(`campaigns.cstate.${c.customer_state}`)}</Badge>
-                        {c.subscribed
-                          ? <span title={t("campaigns.contacts.subscribed")} className="inline-flex items-center text-emerald-600"><BellRing className="size-3.5" /></span>
-                          : <span title={t("campaigns.contacts.unsubscribed")} className="inline-flex items-center text-rose-500"><BellOff className="size-3.5" /></span>}
+                        <CustomerPill state={c.customer_state} />
+                        <EmailPill on={c.subscribed} />
                       </div>
                     </td>
                     <td className="px-3 py-2"><div className="flex max-w-[14rem] flex-wrap gap-1">{c.tags.map((x) => <span key={x} className="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">{x}</span>)}</div></td>
@@ -204,6 +203,11 @@ export function ContactsPage() {
       {open && <ContactDrawer id={open} canEdit={canEdit} onClose={() => setOpen(null)} />}
     </div>
   );
+}
+
+function StateIcon({ s }: { s: string }) {
+  const Icon = STATE_STYLE[s]!.icon;
+  return <Icon className="size-5" />;
 }
 
 function Kpi({ icon, label, value, tone, sub, on, onClick }: { icon: ReactNode; label: string; value: number; tone: string; sub?: string; on?: boolean; onClick?: () => void }) {
@@ -471,9 +475,9 @@ function ContactDrawer({ id, canEdit, onClose }: { id: string; canEdit: boolean;
               <div className="truncate font-semibold">{c.email}</div>
               <div className="text-xs text-slate-500">{c.tenant_name} · {t(`campaigns.source.${c.source}`)} · {t("campaigns.contacts.since", { date: fmtDate(c.created_at) })}</div>
             </div>
-            <div className="flex flex-col items-end gap-1">
-              <Badge tone={customerTone(c.customer_state)}>{t(`campaigns.cstate.${c.customer_state}`)}</Badge>
-              <Badge tone={c.subscribed ? "green" : "red"}>{t(c.subscribed ? "campaigns.contacts.subscribed" : "campaigns.contacts.unsubscribed")}</Badge>
+            <div className="flex flex-col items-end gap-1.5">
+              <CustomerPill state={c.customer_state} size="md" />
+              <EmailPill on={c.subscribed} />
             </div>
           </div>
 
@@ -512,8 +516,8 @@ function ContactDrawer({ id, canEdit, onClose }: { id: string; canEdit: boolean;
               <Row k={t("campaigns.contacts.phone")} v={c.phone} />
               <Row k={t("campaigns.contacts.country")} v={c.country} />
               <Row k={t("campaigns.contacts.language")} v={c.language} />
-              <Row k={t("campaigns.contacts.col.customer")} v={t(`campaigns.cstate.${c.customer_state}`)
-                + (c.customer_state === "expired" && c.plan_ended_at ? ` · ${t("campaigns.contacts.planEnded", { date: fmtDate(c.plan_ended_at) })}` : "")} />
+              <dt className="self-center text-slate-500">{t("campaigns.contacts.col.customer")}</dt>
+              <dd><CustomerPill state={c.customer_state} note={c.customer_state === "expired" && c.plan_ended_at ? t("campaigns.contacts.planEnded", { date: fmtDate(c.plan_ended_at) }) : undefined} /></dd>
               <Row k={t("campaigns.contacts.consentAt")} v={c.consent_at ? fmtDate(c.consent_at) : null} />
               <Row k={t("campaigns.contacts.col.tags")} v={c.tags.join(", ")} />
               {Object.entries(c.attributes).map(([k, v]) => <Row key={k} k={k} v={String(v)} />)}
