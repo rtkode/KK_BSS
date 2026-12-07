@@ -1,16 +1,6 @@
 import { CustomerArea, useSignedIn } from "@kit/account";
 import "@kit/account.css";
-import { ApiError, api, live, store } from "./store";
-
-/** The shop's customer link to the Store API (see ../_kit/account.tsx). */
-const client = {
-  live,
-  get slug() {
-    return store.slug;
-  },
-  call: api,
-  status: (e: unknown) => (e instanceof ApiError ? e.status : null),
-};
+import { accountClient as client, store } from "./store";
 
 /** #/login, #/signup and #/account: one page. Customers sign in with an emailed code (a new
  *  email makes an account), then see their eSIMs, orders and details. */

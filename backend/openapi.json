@@ -9751,6 +9751,755 @@
         }
       }
     },
+    "/api/v1/tokens/accounts": {
+      "get": {
+        "tags": [
+          "tokens"
+        ],
+        "summary": "Accounts",
+        "description": "The caller's account (unless it is the platform) and every account below it.",
+        "operationId": "accounts_api_v1_tokens_accounts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TokenAccount"
+                  },
+                  "type": "array",
+                  "title": "Response Accounts Api V1 Tokens Accounts Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/accounts/{tenant_id}": {
+      "get": {
+        "tags": [
+          "tokens"
+        ],
+        "summary": "Account",
+        "operationId": "account_api_v1_tokens_accounts__tenant_id__get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountTokensOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/accounts/{tenant_id}/settings": {
+      "put": {
+        "tags": [
+          "tokens"
+        ],
+        "summary": "Save Settings",
+        "operationId": "save_settings_api_v1_tokens_accounts__tenant_id__settings_put",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenSettingsIO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountTokensOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/accounts/{tenant_id}/wallets": {
+      "get": {
+        "tags": [
+          "tokens"
+        ],
+        "summary": "Account Wallets",
+        "operationId": "account_wallets_api_v1_tokens_accounts__tenant_id__wallets_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "with_balance",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "With Balance"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenWalletsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/accounts/{tenant_id}/entries": {
+      "get": {
+        "tags": [
+          "tokens"
+        ],
+        "summary": "Account Entries",
+        "operationId": "account_entries_api_v1_tokens_accounts__tenant_id__entries_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 12
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TokenEntryOut"
+                  },
+                  "title": "Response Account Entries Api V1 Tokens Accounts  Tenant Id  Entries Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/accounts/{tenant_id}/entries.csv": {
+      "get": {
+        "tags": [
+          "tokens"
+        ],
+        "summary": "Account Entries Csv",
+        "operationId": "account_entries_csv_api_v1_tokens_accounts__tenant_id__entries_csv_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/accounts/{tenant_id}/report": {
+      "get": {
+        "tags": [
+          "tokens"
+        ],
+        "summary": "Report",
+        "description": "A period's tokens: bought (and the money paid), given as bonus, spent on plans (and the\nplans' prices), refunded, corrected; and what customers hold now.",
+        "operationId": "report_api_v1_tokens_accounts__tenant_id__report_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(live|test|all)$",
+              "default": "live",
+              "title": "Mode"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/accounts/{tenant_id}/report.csv": {
+      "get": {
+        "tags": [
+          "tokens"
+        ],
+        "summary": "Report Csv",
+        "operationId": "report_csv_api_v1_tokens_accounts__tenant_id__report_csv_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(live|test|all)$",
+              "default": "live",
+              "title": "Mode"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/customers/{customer_id}": {
+      "get": {
+        "tags": [
+          "tokens"
+        ],
+        "summary": "Customer Wallet",
+        "operationId": "customer_wallet_api_v1_tokens_customers__customer_id__get",
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerTokenWalletOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/customers/{customer_id}/adjustments": {
+      "post": {
+        "tags": [
+          "tokens"
+        ],
+        "summary": "Adjust",
+        "description": "Add tokens (goodwill, a mistake put right) or take them off, with the reason.",
+        "operationId": "adjust_api_v1_tokens_customers__customer_id__adjustments_post",
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenAdjustIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerTokenWalletOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/customers/{customer_id}/freeze": {
+      "post": {
+        "tags": [
+          "tokens"
+        ],
+        "summary": "Freeze",
+        "description": "A frozen wallet can't pay for plans or be topped up until it is unfrozen.",
+        "operationId": "freeze_api_v1_tokens_customers__customer_id__freeze_post",
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenFreezeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerTokenWalletOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/orders/{order_id}/refund": {
+      "post": {
+        "tags": [
+          "tokens"
+        ],
+        "summary": "Refund",
+        "description": "Refund a plan paid with tokens: the tokens go back into the customer's wallet, prepaid\npartner wallets get the sale back, and an eSIM not issued yet is cancelled.",
+        "operationId": "refund_api_v1_tokens_orders__order_id__refund_post",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenRefundIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerTokenWalletOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/reports/meta": {
       "get": {
         "tags": [
@@ -22396,6 +23145,227 @@
         }
       }
     },
+    "/store-api/v1/stores/{slug}/account/wallet": {
+      "get": {
+        "tags": [
+          "store"
+        ],
+        "summary": "Wallet",
+        "description": "The customer's token wallet and its history, newest first (`before`: the next page).",
+        "operationId": "wallet_store_api_v1_stores__slug__account_wallet_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Preview"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Wallet Store Api V1 Stores  Slug  Account Wallet Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/v1/stores/{slug}/account/wallet/top-ups": {
+      "post": {
+        "tags": [
+          "store"
+        ],
+        "summary": "Top Up",
+        "description": "Buy tokens: the top-up and its payment page (the browser goes to `checkout_url`, then\ncomes back to `return_url?topup=<id>`). The tokens arrive once the payment succeeds.",
+        "operationId": "top_up_store_api_v1_stores__slug__account_wallet_top_ups_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Preview"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalletTopUpIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Top Up Store Api V1 Stores  Slug  Account Wallet Top Ups Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/store-api/v1/stores/{slug}/account/wallet/top-ups/{top_up_id}": {
+      "get": {
+        "tags": [
+          "store"
+        ],
+        "summary": "Top Up Status",
+        "description": "A top-up, for the customer coming back from the payment page.",
+        "operationId": "top_up_status_store_api_v1_stores__slug__account_wallet_top_ups__top_up_id__get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "top_up_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Top Up Id"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Preview"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Top Up Status Store Api V1 Stores  Slug  Account Wallet Top Ups  Top Up Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/store-api/v1/chat/{key}": {
       "get": {
         "tags": [
@@ -23548,6 +24518,78 @@
           "catalogues"
         ],
         "title": "AccountRow"
+      },
+      "AccountTokensOut": {
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/TokenAccount"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/TokenSettingsOut"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems"
+          },
+          "part_on": {
+            "type": "boolean",
+            "title": "Part On"
+          },
+          "payments_on": {
+            "type": "boolean",
+            "title": "Payments On"
+          },
+          "accounts_on": {
+            "type": "boolean",
+            "title": "Accounts On"
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage"
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/TokenPricePreview"
+            },
+            "type": "array",
+            "title": "Prices"
+          },
+          "period": {
+            "$ref": "#/components/schemas/TokenPeriod"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/TokenEntryOut"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "top_ups": {
+            "items": {
+              "$ref": "#/components/schemas/TokenTopUpOut"
+            },
+            "type": "array",
+            "title": "Top Ups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account",
+          "settings",
+          "problems",
+          "part_on",
+          "payments_on",
+          "accounts_on",
+          "can_manage",
+          "prices",
+          "period",
+          "entries",
+          "top_ups"
+        ],
+        "title": "AccountTokensOut"
       },
       "ActionOut": {
         "properties": {
@@ -31119,6 +32161,16 @@
           "can_manage": {
             "type": "boolean",
             "title": "Can Manage"
+          },
+          "tokens": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TokenRateOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -31633,6 +32685,16 @@
           "can_manage": {
             "type": "boolean",
             "title": "Can Manage"
+          },
+          "tokens": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TokenRateOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -38140,6 +39202,122 @@
           "created_at"
         ],
         "title": "CustomerRow"
+      },
+      "CustomerTokenWalletOut": {
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "title": "Customer Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "token_name": {
+            "type": "string",
+            "title": "Token Name"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "balance": {
+            "type": "number",
+            "title": "Balance"
+          },
+          "balance_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance Value"
+          },
+          "topped_up": {
+            "type": "number",
+            "title": "Topped Up"
+          },
+          "spent": {
+            "type": "number",
+            "title": "Spent"
+          },
+          "frozen": {
+            "type": "boolean",
+            "title": "Frozen"
+          },
+          "last_activity_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Activity At"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/TokenEntryOut"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "customer_id",
+          "tenant_id",
+          "enabled",
+          "symbol",
+          "token_name",
+          "value",
+          "currency",
+          "balance",
+          "balance_value",
+          "topped_up",
+          "spent",
+          "frozen",
+          "last_activity_at",
+          "entries",
+          "can_manage"
+        ],
+        "title": "CustomerTokenWalletOut"
       },
       "CustomerUpdate": {
         "properties": {
@@ -57586,6 +58764,15 @@
             "type": "boolean",
             "title": "Marketing",
             "default": false
+          },
+          "pay_with": {
+            "type": "string",
+            "enum": [
+              "card",
+              "tokens"
+            ],
+            "title": "Pay With",
+            "default": "card"
           }
         },
         "type": "object",
@@ -61848,6 +63035,331 @@
         ],
         "title": "Timezone"
       },
+      "TokenAccount": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "parent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Name"
+          },
+          "own": {
+            "type": "boolean",
+            "title": "Own"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "working": {
+            "type": "boolean",
+            "title": "Working"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "token_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token Name"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "wallets": {
+            "type": "integer",
+            "title": "Wallets"
+          },
+          "outstanding": {
+            "type": "number",
+            "title": "Outstanding"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "type",
+          "parent_name",
+          "own",
+          "logo_url",
+          "currency",
+          "enabled",
+          "working",
+          "symbol",
+          "token_name",
+          "value",
+          "wallets",
+          "outstanding"
+        ],
+        "title": "TokenAccount"
+      },
+      "TokenAdjustIn": {
+        "properties": {
+          "tokens": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Tokens"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tokens",
+          "reason"
+        ],
+        "title": "TokenAdjustIn"
+      },
+      "TokenEntryOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "tokens": {
+            "type": "number",
+            "title": "Tokens"
+          },
+          "balance_after": {
+            "type": "number",
+            "title": "Balance After"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "customer_id": {
+            "type": "string",
+            "title": "Customer Id"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "customer_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Email"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "top_up_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Up Id"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "kind",
+          "tokens",
+          "balance_after",
+          "amount",
+          "currency",
+          "mode",
+          "customer_id",
+          "customer_name",
+          "customer_email",
+          "order_id",
+          "top_up_id",
+          "reference",
+          "description",
+          "note",
+          "created_by"
+        ],
+        "title": "TokenEntryOut"
+      },
+      "TokenFreezeIn": {
+        "properties": {
+          "frozen": {
+            "type": "boolean",
+            "title": "Frozen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "frozen"
+        ],
+        "title": "TokenFreezeIn"
+      },
       "TokenIn": {
         "properties": {
           "token": {
@@ -61879,6 +63391,703 @@
           "token"
         ],
         "title": "TokenIn"
+      },
+      "TokenMonthRow": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "top_up_tokens": {
+            "type": "number",
+            "title": "Top Up Tokens"
+          },
+          "bonus_tokens": {
+            "type": "number",
+            "title": "Bonus Tokens"
+          },
+          "top_up_money": {
+            "type": "number",
+            "title": "Top Up Money"
+          },
+          "spent_tokens": {
+            "type": "number",
+            "title": "Spent Tokens"
+          },
+          "spent_money": {
+            "type": "number",
+            "title": "Spent Money"
+          },
+          "refunded_tokens": {
+            "type": "number",
+            "title": "Refunded Tokens"
+          },
+          "other_tokens": {
+            "type": "number",
+            "title": "Other Tokens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "top_up_tokens",
+          "bonus_tokens",
+          "top_up_money",
+          "spent_tokens",
+          "spent_money",
+          "refunded_tokens",
+          "other_tokens"
+        ],
+        "title": "TokenMonthRow"
+      },
+      "TokenPackIO": {
+        "properties": {
+          "tokens": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Tokens"
+          },
+          "bonus": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Bonus",
+            "default": 0
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tokens"
+        ],
+        "title": "TokenPackIO"
+      },
+      "TokenPeriod": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "wallets": {
+            "type": "integer",
+            "title": "Wallets"
+          },
+          "with_balance": {
+            "type": "integer",
+            "title": "With Balance"
+          },
+          "outstanding": {
+            "type": "number",
+            "title": "Outstanding"
+          },
+          "outstanding_value": {
+            "type": "number",
+            "title": "Outstanding Value"
+          },
+          "topped_up_tokens": {
+            "type": "number",
+            "title": "Topped Up Tokens"
+          },
+          "bonus_tokens": {
+            "type": "number",
+            "title": "Bonus Tokens"
+          },
+          "top_up_money": {
+            "type": "number",
+            "title": "Top Up Money"
+          },
+          "top_ups": {
+            "type": "integer",
+            "title": "Top Ups"
+          },
+          "spent_tokens": {
+            "type": "number",
+            "title": "Spent Tokens"
+          },
+          "spent_money": {
+            "type": "number",
+            "title": "Spent Money"
+          },
+          "purchases": {
+            "type": "integer",
+            "title": "Purchases"
+          },
+          "refunded_tokens": {
+            "type": "number",
+            "title": "Refunded Tokens"
+          },
+          "reversed_tokens": {
+            "type": "number",
+            "title": "Reversed Tokens"
+          },
+          "adjusted_tokens": {
+            "type": "number",
+            "title": "Adjusted Tokens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "mode",
+          "wallets",
+          "with_balance",
+          "outstanding",
+          "outstanding_value",
+          "topped_up_tokens",
+          "bonus_tokens",
+          "top_up_money",
+          "top_ups",
+          "spent_tokens",
+          "spent_money",
+          "purchases",
+          "refunded_tokens",
+          "reversed_tokens",
+          "adjusted_tokens"
+        ],
+        "title": "TokenPeriod"
+      },
+      "TokenPricePreview": {
+        "properties": {
+          "plan": {
+            "type": "string",
+            "title": "Plan"
+          },
+          "catalogue": {
+            "type": "string",
+            "title": "Catalogue"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price"
+          },
+          "tokens": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan",
+          "catalogue",
+          "price",
+          "tokens"
+        ],
+        "title": "TokenPricePreview"
+      },
+      "TokenRateOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "decimals": {
+            "type": "integer",
+            "title": "Decimals"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "symbol",
+          "value",
+          "currency",
+          "decimals"
+        ],
+        "title": "TokenRateOut",
+        "description": "The account's subscriber token, when it is on: prices are also shown in tokens (the\nprice divided by `value`, rounded up to `decimals`)."
+      },
+      "TokenRefundIn": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "title": "TokenRefundIn"
+      },
+      "TokenReportOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "period": {
+            "$ref": "#/components/schemas/TokenPeriod"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/TokenMonthRow"
+            },
+            "type": "array",
+            "title": "Months"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "symbol",
+          "period",
+          "months"
+        ],
+        "title": "TokenReportOut"
+      },
+      "TokenSettingsIO": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 30,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "symbol": {
+            "type": "string",
+            "maxLength": 6,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          },
+          "decimals": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Decimals"
+          },
+          "pay_with_tokens": {
+            "type": "boolean",
+            "title": "Pay With Tokens"
+          },
+          "show_prices": {
+            "type": "boolean",
+            "title": "Show Prices"
+          },
+          "packs": {
+            "items": {
+              "$ref": "#/components/schemas/TokenPackIO"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Packs"
+          },
+          "custom_amount": {
+            "type": "boolean",
+            "title": "Custom Amount"
+          },
+          "min_top_up": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Min Top Up"
+          },
+          "max_top_up": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Max Top Up"
+          },
+          "max_balance": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Balance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "name",
+          "symbol",
+          "value",
+          "decimals",
+          "pay_with_tokens",
+          "show_prices",
+          "packs",
+          "custom_amount",
+          "min_top_up",
+          "max_top_up"
+        ],
+        "title": "TokenSettingsIO"
+      },
+      "TokenSettingsOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 30,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "symbol": {
+            "type": "string",
+            "maxLength": 6,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "decimals": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Decimals"
+          },
+          "pay_with_tokens": {
+            "type": "boolean",
+            "title": "Pay With Tokens"
+          },
+          "show_prices": {
+            "type": "boolean",
+            "title": "Show Prices"
+          },
+          "packs": {
+            "items": {
+              "$ref": "#/components/schemas/TokenPackIO"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Packs"
+          },
+          "custom_amount": {
+            "type": "boolean",
+            "title": "Custom Amount"
+          },
+          "min_top_up": {
+            "type": "string",
+            "title": "Min Top Up"
+          },
+          "max_top_up": {
+            "type": "string",
+            "title": "Max Top Up"
+          },
+          "max_balance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Balance"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "saved": {
+            "type": "boolean",
+            "title": "Saved"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "name",
+          "symbol",
+          "value",
+          "decimals",
+          "pay_with_tokens",
+          "show_prices",
+          "packs",
+          "custom_amount",
+          "min_top_up",
+          "max_top_up",
+          "currency",
+          "saved",
+          "updated_at",
+          "updated_by"
+        ],
+        "title": "TokenSettingsOut"
+      },
+      "TokenTopUpOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "customer_id": {
+            "type": "string",
+            "title": "Customer Id"
+          },
+          "customer_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Email"
+          },
+          "tokens": {
+            "type": "number",
+            "title": "Tokens"
+          },
+          "bonus": {
+            "type": "number",
+            "title": "Bonus"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "status",
+          "customer_id",
+          "customer_email",
+          "tokens",
+          "bonus",
+          "amount",
+          "currency",
+          "mode",
+          "created_at",
+          "paid_at"
+        ],
+        "title": "TokenTopUpOut"
+      },
+      "TokenWalletRow": {
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "title": "Customer Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "balance": {
+            "type": "number",
+            "title": "Balance"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "topped_up": {
+            "type": "number",
+            "title": "Topped Up"
+          },
+          "spent": {
+            "type": "number",
+            "title": "Spent"
+          },
+          "frozen": {
+            "type": "boolean",
+            "title": "Frozen"
+          },
+          "last_activity_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Activity At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "customer_id",
+          "name",
+          "email",
+          "balance",
+          "value",
+          "topped_up",
+          "spent",
+          "frozen",
+          "last_activity_at"
+        ],
+        "title": "TokenWalletRow"
+      },
+      "TokenWalletsOut": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/TokenWalletRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rows",
+          "total"
+        ],
+        "title": "TokenWalletsOut"
       },
       "TopUpIn": {
         "properties": {
@@ -63405,6 +65614,50 @@
           "billing"
         ],
         "title": "WalletState"
+      },
+      "WalletTopUpIn": {
+        "properties": {
+          "pack": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pack"
+          },
+          "tokens": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens"
+          },
+          "return_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Url"
+          }
+        },
+        "type": "object",
+        "title": "WalletTopUpIn"
       },
       "WalletTransaction": {
         "properties": {

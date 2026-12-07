@@ -4,9 +4,10 @@ import { CheckoutOffers, OffersLookPreview, OffersStrip, useCheckoutOffers } fro
 import "@kit/offers.css";
 import { CustomerArea, signedInEmail, useSignedIn } from "@kit/account";
 import "@kit/account.css";
+import { PayChoice, TokenTag, fmtTokens, usePayChoice } from "@kit/tokens";
 import { CustomerFields, asksMore, deliveryText, missing, useAnswers, useVisitor } from "@kit/customer";
 import {
-  checkoutOpen, countryPlans, customerForm, extras, featured, flagUrl, getVisitor, hashQuery, money, search, startCheckout, testMode,
+  checkoutOpen, countryPlans, customerForm, extras, featured, flagUrl, getVisitor, hashQuery, money, planTokens, search, startCheckout, testMode, tokenInfo,
   useDestinations, useOrder, useRoute, type Destination, type Plan,
 } from "@kit/shop";
 
@@ -320,6 +321,7 @@ function Country({ code }: { code: string }) {
               <p className="summary-data">{chosen.data}</p>
               <p className="muted">{chosen.validity_days} days · {extras(chosen)}{chosen.kind !== "single" ? ` · ${chosen.countries} countries` : ""}</p>
               <p className="summary-price">{money(chosen.price, chosen.currency)}</p>
+              <TokenTag info={tokenInfo()} tokens={planTokens(chosen)} prefix="or " className="summary-tok" />
               <a className="pill block" href={`#/checkout/${code}/${chosen.id}`}>Continue</a>
               <p className="tiny">One-time payment. No contract.</p>
             </aside>
@@ -350,6 +352,7 @@ function PlanGroup({ title, note, plans, pick, setPick }: { title: string; note?
             <span className="plan-days">{p.validity_days} days</span>
             <span className="plan-extra">{p.kind !== "single" ? `${p.catalogue_name} · ${p.countries} countries` : extras(p)}</span>
             <span className="plan-price">{money(p.price, p.currency)}</span>
+            <TokenTag info={tokenInfo()} tokens={planTokens(p)} className="plan-tok" />
           </button>
         ))}
       </div>
@@ -385,6 +388,7 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
     countryPlans(code).then((p) => setPlan(p.find((x) => x.id === planId) ?? null)).catch(() => setPlan(null));
   }, [code, planId]);
   const offers = useCheckoutOffers(offersClient, plan ?? null);
+  const payChoice = usePayChoice(accountClient, tokenInfo(), plan ? offers.total : null);
   if (plan === null) return <NotFound />;
   if (!plan) return <main className="page"><div className="wrap"><p className="muted">Loading…</p></div></main>;
   const q = offers.applied;
@@ -399,7 +403,7 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
     setPaying(true);
     try {
       await startCheckout({ planId: plan.id, email, code: null, offer: offers.choice, country: code,
-        service: plan.service, answers });
+        service: plan.service, answers, payWith: payChoice.method, token: payChoice.token });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
       setPaying(false);
@@ -428,11 +432,16 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
             {q && q.discount > 0 && <p className="strike">{money(q.price, q.currency)}</p>}
             <p className="summary-price">{money(total, plan.currency)}</p>
             {q?.promotion && <p className="summary-offer">{q.promotion.badge || q.promotion.name}{q.discount > 0 ? ` · −${money(q.discount, q.currency)}` : ""}</p>}
+            {open && <PayChoice state={payChoice} money={money} />}
             {open ? (
               <form id="pay" onSubmit={pay}>
-                <button className="pill block" disabled={paying || !email.includes("@")}>{paying ? "Opening secure payment…" : `Pay ${money(total, plan.currency)}`}</button>
+                <button className="pill block" disabled={paying || !email.includes("@")}>
+                  {payChoice.method === "tokens"
+                    ? (paying ? "Paying…" : `Pay ${fmtTokens(payChoice.needed, tokenInfo()?.symbol)}`)
+                    : (paying ? "Opening secure payment…" : `Pay ${money(total, plan.currency)}`)}
+                </button>
                 {error && <p className="warn" role="alert">{error}</p>}
-                <p className="fine">{testMode() ? "Test mode: use card 4242 4242 4242 4242, any future date and any CVC." : "You’ll pay on a secure page, then come back here."}</p>
+                {payChoice.method !== "tokens" && <p className="fine">{testMode() ? "Test mode: use card 4242 4242 4242 4242, any future date and any CVC." : "You’ll pay on a secure page, then come back here."}</p>}
               </form>
             ) : blocked ? (
               <>
@@ -490,6 +499,7 @@ function OrderPage({ id, orderKey, cancelled }: { id: string; orderKey: string; 
             <p className="summary-k">{paid ? "Paid" : "Total"}</p>
             {order.discount > 0 && <p className="strike">{money(order.price, order.currency)}</p>}
             <p className="summary-price">{money(order.total, order.currency)}</p>
+            {order.paid_with === "tokens" && <p className="summary-offer">Paid with {fmtTokens(order.tokens, tokenInfo()?.symbol ?? "tokens")}</p>}
             {order.mode === "test" && <p className="fine">Test payment: no real money was charged.</p>}
             {!paid && !waiting && order.status !== "refunded" && (
               order.checkout_url

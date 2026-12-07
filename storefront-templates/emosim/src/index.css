@@ -2577,3 +2577,9 @@ footer nav a {
 .kk-acc-signin .auth-submit { width: 100%; }
 .plans-offers { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
 .plans-offers .kk-off-strip { margin: 18px 0 0; }
+
+/* subscriber tokens (../_kit/tokens.tsx) */
+:root { --kk-acc-accent: var(--blue); --kk-acc-ink: var(--navy); --kk-acc-muted: #4a5568; --kk-acc-line: #dfe5ee; --kk-acc-card: #fff; }
+.plan-tok { display: flex; margin-top: 2px; }
+.summary-tok { display: flex; margin: 4px 0 8px; font-size: 13px; }
+.kk-pay, .kk-pay-hint { font-family: "Montserrat", sans-serif; }

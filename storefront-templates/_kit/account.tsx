@@ -6,6 +6,7 @@
  *  `client` that calls the Store API. The markup uses `field` labels like the checkout and
  *  `kk-acc-*` classes; each template styles them. Buttons take the template's own classes. */
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { Coin, fmtTokens, type TokenInfo } from "./tokens";
 
 export type AccountClient = {
   /** False for the demo (sample data, nothing is sent). */
@@ -55,9 +56,46 @@ export type AccountOrder = {
   mode: "test" | "live";
   created_at: string | null;
   paid_at: string | null;
+  /** "tokens" when paid from the token wallet (`tokens` says how many). */
+  paid_with?: "card" | "tokens";
+  tokens?: number | null;
+};
+
+export type WalletEntry = {
+  id: number;
+  kind: "top_up" | "bonus" | "purchase" | "refund" | "reversal" | "adjustment";
+  tokens: number;
+  balance_after: number;
+  amount: number | null;
+  currency: string | null;
+  reference: string | null;
+  description: string | null;
+  mode: "test" | "live";
+  created_at: string | null;
+};
+
+/** The customer's token wallet (only when the shop has tokens on). */
+export type Wallet = {
+  balance: number;
+  value: number;
+  currency: string;
+  topped_up: number;
+  spent: number;
+  frozen: boolean;
+  entries: WalletEntry[];
+  more: boolean;
+  token: TokenInfo;
+};
+
+export type TopUp = {
+  id: string; number: string; status: "pending" | "paid" | "failed" | "expired" | "cancelled" | "refunded";
+  tokens: number; bonus: number; amount: number; currency: string; mode: "test" | "live";
+  created_at: string | null; paid_at: string | null; checkout_url: string | null; balance?: number;
 };
 
 export type Account = {
+  /** The token wallet, when the shop has tokens on. */
+  wallet?: Wallet | null;
   customer: { email: string; first_name: string | null; last_name: string | null; phone: string | null; name: string;
     marketing_opt_in: boolean; kyc_status: string; since: string | null };
   services: AccountService[];
@@ -91,6 +129,27 @@ function writeToken(slug: string, token: string | null) {
   }
   window.dispatchEvent(new Event("kk-account"));
 }
+
+/** The signed-in customer's session for this shop (sent with a checkout paid from the wallet). */
+export const accountToken = (slug: string): string | null => readToken(slug);
+
+/** Back from paying for a top-up (?topup=<id>, &cancelled=1): read once when the page loads,
+ *  taken out of the address, and the customer area opens on the Wallet tab to show it. */
+const topUpReturn = (() => {
+  try {
+    const url = new URL(window.location.href);
+    const id = url.searchParams.get("topup");
+    if (!id) return null;
+    const cancelled = !!url.searchParams.get("cancelled");
+    for (const k of ["topup", "cancelled"]) url.searchParams.delete(k);
+    url.hash = "#/account/wallet";
+    window.history.replaceState(null, "", url.toString());
+    return { id, cancelled };
+  } catch {
+    return null;
+  }
+})();
+let topUpSeen = false;
 
 /** Whether someone is signed in to this shop (for a "Sign in" / "My account" link). */
 export function useSignedIn(slug: string): boolean {
@@ -150,6 +209,18 @@ const DEMO: Account = {
       paid_at: new Date(Date.now() - 86400e3 * 40).toISOString() },
   ],
   help: { shop_name: "Demo Mobile", support_email: "help@example.com" },
+  wallet: {
+    balance: 40, value: 40, currency: "USD", topped_up: 57, spent: 17, frozen: false, more: false,
+    token: { name: "Credits", symbol: "CR", value: 1, currency: "USD", decimals: 0, pay: true, show_prices: true, wallets: true,
+      packs: [{ tokens: 10, bonus: 0, price: 10 }, { tokens: 25, bonus: 2, price: 25 }, { tokens: 50, bonus: 6, price: 50 }],
+      custom: { min: 5, max: 200 }, max_balance: null },
+    entries: [
+      { id: 4, kind: "purchase", tokens: -12, balance_after: 40, amount: 12, currency: "USD", reference: "DEMO-7K3M9Q", description: "Japan 5 GB", mode: "test", created_at: new Date(Date.now() - 86400e3 * 9).toISOString() },
+      { id: 3, kind: "bonus", tokens: 2, balance_after: 52, amount: null, currency: null, reference: "TU-4F2K", description: "Bonus with the 25 pack", mode: "test", created_at: new Date(Date.now() - 86400e3 * 12).toISOString() },
+      { id: 2, kind: "top_up", tokens: 25, balance_after: 50, amount: 25, currency: "USD", reference: "TU-4F2K", description: "Top-up", mode: "test", created_at: new Date(Date.now() - 86400e3 * 12).toISOString() },
+      { id: 1, kind: "top_up", tokens: 30, balance_after: 25, amount: 30, currency: "USD", reference: "TU-1A9C", description: "Top-up", mode: "test", created_at: new Date(Date.now() - 86400e3 * 30).toISOString() },
+    ],
+  },
 };
 
 /* ------------------------------------------------------------------ helpers */
@@ -342,17 +413,23 @@ function SignIn({ client, classes, onDone }: { client: AccountClient; classes: C
 
 /* ------------------------------------------------------------------ signed in */
 
-type Tab = "esims" | "orders" | "profile" | "help";
+type Tab = "esims" | "wallet" | "orders" | "profile" | "help";
+
+const startTab = (): Tab => {
+  if (topUpReturn && !topUpSeen) return "wallet";
+  return /^#\/account\/wallet/.test(window.location.hash) ? "wallet" : "esims";
+};
 
 function AccountView({ account, client, token, classes, onBuy, onSignOut, onChange, orderHref }: {
   account: Account; client: AccountClient; token: string | null; classes: Classes;
   onBuy: () => void; onSignOut: () => void; onChange: (a: Account) => void; orderHref?: (o: AccountOrder) => string;
 }) {
-  const [tab, setTab] = useState<Tab>("esims");
+  const [tab, setTab] = useState<Tab>(() => (account.wallet ? startTab() : "esims"));
   const c = account.customer;
+  const w = account.wallet;
   const current = account.services.filter((s) => !["expired", "cancelled"].includes(s.status));
   const past = account.services.filter((s) => ["expired", "cancelled"].includes(s.status));
-  const tabs: [Tab, string][] = [["esims", "My eSIMs"], ["orders", "Orders"], ["profile", "My details"], ["help", "Help"]];
+  const tabs: [Tab, string][] = [["esims", "My eSIMs"], ...(w ? [["wallet", w.token.name] as [Tab, string]] : []), ["orders", "Orders"], ["profile", "My details"], ["help", "Help"]];
   return (
     <div className="kk-acc">
       <div className="kk-acc-head">
@@ -360,6 +437,11 @@ function AccountView({ account, client, token, classes, onBuy, onSignOut, onChan
           <h2 className="kk-acc-title">Hello{c.first_name ? `, ${c.first_name}` : ""}</h2>
           <p className="kk-acc-muted">{c.email}</p>
         </div>
+        {w && (
+          <button type="button" className="kk-acc-balance" onClick={() => setTab("wallet")}>
+            <Coin size={16} /><span>{fmtTokens(w.balance, w.token.symbol)}</span>
+          </button>
+        )}
         <div className="kk-acc-actions">
           <button className={classes.button} onClick={onBuy}>Buy another plan</button>
           <button className={classes.ghost} onClick={onSignOut}>Sign out</button>
@@ -384,6 +466,8 @@ function AccountView({ account, client, token, classes, onBuy, onSignOut, onChan
         </div>
       )}
 
+      {tab === "wallet" && w && <WalletView wallet={w} account={account} client={client} token={token} classes={classes} onChange={onChange} />}
+
       {tab === "orders" && (
         <div className="kk-acc-list">
           {account.orders.length === 0 && <Empty text="No orders yet." />}
@@ -395,7 +479,7 @@ function AccountView({ account, client, token, classes, onBuy, onSignOut, onChan
                 <div className="kk-acc-muted kk-acc-small">{day(o.paid_at ?? o.created_at)}{o.promo_code ? ` · code ${o.promo_code}` : ""}{o.mode === "test" ? " · test payment" : ""}</div>
               </div>
               <div className="kk-acc-right">
-                <strong>{money(o.total, o.currency)}</strong>
+                <strong>{o.paid_with === "tokens" && o.tokens != null && w ? fmtTokens(o.tokens, w.token.symbol) : money(o.total, o.currency)}</strong>
                 <div className={`kk-acc-badge is-${o.status === "paid" ? "ok" : o.status === "pending" ? "wait" : "off"}`}>
                   {o.status === "paid" ? "Paid" : o.status === "refunded" ? "Refunded" : o.status === "pending" ? "Not paid" : o.status}
                 </div>
@@ -523,5 +607,159 @@ function Profile({ account, client, token, classes, onChange }: {
       {msg && <p className={msg.ok ? "kk-acc-ok" : "kk-acc-error"} role="status">{msg.text}</p>}
       <button className={classes.button} disabled={busy}>{busy ? "Saving…" : "Save"}</button>
     </form>
+  );
+}
+
+/* ------------------------------------------------------------------ the token wallet */
+
+const KIND: Record<WalletEntry["kind"], string> = {
+  top_up: "Top-up", bonus: "Bonus", purchase: "Plan", refund: "Refund", reversal: "Payment refunded", adjustment: "Correction",
+};
+
+function WalletView({ wallet, account, client, token, classes, onChange }: {
+  wallet: Wallet; account: Account; client: AccountClient; token: string | null; classes: Classes; onChange: (a: Account) => void;
+}) {
+  const info = wallet.token;
+  const [pack, setPack] = useState<number | null>(() => info.packs[Math.min(1, info.packs.length - 1)]?.tokens ?? null);
+  const [custom, setCustom] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [back, setBack] = useState<{ t: TopUp | null; cancelled: boolean } | null>(null);
+  const [entries, setEntries] = useState(wallet.entries);
+  const [more, setMore] = useState(wallet.more);
+  useEffect(() => { setEntries(wallet.entries); setMore(wallet.more); }, [wallet]);
+
+  // Back from the payment page: show the top-up, checking again while the payment is confirmed.
+  useEffect(() => {
+    if (!topUpReturn || topUpSeen || !client.live) return;
+    topUpSeen = true;
+    const ret = topUpReturn;
+    setBack({ t: null, cancelled: ret.cancelled });
+    let tries = 0;
+    let stop = false;
+    const load = () => {
+      client.call<TopUp>(`/account/wallet/top-ups/${encodeURIComponent(ret.id)}`, { token }).then((t) => {
+        if (stop) return;
+        setBack({ t, cancelled: ret.cancelled });
+        if (t.status === "pending" && !ret.cancelled && tries++ < 15) window.setTimeout(load, 2000);
+        else if (t.status === "paid") void client.call<Account>("/account", { token }).then(onChange).catch(() => undefined);
+      }).catch(() => !stop && setBack(null));
+    };
+    load();
+    return () => { stop = true; };
+  }, [client, token, onChange]);
+
+  const amount = custom ? Number(custom) : null;
+  const chosen = amount ? null : info.packs.find((p) => p.tokens === pack) ?? null;
+  const price = chosen ? chosen.price : amount ? Math.round(amount * info.value * 100) / 100 : null;
+  const buy = async (e: FormEvent) => {
+    e.preventDefault();
+    setError("");
+    if (!chosen && !amount) return setError("Pick a pack or type how many to buy.");
+    if (amount && info.custom && (amount < info.custom.min || amount > info.custom.max)) {
+      return setError(`Top up between ${fmtTokens(info.custom.min)} and ${fmtTokens(info.custom.max, info.symbol)}.`);
+    }
+    setBusy(true);
+    try {
+      if (!client.live) {
+        setError("This is a demo shop: nothing is charged.");
+        return;
+      }
+      const backTo = new URL(window.location.href);
+      backTo.hash = "";
+      const t = await client.call<TopUp>("/account/wallet/top-ups", {
+        method: "POST", token, body: { pack: chosen ? chosen.tokens : null, tokens: chosen ? null : amount, return_url: backTo.toString() },
+      });
+      if (t.checkout_url) window.location.assign(t.checkout_url);
+    } catch (err) {
+      const s = client.status(err);
+      setError(err instanceof Error && err.message && !err.message.startsWith("Store API") ? err.message
+        : s === 409 ? "Online payment isn't open right now." : s === 429 ? "Too many tries. Wait a minute and try again."
+        : "The payment page couldn't be opened. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const older = async () => {
+    const last = entries[entries.length - 1];
+    if (!last || !client.live) return;
+    const r = await client.call<Wallet>(`/account/wallet?before=${last.id}`, { token }).catch(() => null);
+    if (r) { setEntries((xs) => [...xs, ...r.entries]); setMore(r.more); }
+  };
+
+  return (
+    <div className="kk-acc-list">
+      {back && (
+        <div className={`kk-acc-card kk-wal-back is-${back.t?.status === "paid" ? "ok" : back.cancelled || (back.t && back.t.status !== "pending") ? "off" : "wait"}`} role="status">
+          {!back.t ? "Checking your top-up…"
+            : back.t.status === "paid" ? <>Done: <b>{fmtTokens(back.t.tokens + back.t.bonus, info.symbol)}</b> added to your wallet{back.t.bonus > 0 ? `, ${fmtTokens(back.t.bonus)} of them free` : ""}.</>
+            : back.cancelled ? "Top-up cancelled. No money was taken."
+            : back.t.status === "pending" ? "Confirming your payment… this takes a few seconds."
+            : "The top-up didn't go through. No money was taken."}
+        </div>
+      )}
+      <div className="kk-acc-card kk-wal-head">
+        <div className="kk-wal-coin"><Coin size={30} /></div>
+        <div>
+          <p className="kk-acc-muted kk-acc-small">Your {info.name.toLowerCase()}</p>
+          <p className="kk-wal-balance">{fmtTokens(wallet.balance, info.symbol)}</p>
+          <p className="kk-acc-muted kk-acc-small">
+            1 {info.symbol} = {money(info.value, info.currency)}{info.pay ? " · use them to pay for plans" : ""}
+          </p>
+        </div>
+        <button className={classes.ghost} onClick={() => window.location.assign("#/destinations")}>Browse plans</button>
+      </div>
+      {wallet.frozen && <p className="kk-acc-error">Your wallet is on hold, so it can't be topped up or used. Please contact {account.help.shop_name}.</p>}
+
+      {!wallet.frozen && (info.packs.length > 0 || info.custom) && (
+        <form className="kk-acc-card" onSubmit={buy}>
+          <h3 className="kk-acc-sub kk-wal-title">Top up</h3>
+          {info.packs.length > 0 && (
+            <div className="kk-wal-packs" role="radiogroup" aria-label="Packs">
+              {info.packs.map((p) => (
+                <button key={p.tokens} type="button" role="radio" aria-checked={!custom && pack === p.tokens}
+                  className={!custom && pack === p.tokens ? "on" : ""} onClick={() => { setPack(p.tokens); setCustom(""); }}>
+                  {p.bonus > 0 && <span className="kk-wal-bonus">+{fmtTokens(p.bonus)} free</span>}
+                  <strong>{fmtTokens(p.tokens)}</strong>
+                  <span className="kk-acc-muted kk-acc-small">{info.symbol}</span>
+                  <span className="kk-wal-price">{money(p.price, info.currency)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {info.custom && (
+            <label className="field">
+              <span>{info.packs.length ? "Or another amount" : "How many"} ({fmtTokens(info.custom.min)}–{fmtTokens(info.custom.max, info.symbol)})</span>
+              <input inputMode="decimal" value={custom} placeholder={String(info.custom.min)} onChange={(e) => setCustom(e.target.value.replace(/[^\d.]/g, ""))} />
+            </label>
+          )}
+          {error && <p className="kk-acc-error" role="alert">{error}</p>}
+          <button className={classes.button} disabled={busy || price == null}>
+            {busy ? "Opening secure payment…" : price != null ? `Pay ${money(price, info.currency)}` : "Top up"}
+          </button>
+        </form>
+      )}
+
+      <div className="kk-acc-card">
+        <h3 className="kk-acc-sub kk-wal-title">History</h3>
+        {entries.length === 0 ? <p className="kk-acc-muted">Nothing yet. Your top-ups and the plans you pay with {info.name.toLowerCase()} show here.</p> : (
+          <ul className="kk-wal-history">
+            {entries.map((e) => (
+              <li key={e.id}>
+                <div>
+                  <strong>{e.description || KIND[e.kind]}</strong>
+                  <div className="kk-acc-muted kk-acc-small">{KIND[e.kind]} · {day(e.created_at)}{e.reference ? ` · ${e.reference}` : ""}{e.mode === "test" ? " · test" : ""}</div>
+                </div>
+                <div className="kk-acc-right">
+                  <strong className={e.tokens >= 0 ? "kk-wal-in" : ""}>{e.tokens > 0 ? "+" : ""}{fmtTokens(e.tokens, info.symbol)}</strong>
+                  <span className="kk-acc-muted kk-acc-small">{fmtTokens(e.balance_after)} after</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        {more && <button type="button" className="kk-acc-link kk-acc-small" onClick={() => void older()}>Show older</button>}
+      </div>
+    </div>
   );
 }

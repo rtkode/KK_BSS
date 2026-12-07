@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import type { Destination } from "./destinations";
 import { OffersStrip } from "@kit/offers";
 import "@kit/offers.css";
-import { extras, formatPrice, getCountryPlans, offersClient, offersLook, type Plan } from "./plans";
+import { extras, formatPrice, getCountryPlans, offersClient, offersLook, tokenInfo, type Plan } from "./plans";
+import { TokenTag } from "@kit/tokens";
 import { checkoutHref } from "./CheckoutPage";
 import { countryHref, loadDestinations, useCountry } from "./search";
 import { setting, store } from "./store";
@@ -120,6 +121,7 @@ export default function CountryPlansPage({ slug }: Props) {
                   )}
                 </p>
                 <strong className="plan-price">{formatPrice(plan.price, plan.currency)}</strong>
+                <TokenTag info={tokenInfo()} tokens={plan.tokens} className="plan-tok" />
                 <a
                   className="plan-choose"
                   href={checkoutHref(slug, plan.id, "review")}

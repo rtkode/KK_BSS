@@ -2,6 +2,7 @@ import type { Destination } from "./destinations";
 import { offerLook, type OfferChoice } from "@kit/offers";
 import { NO_FORM, checkoutBody, type Answers, type CustomerForm, type Service, type Visitor } from "@kit/customer";
 import { ApiError, api, live, setting, store } from "./store";
+import { tokenPayError, toTokens, type TokenCheckout, type TokenInfo } from "@kit/tokens";
 
 export type Plan = {
   id: string;
@@ -18,6 +19,8 @@ export type Plan = {
   service: "data" | "full";
   catalogue: string;
   countries: number;
+  /** The price in the shop's tokens, when it shows token prices. */
+  tokens: number | null;
 };
 
 type ApiPlan = {
@@ -33,6 +36,7 @@ type ApiPlan = {
   price: number;
   currency: string | null;
   countries: number;
+  token_price?: number | null;
 };
 
 // Placeholder packages taken from the Figma "Choose plan" screen, for the demo.
@@ -42,7 +46,7 @@ const samplePlans: Plan[] = [
   { id: "5gb-30d", days: 30, data: "5 GB", minutes: 30, sms: 30, price: 35 },
   { id: "10gb-30d", days: 30, data: "10 GB", minutes: 100, sms: 100, price: 56 },
   { id: "20gb-30d", days: 30, data: "20 GB", minutes: 200, sms: 200, price: 89.1 },
-].map((p) => ({ ...p, currency: "USD", kind: "single" as const, service: "full" as const, catalogue: "", countries: 1 }));
+].map((p) => ({ ...p, currency: "USD", kind: "single" as const, service: "full" as const, catalogue: "", countries: 1, tokens: Math.ceil(p.price) }));
 
 function fromApi(p: ApiPlan): Plan {
   return {
@@ -57,8 +61,17 @@ function fromApi(p: ApiPlan): Plan {
     service: p.service,
     catalogue: p.catalogue_name,
     countries: p.countries,
+    tokens: p.token_price ?? toTokens(p.price, tokenInfo()),
   };
 }
+
+/** The shop's subscriber tokens, when they are on (the demo shows sample ones). */
+export const tokenInfo = (): TokenInfo | null => (live ? store.tokens ?? null : DEMO_TOKENS);
+const DEMO_TOKENS: TokenInfo = {
+  name: "Credits", symbol: "CR", value: 1, currency: "USD", decimals: 0, pay: true, show_prices: true, wallets: true,
+  packs: [{ tokens: 10, bonus: 0, price: 10 }, { tokens: 25, bonus: 2, price: 25 }, { tokens: 50, bonus: 6, price: 50 }],
+  custom: { min: 5, max: 200 }, max_balance: null,
+};
 
 /** Packages available for a country, the country's own first, cheapest first. */
 export async function getCountryPlans(country: Destination): Promise<Plan[]> {
@@ -120,6 +133,9 @@ export type Order = {
   mode: "test" | "live";
   paid_at: string | null;
   checkout_url: string | null;
+  /** "tokens" when paid from the customer's token wallet (`tokens` says how many). */
+  paid_with?: "card" | "tokens";
+  tokens?: number | null;
 };
 
 /**
@@ -137,15 +153,33 @@ export function getVisitor(): Promise<Visitor> {
 }
 
 export async function startCheckout(o: { planId: string; email: string; code: string | null; country: string;
-  service?: Service; answers?: Answers; offer?: OfferChoice }) {
+  service?: Service; answers?: Answers; offer?: OfferChoice;
+  /** Pay from the signed-in customer's token wallet (`token`: their sign-in) instead of by card. */
+  payWith?: "card" | "tokens"; token?: string | null }) {
   if (!live) {
     await new Promise((resolve) => setTimeout(resolve, 600));
-    window.location.hash = "#/order/demo/demo";
+    window.location.hash = o.payWith === "tokens" ? "#/order/demo/demo-tokens" : "#/order/demo/demo";
     return;
   }
   const back = new URL(window.location.href);
   back.hash = "";
   for (const k of ["order", "key", "cancelled"]) back.searchParams.delete(k);
+  if (o.payWith === "tokens") {
+    try {
+      const r = await api<TokenCheckout>("/checkout", {
+        method: "POST", token: o.token,
+        body: {
+          plan_id: o.planId, email: o.email.trim(), code: o.offer?.code ?? o.code, offer_id: o.offer?.offer_id ?? null,
+          no_offer: o.offer?.no_offer ?? false, country: o.country, return_url: back.toString(), pay_with: "tokens",
+          ...(o.answers ? checkoutBody(customerForm(), o.service ?? "data", o.answers) : {}),
+        },
+      });
+      window.location.hash = `#/order/${encodeURIComponent(r.order_id)}/${encodeURIComponent(r.key)}`;
+    } catch (e) {
+      throw new Error(tokenPayError(e instanceof ApiError ? e.status : null, e instanceof ApiError ? e.detail : null));
+    }
+    return;
+  }
   try {
     const r = await api<{ checkout_url: string }>("/checkout", {
       method: "POST",
@@ -171,7 +205,7 @@ const DEMO_ORDER: Order = {
 };
 
 export async function getOrder(id: string, key: string): Promise<Order> {
-  if (!live || id === "demo") return DEMO_ORDER;
+  if (!live || id === "demo") return key === "demo-tokens" ? { ...DEMO_ORDER, paid_with: "tokens", tokens: 12 } : DEMO_ORDER;
   return api<Order>(`/orders/${encodeURIComponent(id)}?key=${encodeURIComponent(key)}`);
 }
 

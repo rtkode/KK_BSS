@@ -205,3 +205,9 @@ a.pill.block { box-sizing: border-box; }
 .summary-offer { margin: 4px 0 14px; font-size: 14px; font-weight: 600; color: #1b7f3b; }
 .kk-acc { --kk-acc-accent: var(--accent); --kk-acc-ink: var(--ink); --kk-acc-muted: var(--muted); --kk-acc-line: var(--line); --kk-acc-card: var(--bg); --kk-acc-radius: 18px; }
 .kk-acc .pill.ghost-pill { padding: 10px 18px; font-size: 14px; }
+
+/* subscriber tokens (_kit/tokens.tsx) */
+:root { --kk-acc-accent: var(--accent); --kk-acc-ink: var(--ink); --kk-acc-muted: var(--muted); --kk-acc-line: var(--line); --kk-acc-card: var(--bg); }
+.plan-tok { margin-top: 2px; }
+.summary-tok { display: flex; margin: 6px 0 16px; font-size: 13px; }
+.summary .kk-pay { margin-top: 18px; }

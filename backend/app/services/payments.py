@@ -36,7 +36,7 @@ from app.models import (
     TenantPaymentGateway,
 )
 from app.models.base import utcnow
-from app.services import finance, stripe_api, wallets
+from app.services import finance, stripe_api, tokens, wallets
 from app.services import payment_providers as providers
 from app.services import promotions as promos
 from app.services.stripe_api import StripeError
@@ -399,6 +399,39 @@ def start_checkout(
     return order
 
 
+def pay_with_tokens(
+    db: Session, tenant: Tenant, sale: Sale, customer: Any, ts: Any, mode: str,
+    before_payment: Callable[[StoreOrder], None] | None = None,
+) -> StoreOrder:  # fmt: skip
+    """Make the order and pay it at once from the customer's token wallet (no payment page).
+    Raises tokens.TokenError (nothing is kept: the caller rolls back) when the wallet can't."""
+    q = sale.promo if sale.promo and sale.promo.ok else None
+    order = StoreOrder(
+        id=str(uuid.uuid4()), number=new_number(db, tenant), tenant_id=tenant.id,
+        access_key=secrets.token_urlsafe(24), status="pending", email=customer.email,
+        customer_id=customer.id,
+        country_iso2=sale.country_iso2, bundle_id=sale.bundle_id, catalogue_id=sale.catalogue_id,
+        plan_name=sale.plan_name, data_label=sale.data_label, validity_days=sale.validity_days,
+        currency=sale.currency, price=sale.price, discount=sale.discount, total=sale.total,
+        promo_code=q.code.code if q and q.code else None,
+        promotion_id=q.promotion.id if q and q.promotion else None,
+        promo_code_id=q.code.id if q and q.code else None,
+        gateway_id=None, provider="tokens", mode=mode,
+    )  # fmt: skip
+    db.add(order)
+    db.flush()
+    try:  # costs as they are at the sale, for the financial reports
+        with db.begin_nested():
+            finance.snapshot(db, order)
+    except Exception:
+        log.exception("Could not cost order %s", order.number)
+    if before_payment is not None:
+        before_payment(order)
+    tokens.spend(db, customer, ts, order)
+    mark_paid(db, order, None)
+    return order
+
+
 def mark_paid(db: Session, order: StoreOrder, payment_id: str | None) -> bool:
     """Returns True the first time (so a repeated webhook does nothing twice)."""
     if order.status == "paid":
@@ -452,6 +485,9 @@ def handle_event(db: Session, tg: TenantPaymentGateway, event: dict[str, Any]) -
     """A verified Stripe event for this account. Returns what was done, for the log."""
     kind = str(event.get("type") or "")
     obj = (event.get("data") or {}).get("object") or {}
+    done = tokens.handle_event(db, tg, kind, obj)  # a customer buying tokens, not a plan
+    if done is not None:
+        return done
     if kind.startswith("checkout.session."):
         order_id = (obj.get("metadata") or {}).get("order_id") or obj.get("client_reference_id")
         order = db.get(StoreOrder, order_id) if order_id else None

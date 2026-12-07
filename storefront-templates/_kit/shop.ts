@@ -4,6 +4,7 @@ import { DEMO_COUNTRIES, demoPlans } from "./demo";
 import { NO_FORM, type Answers, type CustomerForm, type Service, type Visitor, checkoutBody } from "./customer";
 import type { OfferChoice } from "./offers";
 import { ApiError, api, live, store } from "./store";
+import { tokenPayError, toTokens, type TokenCheckout, type TokenInfo } from "./tokens";
 
 export type Destination = {
   code: string;
@@ -31,6 +32,8 @@ export type Plan = {
   currency: string | null;
   countries: number;
   popular: boolean;
+  /** The price in the shop's tokens, when it shows token prices. */
+  token_price?: number | null;
 };
 
 export type Quote = {
@@ -102,19 +105,45 @@ export type Order = {
   mode: "test" | "live";
   paid_at: string | null;
   checkout_url: string | null;
+  /** "tokens" when paid from the customer's token wallet (`tokens` says how many). */
+  paid_with?: "card" | "tokens";
+  tokens?: number | null;
 };
+
+/** The shop's subscriber tokens, when they are on. */
+export const tokenInfo = (): TokenInfo | null => store.tokens ?? null;
+/** A plan's price in tokens (the server's, else worked out the same way). */
+export const planTokens = (p: Pick<Plan, "price" | "token_price">): number | null => p.token_price ?? toTokens(p.price, tokenInfo());
 
 /** Start paying: the order is made and the browser goes to the payment page (Stripe). It
  *  comes back to this page with ?order=<id>&key=<key>, which opens the order page. */
 export async function startCheckout(o: { planId: string; email: string; code: string | null; country: string | null;
-  service?: Service; answers?: Answers; offer?: OfferChoice }) {
+  service?: Service; answers?: Answers; offer?: OfferChoice;
+  /** Pay from the signed-in customer's token wallet (`token`: their sign-in) instead of by card. */
+  payWith?: "card" | "tokens"; token?: string | null }) {
   if (!live) {
-    window.location.hash = "#/order/demo/demo";
+    window.location.hash = o.payWith === "tokens" ? "#/order/demo/demo-tokens" : "#/order/demo/demo";
     return;
   }
   const back = new URL(window.location.href);
   back.hash = "";
   for (const k of ["order", "key", "cancelled"]) back.searchParams.delete(k);
+  if (o.payWith === "tokens") {
+    try {
+      const r = await api<TokenCheckout>("/checkout", {
+        method: "POST", token: o.token,
+        body: {
+          plan_id: o.planId, email: o.email.trim(), code: o.offer?.code ?? o.code, offer_id: o.offer?.offer_id ?? null,
+          no_offer: o.offer?.no_offer ?? false, country: o.country, return_url: back.toString(), pay_with: "tokens",
+          ...(o.answers ? checkoutBody(customerForm(), o.service ?? "data", o.answers) : {}),
+        },
+      });
+      window.location.hash = `#/order/${encodeURIComponent(r.order_id)}/${encodeURIComponent(r.key)}`;
+    } catch (e) {
+      throw new Error(tokenPayError(e instanceof ApiError ? e.status : null, e instanceof ApiError ? e.detail : null));
+    }
+    return;
+  }
   try {
     const r = await api<{ checkout_url: string }>("/checkout", {
       method: "POST",
@@ -140,7 +169,7 @@ const DEMO_ORDER: Order = {
 };
 
 export async function getOrder(id: string, key: string): Promise<Order> {
-  if (!live || id === "demo") return DEMO_ORDER;
+  if (!live || id === "demo") return key === "demo-tokens" ? { ...DEMO_ORDER, paid_with: "tokens", tokens: 12 } : DEMO_ORDER;
   return api<Order>(`/orders/${encodeURIComponent(id)}?key=${encodeURIComponent(key)}`);
 }
 

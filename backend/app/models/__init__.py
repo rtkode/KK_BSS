@@ -87,6 +87,7 @@ from app.models.support import (
     SupportTicket,
     SupportTicketEvent,
 )
+from app.models.tokens import CustomerWallet, CustomerWalletEntry, TokenSettings, TokenTopUp
 from app.models.wallet import Wallet, WalletEntry, WalletHold
 
 __all__ = [
@@ -121,6 +122,8 @@ __all__ = [
     "CustomerService",
     "CustomerSession",
     "CustomerSim",
+    "CustomerWallet",
+    "CustomerWalletEntry",
     "DbAlert",
     "DbBackup",
     "DbMetricSample",
@@ -183,6 +186,8 @@ __all__ = [
     "TenantSupplier",
     "TenantTree",
     "TenantType",
+    "TokenSettings",
+    "TokenTopUp",
     "User",
     "UserRole",
     "UserStatus",

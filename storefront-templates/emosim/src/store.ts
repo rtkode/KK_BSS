@@ -11,6 +11,7 @@
  */
 
 import type { CustomerForm } from "@kit/customer";
+import type { TokenInfo } from "@kit/tokens";
 
 export type StoreSettings = Record<string, unknown>;
 
@@ -32,6 +33,8 @@ export type StoreInfo = {
   customer_form?: CustomerForm;
   /** Customers can sign in (email + code) to see their eSIMs and orders. */
   accounts?: boolean;
+  /** The shop's subscriber tokens, when they are on (see ../_kit/tokens.tsx). */
+  tokens?: TokenInfo | null;
 };
 
 type Config = { api: string; preview: string | null; store: StoreInfo };
@@ -70,6 +73,14 @@ const config = readConfig();
 
 /** True when the page runs as a real shop (data from KK BSS), false for the demo. */
 export const live = config !== null;
+
+/** The customer area's link to the Store API (see ../_kit/account.tsx). */
+export const accountClient = {
+  live: config !== null,
+  get slug() { return store.slug; },
+  call: api,
+  status: (e: unknown) => (e instanceof ApiError ? e.status : null),
+};
 
 export let store: StoreInfo = config?.store ?? DEMO;
 

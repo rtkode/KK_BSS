@@ -232,6 +232,18 @@ PERMISSIONS: tuple[PermissionDef, ...] = (
         "Top up and correct the prepaid wallets of accounts below, set their low-balance alerts",
     ),
     PermissionDef(
+        "tokens.view",
+        "billing",
+        "View subscriber tokens: the token's value and top-up packs, customers' token wallets"
+        " and the token reports",
+    ),
+    PermissionDef(
+        "tokens.manage",
+        "billing",
+        "Set up subscriber tokens, correct or freeze a customer's token wallet, refund a plan"
+        " paid with tokens",
+    ),
+    PermissionDef(
         "reports.view",
         "reporting",
         "View financial reports: sales, profit and loss, products and partners",
@@ -446,6 +458,13 @@ SUBMODULES: tuple[SubModuleDef, ...] = (
         ("wallet.manage",),
     ),
     SubModuleDef(
+        "billing.tokens",
+        "billing",
+        "Subscriber tokens",
+        "Customers top up a token wallet and pay for plans with tokens",
+        ("tokens.view", "tokens.manage"),
+    ),
+    SubModuleDef(
         "notifications.approve",
         "notifications",
         "Template approval",
@@ -557,6 +576,7 @@ _PARTNER_ADMIN = (
     "storefront.view", "storefront.manage", "storefront.customer_data",
     "payments.view", "payments.manage", "reports.view",
     "wallet.view", "wallet.manage", "customers.view", "customers.manage", "customers.settings",
+    "tokens.view", "tokens.manage",
     "campaigns.view", "campaigns.contacts", "campaigns.manage", "campaigns.approve",
     "service.view", "service.manage", "service.agent",
     "tickets.view", "tickets.work", "tickets.manage",
@@ -600,6 +620,7 @@ ROLES: tuple[RoleDef, ...] = (
             "payments.view",
             "reports.view",
             "wallet.view",
+            "tokens.view",
             "customers.view",
             "campaigns.view",
             "service.view",
@@ -635,6 +656,8 @@ ROLES: tuple[RoleDef, ...] = (
             "payments.manage",
             "reports.view",
             "wallet.view",
+            "tokens.view",
+            "tokens.manage",
             "customers.view",
             "customers.manage",
             "customers.settings",

@@ -14,6 +14,7 @@ Store API (`/store-api/v1/stores/<short name>/...`), public:
                                              offer) on a plan
 - `POST /stores/{slug}/checkout`              an order and its payment page at the provider
                                              (Stripe Checkout); the browser goes there
+  `pay_with: "tokens"` (signed in) pays from the customer's token wallet at once instead
 - `GET  /stores/{slug}/orders/{id}?key=`     an order's state when the customer is back
 - `GET  /domain-check?domain=`               200 when the domain is a shop's (for automatic
                                              certificates, e.g. Caddy's on-demand TLS "ask")
@@ -33,7 +34,7 @@ import hmac
 import logging
 from decimal import Decimal
 from pathlib import PurePosixPath
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
 from fastapi.responses import (
@@ -49,12 +50,13 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.deps import DbDep, MailerDep, SettingsDep, client_ip
-from app.models import Branding, Customer, Promotion, StoreOrder
-from app.services import customers, fulfilment, payments, wallets
+from app.models import Branding, Customer, Promotion, StoreOrder, TokenSettings
+from app.services import customer_auth, customers, fulfilment, payments, tokens, wallets
 from app.services import promotions as promos
 from app.services import storefront_templates as tpl
 from app.services import storefronts as svc
 from app.services.media import media_path
+from app.services.tenants import module_enabled
 
 log = logging.getLogger("app.store")
 STORE_API = "/store-api/v1"
@@ -92,6 +94,8 @@ class StoreCheckoutIn(BaseModel):
     kyc: dict[str, str | None] | None = Field(default=None, max_length=6)
     accept_terms: bool = False
     marketing: bool = False
+    # "tokens": pay from the signed-in customer's token wallet (Bearer session), no payment page.
+    pay_with: Literal["card", "tokens"] = "card"
 
 
 def _limit(request: Request, bucket: str = "store") -> None:
@@ -102,6 +106,11 @@ def _limit(request: Request, bucket: str = "store") -> None:
     }.get(bucket, request.app.state.store_limiter)
     if not limiter.allow(ip):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "rate_limited")
+
+
+def _bearer(request: Request) -> str | None:
+    h = request.headers.get("authorization") or ""
+    return (h[7:].strip() or None) if h.lower().startswith("bearer ") else None
 
 
 def _api_base(slug: str) -> str:
@@ -157,7 +166,7 @@ def country(slug: str, iso2: str, request: Request, db: DbDep, settings: Setting
     return {
         "country": svc.country_out(shelf.countries.get(code), code),
         "currency": shelf.currency,
-        "plans": [svc.plan_out(o, shelf.currency) for o in offers],
+        "plans": [svc.plan_out(o, shelf.currency, shelf.tokens) for o in offers],
     }
 
 
@@ -177,7 +186,7 @@ def plan(slug: str, plan_id: str, request: Request, db: DbDep, settings: Setting
     o = shelf.offer(plan_id)
     if o is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
-    out = svc.plan_out(o, shelf.currency)
+    out = svc.plan_out(o, shelf.currency, shelf.tokens)
     out["coverage"] = [
         svc.country_out(shelf.countries.get(i), i) for i in o.catalogue.countries or []
     ]
@@ -212,18 +221,22 @@ def _promo_out(p: Promotion) -> dict[str, Any]:
     }  # fmt: skip
 
 
-def _quote_out(q: promos.Quote, price: float | None, currency: str | None) -> dict[str, Any]:
+def _quote_out(q: promos.Quote, price: float | None, currency: str | None,
+               ts: TokenSettings | None = None) -> dict[str, Any]:  # fmt: skip
+    """`final_tokens`: the price to pay in tokens (null when the shop has no tokens)."""
     if not q.ok or q.item is None:
         return {
             "ok": False, "reason": q.reason, "message": promos.REASONS.get(q.reason or "", None),
             "price": price, "discount": 0.0, "final": price, "extra_data_mb": 0.0,
             "currency": currency, "promotion": None,
+            "final_tokens": svc.token_price(ts, price),
         }  # fmt: skip
     return {
         "ok": True, "reason": None, "message": None, "price": price,
         "discount": svc.money(q.item.discount), "final": svc.money(q.item.final),
         "extra_data_mb": float(q.item.extra_mb), "currency": currency,
         "promotion": _promo_out(q.promotion) if q.promotion else None,
+        "final_tokens": svc.token_price(ts, svc.money(q.item.final)),
     }  # fmt: skip
 
 
@@ -257,7 +270,7 @@ def offers(slug: str, request: Request, db: DbDep, settings: SettingsDep,
             # Who is buying isn't known yet: first-purchase offers are shown as usable and
             # checked against the customer's email at checkout.
             q = promos.check_offer(db, p, pshelf, o.bundle.id, first_purchase=True)
-            item["plan"] = _quote_out(q, price, shelf.currency)
+            item["plan"] = _quote_out(q, price, shelf.currency, shelf.tokens)
     return {"currency": shelf.currency, "offers": out}
 
 
@@ -275,7 +288,7 @@ def quote(slug: str, body: StoreQuoteIn, request: Request, db: DbDep, settings: 
     # The buyer isn't known before checkout, which checks first-purchase offers by email.
     q = _store_quote(db, shop.tenant.id, o.bundle.id, body.code, body.offer_id, body.no_offer,
                      first_purchase=True)  # fmt: skip
-    return _quote_out(q, svc.money(o.bundle.price), shelf.currency)
+    return _quote_out(q, svc.money(o.bundle.price), shelf.currency, shelf.tokens)
 
 
 def _return_url(settings: Settings, request: Request, shop: svc.Shop, raw: str | None) -> str:
@@ -300,6 +313,8 @@ def _order_out(o: StoreOrder) -> dict[str, Any]:
         "price": svc.money(o.price), "discount": svc.money(o.discount),
         "total": svc.money(o.total), "currency": o.currency, "promo_code": o.promo_code,
         "mode": o.mode, "paid_at": o.paid_at.isoformat() if o.paid_at else None,
+        "paid_with": "tokens" if o.provider == "tokens" else "card",
+        "tokens": float(o.tokens) if o.tokens is not None else None,
         "created_at": o.created_at.isoformat(), "checkout_url": o.checkout_url
         if o.status == "pending" else None,
     }  # fmt: skip
@@ -322,12 +337,32 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
     shelf = svc.Shelf.load(db, shop.tenant.id)
     info = svc.checkout_info(db, shop, shelf.currency)
     tg = payments.active_gateway(db, shop.tenant.id)
-    if not info["checkout"] or tg is None or not shelf.currency:
+    me: Customer | None = None
+    ts = shelf.tokens
+    if body.pay_with == "tokens":
+        # Paid at once from the customer's token wallet: needs the shop's tokens with paying
+        # switched on, customer accounts, and the customer signed in.
+        if (ts is None or not ts.pay_with_tokens or not shelf.currency
+                or not module_enabled(db, shop.tenant.id, "support")):  # fmt: skip
+            raise HTTPException(status.HTTP_409_CONFLICT,
+                                ["Paying with tokens isn't available in this shop."])  # fmt: skip
+        me = customer_auth.current(db, shop.tenant.id, _bearer(request))
+        if me is None:
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "signed_out")
+        # Test when the shop isn't open yet (a preview link) or its payments are in test mode.
+        mode = (
+            "test"
+            if not svc.is_open(db, shop) or (tg is not None and tg.mode == "test")
+            else "live"
+        )
+    elif not info["checkout"] or tg is None or not shelf.currency:
         raise HTTPException(status.HTTP_409_CONFLICT, "checkout_closed")
+    else:
+        mode = tg.mode
     o = shelf.offer(body.plan_id)
     if o is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
-    email = str(body.email).strip().lower()
+    email = me.email if me is not None else str(body.email).strip().lower()
     q = _store_quote(db, shop.tenant.id, o.bundle.id, body.code, body.offer_id, body.no_offer,
                      customer_ref=email,
                      first_purchase=payments.first_purchase(db, shop.tenant.id, email))  # fmt: skip
@@ -377,6 +412,7 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
         order.buyer_country = buyer_country
         wallets.hold(db, locked, charges, order)
 
+    assert shelf.currency is not None
     sale = payments.Sale(
         bundle_id=o.bundle.id, catalogue_id=o.catalogue.id,
         plan_name=o.bundle.name or svc.data_label(o.bundle), data_label=svc.data_label(o.bundle),
@@ -387,7 +423,7 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
     back = _return_url(settings, request, shop, body.return_url)
     charges: list[wallets.Charge] = []
     locked: dict[Any, Any] = {}
-    if wallets.charged(settings.wallet_charge_test_orders, tg.mode):
+    if wallets.charged(settings.wallet_charge_test_orders, mode):
         tenant_id = shop.tenant.id
         try:
             charges = wallets.charges_for(db, shop.tenant, o.catalogue, o.bundle, shelf.currency)
@@ -400,6 +436,21 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
             log.info("Sale in shop %s turned away by a wallet: %s", tenant_id, refused.reason)
             # Returned, not raised, so the warning emails queued above still go out.
             return JSONResponse({"detail": [wallets.UNAVAILABLE]}, status.HTTP_409_CONFLICT)
+    if me is not None and ts is not None:
+        try:
+            order = payments.pay_with_tokens(db, shop.tenant, sale, me, ts, mode,
+                                             before_payment=before_payment)  # fmt: skip
+        except tokens.TokenError as e:
+            db.rollback()
+            raise HTTPException(status.HTTP_409_CONFLICT, [str(e)]) from None
+        db.commit()
+        wallets.send_alerts(db, mailer.send)
+        # The customer, an eSIM from stock and the emails, as for a card payment.
+        fulfilment.run(db, settings, mailer.send, mailer.fallback_url, order_id=order.id)
+        db.commit()
+        return {"order_id": order.id, "key": order.access_key, "number": order.number,
+                "checkout_url": None, "paid": True, "tokens": float(order.tokens or 0)}  # fmt: skip
+    assert tg is not None
     try:
         order = payments.start_checkout(
             db, settings, shop.tenant, tg, sale, email, name, back,

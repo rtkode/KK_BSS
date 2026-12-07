@@ -8,6 +8,7 @@
  */
 import type { CustomerForm } from "./customer";
 import { offerLook } from "./offers";
+import type { TokenInfo } from "./tokens";
 
 export type StoreInfo = {
   slug: string;
@@ -28,6 +29,8 @@ export type StoreInfo = {
   customer_form?: CustomerForm;
   /** Customers can sign in (email + code) to see their eSIMs and orders. */
   accounts?: boolean;
+  /** The shop's subscriber tokens, when they are on (see _kit/tokens.tsx). */
+  tokens?: TokenInfo | null;
 };
 
 type Config = { api: string; preview: string | null; store: StoreInfo };
@@ -54,6 +57,11 @@ const DEMO: StoreInfo = {
     marketing: true,
   },
   accounts: true,
+  tokens: {
+    name: "Credits", symbol: "CR", value: 1, currency: "USD", decimals: 0, pay: true, show_prices: true, wallets: true,
+    packs: [{ tokens: 10, bonus: 0, price: 10 }, { tokens: 25, bonus: 2, price: 25 }, { tokens: 50, bonus: 6, price: 50 }],
+    custom: { min: 5, max: 200 }, max_balance: null,
+  },
 };
 
 function readConfig(): Config | null {

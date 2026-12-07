@@ -24,13 +24,14 @@ import { AccountPromotions } from "@/modules/promotions/PromotionsPage";
 import { ShopPanels } from "@/modules/storefronts/StorefrontEditor";
 import { PaymentSettings } from "@/modules/payments/PaymentsPage";
 import { WalletPanel } from "@/modules/wallets/WalletsPage";
+import { TokenPanel } from "@/modules/tokens/TokensPage";
 
-const TABS = ["overview", "access", "suppliers", "rates", "catalogues", "promotions", "storefront", "payments", "wallet", "stock", "network", "users", "api"] as const;
+const TABS = ["overview", "access", "suppliers", "rates", "catalogues", "promotions", "storefront", "payments", "wallet", "tokens", "stock", "network", "users", "api"] as const;
 type Tab = (typeof TABS)[number];
 const TAB_GROUPS: { key: string; tabs: Tab[] }[] = [
   { key: "account", tabs: ["overview", "access", "users", "network", "api"] },
   { key: "commercial", tabs: ["suppliers", "rates", "wallet", "stock"] },
-  { key: "selling", tabs: ["catalogues", "promotions", "storefront", "payments"] },
+  { key: "selling", tabs: ["catalogues", "promotions", "storefront", "payments", "tokens"] },
 ];
 
 export function PartnerPage() {
@@ -58,7 +59,7 @@ export function PartnerPage() {
   if (!p) return null;
   const parentType = p.path.length > 1 ? undefined : null;
   const tier = p.type === "platform" ? "platform" : tierOf(p.type, p.parent_name && parentType === undefined ? guessParentType(p) : null);
-  const tabs = TABS.filter((x) => (x !== "stock" || p.rights.allocate || p.stock.length > 0) && (x !== "network" || p.type !== "reseller") && (x !== "access" && x !== "suppliers" && x !== "rates" ? true : p.type !== "platform") && (x !== "rates" || p.depth > 0) && (x !== "catalogues" || (p.type !== "platform" && !!me?.permissions.includes("catalogue.view"))) && (x !== "promotions" || (p.type !== "platform" && !!me?.permissions.includes("promo.view"))) && (x !== "storefront" || (p.type !== "platform" && !!me?.permissions.includes("storefront.view"))) && (x !== "payments" || (p.type !== "platform" && !!me?.permissions.includes("payments.view"))) && (x !== "wallet" || (p.type !== "platform" && p.profile?.billing_model === "wallet" && !!me?.permissions.includes("wallet.view"))));
+  const tabs = TABS.filter((x) => (x !== "stock" || p.rights.allocate || p.stock.length > 0) && (x !== "network" || p.type !== "reseller") && (x !== "access" && x !== "suppliers" && x !== "rates" ? true : p.type !== "platform") && (x !== "rates" || p.depth > 0) && (x !== "catalogues" || (p.type !== "platform" && !!me?.permissions.includes("catalogue.view"))) && (x !== "promotions" || (p.type !== "platform" && !!me?.permissions.includes("promo.view"))) && (x !== "storefront" || (p.type !== "platform" && !!me?.permissions.includes("storefront.view"))) && (x !== "payments" || (p.type !== "platform" && !!me?.permissions.includes("payments.view"))) && (x !== "wallet" || (p.type !== "platform" && p.profile?.billing_model === "wallet" && !!me?.permissions.includes("wallet.view"))) && (x !== "tokens" || (p.type !== "platform" && !!me?.permissions.includes("tokens.view"))));
   const tab: Tab = (tabs as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "overview";
   const pr = p.profile;
 
@@ -140,6 +141,7 @@ export function PartnerPage() {
       {tab === "storefront" && <ShopPanels tenantId={p.id} />}
       {tab === "payments" && <PaymentSettings tenantId={p.id} />}
       {tab === "wallet" && <WalletPanel tenantId={p.id} />}
+      {tab === "tokens" && <TokenPanel tenantId={p.id} />}
       {tab === "stock" && <StockTab p={p} onSaved={onSaved} />}
       {tab === "network" && <NetworkTab p={p} />}
       {tab === "users" && <Card><UsersPanel tenantId={p.id} /></Card>}

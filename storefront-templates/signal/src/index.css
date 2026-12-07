@@ -223,3 +223,8 @@ img.flag.big { width: 72px; height: 54px; border-radius: 10px; box-shadow: 0 6px
 .kk-off-code .btn { height: 52px; }
 .offers-title { margin-top: 22px; }
 .kk-acc { --kk-acc-accent: var(--brand); --kk-acc-ink: var(--ink); --kk-acc-muted: var(--muted); --kk-acc-line: var(--line); --kk-acc-card: #fff; --kk-acc-radius: 16px; }
+
+/* subscriber tokens (_kit/tokens.tsx) */
+:root { --kk-acc-accent: var(--brand); --kk-acc-ink: var(--ink); --kk-acc-muted: var(--muted); --kk-acc-line: var(--line); --kk-acc-card: #fff; }
+.offer-tok { display: flex; margin-top: 2px; font-size: 12px; }
+.total-tok { display: flex; justify-content: flex-end; margin: 4px 0 4px; font-size: 13px; }

@@ -8,6 +8,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { ApiError, api, call } from "@/api/client";
 import { useT } from "@/i18n";
 import { Alert, Button, Card, Modal, Spinner, cx } from "@/ui";
+import { TokenPrice, TokenRateProvider } from "@/modules/tokens/tokens";
 import { Flag, useGeoNames } from "@/modules/geo/geo";
 import { readCell } from "@/modules/network/rates";
 import { Segmented } from "./CataloguesPage";
@@ -64,7 +65,11 @@ export function CatalogueEditor() {
   if (one.error) return <Alert>{one.error.message}</Alert>;
   if (list.error) return <Alert>{list.error.message}</Alert>;
   if (!tenantId) return <Alert>{"Missing account."}</Alert>;
-  return <Editor key={catalogueId ?? "new"} tenantId={tenantId} detail={one.data} ctx={list.data} />;
+  return (
+    <TokenRateProvider rate={one.data?.tokens ?? list.data.tokens}>
+      <Editor key={catalogueId ?? "new"} tenantId={tenantId} detail={one.data} ctx={list.data} />
+    </TokenRateProvider>
+  );
 }
 
 function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: CatalogueDetail; ctx: NonNullable<ReturnType<typeof useCatalogues>["data"]> }) {
@@ -833,6 +838,7 @@ function PriceRow({ r, disabled, set }: { r: Costed; disabled: boolean; set: (p:
           onFocus={() => setText(r.price != null ? String(r.price) : "")} onChange={(e) => setText(e.target.value)} onBlur={commit}
           onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setText(null); }} />
         {ruleText && <div className="mt-0.5 text-[11px] text-slate-400">{ruleText}</div>}
+        <TokenPrice price={r.price} className="mt-0.5 flex" />
       </td>
       <td className="px-2 py-2.5 text-right"><MarginChip m={m} />{r.price != null && r.cost != null && <div className="mt-0.5 text-[11px] tabular-nums text-slate-400">{money(r.price - r.cost)}</div>}</td>
       <td className="py-2.5 pl-2 pr-6 text-right tabular-nums text-slate-600">{r.price != null && gb > 0 ? money(r.price / gb) : "—"}</td>
@@ -1037,7 +1043,7 @@ function PreviewCard({ form, rows, currency, names, table }: { form: Form; rows:
                   <span className="font-semibold">{sizeLabel(r)}</span> · {t("catalogues.days", { count: r.validity_days })}
                   {r.service === "full" && <span className="text-slate-500"> · {r.voice_minutes ?? 0} min · {r.sms_count ?? 0} SMS</span>}
                 </span>
-                <span className="font-semibold tabular-nums text-slate-900">{money(r.price, currency)}</span>
+                <span className="text-right"><span className="block font-semibold tabular-nums text-slate-900">{money(r.price, currency)}</span><TokenPrice price={r.price} /></span>
               </div>
             ))}
             {live.length === 0 && <p className="text-xs text-slate-400">{t("catalogues.preview.noPrices")}</p>}

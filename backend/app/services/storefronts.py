@@ -36,11 +36,13 @@ from app.models import (
     Supplier,
     Tenant,
     TenantType,
+    TokenSettings,
 )
 from app.services import catalogues as cat
 from app.services import customers
 from app.services import storefront_templates as tpl
 from app.services import suppliers as supplier_svc
+from app.services import tokens as token_svc
 from app.services.login_portal import RESERVED_LABELS, clean_host
 from app.services.tenancy import is_active_chain
 from app.services.tenants import module_enabled
@@ -184,6 +186,8 @@ class Shelf:
     # Per supplier, the plan types it offers: a bundle its supplier no longer offers (say full
     # service, after the supplier went data only) is not sold.
     plans: dict[str, list[str]] = field(default_factory=dict)
+    # The shop's token, when tokens work in it (prices are also given in tokens).
+    tokens: TokenSettings | None = None
 
     @classmethod
     def load(cls, db: Session, tenant_id: uuid.UUID) -> Shelf:
@@ -201,7 +205,8 @@ class Shelf:
         isos = {i for c in rows for i in (c.countries or [])}
         found = db.scalars(select(GeoCountry).where(GeoCountry.iso2.in_(isos or {"--"})))
         countries = {g.iso2: g for g in found}
-        return cls(card.currency if card else None, rows, countries, plans)
+        currency = card.currency if card else None
+        return cls(currency, rows, countries, plans, token_svc.active(db, tenant_id, currency))
 
     def sells(self, c: PartnerCatalogue, b: CatalogueBundle) -> bool:
         return _sellable(c, b, self.plans)
@@ -225,7 +230,14 @@ def _sellable(c: PartnerCatalogue, b: CatalogueBundle, plans: dict[str, list[str
     return b.is_active and b.price is not None and b.price > 0
 
 
-def plan_out(o: Offer, currency: str | None) -> dict[str, Any]:
+def token_price(ts: TokenSettings | None, price: Decimal | float | None) -> float | None:
+    if ts is None:
+        return None
+    v = token_svc.to_tokens(ts, price)
+    return float(v) if v is not None else None
+
+
+def plan_out(o: Offer, currency: str | None, ts: TokenSettings | None = None) -> dict[str, Any]:
     c, b = o.catalogue, o.bundle
     return {
         "id": b.id, "name": b.name or data_label(b), "catalogue_id": c.id,
@@ -235,6 +247,7 @@ def plan_out(o: Offer, currency: str | None) -> dict[str, Any]:
         "voice_minutes": b.voice_minutes if b.service == "full" else None,
         "sms_count": b.sms_count if b.service == "full" else None,
         "price": money(b.price), "currency": currency,
+        "token_price": token_price(ts, b.price),
         "countries": len(c.countries or []), "popular": c.is_popular,
     }  # fmt: skip
 
@@ -254,7 +267,12 @@ def destinations(shelf: Shelf) -> list[dict[str, Any]]:
     out = []
     for iso, prices in by.items():
         row = country_out(shelf.countries.get(iso), iso)
-        row.update(plans=len(prices), from_price=money(min(prices)), currency=shelf.currency)
+        row.update(
+            plans=len(prices),
+            from_price=money(min(prices)),
+            currency=shelf.currency,
+            from_tokens=token_price(shelf.tokens, min(prices)),
+        )
         out.append(row)
     out.sort(key=lambda r: r["name"].lower())
     return out
@@ -266,7 +284,8 @@ def catalogue_out(c: PartnerCatalogue, shelf: Shelf) -> dict[str, Any]:
         "image_url": c.image_url, "icon": c.icon, "popular": c.is_popular,
         "favourite": c.is_favorite,
         "countries": [country_out(shelf.countries.get(i), i) for i in c.countries or []],
-        "plans": [plan_out(Offer(c, b), shelf.currency) for b in c.bundles if shelf.sells(c, b)],
+        "plans": [plan_out(Offer(c, b), shelf.currency, shelf.tokens)
+                  for b in c.bundles if shelf.sells(c, b)],
     }  # fmt: skip
 
 
@@ -307,7 +326,21 @@ def store_info(db: Session, settings: Settings, shop: Shop, api_base: str) -> di
         "customer_form": customers.form_out(customers.settings_for(db, t.id), db),
         # Customers can sign in to see their eSIMs and orders (the Customers module is on).
         "accounts": module_enabled(db, t.id, "support"),
+        # The shop's own token (see services/tokens.py), or null when tokens are off. Paying
+        # with tokens and topping up need a signed-in customer, so customer accounts too.
+        "tokens": tokens_info(db, t.id, card.currency if card else None),
     }
+
+
+def tokens_info(db: Session, tenant_id: uuid.UUID, currency: str | None) -> dict[str, Any] | None:
+    ts = token_svc.active(db, tenant_id, currency)
+    if ts is None:
+        return None
+    out = token_svc.shop_info(ts)
+    out["wallets"] = module_enabled(db, tenant_id, "support")
+    if not out["wallets"]:
+        out["pay"] = False
+    return out
 
 
 def checkout_info(db: Session, shop: Shop, currency: str | None) -> dict[str, Any]:

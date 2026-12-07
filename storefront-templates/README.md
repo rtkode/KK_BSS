@@ -179,6 +179,37 @@ means the account switched customer accounts off. `services` are the customer's 
 `useSignedIn` drives a "Sign in" / "My account" link and `signedInEmail` fills in the checkout.
 Style it with `_kit/account.css` and the `--kk-acc-*` variables.
 
+### Subscriber tokens
+
+When the account has tokens on, `store.tokens` describes them (else it is null):
+
+```json
+{ "name": "Credits", "symbol": "CR", "value": 1.0, "currency": "USD", "decimals": 0,
+  "pay": true, "show_prices": true, "wallets": true,
+  "packs": [{"tokens": 25, "bonus": 2, "price": 25.0}],
+  "custom": {"min": 5, "max": 200} | null, "max_balance": 500 | null }
+```
+
+`value` is what one token is worth in `currency`; plans carry `token_price` (rounded up to whole
+tokens when `decimals` is 0, else to 0.01), shown when `show_prices` is true. Customers hold
+tokens in a wallet that belongs to their customer account, so everything below needs a signed-in
+customer (`Authorization: Bearer <token>`):
+
+| Call | Returns |
+| --- | --- |
+| `GET {api}/account` | also `wallet`: `{balance, value, currency, topped_up, spent, frozen, entries, more, token}` (null when tokens are off) |
+| `GET {api}/account/wallet?before=` | the wallet with 25 history entries per page (`kind`: `top_up`, `bonus`, `purchase`, `refund`, `reversal`, `adjustment`) |
+| `POST {api}/account/wallet/top-ups` `{pack?, tokens?, return_url}` | `{id, number, status, tokens, bonus, amount, checkout_url}`: send the customer to `checkout_url`; they come back to `return_url?topup=<id>` (`&cancelled=1`) |
+| `GET {api}/account/wallet/top-ups/{id}` | the top-up, checked with the provider, and the new `balance` |
+| `POST {api}/checkout` `{..., pay_with: "tokens"}` | paid at once from the wallet when `pay` is true: `{order_id, key, number, paid: true, tokens, checkout_url: null}`; 401 `signed_out`, 409 with a sentence when the wallet is short, frozen or tokens aren't taken |
+
+Orders paid with tokens say `paid_with: "tokens"` and `tokens`. `_kit/tokens.tsx` has
+`TokenTag` (a plan's token price), `usePayChoice` and `PayChoice` (card or tokens at checkout,
+with the balance) and `tokenPayError`; `_kit/shop.ts` `startCheckout` takes `payWith` and the
+customer's `token` (`accountToken(slug)` from `_kit/account.tsx`). The customer area shows a
+Wallet tab with packs, a custom amount and the history, and handles the `?topup=` return by
+itself. Style it with `_kit/tokens.css` (imported by `tokens.tsx`) and the `--kk-acc-*` variables.
+
 ## Building a template
 
 ```bash

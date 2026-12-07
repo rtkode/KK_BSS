@@ -1612,7 +1612,9 @@
     "Agent settings": "Ajustes de agentes",
     "Switch agents on or off, their limits and email alerts": "Activa o desactiva agentes, sus límites y los avisos por correo",
     "Chatbot automation": "Automatización del chatbot",
-    "Draw question-and-answer flows the chatbots follow": "Dibuja flujos de preguntas y respuestas que siguen los chatbots"
+    "Draw question-and-answer flows the chatbots follow": "Dibuja flujos de preguntas y respuestas que siguen los chatbots",
+    "Tokens": "Tokens",
+    "Subscriber tokens: the token's value, top-up packs, customer wallets and reports": "Tokens de suscriptores: el valor del token, los paquetes de recarga, los monederos de clientes y los informes"
   },
   "server": {
     "Unknown language.": "Idioma desconocido.",
@@ -1701,7 +1703,7 @@
     "Say how many SIMs to take back.": "Indique cuántas SIM recuperar.",
     "A top-up must be more than zero.": "Una recarga debe ser mayor que cero.",
     "A correction can't be zero.": "Una corrección no puede ser cero.",
-    "Say why the wallet is being corrected.": "Indique por qué se corrige el monedero.",
+    "Say why the wallet is being corrected.": "Indica por qué se corrige el monedero.",
     "Use a 3-letter code.": "Use un código de 3 letras.",
     "The currency can't change once the wallet has been used.": "La moneda no puede cambiar una vez usado el monedero.",
     "This plan is temporarily unavailable. Please try again later.": "Este plan no está disponible temporalmente. Inténtelo de nuevo más tarde.",
@@ -1737,7 +1739,21 @@
     "Unknown font.": "Fuente desconocida.",
     "Use a colour like #1A2B3C.": "Usa un color como #1A2B3C.",
     "A link isn't a full web address yet (like https://example.com).": "Un enlace aún no es una dirección web completa (como https://example.com).",
-    "A picture block has no picture yet.": "Un bloque de imagen aún no tiene imagen."
+    "A picture block has no picture yet.": "Un bloque de imagen aún no tiene imagen.",
+    "A top-up pack is bigger than the wallet limit.": "Un paquete de recarga supera el límite del monedero.",
+    "Offer at least one top-up pack, or let customers type an amount.": "Ofrece al menos un paquete de recarga o deja que los clientes escriban un importe.",
+    "Only a paid plan that was paid with tokens can be refunded to the wallet.": "Solo un plan pagado con tokens se puede devolver al monedero.",
+    "Subscriber tokens are switched off for this account (Payments and billing).": "Los tokens de suscriptores están desactivados para esta cuenta (Pagos y facturación).",
+    "The smallest top-up is more than the largest.": "La recarga mínima es mayor que la máxima.",
+    "The start date is after the end date.": "La fecha de inicio es posterior a la de fin.",
+    "The wallet limit is below the smallest top-up.": "El límite del monedero es menor que la recarga mínima.",
+    "Tokens are priced in the shop's currency: the account needs an active rate card first.": "Los tokens se valoran en la moneda de la tienda: primero la cuenta necesita una tarifa activa.",
+    "A pack's bonus can't be more than the tokens it sells.": "El regalo de un paquete no puede superar los tokens que vende.",
+    "Bonus tokens can't be below zero.": "Los tokens de regalo no pueden ser negativos.",
+    "Each top-up pack needs more than zero tokens.": "Cada paquete de recarga necesita más de cero tokens.",
+    "Only plans paid with tokens can be refunded to the wallet.": "Solo los planes pagados con tokens se pueden devolver al monedero.",
+    "The customer is gone.": "El cliente ya no existe.",
+    "Pick at most three years.": "Elige como máximo tres años."
   },
   "geo": {
     "country": "País",
@@ -3320,7 +3336,8 @@
       "promotions": "Promociones",
       "storefront": "Tienda",
       "payments": "Pagos",
-      "wallet": "Monedero"
+      "wallet": "Monedero",
+      "tokens": "Tokens"
     },
     "page": {
       "continue": "Seguir con el alta",
@@ -9822,5 +9839,202 @@
       "offText": "No se comprueba nada y no se envían avisos por correo.",
       "switchOn": "Activar todos"
     }
+  },
+  "tokens": {
+    "title": "Tokens",
+    "subtitle": "Deja que los suscriptores compren tokens por adelantado y paguen planes con ellos.",
+    "oneSubtitle": "El valor del token, los paquetes de recarga, los monederos de clientes y los informes.",
+    "backToList": "Todas las cuentas",
+    "noAccounts": "No hay cuentas para configurar tokens.",
+    "search": "Buscar cuentas",
+    "summary_one": "Los tokens están activos en {on} de {count} cuenta.",
+    "summary_other": "Los tokens están activos en {on} de {count} cuentas.",
+    "rateLine": "1 {symbol} = {price}",
+    "notSetUp": "Aún sin configurar",
+    "walletsHeld_one": "{count} monedero · {tokens} guardados",
+    "walletsHeld_other": "{count} monederos · {tokens} guardados",
+    "status": {
+      "off": "Desactivado",
+      "on": "Activo",
+      "attention": "Requiere atención"
+    },
+    "how": {
+      "value": "Fija el valor",
+      "valueText": "Elige cuánto vale un token en la moneda de la cuenta.",
+      "topUp": "Los clientes recargan",
+      "topUpText": "Compran paquetes o cualquier importe con tarjeta, con tokens de regalo opcionales.",
+      "spend": "Planes pagados con tokens",
+      "spendText": "Al pagar usan su monedero. Los precios se muestran en dinero y en tokens."
+    },
+    "partOff": "Los tokens de suscriptores están desactivados en el plan de esta cuenta. Activa la parte en Facturación para usarlos.",
+    "coin": {
+      "live": "Los clientes pueden recargar y pagar con tokens.",
+      "notWorking": "Activado, pero aún no funciona. Mira las notas de arriba.",
+      "off": "Desactivado. Los clientes no ven tokens."
+    },
+    "ready": {
+      "title": "Qué necesitan los tokens",
+      "part": "La parte Tokens de suscriptores de Facturación está activa",
+      "currency": "Moneda de la tienda: {currency}",
+      "noCurrency": "La cuenta aún no tiene moneda de tienda",
+      "accounts": "Las cuentas de cliente están activas, así que cada cliente tiene monedero",
+      "payments": "Los pagos con tarjeta están configurados, así que los clientes pueden recargar"
+    },
+    "prices": {
+      "title": "Precios de planes en tokens",
+      "none": "Aún no hay planes con precio.",
+      "roundWhole": "Los precios en tokens se redondean hacia arriba a tokens enteros.",
+      "roundCent": "Los precios en tokens se redondean hacia arriba a 0,01 de token."
+    },
+    "kpi": {
+      "outstanding": "Tokens en manos de clientes",
+      "outstandingHint": "Valen {value}, aún sin gastar",
+      "bought": "Comprados, últimos 30 días",
+      "boughtHint_one": "{money} en {count} recarga",
+      "boughtHint_other": "{money} en {count} recargas",
+      "spent": "Gastados, últimos 30 días",
+      "spentHint_one": "{count} plan por {money}",
+      "spentHint_other": "{count} planes por {money}",
+      "wallets": "Monederos de clientes",
+      "walletsHint_one": "{count} con tokens",
+      "walletsHint_other": "{count} con tokens",
+      "note": "Solo pagos reales. Los tokens que guardan los clientes son dinero cobrado por adelantado: cuéntalo como ingreso cuando se gaste."
+    },
+    "view": {
+      "wallets": "Monederos",
+      "activity": "Actividad",
+      "report": "Informe"
+    },
+    "form": {
+      "title": "Ajustes de tokens",
+      "hint": "Un token vale un importe fijo en la moneda de la cuenta.",
+      "on": "Tokens activos",
+      "off": "Tokens desactivados",
+      "name": "Nombre",
+      "nameHint": "Lo ven los clientes, por ejemplo Créditos o Monedas.",
+      "symbol": "Símbolo",
+      "symbolHint": "Hasta 6 letras, por ejemplo TK.",
+      "value": "Valor de 1 token ({currency})",
+      "valueHint": "1 {symbol} = {price}, así que {one} compra {per}.",
+      "inShop": "En la tienda",
+      "pay": "Pagar planes con tokens",
+      "payHint": "Los clientes con sesión iniciada pueden pagar con su monedero.",
+      "show": "Mostrar precios en tokens",
+      "showHint": "Los planes muestran su precio en tokens junto al precio en dinero.",
+      "rounding": "Precios en tokens",
+      "roundCent": "A 0,01 de token",
+      "roundWhole": "A tokens enteros",
+      "roundingHint": "Por ejemplo, {price} cuesta {example}.",
+      "packs": "Paquetes de recarga",
+      "packsHint": "Hasta 6. El regalo se suma gratis.",
+      "packTokens": "Tokens del paquete",
+      "bonus": "Regalo",
+      "youGet": "Recibe {tokens}",
+      "removePack": "Quitar paquete",
+      "addPack": "Añadir paquete",
+      "custom": "Permitir elegir el importe",
+      "customHint": "Además de los paquetes, los clientes pueden recargar cualquier importe entre los límites.",
+      "min": "Recarga mínima ({symbol})",
+      "max": "Recarga máxima ({symbol})",
+      "maxBalance": "Máximo por monedero ({symbol})",
+      "noLimit": "Sin límite",
+      "save": "Guardar ajustes",
+      "saved": "Guardado",
+      "lastChange": "Último cambio de {who}, {when}"
+    },
+    "wallets": {
+      "title": "Monederos de clientes",
+      "search": "Nombre o correo",
+      "noMatch": "Ningún monedero coincide.",
+      "none": "Ningún cliente tiene monedero aún. Se abre con su primera recarga.",
+      "customer": "Cliente",
+      "balance": "Saldo",
+      "bought": "Comprados",
+      "spent": "Gastados",
+      "last": "Última actividad",
+      "frozen": "Congelado"
+    },
+    "activity": {
+      "title": "Actividad reciente",
+      "csv": "Descargar CSV",
+      "none": "Nada aún.",
+      "when": "Cuándo",
+      "what": "Qué",
+      "tokens": "Tokens",
+      "money": "Dinero"
+    },
+    "topUps": {
+      "title": "Últimas recargas",
+      "none": "Aún no hay recargas.",
+      "st": {
+        "pending": "Esperando el pago",
+        "paid": "Pagada",
+        "failed": "Fallida",
+        "expired": "Caducada",
+        "cancelled": "Cancelada",
+        "refunded": "Reembolsada"
+      }
+    },
+    "kind": {
+      "top_up": "Recarga",
+      "bonus": "Regalo",
+      "purchase": "Plan",
+      "refund": "Devolución",
+      "reversal": "Pago reembolsado",
+      "adjustment": "Ajuste"
+    },
+    "report": {
+      "title": "Informe de tokens",
+      "from": "Desde",
+      "to": "Hasta",
+      "mode": {
+        "live": "Real",
+        "test": "Prueba",
+        "all": "Todo"
+      },
+      "inflow": "Dinero de recargas",
+      "inflowHint": "{tokens} vendidos, más {bonus} de regalo",
+      "used": "Planes pagados con tokens",
+      "usedHint_one": "{tokens} en {count} plan",
+      "usedHint_other": "{tokens} en {count} planes",
+      "back": "Devueltos y ajustados",
+      "backHint": "Devoluciones {refunded}, ajustes {adjusted}, reembolsos de tarjeta −{reversed}",
+      "owed": "Aún en manos de clientes",
+      "owedHint": "{tokens} hoy, sin gastar",
+      "month": "Mes",
+      "colBought": "Tokens comprados",
+      "colPaid": "Pagado",
+      "colBonus": "Regalo",
+      "colSpent": "Tokens gastados",
+      "colPlans": "Valor de planes",
+      "none": "Nada en este periodo.",
+      "legendIn": "Comprados, con regalo",
+      "legendOut": "Gastados",
+      "legendBonus": "Los tokens de regalo son gratis y no tienen dinero detrás",
+      "note": "Las recargas no son ventas: la venta se cuenta en Informes cuando se paga un plan con tokens."
+    },
+    "customer": {
+      "title": "Monedero de {name}",
+      "adjust": "Añadir o quitar",
+      "freeze": "Congelar",
+      "unfreeze": "Descongelar",
+      "frozen": "Congelado: no puede pagar ni recargar",
+      "worth": "Vale {value}",
+      "after": "→ {balance}",
+      "refund": "Devolver",
+      "adjustTitle": "Añadir o quitar tokens",
+      "add": "Añadir",
+      "remove": "Quitar",
+      "amount": "Tokens ({symbol})",
+      "newBalance": "Nuevo saldo: {balance}",
+      "reason": "Motivo",
+      "reasonHint": "Se guarda con el movimiento y en el registro de auditoría.",
+      "apply": "Aplicar",
+      "refundTitle": "Devolver este plan",
+      "refundText": "Los tokens vuelven al monedero del cliente y el pedido queda reembolsado. Esto no cancela la eSIM.",
+      "refundGo": "Devolver tokens"
+    },
+    "price": "Precio en tokens",
+    "paidWith": "Tokens"
   }
 }

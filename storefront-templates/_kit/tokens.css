@@ -1,0 +1,16 @@
+/* Subscriber tokens at the shop (_kit/tokens.tsx): token prices and the card / tokens choice at
+   checkout. Uses the customer area's --kk-acc-* colours, so templates set them once. */
+.kk-tok { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--kk-tok, #a26b00); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.kk-tok-coin { flex: none; }
+.kk-pay { display: grid; gap: 8px; margin: 14px 0 4px; text-align: left; }
+.kk-pay > button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 1.5px solid var(--kk-acc-line, #e5e5ea); border-radius: 12px; background: var(--kk-acc-card, #fff); color: var(--kk-acc-ink, #1d1d1f); font: inherit; cursor: pointer; text-align: left; }
+.kk-pay > button.on { border-color: var(--kk-acc-accent, #0a66ff); }
+.kk-pay > button:disabled { cursor: default; opacity: .75; }
+.kk-pay-dot { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--kk-acc-line, #c7c7cc); }
+.kk-pay > button.on .kk-pay-dot { border: 5px solid var(--kk-acc-accent, #0a66ff); }
+.kk-pay-body { display: grid; gap: 1px; min-width: 0; }
+.kk-pay-body small { color: var(--kk-acc-muted, #6e6e73); font-size: 12.5px; }
+.kk-pay-body a, .kk-pay-hint a { color: var(--kk-acc-accent, #0a66ff); }
+.kk-pay-note { margin: 2px 2px 0; font-size: 12.5px; color: var(--kk-acc-muted, #6e6e73); }
+.kk-pay-hint { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; font-size: 13px; color: var(--kk-acc-muted, #6e6e73); }
+.kk-pay-hint .kk-tok-coin, .kk-pay-body .kk-tok-coin { color: var(--kk-tok, #a26b00); }

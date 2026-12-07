@@ -1,11 +1,12 @@
 import { FormEvent, ReactNode, useEffect, useState } from "react";
 import { signedInEmail } from "@kit/account";
+import { PayChoice, TokenTag, fmtTokens, usePayChoice } from "@kit/tokens";
 import { CustomerFields, asksMore, deliveryText, missing, useAnswers, useVisitor } from "@kit/customer";
 import { CheckoutOffers, useCheckoutOffers, type CheckoutOffersState } from "@kit/offers";
 import "@kit/offers.css";
-import { checkoutOpen, customerForm, extras, formatPrice, getCountryPlans, getOrder, getVisitor, offersClient, offersLook, startCheckout, testMode, type Order, type Plan } from "./plans";
+import { checkoutOpen, customerForm, extras, formatPrice, getCountryPlans, getOrder, getVisitor, offersClient, offersLook, startCheckout, testMode, tokenInfo, type Order, type Plan } from "./plans";
 import { countryHref, useCountry } from "./search";
-import { live, setting, store } from "./store";
+import { accountClient, live, setting, store } from "./store";
 
 export type CheckoutStep = "review" | "pay" | "done";
 
@@ -162,6 +163,7 @@ function PlanSummary({ plan, offers, country, flag }: { plan: Plan; offers: Chec
       )}
       {q && q.discount > 0 && <p className="summary-was">{formatPrice(plan.price, plan.currency)}</p>}
       <p className="summary-price">{formatPrice(offers.total, plan.currency)}</p>
+      <TokenTag info={tokenInfo()} price={offers.total} prefix="or " className="summary-tok" />
       {q?.promotion && <p className="summary-offer">{q.promotion.badge || q.promotion.name}{q.discount > 0 ? ` · you save ${formatPrice(q.discount, plan.currency)}` : ""}</p>}
       <p className="summary-note">
         <span>One-time purchase</span>
@@ -244,6 +246,7 @@ function PaymentForm({ plan, offers, country }: { plan: Plan; offers: CheckoutOf
   const visitor = useVisitor(getVisitor);
   const blocked = !!visitor && !visitor.allowed;
   const total = offers.total;
+  const payChoice = usePayChoice(accountClient, tokenInfo(), total);
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -254,7 +257,7 @@ function PaymentForm({ plan, offers, country }: { plan: Plan; offers: CheckoutOf
     setStatus("paying");
     try {
       await startCheckout({ planId: plan.id, email, code: null, offer: offers.choice, country,
-        service: plan.service, answers });
+        service: plan.service, answers, payWith: payChoice.method, token: payChoice.token });
     } catch (err) {
       setStatus("idle");
       setError(err instanceof Error ? err.message : "Payment didn’t start. Please try again.");
@@ -271,7 +274,8 @@ function PaymentForm({ plan, offers, country }: { plan: Plan; offers: CheckoutOf
         {asksMore(form, plan.service) && <CustomerFields form={form} service={plan.service} answers={answers} onChange={setAnswers} />}
       </div>
       <Offers offers={offers} plan={plan} />
-      {testMode() && (
+      <PayChoice state={payChoice} money={money} />
+      {testMode() && payChoice.method !== "tokens" && (
         <div className="checkout-notice" role="note">
           <b>Test mode</b>
           Pay with card 4242 4242 4242 4242, any future date and any security code. No real money is charged.
@@ -288,7 +292,9 @@ function PaymentForm({ plan, offers, country }: { plan: Plan; offers: CheckoutOf
         </p>
       )}
       <button className="checkout-button" type="submit" disabled={status === "paying" || blocked}>
-        {blocked ? "Not available here" : status === "paying" ? "Opening secure payment…" : `Pay ${formatPrice(total, plan.currency)}`}
+        {blocked ? "Not available here"
+          : payChoice.method === "tokens" ? (status === "paying" ? "Paying…" : `Pay ${fmtTokens(payChoice.needed, tokenInfo()?.symbol)}`)
+          : status === "paying" ? "Opening secure payment…" : `Pay ${formatPrice(total, plan.currency)}`}
       </button>
     </form>
   );
@@ -394,7 +400,7 @@ export function OrderPage({ id, orderKey, cancelled }: { id: string; orderKey: s
           {order.discount > 0 && <p className="summary-meta">Saved {formatPrice(order.discount, order.currency)}{order.promo_code ? ` with ${order.promo_code}` : ""}</p>}
           <p className="summary-price">{formatPrice(order.total, order.currency)}</p>
           <p className="summary-note">
-            <span>{paid ? "Paid" : "Not paid yet"}</span>
+            <span>{paid ? (order.paid_with === "tokens" ? `Paid with ${fmtTokens(order.tokens, tokenInfo()?.symbol ?? "tokens")}` : "Paid") : "Not paid yet"}</span>
             <span>{order.mode === "test" ? "Test payment: no real money charged." : "One-time purchase"}</span>
           </p>
         </aside>

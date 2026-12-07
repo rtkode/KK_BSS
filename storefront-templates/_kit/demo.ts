@@ -23,6 +23,7 @@ export async function demoPlans(code: string): Promise<Plan[]> {
     id: `${code}-${gb}`, name: `${gb} GB`, catalogue_name: "", kind: "single" as const, service: (full ? "full" : "data") as Plan["service"],
     data: `${gb} GB`, data_amount: gb, data_unit: "GB", validity_days: days, voice_minutes: full ? 100 : null, sms_count: full ? 50 : null,
     price: Math.round(base * mult * 100) / 100, currency: "USD", countries: 1, popular: gb === 5,
+    token_price: Math.ceil(base * mult - 1e-9),
   }));
-  return [...own, { ...own[2], id: `${code}-global`, name: "5 GB", catalogue_name: "Global 120", kind: "global", countries: 120, price: 29, popular: false }];
+  return [...own, { ...own[2], id: `${code}-global`, name: "5 GB", catalogue_name: "Global 120", kind: "global", countries: 120, price: 29, token_price: 29, popular: false }];
 }

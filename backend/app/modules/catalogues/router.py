@@ -40,6 +40,7 @@ from app.services import audit, partners
 from app.services import catalogues as svc
 from app.services import partner_rates as pr
 from app.services import suppliers as supplier_svc
+from app.services import tokens as token_svc
 from app.services.media import media_url
 
 router = APIRouter(prefix="/catalogues", tags=["catalogues"])
@@ -166,10 +167,22 @@ class CatalogueSummary(BaseModel):
     updated_at: datetime
 
 
+class TokenRateOut(BaseModel):
+    """The account's subscriber token, when it is on: prices are also shown in tokens (the
+    price divided by `value`, rounded up to `decimals`)."""
+
+    name: str
+    symbol: str
+    value: float
+    currency: str
+    decimals: int
+
+
 class CatalogueDetail(CatalogueSummary):
     items: list[BundleOut]
     averages: Averages | None
     can_manage: bool
+    tokens: TokenRateOut | None = None
 
 
 class CataloguesOut(BaseModel):
@@ -178,6 +191,7 @@ class CataloguesOut(BaseModel):
     suppliers: list[CatalogueSupplier]
     catalogues: list[CatalogueSummary]
     can_manage: bool
+    tokens: TokenRateOut | None = None
 
 
 class CountryRateOut(BaseModel):
@@ -311,6 +325,7 @@ class _Ctx:
     """Rates for one account, worked out once per request."""
 
     def __init__(self, db: Session, t: Tenant) -> None:
+        self.db = db
         self.card = svc.active_rate_card(db, t.id)
         self.table = svc.base_rates(self.card) if self.card else {}
         self.names = pr.supplier_names(db, {s for s in self.table if s})
@@ -385,7 +400,16 @@ def _detail(c: PartnerCatalogue, rc: _Ctx, ctx: SessionContext) -> CatalogueDeta
         **_summary(c, rc, items).model_dump(), items=items,
         averages=_averages_out(avg) if avg is not None else None,
         can_manage="catalogue.manage" in ctx.permissions,
+        tokens=_token_rate(rc.db, c.tenant_id, rc.card.currency if rc.card else None),
     )  # fmt: skip
+
+
+def _token_rate(db: Session, tenant_id: uuid.UUID, currency: str | None) -> TokenRateOut | None:
+    ts = token_svc.active(db, tenant_id, currency)
+    if ts is None or not ts.show_prices:
+        return None
+    return TokenRateOut(name=ts.name, symbol=ts.symbol, value=float(ts.value),
+                        currency=ts.currency, decimals=ts.decimals)  # fmt: skip
 
 
 def _record(db: Session, meta: MetaDep, ctx: SessionContext, c: PartnerCatalogue, action: str,
@@ -594,6 +618,7 @@ def list_all(db: DbDep, ctx: ViewCtx, tenant_id: uuid.UUID | None = None) -> Cat
         rate_card=_card_ref(rc.card), suppliers=sups,
         catalogues=[_summary(c, rc) for c in rows],
         can_manage="catalogue.manage" in ctx.permissions,
+        tokens=_token_rate(db, t.id, rc.card.currency if rc.card else None),
     )  # fmt: skip
 
 

@@ -1,5 +1,6 @@
 """Store API: the customer area of a shop (sign in with email and a code, see your eSIMs, plans
-and orders, get your eSIM emailed again, help). Needs the account's Customers module.
+and orders, get your eSIM emailed again, help, and the token wallet when the shop has tokens:
+balance, history, buying tokens). Needs the account's Customers module.
 
 The session token is sent as `Authorization: Bearer <token>`; see services/customer_auth.
 """
@@ -15,14 +16,23 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import or_, select
 
 from app.core.deps import DbDep, MailerDep, SettingsDep, client_ip
-from app.models import Branding, Customer, CustomerService, StoreOrder
+from app.models import (
+    Branding,
+    Customer,
+    CustomerService,
+    CustomerWalletEntry,
+    StoreOrder,
+    TokenSettings,
+    TokenTopUp,
+)
 from app.models.base import utcnow
+from app.services import catalogues as cat
 from app.services import customer_auth as auth
-from app.services import customers, fulfilment
+from app.services import customers, fulfilment, payments, tokens
 from app.services import storefronts as svc
 from app.services.tenants import module_enabled
 
-from .public import STORE_API, Preview, _limit, _shop
+from .public import STORE_API, Preview, _limit, _return_url, _shop
 
 router = APIRouter(tags=["store"])
 BASE = f"{STORE_API}/stores/{{slug}}/account"
@@ -107,6 +117,7 @@ def _order(o: StoreOrder) -> dict[str, Any]:
         "validity_days": o.validity_days, "total": _num(o.total), "currency": o.currency,
         "promo_code": o.promo_code, "mode": o.mode, "created_at": _iso(o.created_at),
         "paid_at": _iso(o.paid_at),
+        "paid_with": "tokens" if o.provider == "tokens" else "card", "tokens": _num(o.tokens),
     }  # fmt: skip
 
 
@@ -129,7 +140,43 @@ def _account(db: Any, shop: svc.Shop, c: Customer) -> dict[str, Any]:
             "shop_name": shop.storefront.display_name or shop.tenant.name,
             "support_email": br.support_email if br else None,
         },
+        # The customer's token wallet, when the shop has tokens (else null).
+        "wallet": _wallet(db, shop, c, entries=5),
     }
+
+
+def _tokens(db: Any, shop: svc.Shop) -> TokenSettings | None:
+    card = cat.active_rate_card(db, shop.tenant.id)
+    return tokens.active(db, shop.tenant.id, card.currency if card else None)
+
+
+def _entry(e: CustomerWalletEntry) -> dict[str, Any]:
+    return {
+        "id": e.id, "kind": e.kind, "tokens": float(e.tokens),
+        "balance_after": float(e.balance_after), "amount": _num(e.amount),
+        "currency": e.currency, "reference": e.reference, "description": e.description,
+        "mode": e.mode, "created_at": _iso(e.created_at),
+    }  # fmt: skip
+
+
+def _wallet(db: Any, shop: svc.Shop, c: Customer, *, entries: int = 25,
+            before: int | None = None) -> dict[str, Any] | None:  # fmt: skip
+    ts = _tokens(db, shop)
+    if ts is None:
+        return None
+    w = tokens.wallet_of(db, c.id)
+    q = select(CustomerWalletEntry).where(CustomerWalletEntry.customer_id == c.id)
+    if before:
+        q = q.where(CustomerWalletEntry.id < before)
+    rows = list(db.scalars(q.order_by(CustomerWalletEntry.id.desc()).limit(entries + 1)))
+    balance = tokens.q2(w.balance) if w else tokens.ZERO
+    return {
+        "balance": float(balance), "value": float(tokens.to_money(ts, balance)),
+        "currency": ts.currency, "topped_up": float(w.topped_up) if w else 0.0,
+        "spent": float(w.spent) if w else 0.0, "frozen": bool(w and w.frozen),
+        "entries": [_entry(e) for e in rows[:entries]], "more": len(rows) > entries,
+        "token": tokens.shop_info(ts),
+    }  # fmt: skip
 
 
 @router.post(f"{BASE}/code")
@@ -227,3 +274,96 @@ def sign_out(slug: str, request: Request, db: DbDep, settings: SettingsDep,
     auth.sign_out(db, _token(request))
     db.commit()
     return {"ok": True}
+
+
+# ---------------------------------------------------------------- the token wallet
+
+
+class WalletTopUpIn(BaseModel):
+    # One of the shop's packs (its token count), or a number of tokens of the customer's own.
+    pack: float | None = Field(default=None, gt=0, le=1_000_000)
+    tokens: float | None = Field(default=None, gt=0, le=1_000_000)
+    return_url: str | None = Field(default=None, max_length=2000)
+
+
+def _top_up(t: TokenTopUp) -> dict[str, Any]:
+    return {
+        "id": t.id, "number": t.number, "status": t.status, "tokens": float(t.tokens),
+        "bonus": float(t.bonus), "amount": float(t.amount), "currency": t.currency,
+        "mode": t.mode, "created_at": _iso(t.created_at), "paid_at": _iso(t.paid_at),
+        "checkout_url": t.checkout_url if t.status == "pending" else None,
+    }  # fmt: skip
+
+
+def _tokens_or_404(db: Any, shop: svc.Shop) -> TokenSettings:
+    ts = _tokens(db, shop)
+    if ts is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "tokens_off")
+    return ts
+
+
+@router.get(f"{BASE}/wallet")
+def wallet(slug: str, request: Request, db: DbDep, settings: SettingsDep,
+           before: int | None = None, preview: str | None = Preview) -> dict[str, Any]:  # fmt: skip
+    """The customer's token wallet and its history, newest first (`before`: the next page)."""
+    shop = _shop(request, db, settings, slug, preview)
+    _accounts_on(db, shop)
+    c = _me(request, db, shop)
+    _tokens_or_404(db, shop)
+    out = _wallet(db, shop, c, entries=25, before=before)
+    db.commit()
+    assert out is not None
+    return out
+
+
+@router.post(f"{BASE}/wallet/top-ups")
+def top_up(slug: str, body: WalletTopUpIn, request: Request, db: DbDep, settings: SettingsDep,
+           preview: str | None = Preview) -> dict[str, Any]:  # fmt: skip
+    """Buy tokens: the top-up and its payment page (the browser goes to `checkout_url`, then
+    comes back to `return_url?topup=<id>`). The tokens arrive once the payment succeeds."""
+    shop = _shop(request, db, settings, slug, preview)
+    _accounts_on(db, shop)
+    _limit(request, "checkout")
+    c = _me(request, db, shop)
+    ts = _tokens_or_404(db, shop)
+    info = svc.checkout_info(db, shop, ts.currency)
+    tg = payments.active_gateway(db, shop.tenant.id)
+    if not info["checkout"] or tg is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, ["Online payment isn't open right now."])
+    try:
+        choice = tokens.choose(ts, tokens.wallet_of(db, c.id), pack=body.pack, tokens=body.tokens)
+        t = tokens.start_top_up(
+            db, settings, shop.tenant, tg, c, ts, choice,
+            shop.storefront.display_name or shop.tenant.name,
+            _return_url(settings, request, shop, body.return_url),
+            lambda g: payments.read_secrets(settings, g).get("secret_key", ""),
+        )  # fmt: skip
+    except tokens.TokenError as e:
+        db.commit()  # keep a top-up that failed at the provider, for the record
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, [str(e)]) from None
+    db.commit()
+    return _top_up(t)
+
+
+@router.get(f"{BASE}/wallet/top-ups/{{top_up_id}}")
+def top_up_status(
+    slug: str,
+    top_up_id: str,
+    request: Request,
+    db: DbDep,
+    settings: SettingsDep,
+    preview: str | None = Preview,
+) -> dict[str, Any]:
+    """A top-up, for the customer coming back from the payment page."""
+    shop = _shop(request, db, settings, slug, preview)
+    _accounts_on(db, shop)
+    c = _me(request, db, shop)
+    t = db.get(TokenTopUp, top_up_id[:36])
+    if t is None or t.customer_id != c.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    tokens.sync(db, settings, t, lambda g: payments.read_secrets(settings, g).get("secret_key"))
+    db.commit()
+    out = _top_up(t)
+    w = tokens.wallet_of(db, c.id)
+    out["balance"] = float(w.balance) if w else 0.0
+    return out

@@ -3250,6 +3250,227 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tokens/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Accounts
+         * @description The caller's account (unless it is the platform) and every account below it.
+         */
+        get: operations["accounts_api_v1_tokens_accounts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tokens/accounts/{tenant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Account */
+        get: operations["account_api_v1_tokens_accounts__tenant_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tokens/accounts/{tenant_id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Settings */
+        put: operations["save_settings_api_v1_tokens_accounts__tenant_id__settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tokens/accounts/{tenant_id}/wallets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Account Wallets */
+        get: operations["account_wallets_api_v1_tokens_accounts__tenant_id__wallets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tokens/accounts/{tenant_id}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Account Entries */
+        get: operations["account_entries_api_v1_tokens_accounts__tenant_id__entries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tokens/accounts/{tenant_id}/entries.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Account Entries Csv */
+        get: operations["account_entries_csv_api_v1_tokens_accounts__tenant_id__entries_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tokens/accounts/{tenant_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report
+         * @description A period's tokens: bought (and the money paid), given as bonus, spent on plans (and the
+         *     plans' prices), refunded, corrected; and what customers hold now.
+         */
+        get: operations["report_api_v1_tokens_accounts__tenant_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tokens/accounts/{tenant_id}/report.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Report Csv */
+        get: operations["report_csv_api_v1_tokens_accounts__tenant_id__report_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tokens/customers/{customer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customer Wallet */
+        get: operations["customer_wallet_api_v1_tokens_customers__customer_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tokens/customers/{customer_id}/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adjust
+         * @description Add tokens (goodwill, a mistake put right) or take them off, with the reason.
+         */
+        post: operations["adjust_api_v1_tokens_customers__customer_id__adjustments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tokens/customers/{customer_id}/freeze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Freeze
+         * @description A frozen wallet can't pay for plans or be topped up until it is unfrozen.
+         */
+        post: operations["freeze_api_v1_tokens_customers__customer_id__freeze_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tokens/orders/{order_id}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refund
+         * @description Refund a plan paid with tokens: the tokens go back into the customer's wallet, prepaid
+         *     partner wallets get the sale back, and an eSIM not issued yet is cancelled.
+         */
+        post: operations["refund_api_v1_tokens_orders__order_id__refund_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/meta": {
         parameters: {
             query?: never;
@@ -6756,6 +6977,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/store-api/v1/stores/{slug}/account/wallet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Wallet
+         * @description The customer's token wallet and its history, newest first (`before`: the next page).
+         */
+        get: operations["wallet_store_api_v1_stores__slug__account_wallet_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/v1/stores/{slug}/account/wallet/top-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Top Up
+         * @description Buy tokens: the top-up and its payment page (the browser goes to `checkout_url`, then
+         *     comes back to `return_url?topup=<id>`). The tokens arrive once the payment succeeds.
+         */
+        post: operations["top_up_store_api_v1_stores__slug__account_wallet_top_ups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store-api/v1/stores/{slug}/account/wallet/top-ups/{top_up_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Top Up Status
+         * @description A top-up, for the customer coming back from the payment page.
+         */
+        get: operations["top_up_status_store_api_v1_stores__slug__account_wallet_top_ups__top_up_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/store-api/v1/chat/{key}": {
         parameters: {
             query?: never;
@@ -7099,6 +7381,28 @@ export interface components {
             below_cost: number;
             /** Logo Url */
             logo_url?: string | null;
+        };
+        /** AccountTokensOut */
+        AccountTokensOut: {
+            account: components["schemas"]["TokenAccount"];
+            settings: components["schemas"]["TokenSettingsOut"];
+            /** Problems */
+            problems: string[];
+            /** Part On */
+            part_on: boolean;
+            /** Payments On */
+            payments_on: boolean;
+            /** Accounts On */
+            accounts_on: boolean;
+            /** Can Manage */
+            can_manage: boolean;
+            /** Prices */
+            prices: components["schemas"]["TokenPricePreview"][];
+            period: components["schemas"]["TokenPeriod"];
+            /** Entries */
+            entries: components["schemas"]["TokenEntryOut"][];
+            /** Top Ups */
+            top_ups: components["schemas"]["TokenTopUpOut"][];
         };
         /** ActionOut */
         ActionOut: {
@@ -9439,6 +9743,7 @@ export interface components {
             averages: components["schemas"]["Averages"] | null;
             /** Can Manage */
             can_manage: boolean;
+            tokens?: components["schemas"]["TokenRateOut"] | null;
         };
         /** CatalogueIn */
         CatalogueIn: {
@@ -9610,6 +9915,7 @@ export interface components {
             catalogues: components["schemas"]["CatalogueSummary"][];
             /** Can Manage */
             can_manage: boolean;
+            tokens?: components["schemas"]["TokenRateOut"] | null;
         };
         /** CategoryIn */
         CategoryIn: {
@@ -11510,6 +11816,42 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** CustomerTokenWalletOut */
+        CustomerTokenWalletOut: {
+            /** Customer Id */
+            customer_id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Symbol */
+            symbol: string;
+            /** Token Name */
+            token_name: string;
+            /** Value */
+            value: number | null;
+            /** Currency */
+            currency: string | null;
+            /** Balance */
+            balance: number;
+            /** Balance Value */
+            balance_value: number | null;
+            /** Topped Up */
+            topped_up: number;
+            /** Spent */
+            spent: number;
+            /** Frozen */
+            frozen: boolean;
+            /** Last Activity At */
+            last_activity_at: string | null;
+            /** Entries */
+            entries: components["schemas"]["TokenEntryOut"][];
+            /** Can Manage */
+            can_manage: boolean;
         };
         /** CustomerUpdate */
         CustomerUpdate: {
@@ -17350,6 +17692,12 @@ export interface components {
              * @default false
              */
             marketing: boolean;
+            /**
+             * Pay With
+             * @default card
+             * @enum {string}
+             */
+            pay_with: "card" | "tokens";
         };
         /** StoreQuoteIn */
         StoreQuoteIn: {
@@ -18588,6 +18936,92 @@ export interface components {
             /** Dst */
             dst: boolean;
         };
+        /** TokenAccount */
+        TokenAccount: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            /** Parent Name */
+            parent_name: string | null;
+            /** Own */
+            own: boolean;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Enabled */
+            enabled: boolean;
+            /** Working */
+            working: boolean;
+            /** Symbol */
+            symbol: string | null;
+            /** Token Name */
+            token_name: string | null;
+            /** Value */
+            value: number | null;
+            /** Wallets */
+            wallets: number;
+            /** Outstanding */
+            outstanding: number;
+        };
+        /** TokenAdjustIn */
+        TokenAdjustIn: {
+            /** Tokens */
+            tokens: number | string;
+            /** Reason */
+            reason: string;
+        };
+        /** TokenEntryOut */
+        TokenEntryOut: {
+            /** Id */
+            id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Kind */
+            kind: string;
+            /** Tokens */
+            tokens: number;
+            /** Balance After */
+            balance_after: number;
+            /** Amount */
+            amount: number | null;
+            /** Currency */
+            currency: string | null;
+            /** Mode */
+            mode: string;
+            /** Customer Id */
+            customer_id: string;
+            /** Customer Name */
+            customer_name: string | null;
+            /** Customer Email */
+            customer_email: string | null;
+            /** Order Id */
+            order_id: string | null;
+            /** Top Up Id */
+            top_up_id: string | null;
+            /** Reference */
+            reference: string | null;
+            /** Description */
+            description: string | null;
+            /** Note */
+            note: string | null;
+            /** Created By */
+            created_by: string | null;
+        };
+        /** TokenFreezeIn */
+        TokenFreezeIn: {
+            /** Frozen */
+            frozen: boolean;
+        };
         /** TokenIn */
         TokenIn: {
             /** Token */
@@ -18599,6 +19033,243 @@ export interface components {
              * @default 0
              */
             after: number;
+        };
+        /** TokenMonthRow */
+        TokenMonthRow: {
+            /** Month */
+            month: string;
+            /** Top Up Tokens */
+            top_up_tokens: number;
+            /** Bonus Tokens */
+            bonus_tokens: number;
+            /** Top Up Money */
+            top_up_money: number;
+            /** Spent Tokens */
+            spent_tokens: number;
+            /** Spent Money */
+            spent_money: number;
+            /** Refunded Tokens */
+            refunded_tokens: number;
+            /** Other Tokens */
+            other_tokens: number;
+        };
+        /** TokenPackIO */
+        TokenPackIO: {
+            /** Tokens */
+            tokens: number;
+            /**
+             * Bonus
+             * @default 0
+             */
+            bonus: number;
+            /** Price */
+            price?: number | null;
+        };
+        /** TokenPeriod */
+        TokenPeriod: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Mode */
+            mode: string;
+            /** Wallets */
+            wallets: number;
+            /** With Balance */
+            with_balance: number;
+            /** Outstanding */
+            outstanding: number;
+            /** Outstanding Value */
+            outstanding_value: number;
+            /** Topped Up Tokens */
+            topped_up_tokens: number;
+            /** Bonus Tokens */
+            bonus_tokens: number;
+            /** Top Up Money */
+            top_up_money: number;
+            /** Top Ups */
+            top_ups: number;
+            /** Spent Tokens */
+            spent_tokens: number;
+            /** Spent Money */
+            spent_money: number;
+            /** Purchases */
+            purchases: number;
+            /** Refunded Tokens */
+            refunded_tokens: number;
+            /** Reversed Tokens */
+            reversed_tokens: number;
+            /** Adjusted Tokens */
+            adjusted_tokens: number;
+        };
+        /** TokenPricePreview */
+        TokenPricePreview: {
+            /** Plan */
+            plan: string;
+            /** Catalogue */
+            catalogue: string;
+            /** Price */
+            price: number;
+            /** Tokens */
+            tokens: number | null;
+        };
+        /**
+         * TokenRateOut
+         * @description The account's subscriber token, when it is on: prices are also shown in tokens (the
+         *     price divided by `value`, rounded up to `decimals`).
+         */
+        TokenRateOut: {
+            /** Name */
+            name: string;
+            /** Symbol */
+            symbol: string;
+            /** Value */
+            value: number;
+            /** Currency */
+            currency: string;
+            /** Decimals */
+            decimals: number;
+        };
+        /** TokenRefundIn */
+        TokenRefundIn: {
+            /** Reason */
+            reason?: string | null;
+        };
+        /** TokenReportOut */
+        TokenReportOut: {
+            /** Currency */
+            currency: string;
+            /** Symbol */
+            symbol: string;
+            period: components["schemas"]["TokenPeriod"];
+            /** Months */
+            months: components["schemas"]["TokenMonthRow"][];
+        };
+        /** TokenSettingsIO */
+        TokenSettingsIO: {
+            /** Enabled */
+            enabled: boolean;
+            /** Name */
+            name: string;
+            /** Symbol */
+            symbol: string;
+            /** Value */
+            value: number | string;
+            /** Decimals */
+            decimals: number;
+            /** Pay With Tokens */
+            pay_with_tokens: boolean;
+            /** Show Prices */
+            show_prices: boolean;
+            /** Packs */
+            packs: components["schemas"]["TokenPackIO"][];
+            /** Custom Amount */
+            custom_amount: boolean;
+            /** Min Top Up */
+            min_top_up: number | string;
+            /** Max Top Up */
+            max_top_up: number | string;
+            /** Max Balance */
+            max_balance?: number | string | null;
+        };
+        /** TokenSettingsOut */
+        TokenSettingsOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Name */
+            name: string;
+            /** Symbol */
+            symbol: string;
+            /** Value */
+            value: string;
+            /** Decimals */
+            decimals: number;
+            /** Pay With Tokens */
+            pay_with_tokens: boolean;
+            /** Show Prices */
+            show_prices: boolean;
+            /** Packs */
+            packs: components["schemas"]["TokenPackIO"][];
+            /** Custom Amount */
+            custom_amount: boolean;
+            /** Min Top Up */
+            min_top_up: string;
+            /** Max Top Up */
+            max_top_up: string;
+            /** Max Balance */
+            max_balance?: string | null;
+            /** Currency */
+            currency: string;
+            /** Saved */
+            saved: boolean;
+            /** Updated At */
+            updated_at: string | null;
+            /** Updated By */
+            updated_by: string | null;
+        };
+        /** TokenTopUpOut */
+        TokenTopUpOut: {
+            /** Id */
+            id: string;
+            /** Number */
+            number: string;
+            /** Status */
+            status: string;
+            /** Customer Id */
+            customer_id: string;
+            /** Customer Email */
+            customer_email: string | null;
+            /** Tokens */
+            tokens: number;
+            /** Bonus */
+            bonus: number;
+            /** Amount */
+            amount: number;
+            /** Currency */
+            currency: string;
+            /** Mode */
+            mode: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Paid At */
+            paid_at: string | null;
+        };
+        /** TokenWalletRow */
+        TokenWalletRow: {
+            /** Customer Id */
+            customer_id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Balance */
+            balance: number;
+            /** Value */
+            value: number | null;
+            /** Topped Up */
+            topped_up: number;
+            /** Spent */
+            spent: number;
+            /** Frozen */
+            frozen: boolean;
+            /** Last Activity At */
+            last_activity_at: string | null;
+        };
+        /** TokenWalletsOut */
+        TokenWalletsOut: {
+            /** Rows */
+            rows: components["schemas"]["TokenWalletRow"][];
+            /** Total */
+            total: number;
         };
         /** TopUpIn */
         TopUpIn: {
@@ -19110,6 +19781,15 @@ export interface components {
             low_balance_threshold?: number | null;
             /** State */
             state?: string | null;
+        };
+        /** WalletTopUpIn */
+        WalletTopUpIn: {
+            /** Pack */
+            pack?: number | null;
+            /** Tokens */
+            tokens?: number | null;
+            /** Return Url */
+            return_url?: string | null;
         };
         /** WalletTransaction */
         WalletTransaction: {
@@ -25894,6 +26574,399 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WalletDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accounts_api_v1_tokens_accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenAccount"][];
+                };
+            };
+        };
+    };
+    account_api_v1_tokens_accounts__tenant_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountTokensOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_settings_api_v1_tokens_accounts__tenant_id__settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenSettingsIO"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountTokensOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    account_wallets_api_v1_tokens_accounts__tenant_id__wallets_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                with_balance?: boolean;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenWalletsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    account_entries_api_v1_tokens_accounts__tenant_id__entries_get: {
+        parameters: {
+            query?: {
+                kind?: string | null;
+                before?: number | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenEntryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    account_entries_csv_api_v1_tokens_accounts__tenant_id__entries_csv_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_api_v1_tokens_accounts__tenant_id__report_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+                mode?: string;
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_csv_api_v1_tokens_accounts__tenant_id__report_csv_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+                mode?: string;
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    customer_wallet_api_v1_tokens_customers__customer_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerTokenWalletOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adjust_api_v1_tokens_customers__customer_id__adjustments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenAdjustIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerTokenWalletOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    freeze_api_v1_tokens_customers__customer_id__freeze_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenFreezeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerTokenWalletOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refund_api_v1_tokens_orders__order_id__refund_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenRefundIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerTokenWalletOut"];
                 };
             };
             /** @description Validation Error */
@@ -33341,6 +34414,117 @@ export interface operations {
                 content: {
                     "application/json": {
                         [key: string]: boolean;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wallet_store_api_v1_stores__slug__account_wallet_get: {
+        parameters: {
+            query?: {
+                before?: number | null;
+                preview?: string | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    top_up_store_api_v1_stores__slug__account_wallet_top_ups_post: {
+        parameters: {
+            query?: {
+                preview?: string | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WalletTopUpIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    top_up_status_store_api_v1_stores__slug__account_wallet_top_ups__top_up_id__get: {
+        parameters: {
+            query?: {
+                preview?: string | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                top_up_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
                     };
                 };
             };

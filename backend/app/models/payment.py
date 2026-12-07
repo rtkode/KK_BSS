@@ -144,6 +144,8 @@ class StoreOrder(TimestampMixin, Base):
     promo_code: Mapped[str | None] = mapped_column(String(60), nullable=True)
     promotion_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     promo_code_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    # Paid with the customer's tokens (provider "tokens"): how many left the token wallet.
+    tokens: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
     # The payment at the provider.
     gateway_id: Mapped[str | None] = mapped_column(
         SupplierId, ForeignKey("tenant_payment_gateways.id", ondelete="SET NULL"), nullable=True

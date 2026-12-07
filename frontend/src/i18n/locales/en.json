@@ -3087,7 +3087,8 @@
       "promotions": "Promotions",
       "storefront": "Storefront",
       "payments": "Payments",
-      "wallet": "Wallet"
+      "wallet": "Wallet",
+      "tokens": "Tokens"
     },
     "page": {
       "continue": "Continue setup",
@@ -9589,5 +9590,202 @@
       "offText": "Nothing is being checked and no alert emails are sent.",
       "switchOn": "Switch all on"
     }
+  },
+  "tokens": {
+    "title": "Tokens",
+    "subtitle": "Let subscribers buy tokens up front and pay for plans with them.",
+    "oneSubtitle": "The token's value, top-up packs, customer wallets and reports.",
+    "backToList": "All accounts",
+    "noAccounts": "There are no accounts to set tokens up for.",
+    "search": "Search accounts",
+    "summary_one": "Tokens are on in {on} of {count} account.",
+    "summary_other": "Tokens are on in {on} of {count} accounts.",
+    "rateLine": "1 {symbol} = {price}",
+    "notSetUp": "Not set up yet",
+    "walletsHeld_one": "{count} wallet · {tokens} held",
+    "walletsHeld_other": "{count} wallets · {tokens} held",
+    "status": {
+      "off": "Off",
+      "on": "On",
+      "attention": "Needs attention"
+    },
+    "how": {
+      "value": "Set the value",
+      "valueText": "Choose what one token is worth in the account's currency.",
+      "topUp": "Customers top up",
+      "topUpText": "They buy packs or any amount by card, with optional bonus tokens.",
+      "spend": "Plans paid with tokens",
+      "spendText": "At checkout they pay from their wallet. Prices show money and tokens."
+    },
+    "partOff": "Subscriber tokens are switched off for this account's plan. Turn the part on under Billing to use them.",
+    "coin": {
+      "live": "Customers can top up and pay with tokens.",
+      "notWorking": "Switched on, but not working yet. See the notes above.",
+      "off": "Switched off. Customers don't see tokens."
+    },
+    "ready": {
+      "title": "What tokens need",
+      "part": "The Subscriber tokens part of Billing is on",
+      "currency": "Shop currency: {currency}",
+      "noCurrency": "The account has no shop currency yet",
+      "accounts": "Customer accounts are on, so customers have a wallet",
+      "payments": "Card payments are set up, so customers can top up"
+    },
+    "prices": {
+      "title": "Plan prices in tokens",
+      "none": "No plans with a price yet.",
+      "roundWhole": "Token prices round up to whole tokens.",
+      "roundCent": "Token prices round up to 0.01 of a token."
+    },
+    "kpi": {
+      "outstanding": "Tokens held by customers",
+      "outstandingHint": "Worth {value}, not yet spent",
+      "bought": "Bought, last 30 days",
+      "boughtHint_one": "{money} in {count} top-up",
+      "boughtHint_other": "{money} in {count} top-ups",
+      "spent": "Spent, last 30 days",
+      "spentHint_one": "{count} plan worth {money}",
+      "spentHint_other": "{count} plans worth {money}",
+      "wallets": "Customer wallets",
+      "walletsHint_one": "{count} with tokens in it",
+      "walletsHint_other": "{count} with tokens in them",
+      "note": "Live payments only. Tokens customers hold are money taken in advance: count it as revenue once they spend it."
+    },
+    "view": {
+      "wallets": "Wallets",
+      "activity": "Activity",
+      "report": "Report"
+    },
+    "form": {
+      "title": "Token settings",
+      "hint": "One token is worth a fixed amount of the account's currency.",
+      "on": "Tokens on",
+      "off": "Tokens off",
+      "name": "Name",
+      "nameHint": "Shown to customers, such as Credits or Coins.",
+      "symbol": "Symbol",
+      "symbolHint": "Up to 6 letters, such as TK.",
+      "value": "Value of 1 token ({currency})",
+      "valueHint": "1 {symbol} = {price}, so {one} buys {per}.",
+      "inShop": "In the shop",
+      "pay": "Pay for plans with tokens",
+      "payHint": "Signed-in customers can pay from their wallet at checkout.",
+      "show": "Show token prices",
+      "showHint": "Plans show their price in tokens next to the money price.",
+      "rounding": "Token prices",
+      "roundCent": "To 0.01 of a token",
+      "roundWhole": "To whole tokens",
+      "roundingHint": "For example {price} costs {example}.",
+      "packs": "Top-up packs",
+      "packsHint": "Up to 6. A bonus is given on top, free.",
+      "packTokens": "Tokens in the pack",
+      "bonus": "Bonus",
+      "youGet": "Gets {tokens}",
+      "removePack": "Remove pack",
+      "addPack": "Add a pack",
+      "custom": "Let customers choose an amount",
+      "customHint": "Besides the packs, customers can top up any amount between the limits.",
+      "min": "Smallest top-up ({symbol})",
+      "max": "Largest top-up ({symbol})",
+      "maxBalance": "Most a wallet can hold ({symbol})",
+      "noLimit": "No limit",
+      "save": "Save settings",
+      "saved": "Saved",
+      "lastChange": "Last changed by {who}, {when}"
+    },
+    "wallets": {
+      "title": "Customer wallets",
+      "search": "Name or email",
+      "noMatch": "No wallets match.",
+      "none": "No customer has a wallet yet. One opens with their first top-up.",
+      "customer": "Customer",
+      "balance": "Balance",
+      "bought": "Bought",
+      "spent": "Spent",
+      "last": "Last activity",
+      "frozen": "Frozen"
+    },
+    "activity": {
+      "title": "Latest activity",
+      "csv": "Download CSV",
+      "none": "Nothing yet.",
+      "when": "When",
+      "what": "What",
+      "tokens": "Tokens",
+      "money": "Money"
+    },
+    "topUps": {
+      "title": "Latest top-ups",
+      "none": "No top-ups yet.",
+      "st": {
+        "pending": "Waiting for payment",
+        "paid": "Paid",
+        "failed": "Failed",
+        "expired": "Expired",
+        "cancelled": "Cancelled",
+        "refunded": "Refunded"
+      }
+    },
+    "kind": {
+      "top_up": "Top-up",
+      "bonus": "Bonus",
+      "purchase": "Plan",
+      "refund": "Refund",
+      "reversal": "Payment refunded",
+      "adjustment": "Adjustment"
+    },
+    "report": {
+      "title": "Token report",
+      "from": "From",
+      "to": "To",
+      "mode": {
+        "live": "Live",
+        "test": "Test",
+        "all": "All"
+      },
+      "inflow": "Money from top-ups",
+      "inflowHint": "{tokens} sold, plus {bonus} bonus",
+      "used": "Plans paid with tokens",
+      "usedHint_one": "{tokens} in {count} plan",
+      "usedHint_other": "{tokens} in {count} plans",
+      "back": "Given back and adjusted",
+      "backHint": "Refunds {refunded}, adjustments {adjusted}, card refunds −{reversed}",
+      "owed": "Still held by customers",
+      "owedHint": "{tokens} today, not yet spent",
+      "month": "Month",
+      "colBought": "Tokens bought",
+      "colPaid": "Paid",
+      "colBonus": "Bonus",
+      "colSpent": "Tokens spent",
+      "colPlans": "Plans worth",
+      "none": "Nothing in this period.",
+      "legendIn": "Bought, with bonus",
+      "legendOut": "Spent",
+      "legendBonus": "Bonus tokens are free and have no money behind them",
+      "note": "Top-ups are not sales: the sale is counted in Reports when a plan is paid with tokens."
+    },
+    "customer": {
+      "title": "{name} wallet",
+      "adjust": "Add or remove",
+      "freeze": "Freeze",
+      "unfreeze": "Unfreeze",
+      "frozen": "Frozen: can't pay or top up",
+      "worth": "Worth {value}",
+      "after": "→ {balance}",
+      "refund": "Refund",
+      "adjustTitle": "Add or remove tokens",
+      "add": "Add",
+      "remove": "Remove",
+      "amount": "Tokens ({symbol})",
+      "newBalance": "New balance: {balance}",
+      "reason": "Reason",
+      "reasonHint": "Saved with the entry and in the audit log.",
+      "apply": "Apply",
+      "refundTitle": "Refund this plan",
+      "refundText": "The tokens go back into the customer's wallet and the order is marked refunded. The eSIM is not cancelled by this.",
+      "refundGo": "Refund tokens"
+    },
+    "price": "Price in tokens",
+    "paidWith": "Tokens"
   }
 }
