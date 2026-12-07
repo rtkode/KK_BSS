@@ -516,7 +516,11 @@ def test_library_keeps_one_contact_per_email_through_the_customer_life(admin: Se
         json={
             "consent": True,
             "rows": [
-                {"email": "Rajiv@Example.com", "first_name": "Rajiv", "attributes": {"city": "Pune"}},
+                {
+                    "email": "Rajiv@Example.com",
+                    "first_name": "Rajiv",
+                    "attributes": {"city": "Pune"},
+                },
                 {"email": "lea@example.com"},
             ],
         },
