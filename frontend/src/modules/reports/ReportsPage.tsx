@@ -515,7 +515,7 @@ function PnlTab({ f, set }: { f: Filters; set: SetFn }) {
                     const muted = LESS(l.key) || l.sub;
                     return (
                       <tr key={l.key} className={cx(head ? "border-t border-slate-200 font-semibold" : "", strong && "bg-brand/5", l.key === "other_income" && "border-t border-dashed border-slate-200")}>
-                        <td className={cx(td, "sticky left-0 bg-white", head ? "font-semibold text-slate-900" : l.sub ? "pl-10 text-xs text-slate-500" : muted ? "pl-6" : "", strong && "bg-brand/5")}>{label(l)}</td>
+                        <td className={cx(td, "sticky left-0 bg-white", head ? "font-semibold text-slate-900" : l.sub ? "pl-10 text-xs text-slate-500" : muted && l.key !== "expenses" ? "pl-6" : "", strong && "bg-brand/5")}>{label(l)}</td>
                         {l.values.map((v, i) => <td key={i} className={cx(tdr, strong && (v ?? 0) < 0 && "text-rose-600", muted && "text-slate-500", l.sub && "text-xs")}>{minus(l.key, v)}{fmt(l.kind, v)}</td>)}
                         <td className={cx(tdr, "bg-slate-50", l.sub ? "text-xs text-slate-500" : "font-semibold", strong && (l.total ?? 0) < 0 && "text-rose-600")}>{minus(l.key, l.total)}{fmt(l.kind, l.total)}</td>
                       </tr>

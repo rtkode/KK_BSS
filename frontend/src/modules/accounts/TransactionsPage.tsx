@@ -104,10 +104,10 @@ function Filters({ m, f, set }: { m: TxMeta; f: TxFilters; set: (c: Record<strin
           <option value="none">{t("accounts.uncategorised")}</option>
         </select>
       </label>
-      <form className="relative ml-auto" onSubmit={(e) => { e.preventDefault(); set({ q: q.trim() || undefined }); }}>
+      <form className="relative w-full sm:ml-auto sm:w-auto" onSubmit={(e) => { e.preventDefault(); set({ q: q.trim() || undefined }); }}>
         <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-slate-400" />
         <input value={q} onChange={(e) => setQ(e.target.value)} onBlur={() => set({ q: q.trim() || undefined })} placeholder={t("accounts.search")}
-          className={cx(input, "w-56 py-2 pl-8")} />
+          className={cx(input, "w-full py-2 pl-8 sm:w-56")} />
       </form>
       <a href={csvUrl(f)} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 hover:text-slate-900">
         <Download className="size-3.5" />CSV

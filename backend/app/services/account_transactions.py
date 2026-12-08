@@ -25,13 +25,13 @@ UNCATEGORISED = "Uncategorised"
 
 
 def categories_for(db: Session, tenant_ids: list[uuid.UUID]) -> list[TransactionCategory]:
-    """The shared categories and the own categories of these accounts, in order."""
+    """The shared categories, then the own categories of these accounts, in order."""
     return list(db.scalars(
         select(TransactionCategory)
         .where(or_(TransactionCategory.tenant_id.is_(None),
                    TransactionCategory.tenant_id.in_(tenant_ids or [uuid.uuid4()])))
-        .order_by(TransactionCategory.kind, TransactionCategory.sequence,
-                  TransactionCategory.name)
+        .order_by(TransactionCategory.kind, TransactionCategory.tenant_id.is_not(None),
+                  TransactionCategory.sequence, TransactionCategory.name)
     ))  # fmt: skip
 
 
