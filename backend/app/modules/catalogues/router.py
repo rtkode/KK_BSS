@@ -131,6 +131,7 @@ class AreaPriceOut(BaseModel):
     fixed: bool  # a price typed for this area
     margin: float | None
     off: bool = False  # switched off in this area only
+    gone: bool = False  # deleted from this area (All plans)
 
 
 class AreaOut(BaseModel):
@@ -457,7 +458,7 @@ def _area_prices(b: CatalogueBundle, avgs: dict[str, dict[str, svc.Average] | No
         out.append(AreaPriceOut(
             key=key, cost=_f(svc.area_cost(b, key)), cost_now=_f(now), price=_f(sell),
             fixed=svc.area_fixed(b, key), margin=None if m is None else float(m),
-            off=svc.area_off(b, key),
+            off=svc.area_off(b, key), gone=svc.area_gone(b, key),
         ))  # fmt: skip
     return out
 
@@ -566,6 +567,8 @@ def _snap(c: PartnerCatalogue) -> dict[str, Any]:
         "off": [sorted(k for k, v in (b.area_prices or {}).items() if v.get("off"))
                 for b in c.bundles],
         "bundles_off": [b.id for b in c.bundles if not b.is_active],
+        "deleted": [sorted(k for k, v in (b.area_prices or {}).items() if v.get("gone"))
+                    for b in c.bundles],
     }  # fmt: skip
 
 
@@ -657,13 +660,15 @@ def _apply(db: Session, c: PartnerCatalogue, body: CatalogueIn, rc: _Ctx) -> Non
         b.price = None if bi.price is None else Decimal(str(bi.price)).quantize(svc.SIX)
         if bi.area_prices is not None:
             # Typed per area: those stay; every other area follows the bundle.
-            off = {k for k, v in (b.area_prices or {}).items() if v.get("off")}
+            flags = {k: {f: True for f in ("off", "gone") if v.get(f)}
+                     for k, v in (b.area_prices or {}).items()}  # fmt: skip
             b.area_prices = {
                 k: {"price": str(Decimal(str(v)).quantize(svc.SIX)), "fixed": True}
                 for k, v in bi.area_prices.items() if k in keys and v is not None and v >= 0
             }  # fmt: skip
-            for ak in off & keys:
-                b.area_prices.setdefault(ak, {})["off"] = True
+            for ak in keys:
+                if flags.get(ak):
+                    b.area_prices.setdefault(ak, {}).update(flags[ak])
         else:
             b.area_prices = {k: v for k, v in (b.area_prices or {}).items() if k in keys}
         svc.reprice(b, table, sold)
@@ -944,6 +949,9 @@ class PlanChange(BaseModel):
     area: str = Field(default="", max_length=40)
     price: float | None = Field(default=None, ge=0, le=float(MAX_AMOUNT))  # None: no change
     off: bool | None = None  # None: no change
+    # Delete the plan: this package in this country or region (the whole package when the
+    # catalogue is sold as one, or when no country or region is left).
+    delete: bool = False
 
 
 class PlansIn(BaseModel):
@@ -963,6 +971,8 @@ def _plans(db: Session, t: Tenant, rc: _Ctx, ctx: SessionContext) -> PlansOut:
         avgs = rc.area_avgs(c)
         for b in c.bundles:
             for a in svc.areas_of(c):
+                if svc.area_gone(b, a.key):
+                    continue
                 cost = _cost_of(b, avgs.get(a.key))
                 sell = svc.area_price(b, a.key)
                 m = svc.markup(cost, sell)
@@ -1039,6 +1049,14 @@ def change_plans(body: PlansIn, db: DbDep, ctx: ManageCtx, meta: MetaDep,
         b = next((x for x in c.bundles if x.id == ch.bundle_id), None)
         if b is None or svc.area_of(c, ch.area) is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+        if ch.delete:
+            if ch.area != svc.LEGACY:
+                prices = {k: dict(v) for k, v in (b.area_prices or {}).items()}
+                prices.setdefault(ch.area, {}).update(off=True, gone=True)
+                b.area_prices = prices
+            if ch.area == svc.LEGACY or all(svc.area_gone(b, a.key) for a in svc.areas_of(c)):
+                c.bundles = [x for x in c.bundles if x.id != b.id]
+            continue
         if ch.area == svc.LEGACY:
             # Sold as one: the bundle's own price, and switched off as a whole.
             if ch.price is not None:
@@ -1051,6 +1069,8 @@ def change_plans(body: PlansIn, db: DbDep, ctx: ManageCtx, meta: MetaDep,
         if ch.price is not None:
             row.update(price=str(Decimal(str(ch.price)).quantize(svc.SIX)), fixed=True)
         if ch.off is not None:
+            if row.get("gone"):
+                raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
             row["off"] = ch.off
             if not ch.off:
                 b.is_active = True  # switching a plan on puts its bundle back on sale

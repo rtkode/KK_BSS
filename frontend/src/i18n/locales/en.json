@@ -4659,11 +4659,12 @@
     "plans": {
       "title": "All plans",
       "back": "Catalogues",
-      "subtitle": "Every plan of every catalogue in one place: change a price, switch a plan off or on, and pick the default supplier where two sell the same country.",
+      "subtitle": "Every country you sell in, with its plans from all catalogues. Point at a country to see its plans; click it to change a price, switch a plan off or delete it.",
       "kpi": {
         "plans": "Plans",
         "onSale": "On sale in the shop",
-        "shared": "Countries with two suppliers"
+        "shared": "Countries with two suppliers",
+        "countries": "Countries"
       },
       "needDefault_one": "{count} needs a default supplier",
       "needDefault_other": "{count} need a default supplier",
@@ -4675,9 +4676,7 @@
       },
       "plansN_one": "{count} plan",
       "plansN_other": "{count} plans",
-      "search": "Find a catalogue, plan, region or country",
-      "inCountry": "Plans for a country",
-      "anyCountry": "Any country",
+      "search": "Search a country or catalogue",
       "show": {
         "all": "All",
         "on": "On sale",
@@ -4687,15 +4686,20 @@
       "col": {
         "catalogue": "Catalogue",
         "plan": "Plan",
-        "soldIn": "Sold in",
         "cost": "Cost",
         "price": "Price",
         "margin": "Margin",
-        "onSale": "On"
+        "onSale": "On sale",
+        "country": "Country",
+        "plans": "Plans",
+        "active": "On",
+        "prices": "Prices",
+        "suppliers": "Suppliers",
+        "validity": "Validity",
+        "type": "Type"
       },
       "default": "Default",
       "notShown": "· not shown here (not the default supplier)",
-      "editPrice": "Change the price",
       "switch": "On sale: {plan}",
       "wholeCatalogue": "Whole catalogue",
       "pending_one": "{count} unsaved change",
@@ -4704,7 +4708,24 @@
       "discard": "Discard",
       "save": "Save changes",
       "offIn": "Taken off sale: {bundle} in {area}",
-      "onIn": "Back on sale: {bundle} in {area}"
+      "onIn": "Back on sale: {bundle} in {area}",
+      "type": {
+        "data": "Data",
+        "full": "Data + voice"
+      },
+      "openCountry": "Plans in {country}",
+      "countryTitle": "Plans in {country}",
+      "close": "Close",
+      "noneHere": "No plans here.",
+      "delete": "Delete",
+      "deleteOf": "Delete {plan}",
+      "undoDelete": "Undo",
+      "editPriceOf": "Change the price of {plan}",
+      "deleteWide_one": "Deleted from {area} ({count} country)",
+      "deleteWide_other": "Deleted from all of {area} ({count} countries)",
+      "deletedIn": "Deleted: {bundle} in {area}",
+      "peekMore_one": "…and {count} more plan",
+      "peekMore_other": "…and {count} more plans"
     },
     "shared": {
       "also": "Also {list}",

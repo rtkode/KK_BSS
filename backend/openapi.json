@@ -27199,6 +27199,11 @@
             "type": "boolean",
             "title": "Off",
             "default": false
+          },
+          "gone": {
+            "type": "boolean",
+            "title": "Gone",
+            "default": false
           }
         },
         "type": "object",
@@ -49878,6 +49883,11 @@
               }
             ],
             "title": "Off"
+          },
+          "delete": {
+            "type": "boolean",
+            "title": "Delete",
+            "default": false
           }
         },
         "type": "object",

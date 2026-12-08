@@ -8167,6 +8167,11 @@ export interface components {
              * @default false
              */
             off: boolean;
+            /**
+             * Gone
+             * @default false
+             */
+            gone: boolean;
         };
         /** ArticleIn */
         ArticleIn: {
@@ -15214,6 +15219,11 @@ export interface components {
             price?: number | null;
             /** Off */
             off?: boolean | null;
+            /**
+             * Delete
+             * @default false
+             */
+            delete: boolean;
         };
         /**
          * PlanItem

@@ -4925,11 +4925,12 @@
     "plans": {
       "title": "Todos los planes",
       "back": "Catálogos",
-      "subtitle": "Todos los planes de todos los catálogos en un sitio: cambia un precio, activa o desactiva un plan y elige el proveedor por defecto donde dos venden el mismo país.",
+      "subtitle": "Todos los países donde vendes, con sus planes de todos los catálogos. Pasa el ratón por un país para ver sus planes; haz clic para cambiar un precio, desactivar un plan o eliminarlo.",
       "kpi": {
         "plans": "Planes",
         "onSale": "A la venta en la tienda",
-        "shared": "Países con dos proveedores"
+        "shared": "Países con dos proveedores",
+        "countries": "Países"
       },
       "needDefault_one": "{count} necesita un proveedor por defecto",
       "needDefault_other": "{count} necesitan un proveedor por defecto",
@@ -4941,9 +4942,7 @@
       },
       "plansN_one": "{count} plan",
       "plansN_other": "{count} planes",
-      "search": "Busca un catálogo, plan, región o país",
-      "inCountry": "Planes para un país",
-      "anyCountry": "Cualquier país",
+      "search": "Busca un país o catálogo",
       "show": {
         "all": "Todos",
         "on": "A la venta",
@@ -4953,15 +4952,20 @@
       "col": {
         "catalogue": "Catálogo",
         "plan": "Plan",
-        "soldIn": "Se vende en",
         "cost": "Coste",
         "price": "Precio",
         "margin": "Margen",
-        "onSale": "Activo"
+        "onSale": "A la venta",
+        "country": "País",
+        "plans": "Planes",
+        "active": "Activo",
+        "prices": "Precios",
+        "suppliers": "Proveedores",
+        "validity": "Validez",
+        "type": "Tipo"
       },
       "default": "Por defecto",
       "notShown": "· no se muestra aquí (no es el proveedor por defecto)",
-      "editPrice": "Cambiar el precio",
       "switch": "A la venta: {plan}",
       "wholeCatalogue": "Todo el catálogo",
       "pending_one": "{count} cambio sin guardar",
@@ -4970,7 +4974,24 @@
       "discard": "Descartar",
       "save": "Guardar cambios",
       "offIn": "Retirado de la venta: {bundle} en {area}",
-      "onIn": "De nuevo a la venta: {bundle} en {area}"
+      "onIn": "De nuevo a la venta: {bundle} en {area}",
+      "type": {
+        "data": "Datos",
+        "full": "Datos + voz"
+      },
+      "openCountry": "Planes en {country}",
+      "countryTitle": "Planes en {country}",
+      "close": "Cerrar",
+      "noneHere": "No hay planes aquí.",
+      "delete": "Eliminar",
+      "deleteOf": "Eliminar {plan}",
+      "undoDelete": "Deshacer",
+      "editPriceOf": "Cambiar el precio de {plan}",
+      "deleteWide_one": "Se elimina de {area} ({count} país)",
+      "deleteWide_other": "Se elimina de todo {area} ({count} países)",
+      "deletedIn": "Eliminado: {bundle} en {area}",
+      "peekMore_one": "…y {count} plan más",
+      "peekMore_other": "…y {count} planes más"
     },
     "shared": {
       "also": "También {list}",
