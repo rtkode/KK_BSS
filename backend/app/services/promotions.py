@@ -162,6 +162,8 @@ class Shelf:
     card: PartnerRateCard | None
     catalogues: list[PartnerCatalogue]
     avg: dict[str, dict[str, cat.Average] | None] = field(default_factory=dict)
+    # Per catalogue, its supplier's rates (to cost one country or region of it).
+    tables: dict[str, dict[str, cat.CountryRate] | None] = field(default_factory=dict)
 
     @classmethod
     def load(cls, db: Session, tenant_id: uuid.UUID) -> Shelf:
@@ -169,10 +171,12 @@ class Shelf:
         table = cat.base_rates(card) if card else {}
         rows = cat.list_catalogues(db, tenant_id)
         avg: dict[str, dict[str, cat.Average] | None] = {}
+        tables: dict[str, dict[str, cat.CountryRate] | None] = {}
         for c in rows:
             t = table.get(c.supplier_id or cat.NO_SUPPLIER)
             avg[c.id] = cat.averages(t, list(c.countries)) if t and c.countries else None
-        return cls(card, rows, avg)
+            tables[c.id] = t
+        return cls(card, rows, avg, tables)
 
     @property
     def currency(self) -> str | None:
@@ -182,18 +186,29 @@ class Shelf:
         return {b.id: (c, b) for c in self.catalogues for b in c.bundles}
 
     def cost(
-        self, c: PartnerCatalogue, b: CatalogueBundle, bonus: Decimal = Decimal(0)
-    ) -> Decimal | None:
+        self, c: PartnerCatalogue, b: CatalogueBundle, bonus: Decimal = Decimal(0),
+        area: str | None = None,
+    ) -> Decimal | None:  # fmt: skip
+        """Today's cost of the bundle, in one country or region of the catalogue (`area`) or,
+        for a catalogue sold whole, over all its countries."""
         avg = self.avg.get(c.id)
+        if area:
+            t = self.tables.get(c.id)
+            countries = cat.area_countries(c, area)
+            avg = (cat.averages(t, countries)
+                   if t and countries and all(i in t for i in countries) else None)  # fmt: skip
         if avg is None:
             return None
         amount = b.data_amount * (1 + bonus / 100)
         return cat.bundle_cost(avg, b.service, amount, b.data_unit, b.voice_minutes, b.sms_count)
 
 
-def covers(p: Promotion, c: PartnerCatalogue, b: CatalogueBundle) -> bool:
-    """Whether the promotion applies to this bundle (on sale, in a catalogue on sale)."""
-    if c.status != "active" or not b.is_active or b.price is None:
+def covers(p: Promotion, c: PartnerCatalogue, b: CatalogueBundle,
+           price: Decimal | None = None) -> bool:  # fmt: skip
+    """Whether the promotion applies to this bundle (on sale, in a catalogue on sale), sold at
+    `price` (default: the bundle's own)."""
+    price = b.price if price is None else price
+    if c.status != "active" or not b.is_active or price is None:
         return False
     if (
         p.scope == "selected"
@@ -203,16 +218,19 @@ def covers(p: Promotion, c: PartnerCatalogue, b: CatalogueBundle) -> bool:
         return False
     if p.service in ("data", "full") and b.service != p.service:
         return False
-    return not (p.min_price is not None and b.price < p.min_price)
+    return not (p.min_price is not None and price < p.min_price)
 
 
-def item(p: Promotion, shelf: Shelf, c: PartnerCatalogue, b: CatalogueBundle) -> Item:
-    price = Decimal(b.price or 0)
+def item(p: Promotion, shelf: Shelf, c: PartnerCatalogue, b: CatalogueBundle,
+         area: str | None = None) -> Item:  # fmt: skip
+    """The promotion on a bundle, in one country or region of its catalogue (`area`)."""
+    price = Decimal(cat.area_price(b, area) or 0)
     d = discount(p, price)
     bonus = Decimal(p.value) if p.offer == "bonus_data" else Decimal(0)
     extra = cat.megabytes(b.data_amount, b.data_unit) * bonus / 100 if bonus else Decimal(0)
-    base = shelf.cost(c, b)
-    return Item(c, b, price, d, price - d, shelf.cost(c, b, bonus) if bonus else base, base, extra)
+    base = shelf.cost(c, b, area=area)
+    cost = shelf.cost(c, b, bonus, area) if bonus else base
+    return Item(c, b, price, d, price - d, cost, base, extra)
 
 
 def items(p: Promotion, shelf: Shelf) -> list[Item]:
@@ -311,11 +329,15 @@ def _check(
         return Quote(False, "code_used", p, code)
     if p.weekdays and now.weekday() not in p.weekdays:
         return Quote(False, "wrong_day", p, code)
+    # A shop plan id: the bundle, then "." and the country or region it's sold for.
+    bundle_id, _, area = bundle_id.partition(".")
     found = shelf.bundles().get(bundle_id)
     if found is None or found[0].status != "active" or not found[1].is_active:
         return Quote(False, "unknown_bundle", p, code)
     c, b = found
-    if not covers(p, c, b):
+    if area and cat.area_price(b, area) is None:
+        return Quote(False, "unknown_bundle", p, code)
+    if not covers(p, c, b, cat.area_price(b, area or None)):
         return Quote(False, "not_this_bundle", p, code)
     if p.new_customers and not first_purchase:
         return Quote(False, "new_customers", p, code)
@@ -329,7 +351,7 @@ def _check(
         )
         if (used or 0) >= p.per_customer:
             return Quote(False, "customer_limit", p, code)
-    return Quote(True, None, p, code, item(p, shelf, c, b))
+    return Quote(True, None, p, code, item(p, shelf, c, b, area or None))
 
 
 def quote(

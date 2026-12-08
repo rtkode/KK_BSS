@@ -44,6 +44,7 @@ from app.models import (
     Tenant,
 )
 from app.models.base import utcnow
+from app.services import catalogues as cat
 from app.services import customers as cust
 from app.services import sim_inventory
 from app.services import storefronts as shops
@@ -158,7 +159,7 @@ def _service_for(db: Session, order: StoreOrder, customer: Customer) -> Customer
         plan_name=order.plan_name, service=b.service if b else "data", data_mb=data_mb(b),
         voice_minutes=b.voice_minutes if b and b.service == "full" else None,
         sms_count=b.sms_count if b and b.service == "full" else None,
-        validity_days=order.validity_days, countries=list(c.countries or []) if c else [],
+        validity_days=order.validity_days, countries=cat.area_countries(c, order.area) if c else [],
         status="awaiting_stock",
         billing_type=b.billing_type if b else "one_time",
         billing_period=b.billing_period if b else None,
