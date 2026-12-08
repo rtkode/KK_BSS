@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle, ArrowLeft, ArrowRight, Check as CheckIcon, Copy, Heart, ImageOff, MessageSquare, Phone, PhoneIncoming, Plus, RefreshCw, Rocket, Save,
   Search, Star, Trash2, Wand2, Wifi, X,
@@ -112,6 +112,34 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
   const currency = ctx.rate_card?.currency ?? "";
 
   const rates = useBaseRates(tenantId, form.supplier_id);
+  // The countries the account's other suppliers also sell, so the shop's default can be picked here.
+  const others = ctx.suppliers.filter((x) => x.id !== form.supplier_id);
+  const otherRates = useQueries({
+    queries: others.map((x) => ({
+      queryKey: catKeys.rates(tenantId, x.id), staleTime: 60_000,
+      queryFn: () => call(api.GET("/api/v1/catalogues/rates", { params: { query: { tenant_id: tenantId, supplier_id: x.id } } })),
+    })),
+  });
+  const shared = useMemo(() => {
+    const out = new Map<string, { id: string; name: string }[]>();
+    others.forEach((x, i) => {
+      for (const c of otherRates[i]?.data?.countries ?? []) {
+        const list = out.get(c.iso2) ?? [];
+        list.push({ id: x.id, name: x.name || t("catalogues.untied") });
+        out.set(c.iso2, list);
+      }
+    });
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [otherRates.map((q) => q.dataUpdatedAt).join(), form.supplier_id]);
+  const [defaults, setDefaults] = useState<Record<string, string>>(ctx.defaults ?? {});
+  const pickDefault = useMutation({
+    mutationFn: (v: { countries: string[]; supplier: string }) => call(api.PUT("/api/v1/catalogues/defaults", {
+      params: { query: { tenant_id: tenantId } }, body: { supplier_id: v.supplier, countries: v.countries },
+    })),
+    onSuccess: (r) => { setDefaults(r.defaults); void qc.invalidateQueries({ queryKey: catKeys.all }); },
+    onError: (e: Error) => setError(e.message),
+  });
   const table = useMemo(() => new Map((rates.data?.countries ?? []).map((c) => [c.iso2, c])), [rates.data]);
   const avg = useMemo(() => (form.countries.length && table.size ? averages(table, form.countries) : null), [table, form.countries]);
   // A regional or global catalogue saved before regions keeps its countries, sold as one.
@@ -349,7 +377,8 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
       )}
       {step === 1 && (
         <TwoCol aside={<RatesPanel avg={avg} countries={form.countries} table={table} currency={currency} names={names} />}>
-          <CountriesCard form={form} set={set} setForm={(f) => { setForm(f); setDirty(true); }} ctx={ctx} rates={rates.data} table={table} loading={rates.isFetching && !rates.data} disabled={!manage} names={names} byRegion={byRegion} />
+          <CountriesCard form={form} set={set} setForm={(f) => { setForm(f); setDirty(true); }} ctx={ctx} rates={rates.data} table={table} loading={rates.isFetching && !rates.data} disabled={!manage} names={names} byRegion={byRegion}
+            shared={shared} defaults={defaults} pickDefault={(countries) => form.supplier_id != null && pickDefault.mutate({ countries, supplier: form.supplier_id })} picking={pickDefault.isPending} />
         </TwoCol>
       )}
       {step === 2 && (
@@ -674,10 +703,11 @@ function GroupCard({ g, custom, region, regions, all, nameOf, table, disabled, c
 
 type GeoNames = ReturnType<typeof useGeoNames>;
 
-function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disabled, names, byRegion }: {
+function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disabled, names, byRegion, shared, defaults, pickDefault, picking }: {
   form: Form; set: <K extends keyof Form>(k: K, v: Form[K]) => void; setForm: (f: Form) => void;
   ctx: NonNullable<ReturnType<typeof useCatalogues>["data"]>; rates: ReturnType<typeof useBaseRates>["data"]; table: Map<string, CountryRate>;
   loading: boolean; disabled: boolean; names: GeoNames; byRegion: boolean;
+  shared: Map<string, { id: string; name: string }[]>; defaults: Record<string, string>; pickDefault: (countries: string[]) => void; picking: boolean;
 }) {
   const t = useT();
   const [search, setSearch] = useState("");
@@ -782,9 +812,16 @@ function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disable
       {!byRegion && <div className="mt-4">
         <div className="mb-1.5 flex items-center justify-between">
           <span className="text-xs font-medium uppercase tracking-wide text-slate-500">{t(byRegion ? "catalogues.editor.covered" : "catalogues.editor.selected", { count: form.countries.length })}</span>
-          {form.countries.length > 0 && !byRegion && !disabled && (
-            <button type="button" className="text-xs font-medium text-slate-500 hover:text-red-700" onClick={() => setForm({ ...form, countries: [], region_id: null })}>{t("catalogues.editor.clear")}</button>
-          )}
+          <span className="flex items-center gap-3">
+            {form.kind === "single" && !disabled && all.length > 0 && form.countries.length < all.length && (
+              <button type="button" className="text-xs font-semibold text-brand hover:underline" onClick={() => set("countries", all.map((c) => c.iso2))}>
+                {t("catalogues.editor.selectAll", { count: all.length })}
+              </button>
+            )}
+            {form.countries.length > 0 && !byRegion && !disabled && (
+              <button type="button" className="text-xs font-medium text-slate-500 hover:text-red-700" onClick={() => setForm({ ...form, countries: [], region_id: null })}>{t("catalogues.editor.clear")}</button>
+            )}
+          </span>
         </div>
         {form.countries.length === 0 ? (
           <p className="rounded-xl bg-slate-50 px-3 py-3 text-sm text-slate-500">{t("catalogues.editor.noneSelected")}</p>
@@ -828,6 +865,7 @@ function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disable
                   <Flag iso2={c.iso2} className="h-3 w-4 shrink-0 rounded-[2px]" />
                   <span className="truncate text-slate-800">{nameOf(c.iso2)}</span>
                   {c.networks > 0 && <span className="shrink-0 text-[11px] text-slate-400">{t("catalogues.networksAvg", { count: c.networks })}</span>}
+                  {shared.has(c.iso2) && <span className="shrink-0 rounded-full bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-amber-200">{t("catalogues.shared.also", { list: shared.get(c.iso2)!.map((x) => x.name).join(", ") })}</span>}
                 </span>
                 <span className="text-right tabular-nums text-slate-700">{rate(c.rates.data_per_mb)}</span>
                 <span className="text-right tabular-nums text-slate-500">{money(c.rates.data_per_mb != null ? c.rates.data_per_mb * MB_PER_GB : null)}</span>
@@ -837,7 +875,54 @@ function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disable
           })}
         </div>
       </div>}
+      <SharedDefaults countries={form.countries} supplier={form.supplier_id ?? ""} supplierName={ctx.suppliers.find((x) => x.id === form.supplier_id)?.name || t("catalogues.untied")}
+        shared={shared} defaults={defaults} nameOf={nameOf} disabled={disabled} busy={picking} pick={pickDefault} />
     </Section>
+  );
+}
+
+/** Countries this supplier shares with the account's other suppliers: the shop shows one
+ *  supplier's plans per country, so the default is picked here, one by one or all at once. */
+function SharedDefaults({ countries, supplier, supplierName, shared, defaults, nameOf, disabled, busy, pick }: {
+  countries: string[]; supplier: string; supplierName: string; shared: Map<string, { id: string; name: string }[]>;
+  defaults: Record<string, string>; nameOf: (iso: string) => string; disabled: boolean; busy: boolean; pick: (countries: string[]) => void;
+}) {
+  const t = useT();
+  const list = countries.filter((i) => shared.has(i));
+  if (!list.length) return null;
+  const notMine = list.filter((i) => defaults[i] !== supplier);
+  const open = list.filter((i) => !defaults[i]).length;
+  const names = [...new Set(list.flatMap((i) => shared.get(i)!.map((x) => x.name)))].join(", ");
+  return (
+    <div className="mt-4 rounded-xl bg-amber-50/70 p-4 ring-1 ring-amber-200" data-testid="shared-defaults">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-amber-900"><Star className="size-4 text-amber-500" />{t("catalogues.shared.title", { count: list.length, list: names })}</p>
+          <p className="mt-0.5 text-xs text-amber-800">{t("catalogues.shared.hint")}{open > 0 && ` ${t("catalogues.shared.open", { count: open })}`}</p>
+        </div>
+        {!disabled && notMine.length > 0 && (
+          <Button variant="secondary" busy={busy} onClick={() => pick(notMine)}>{t("catalogues.shared.allMine", { name: supplierName, count: notMine.length })}</Button>
+        )}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        {list.map((iso) => {
+          const d = defaults[iso];
+          const mine = d === supplier;
+          const other = d && !mine ? shared.get(iso)!.find((x) => x.id === d)?.name : null;
+          return (
+            <button key={iso} type="button" disabled={disabled || busy || mine} onClick={() => pick([iso])}
+              title={mine ? t("catalogues.shared.isDefault", { name: supplierName }) : t("catalogues.shared.makeDefault", { name: supplierName })}
+              className={cx("inline-flex items-center gap-1.5 rounded-lg py-1 pl-1.5 pr-2 text-xs ring-1 transition",
+                mine ? "bg-white font-medium text-amber-900 ring-amber-300" : "bg-white/70 text-slate-700 ring-amber-200 hover:ring-amber-400")}>
+              <Star className={cx("size-3.5", mine ? "fill-amber-400 text-amber-500" : "text-slate-300")} />
+              <Flag iso2={iso} className="h-3 w-4 rounded-[2px]" />
+              {nameOf(iso)}
+              <span className="text-[11px] text-slate-500">{mine ? t("catalogues.shared.default") : other ? t("catalogues.shared.defaultIs", { name: other }) : t("catalogues.shared.none")}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 

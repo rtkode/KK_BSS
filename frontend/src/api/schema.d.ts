@@ -2424,6 +2424,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalogues/defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Defaults
+         * @description Make one supplier the default for many countries at once (say every country it shares
+         *     with another supplier).
+         */
+        put: operations["set_defaults_api_v1_catalogues_defaults_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalogues/{catalogue_id}": {
         parameters: {
             query?: never;
@@ -10391,6 +10412,10 @@ export interface components {
             /** Can Manage */
             can_manage: boolean;
             tokens?: components["schemas"]["TokenRateOut"] | null;
+            /** Defaults */
+            defaults?: {
+                [key: string]: string;
+            };
         };
         /** CategoryOut */
         CategoryOut: {
@@ -12629,6 +12654,20 @@ export interface components {
         DefaultIn: {
             /** Supplier Id */
             supplier_id?: string | null;
+        };
+        /** DefaultsIn */
+        DefaultsIn: {
+            /** Supplier Id */
+            supplier_id?: string | null;
+            /** Countries */
+            countries: string[];
+        };
+        /** DefaultsOut */
+        DefaultsOut: {
+            /** Defaults */
+            defaults: {
+                [key: string]: string;
+            };
         };
         /** DiagnosisOut */
         DiagnosisOut: {
@@ -25865,6 +25904,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlansOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_defaults_api_v1_catalogues_defaults_put: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefaultsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefaultsOut"];
                 };
             };
             /** @description Validation Error */

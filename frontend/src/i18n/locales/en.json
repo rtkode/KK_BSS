@@ -4461,7 +4461,8 @@
       "addRegionCountries": "Add a region's countries",
       "addShown_one": "Add {count} shown",
       "addShown_other": "Add {count} shown",
-      "covered": "Countries covered · {count}"
+      "covered": "Countries covered · {count}",
+      "selectAll": "Select all {count} countries"
     },
     "rates": {
       "title": "Your base rates",
@@ -4702,6 +4703,20 @@
       "save": "Save changes",
       "offIn": "Taken off sale: {bundle} in {area}",
       "onIn": "Back on sale: {bundle} in {area}"
+    },
+    "shared": {
+      "also": "Also {list}",
+      "title_one": "{count} country here is also sold by {list}",
+      "title_other": "{count} countries here are also sold by {list}",
+      "hint": "The shop shows one supplier's plans per country to new subscribers. Tap a country to make this supplier its default.",
+      "open_one": "{count} has no default yet.",
+      "open_other": "{count} have no default yet.",
+      "allMine": "Make {name} the default for {count}",
+      "isDefault": "{name} is the default here",
+      "makeDefault": "Make {name} the default here",
+      "default": "Default",
+      "defaultIs": "Default: {name}",
+      "none": "No default"
     }
   },
   "promos": {

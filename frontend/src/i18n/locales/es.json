@@ -4727,7 +4727,8 @@
       "addRegionCountries": "Añadir los países de una región",
       "addShown_one": "Añadir {count} mostrado",
       "addShown_other": "Añadir {count} mostrados",
-      "covered": "Países cubiertos · {count}"
+      "covered": "Países cubiertos · {count}",
+      "selectAll": "Seleccionar los {count} países"
     },
     "rates": {
       "title": "Tus tarifas base",
@@ -4968,6 +4969,20 @@
       "save": "Guardar cambios",
       "offIn": "Retirado de la venta: {bundle} en {area}",
       "onIn": "De nuevo a la venta: {bundle} en {area}"
+    },
+    "shared": {
+      "also": "También {list}",
+      "title_one": "{count} país de aquí también lo vende {list}",
+      "title_other": "{count} países de aquí también los vende {list}",
+      "hint": "La tienda muestra a los nuevos suscriptores los planes de un solo proveedor por país. Toca un país para que este proveedor sea el predeterminado.",
+      "open_one": "{count} aún no tiene proveedor por defecto.",
+      "open_other": "{count} aún no tienen proveedor por defecto.",
+      "allMine": "Hacer a {name} el predeterminado en {count}",
+      "isDefault": "{name} es el predeterminado aquí",
+      "makeDefault": "Hacer a {name} el predeterminado aquí",
+      "default": "Predeterminado",
+      "defaultIs": "Por defecto: {name}",
+      "none": "Sin proveedor por defecto"
     }
   },
   "promos": {
