@@ -240,7 +240,8 @@ class Charge:
 
 
 def charges_for(db: Session, seller: Tenant, catalogue: PartnerCatalogue,
-                bundle: CatalogueBundle, currency: str) -> list[Charge]:  # fmt: skip
+                bundle: CatalogueBundle, currency: str,
+                countries: list[str] | None = None) -> list[Charge]:  # fmt: skip
     """What each wallet-billed account in the chain would be charged for this plan now.
 
     Raises Refused when a wallet-billed account's cost can't be worked out (no active rate card,
@@ -250,7 +251,8 @@ def charges_for(db: Session, seller: Tenant, catalogue: PartnerCatalogue,
     if not billed:
         return []
     supplier_id = catalogue.supplier_id or cat.NO_SUPPLIER
-    pays = finance.chain_pays(db, accounts, catalogue, bundle, currency, supplier_id)
+    pays = finance.chain_pays(db, accounts, catalogue, bundle, currency, supplier_id,
+                              countries=countries)  # fmt: skip
     out: list[Charge] = []
     for i in billed:
         t = accounts[i]

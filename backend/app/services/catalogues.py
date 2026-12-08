@@ -193,8 +193,10 @@ def continents(db: Session, iso: list[str]) -> dict[str, str]:
 
 
 def check_countries(db: Session, kind: str, countries: list[str]) -> None:
-    if kind == "single" and len(countries) != 1:
-        raise CatalogueError("A single-country catalogue has exactly one country.")
+    """The rules for a catalogue's countries when they are picked one by one (single-country
+    catalogues, and regional or global ones saved before regions)."""
+    if kind == "single" and not countries:
+        raise CatalogueError("A single-country catalogue needs at least one country.")
     if kind == "regional" and len(countries) < 2:
         raise CatalogueError("A regional catalogue has at least two countries.")
     if kind == "global":
@@ -225,3 +227,95 @@ def recost(b: CatalogueBundle, avg: dict[str, Average] | None) -> None:
     )  # fmt: skip
     if b.price_rule and b.cost is not None:
         b.price = price(b.cost, b.price_rule)
+
+
+# ---------------------------------------------------------------- areas
+
+LEGACY = ""  # the area of a regional or global catalogue saved before regions: all its countries
+
+
+@dataclass
+class Area:
+    """A part of a catalogue sold on its own: a country (single), a region, or (LEGACY) the
+    whole catalogue."""
+
+    key: str
+    name: str | None
+    countries: list[str]
+
+
+def areas_of(c: PartnerCatalogue) -> list[Area]:
+    if c.kind == "single":
+        return [Area(i, None, [i]) for i in c.countries or []]
+    if c.areas:
+        return [Area(str(a["id"]), a.get("name"), list(a.get("countries") or []))
+                for a in c.areas]  # fmt: skip
+    return [Area(LEGACY, None, list(c.countries or []))]
+
+
+def area_of(c: PartnerCatalogue, key: str | None) -> Area | None:
+    return next((a for a in areas_of(c) if a.key == (key or LEGACY)), None)
+
+
+def area_countries(c: PartnerCatalogue, key: str | None) -> list[str]:
+    a = area_of(c, key)
+    return a.countries if a is not None else list(c.countries or [])
+
+
+def _dec(v: Any) -> Decimal | None:
+    return None if v is None else Decimal(str(v))
+
+
+def area_cost(b: CatalogueBundle, key: str | None) -> Decimal | None:
+    if not key:
+        return b.cost
+    return _dec(((b.area_prices or {}).get(key) or {}).get("cost"))
+
+
+def area_price(b: CatalogueBundle, key: str | None) -> Decimal | None:
+    """What the bundle sells for in an area (LEGACY / None: the bundle's own price)."""
+    if not key:
+        return b.price
+    return _dec(((b.area_prices or {}).get(key) or {}).get("price"))
+
+
+def area_fixed(b: CatalogueBundle, key: str) -> bool:
+    return bool(((b.area_prices or {}).get(key) or {}).get("fixed"))
+
+
+def reprice(b: CatalogueBundle, table: dict[str, CountryRate] | None, areas: list[Area]) -> None:
+    """Cost the bundle again for each area from the rate table. An area's price is the one
+    typed for it (fixed), else the bundle's rule on the area's cost, else the bundle's typed
+    price. The bundle's own cost and (with a rule) price become the cheapest area's."""
+    if not areas or areas[0].key == LEGACY:
+        b.area_prices = None
+        recost(b, averages(table, areas[0].countries) if table and areas else None)
+        return
+    old = b.area_prices or {}
+    typed = None if b.price_rule else b.price
+    out: dict[str, dict[str, Any]] = {}
+    costs: list[Decimal] = []
+    prices: list[Decimal] = []
+    for a in areas:
+        cost = None
+        if table is not None and all(i in table for i in a.countries):
+            cost = bundle_cost(averages(table, a.countries), b.service, b.data_amount,
+                               b.data_unit, b.voice_minutes, b.sms_count)  # fmt: skip
+        prev = old.get(a.key) or {}
+        fixed = bool(prev.get("fixed")) and prev.get("price") is not None
+        if fixed:
+            p = _dec(prev["price"])
+        elif b.price_rule:
+            p = price(cost, b.price_rule)
+        else:
+            p = typed
+        out[a.key] = {"cost": None if cost is None else str(cost),
+                      "price": None if p is None else str(p), "fixed": fixed}  # fmt: skip
+        if cost is not None:
+            costs.append(cost)
+        if p is not None:
+            prices.append(p)
+    b.area_prices = out
+    b.cost = min(costs, default=None)
+    if b.price_rule:
+        b.price = min(prices, default=None)

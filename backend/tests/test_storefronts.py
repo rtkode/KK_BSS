@@ -425,3 +425,41 @@ def test_bundles_follow_the_plans_the_supplier_offers(admin: Session) -> None:
     assert services() == ["full"]
     admin.put(f"{sup}/{sid}/services", json=both)
     assert services() == ["data", "data", "full"]
+
+
+def test_shop_sells_each_country_and_region_at_its_price(admin: Session) -> None:
+    from tests.test_catalogues import _regions
+
+    t = upload(admin, make_zip()).json()
+    pid, _ = _shop_partner(admin)
+    sid = admin.get(CATS, params={"tenant_id": pid}).json()["suppliers"][0]["id"]
+    slug = admin.get(f"/api/v1/tenants/{pid}").json()["slug"]
+    admin.put(f"{API}/{pid}", json={"template_id": t["id"], "display_name": "Nova"})
+    assert admin.post(f"{PARTNERS}/{pid}/activate").status_code == 200
+    assert admin.post(f"{API}/{pid}/status", json={"enabled": True}).status_code == 200
+    gb = {"service": "data", "data_amount": 1, "data_unit": "GB", "validity_days": 7,
+          "price_rule": {"kind": "pct", "value": 50, "charm": True}}  # fmt: skip
+    regions = _regions(admin, pid, sid)
+    for extra in ({"name": "Passes", "kind": "single", "countries": ["IN", "CN"]},
+                  {"name": "Asia", "kind": "regional", "countries": [],
+                   "regions": [regions["ASIA"]]}):  # fmt: skip
+        c = admin.post(CATS, params={"tenant_id": pid},
+                       json=cat_body(sid, bundles=[gb]) | extra).json()  # fmt: skip
+        r = admin.post(f"{CATS}/{c['id']}/status", json={"status": "active", "confirm_live": True})
+        assert r.status_code == 200, r.text
+
+    c = admin.client
+    plans = c.get(f"{STORE}/stores/{slug}/destinations/IN").json()["plans"]
+    # India's own pass (0.10/MB +50 %), the Asia plan (average 0.15/MB) and the older
+    # catalogue of the shop's partner, cheapest single-country first.
+    own = next(p for p in plans if p["catalogue_name"] == "Passes")
+    asia = next(p for p in plans if p["catalogue_name"] == "Asia")
+    assert own["id"].endswith(".IN") and own["price"] == 153.99 and own["countries"] == 1
+    assert asia["region"] == "Asia" and asia["price"] == 230.99 and asia["countries"] == 2
+    china = c.get(f"{STORE}/stores/{slug}/destinations/CN").json()["plans"]
+    assert next(p for p in china if p["catalogue_name"] == "Passes")["price"] == 307.99
+    one = c.get(f"{STORE}/stores/{slug}/plans/{own['id']}").json()
+    assert [x["code"] for x in one["coverage"]] == ["IN"]
+    q = c.post(f"{STORE}/stores/{slug}/quote", json={"plan_id": own["id"]}).json()
+    assert q["price"] == 153.99 and q["final"] == 153.99
+    assert c.get(f"{STORE}/stores/{slug}/plans/{own['bundle_id']}").status_code == 404

@@ -173,8 +173,19 @@ def data_label(b: CatalogueBundle) -> str:
 
 @dataclass
 class Offer:
+    """A plan in the shop: a bundle, sold for one country or region of its catalogue (or for
+    the whole catalogue when it is sold as one)."""
+
     catalogue: PartnerCatalogue
     bundle: CatalogueBundle
+    area: str = cat.LEGACY
+    area_name: str | None = None
+    countries: list[str] = field(default_factory=list)
+    price: Decimal | None = None
+
+    @property
+    def id(self) -> str:
+        return f"{self.bundle.id}.{self.area}" if self.area else self.bundle.id
 
 
 @dataclass
@@ -202,7 +213,7 @@ class Shelf:
             x.id: supplier_svc.plan_types(x)
             for x in db.scalars(select(Supplier).where(Supplier.id.in_(ids or {""})))
         }
-        rows = [c for c in live if any(_sellable(c, b, plans) for b in c.bundles)]
+        rows = [c for c in live if _offers(c, plans)]
         isos = {i for c in rows for i in (c.countries or [])}
         found = db.scalars(select(GeoCountry).where(GeoCountry.iso2.in_(isos or {"--"})))
         countries = {g.iso2: g for g in found}
@@ -213,22 +224,38 @@ class Shelf:
         return _sellable(c, b, self.plans)
 
     def offers(self) -> list[Offer]:
-        return [Offer(c, b) for c in self.catalogues for b in c.bundles if self.sells(c, b)]
+        return [o for c in self.catalogues for o in _offers(c, self.plans)]
 
-    def offer(self, bundle_id: str) -> Offer | None:
-        return next((o for o in self.offers() if o.bundle.id == bundle_id), None)
+    def catalogue_offers(self, c: PartnerCatalogue) -> list[Offer]:
+        return _offers(c, self.plans)
+
+    def offer(self, plan_id: str) -> Offer | None:
+        return next((o for o in self.offers() if o.id == plan_id), None)
 
     def for_country(self, iso2: str) -> list[Offer]:
         order = {"single": 0, "regional": 1, "global": 2}
-        rows = [o for o in self.offers() if iso2 in (o.catalogue.countries or [])]
-        rows.sort(key=lambda o: (order.get(o.catalogue.kind, 3), Decimal(o.bundle.price or 0)))
+        rows = [o for o in self.offers() if iso2 in o.countries]
+        rows.sort(key=lambda o: (order.get(o.catalogue.kind, 3), Decimal(o.price or 0)))
         return rows
 
 
 def _sellable(c: PartnerCatalogue, b: CatalogueBundle, plans: dict[str, list[str]]) -> bool:
     if c.supplier_id in plans and b.service not in plans[c.supplier_id]:
         return False
-    return b.is_active and b.price is not None and b.price > 0
+    return b.is_active
+
+
+def _offers(c: PartnerCatalogue, plans: dict[str, list[str]]) -> list[Offer]:
+    """Every plan of a catalogue: each bundle on sale, in each country or region it's priced."""
+    out = []
+    for b in c.bundles:
+        if not _sellable(c, b, plans):
+            continue
+        for a in cat.areas_of(c):
+            price = cat.area_price(b, a.key)
+            if price is not None and price > 0:
+                out.append(Offer(c, b, a.key, a.name, a.countries, price))
+    return out
 
 
 def token_price(ts: TokenSettings | None, price: Decimal | float | None) -> float | None:
@@ -241,15 +268,16 @@ def token_price(ts: TokenSettings | None, price: Decimal | float | None) -> floa
 def plan_out(o: Offer, currency: str | None, ts: TokenSettings | None = None) -> dict[str, Any]:
     c, b = o.catalogue, o.bundle
     return {
-        "id": b.id, "name": b.name or data_label(b), "catalogue_id": c.id,
+        "id": o.id, "name": b.name or data_label(b), "catalogue_id": c.id,
+        "bundle_id": b.id, "area": o.area or None, "region": o.area_name,
         "catalogue_name": c.name, "kind": c.kind, "service": b.service,
         "data_amount": float(b.data_amount), "data_unit": b.data_unit, "data": data_label(b),
         "validity_days": b.validity_days,
         "voice_minutes": b.voice_minutes if b.service == "full" else None,
         "sms_count": b.sms_count if b.service == "full" else None,
-        "price": money(b.price), "currency": currency,
-        "token_price": token_price(ts, b.price),
-        "countries": len(c.countries or []), "popular": c.is_popular,
+        "price": money(o.price), "currency": currency,
+        "token_price": token_price(ts, o.price),
+        "countries": len(o.countries), "popular": c.is_popular,
     }  # fmt: skip
 
 
@@ -263,8 +291,8 @@ def country_out(g: GeoCountry | None, iso2: str) -> dict[str, Any]:
 def destinations(shelf: Shelf) -> list[dict[str, Any]]:
     by: dict[str, list[Decimal]] = {}
     for o in shelf.offers():
-        for iso in o.catalogue.countries or []:
-            by.setdefault(iso, []).append(Decimal(o.bundle.price or 0))
+        for iso in o.countries:
+            by.setdefault(iso, []).append(Decimal(o.price or 0))
     out = []
     for iso, prices in by.items():
         row = country_out(shelf.countries.get(iso), iso)
@@ -285,8 +313,7 @@ def catalogue_out(c: PartnerCatalogue, shelf: Shelf) -> dict[str, Any]:
         "image_url": c.image_url, "icon": c.icon, "popular": c.is_popular,
         "favourite": c.is_favorite,
         "countries": [country_out(shelf.countries.get(i), i) for i in c.countries or []],
-        "plans": [plan_out(Offer(c, b), shelf.currency, shelf.tokens)
-                  for b in c.bundles if shelf.sells(c, b)],
+        "plans": [plan_out(o, shelf.currency, shelf.tokens) for o in shelf.catalogue_offers(c)],
     }  # fmt: skip
 
 

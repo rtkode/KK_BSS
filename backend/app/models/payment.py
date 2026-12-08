@@ -134,6 +134,8 @@ class StoreOrder(TimestampMixin, Base):
     # The plan as it was sold (names and amounts are copied, in case the catalogue changes).
     bundle_id: Mapped[str] = mapped_column(String(36), nullable=False)
     catalogue_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    # The catalogue area sold: the country, or the region id (None: the whole catalogue).
+    area: Mapped[str | None] = mapped_column(String(36), nullable=True)
     plan_name: Mapped[str] = mapped_column(String(200), nullable=False)
     data_label: Mapped[str | None] = mapped_column(String(40), nullable=True)
     validity_days: Mapped[int | None] = mapped_column(Integer, nullable=True)

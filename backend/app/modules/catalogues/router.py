@@ -120,6 +120,23 @@ class CatalogueSupplier(BaseModel):
     plan_types: list[str] = ["data", "full"]
 
 
+class AreaPriceOut(BaseModel):
+    """A bundle in one area of the catalogue (a country, or a region)."""
+
+    key: str
+    cost: float | None  # at the last save
+    cost_now: float | None
+    price: float | None
+    fixed: bool  # a price typed for this area
+    margin: float | None
+
+
+class AreaOut(BaseModel):
+    key: str  # the country (single), the region id, or "" (the whole catalogue)
+    name: str | None
+    countries: list[str]
+
+
 class BundleOut(BaseModel):
     id: str
     name: str | None
@@ -137,6 +154,7 @@ class BundleOut(BaseModel):
     margin: float | None  # % on today's cost
     is_active: bool
     sort_order: int
+    areas: list[AreaPriceOut] = []  # per country or region; empty for a one-area catalogue
 
 
 class CatalogueSummary(BaseModel):
@@ -154,6 +172,7 @@ class CatalogueSummary(BaseModel):
     supplier_id: str | None
     supplier_name: str | None
     countries: list[str]
+    areas: list[AreaOut]
     sort_order: int
     bundles: int
     active_bundles: int
@@ -235,6 +254,9 @@ class BundleIn(BaseModel):
     price_rule: BundleRule | None = None
     is_active: bool = True
     sort_order: int = 0
+    # Prices typed for single areas ({country or region id: price}); the others follow the
+    # bundle's rule or typed price. Left out: the prices typed before stay.
+    area_prices: dict[str, float] | None = None
 
 
 class CatalogueIn(BaseModel):
@@ -248,6 +270,9 @@ class CatalogueIn(BaseModel):
     region_id: uuid.UUID | None = None
     supplier_id: str = ""
     countries: list[str] = Field(default_factory=list, max_length=300)
+    # Regional and global catalogues: the regions sold, each at its own price. Left empty, the
+    # countries above are sold as one area (as before regions).
+    regions: list[uuid.UUID] = Field(default_factory=list, max_length=100)
     sort_order: int = 0
     bundles: list[BundleIn] = Field(default_factory=list, max_length=500)
     # A catalogue on sale changes for customers the moment it's saved, so that has to be
@@ -362,13 +387,58 @@ class _Ctx:
             return None
         return svc.averages(table, list(c.countries))
 
+    def rates(self, c: PartnerCatalogue) -> dict[str, svc.CountryRate] | None:
+        return self.table.get(_key(c)) if self.card is not None else None
+
+    def area_avgs(self, c: PartnerCatalogue) -> dict[str, dict[str, svc.Average] | None]:
+        """Per area, the averaged rates (None: an area the rate card doesn't price whole)."""
+        table = self.rates(c)
+        out: dict[str, dict[str, svc.Average] | None] = {}
+        for a in svc.areas_of(c):
+            ok = table is not None and a.countries and all(i in table for i in a.countries)
+            out[a.key] = svc.averages(table, a.countries) if ok and table is not None else None
+        return out
+
+    def reprice(self, c: PartnerCatalogue) -> None:
+        table = self.rates(c)
+        areas = svc.areas_of(c)
+        for b in c.bundles:
+            svc.reprice(b, table, areas)
+
     def supplier_name(self, sid: str | None) -> str | None:
         if not sid:
             return None
         return self.names.get(sid)
 
 
-def _bundle_out(b: CatalogueBundle, avg: dict[str, svc.Average] | None) -> BundleOut:
+def _cost_of(b: CatalogueBundle, avg: dict[str, svc.Average] | None) -> Decimal | None:
+    if avg is None:
+        return None
+    return svc.bundle_cost(avg, b.service, b.data_amount, b.data_unit, b.voice_minutes,
+                           b.sms_count)  # fmt: skip
+
+
+def _area_prices(b: CatalogueBundle, avgs: dict[str, dict[str, svc.Average] | None]
+                 ) -> list[AreaPriceOut]:  # fmt: skip
+    out = []
+    for key, avg in avgs.items():
+        if key == svc.LEGACY:
+            return []
+        now = _cost_of(b, avg)
+        sell = svc.area_price(b, key)
+        m = svc.markup(now, sell)
+        out.append(AreaPriceOut(
+            key=key, cost=_f(svc.area_cost(b, key)), cost_now=_f(now), price=_f(sell),
+            fixed=svc.area_fixed(b, key), margin=None if m is None else float(m),
+        ))  # fmt: skip
+    return out
+
+
+AreaAvgs = dict[str, dict[str, svc.Average] | None]
+
+
+def _bundle_out(b: CatalogueBundle, avg: dict[str, svc.Average] | None,
+                avgs: AreaAvgs | None = None) -> BundleOut:  # fmt: skip
     now = high = None
     if avg is not None:
         now = svc.bundle_cost(avg, b.service, b.data_amount, b.data_unit, b.voice_minutes,
@@ -383,25 +453,33 @@ def _bundle_out(b: CatalogueBundle, avg: dict[str, svc.Average] | None) -> Bundl
         cost=_f(b.cost), cost_now=_f(now), cost_highest=_f(high), price=_f(b.price),
         price_rule=_rule_out(b.price_rule), margin=None if m is None else float(m),
         is_active=b.is_active, sort_order=b.sort_order,
+        areas=_area_prices(b, avgs) if avgs else [],
     )  # fmt: skip
 
 
 def _summary(
     c: PartnerCatalogue, rc: _Ctx, items: list[BundleOut] | None = None
 ) -> CatalogueSummary:
-    items = items if items is not None else [_bundle_out(b, rc.avg(c)) for b in c.bundles]
+    if items is None:
+        avg, avgs = rc.avg(c), rc.area_avgs(c)
+        items = [_bundle_out(b, avg, avgs) for b in c.bundles]
     live = [i for i in items if i.is_active]
-    prices = [i.price for i in live if i.price is not None]
-    below = sum(1 for i in live if i.price is not None and i.cost_now is not None
-                and i.price < i.cost_now - 1e-9)  # fmt: skip
-    changes = sum(1 for i in items if i.cost is not None and i.cost_now is not None
-                  and abs(i.cost - i.cost_now) > 1e-9)  # fmt: skip
+    # Each bundle in each area is a plan on its own (a one-area catalogue: the bundle itself).
+    plans: list[Any] = [a for i in live for a in i.areas] or live
+    every: list[Any] = [a for i in items for a in i.areas] or items
+    prices = [p.price for p in plans if p.price is not None]
+    below = sum(1 for p in plans if p.price is not None and p.cost_now is not None
+                and p.price < p.cost_now - 1e-9)  # fmt: skip
+    changes = sum(1 for p in every if p.cost is not None and p.cost_now is not None
+                  and abs(p.cost - p.cost_now) > 1e-9)  # fmt: skip
     return CatalogueSummary(
         id=c.id, tenant_id=c.tenant_id, name=c.name, description=c.description,
         image_url=c.image_url, icon=c.icon, is_popular=c.is_popular, is_favorite=c.is_favorite,
         status=c.status, kind=c.kind, region_id=c.region_id,
         supplier_id=c.supplier_id, supplier_name=rc.supplier_name(c.supplier_id),
-        countries=list(c.countries or []), sort_order=c.sort_order, bundles=len(items),
+        countries=list(c.countries or []),
+        areas=[AreaOut(key=a.key, name=a.name, countries=a.countries) for a in svc.areas_of(c)],
+        sort_order=c.sort_order, bundles=len(items),
         active_bundles=len(live), price_from=min(prices, default=None), below_cost=below,
         cost_changes=changes, currency=rc.card.currency if rc.card else None,
         created_by=c.created_by, updated_by=c.updated_by, created_at=c.created_at,
@@ -411,7 +489,8 @@ def _summary(
 
 def _detail(c: PartnerCatalogue, rc: _Ctx, ctx: SessionContext) -> CatalogueDetail:
     avg = rc.avg(c)
-    items = [_bundle_out(b, avg) for b in c.bundles]
+    avgs = rc.area_avgs(c)
+    items = [_bundle_out(b, avg, avgs) for b in c.bundles]
     return CatalogueDetail(
         **_summary(c, rc, items).model_dump(), items=items,
         averages=_averages_out(avg) if avg is not None else None,
@@ -443,7 +522,10 @@ def _snap(c: PartnerCatalogue) -> dict[str, Any]:
     return {
         "name": c.name, "status": c.status, "kind": c.kind, "supplier_id": c.supplier_id,
         "countries": list(c.countries or []), "bundles": len(c.bundles),
+        "regions": [a.get("name") for a in c.areas or []],
         "prices": [_f(b.price) for b in c.bundles],
+        "area_prices": [{k: v.get("price") for k, v in (b.area_prices or {}).items()}
+                        for b in c.bundles],
     }  # fmt: skip
 
 
@@ -455,21 +537,44 @@ def _apply(db: Session, c: PartnerCatalogue, body: CatalogueIn, rc: _Ctx) -> Non
     table = rc.table.get(body.supplier_id)
     if table is None:
         raise _bad("Pick a supplier on this account's active rate card.")
-    bad = [i for i in body.countries if not ISO2.match(i)]
-    if bad:
-        raise _bad(f"Unknown country codes: {', '.join(bad[:10])}.")
-    unpriced = [i for i in body.countries if table.get(i) is None
-                or table[i].rates.get("data_per_mb") is None]  # fmt: skip
-    if unpriced:
-        raise _bad(
-            "These countries have no data rate from this supplier on the rate card: "
-            + ", ".join(unpriced[:20])
-            + "."
-        )
-    try:
-        svc.check_countries(db, body.kind, body.countries)
-    except svc.CatalogueError as e:
-        raise _bad(str(e)) from None
+
+    def priced(iso: str) -> bool:
+        return table.get(iso) is not None and table[iso].rates.get("data_per_mb") is not None
+
+    areas: list[dict[str, Any]] = []
+    countries = list(body.countries)
+    if body.kind != "single" and body.regions:
+        # Sold by region: each region's countries that this supplier prices.
+        found = {g.id: g for g in db.scalars(select(GeoRegion).where(
+            GeoRegion.id.in_(body.regions), GeoRegion.is_active.is_(True)))}  # fmt: skip
+        countries = []
+        for rid in dict.fromkeys(body.regions):
+            g = found.get(rid)
+            if g is None:
+                raise _bad("That region doesn't exist.")
+            if (g.kind == "global") != (body.kind == "global"):
+                use = "global" if g.kind == "global" else "regional"
+                raise _bad(f"Use {g.name} in a {use} catalogue.")
+            members = sorted(x.iso2 for x in g.countries if priced(x.iso2))
+            if not members:
+                raise _bad(f"This supplier prices no country of {g.name} on the rate card.")
+            areas.append({"id": str(g.id), "name": g.name, "countries": members})
+            countries += [i for i in members if i not in countries]
+    else:
+        bad = [i for i in body.countries if not ISO2.match(i)]
+        if bad:
+            raise _bad(f"Unknown country codes: {', '.join(bad[:10])}.")
+        unpriced = [i for i in body.countries if not priced(i)]
+        if unpriced:
+            raise _bad(
+                "These countries have no data rate from this supplier on the rate card: "
+                + ", ".join(unpriced[:20])
+                + "."
+            )
+        try:
+            svc.check_countries(db, body.kind, body.countries)
+        except svc.CatalogueError as e:
+            raise _bad(str(e)) from None
     if body.region_id is not None and db.get(GeoRegion, body.region_id) is None:
         raise _bad("That region doesn't exist.")
     offered = rc.plan_types(body.supplier_id)
@@ -497,8 +602,9 @@ def _apply(db: Session, c: PartnerCatalogue, body: CatalogueIn, rc: _Ctx) -> Non
     c.description, c.image_url, c.icon = body.description, body.image_url, body.icon
     c.is_popular, c.is_favorite, c.kind = body.is_popular, body.is_favorite, body.kind
     c.region_id, c.supplier_id = body.region_id, body.supplier_id or None
-    c.countries, c.sort_order = list(body.countries), body.sort_order
-    avg = svc.averages(table, list(body.countries))
+    c.countries, c.areas, c.sort_order = countries, areas, body.sort_order
+    sold = svc.areas_of(c)
+    keys = {a.key for a in sold}
 
     existing = {b.id: b for b in c.bundles}
     keep: list[CatalogueBundle] = []
@@ -518,33 +624,46 @@ def _apply(db: Session, c: PartnerCatalogue, body: CatalogueIn, rc: _Ctx) -> Non
         except svc.CatalogueError as e:
             raise _bad(str(e)) from None
         b.price = None if bi.price is None else Decimal(str(bi.price)).quantize(svc.SIX)
-        svc.recost(b, avg)
+        if bi.area_prices is not None:
+            # Typed per area: those stay; every other area follows the bundle.
+            b.area_prices = {
+                k: {"price": str(Decimal(str(v)).quantize(svc.SIX)), "fixed": True}
+                for k, v in bi.area_prices.items() if k in keys and v is not None and v >= 0
+            }  # fmt: skip
+        else:
+            b.area_prices = {k: v for k, v in (b.area_prices or {}).items() if k in keys}
+        svc.reprice(b, table, sold)
         if b.price_rule and b.cost is None:
             raise _bad("A margin needs a cost: this bundle can't be costed from the rate card.")
         keep.append(b)
     c.bundles = keep
     if c.status == "active":
-        _check_live(c, avg, confirm=True)
+        _check_live(c, rc, confirm=True)
 
 
-def _check_live(c: PartnerCatalogue, avg: dict[str, svc.Average] | None, confirm: bool) -> None:
+def _check_live(c: PartnerCatalogue, rc: _Ctx, confirm: bool) -> None:
+    """A catalogue on sale has bundles priced and costed in every country or region it sells."""
     live = [b for b in c.bundles if b.is_active]
-    if avg is None:
+    avgs = rc.area_avgs(c)
+    if rc.rates(c) is None or not avgs:
         raise _bad("This catalogue can't be costed: the account has no active rate card for it.")
-    if not any(b.price is not None for b in live):
+    if not live or all(b.price is None and not b.area_prices for b in live):
         raise _bad("An active catalogue needs at least one bundle on sale with a price.")
+    below = 0
     for b in live:
-        if b.price is None:
-            raise _bad("Every bundle on sale needs a price (or switch it off).")
-        if svc.bundle_cost(avg, b.service, b.data_amount, b.data_unit, b.voice_minutes,
-                           b.sms_count) is None:  # fmt: skip
-            raise _bad("A bundle on sale can't be costed: the rate card has no voice or SMS rate "
-                       "for these countries.")  # fmt: skip
-    if not confirm:
-        below = [b for b in live if b.cost is not None and b.price is not None
-                 and b.price < b.cost]  # fmt: skip
-        if below:
-            raise HTTPException(status.HTTP_409_CONFLICT, ["below_cost", str(len(below))])
+        for key, avg in avgs.items():
+            sell = svc.area_price(b, key)
+            if sell is None:
+                raise _bad("Every bundle on sale needs a price (or switch it off)." if not key
+                           else "Every bundle on sale needs a price in every country or region "
+                           "(or switch it off).")  # fmt: skip
+            cost = _cost_of(b, avg)
+            if cost is None:
+                raise _bad("A bundle on sale can't be costed: the rate card has no voice or SMS "
+                           "rate for these countries.")  # fmt: skip
+            below += sell < cost
+    if not confirm and below:
+        raise HTTPException(status.HTTP_409_CONFLICT, ["below_cost", str(below)])
 
 
 # ---------------------------------------------------------------- accounts and rates
@@ -730,10 +849,8 @@ def set_status(catalogue_id: str, body: CatalogueStatusIn, db: DbDep, ctx: Manag
     if body.status == "active":
         if c.status != "active":
             _need_live_confirm(c, body.confirm_live)
-        avg = rc.avg(c)
-        for b in c.bundles:
-            svc.recost(b, avg)
-        _check_live(c, avg, confirm=body.confirm_below_cost)
+        rc.reprice(c)
+        _check_live(c, rc, confirm=body.confirm_below_cost)
     c.status = body.status
     c.updated_by = ctx.user.email
     db.flush()
@@ -756,12 +873,12 @@ def recost(catalogue_id: str, db: DbDep, ctx: ManageCtx, meta: MetaDep,
         _need_live_confirm(c, body is not None and body.confirm_live)
     rc = _Ctx(db, t)
     before = _snap(c)
-    avg = rc.avg(c)
+    table, areas = rc.rates(c), svc.areas_of(c)
     changed = 0
     for b in c.bundles:
-        old = (b.cost, b.price)
-        svc.recost(b, avg)
-        changed += (b.cost, b.price) != old
+        old = (b.cost, b.price, dict(b.area_prices or {}))
+        svc.reprice(b, table, areas)
+        changed += (b.cost, b.price, dict(b.area_prices or {})) != old
     c.updated_by = ctx.user.email
     db.flush()
     _record(db, meta, ctx, c, "catalogue.recosted", before)
@@ -778,7 +895,8 @@ def copy(catalogue_id: str, db: DbDep, ctx: ManageCtx, meta: MetaDep) -> Catalog
         tenant_id=c.tenant_id, name=f"{c.name} (copy)"[:120], description=c.description,
         image_url=c.image_url, icon=c.icon, is_popular=False, is_favorite=False, status="draft",
         kind=c.kind, region_id=c.region_id, supplier_id=c.supplier_id,
-        countries=list(c.countries or []), sort_order=c.sort_order, created_by=ctx.user.email,
+        countries=list(c.countries or []), areas=list(c.areas or []), sort_order=c.sort_order,
+        created_by=ctx.user.email,
         updated_by=ctx.user.email,
     )  # fmt: skip
     n.bundles = [
@@ -786,7 +904,7 @@ def copy(catalogue_id: str, db: DbDep, ctx: ManageCtx, meta: MetaDep) -> Catalog
             name=b.name, service=b.service, data_amount=b.data_amount, data_unit=b.data_unit,
             voice_minutes=b.voice_minutes, sms_count=b.sms_count, validity_days=b.validity_days,
             cost=b.cost, price=b.price, price_rule=b.price_rule, is_active=b.is_active,
-            sort_order=b.sort_order,
+            sort_order=b.sort_order, area_prices=dict(b.area_prices or {}) or None,
         )
         for b in c.bundles
     ]  # fmt: skip

@@ -3,8 +3,12 @@
 A catalogue belongs to one account (a partner, sub-partner or reseller) and groups bundles for a
 set of countries served by one supplier:
 
-- kind "single": exactly one country; "regional": two or more; "global": two or more countries
-  spread over more than one continent.
+- kind "single": one or more countries, each sold on its own: a customer buys a bundle for one
+  country, at that country's own price (worked out from that country's rate).
+- kind "regional": one or more regions (Asia, Europe...), each sold on its own at the region's
+  price (worked out from the average rate over the region's countries). "global": the same with
+  global regions. `areas` keeps each region with the countries it covered at the last save.
+  A regional or global catalogue saved before regions (no `areas`) is one area: `countries`.
 - Every country must be priced for that supplier on the account's active rate card, so the
   catalogue can always be costed.
 
@@ -57,6 +61,8 @@ class PartnerCatalogue(TimestampMixin, Base):
         SupplierId, ForeignKey("suppliers.id", ondelete="SET NULL"), nullable=True
     )
     countries: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    # Regional and global: [{"id": region id, "name": ..., "countries": [iso2, ...]}].
+    areas: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     created_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
     updated_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
@@ -85,6 +91,10 @@ class CatalogueBundle(TimestampMixin, Base):
     cost: Mapped[Decimal | None] = mapped_column(Rate, nullable=True)
     price: Mapped[Decimal | None] = mapped_column(Rate, nullable=True)
     price_rule: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    # Per area (country for "single", region id otherwise): {"cost": str, "price": str,
+    # "fixed": bool}; fixed is a price typed for that area, else it follows the bundle's rule
+    # (or its typed price). cost and price above are then the cheapest area's, for listings.
+    area_prices: Mapped[dict[str, dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     # one_time (sold once) or recurring (renews every billing_period). Only one-time plans are

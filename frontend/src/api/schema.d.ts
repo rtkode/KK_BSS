@@ -8049,6 +8049,33 @@ export interface components {
             font_heading?: ("inter" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
             login_custom?: components["schemas"]["LoginCustom"] | null;
         };
+        /** AreaOut */
+        AreaOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string | null;
+            /** Countries */
+            countries: string[];
+        };
+        /**
+         * AreaPriceOut
+         * @description A bundle in one area of the catalogue (a country, or a region).
+         */
+        AreaPriceOut: {
+            /** Key */
+            key: string;
+            /** Cost */
+            cost: number | null;
+            /** Cost Now */
+            cost_now: number | null;
+            /** Price */
+            price: number | null;
+            /** Fixed */
+            fixed: boolean;
+            /** Margin */
+            margin: number | null;
+        };
         /** ArticleIn */
         ArticleIn: {
             /** Tenant Id */
@@ -9225,6 +9252,10 @@ export interface components {
              * @default 0
              */
             sort_order: number;
+            /** Area Prices */
+            area_prices?: {
+                [key: string]: number;
+            } | null;
         };
         /** BundleOut */
         BundleOut: {
@@ -9265,6 +9296,11 @@ export interface components {
             is_active: boolean;
             /** Sort Order */
             sort_order: number;
+            /**
+             * Areas
+             * @default []
+             */
+            areas: components["schemas"]["AreaPriceOut"][];
         };
         /** BundleRule */
         BundleRule: {
@@ -10060,6 +10096,8 @@ export interface components {
             supplier_name: string | null;
             /** Countries */
             countries: string[];
+            /** Areas */
+            areas: components["schemas"]["AreaOut"][];
             /** Sort Order */
             sort_order: number;
             /** Bundles */
@@ -10130,6 +10168,8 @@ export interface components {
             supplier_id: string;
             /** Countries */
             countries?: string[];
+            /** Regions */
+            regions?: string[];
             /**
              * Sort Order
              * @default 0
@@ -10219,6 +10259,8 @@ export interface components {
             supplier_name: string | null;
             /** Countries */
             countries: string[];
+            /** Areas */
+            areas: components["schemas"]["AreaOut"][];
             /** Sort Order */
             sort_order: number;
             /** Bundles */
