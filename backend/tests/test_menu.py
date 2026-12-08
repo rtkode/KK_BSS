@@ -18,8 +18,8 @@ def _by_label(items: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
 def test_seeded_menu_follows_permissions(admin: Session) -> None:
     menu = admin.get(f"{API}/menu").json()
     assert [m["label"] for m in menu] == [
-        "Dashboard", "Partners", "Reports", "Accounts", "Marketing", "Customer Service", "Control Center",
-        "Automation", "Master data", "Suppliers & Inventory",
+        "Dashboard", "Partners", "Reports", "Accounts", "Marketing", "Customer Service",
+        "Control Center", "Automation", "Master data", "Suppliers & Inventory",
         "Developers", "Settings",
     ]  # fmt: skip
     assert [p["route_path"] for p in _by_label(menu)["Reports"]["pages"]] == ["/reports"]

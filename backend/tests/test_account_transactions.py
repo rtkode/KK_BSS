@@ -62,9 +62,9 @@ def test_transactions_make_the_net_profit(admin: Session, stripe: FakeStripe) ->
         "kind": "expense", "category_id": corporate, "amount": 5, "currency": "USD",
         "booked_on": utcnow().date().isoformat(), "description": "x"})  # fmt: skip
     assert bad.status_code == 422
-    assert nova.post(f"{ACC}/transactions", json={
-        "kind": "expense", "amount": 0, "currency": "USD",
-        "booked_on": utcnow().date().isoformat(), "description": "x"}).status_code == 422  # fmt: skip
+    zero = {"kind": "expense", "amount": 0, "currency": "USD",
+            "booked_on": utcnow().date().isoformat(), "description": "x"}  # fmt: skip
+    assert nova.post(f"{ACC}/transactions", json=zero).status_code == 422
 
     # Nova's list: who booked the platform's line shows only as the account above.
     lst = nova.get(f"{ACC}/transactions").json()
@@ -154,8 +154,8 @@ def test_categories_and_who_sees_what(admin: Session) -> None:
     booked = _book(acme, **tx)
     assert globex.get(f"{ACC}/transactions").json()["total_rows"] == 0
     assert globex.delete(f"{ACC}/transactions/{booked['id']}").status_code == 404
-    assert globex.post(f"{ACC}/transactions", json={**tx, "category_id": None,
-                                                    "tenant_id": acme_id}).status_code == 404
+    other = {**tx, "category_id": None, "tenant_id": acme_id}
+    assert globex.post(f"{ACC}/transactions", json=other).status_code == 404
 
     # A used category can't be deleted, only hidden; a hidden one can't be picked.
     assert acme.delete(f"{ACC}/categories/{mine['id']}").status_code == 409
