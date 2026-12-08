@@ -15,6 +15,7 @@ import { WalletBanner } from "@/modules/wallets/WalletBanner";
 import { VIEW_AS, ViewAsBanner } from "@/modules/viewAs/ViewAs";
 import { HelpProvider, useHelp } from "@/modules/help/HelpProvider";
 import { HelpButton } from "@/modules/help/HelpCenter";
+import { AutomationButton } from "@/modules/automation/AutomationButton";
 
 type Me = ReturnType<typeof useMe>["data"];
 
@@ -411,6 +412,7 @@ function HeaderBar({ me, account, onSignOut, onSearch, onMenu }: { me: Me; accou
         <button type="button" onClick={onSearch} aria-label={t("layout.search")} className="rounded-full p-2 text-slate-500 hover:bg-slate-900/5 md:hidden">
           <Search className="h-5 w-5" />
         </button>
+        <AutomationButton permissions={me?.permissions ?? []} />
         <HelpButton />
         {/* On a wide screen your menu is at the bottom of the sidebar. */}
         <span data-tour="account-menu" className="lg:hidden"><UserMenu me={me} account={account} onSignOut={onSignOut} placement="down" compact /></span>
@@ -462,6 +464,7 @@ function TopBar({ menu, account, branding, me, onSignOut, onSearch, onMenu }: Ba
           <button type="button" data-tour="search" onClick={onSearch} aria-label={t("layout.search")} className="flex items-center gap-2 rounded-full p-2 text-slate-500 ring-1 ring-slate-200 transition hover:text-slate-800 hover:ring-slate-300 md:py-1.5 md:pl-3 md:pr-1.5">
             <Search className="h-4 w-4" /><span className="hidden pr-4 text-sm text-slate-400 md:inline">{t("layout.search")}</span><span className="hidden md:inline"><Kbd>{isMac ? "⌘" : "Ctrl"} K</Kbd></span>
           </button>
+          <AutomationButton permissions={me?.permissions ?? []} />
           <HelpButton />
           <span data-tour="account-menu"><UserMenu me={me} account={account} onSignOut={onSignOut} placement="down" compact /></span>
         </div>

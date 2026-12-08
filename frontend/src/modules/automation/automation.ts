@@ -21,7 +21,8 @@ export const akeys = {
 };
 
 export function useOverview() {
-  return useQuery({ queryKey: akeys.overview, queryFn: () => call(api.GET("/api/v1/automation")), refetchInterval: 60_000 });
+  return useQuery({ queryKey: akeys.overview, queryFn: () => call(api.GET("/api/v1/automation")), retry: false,
+    refetchInterval: (q) => (q.state.error ? false : 60_000) });
 }
 
 export function useAutomationChanged() {

@@ -41,6 +41,11 @@ const sectionRank = (i: NavItem) => (i.section ? SECTIONS[i.section] : i.to === 
 const ACCOUNT_PREFIXES = ["/settings", "/users", "/roles", "/master-data", "/api-keys", "/audit"];
 const underAccount = (to: string) => ACCOUNT_PREFIXES.some((p) => to === p || to.startsWith(`${p}/`) || to.startsWith(`${p}?`));
 
+/** Modules opened from their own button in the header (Automation), not from the sidebar. Their
+ * pages stay in quick search and page titles. */
+const HEADER_PREFIXES = ["/automation"];
+const inHeader = (to: string) => HEADER_PREFIXES.some((p) => to === p || to.startsWith(`${p}/`));
+
 /** A module that opens to show its pages. */
 export type NavGroup = { id: string; label: string; icon: LucideIcon; items: NavItem[] };
 
@@ -95,8 +100,11 @@ export function useNav(): Nav {
     const account = entries.filter(isAccount)
       .map((e) => (e.kind === "group" ? e.group : { id: e.item.id, label: e.item.label, icon: e.item.icon, items: [e.item] }))
       .sort((a, b) => Number(b.items.some((i) => i.to === "/settings")) - Number(a.items.some((i) => i.to === "/settings")));
+    const isHeader = (e: NavEntry) => e.kind === "link"
+      ? inHeader(e.item.to)
+      : e.group.items.length > 0 && e.group.items.every((i) => !i.setup && inHeader(i.to));
     // A module left with a single page is just a link to it, to keep the menu short.
-    const menu = entries.filter((e) => !isAccount(e)).map((e): NavEntry => {
+    const menu = entries.filter((e) => !isAccount(e) && !isHeader(e)).map((e): NavEntry => {
       if (e.kind !== "group" || e.group.items.length !== 1 || e.group.items[0]!.setup) return e;
       const only = e.group.items[0]!;
       return { kind: "link", item: { ...only, label: e.group.label, icon: e.group.icon } };
