@@ -13312,6 +13312,17 @@ export interface components {
             /** Rows */
             rows: components["schemas"]["ImportRow"][];
             /**
+             * Name Split
+             * @default first_rest
+             * @enum {string}
+             */
+            name_split: "first_rest" | "rest_last";
+            /**
+             * First Row
+             * @default 1
+             */
+            first_row: number;
+            /**
              * Consent
              * @default false
              */
@@ -13365,6 +13376,8 @@ export interface components {
             first_name?: string | null;
             /** Last Name */
             last_name?: string | null;
+            /** Full Name */
+            full_name?: string | null;
             /** Phone */
             phone?: string | null;
             /** Country */

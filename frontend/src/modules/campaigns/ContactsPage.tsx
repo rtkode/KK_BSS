@@ -11,7 +11,7 @@ import { Segmented } from "@/modules/catalogues/CataloguesPage";
 import { Alert, Badge, Button, Check, EmptyRow, Modal, Spinner, cx, fmtDate } from "@/ui";
 import { CustomerPill, EmailPill, STATE_STYLE } from "./StatusPills";
 import {
-  CUSTOMER_STATES, IMPORT_FIELDS, attrKey, ckeys, guessColumn, parseCsv, statusTone, useCampaignAccounts, useCampaignsChanged, useTags, type CampaignAccount,
+  CUSTOMER_STATES, IMPORT_CHUNK, IMPORT_FIELDS, IMPORT_MAX, attrKey, ckeys, guessColumn, parseCsv, statusTone, useCampaignAccounts, useCampaignsChanged, useTags, type CampaignAccount,
 } from "./campaigns";
 
 const SIZE = 50;
@@ -347,6 +347,8 @@ function ImportContacts({ accounts, tenant, onClose, onDone }: { accounts: Campa
   const [consent, setConsent] = useState(false);
   const [update, setUpdate] = useState(true);
   const [tags, setTags] = useState("");
+  const [split, setSplit] = useState<"first_rest" | "rest_last">("first_rest");
+  const [done, setDone] = useState(0);
   const [err, setErr] = useState("");
   const header = rows[0] ?? [];
   const body = rows.slice(1);
@@ -356,13 +358,14 @@ function ImportContacts({ accounts, tenant, onClose, onDone }: { accounts: Campa
     const text = await f.text();
     const parsed = parseCsv(text);
     if (parsed.length < 2) { setErr(t("campaigns.import.emptyFile")); return; }
+    if (parsed.length - 1 > IMPORT_MAX) { setErr(t("campaigns.import.tooMany", { count: parsed.length - 1, max: IMPORT_MAX.toLocaleString() })); return; }
     setFile(f.name);
     setRows(parsed);
     setMap((parsed[0] ?? []).map(guessColumn));
   };
   const ready = map.includes("email");
   const run = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       const data = body.map((r) => {
         const o: Record<string, string> = {};
         const attributes: Record<string, string> = {};
@@ -371,19 +374,36 @@ function ImportContacts({ accounts, tenant, onClose, onDone }: { accounts: Campa
           if (!m || !v) return;
           if (m === "extra") { const k = attrKey(header[i] ?? ""); if (k) attributes[k] = v; } else o[m] = v;
         });
-        return { email: o.email ?? "", first_name: o.first_name || null, last_name: o.last_name || null, phone: o.phone || null, country: o.country || null,
-          language: o.language || null, tags: o.tags || null, subscribed: o.subscribed || null, attributes };
-      }).filter((r) => r.email);
-      return call(api.POST("/api/v1/campaigns/contacts/import", {
-        params: { query: owner ? { tenant_id: owner } : {} },
-        body: { rows: data, consent, update_existing: update, tags: tags.split(",").map((x) => x.trim()).filter(Boolean) },
-      }));
+        return { email: o.email ?? "", full_name: o.full_name || null, first_name: o.first_name || null, last_name: o.last_name || null, phone: o.phone || null,
+          country: o.country || null, language: o.language || null, tags: o.tags || null, subscribed: o.subscribed || null, attributes };
+      });
+      // Big files go in parts, so the server never gets one huge request.
+      const total = { added: 0, updated: 0, skipped: 0, invalid: [] as string[] };
+      setDone(0);
+      for (let start = 0; start < data.length; start += IMPORT_CHUNK) {
+        const part = data.slice(start, start + IMPORT_CHUNK).map((r, i) => ({ ...r, n: start + i + 2 })).filter((r) => r.email);
+        if (part.length) {
+          const d = await call(api.POST("/api/v1/campaigns/contacts/import", {
+            params: { query: owner ? { tenant_id: owner } : {} },
+            body: {
+              rows: part.map(({ n: _n, ...r }) => r), first_row: part[0]!.n, consent, update_existing: update, name_split: split,
+              tags: tags.split(",").map((x) => x.trim()).filter(Boolean),
+            },
+          }));
+          total.added += d.added; total.updated += d.updated; total.skipped += d.skipped;
+          total.invalid.push(...d.invalid);
+        }
+        setDone(Math.min(data.length, start + IMPORT_CHUNK));
+      }
+      return total;
     },
     onSuccess: (d) => {
       changed();
-      if (d.invalid.length) setErr(t("campaigns.import.invalid", { count: d.invalid.length, list: d.invalid.slice(0, 5).join(", ") }));
-      else onDone(t("campaigns.import.done", { added: d.added, updated: d.updated, skipped: d.skipped }));
+      const summary = t("campaigns.import.done", { added: d.added, updated: d.updated, skipped: d.skipped });
+      if (d.invalid.length) setErr(`${summary} ${t("campaigns.import.invalid", { count: d.invalid.length, list: d.invalid.slice(0, 5).join(", ") })}`);
+      else onDone(summary);
     },
+    onSettled: () => changed(),
   });
   return (
     <Modal title={t("campaigns.contacts.import")} onClose={onClose} wide="xl">
@@ -421,17 +441,38 @@ function ImportContacts({ accounts, tenant, onClose, onDone }: { accounts: Campa
           </div>
         )}
         {rows.length > 0 && !ready && <Alert tone="info">{t("campaigns.import.needEmail")}</Alert>}
+        {map.includes("full_name") && (
+          <L label={t("campaigns.import.split")}>
+            <select value={split} onChange={(e) => setSplit(e.target.value as typeof split)} className={inputCls}>
+              {(["first_rest", "rest_last"] as const).map((k) => <option key={k} value={k}>{t(`campaigns.import.splitAs.${k}`, { example: fullNameExample(body, map)[k] })}</option>)}
+            </select>
+            <span className="mt-1 block text-xs text-slate-500">{t("campaigns.import.splitHint")}</span>
+          </L>
+        )}
         <L label={t("campaigns.import.tags")}><input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="newsletter-2027" className={inputCls} /></L>
         <Check label={t("campaigns.import.consent")} hint={t("campaigns.import.consentHint")} checked={consent} onChange={setConsent} />
         <Check label={t("campaigns.import.update")} checked={update} onChange={setUpdate} />
+        {run.isPending && body.length > IMPORT_CHUNK && (
+          <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-sky-500 to-indigo-500 transition-all" style={{ width: `${(100 * done) / Math.max(1, body.length)}%` }} /></div>
+        )}
         {(err || run.error) && <Alert>{err || run.error?.message}</Alert>}
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>{t("common.close")}</Button>
-          <Button busy={run.isPending} disabled={!ready} onClick={() => run.mutate()}><FileUp className="size-4" />{t("campaigns.import.run", { count: body.length })}</Button>
+          <Button busy={run.isPending} disabled={!ready} onClick={() => { setErr(""); run.mutate(); }}><FileUp className="size-4" />
+            {run.isPending ? t("campaigns.import.progress", { done: done.toLocaleString(), total: body.length.toLocaleString() }) : t("campaigns.import.run", { count: body.length })}</Button>
         </div>
       </div>
     </Modal>
   );
+}
+
+/** A real name from the file to show how each split rule cuts it. */
+function fullNameExample(body: string[][], map: string[]): { first_rest: string; rest_last: string } {
+  const col = map.indexOf("full_name");
+  const name = body.map((r) => (r[col] ?? "").trim().replace(/\s+/g, " ")).find((n) => n.split(" ").length >= 3 && !n.includes(","))
+    ?? body.map((r) => (r[col] ?? "").trim().replace(/\s+/g, " ")).find((n) => n.includes(" ") && !n.includes(",")) ?? "Ana María García";
+  const p = name.split(" ");
+  return { first_rest: `${p[0]} | ${p.slice(1).join(" ")}`, rest_last: `${p.slice(0, -1).join(" ")} | ${p[p.length - 1]}` };
 }
 
 function TagModal({ tags, busy, onClose, onApply }: { tags: string[]; busy: boolean; onClose: () => void; onApply: (tag: string, remove: boolean) => void }) {

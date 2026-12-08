@@ -43819,8 +43819,23 @@
               "$ref": "#/components/schemas/ImportRow"
             },
             "type": "array",
-            "maxItems": 20000,
+            "maxItems": 100000,
             "title": "Rows"
+          },
+          "name_split": {
+            "type": "string",
+            "enum": [
+              "first_rest",
+              "rest_last"
+            ],
+            "title": "Name Split",
+            "default": "first_rest"
+          },
+          "first_row": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "First Row",
+            "default": 1
           },
           "consent": {
             "type": "boolean",
@@ -43977,6 +43992,18 @@
               }
             ],
             "title": "Last Name"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
           },
           "phone": {
             "anyOf": [

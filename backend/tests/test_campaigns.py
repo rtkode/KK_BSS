@@ -566,3 +566,32 @@ def test_library_keeps_one_contact_per_email_through_the_customer_life(admin: Se
     assert est(customer=["none"])["reachable"] == 1
     assert est(customer=["active"])["reachable"] == 0
     assert est(customer=["none", "expired"])["reachable"] == 2
+
+
+def test_import_splits_full_names_and_takes_big_files(admin: Session) -> None:
+    from app.modules.campaigns.router import split_name
+
+    assert split_name("Ana María  García", "first_rest") == ("Ana", "María García")
+    assert split_name("Ana María García", "rest_last") == ("Ana María", "García")
+    assert split_name("Tomer, Rajiv", "first_rest") == ("Rajiv", "Tomer")
+    assert split_name("Cher", "rest_last") == ("Cher", None)
+    assert split_name("  ", "first_rest") == (None, None)
+
+    acme_id, acme = partner_with_admin(admin, "Acme")
+    _enable(admin, acme_id)
+    rows: list[dict[str, Any]] = [
+        {"email": f"p{i}@example.com", "full_name": f"Person Number{i}"} for i in range(25_000)
+    ]
+    rows[0] = {"email": "rajiv@example.com", "full_name": "Rajiv Kumar Tomer"}
+    rows[1] = {"email": "kept@example.com", "full_name": "Ignored Name", "first_name": "Kept"}
+    rows[2] = {"email": "bad-email", "full_name": "Nobody"}
+    r = acme.post(
+        f"{API}/contacts/import",
+        json={"rows": rows, "consent": True, "name_split": "rest_last", "first_row": 2},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["added"] == 24_999 and r.json()["invalid"] == ["Row 4: bad-email"]
+    c = acme.get(f"{API}/contacts", params={"q": "rajiv@"}).json()["items"][0]
+    assert (c["first_name"], c["last_name"]) == ("Rajiv Kumar", "Tomer")
+    k = acme.get(f"{API}/contacts", params={"q": "kept@"}).json()["items"][0]
+    assert (k["first_name"], k["last_name"]) == ("Kept", None)

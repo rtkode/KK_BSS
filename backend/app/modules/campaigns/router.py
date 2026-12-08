@@ -498,6 +498,8 @@ class ImportRow(BaseModel):
     email: str = Field(max_length=254)
     first_name: str | None = Field(None, max_length=80)
     last_name: str | None = Field(None, max_length=80)
+    # A whole name in one column, split by ImportIn.name_split where first/last are empty.
+    full_name: str | None = Field(None, max_length=200)
     phone: str | None = Field(None, max_length=20)
     country: str | None = Field(None, max_length=60)
     language: str | None = Field(None, max_length=5)
@@ -507,11 +509,36 @@ class ImportRow(BaseModel):
 
 
 class ImportIn(BaseModel):
-    rows: list[ImportRow] = Field(max_length=20000)
+    # The browser sends a big file in parts; a file may have up to 100,000 rows.
+    rows: list[ImportRow] = Field(max_length=100_000)
+    # How a full name is split: "first_rest" (Ana María García -> Ana / María García) or
+    # "rest_last" (Ana María / García). A name with a comma is always "Last, First".
+    name_split: Literal["first_rest", "rest_last"] = "first_rest"
+    # The file row number of the first row sent (for the messages about invalid rows).
+    first_row: int = Field(1, ge=1)
     # The people agreed to receive marketing email (needed to subscribe them).
     consent: bool = False
     tags: list[str] = Field(default_factory=list, max_length=10)
     update_existing: bool = True
+
+
+def split_name(full: str | None, how: str) -> tuple[str | None, str | None]:
+    """A full name as (first, last), cut to the column sizes."""
+    name = " ".join((full or "").split())
+    if not name:
+        return None, None
+    if "," in name:
+        last, _, first = name.partition(",")
+        first, last = first.strip(), last.strip()
+    else:
+        parts = name.split(" ")
+        if len(parts) == 1:
+            first, last = parts[0], ""
+        elif how == "rest_last":
+            first, last = " ".join(parts[:-1]), parts[-1]
+        else:
+            first, last = parts[0], " ".join(parts[1:])
+    return (first[:80] or None), (last[:80] or None)
 
 
 class ImportOut(BaseModel):
@@ -876,13 +903,15 @@ def import_contacts(
     seen: set[str] = set()
     from email_validator import EmailNotValidError, validate_email
 
-    for i, row in enumerate(body.rows, start=1):
+    for i, row in enumerate(body.rows, start=body.first_row):
         try:
             email = validate_email(row.email.strip(), check_deliverability=False).normalized.lower()
         except EmailNotValidError:
             if len(invalid) < 50:
                 invalid.append(f"Row {i}: {row.email[:60] or '(empty)'}")
             continue
+        if row.full_name and not (row.first_name or row.last_name):
+            row.first_name, row.last_name = split_name(row.full_name, body.name_split)
         if email in seen:
             skipped += 1
             continue

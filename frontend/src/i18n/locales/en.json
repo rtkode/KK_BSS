@@ -8074,7 +8074,7 @@
     },
     "import": {
       "drop": "Drop a CSV file here or click to choose one",
-      "format": "Comma, semicolon or tab separated, with a header row",
+      "format": "Comma, semicolon or tab separated, with a header row. Up to 100,000 rows.",
       "rows_one": "{count} row",
       "rows_other": "{count} rows",
       "emptyFile": "The file has no rows.",
@@ -8098,8 +8098,17 @@
         "language": "Language",
         "tags": "Tags",
         "subscribed": "Accepts emails",
-        "extra": "Keep as extra detail"
-      }
+        "extra": "Keep as extra detail",
+        "full_name": "Full name (split into first and last)"
+      },
+      "split": "Split the full name",
+      "splitAs": {
+        "first_rest": "First word is the first name ({example})",
+        "rest_last": "Last word is the last name ({example})"
+      },
+      "splitHint": "Names written as \"Last, First\" are always split at the comma. Rows that already have a first or last name keep them.",
+      "tooMany": "This file has {count} rows. You can import up to {max} rows at a time: split it into smaller files.",
+      "progress": "Importing {done} of {total}…"
     },
     "cstate": {
       "active": "Subscribed · active",

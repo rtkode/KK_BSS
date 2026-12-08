@@ -8338,7 +8338,7 @@
     },
     "import": {
       "drop": "Suelta aquí un archivo CSV o haz clic para elegirlo",
-      "format": "Separado por comas, punto y coma o tabuladores, con fila de cabecera",
+      "format": "Separado por comas, punto y coma o tabuladores, con fila de encabezado. Hasta 100.000 filas.",
       "rows_one": "{count} fila",
       "rows_other": "{count} filas",
       "emptyFile": "El archivo no tiene filas.",
@@ -8362,8 +8362,17 @@
         "language": "Idioma",
         "tags": "Etiquetas",
         "subscribed": "Acepta emails",
-        "extra": "Guardar como dato extra"
-      }
+        "extra": "Guardar como dato extra",
+        "full_name": "Nombre completo (se divide en nombre y apellidos)"
+      },
+      "split": "Cómo dividir el nombre completo",
+      "splitAs": {
+        "first_rest": "La primera palabra es el nombre ({example})",
+        "rest_last": "La última palabra es el apellido ({example})"
+      },
+      "splitHint": "Los nombres escritos como «Apellido, Nombre» siempre se dividen por la coma. Las filas que ya tienen nombre o apellido los conservan.",
+      "tooMany": "Este archivo tiene {count} filas. Puedes importar hasta {max} filas a la vez: divídelo en archivos más pequeños.",
+      "progress": "Importando {done} de {total}…"
     },
     "cstate": {
       "active": "Suscrito · activo",

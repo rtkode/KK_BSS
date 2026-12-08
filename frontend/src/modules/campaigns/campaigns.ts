@@ -271,7 +271,7 @@ export function parseCsv(text: string): string[][] {
   return rows;
 }
 
-export const IMPORT_FIELDS = ["email", "first_name", "last_name", "phone", "country", "language", "tags", "subscribed", "extra"] as const;
+export const IMPORT_FIELDS = ["email", "full_name", "first_name", "last_name", "phone", "country", "language", "tags", "subscribed", "extra"] as const;
 
 /** Where a contact stands as a customer: never bought, a live plan, or plans that ended. */
 export const CUSTOMER_STATES = ["active", "expired", "none"] as const;
@@ -279,12 +279,17 @@ export const CUSTOMER_STATES = ["active", "expired", "none"] as const;
 /** A column header as the key of an extra detail ("Plan bought" -> "plan_bought"). */
 export const attrKey = (h: string) => h.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);
 
+/** Largest file the import takes, and how many rows go to the server at a time. */
+export const IMPORT_MAX = 100_000;
+export const IMPORT_CHUNK = 5_000;
+
 /** Guess which column is which from the header row. */
 export function guessColumn(header: string): (typeof IMPORT_FIELDS)[number] | "" {
   const h = header.trim().toLowerCase().replace(/[\s-]+/g, "_");
   const map: Record<string, (typeof IMPORT_FIELDS)[number]> = {
     email: "email", e_mail: "email", mail: "email", correo: "email",
-    first_name: "first_name", firstname: "first_name", name: "first_name", nombre: "first_name", given_name: "first_name",
+    full_name: "full_name", fullname: "full_name", name: "full_name", contact_name: "full_name", customer_name: "full_name", nombre_completo: "full_name", display_name: "full_name",
+    first_name: "first_name", firstname: "first_name", nombre: "first_name", given_name: "first_name",
     last_name: "last_name", lastname: "last_name", surname: "last_name", apellido: "last_name", apellidos: "last_name",
     phone: "phone", mobile: "phone", telefono: "phone", teléfono: "phone", msisdn: "phone",
     country: "country", pais: "country", país: "country", country_code: "country",
