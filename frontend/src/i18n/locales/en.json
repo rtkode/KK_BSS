@@ -9862,6 +9862,17 @@
       "offTitle": "All agents are switched off.",
       "offText": "Nothing is being checked and no alert emails are sent.",
       "switchOn": "Switch all on"
+    },
+    "header": {
+      "button": "Agents",
+      "title": "Automation agents",
+      "on_one": "{count} agent on",
+      "on_other": "{count} agents on",
+      "off": "All agents off",
+      "health": "health {v}",
+      "agents": "Agents board",
+      "issues": "Issues",
+      "settings": "Agent settings"
     }
   },
   "tokens": {

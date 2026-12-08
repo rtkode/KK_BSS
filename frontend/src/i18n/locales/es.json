@@ -10128,6 +10128,17 @@
       "offTitle": "Todos los agentes están desactivados.",
       "offText": "No se comprueba nada y no se envían avisos por correo.",
       "switchOn": "Activar todos"
+    },
+    "header": {
+      "button": "Agentes",
+      "title": "Agentes de automatización",
+      "on_one": "{count} agente activo",
+      "on_other": "{count} agentes activos",
+      "off": "Todos los agentes desactivados",
+      "health": "salud {v}",
+      "agents": "Tablero de agentes",
+      "issues": "Incidencias",
+      "settings": "Ajustes de agentes"
     }
   },
   "tokens": {

@@ -805,3 +805,10 @@ main table tbody tr:hover { background-color: color-mix(in srgb, var(--color-sla
 }
 @keyframes flow-dash { to { stroke-dashoffset: -16; } }
 @media (prefers-reduced-motion: reduce) { .flow-dash, .flow-glow { animation: none; } }
+
+/* Automation button in the header: the robot bobs and a soft ring pulses while agents are on. */
+.agent-live .agent-live-bot { animation: agent-bob 2.4s ease-in-out infinite; }
+.agent-live-ring { border: 1.5px solid color-mix(in oklab, var(--color-brand, #2563eb) 55%, transparent); animation: agent-ping 2.4s ease-out infinite; }
+@keyframes agent-bob { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-1.5px) rotate(-6deg); } 75% { transform: translateY(-1.5px) rotate(6deg); } }
+@keyframes agent-ping { 0% { transform: scale(0.6); opacity: 0.8; } 80%, 100% { transform: scale(1.25); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .agent-live .agent-live-bot, .agent-live-ring { animation: none; } }
