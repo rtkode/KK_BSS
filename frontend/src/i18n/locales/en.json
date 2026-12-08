@@ -2166,6 +2166,15 @@
       "checkOk": "All {rows} rows can be imported.",
       "checkBad_one": "{count} of {rows} rows needs fixing. Nothing can be imported until the file is fixed.",
       "checkBad_other": "{count} of {rows} rows need fixing. Nothing can be imported until the file is fixed.",
+      "checkBadSkip_one": "{count} of {rows} rows needs fixing. Fix the file and check it again, or skip that row and import the rest.",
+      "checkBadSkip_other": "{count} of {rows} rows need fixing. Fix the file and check it again, or skip those rows and import the rest.",
+      "skipRows_one": "Skip the row to fix and import the other {rest}",
+      "skipRows_other": "Skip the {count} rows to fix and import the other {rest}",
+      "skipFull": "Full price list: a skipped row keeps its country's current rate, so a mistake in the file doesn't end it. A row whose country isn't recognised can't be matched to a rate: if that country is priced today and not elsewhere in the file, it shows as Removed under What changes.",
+      "skipPartial": "Changes only: a skipped row changes nothing, so its country keeps its current rate.",
+      "skipKept": "If skipped, keeps its current rate.",
+      "importRest_one": "Import the rest as a draft",
+      "importRest_other": "Import the rest as {count} drafts",
       "currencyInFile": "The file mentions {found}; the rates will be saved in {used}.",
       "noRows": "The file has no rows below the headings.",
       "versionOn": "Version from {date}",
@@ -2193,7 +2202,8 @@
         "not_in_coverage": "Not in this supplier's coverage",
         "service_not_offered": "Has a rate for a service the supplier doesn't offer",
         "big_change": "Moves by 50% or more",
-        "skipped_blank": "No rates on this row, so it is left out"
+        "skipped_blank": "No rates on this row, so it is left out",
+        "skipped_kept": "Skipped: keeps its current rate"
       },
       "change": {
         "new": "New",

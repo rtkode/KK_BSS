@@ -44,6 +44,7 @@ export function ImportRatesDialog({ supplier, onClose }: { supplier: Supplier; o
   const [over, setOver] = useState(false);
   const [form, setForm] = useState({ mode: "full" as "full" | "partial", effective_from: today(), currency: supplier.currency || "USD", name: "", notes: "" });
   const [result, setResult] = useState<ImportResult | null>(null);
+  const [skip, setSkip] = useState(false);
 
   const send = useMutation({
     mutationFn: (apply: boolean) => {
@@ -51,6 +52,7 @@ export function ImportRatesDialog({ supplier, onClose }: { supplier: Supplier; o
       body.append("file", file!);
       body.append("mode", form.mode);
       body.append("apply", String(apply));
+      if (apply && skip) body.append("skip_errors", "true");
       if (form.effective_from) body.append("effective_from", form.effective_from);
       if (form.currency) body.append("currency", form.currency);
       if (form.name.trim()) body.append("name", form.name.trim());
@@ -61,6 +63,7 @@ export function ImportRatesDialog({ supplier, onClose }: { supplier: Supplier; o
     },
     onSuccess: (r) => {
       setResult(r);
+      if (!r.applied) setSkip(false);
       if (r.applied) {
         void qc.invalidateQueries({ queryKey: rateKeys.all });
         if (r.created.length === 1) nav(`/suppliers/${supplier.id}/rates/${r.created[0]!.id}`);
@@ -68,11 +71,16 @@ export function ImportRatesDialog({ supplier, onClose }: { supplier: Supplier; o
       }
     },
   });
-  const pick = (f: File | null | undefined) => { if (f) { setFile(f); setResult(null); send.reset(); } };
-  const change = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => { setForm({ ...form, [k]: v }); setResult(null); };
+  const pick = (f: File | null | undefined) => { if (f) { setFile(f); setResult(null); setSkip(false); send.reset(); } };
+  const change = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => { setForm({ ...form, [k]: v }); setResult(null); setSkip(false); };
   const nameOf = (iso2: string) => { const c = countries.data?.find((x) => x.iso2 === iso2); return c ? names.country(c) : iso2; };
   const r = result;
   const ok = r && r.errors.length === 0 && r.versions.length > 0;
+  // Rows with errors can be skipped when something else in the file can still be imported.
+  const canSkip = !!r && r.errors.length > 0 && r.versions.length > 0;
+  const ready = ok || (canSkip && skip);
+  const keptRows = new Set((r?.warnings ?? []).filter((w) => w.messages.includes("skipped_kept")).map((w) => w.row));
+  const warnRows = (r?.warnings ?? []).map((w) => ({ ...w, messages: w.messages.filter((m) => m !== "skipped_kept") })).filter((w) => w.messages.length > 0);
 
   return (
     <Modal title={t("suppliers.rates.importTitle", { name: supplier.name })} onClose={onClose} wide="xl">
@@ -131,10 +139,20 @@ export function ImportRatesDialog({ supplier, onClose }: { supplier: Supplier; o
               <div className={cx("flex items-start gap-3 rounded-xl border p-3 text-sm", ok ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-red-200 bg-red-50 text-red-900")}>
                 {ok ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" /> : <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />}
                 <div>
-                  <p className="font-medium">{ok ? t("suppliers.rates.checkOk", { rows: r.rows }) : t("suppliers.rates.checkBad", { count: r.errors.length, rows: r.rows })}</p>
+                  <p className="font-medium">{ok ? t("suppliers.rates.checkOk", { rows: r.rows }) : t(canSkip ? "suppliers.rates.checkBadSkip" : "suppliers.rates.checkBad", { count: r.errors.length, rows: r.rows })}</p>
                   {r.notes.map((n) => <p key={n} className="text-xs">{n.startsWith("currency_in_file:") ? t("suppliers.rates.currencyInFile", { found: n.split(":")[1]!, used: form.currency }) : t("suppliers.rates.noRows")}</p>)}
                 </div>
               </div>
+              {canSkip && (
+                <label className={cx("flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition",
+                  skip ? "border-brand bg-brand/5" : "border-slate-200 hover:border-slate-300")}>
+                  <input type="checkbox" checked={skip} onChange={(e) => setSkip(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--brand-primary)]" />
+                  <span>
+                    <span className="block font-medium text-slate-900">{t("suppliers.rates.skipRows", { count: r.errors.length, rest: r.rows - r.errors.length })}</span>
+                    <span className="mt-0.5 block text-xs leading-snug text-slate-600">{t(form.mode === "full" ? "suppliers.rates.skipFull" : "suppliers.rates.skipPartial")}</span>
+                  </span>
+                </label>
+              )}
               {r.versions.length > 0 && (
                 <div className="grid gap-2 sm:grid-cols-2">
                   {r.versions.map((v) => (
@@ -151,10 +169,10 @@ export function ImportRatesDialog({ supplier, onClose }: { supplier: Supplier; o
                 </div>
               )}
               {r.errors.length > 0 && (
-                <IssueTable title={t("suppliers.rates.errors")} tone="red" rows={r.errors.map((e) => ({ ...e, messages: e.messages.map(rowMessage) }))} />
+                <IssueTable title={t("suppliers.rates.errors")} tone="red" rows={r.errors.map((e) => ({ ...e, messages: [...e.messages.map(rowMessage), ...(keptRows.has(e.row) ? [t("suppliers.rates.skipKept")] : [])] }))} />
               )}
-              {r.warnings.length > 0 && (
-                <IssueTable title={t("suppliers.rates.warnings")} tone="amber" rows={r.warnings.map((w) => ({ ...w, messages: w.messages.map((m) => t(`suppliers.rates.warn.${m}`)) }))} />
+              {warnRows.length > 0 && (
+                <IssueTable title={t("suppliers.rates.warnings")} tone="amber" rows={warnRows.map((w) => ({ ...w, messages: w.messages.map((m) => t(`suppliers.rates.warn.${m}`)) }))} />
               )}
               {r.preview.length > 0 && (
                 <div>
@@ -191,9 +209,10 @@ export function ImportRatesDialog({ supplier, onClose }: { supplier: Supplier; o
       <div className="mt-6 flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-4">
         <span className="mr-auto text-xs text-slate-500">{t("suppliers.rates.draftNote")}</span>
         <Button variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
-        {!ok
-          ? <Button disabled={!file} busy={send.isPending} onClick={() => send.mutate(false)}>{t("suppliers.rates.checkFile")}</Button>
-          : <Button busy={send.isPending} onClick={() => send.mutate(true)}>{t("suppliers.rates.importDraft", { count: r!.versions.length })}</Button>}
+        {canSkip && <Button variant="secondary" disabled={send.isPending} onClick={() => send.mutate(false)}>{t("suppliers.rates.checkFile")}</Button>}
+        {ok || canSkip
+          ? <Button disabled={!ready} busy={send.isPending} onClick={() => send.mutate(true)}>{t(ok ? "suppliers.rates.importDraft" : "suppliers.rates.importRest", { count: r!.versions.length })}</Button>
+          : <Button disabled={!file} busy={send.isPending} onClick={() => send.mutate(false)}>{t("suppliers.rates.checkFile")}</Button>}
       </div>
     </Modal>
   );

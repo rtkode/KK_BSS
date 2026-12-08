@@ -2432,6 +2432,15 @@
       "checkOk": "Se pueden importar las {rows} filas.",
       "checkBad_one": "{count} de {rows} filas necesita corrección. No se puede importar hasta corregir el archivo.",
       "checkBad_other": "{count} de {rows} filas necesitan corrección. No se puede importar hasta corregir el archivo.",
+      "checkBadSkip_one": "{count} de {rows} filas necesita corrección. Corrige el archivo y vuelve a comprobarlo, u omite esa fila e importa el resto.",
+      "checkBadSkip_other": "{count} de {rows} filas necesitan corrección. Corrige el archivo y vuelve a comprobarlo, u omite esas filas e importa el resto.",
+      "skipRows_one": "Omitir la fila con errores e importar las otras {rest}",
+      "skipRows_other": "Omitir las {count} filas con errores e importar las otras {rest}",
+      "skipFull": "Lista de precios completa: una fila omitida mantiene la tarifa actual de su país, así que un error en el archivo no la elimina. Una fila cuyo país no se reconoce no se puede asociar a una tarifa: si ese país tiene precio hoy y no aparece en otra fila, se muestra como «Se elimina» en Qué cambia.",
+      "skipPartial": "Solo cambios: una fila omitida no cambia nada, así que su país mantiene su tarifa actual.",
+      "skipKept": "Si se omite, mantiene su tarifa actual.",
+      "importRest_one": "Importar el resto como borrador",
+      "importRest_other": "Importar el resto como {count} borradores",
       "currencyInFile": "El archivo menciona {found}; las tarifas se guardarán en {used}.",
       "noRows": "El archivo no tiene filas debajo de los encabezados.",
       "versionOn": "Versión del {date}",
@@ -2459,7 +2468,8 @@
         "not_in_coverage": "No está en la cobertura de este proveedor",
         "service_not_offered": "Tiene tarifa para un servicio que el proveedor no ofrece",
         "big_change": "Cambia un 50 % o más",
-        "skipped_blank": "Esta fila no tiene tarifas, así que se omite"
+        "skipped_blank": "Esta fila no tiene tarifas, así que se omite",
+        "skipped_kept": "Omitida: mantiene su tarifa actual"
       },
       "change": {
         "new": "Nueva",

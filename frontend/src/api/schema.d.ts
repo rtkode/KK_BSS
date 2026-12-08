@@ -2059,8 +2059,11 @@ export interface paths {
         /**
          * Import Cards
          * @description Check a CSV / Excel file and show what it would change (apply=false), or save it as
-         *     draft version(s) (apply=true; nothing is saved while any row has an error). An Effective
-         *     Date column makes one version per date; otherwise effective_from is used.
+         *     draft version(s) (apply=true). While any row has an error nothing is saved, unless
+         *     skip_errors=true: then those rows are left out and the rest is saved. In a full price list
+         *     a skipped row whose country is known keeps that country's current rate (its line is carried
+         *     over unchanged); the preview always shows the result of skipping. An Effective Date column
+         *     makes one version per date; otherwise effective_from is used.
          */
         post: operations["import_cards_api_v1_suppliers__supplier_id__rate_cards_import_post"];
         delete?: never;
@@ -8831,6 +8834,11 @@ export interface components {
              * @default false
              */
             apply: boolean;
+            /**
+             * Skip Errors
+             * @default false
+             */
+            skip_errors: boolean;
         };
         /** Body_import_file_api_v1_inventory_imports_post */
         Body_import_file_api_v1_inventory_imports_post: {
@@ -16141,6 +16149,16 @@ export interface components {
             preview: components["schemas"]["RateLineOut"][];
             /** Created */
             created: components["schemas"]["RateCardSummary"][];
+            /**
+             * Skipped
+             * @default 0
+             */
+            skipped: number;
+            /**
+             * Kept
+             * @default 0
+             */
+            kept: number;
         };
         /** RateIn */
         RateIn: {

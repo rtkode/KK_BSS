@@ -178,6 +178,51 @@ def test_file_errors_are_listed_and_block_the_import(admin: Session) -> None:
     assert _upload(admin, sid, b"x", filename="rates.pdf").status_code == 422
 
 
+def test_skip_rows_with_errors_and_import_the_rest(admin: Session) -> None:
+    sid = _supplier(admin)
+    base = TEMPLATE + "France,0.006,0.001,0.02,0.015\n"
+    done = _upload(admin, sid, base, apply=True, effective_from=TODAY.isoformat()).json()
+    admin.post(f"{API}/{sid}/rate-cards/{done['created'][0]['id']}/publish")
+
+    # A full list with two bad rows: an unknown country and a bad UK rate.
+    bad = (
+        "Country Name,Data/MB,SMS,Voice MO,Voice MT\n"
+        "United States,0.004,0.001,0.02,0.015\n"
+        "United Kingdom,abc,0.0009,0.018,0.014\n"
+        "Congo,0.01,0.002,0.03,0.02\n"
+    )
+    pre = _upload(admin, sid, bad, effective_from=SOON.isoformat()).json()
+    assert sorted(e["row"] for e in pre["errors"]) == [3, 4]
+    assert pre["skipped"] == 2 and pre["kept"] == 1
+    # Skipping keeps the UK's current rate; France isn't in the file, so it ends.
+    assert pre["versions"][0]["lines"] == 2
+    assert pre["versions"][0]["changes"] == {"new": 0, "removed": 1, "up": 0, "down": 1,
+                                             "mixed": 0, "same": 1}  # fmt: skip
+    assert {w["row"]: w["messages"] for w in pre["warnings"]}[3] == ["skipped_kept"]
+
+    # Without skip_errors nothing is saved.
+    blocked = _upload(admin, sid, bad, effective_from=SOON.isoformat(), apply=True)
+    assert blocked.status_code == 422 and blocked.json()["detail"] == "rate_file_has_errors"
+    ok = _upload(admin, sid, bad, effective_from=SOON.isoformat(), apply=True,
+                 skip_errors="true").json()  # fmt: skip
+    card = ok["created"][0]
+    assert card["lines"] == 2 and ok["skipped"] == 2
+    lines = _by_country(admin.get(f"{API}/{sid}/rate-cards/{card['id']}").json()["items"])
+    assert sorted(lines) == ["GB", "US"]
+    assert lines["GB"]["data_per_mb"] == 0.0045 and lines["US"]["data_per_mb"] == 0.004
+
+    # Changes only: a skipped row simply changes nothing.
+    part = _upload(admin, sid, bad, mode="partial", effective_from=SOON.isoformat(),
+                   apply=True, skip_errors="true").json()  # fmt: skip
+    assert part["kept"] == 0 and part["created"][0]["lines"] == 1
+
+    # A file where every row is bad has nothing to import, even when skipping.
+    worse = "Country Name,Data/MB\nCongo,0.01\n"
+    none = _upload(admin, sid, worse, effective_from=SOON.isoformat(), apply=True,
+                   skip_errors="true")  # fmt: skip
+    assert none.status_code == 422
+
+
 def test_excel_download_can_be_uploaded_again(admin: Session) -> None:
     sid = _supplier(admin)
     done = _upload(admin, sid, TEMPLATE, apply=True, effective_from=TODAY.isoformat()).json()

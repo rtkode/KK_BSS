@@ -151,6 +151,10 @@ class RateImportResult(BaseModel):
     versions: list[ImportVersion]
     preview: list[RateLineOut]
     created: list[RateCardSummary]
+    # Rows with errors that skip_errors leaves out, and (full price list) the current lines
+    # kept for them so a skipped row doesn't end its country's rate.
+    skipped: int = 0
+    kept: int = 0
 
 
 class LineForm(RateValues):
@@ -794,10 +798,14 @@ def import_cards(
     name: Annotated[str | None, Form(max_length=120)] = None,
     notes: Annotated[str | None, Form(max_length=2000)] = None,
     apply: Annotated[bool, Form()] = False,
+    skip_errors: Annotated[bool, Form()] = False,
 ) -> RateImportResult:
     """Check a CSV / Excel file and show what it would change (apply=false), or save it as
-    draft version(s) (apply=true; nothing is saved while any row has an error). An Effective
-    Date column makes one version per date; otherwise effective_from is used."""
+    draft version(s) (apply=true). While any row has an error nothing is saved, unless
+    skip_errors=true: then those rows are left out and the rest is saved. In a full price list
+    a skipped row whose country is known keeps that country's current rate (its line is carried
+    over unchanged); the preview always shows the result of skipping. An Effective Date column
+    makes one version per date; otherwise effective_from is used."""
     sup = _supplier(db, supplier_id)
     limit = settings.max_upload_bytes * 5
     data = file.file.read(limit + 1)
@@ -849,17 +857,27 @@ def import_cards(
     versions: list[ImportVersion] = []
     preview: list[RateLineOut] = []
     warn_rows: dict[int, list[str]] = {ln.row: list(ln.warnings) for ln in parsed if ln.warnings}
+    kept: dict[date, list[tuple[svc.Key, svc.Effective]]] = {}
     for d in sorted(groups):
         probe = SupplierRateCard(id="probe", status="draft", mode=mode, effective_from=d,
                                  currency=ccy, lines=[])  # fmt: skip
         prior = svc.before(cards, probe)
-        items, removed, counts = _diff_lines(sup, mode, [
-            (None, ln.iso2 or "", ln.network, ln.mccmnc, ln.rates, ln.notes)
-            for ln in groups[d]], prior)  # fmt: skip
-        for ln, item in zip(groups[d], items, strict=True):
+        if mode == "full":
+            kept[d] = _kept_lines(parsed, groups[d], prior, d)
+            for ln in parsed:
+                if ln.errors and ln.key in {k for k, _ in kept[d]}:
+                    warn_rows[ln.row] = [*warn_rows.get(ln.row, []), "skipped_kept"]
+        rows: list[tuple[str | None, str, str, str, dict[str, Decimal | None], str | None]] = [
+            (None, ln.iso2 or "", ln.network, ln.mccmnc, ln.rates, ln.notes) for ln in groups[d]
+        ]
+        rows += [(None, e.line.country_iso2, e.line.network, e.line.mccmnc, svc.rates_of(e.line),
+                  e.line.notes) for _, e in kept.get(d, [])]  # fmt: skip
+        items, removed, counts = _diff_lines(sup, mode, rows, prior)
+        for ln, item in zip(groups[d], items, strict=False):
             if item.warnings:
                 warn_rows[ln.row] = [*warn_rows.get(ln.row, []), *item.warnings]
-        versions.append(ImportVersion(effective_from=d, mode=mode, lines=len(groups[d]),
+        versions.append(ImportVersion(effective_from=d, mode=mode,
+                                      lines=len(groups[d]) + len(kept.get(d, [])),
                                       changes=counts))  # fmt: skip
         if len(preview) < 500:
             preview += (items + removed)[: 500 - len(preview)]
@@ -870,7 +888,7 @@ def import_cards(
 
     created: list[RateCardSummary] = []
     if apply:
-        if errors or not groups:
+        if (errors and not skip_errors) or not groups:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "rate_file_has_errors")
         new_cards: list[SupplierRateCard] = []
         svc.remember_networks(
@@ -882,7 +900,11 @@ def import_cards(
                 status="draft", currency=ccy, effective_from=d, notes=notes, source="upload",
                 source_file=(file.filename or "")[:255] or None, created_by=ctx.user.email,
                 lines=[SupplierRate(country_iso2=ln.iso2, network=ln.network, mccmnc=ln.mccmnc,
-                                    notes=ln.notes, **ln.rates) for ln in groups[d]],
+                                    notes=ln.notes, **ln.rates) for ln in groups[d]] + [
+                       SupplierRate(country_iso2=e.line.country_iso2, network=e.line.network,
+                                    mccmnc=e.line.mccmnc, notes=e.line.notes,
+                                    **{r: getattr(e.line, r) for r in svc.RATES})
+                       for _, e in kept.get(d, [])],
             )  # fmt: skip
             db.add(card)
             db.flush()
@@ -892,8 +914,30 @@ def import_cards(
         created = [_summary(c, all_cards, _today()) for c in new_cards]
     return RateImportResult(
         applied=apply, rows=len(parsed), errors=errors, warnings=warnings, notes=notes_out,
-        versions=versions, preview=preview, created=created,
+        versions=versions, preview=preview, created=created, skipped=len(errors),
+        kept=len({k for g in kept.values() for k, _ in g}),
     )  # fmt: skip
+
+
+def _kept_lines(
+    parsed: list[svc.ParsedLine],
+    group: list[svc.ParsedLine],
+    prior: dict[svc.Key, svc.Effective],
+    day: date,
+) -> list[tuple[svc.Key, svc.Effective]]:
+    """In a full price list, the lines in force for rows that are skipped for an error, so the
+    new version keeps them as they are rather than ending them. Only rows whose country is
+    known (and dated this day, or not dated at all) are matched; a line the file also prices
+    on another row is not doubled."""
+    taken = {ln.key for ln in group}
+    out: dict[svc.Key, svc.Effective] = {}
+    for ln in parsed:
+        if not ln.errors or not ln.iso2 or ln.effective_from not in (day, None):
+            continue
+        k = ln.key
+        if k in prior and k not in taken:
+            out[k] = prior[k]
+    return list(out.items())
 
 
 @router.get("/{supplier_id}/rate-cards/{card_id}", response_model=RateCardDetail)

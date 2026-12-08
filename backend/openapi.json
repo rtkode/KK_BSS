@@ -5861,7 +5861,7 @@
           "supplier rates"
         ],
         "summary": "Import Cards",
-        "description": "Check a CSV / Excel file and show what it would change (apply=false), or save it as\ndraft version(s) (apply=true; nothing is saved while any row has an error). An Effective\nDate column makes one version per date; otherwise effective_from is used.",
+        "description": "Check a CSV / Excel file and show what it would change (apply=false), or save it as\ndraft version(s) (apply=true). While any row has an error nothing is saved, unless\nskip_errors=true: then those rows are left out and the rest is saved. In a full price list\na skipped row whose country is known keeps that country's current rate (its line is carried\nover unchanged); the preview always shows the result of skipping. An Effective Date column\nmakes one version per date; otherwise effective_from is used.",
         "operationId": "import_cards_api_v1_suppliers__supplier_id__rate_cards_import_post",
         "parameters": [
           {
@@ -29289,6 +29289,11 @@
           "apply": {
             "type": "boolean",
             "title": "Apply",
+            "default": false
+          },
+          "skip_errors": {
+            "type": "boolean",
+            "title": "Skip Errors",
             "default": false
           }
         },
@@ -52890,6 +52895,16 @@
             },
             "type": "array",
             "title": "Created"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped",
+            "default": 0
+          },
+          "kept": {
+            "type": "integer",
+            "title": "Kept",
+            "default": 0
           }
         },
         "type": "object",
