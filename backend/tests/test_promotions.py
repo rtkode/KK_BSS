@@ -34,7 +34,7 @@ def _shop(admin: Session) -> tuple[str, dict[str, Any], dict[str, Any]]:
     out = []
     for b in (asia, india):
         c = admin.post(CATS, params={"tenant_id": pid}, json=b).json()
-        r = admin.post(f"{CATS}/{c['id']}/status", json={"status": "active"})
+        r = admin.post(f"{CATS}/{c['id']}/status", json={"status": "active", "confirm_live": True})
         assert r.status_code == 200, r.text
         out.append(r.json())
     return pid, out[0], out[1]

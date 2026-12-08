@@ -7223,6 +7223,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ConfirmLiveIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -33437,6 +33454,11 @@
             "type": "array",
             "maxItems": 500,
             "title": "Bundles"
+          },
+          "confirm_live": {
+            "type": "boolean",
+            "title": "Confirm Live",
+            "default": false
           }
         },
         "type": "object",
@@ -33525,6 +33547,11 @@
           "confirm_below_cost": {
             "type": "boolean",
             "title": "Confirm Below Cost",
+            "default": false
+          },
+          "confirm_live": {
+            "type": "boolean",
+            "title": "Confirm Live",
             "default": false
           }
         },
@@ -35679,6 +35706,17 @@
         ],
         "title": "Confirm",
         "description": "Re-entered credentials: proof that the signed-in Super Admin really wants this step."
+      },
+      "ConfirmLiveIn": {
+        "properties": {
+          "confirm_live": {
+            "type": "boolean",
+            "title": "Confirm Live",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "ConfirmLiveIn"
       },
       "ConnectionForm": {
         "properties": {

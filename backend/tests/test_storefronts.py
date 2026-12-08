@@ -69,7 +69,8 @@ def _shop_partner(admin: Session) -> tuple[str, dict[str, Any]]:
     pid, sid = _live_partner(admin)
     c = admin.post(CATS, params={"tenant_id": pid}, json=cat_body(sid)).json()
     r = admin.post(
-        f"{CATS}/{c['id']}/status", json={"status": "active", "confirm_below_cost": True}
+        f"{CATS}/{c['id']}/status",
+        json={"status": "active", "confirm_below_cost": True, "confirm_live": True},
     )
     assert r.status_code == 200, r.text
     return pid, r.json()
@@ -406,7 +407,8 @@ def test_bundles_follow_the_plans_the_supplier_offers(admin: Session) -> None:
     c = admin.post(CATS, params={"tenant_id": pid}, json=body)
     assert c.status_code == 201, c.text
     r = admin.post(f"{CATS}/{c.json()['id']}/status",
-                   json={"status": "active", "confirm_below_cost": True})  # fmt: skip
+                   json={"status": "active", "confirm_below_cost": True,
+                         "confirm_live": True})  # fmt: skip
     assert r.status_code == 200, r.text
     admin.put(f"{API}/{pid}", json={"template_id": t["id"], "display_name": "Nova"})
     assert admin.post(f"{PARTNERS}/{pid}/activate").status_code == 200

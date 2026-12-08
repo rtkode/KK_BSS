@@ -17,6 +17,7 @@ import {
   sizeLabel, useBaseRates, useCatalogue, useCatalogues, type Avgs, type CatalogueDetail, type CountryRate, type Kind, type PriceRule,
   type RateKey, type Service,
 } from "./catalogues";
+import { LiveConfirm, liveChanges, type LiveKind } from "./LiveConfirm";
 
 type Form = {
   name: string; description: string; image_url: string; icon: string; is_popular: boolean; is_favorite: boolean;
@@ -84,6 +85,8 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<null | number>(null);
   const [askDelete, setAskDelete] = useState(false);
+  // What waits for the firm confirmation before it reaches customers.
+  const [ask, setAsk] = useState<LiveKind | null>(null);
   const [params] = useSearchParams();
   const [step, setStep] = useState(() => {
     const n = Number(params.get("step"));
@@ -116,7 +119,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
   const body = () => ({
     name: form.name, description: form.description || null, image_url: form.image_url || null, icon: form.icon || null,
     is_popular: form.is_popular, is_favorite: form.is_favorite, kind: form.kind, region_id: form.region_id,
-    supplier_id: form.supplier_id ?? "", countries: form.countries, sort_order: form.sort_order,
+    supplier_id: form.supplier_id ?? "", countries: form.countries, sort_order: form.sort_order, confirm_live: false,
     bundles: costed.map((r, i) => ({
       id: r.id, name: r.name || null, service: r.service, data_amount: r.data_amount, data_unit: r.data_unit,
       voice_minutes: r.service === "full" ? r.voice_minutes : null, sms_count: r.service === "full" ? r.sms_count : null,
@@ -132,33 +135,52 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
     if (!detail) nav(`/catalogues/${c.id}?step=${at ?? step}`, { replace: true });
     else { const next = fromDetail(c); setForm(next.form); setRows(next.rows); }
   };
-  const fail = (e: Error) => setError(e.message);
+  const conflict = (e: Error) => {
+    const d = e instanceof ApiError && e.status === 409 && Array.isArray(e.detail) ? (e.detail as unknown[]) : [];
+    return typeof d[0] === "string" ? { code: d[0], arg: d[1] } : null;
+  };
+  // The server refuses a live change that wasn't confirmed (say it went on sale in another tab): ask then.
+  const fail = (e: Error) => {
+    if (conflict(e)?.code === "confirm_live") { setError(null); setAsk("update"); }
+    else { setAsk(null); setError(e.message); }
+  };
   const savedId = useRef<string | null>(detail?.id ?? null);
-  const saveCall = () => savedId.current
-    ? call(api.PUT("/api/v1/catalogues/{catalogue_id}", { params: { path: { catalogue_id: savedId.current } }, body: body() }))
+  const saveCall = (live = false) => savedId.current
+    ? call(api.PUT("/api/v1/catalogues/{catalogue_id}", { params: { path: { catalogue_id: savedId.current } }, body: { ...body(), confirm_live: live } }))
     : call(api.POST("/api/v1/catalogues", { params: { query: { tenant_id: tenantId } }, body: body() }));
 
-  const save = useMutation({ mutationFn: saveCall, onSuccess: (c) => after(c), onError: fail });
+  const save = useMutation({ mutationFn: (live: boolean) => saveCall(live), onSuccess: (c) => { setAsk(null); after(c); }, onError: fail });
+  const isLive = detail?.status === "active";
+  const askOrSave = () => (isLive ? setAsk("update") : save.mutate(false));
   // Save (when needed) and change the status in one go, so "Put on sale" works from a new catalogue too.
   const status = useMutation({
-    mutationFn: async (v: { status: "active" | "inactive" | "draft"; confirm?: boolean }) => {
+    mutationFn: async (v: { status: "active" | "inactive" | "draft"; confirm?: boolean; live?: boolean }) => {
+      const to = (id: string) => call(api.POST("/api/v1/catalogues/{catalogue_id}/status", {
+        params: { path: { catalogue_id: id } }, body: { status: v.status, confirm_below_cost: !!v.confirm, confirm_live: !!v.live },
+      }));
+      // Taking it off sale comes first, so unsaved edits are kept as a draft, not published.
+      if (v.status !== "active" && isLive && savedId.current) {
+        const off = await to(savedId.current);
+        return dirty ? saveCall() : off;
+      }
       if (!savedId.current || dirty) {
         const c = await saveCall();
         savedId.current = c.id;
         setDirty(false);
       }
-      return call(api.POST("/api/v1/catalogues/{catalogue_id}/status", { params: { path: { catalogue_id: savedId.current! } }, body: { status: v.status, confirm_below_cost: !!v.confirm } }));
+      return to(savedId.current!);
     },
-    onSuccess: (c) => { setConfirm(null); after(c, LAST); },
+    onSuccess: (c) => { setConfirm(null); setAsk(null); after(c, LAST); },
     onError: (e: Error) => {
-      const d = e instanceof ApiError && Array.isArray(e.detail) ? (e.detail as unknown[]) : [];
-      if (e instanceof ApiError && e.status === 409 && d[0] === "below_cost") setConfirm(Number(d[1] ?? 1));
+      const c = conflict(e);
+      if (c?.code === "below_cost") { setAsk(null); setConfirm(Number(c.arg ?? 1)); }
+      else if (c?.code === "confirm_live") { setError(null); setAsk("publish"); }
       else fail(e);
     },
   });
   const recost = useMutation({
-    mutationFn: () => call(api.POST("/api/v1/catalogues/{catalogue_id}/recost", { params: { path: { catalogue_id: detail!.id } } })),
-    onSuccess: (r) => after(r.catalogue), onError: fail,
+    mutationFn: (live: boolean) => call(api.POST("/api/v1/catalogues/{catalogue_id}/recost", { params: { path: { catalogue_id: detail!.id } }, body: { confirm_live: live } })),
+    onSuccess: (r) => { setAsk(null); after(r.catalogue); }, onError: fail,
   });
   const copy = useMutation({
     mutationFn: () => call(api.POST("/api/v1/catalogues/{catalogue_id}/copy", { params: { path: { catalogue_id: detail!.id } } })),
@@ -258,7 +280,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-sky-50 px-4 py-3 text-sm text-sky-900 ring-1 ring-sky-200">
           <AlertTriangle className="size-4 shrink-0" />
           <span className="flex-1">{t("catalogues.editor.drift", { count: drift })}</span>
-          {manage && <Button variant="secondary" busy={recost.isPending} disabled={dirty} onClick={() => recost.mutate()}><RefreshCw className="size-4" />{t("catalogues.editor.recost")}</Button>}
+          {manage && <Button variant="secondary" busy={recost.isPending} disabled={dirty} onClick={() => (isLive ? setAsk("recost") : recost.mutate(false))}><RefreshCw className="size-4" />{t("catalogues.editor.recost")}</Button>}
         </div>
       )}
 
@@ -295,7 +317,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
           </p>
           <div className="ml-auto flex flex-wrap gap-2">
             {manage && (dirty || !detail) && (
-              <Button variant="secondary" busy={save.isPending} disabled={!canSave} title={!canSave ? t("catalogues.steps.saveNeeds") : undefined} onClick={() => save.mutate()}>
+              <Button variant="secondary" busy={save.isPending} disabled={!canSave} title={!canSave ? t("catalogues.steps.saveNeeds") : undefined} onClick={askOrSave}>
                 <Save className="size-4" />{detail ? t("catalogues.editor.save") : t("catalogues.steps.saveDraft")}
               </Button>
             )}
@@ -304,7 +326,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
             ) : manage && detail?.status === "active" ? (
               <Button variant="secondary" busy={status.isPending} onClick={() => status.mutate({ status: "inactive" })}>{t("catalogues.editor.deactivate")}</Button>
             ) : manage ? (
-              <Button busy={status.isPending} disabled={firstBad !== -1} onClick={() => status.mutate({ status: "active" })}>
+              <Button busy={status.isPending} disabled={firstBad !== -1} onClick={() => { setError(null); setAsk("publish"); }}>
                 <Rocket className="size-4" />{dirty || !detail ? t("catalogues.steps.saveAndSell") : t("catalogues.editor.activate")}
               </Button>
             ) : null}
@@ -317,9 +339,21 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
           <p className="text-sm text-slate-600">{t("catalogues.editor.belowBody", { count: confirm })}</p>
           <div className="mt-5 flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setConfirm(null)}>{t("common.cancel")}</Button>
-            <Button busy={status.isPending} onClick={() => status.mutate({ status: "active", confirm: true })}>{t("catalogues.editor.belowGo")}</Button>
+            <Button busy={status.isPending} onClick={() => status.mutate({ status: "active", confirm: true, live: true })}>{t("catalogues.editor.belowGo")}</Button>
           </div>
         </Modal>
+      )}
+      {ask && (
+        <LiveConfirm kind={ask} name={detail?.name ?? form.name.trim()} below={below} drift={drift}
+          lines={liveChanges(t, ask, detail, form, costed, currency, (iso) => names.country({ iso2: iso, name: table.get(iso)?.name ?? iso }))}
+          busy={save.isPending || status.isPending || recost.isPending} error={error}
+          onClose={() => setAsk(null)}
+          onConfirm={() => {
+            setError(null);
+            if (ask === "recost") recost.mutate(true);
+            else if (ask === "publish") status.mutate({ status: "active", confirm: below > 0, live: true });
+            else save.mutate(true);
+          }} />
       )}
       {askDelete && detail && (
         <Modal title={t("catalogues.editor.deleteTitle")} onClose={() => setAskDelete(false)}>

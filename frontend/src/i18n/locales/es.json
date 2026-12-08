@@ -4803,6 +4803,52 @@
         "platform": "Plataforma"
       },
       "total": "Total"
+    },
+    "live": {
+      "title": {
+        "publish": "¿Poner este catálogo a la venta?",
+        "update": "¿Publicar cambios en un catálogo a la venta?",
+        "recost": "¿Actualizar costes en un catálogo a la venta?"
+      },
+      "intro": {
+        "publish": "Los clientes podrán comprar todo lo que aparece abajo de {name} en cuanto confirmes. Revisa antes cada plan y precio.",
+        "update": "{name} está a la venta. Los clientes ven estos cambios en cuanto confirmas, así que revísalos antes.",
+        "recost": "{name} está a la venta. Actualizar los costes desde la tarifa también mueve cada precio fijado por margen, y los clientes ven los nuevos precios al momento."
+      },
+      "goesOnSale_one": "{count} paquete sale a la venta:",
+      "goesOnSale_other": "{count} paquetes salen a la venta:",
+      "whatChanges": "Lo que verán cambiar los clientes",
+      "noVisible": "No cambia nada que vean los clientes (solo el orden o los nombres de los paquetes).",
+      "more_one": "…y {count} cambio más",
+      "more_other": "…y {count} cambios más",
+      "renamed": "Nombre cambiado de {from} a {to}",
+      "details": "Cambiado: {list}",
+      "field": {
+        "description": "descripción",
+        "image": "imagen",
+        "icon": "icono",
+        "tags": "etiquetas Popular / Favorito",
+        "kind": "tipo de catálogo",
+        "supplier": "proveedor"
+      },
+      "countriesAdded": "Países añadidos: {list}",
+      "countriesRemoved": "Países quitados: {list}",
+      "newBundle": "Nuevo paquete a la venta: {bundle} a {price}",
+      "switchedOn": "De nuevo a la venta: {bundle} a {price}",
+      "switchedOff": "Retirado de la venta: {bundle}",
+      "removed": "Eliminado: {bundle}",
+      "bundleChanged": "Paquete cambiado: {from} → {to}",
+      "priceChanged": "Precio de {bundle}: {from} → {to}",
+      "below_one": "{count} paquete a la venta tiene un precio por debajo de lo que te cuesta.",
+      "below_other": "{count} paquetes a la venta tienen un precio por debajo de lo que te cuestan.",
+      "voiceSms": "{minutes} min, {sms} SMS",
+      "typeName": "Escribe el nombre del catálogo para confirmar: {name}",
+      "agree": "Tengo autorización para poner a la venta estos planes y precios.",
+      "go": {
+        "publish": "Poner a la venta",
+        "update": "Publicar cambios",
+        "recost": "Actualizar costes y precios"
+      }
     }
   },
   "promos": {

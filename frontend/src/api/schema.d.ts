@@ -10137,6 +10137,11 @@ export interface components {
             sort_order: number;
             /** Bundles */
             bundles?: components["schemas"]["BundleIn"][];
+            /**
+             * Confirm Live
+             * @default false
+             */
+            confirm_live: boolean;
         };
         /** CatalogueRegion */
         CatalogueRegion: {
@@ -10172,6 +10177,11 @@ export interface components {
              * @default false
              */
             confirm_below_cost: boolean;
+            /**
+             * Confirm Live
+             * @default false
+             */
+            confirm_live: boolean;
         };
         /** CatalogueSummary */
         CatalogueSummary: {
@@ -10812,6 +10822,14 @@ export interface components {
              * @constant
              */
             confirm: true;
+        };
+        /** ConfirmLiveIn */
+        ConfirmLiveIn: {
+            /**
+             * Confirm Live
+             * @default false
+             */
+            confirm_live: boolean;
         };
         /** ConnectionForm */
         ConnectionForm: {
@@ -25642,7 +25660,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ConfirmLiveIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

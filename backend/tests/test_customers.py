@@ -31,7 +31,8 @@ def _shop(admin: Session) -> dict[str, Any]:
     assert r.status_code == 200, r.text
     c = admin.post(CATS, params={"tenant_id": pid}, json=cat_body(sid)).json()
     r = admin.post(f"{CATS}/{c['id']}/status", json={"status": "active",
-                                                     "confirm_below_cost": True})  # fmt: skip
+                                                     "confirm_below_cost": True,
+                                                     "confirm_live": True})  # fmt: skip
     assert r.status_code == 200, r.text
     t = upload(admin, make_zip()).json()
     assert admin.put(f"{SHOPS}/{pid}", json={"template_id": t["id"]}).status_code == 200

@@ -85,9 +85,10 @@ def test_regional_bundles_cost_the_average_rate(admin: Session) -> None:
     assert c["status"] == "draft" and c["below_cost"] == 1 and c["price_from"] == 60
 
     # Selling below cost has to be confirmed before it goes on sale.
-    r = admin.post(f"{API}/{c['id']}/status", json={"status": "active"})
+    r = admin.post(f"{API}/{c['id']}/status", json={"status": "active", "confirm_live": True})
     assert r.status_code == 409 and "below_cost" in r.text
-    r = admin.post(f"{API}/{c['id']}/status", json={"status": "active", "confirm_below_cost": True})
+    r = admin.post(f"{API}/{c['id']}/status", json={"status": "active", "confirm_below_cost": True,
+                                                    "confirm_live": True})  # fmt: skip
     assert r.status_code == 200 and r.json()["status"] == "active"
     assert admin.delete(f"{API}/{c['id']}").status_code == 422
 
@@ -117,6 +118,43 @@ def test_regional_bundles_cost_the_average_rate(admin: Session) -> None:
     acc = next(a for a in admin.get(f"{API}/accounts").json() if a["id"] == pid)
     assert (acc["catalogues"], acc["on_sale"], acc["drafts"]) == (4, 1, 3)
     assert (acc["bundles"], acc["countries"], acc["below_cost"]) == (2, 2, 1)
+
+
+def test_live_changes_need_a_firm_confirmation(admin: Session) -> None:
+    """Nothing goes on sale, and nothing on sale changes, without confirm_live."""
+    pid, sid = _live_partner(admin)
+    c = admin.post(API, params={"tenant_id": pid}, json=_body(sid)).json()
+    url = f"{API}/{c['id']}"
+
+    # A draft saves freely.
+    assert admin.put(url, json=_body(sid, name="Asia Max")).status_code == 200
+
+    # Putting it on sale needs the confirmation, as well as the below-cost one.
+    r = admin.post(f"{url}/status", json={"status": "active", "confirm_below_cost": True})
+    assert r.status_code == 409 and r.json()["detail"] == ["confirm_live", "draft"]
+    assert admin.get(url).json()["status"] == "draft"
+    r = admin.post(f"{url}/status", json={"status": "active", "confirm_below_cost": True,
+                                          "confirm_live": True})  # fmt: skip
+    assert r.status_code == 200 and r.json()["status"] == "active"
+
+    # Once it's on sale, a save without it changes nothing.
+    cheap = _body(sid, bundles=[{"service": "data", "data_amount": 5, "data_unit": "GB",
+                                 "validity_days": 30, "price": 1}])  # fmt: skip
+    r = admin.put(url, json=cheap)
+    assert r.status_code == 409 and r.json()["detail"] == ["confirm_live", "active"]
+    after = admin.get(url).json()
+    assert after["name"] == "Asia Max" and len(after["items"]) == 2
+    r = admin.put(url, json=cheap | {"confirm_live": True})
+    assert r.status_code == 200 and [i["price"] for i in r.json()["items"]] == [1]
+
+    # Refreshing costs moves margin prices on sale, so it needs it too.
+    assert admin.post(f"{url}/recost").status_code == 409
+    assert admin.post(f"{url}/recost", json={"confirm_live": True}).status_code == 200
+
+    # Taking it off sale is always allowed, and then it saves freely again.
+    assert admin.post(f"{url}/status", json={"status": "inactive"}).status_code == 200
+    assert admin.put(url, json=_body(sid)).status_code == 200
+    assert admin.post(f"{url}/recost").status_code == 200
 
 
 def test_countries_follow_the_type_and_the_rate_card(admin: Session) -> None:

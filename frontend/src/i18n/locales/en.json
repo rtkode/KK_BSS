@@ -4539,6 +4539,52 @@
         "platform": "Platform"
       },
       "total": "Total"
+    },
+    "live": {
+      "title": {
+        "publish": "Put this catalogue on sale?",
+        "update": "Publish changes to a live catalogue?",
+        "recost": "Refresh costs on a live catalogue?"
+      },
+      "intro": {
+        "publish": "Customers can buy everything below from {name} as soon as you confirm. Check every plan and price first.",
+        "update": "{name} is on sale. Customers see these changes the moment you confirm, so check them first.",
+        "recost": "{name} is on sale. Refreshing costs from the rate card also moves every price set by a margin, and customers see the new prices straight away."
+      },
+      "goesOnSale_one": "{count} bundle goes on sale:",
+      "goesOnSale_other": "{count} bundles go on sale:",
+      "whatChanges": "What customers will see change",
+      "noVisible": "Nothing customers see changes (the order of bundles or their names only).",
+      "more_one": "…and {count} more change",
+      "more_other": "…and {count} more changes",
+      "renamed": "Renamed from {from} to {to}",
+      "details": "Changed: {list}",
+      "field": {
+        "description": "description",
+        "image": "picture",
+        "icon": "icon",
+        "tags": "Popular / Favourite tags",
+        "kind": "catalogue type",
+        "supplier": "supplier"
+      },
+      "countriesAdded": "Countries added: {list}",
+      "countriesRemoved": "Countries removed: {list}",
+      "newBundle": "New bundle on sale: {bundle} at {price}",
+      "switchedOn": "Back on sale: {bundle} at {price}",
+      "switchedOff": "Taken off sale: {bundle}",
+      "removed": "Removed: {bundle}",
+      "bundleChanged": "Bundle changed: {from} → {to}",
+      "priceChanged": "Price of {bundle}: {from} → {to}",
+      "below_one": "{count} bundle on sale is priced below what it costs you.",
+      "below_other": "{count} bundles on sale are priced below what they cost you.",
+      "voiceSms": "{minutes} min, {sms} SMS",
+      "typeName": "Type the catalogue name to confirm: {name}",
+      "agree": "I'm authorised to put these plans and prices on sale.",
+      "go": {
+        "publish": "Put on sale",
+        "update": "Publish changes",
+        "recost": "Refresh costs and prices"
+      }
     }
   },
   "promos": {

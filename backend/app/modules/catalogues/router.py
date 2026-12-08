@@ -250,6 +250,9 @@ class CatalogueIn(BaseModel):
     countries: list[str] = Field(default_factory=list, max_length=300)
     sort_order: int = 0
     bundles: list[BundleIn] = Field(default_factory=list, max_length=500)
+    # A catalogue on sale changes for customers the moment it's saved, so that has to be
+    # confirmed on purpose: without it the save is refused with 409 ["confirm_live"].
+    confirm_live: bool = False
 
     @field_validator("name", "description", "image_url", "icon", mode="before")
     @classmethod
@@ -270,9 +273,20 @@ class CatalogueIn(BaseModel):
 class CatalogueStatusIn(BaseModel):
     status: Literal["draft", "active", "inactive"]
     confirm_below_cost: bool = False
+    confirm_live: bool = False  # putting it on sale has to be confirmed on purpose
+
+
+class ConfirmLiveIn(BaseModel):
+    confirm_live: bool = False
 
 
 # ---------------------------------------------------------------- helpers
+
+
+def _need_live_confirm(c: PartnerCatalogue, confirmed: bool) -> None:
+    """Nothing reaches customers by accident: a change that goes live needs confirm_live."""
+    if not confirmed:
+        raise HTTPException(status.HTTP_409_CONFLICT, ["confirm_live", c.status])
 
 
 def _bad(msg: str) -> HTTPException:
@@ -693,12 +707,15 @@ def get_one(catalogue_id: str, db: DbDep, ctx: ViewCtx) -> CatalogueDetail:
 def save(catalogue_id: str, body: CatalogueIn, db: DbDep, ctx: ManageCtx,
          meta: MetaDep) -> CatalogueDetail:  # fmt: skip
     c, t = _catalogue(db, ctx, catalogue_id)
+    live = c.status == "active"
+    if live:
+        _need_live_confirm(c, body.confirm_live)
     rc = _Ctx(db, t)
     before = _snap(c)
     _apply(db, c, body, rc)
     c.updated_by = ctx.user.email
     db.flush()
-    _record(db, meta, ctx, c, "catalogue.updated", before)
+    _record(db, meta, ctx, c, "catalogue.live_updated" if live else "catalogue.updated", before)
     db.commit()
     return _detail(c, rc, ctx)
 
@@ -711,6 +728,8 @@ def set_status(catalogue_id: str, body: CatalogueStatusIn, db: DbDep, ctx: Manag
     rc = _Ctx(db, t)
     before = _snap(c)
     if body.status == "active":
+        if c.status != "active":
+            _need_live_confirm(c, body.confirm_live)
         avg = rc.avg(c)
         for b in c.bundles:
             svc.recost(b, avg)
@@ -729,9 +748,12 @@ class Recosted(BaseModel):
 
 
 @router.post("/{catalogue_id}/recost", response_model=Recosted)
-def recost(catalogue_id: str, db: DbDep, ctx: ManageCtx, meta: MetaDep) -> Recosted:
+def recost(catalogue_id: str, db: DbDep, ctx: ManageCtx, meta: MetaDep,
+           body: ConfirmLiveIn | None = None) -> Recosted:  # fmt: skip
     """Take every bundle's cost again from today's rate card; prices set by a margin follow."""
     c, t = _catalogue(db, ctx, catalogue_id)
+    if c.status == "active":  # prices set by a margin change on sale
+        _need_live_confirm(c, body is not None and body.confirm_live)
     rc = _Ctx(db, t)
     before = _snap(c)
     avg = rc.avg(c)
