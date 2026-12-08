@@ -4615,9 +4615,11 @@
       "global": "Global"
     },
     "kindHint": {
-      "single": "Un solo país. Los planes cuestan las tarifas de ese país.",
+      "single": "Uno o varios países, cada uno a la venta por separado con su propio precio. Los paquetes cuestan las tarifas de cada país.",
       "regional": "Dos o más países, por ejemplo una región. Los planes cuestan la media de las tarifas de los países.",
-      "global": "Países de más de un continente. Los planes cuestan la media de las tarifas de todos los países."
+      "global": "Países de más de un continente. Los planes cuestan la media de las tarifas de todos los países.",
+      "regionalRegions": "Elige regiones. Cada región se vende por separado con su propio precio, con el coste medio de las tarifas de sus países.",
+      "globalRegions": "Elige regiones globales. Cada una se vende por separado con su propio precio, con el coste medio de las tarifas de sus países."
     },
     "service": {
       "data": "Solo datos",
@@ -4653,12 +4655,14 @@
       "onSale": "A la venta"
     },
     "rule": {
-      "single": "Un catálogo de un país tiene exactamente un país.",
+      "single": "Un catálogo de un solo país necesita al menos un país.",
       "regional": "Un catálogo regional necesita al menos dos países.",
       "global": "Un catálogo global necesita países de más de un continente.",
       "pct": "{value}% sobre coste",
       "amount": "+{value} sobre coste",
-      "typed": "Precio escrito"
+      "typed": "Precio escrito",
+      "regionalRegions": "Elige al menos una región.",
+      "globalRegions": "Elige al menos una región global."
     },
     "editor": {
       "newTitle": "Nuevo catálogo",
@@ -4711,7 +4715,14 @@
       "belowGo": "Poner a la venta igualmente",
       "deleteTitle": "¿Eliminar catálogo?",
       "deleteBody": "Se eliminarán {name} y sus planes. No se puede deshacer.",
-      "costsAt": "Coste a la tarifa media:"
+      "costsAt": "Coste a la tarifa media:",
+      "pickRegions": "Regiones",
+      "noRegions": "Este proveedor no tiene tarifa para ningún país de las regiones de este tipo.",
+      "regionCountries": "{count} de {total} países con tarifa",
+      "addRegionCountries": "Añadir los países de una región",
+      "addShown_one": "Añadir {count} mostrado",
+      "addShown_other": "Añadir {count} mostrados",
+      "covered": "Países cubiertos · {count}"
     },
     "rates": {
       "title": "Tus tarifas base",
@@ -4776,7 +4787,8 @@
       "checks": "¿Listo para vender?",
       "edit": "Editar",
       "editPrices": "Editar precios",
-      "noTags": "Sin etiquetas"
+      "noTags": "Sin etiquetas",
+      "needAreaPrice": "Cada paquete a la venta necesita un precio en cada país o región."
     },
     "dash": {
       "back": "Todos los socios",
@@ -4848,7 +4860,34 @@
         "publish": "Poner a la venta",
         "update": "Publicar cambios",
         "recost": "Actualizar costes y precios"
-      }
+      },
+      "inAreas_one": "en {count} lugar",
+      "inAreas_other": "en {count} lugares",
+      "regionsAdded": "Regiones añadidas: {list}",
+      "regionsRemoved": "Regiones quitadas: {list}",
+      "areaPriceChanged": "Precio de {bundle} en {area}: {from} → {to}"
+    },
+    "regionsN_one": "{count} región",
+    "regionsN_other": "{count} regiones",
+    "areas": {
+      "title": {
+        "single": "Precios por país",
+        "region": "Precios por región"
+      },
+      "hint": {
+        "single": "Cada país se vende a su propio precio: el margen del paquete sobre el coste de ese país, o un precio que escribas para él.",
+        "region": "Cada región se vende a su propio precio: el margen del paquete sobre el coste de la región, o un precio que escribas para ella."
+      },
+      "find": "Buscar",
+      "help": "Escribe un precio para fijarlo solo aquí; bórralo para volver a seguir al paquete.",
+      "priceIn": "Precio en {name}",
+      "typed": "Fijado aquí",
+      "reset": "Seguir al paquete",
+      "follows": "Sigue al paquete",
+      "cheapestCountry_one": "El coste y el precio de arriba son los del más barato de {count} país; los de cada país están en Precios por país.",
+      "cheapestCountry_other": "El coste y el precio de arriba son los del más barato de {count} países; los de cada país están en Precios por país.",
+      "cheapestRegion_one": "El coste y el precio de arriba son los de la más barata de {count} región; los de cada región están en Precios por región.",
+      "cheapestRegion_other": "El coste y el precio de arriba son los de la más barata de {count} regiones; los de cada región están en Precios por región."
     }
   },
   "promos": {

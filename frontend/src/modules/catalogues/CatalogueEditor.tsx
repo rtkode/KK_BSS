@@ -22,18 +22,27 @@ import { LiveConfirm, liveChanges, type LiveKind } from "./LiveConfirm";
 type Form = {
   name: string; description: string; image_url: string; icon: string; is_popular: boolean; is_favorite: boolean;
   kind: Kind; region_id: string | null; supplier_id: string | null; countries: string[]; sort_order: number;
+  /** Regional and global catalogues: the regions sold, each at its own price. */
+  regions: string[];
 };
 type Row = {
   key: string; id: string | null; name: string; service: Service; data_amount: number; data_unit: "MB" | "GB";
   voice_minutes: number | null; sms_count: number | null; validity_days: number; price: number | null; rule: PriceRule | null;
   is_active: boolean; saved_cost: number | null;
+  /** Prices typed for one country or region, by its key; the others follow the bundle. */
+  fixed: Record<string, number>;
+  /** What was saved per country or region (cost and price), to flag changes. */
+  saved: Record<string, { cost: number | null; price: number | null }>;
 };
+/** A part of the catalogue sold on its own: a country (single), a region, or "" (all of it). */
+type Area = { key: string; name: string; countries: string[] };
+type AreaCost = { key: string; name: string; cost: number | null; price: number | null; fixed: boolean };
 
 let seq = 0;
 const newKey = () => `n${++seq}`;
 const blankForm = (supplier: string | null): Form => ({
   name: "", description: "", image_url: "", icon: "globe", is_popular: false, is_favorite: false, kind: "regional",
-  region_id: null, supplier_id: supplier, countries: [], sort_order: 0,
+  region_id: null, supplier_id: supplier, countries: [], sort_order: 0, regions: [],
 });
 const SIZES_GB = [1, 3, 5, 10, 20];
 const VALIDITIES = [7, 15, 30];
@@ -43,12 +52,14 @@ function fromDetail(c: CatalogueDetail): { form: Form; rows: Row[] } {
     form: {
       name: c.name, description: c.description ?? "", image_url: c.image_url ?? "", icon: c.icon ?? "globe", is_popular: c.is_popular,
       is_favorite: c.is_favorite, kind: c.kind, region_id: c.region_id ?? null, supplier_id: c.supplier_id ?? "", countries: c.countries,
-      sort_order: c.sort_order,
+      sort_order: c.sort_order, regions: c.kind !== "single" && c.areas.some((a) => a.key) ? c.areas.map((a) => a.key) : [],
     },
     rows: c.items.map((b) => ({
       key: b.id, id: b.id, name: b.name ?? "", service: b.service, data_amount: b.data_amount, data_unit: b.data_unit,
       voice_minutes: b.voice_minutes ?? null, sms_count: b.sms_count ?? null, validity_days: b.validity_days, price: b.price ?? null,
       rule: b.price_rule ? { ...b.price_rule } : null, is_active: b.is_active, saved_cost: b.cost ?? null,
+      fixed: Object.fromEntries((b.areas ?? []).filter((a) => a.fixed && a.price != null).map((a) => [a.key, a.price!])),
+      saved: Object.fromEntries((b.areas ?? []).map((a) => [a.key, { cost: a.cost ?? null, price: a.price ?? null }])),
     })),
   };
 }
@@ -98,15 +109,46 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
   const rates = useBaseRates(tenantId, form.supplier_id);
   const table = useMemo(() => new Map((rates.data?.countries ?? []).map((c) => [c.iso2, c])), [rates.data]);
   const avg = useMemo(() => (form.countries.length && table.size ? averages(table, form.countries) : null), [table, form.countries]);
+  // A regional or global catalogue saved before regions keeps its countries, sold as one.
+  const legacy = !!detail && detail.kind !== "single" && form.kind === detail.kind && !form.regions.length && (detail.areas[0]?.key ?? "") === "";
+  const byRegion = form.kind !== "single" && !legacy;
+  const regionInfo = useMemo(() => new Map((rates.data?.regions ?? []).map((g) => [g.id, g])), [rates.data]);
+  const savedAreas = useMemo(() => new Map((detail?.areas ?? []).map((a) => [a.key, a])), [detail]);
+  const areas: Area[] = useMemo(() => {
+    if (form.kind === "single") return form.countries.map((iso) => ({ key: iso, name: names.country({ iso2: iso, name: table.get(iso)?.name ?? iso }), countries: [iso] }));
+    if (!byRegion) return [{ key: "", name: "", countries: form.countries }];
+    return form.regions.map((id) => {
+      const g = regionInfo.get(id);
+      const was = savedAreas.get(id);
+      return { key: id, name: g?.name ?? was?.name ?? id, countries: g?.countries ?? was?.countries ?? [] };
+    });
+  }, [form.kind, form.countries, form.regions, byRegion, regionInfo, savedAreas, names, table]);
+  const areaAvgs = useMemo(() => areas.map((a) => (a.countries.length && table.size && a.countries.every((i) => table.has(i)) ? averages(table, a.countries) : null)), [areas, table]);
+  const multi = areas.length > 0 && areas[0]!.key !== "";
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => { setForm((f) => ({ ...f, [k]: v })); setDirty(true); };
   const setRow = (key: string, patch: Partial<Row>) => { setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r))); setDirty(true); };
 
   // Prices set by a margin follow the cost as countries and sizes change.
   const costed = rows.map((r) => {
-    const cost = bundleCost(avg, r);
-    const price = r.rule ? priceBy(cost, r.rule) : r.price;
-    return { ...r, cost, high: bundleCost(avg, r, "highest"), price };
+    if (!multi) {
+      const cost = bundleCost(avg, r);
+      const price = r.rule ? priceBy(cost, r.rule) : r.price;
+      return { ...r, cost, high: bundleCost(avg, r, "highest"), price, areas: [] as AreaCost[] };
+    }
+    // Each country or region at its own cost; its price is typed for it, or the bundle's rule, or the bundle's price.
+    const per: AreaCost[] = areas.map((a, i) => {
+      const cost = bundleCost(areaAvgs[i] ?? null, r);
+      const typed = r.fixed[a.key];
+      return { key: a.key, name: a.name, cost, price: typed != null ? typed : r.rule ? priceBy(cost, r.rule) : r.price, fixed: typed != null };
+    });
+    const costs = per.map((a) => a.cost).filter((v): v is number => v != null);
+    const prices = per.map((a) => a.price).filter((v): v is number => v != null);
+    const cheapest = (v: number[]) => (v.length ? Math.min(...v) : null);
+    return {
+      ...r, areas: per, cost: costs.length === per.length ? cheapest(costs) : null, high: costs.length ? Math.max(...costs) : null,
+      price: r.rule ? cheapest(prices) : r.price,
+    };
   });
 
   useEffect(() => {
@@ -119,11 +161,13 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
   const body = () => ({
     name: form.name, description: form.description || null, image_url: form.image_url || null, icon: form.icon || null,
     is_popular: form.is_popular, is_favorite: form.is_favorite, kind: form.kind, region_id: form.region_id,
-    supplier_id: form.supplier_id ?? "", countries: form.countries, sort_order: form.sort_order, confirm_live: false,
+    supplier_id: form.supplier_id ?? "", countries: byRegion ? [] : form.countries, regions: byRegion ? form.regions : [],
+    sort_order: form.sort_order, confirm_live: false,
     bundles: costed.map((r, i) => ({
       id: r.id, name: r.name || null, service: r.service, data_amount: r.data_amount, data_unit: r.data_unit,
       voice_minutes: r.service === "full" ? r.voice_minutes : null, sms_count: r.service === "full" ? r.sms_count : null,
       validity_days: r.validity_days, price: r.price, price_rule: r.rule ? { ...r.rule, charm: !!r.rule.charm } : null, is_active: r.is_active, sort_order: i,
+      area_prices: multi ? Object.fromEntries(Object.entries(r.fixed).filter(([k]) => areas.some((a) => a.key === k))) : null,
     })),
   });
 
@@ -200,18 +244,28 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
       extra.push({
         key: newKey(), id: null, name: "", service, data_amount: s, data_unit: "GB", validity_days: d,
         voice_minutes: service === "full" ? 100 : null, sms_count: service === "full" ? 50 : null,
-        price: null, rule: { kind: "pct", value: 30, charm: true }, is_active: true, saved_cost: null,
+        price: null, rule: { kind: "pct", value: 30, charm: true }, is_active: true, saved_cost: null, fixed: {}, saved: {},
       });
     }
     if (extra.length) { setRows((rs) => [...rs, ...extra]); setDirty(true); }
   };
   const removeRow = (key: string) => { setRows((rs) => rs.filter((r) => r.key !== key)); setDirty(true); };
-  const bulk = (rule: PriceRule) => { setRows((rs) => rs.map((r) => ({ ...r, rule: { ...rule }, price: null }))); setDirty(true); };
+  const bulk = (rule: PriceRule) => { setRows((rs) => rs.map((r) => ({ ...r, rule: { ...rule }, price: null, fixed: {} }))); setDirty(true); };
+  const setFixed = (key: string, area: string, v: number | null) => {
+    setRows((rs) => rs.map((r) => {
+      if (r.key !== key) return r;
+      const fixed = { ...r.fixed };
+      if (v == null) delete fixed[area]; else fixed[area] = v;
+      return { ...r, fixed };
+    }));
+    setDirty(true);
+  };
 
   // What each step needs before the next one makes sense.
   const continents = new Set(form.countries.map((i) => table.get(i)?.continent).filter(Boolean));
   const countryProblem = form.supplier_id == null ? t("catalogues.steps.needSupplier")
-    : form.kind === "single" ? (form.countries.length !== 1 ? t("catalogues.rule.single") : null)
+    : form.kind === "single" ? (form.countries.length < 1 ? t("catalogues.rule.single") : null)
+    : byRegion ? (form.regions.length < 1 ? t(`catalogues.rule.${form.kind}Regions`) : null)
     : form.kind === "regional" ? (form.countries.length < 2 ? t("catalogues.rule.regional") : null)
     : form.countries.length < 2 || (table.size > 0 && continents.size < 2) ? t("catalogues.rule.global") : null;
   const live = costed.filter((r) => r.is_active);
@@ -222,7 +276,8 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
     countryProblem,
     !costed.length ? t("catalogues.steps.needBundle") : costed.some((r) => !plans.includes(r.service)) ? t("catalogues.steps.serviceNotOffered")
       : costed.some((r) => r.cost == null) ? t("catalogues.steps.needCost") : null,
-    live.some((r) => r.price == null) ? t("catalogues.steps.needPrice") : !live.length ? t("catalogues.steps.needLive") : null,
+    live.some((r) => (multi ? r.areas.some((a) => a.price == null) : r.price == null)) ? t(multi ? "catalogues.steps.needAreaPrice" : "catalogues.steps.needPrice")
+      : !live.length ? t("catalogues.steps.needLive") : null,
     null,
   ];
   const firstBad = problems.findIndex((p) => p != null);
@@ -230,12 +285,15 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
   const canSave = problems[0] == null && problems[1] == null;
   const go = (i: number) => { setStep(i); window.scrollTo({ top: 0, behavior: "smooth" }); };
 
-  const priced = live.filter((r) => r.price != null && r.cost != null);
+  // Each bundle in each country or region is a plan of its own.
+  const plansSold = live.flatMap((r) => (multi ? r.areas : [{ cost: r.cost, price: r.price }]));
+  const priced = plansSold.filter((r) => r.price != null && r.cost != null);
   const avgMargin = priced.length ? priced.reduce((a, r) => a + (marginOf(r.cost, r.price) ?? 0), 0) / priced.length : null;
   const below = priced.filter((r) => r.price! < r.cost! - 1e-9).length;
   const summaries = [
     form.name || "—",
-    form.countries.length ? `${t(`catalogues.kind.${form.kind}`)} · ${t("catalogues.countries", { count: form.countries.length })}` : "—",
+    byRegion ? (form.regions.length ? `${t(`catalogues.kind.${form.kind}`)} · ${t("catalogues.regionsN", { count: form.regions.length })}` : "—")
+      : form.countries.length ? `${t(`catalogues.kind.${form.kind}`)} · ${t("catalogues.countries", { count: form.countries.length })}` : "—",
     costed.length ? t("catalogues.steps.bundlesN", { count: costed.length }) : "—",
     avgMargin != null ? t("catalogues.steps.avgMargin", { value: fmtMargin(avgMargin) }) : "—",
     detail ? t(`catalogues.status.${detail.status}`) : t("catalogues.steps.notSaved"),
@@ -291,7 +349,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
       )}
       {step === 1 && (
         <TwoCol aside={<RatesPanel avg={avg} countries={form.countries} table={table} currency={currency} names={names} />}>
-          <CountriesCard form={form} set={set} setForm={(f) => { setForm(f); setDirty(true); }} ctx={ctx} rates={rates.data} table={table} loading={rates.isFetching && !rates.data} disabled={!manage} names={names} />
+          <CountriesCard form={form} set={set} setForm={(f) => { setForm(f); setDirty(true); }} ctx={ctx} rates={rates.data} table={table} loading={rates.isFetching && !rates.data} disabled={!manage} names={names} byRegion={byRegion} />
         </TwoCol>
       )}
       {step === 2 && (
@@ -301,7 +359,10 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
       )}
       {step === 3 && (
         <TwoCol aside={<PreviewCard form={form} rows={costed} currency={currency} names={names} table={table} />}>
-          <PricingStep rows={costed} currency={currency} disabled={!manage} setRow={setRow} bulk={bulk} avgMargin={avgMargin} below={below} />
+          <PricingStep rows={costed} currency={currency} disabled={!manage} setRow={setRow} bulk={bulk} avgMargin={avgMargin} below={below}
+            cheapestOf={multi ? t(form.kind === "single" ? "catalogues.areas.cheapestCountry" : "catalogues.areas.cheapestRegion", { count: areas.length }) : null} />
+          {multi && <div className="mt-5" />}
+          {multi && <AreaPricing rows={costed} areas={areas} kind={form.kind} currency={currency} disabled={!manage} setFixed={setFixed} />}
         </TwoCol>
       )}
       {step === 4 && (
@@ -499,10 +560,10 @@ function Toggle({ on, onClick, icon, label, disabled }: { on: boolean; onClick: 
 
 type GeoNames = ReturnType<typeof useGeoNames>;
 
-function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disabled, names }: {
+function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disabled, names, byRegion }: {
   form: Form; set: <K extends keyof Form>(k: K, v: Form[K]) => void; setForm: (f: Form) => void;
   ctx: NonNullable<ReturnType<typeof useCatalogues>["data"]>; rates: ReturnType<typeof useBaseRates>["data"]; table: Map<string, CountryRate>;
-  loading: boolean; disabled: boolean; names: GeoNames;
+  loading: boolean; disabled: boolean; names: GeoNames; byRegion: boolean;
 }) {
   const t = useT();
   const [search, setSearch] = useState("");
@@ -510,17 +571,24 @@ function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disable
   const chosen = new Set(form.countries);
   const nameOf = (iso: string) => names.country({ iso2: iso, name: table.get(iso)?.name ?? iso });
   const shown = all.filter((c) => !search || nameOf(c.iso2).toLowerCase().includes(search.toLowerCase()) || c.iso2.toLowerCase() === search.toLowerCase());
-  const regions = (rates?.regions ?? []).filter((g) => g.countries.length > 0 && (form.kind === "global" ? true : g.kind !== "global" && g.code !== "GLOBAL"));
+  const regions = (rates?.regions ?? []).filter((g) => g.countries.length > 0 && (
+    byRegion ? (form.kind === "global") === (g.kind === "global") : form.kind === "global" ? true : g.kind !== "global" && g.code !== "GLOBAL"));
   const continents = new Set(form.countries.map((i) => table.get(i)?.continent).filter(Boolean));
 
-  const toggle = (iso: string) => {
-    if (form.kind === "single") return set("countries", [iso]);
-    set("countries", chosen.has(iso) ? form.countries.filter((x) => x !== iso) : [...form.countries, iso]);
-  };
-  const changeKind = (k: Kind) => setForm({ ...form, kind: k, region_id: null, countries: k === "single" ? form.countries.slice(0, 1) : k === "global" && form.countries.length < 2 ? all.map((c) => c.iso2) : form.countries });
+  const toggle = (iso: string) => set("countries", chosen.has(iso) ? form.countries.filter((x) => x !== iso) : [...form.countries, iso]);
+  // A single-country catalogue keeps its countries; regional and global ones start again with regions.
+  const changeKind = (k: Kind) => setForm({ ...form, kind: k, region_id: null, regions: [], countries: k === "single" ? form.countries : [] });
   const addRegion = (id: string, isos: string[]) => setForm({ ...form, region_id: id, countries: form.kind === "regional" && !form.countries.length ? isos : [...new Set([...form.countries, ...isos])] });
+  // Sold by region: picking a region adds it as one area; its countries follow.
+  const regionOf = new Map((rates?.regions ?? []).map((g) => [g.id, g]));
+  const toggleRegion = (id: string) => {
+    const next = form.regions.includes(id) ? form.regions.filter((x) => x !== id) : [...form.regions, id];
+    setForm({ ...form, regions: next, region_id: next[0] ?? null, countries: [...new Set(next.flatMap((x) => regionOf.get(x)?.countries ?? []))] });
+  };
+  const addShown = () => set("countries", [...new Set([...form.countries, ...shown.map((c) => c.iso2)])]);
 
-  const problem = form.kind === "single" ? (form.countries.length !== 1 ? t("catalogues.rule.single") : null)
+  const problem = form.kind === "single" ? (form.countries.length < 1 ? t("catalogues.rule.single") : null)
+    : byRegion ? (form.regions.length < 1 ? t(`catalogues.rule.${form.kind}Regions`) : null)
     : form.kind === "regional" ? (form.countries.length < 2 ? t("catalogues.rule.regional") : null)
     : form.countries.length < 2 || continents.size < 2 ? t("catalogues.rule.global") : null;
 
@@ -538,11 +606,37 @@ function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disable
           </select>
         </label>
       </div>
-      <p className="mt-2 text-xs text-slate-500">{t(`catalogues.kindHint.${form.kind}`)}</p>
+      <p className="mt-2 text-xs text-slate-500">{t(byRegion ? `catalogues.kindHint.${form.kind}Regions` : `catalogues.kindHint.${form.kind}`)}</p>
 
-      {form.kind !== "single" && regions.length > 0 && (
+      {byRegion && (
         <div className="mt-4">
-          <span className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate-500">{t("catalogues.editor.addRegion")}</span>
+          <span className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate-500">{t("catalogues.editor.pickRegions")}</span>
+          {loading ? <Spinner /> : regions.length === 0 ? (
+            <p className="rounded-xl bg-slate-50 px-3 py-3 text-sm text-slate-500">{t("catalogues.editor.noRegions")}</p>
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              {regions.map((g) => {
+                const on = form.regions.includes(g.id);
+                return (
+                  <button key={g.id} type="button" disabled={disabled} aria-pressed={on} onClick={() => toggleRegion(g.id)}
+                    className={cx("flex items-center gap-3 rounded-xl px-3 py-2.5 text-left ring-1 transition", on ? "bg-brand/5 ring-brand/40" : "bg-white ring-slate-200 hover:ring-slate-300")}>
+                    <span className={cx("flex size-4 shrink-0 items-center justify-center rounded border", on ? "border-brand bg-brand text-white" : "border-slate-300 bg-white")}>{on && <CheckIcon className="size-3" />}</span>
+                    {g.color && <span className="size-2.5 shrink-0 rounded-full" style={{ background: g.color }} />}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-slate-800">{g.name}</span>
+                      <span className="block text-xs text-slate-500">{t("catalogues.editor.regionCountries", { count: g.countries.length, total: g.total })}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {!byRegion && regions.length > 0 && (
+        <div className="mt-4">
+          <span className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate-500">{t(form.kind === "single" ? "catalogues.editor.addRegionCountries" : "catalogues.editor.addRegion")}</span>
           <div className="flex flex-wrap gap-1.5">
             {form.kind === "global" && (
               <button type="button" disabled={disabled} onClick={() => setForm({ ...form, countries: all.map((c) => c.iso2) })}
@@ -565,8 +659,8 @@ function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disable
 
       <div className="mt-4">
         <div className="mb-1.5 flex items-center justify-between">
-          <span className="text-xs font-medium uppercase tracking-wide text-slate-500">{t("catalogues.editor.selected", { count: form.countries.length })}</span>
-          {form.countries.length > 0 && form.kind !== "single" && !disabled && (
+          <span className="text-xs font-medium uppercase tracking-wide text-slate-500">{t(byRegion ? "catalogues.editor.covered" : "catalogues.editor.selected", { count: form.countries.length })}</span>
+          {form.countries.length > 0 && !byRegion && !disabled && (
             <button type="button" className="text-xs font-medium text-slate-500 hover:text-red-700" onClick={() => setForm({ ...form, countries: [], region_id: null })}>{t("catalogues.editor.clear")}</button>
           )}
         </div>
@@ -579,7 +673,7 @@ function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disable
                 <Flag iso2={iso} className="h-3 w-4 rounded-[2px]" />
                 <span className="font-medium text-slate-800">{nameOf(iso)}</span>
                 <span className="tabular-nums text-slate-400">{rate(table.get(iso)?.rates.data_per_mb)}</span>
-                {!disabled && <button type="button" aria-label={t("catalogues.editor.remove")} className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" onClick={() => toggle(iso)}><X className="size-3" /></button>}
+                {!disabled && !byRegion && <button type="button" aria-label={t("catalogues.editor.remove")} className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" onClick={() => toggle(iso)}><X className="size-3" /></button>}
               </span>
             ))}
           </div>
@@ -587,11 +681,16 @@ function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disable
         {problem && form.countries.length > 0 && <p className="mt-2 text-xs font-medium text-amber-700">{problem}</p>}
       </div>
 
-      <div className="mt-4 overflow-hidden rounded-xl ring-1 ring-slate-200">
+      {!byRegion && <div className="mt-4 overflow-hidden rounded-xl ring-1 ring-slate-200">
         <div className="relative border-b border-slate-100 bg-slate-50/70">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("catalogues.editor.searchCountry")} aria-label={t("catalogues.editor.searchCountry")}
             className="w-full bg-transparent py-2.5 pl-9 pr-3 text-sm focus:outline-none" />
+          {form.kind === "single" && !disabled && shown.length > 0 && (
+            <button type="button" onClick={addShown} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg bg-white px-2 py-1 text-xs font-medium text-brand ring-1 ring-slate-200 hover:ring-slate-300">
+              {search ? t("catalogues.editor.addShown", { count: shown.length }) : t("catalogues.editor.allCovered", { count: shown.length })}
+            </button>
+          )}
         </div>
         <div className="grid grid-cols-[minmax(0,1fr)_72px_64px_120px] gap-x-2 border-b border-slate-100 px-3 py-1.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">
           <span>{t("catalogues.col.country")}</span><span className="text-right">{t("catalogues.col.perMb")}</span><span className="text-right">{t("catalogues.col.perGb")}</span><span className="text-right">{t("catalogues.col.voiceSms")}</span>
@@ -603,7 +702,7 @@ function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disable
               <button key={c.iso2} type="button" disabled={disabled} onClick={() => toggle(c.iso2)}
                 className={cx("grid w-full grid-cols-[minmax(0,1fr)_72px_64px_120px] items-center gap-x-2 border-b border-slate-50 px-3 py-2 text-left text-sm last:border-0", on ? "bg-brand/5" : "hover:bg-slate-50")}>
                 <span className="flex min-w-0 items-center gap-2">
-                  <span className={cx("flex size-4 shrink-0 items-center justify-center border", form.kind === "single" ? "rounded-full" : "rounded", on ? "border-brand bg-brand text-white" : "border-slate-300 bg-white")}>{on && <CheckIcon className="size-3" />}</span>
+                  <span className={cx("flex size-4 shrink-0 items-center justify-center rounded border", on ? "border-brand bg-brand text-white" : "border-slate-300 bg-white")}>{on && <CheckIcon className="size-3" />}</span>
                   <Flag iso2={c.iso2} className="h-3 w-4 shrink-0 rounded-[2px]" />
                   <span className="truncate text-slate-800">{nameOf(c.iso2)}</span>
                   {c.networks > 0 && <span className="shrink-0 text-[11px] text-slate-400">{t("catalogues.networksAvg", { count: c.networks })}</span>}
@@ -615,12 +714,12 @@ function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disable
             );
           })}
         </div>
-      </div>
+      </div>}
     </Section>
   );
 }
 
-type Costed = Row & { cost: number | null; high: number | null };
+type Costed = Row & { cost: number | null; high: number | null; areas: AreaCost[] };
 
 type BundlesProps = {
   rows: Costed[]; avg: Avgs | null; currency: string; plans: Service[]; disabled: boolean;
@@ -774,9 +873,9 @@ function bundleTitle(t: ReturnType<typeof useT>, r: Row) {
   return `${sizeLabel(r)} · ${t("catalogues.days", { count: r.validity_days })}`;
 }
 
-function PricingStep({ rows, currency, disabled, setRow, bulk, avgMargin, below }: {
+function PricingStep({ rows, currency, disabled, setRow, bulk, avgMargin, below, cheapestOf }: {
   rows: Costed[]; currency: string; disabled: boolean; setRow: (key: string, p: Partial<Row>) => void; bulk: (rule: PriceRule) => void;
-  avgMargin: number | null; below: number;
+  avgMargin: number | null; below: number; cheapestOf?: string | null;
 }) {
   const t = useT();
   const [margin, setMargin] = useState("30");
@@ -834,6 +933,7 @@ function PricingStep({ rows, currency, disabled, setRow, bulk, avgMargin, below 
         </table>
       </div>
       <p className="mt-3 text-xs text-slate-500">{t("catalogues.editor.cellHelp")}</p>
+      {cheapestOf && <p className="mt-1 text-xs font-medium text-slate-600">{cheapestOf}</p>}
     </Section>
   );
 }
@@ -876,6 +976,104 @@ function PriceRow({ r, disabled, set }: { r: Costed; disabled: boolean; set: (p:
       </td>
       <td className="px-2 py-2.5 text-right"><MarginChip m={m} />{r.price != null && r.cost != null && <div className="mt-0.5 text-[11px] tabular-nums text-slate-400">{money(r.price - r.cost)}</div>}</td>
       <td className="py-2.5 pl-2 pr-6 text-right tabular-nums text-slate-600">{r.price != null && gb > 0 ? money(r.price / gb) : "—"}</td>
+    </tr>
+  );
+}
+
+/** Prices for each country or region: each follows the bundle's price or margin unless one is typed for it. */
+function AreaPricing({ rows, areas, kind, currency, disabled, setFixed }: {
+  rows: Costed[]; areas: Area[]; kind: Kind; currency: string; disabled: boolean; setFixed: (row: string, area: string, v: number | null) => void;
+}) {
+  const t = useT();
+  const [pick, setPick] = useState(areas[0]?.key ?? "");
+  const [search, setSearch] = useState("");
+  const at = areas.find((a) => a.key === pick) ?? areas[0];
+  if (!at) return null;
+  const typed = (key: string) => rows.filter((r) => r.fixed[key] != null).length;
+  const below = (key: string) => rows.some((r) => r.is_active && r.areas.some((a) => a.key === key && a.price != null && a.cost != null && a.price < a.cost - 1e-9));
+  const shown = areas.filter((a) => !search || a.name.toLowerCase().includes(search.toLowerCase()));
+  return (
+    <Section n={5} title={t(`catalogues.areas.title.${kind === "single" ? "single" : "region"}`)} hint={t(`catalogues.areas.hint.${kind === "single" ? "single" : "region"}`)}>
+      <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
+        <div className="min-w-0">
+          {areas.length > 8 && (
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("catalogues.areas.find")} aria-label={t("catalogues.areas.find")}
+              className="mb-2 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm focus:border-brand focus:outline-none" />
+          )}
+          <ul className="max-h-80 space-y-0.5 overflow-y-auto" role="listbox" aria-label={t(`catalogues.areas.title.${kind === "single" ? "single" : "region"}`)}>
+            {shown.map((a) => (
+              <li key={a.key}>
+                <button type="button" role="option" aria-selected={a.key === at.key} onClick={() => setPick(a.key)}
+                  className={cx("flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm", a.key === at.key ? "bg-brand/10 font-medium text-brand-ink" : "text-slate-700 hover:bg-slate-50")}>
+                  {kind === "single" && <Flag iso2={a.key} className="h-3 w-4 shrink-0 rounded-[2px]" />}
+                  <span className="min-w-0 flex-1 truncate">{a.name}</span>
+                  {below(a.key) && <AlertTriangle className="size-3.5 shrink-0 text-red-600" />}
+                  {typed(a.key) > 0 && <span className="shrink-0 rounded bg-amber-100 px-1.5 text-[10px] font-semibold text-amber-800">{typed(a.key)}</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="min-w-0">
+          <p className="mb-2 text-sm font-medium text-slate-800">
+            {at.name}{kind !== "single" && <span className="ml-2 font-normal text-slate-500">{t("catalogues.countries", { count: at.countries.length })}</span>}
+          </p>
+          <div className="-mx-2 overflow-x-auto">
+            <table className="w-full min-w-[460px] text-sm">
+              <thead>
+                <tr className="border-y border-slate-100 bg-slate-50/60 text-left text-[11px] font-medium uppercase tracking-wide text-slate-500">
+                  <th className="py-2 pl-2 pr-2">{t("catalogues.steps.bundle")}</th>
+                  <th className="px-2 py-2 text-right">{t("catalogues.col.cost")}</th>
+                  <th className="px-2 py-2">{t("catalogues.col.price")}</th>
+                  <th className="py-2 pl-2 pr-2 text-right">{t("catalogues.col.margin")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => {
+                  const a = r.areas.find((x) => x.key === at.key);
+                  return a ? <AreaPriceRow key={`${r.key}-${at.key}`} r={r} a={a} currency={currency} disabled={disabled} set={(v) => setFixed(r.key, at.key, v)} /> : null;
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-xs text-slate-500">{t("catalogues.areas.help")}</p>
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+function AreaPriceRow({ r, a, currency, disabled, set }: { r: Costed; a: AreaCost; currency: string; disabled: boolean; set: (v: number | null) => void }) {
+  const t = useT();
+  const [text, setText] = useState<string | null>(null);
+  const follows = r.rule ? priceBy(a.cost, r.rule) : r.price;
+  const commit = () => {
+    if (text == null) return;
+    const raw = text.trim().replace(",", ".");
+    setText(null);
+    if (raw === "") return set(null);
+    const v = Number(raw);
+    if (Number.isFinite(v) && v >= 0) set(Math.round(v * 100) / 100);
+  };
+  return (
+    <tr className={cx("border-b border-slate-100 align-top last:border-0", !r.is_active && "opacity-50")}>
+      <td className="py-2 pl-2 pr-2"><div className="font-medium text-slate-900">{bundleTitle(t, r)}</div><div className="text-xs text-slate-500">{t(`catalogues.service.${r.service}`)}</div></td>
+      <td className="px-2 py-2 text-right tabular-nums text-slate-700">{a.cost == null ? <span className="text-xs text-red-700">{t("catalogues.editor.noRate")}</span> : money(a.cost)}</td>
+      <td className="px-2 py-1.5">
+        <input className={cx(cellCls, "w-28 text-right font-medium", a.fixed && "border-amber-300 bg-amber-50/60", a.price != null && a.cost != null && a.price < a.cost && "border-red-300 bg-red-50/50 text-red-800")}
+          value={text ?? (a.price != null ? a.price.toFixed(2) : "")} placeholder={follows != null ? follows.toFixed(2) : "—"} disabled={disabled}
+          aria-label={t("catalogues.areas.priceIn", { name: a.name })} inputMode="decimal"
+          onFocus={() => setText(a.fixed && a.price != null ? String(a.price) : "")} onChange={(e) => setText(e.target.value)} onBlur={commit}
+          onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setText(null); }} />
+        <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-400">
+          {a.fixed ? <>
+            <span className="text-amber-700">{t("catalogues.areas.typed")}</span>
+            {!disabled && <button type="button" className="font-medium text-brand hover:underline" onClick={() => set(null)}>{t("catalogues.areas.reset")}</button>}
+          </> : <span>{t("catalogues.areas.follows")}</span>}
+        </div>
+        <TokenPrice price={a.price} className="mt-0.5 flex" />
+      </td>
+      <td className="py-2 pl-2 pr-2 text-right"><MarginChip m={marginOf(a.cost, a.price)} />{a.price != null && a.cost != null && <div className="mt-0.5 text-[11px] tabular-nums text-slate-400">{money(a.price - a.cost, currency)}</div>}</td>
     </tr>
   );
 }
