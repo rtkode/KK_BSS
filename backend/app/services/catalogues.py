@@ -24,7 +24,13 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import CatalogueBundle, GeoCountry, PartnerCatalogue, PartnerRateCard
+from app.models import (
+    CatalogueBundle,
+    CatalogueCountryDefault,
+    GeoCountry,
+    PartnerCatalogue,
+    PartnerRateCard,
+)
 from app.services import partner_rates as pr
 
 RATES = pr.RATES  # data_per_mb, sms, voice_mo, voice_mt
@@ -250,6 +256,8 @@ def areas_of(c: PartnerCatalogue) -> list[Area]:
     if c.areas:
         return [Area(str(a["id"]), a.get("name"), list(a.get("countries") or []))
                 for a in c.areas]  # fmt: skip
+    if c.kind == "custom":
+        return []
     return [Area(LEGACY, None, list(c.countries or []))]
 
 
@@ -283,6 +291,11 @@ def area_fixed(b: CatalogueBundle, key: str) -> bool:
     return bool(((b.area_prices or {}).get(key) or {}).get("fixed"))
 
 
+def area_off(b: CatalogueBundle, key: str | None) -> bool:
+    """Switched off in this one country or region (the bundle stays on sale elsewhere)."""
+    return bool(key) and bool(((b.area_prices or {}).get(key or "") or {}).get("off"))
+
+
 def reprice(b: CatalogueBundle, table: dict[str, CountryRate] | None, areas: list[Area]) -> None:
     """Cost the bundle again for each area from the rate table. An area's price is the one
     typed for it (fixed), else the bundle's rule on the area's cost, else the bundle's typed
@@ -310,7 +323,8 @@ def reprice(b: CatalogueBundle, table: dict[str, CountryRate] | None, areas: lis
         else:
             p = typed
         out[a.key] = {"cost": None if cost is None else str(cost),
-                      "price": None if p is None else str(p), "fixed": fixed}  # fmt: skip
+                      "price": None if p is None else str(p), "fixed": fixed,
+                      "off": bool(prev.get("off"))}  # fmt: skip
         if cost is not None:
             costs.append(cost)
         if p is not None:
@@ -319,3 +333,31 @@ def reprice(b: CatalogueBundle, table: dict[str, CountryRate] | None, areas: lis
     b.cost = min(costs, default=None)
     if b.price_rule:
         b.price = min(prices, default=None)
+
+
+# ---------------------------------------------------------------- default supplier per country
+
+
+def supplier_key(c: PartnerCatalogue) -> str:
+    return c.supplier_id or NO_SUPPLIER
+
+
+def country_defaults(db: Session, tenant_id: uuid.UUID) -> dict[str, str]:
+    rows = db.scalars(select(CatalogueCountryDefault).where(
+        CatalogueCountryDefault.tenant_id == tenant_id))  # fmt: skip
+    return {r.country_iso2: r.supplier_id for r in rows}
+
+
+def set_country_default(db: Session, tenant_id: uuid.UUID, iso2: str, supplier: str | None) -> None:
+    """Make `supplier` (a supplier key, see supplier_key) the shop's pick for a country; None
+    clears it."""
+    row = db.get(CatalogueCountryDefault, (tenant_id, iso2))
+    if supplier is None:
+        if row is not None:
+            db.delete(row)
+        return
+    if row is None:
+        db.add(CatalogueCountryDefault(tenant_id=tenant_id, country_iso2=iso2,
+                                       supplier_id=supplier))  # fmt: skip
+    else:
+        row.supplier_id = supplier

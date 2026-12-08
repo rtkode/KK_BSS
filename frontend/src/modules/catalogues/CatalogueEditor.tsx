@@ -22,9 +22,11 @@ import { LiveConfirm, liveChanges, type LiveKind } from "./LiveConfirm";
 type Form = {
   name: string; description: string; image_url: string; icon: string; is_popular: boolean; is_favorite: boolean;
   kind: Kind; region_id: string | null; supplier_id: string | null; countries: string[]; sort_order: number;
-  /** Regional and global catalogues: the regions sold, each at its own price. */
-  regions: string[];
+  /** Regional, global and custom catalogues: the regions or named groups sold, each at its own price. */
+  groups: Group[];
 };
+/** A region (key = region id) with the countries sold in it, or a custom group (key "c…") with a name of its own. */
+type Group = { key: string; region_id: string | null; name: string; countries: string[] };
 type Row = {
   key: string; id: string | null; name: string; service: Service; data_amount: number; data_unit: "MB" | "GB";
   voice_minutes: number | null; sms_count: number | null; validity_days: number; price: number | null; rule: PriceRule | null;
@@ -42,7 +44,7 @@ let seq = 0;
 const newKey = () => `n${++seq}`;
 const blankForm = (supplier: string | null): Form => ({
   name: "", description: "", image_url: "", icon: "globe", is_popular: false, is_favorite: false, kind: "regional",
-  region_id: null, supplier_id: supplier, countries: [], sort_order: 0, regions: [],
+  region_id: null, supplier_id: supplier, countries: [], sort_order: 0, groups: [],
 });
 const SIZES_GB = [1, 3, 5, 10, 20];
 const VALIDITIES = [7, 15, 30];
@@ -52,7 +54,10 @@ function fromDetail(c: CatalogueDetail): { form: Form; rows: Row[] } {
     form: {
       name: c.name, description: c.description ?? "", image_url: c.image_url ?? "", icon: c.icon ?? "globe", is_popular: c.is_popular,
       is_favorite: c.is_favorite, kind: c.kind, region_id: c.region_id ?? null, supplier_id: c.supplier_id ?? "", countries: c.countries,
-      sort_order: c.sort_order, regions: c.kind !== "single" && c.areas.some((a) => a.key) ? c.areas.map((a) => a.key) : [],
+      sort_order: c.sort_order,
+      groups: c.kind !== "single" && c.areas.some((a) => a.key)
+        ? c.areas.map((a) => ({ key: a.key, region_id: a.region_id ?? (c.kind === "custom" ? null : a.key), name: a.name ?? "", countries: a.countries }))
+        : [],
     },
     rows: c.items.map((b) => ({
       key: b.id, id: b.id, name: b.name ?? "", service: b.service, data_amount: b.data_amount, data_unit: b.data_unit,
@@ -110,19 +115,13 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
   const table = useMemo(() => new Map((rates.data?.countries ?? []).map((c) => [c.iso2, c])), [rates.data]);
   const avg = useMemo(() => (form.countries.length && table.size ? averages(table, form.countries) : null), [table, form.countries]);
   // A regional or global catalogue saved before regions keeps its countries, sold as one.
-  const legacy = !!detail && detail.kind !== "single" && form.kind === detail.kind && !form.regions.length && (detail.areas[0]?.key ?? "") === "";
+  const legacy = !!detail && detail.kind !== "single" && detail.kind !== "custom" && form.kind === detail.kind && !form.groups.length && (detail.areas[0]?.key ?? "") === "";
   const byRegion = form.kind !== "single" && !legacy;
-  const regionInfo = useMemo(() => new Map((rates.data?.regions ?? []).map((g) => [g.id, g])), [rates.data]);
-  const savedAreas = useMemo(() => new Map((detail?.areas ?? []).map((a) => [a.key, a])), [detail]);
   const areas: Area[] = useMemo(() => {
     if (form.kind === "single") return form.countries.map((iso) => ({ key: iso, name: names.country({ iso2: iso, name: table.get(iso)?.name ?? iso }), countries: [iso] }));
     if (!byRegion) return [{ key: "", name: "", countries: form.countries }];
-    return form.regions.map((id) => {
-      const g = regionInfo.get(id);
-      const was = savedAreas.get(id);
-      return { key: id, name: g?.name ?? was?.name ?? id, countries: g?.countries ?? was?.countries ?? [] };
-    });
-  }, [form.kind, form.countries, form.regions, byRegion, regionInfo, savedAreas, names, table]);
+    return form.groups.map((g) => ({ key: g.key, name: g.name || t("catalogues.groups.unnamed"), countries: g.countries }));
+  }, [form.kind, form.countries, form.groups, byRegion, names, table, t]);
   const areaAvgs = useMemo(() => areas.map((a) => (a.countries.length && table.size && a.countries.every((i) => table.has(i)) ? averages(table, a.countries) : null)), [areas, table]);
   const multi = areas.length > 0 && areas[0]!.key !== "";
 
@@ -161,7 +160,8 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
   const body = () => ({
     name: form.name, description: form.description || null, image_url: form.image_url || null, icon: form.icon || null,
     is_popular: form.is_popular, is_favorite: form.is_favorite, kind: form.kind, region_id: form.region_id,
-    supplier_id: form.supplier_id ?? "", countries: byRegion ? [] : form.countries, regions: byRegion ? form.regions : [],
+    supplier_id: form.supplier_id ?? "", countries: byRegion ? [] : form.countries, regions: [],
+    areas: byRegion ? form.groups.map((g) => ({ id: g.key, region_id: g.region_id, name: g.name, countries: g.countries })) : null,
     sort_order: form.sort_order, confirm_live: false,
     bundles: costed.map((r, i) => ({
       id: r.id, name: r.name || null, service: r.service, data_amount: r.data_amount, data_unit: r.data_unit,
@@ -265,7 +265,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
   const continents = new Set(form.countries.map((i) => table.get(i)?.continent).filter(Boolean));
   const countryProblem = form.supplier_id == null ? t("catalogues.steps.needSupplier")
     : form.kind === "single" ? (form.countries.length < 1 ? t("catalogues.rule.single") : null)
-    : byRegion ? (form.regions.length < 1 ? t(`catalogues.rule.${form.kind}Regions`) : null)
+    : byRegion ? groupProblem(t, form)
     : form.kind === "regional" ? (form.countries.length < 2 ? t("catalogues.rule.regional") : null)
     : form.countries.length < 2 || (table.size > 0 && continents.size < 2) ? t("catalogues.rule.global") : null;
   const live = costed.filter((r) => r.is_active);
@@ -292,7 +292,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
   const below = priced.filter((r) => r.price! < r.cost! - 1e-9).length;
   const summaries = [
     form.name || "—",
-    byRegion ? (form.regions.length ? `${t(`catalogues.kind.${form.kind}`)} · ${t("catalogues.regionsN", { count: form.regions.length })}` : "—")
+    byRegion ? (form.groups.length ? `${t(`catalogues.kind.${form.kind}`)} · ${t(form.kind === "custom" ? "catalogues.groups.n" : "catalogues.regionsN", { count: form.groups.length })}` : "—")
       : form.countries.length ? `${t(`catalogues.kind.${form.kind}`)} · ${t("catalogues.countries", { count: form.countries.length })}` : "—",
     costed.length ? t("catalogues.steps.bundlesN", { count: costed.length }) : "—",
     avgMargin != null ? t("catalogues.steps.avgMargin", { value: fmtMargin(avgMargin) }) : "—",
@@ -360,7 +360,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
       {step === 3 && (
         <TwoCol aside={<PreviewCard form={form} rows={costed} currency={currency} names={names} table={table} />}>
           <PricingStep rows={costed} currency={currency} disabled={!manage} setRow={setRow} bulk={bulk} avgMargin={avgMargin} below={below}
-            cheapestOf={multi ? t(form.kind === "single" ? "catalogues.areas.cheapestCountry" : "catalogues.areas.cheapestRegion", { count: areas.length }) : null} />
+            cheapestOf={multi ? t(form.kind === "single" ? "catalogues.areas.cheapestCountry" : form.kind === "custom" ? "catalogues.areas.cheapestGroup" : "catalogues.areas.cheapestRegion", { count: areas.length }) : null} />
           {multi && <div className="mt-5" />}
           {multi && <AreaPricing rows={costed} areas={areas} kind={form.kind} currency={currency} disabled={!manage} setFixed={setFixed} />}
         </TwoCol>
@@ -406,7 +406,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
       )}
       {ask && (
         <LiveConfirm kind={ask} name={detail?.name ?? form.name.trim()} below={below} drift={drift}
-          lines={liveChanges(t, ask, detail, form, costed, currency, (iso) => names.country({ iso2: iso, name: table.get(iso)?.name ?? iso }))}
+          lines={liveChanges(t, ask, detail, { ...form, regions: form.groups.map((g) => g.key) }, costed, currency, (iso) => names.country({ iso2: iso, name: table.get(iso)?.name ?? iso }))}
           busy={save.isPending || status.isPending || recost.isPending} error={error}
           onClose={() => setAsk(null)}
           onConfirm={() => {
@@ -558,6 +558,120 @@ function Toggle({ on, onClick, icon, label, disabled }: { on: boolean; onClick: 
   );
 }
 
+type Region = NonNullable<ReturnType<typeof useBaseRates>["data"]>["regions"][number];
+
+const areaWord = (kind: Kind) => (kind === "single" ? "single" : kind === "custom" ? "group" : "region");
+const newGroupKey = () => `c${Array.from({ length: 12 }, () => "0123456789abcdefghijklmnopqrstuvwxyz"[Math.floor(Math.random() * 36)]).join("")}`;
+
+/** What stops a regional, global or custom catalogue's countries from being saved. */
+function groupProblem(t: ReturnType<typeof useT>, form: Form): string | null {
+  if (form.groups.length < 1) return t(`catalogues.rule.${form.kind === "custom" ? "custom" : form.kind === "global" ? "global" : "regional"}Regions`);
+  if (form.kind === "custom" && form.groups.some((g) => !g.name.trim())) return t("catalogues.groups.needName");
+  const empty = form.groups.find((g) => !g.countries.length);
+  return empty ? t("catalogues.groups.needCountry", { name: empty.name || t("catalogues.groups.unnamed") }) : null;
+}
+
+/** The regions (regional, global) or named groups (custom) of a catalogue, each with its own list of countries. */
+function GroupsEditor({ form, setGroups, regions, all, nameOf, table, disabled, problem }: {
+  form: Form; setGroups: (g: Group[]) => void; regions: Region[]; all: CountryRate[]; nameOf: (iso: string) => string;
+  table: Map<string, CountryRate>; disabled: boolean; problem: string | null;
+}) {
+  const t = useT();
+  const custom = form.kind === "custom";
+  const change = (key: string, patch: Partial<Group>) => setGroups(form.groups.map((g) => (g.key === key ? { ...g, ...patch } : g)));
+  const add = () => setGroups([...form.groups, { key: newGroupKey(), region_id: null, name: "", countries: [] }]);
+  return (
+    <div className="mt-4 space-y-3">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-medium uppercase tracking-wide text-slate-500">
+          {t(custom ? "catalogues.groups.title" : "catalogues.editor.covered", { count: custom ? form.groups.length : form.countries.length })}
+        </span>
+        {custom && !disabled && <Button variant="secondary" onClick={add}><Plus className="size-4" />{t("catalogues.groups.add")}</Button>}
+      </div>
+      {form.groups.length === 0 && (
+        <p className="rounded-xl bg-slate-50 px-3 py-3 text-sm text-slate-500">{t(custom ? "catalogues.groups.empty" : "catalogues.groups.pickAbove")}</p>
+      )}
+      {form.groups.map((g) => (
+        <GroupCard key={g.key} g={g} custom={custom} region={regions.find((r) => r.id === g.region_id)} regions={regions} all={all} nameOf={nameOf}
+          table={table} disabled={disabled} change={(p) => change(g.key, p)} remove={() => setGroups(form.groups.filter((x) => x.key !== g.key))} />
+      ))}
+      {problem && form.groups.length > 0 && <p className="text-xs font-medium text-amber-700">{problem}</p>}
+    </div>
+  );
+}
+
+function GroupCard({ g, custom, region, regions, all, nameOf, table, disabled, change, remove }: {
+  g: Group; custom: boolean; region?: Region; regions: Region[]; all: CountryRate[]; nameOf: (iso: string) => string;
+  table: Map<string, CountryRate>; disabled: boolean; change: (p: Partial<Group>) => void; remove: () => void;
+}) {
+  const t = useT();
+  const [find, setFind] = useState("");
+  const inGroup = new Set(g.countries);
+  const drop = (iso: string) => change({ countries: g.countries.filter((x) => x !== iso) });
+  const addIsos = (isos: string[]) => change({ countries: [...g.countries, ...isos.filter((i) => !inGroup.has(i))] });
+  // A region's countries left out of it, to add back.
+  const out = custom ? [] : (region?.countries ?? []).filter((i) => !inGroup.has(i));
+  const q = find.trim().toLowerCase();
+  const matches = custom && q ? all.filter((c) => !inGroup.has(c.iso2) && (nameOf(c.iso2).toLowerCase().includes(q) || c.iso2.toLowerCase() === q)).slice(0, 8) : [];
+  return (
+    <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200">
+      <div className="mb-2 flex items-center gap-2">
+        {custom ? (
+          <input className={cx(inputCls, "flex-1")} value={g.name} disabled={disabled} maxLength={80} placeholder={t("catalogues.groups.namePlaceholder")}
+            aria-label={t("catalogues.groups.name")} onChange={(e) => change({ name: e.target.value })} />
+        ) : (
+          <span className="flex min-w-0 flex-1 items-center gap-2">
+            {region?.color && <span className="size-2.5 shrink-0 rounded-full" style={{ background: region.color }} />}
+            <span className="truncate text-sm font-semibold text-slate-800">{g.name}</span>
+            <span className="text-xs text-slate-500">{t("catalogues.groups.selling", { count: g.countries.length, total: region?.countries.length ?? g.countries.length })}</span>
+          </span>
+        )}
+        {!disabled && (
+          <button type="button" aria-label={t("catalogues.editor.remove")} onClick={remove} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-red-700"><Trash2 className="size-4" /></button>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {g.countries.map((iso) => (
+          <span key={iso} className="inline-flex items-center gap-1.5 rounded-lg bg-white py-1 pl-1.5 pr-1 text-xs ring-1 ring-slate-200">
+            <Flag iso2={iso} className="h-3 w-4 rounded-[2px]" />
+            <span className="font-medium text-slate-800">{nameOf(iso)}</span>
+            <span className="tabular-nums text-slate-400">{rate(table.get(iso)?.rates.data_per_mb)}</span>
+            {!disabled && <button type="button" aria-label={t("catalogues.editor.remove")} className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" onClick={() => drop(iso)}><X className="size-3" /></button>}
+          </span>
+        ))}
+        {out.map((iso) => (
+          <button key={iso} type="button" disabled={disabled} onClick={() => addIsos([iso])} title={t("catalogues.groups.addBack")}
+            className="inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300 px-1.5 py-1 text-xs text-slate-500 hover:border-slate-400 hover:text-slate-700">
+            <Plus className="size-3" /><Flag iso2={iso} className="h-3 w-4 rounded-[2px] opacity-60" />{nameOf(iso)}
+          </button>
+        ))}
+      </div>
+      {custom && !disabled && (
+        <div className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+            <input className={cx(inputCls, "pl-9")} value={find} onChange={(e) => setFind(e.target.value)} placeholder={t("catalogues.groups.addCountry")} aria-label={t("catalogues.groups.addCountry")} />
+            {matches.length > 0 && (
+              <div className="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-slate-200">
+                {matches.map((c) => (
+                  <button key={c.iso2} type="button" onClick={() => { addIsos([c.iso2]); setFind(""); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-slate-50">
+                    <Flag iso2={c.iso2} className="h-3 w-4 rounded-[2px]" /><span className="flex-1 truncate">{nameOf(c.iso2)}</span>
+                    <span className="tabular-nums text-xs text-slate-400">{rate(c.rates.data_per_mb)}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <select className={inputCls} value="" aria-label={t("catalogues.groups.addRegion")} onChange={(e) => { const r = regions.find((x) => x.id === e.target.value); if (r) addIsos(r.countries); }}>
+            <option value="">{t("catalogues.groups.addRegion")}</option>
+            {regions.map((r) => <option key={r.id} value={r.id}>{r.name} · {t("catalogues.countries", { count: r.countries.length })}</option>)}
+          </select>
+        </div>
+      )}
+    </div>
+  );
+}
+
 type GeoNames = ReturnType<typeof useGeoNames>;
 
 function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disabled, names, byRegion }: {
@@ -572,23 +686,27 @@ function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disable
   const nameOf = (iso: string) => names.country({ iso2: iso, name: table.get(iso)?.name ?? iso });
   const shown = all.filter((c) => !search || nameOf(c.iso2).toLowerCase().includes(search.toLowerCase()) || c.iso2.toLowerCase() === search.toLowerCase());
   const regions = (rates?.regions ?? []).filter((g) => g.countries.length > 0 && (
-    byRegion ? (form.kind === "global") === (g.kind === "global") : form.kind === "global" ? true : g.kind !== "global" && g.code !== "GLOBAL"));
+    form.kind === "custom" ? true
+      : byRegion ? (form.kind === "global") === (g.kind === "global") : form.kind === "global" ? true : g.kind !== "global" && g.code !== "GLOBAL"));
   const continents = new Set(form.countries.map((i) => table.get(i)?.continent).filter(Boolean));
 
   const toggle = (iso: string) => set("countries", chosen.has(iso) ? form.countries.filter((x) => x !== iso) : [...form.countries, iso]);
   // A single-country catalogue keeps its countries; regional and global ones start again with regions.
-  const changeKind = (k: Kind) => setForm({ ...form, kind: k, region_id: null, regions: [], countries: k === "single" ? form.countries : [] });
+  const changeKind = (k: Kind) => setForm({ ...form, kind: k, region_id: null, groups: [], countries: k === "single" ? form.countries : [] });
   const addRegion = (id: string, isos: string[]) => setForm({ ...form, region_id: id, countries: form.kind === "regional" && !form.countries.length ? isos : [...new Set([...form.countries, ...isos])] });
-  // Sold by region: picking a region adds it as one area; its countries follow.
-  const regionOf = new Map((rates?.regions ?? []).map((g) => [g.id, g]));
+  // Sold by region or group: each is one area; the catalogue's countries are all of theirs.
+  const setGroups = (groups: Group[]) => setForm({
+    ...form, groups, region_id: groups.find((g) => g.region_id)?.region_id ?? null, countries: [...new Set(groups.flatMap((g) => g.countries))],
+  });
   const toggleRegion = (id: string) => {
-    const next = form.regions.includes(id) ? form.regions.filter((x) => x !== id) : [...form.regions, id];
-    setForm({ ...form, regions: next, region_id: next[0] ?? null, countries: [...new Set(next.flatMap((x) => regionOf.get(x)?.countries ?? []))] });
+    const g = regions.find((x) => x.id === id);
+    setGroups(form.groups.some((x) => x.key === id) ? form.groups.filter((x) => x.key !== id)
+      : g ? [...form.groups, { key: id, region_id: id, name: g.name, countries: g.countries }] : form.groups);
   };
   const addShown = () => set("countries", [...new Set([...form.countries, ...shown.map((c) => c.iso2)])]);
 
   const problem = form.kind === "single" ? (form.countries.length < 1 ? t("catalogues.rule.single") : null)
-    : byRegion ? (form.regions.length < 1 ? t(`catalogues.rule.${form.kind}Regions`) : null)
+    : byRegion ? groupProblem(t, form)
     : form.kind === "regional" ? (form.countries.length < 2 ? t("catalogues.rule.regional") : null)
     : form.countries.length < 2 || continents.size < 2 ? t("catalogues.rule.global") : null;
 
@@ -608,7 +726,7 @@ function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disable
       </div>
       <p className="mt-2 text-xs text-slate-500">{t(byRegion ? `catalogues.kindHint.${form.kind}Regions` : `catalogues.kindHint.${form.kind}`)}</p>
 
-      {byRegion && (
+      {byRegion && form.kind !== "custom" && (
         <div className="mt-4">
           <span className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate-500">{t("catalogues.editor.pickRegions")}</span>
           {loading ? <Spinner /> : regions.length === 0 ? (
@@ -616,7 +734,7 @@ function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disable
           ) : (
             <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
               {regions.map((g) => {
-                const on = form.regions.includes(g.id);
+                const on = form.groups.some((x) => x.key === g.id);
                 return (
                   <button key={g.id} type="button" disabled={disabled} aria-pressed={on} onClick={() => toggleRegion(g.id)}
                     className={cx("flex items-center gap-3 rounded-xl px-3 py-2.5 text-left ring-1 transition", on ? "bg-brand/5 ring-brand/40" : "bg-white ring-slate-200 hover:ring-slate-300")}>
@@ -657,7 +775,11 @@ function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disable
         </div>
       )}
 
-      <div className="mt-4">
+      {byRegion && (
+        <GroupsEditor form={form} setGroups={setGroups} regions={regions} all={all} nameOf={nameOf} table={table} disabled={disabled} problem={problem} />
+      )}
+
+      {!byRegion && <div className="mt-4">
         <div className="mb-1.5 flex items-center justify-between">
           <span className="text-xs font-medium uppercase tracking-wide text-slate-500">{t(byRegion ? "catalogues.editor.covered" : "catalogues.editor.selected", { count: form.countries.length })}</span>
           {form.countries.length > 0 && !byRegion && !disabled && (
@@ -679,7 +801,7 @@ function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disable
           </div>
         )}
         {problem && form.countries.length > 0 && <p className="mt-2 text-xs font-medium text-amber-700">{problem}</p>}
-      </div>
+      </div>}
 
       {!byRegion && <div className="mt-4 overflow-hidden rounded-xl ring-1 ring-slate-200">
         <div className="relative border-b border-slate-100 bg-slate-50/70">
@@ -993,14 +1115,14 @@ function AreaPricing({ rows, areas, kind, currency, disabled, setFixed }: {
   const below = (key: string) => rows.some((r) => r.is_active && r.areas.some((a) => a.key === key && a.price != null && a.cost != null && a.price < a.cost - 1e-9));
   const shown = areas.filter((a) => !search || a.name.toLowerCase().includes(search.toLowerCase()));
   return (
-    <Section n={5} title={t(`catalogues.areas.title.${kind === "single" ? "single" : "region"}`)} hint={t(`catalogues.areas.hint.${kind === "single" ? "single" : "region"}`)}>
+    <Section n={5} title={t(`catalogues.areas.title.${areaWord(kind)}`)} hint={t(`catalogues.areas.hint.${areaWord(kind)}`)}>
       <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
         <div className="min-w-0">
           {areas.length > 8 && (
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("catalogues.areas.find")} aria-label={t("catalogues.areas.find")}
               className="mb-2 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm focus:border-brand focus:outline-none" />
           )}
-          <ul className="max-h-80 space-y-0.5 overflow-y-auto" role="listbox" aria-label={t(`catalogues.areas.title.${kind === "single" ? "single" : "region"}`)}>
+          <ul className="max-h-80 space-y-0.5 overflow-y-auto" role="listbox" aria-label={t(`catalogues.areas.title.${areaWord(kind)}`)}>
             {shown.map((a) => (
               <li key={a.key}>
                 <button type="button" role="option" aria-selected={a.key === at.key} onClick={() => setPick(a.key)}

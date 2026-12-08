@@ -2378,6 +2378,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalogues/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plans
+         * @description Every plan of every catalogue of the account, one row per bundle and country or region,
+         *     with the countries two suppliers sell and the default supplier for each.
+         */
+        get: operations["plans_api_v1_catalogues_plans_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change Plans
+         * @description Change prices or switch plans off and on, across catalogues. A change to a catalogue on
+         *     sale needs confirm_live.
+         */
+        patch: operations["change_plans_api_v1_catalogues_plans_patch"];
+        trace?: never;
+    };
+    "/api/v1/catalogues/defaults/{iso2}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Default
+         * @description Pick the supplier whose plans the shop shows for a country two suppliers sell.
+         */
+        put: operations["set_default_api_v1_catalogues_defaults__iso2__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalogues/{catalogue_id}": {
         parameters: {
             query?: never;
@@ -8049,6 +8095,24 @@ export interface components {
             font_heading?: ("inter" | "poppins" | "raleway" | "nunito" | "montserrat" | "manrope" | "plus-jakarta-sans" | "dm-sans" | "outfit" | "figtree" | "urbanist" | "lexend" | "space-grotesk" | "sora" | "work-sans" | "rubik" | "quicksand" | "josefin-sans" | "lato" | "open-sans" | "roboto" | "noto-sans" | "playfair-display" | "dm-serif-display" | "fraunces" | "cormorant-garamond" | "eb-garamond" | "libre-baskerville" | "lora" | "merriweather") | null;
             login_custom?: components["schemas"]["LoginCustom"] | null;
         };
+        /**
+         * AreaIn
+         * @description One part of a regional, global or custom catalogue, sold on its own.
+         *
+         *     Regional and global: `region_id`, and optionally the region's countries to sell (default:
+         *     every one the supplier prices). Custom: a `name` and its countries; a `region_id` there adds
+         *     the region's countries. `id` keeps a custom group's prices across saves.
+         */
+        AreaIn: {
+            /** Id */
+            id?: string | null;
+            /** Region Id */
+            region_id?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Countries */
+            countries?: string[] | null;
+        };
         /** AreaOut */
         AreaOut: {
             /** Key */
@@ -8057,6 +8121,8 @@ export interface components {
             name: string | null;
             /** Countries */
             countries: string[];
+            /** Region Id */
+            region_id?: string | null;
         };
         /**
          * AreaPriceOut
@@ -8075,6 +8141,11 @@ export interface components {
             fixed: boolean;
             /** Margin */
             margin: number | null;
+            /**
+             * Off
+             * @default false
+             */
+            off: boolean;
         };
         /** ArticleIn */
         ArticleIn: {
@@ -10087,7 +10158,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "global" | "regional" | "single";
+            kind: "global" | "regional" | "single" | "custom";
             /** Region Id */
             region_id: string | null;
             /** Supplier Id */
@@ -10158,7 +10229,7 @@ export interface components {
              * @default regional
              * @enum {string}
              */
-            kind: "global" | "regional" | "single";
+            kind: "global" | "regional" | "single" | "custom";
             /** Region Id */
             region_id?: string | null;
             /**
@@ -10170,6 +10241,8 @@ export interface components {
             countries?: string[];
             /** Regions */
             regions?: string[];
+            /** Areas */
+            areas?: components["schemas"]["AreaIn"][] | null;
             /**
              * Sort Order
              * @default 0
@@ -10250,7 +10323,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "global" | "regional" | "single";
+            kind: "global" | "regional" | "single" | "custom";
             /** Region Id */
             region_id: string | null;
             /** Supplier Id */
@@ -12551,6 +12624,11 @@ export interface components {
             v: number | null;
             /** Flag */
             flag: boolean;
+        };
+        /** DefaultIn */
+        DefaultIn: {
+            /** Supplier Id */
+            supplier_id?: string | null;
         };
         /** DiagnosisOut */
         DiagnosisOut: {
@@ -15095,6 +15173,74 @@ export interface components {
              */
             time: string;
         };
+        /** PlanChange */
+        PlanChange: {
+            /** Catalogue Id */
+            catalogue_id: string;
+            /** Bundle Id */
+            bundle_id: string;
+            /**
+             * Area
+             * @default
+             */
+            area: string;
+            /** Price */
+            price?: number | null;
+            /** Off */
+            off?: boolean | null;
+        };
+        /**
+         * PlanItem
+         * @description One plan as the shop sells it: a bundle in one country or region of a catalogue.
+         */
+        PlanItem: {
+            /** Catalogue Id */
+            catalogue_id: string;
+            /** Catalogue Name */
+            catalogue_name: string;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+            /** Supplier Id */
+            supplier_id: string;
+            /** Supplier Name */
+            supplier_name: string | null;
+            /** Bundle Id */
+            bundle_id: string;
+            /** Bundle Name */
+            bundle_name: string | null;
+            /** Service */
+            service: string;
+            /** Data */
+            data: string;
+            /** Validity Days */
+            validity_days: number;
+            /** Voice Minutes */
+            voice_minutes: number | null;
+            /** Sms Count */
+            sms_count: number | null;
+            /** Area */
+            area: string;
+            /** Area Name */
+            area_name: string | null;
+            /** Countries */
+            countries: string[];
+            /** Cost */
+            cost: number | null;
+            /** Price */
+            price: number | null;
+            /** Margin */
+            margin: number | null;
+            /** Fixed */
+            fixed: boolean;
+            /** Off */
+            off: boolean;
+            /** Bundle Active */
+            bundle_active: boolean;
+            /** On Sale */
+            on_sale: boolean;
+        };
         /** PlanOut */
         PlanOut: {
             /** Id */
@@ -15111,6 +15257,36 @@ export interface components {
             price?: number | null;
             /** Currency */
             currency?: string | null;
+        };
+        /** PlansIn */
+        PlansIn: {
+            /** Changes */
+            changes: components["schemas"]["PlanChange"][];
+            /**
+             * Confirm Live
+             * @default false
+             */
+            confirm_live: boolean;
+            /**
+             * Confirm Below Cost
+             * @default false
+             */
+            confirm_below_cost: boolean;
+        };
+        /** PlansOut */
+        PlansOut: {
+            /** Currency */
+            currency: string | null;
+            /** Can Manage */
+            can_manage: boolean;
+            /** Countries */
+            countries: {
+                [key: string]: string;
+            };
+            /** Items */
+            items: components["schemas"]["PlanItem"][];
+            /** Shared */
+            shared: components["schemas"]["SharedCountry"][];
         };
         /** PortalForm */
         PortalForm: {
@@ -17353,6 +17529,29 @@ export interface components {
         ShareIn: {
             /** Shared */
             shared: boolean;
+        };
+        /**
+         * SharedCountry
+         * @description A country two or more suppliers sell: the shop shows only the default supplier's plans.
+         */
+        SharedCountry: {
+            /** Iso2 */
+            iso2: string;
+            /** Name */
+            name: string;
+            /** Suppliers */
+            suppliers: components["schemas"]["SharedSupplier"][];
+            /** Default */
+            default: string | null;
+        };
+        /** SharedSupplier */
+        SharedSupplier: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string | null;
+            /** Plans */
+            plans: number;
         };
         /** ShelfBundle */
         ShelfBundle: {
@@ -25563,6 +25762,109 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BaseRatesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plans_api_v1_catalogues_plans_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlansOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_plans_api_v1_catalogues_plans_patch: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlansIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlansOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_default_api_v1_catalogues_defaults__iso2__put: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path: {
+                iso2: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefaultIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlansOut"];
                 };
             };
             /** @description Validation Error */

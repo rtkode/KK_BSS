@@ -7026,6 +7026,186 @@
         }
       }
     },
+    "/api/v1/catalogues/plans": {
+      "get": {
+        "tags": [
+          "catalogues"
+        ],
+        "summary": "Plans",
+        "description": "Every plan of every catalogue of the account, one row per bundle and country or region,\nwith the countries two suppliers sell and the default supplier for each.",
+        "operationId": "plans_api_v1_catalogues_plans_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlansOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "catalogues"
+        ],
+        "summary": "Change Plans",
+        "description": "Change prices or switch plans off and on, across catalogues. A change to a catalogue on\nsale needs confirm_live.",
+        "operationId": "change_plans_api_v1_catalogues_plans_patch",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlansIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlansOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalogues/defaults/{iso2}": {
+      "put": {
+        "tags": [
+          "catalogues"
+        ],
+        "summary": "Set Default",
+        "description": "Pick the supplier whose plans the shop shows for a country two suppliers sell.",
+        "operationId": "set_default_api_v1_catalogues_defaults__iso2__put",
+        "parameters": [
+          {
+            "name": "iso2",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Iso2"
+            }
+          },
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefaultIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlansOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/catalogues/{catalogue_id}": {
       "get": {
         "tags": [
@@ -26798,6 +26978,64 @@
         ],
         "title": "AppearanceUpdate"
       },
+      "AreaIn": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "region_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "countries": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Countries"
+          }
+        },
+        "type": "object",
+        "title": "AreaIn",
+        "description": "One part of a regional, global or custom catalogue, sold on its own.\n\nRegional and global: `region_id`, and optionally the region's countries to sell (default:\nevery one the supplier prices). Custom: a `name` and its countries; a `region_id` there adds\nthe region's countries. `id` keeps a custom group's prices across saves."
+      },
       "AreaOut": {
         "properties": {
           "key": {
@@ -26821,6 +27059,17 @@
             },
             "type": "array",
             "title": "Countries"
+          },
+          "region_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region Id"
           }
         },
         "type": "object",
@@ -26884,6 +27133,11 @@
               }
             ],
             "title": "Margin"
+          },
+          "off": {
+            "type": "boolean",
+            "title": "Off",
+            "default": false
           }
         },
         "type": "object",
@@ -33291,7 +33545,8 @@
             "enum": [
               "global",
               "regional",
-              "single"
+              "single",
+              "custom"
             ],
             "title": "Kind"
           },
@@ -33542,7 +33797,8 @@
             "enum": [
               "global",
               "regional",
-              "single"
+              "single",
+              "custom"
             ],
             "title": "Kind",
             "default": "regional"
@@ -33580,6 +33836,21 @@
             "type": "array",
             "maxItems": 100,
             "title": "Regions"
+          },
+          "areas": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AreaIn"
+                },
+                "type": "array",
+                "maxItems": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Areas"
           },
           "sort_order": {
             "type": "integer",
@@ -33765,7 +34036,8 @@
             "enum": [
               "global",
               "regional",
-              "single"
+              "single",
+              "custom"
             ],
             "title": "Kind"
           },
@@ -41518,6 +41790,24 @@
           "flag"
         ],
         "title": "DbPoint"
+      },
+      "DefaultIn": {
+        "properties": {
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          }
+        },
+        "type": "object",
+        "title": "DefaultIn"
       },
       "DiagnosisOut": {
         "properties": {
@@ -49460,6 +49750,239 @@
         ],
         "title": "Ping"
       },
+      "PlanChange": {
+        "properties": {
+          "catalogue_id": {
+            "type": "string",
+            "maxLength": 36,
+            "title": "Catalogue Id"
+          },
+          "bundle_id": {
+            "type": "string",
+            "maxLength": 36,
+            "title": "Bundle Id"
+          },
+          "area": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Area",
+            "default": ""
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "off": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Off"
+          }
+        },
+        "type": "object",
+        "required": [
+          "catalogue_id",
+          "bundle_id"
+        ],
+        "title": "PlanChange"
+      },
+      "PlanItem": {
+        "properties": {
+          "catalogue_id": {
+            "type": "string",
+            "title": "Catalogue Id"
+          },
+          "catalogue_name": {
+            "type": "string",
+            "title": "Catalogue Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id"
+          },
+          "supplier_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Name"
+          },
+          "bundle_id": {
+            "type": "string",
+            "title": "Bundle Id"
+          },
+          "bundle_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bundle Name"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "data": {
+            "type": "string",
+            "title": "Data"
+          },
+          "validity_days": {
+            "type": "integer",
+            "title": "Validity Days"
+          },
+          "voice_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Minutes"
+          },
+          "sms_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sms Count"
+          },
+          "area": {
+            "type": "string",
+            "title": "Area"
+          },
+          "area_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Name"
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "fixed": {
+            "type": "boolean",
+            "title": "Fixed"
+          },
+          "off": {
+            "type": "boolean",
+            "title": "Off"
+          },
+          "bundle_active": {
+            "type": "boolean",
+            "title": "Bundle Active"
+          },
+          "on_sale": {
+            "type": "boolean",
+            "title": "On Sale"
+          }
+        },
+        "type": "object",
+        "required": [
+          "catalogue_id",
+          "catalogue_name",
+          "kind",
+          "status",
+          "supplier_id",
+          "supplier_name",
+          "bundle_id",
+          "bundle_name",
+          "service",
+          "data",
+          "validity_days",
+          "voice_minutes",
+          "sms_count",
+          "area",
+          "area_name",
+          "countries",
+          "cost",
+          "price",
+          "margin",
+          "fixed",
+          "off",
+          "bundle_active",
+          "on_sale"
+        ],
+        "title": "PlanItem",
+        "description": "One plan as the shop sells it: a bundle in one country or region of a catalogue."
+      },
       "PlanOut": {
         "properties": {
           "id": {
@@ -49532,6 +50055,83 @@
           "title"
         ],
         "title": "PlanOut"
+      },
+      "PlansIn": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/PlanChange"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Changes"
+          },
+          "confirm_live": {
+            "type": "boolean",
+            "title": "Confirm Live",
+            "default": false
+          },
+          "confirm_below_cost": {
+            "type": "boolean",
+            "title": "Confirm Below Cost",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "changes"
+        ],
+        "title": "PlansIn"
+      },
+      "PlansOut": {
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage"
+          },
+          "countries": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Countries"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlanItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "shared": {
+            "items": {
+              "$ref": "#/components/schemas/SharedCountry"
+            },
+            "type": "array",
+            "title": "Shared"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "can_manage",
+          "countries",
+          "items",
+          "shared"
+        ],
+        "title": "PlansOut"
       },
       "PortalForm": {
         "properties": {
@@ -57337,6 +57937,75 @@
           "shared"
         ],
         "title": "ShareIn"
+      },
+      "SharedCountry": {
+        "properties": {
+          "iso2": {
+            "type": "string",
+            "title": "Iso2"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "suppliers": {
+            "items": {
+              "$ref": "#/components/schemas/SharedSupplier"
+            },
+            "type": "array",
+            "title": "Suppliers"
+          },
+          "default": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default"
+          }
+        },
+        "type": "object",
+        "required": [
+          "iso2",
+          "name",
+          "suppliers",
+          "default"
+        ],
+        "title": "SharedCountry",
+        "description": "A country two or more suppliers sell: the shop shows only the default supplier's plans."
+      },
+      "SharedSupplier": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "plans": {
+            "type": "integer",
+            "title": "Plans"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "plans"
+        ],
+        "title": "SharedSupplier"
       },
       "ShelfBundle": {
         "properties": {

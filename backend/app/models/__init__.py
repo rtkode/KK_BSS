@@ -15,7 +15,7 @@ from app.models.campaign import (
     CampaignTemplate,
     CampaignUnsubscribe,
 )
-from app.models.catalogue import CatalogueBundle, PartnerCatalogue
+from app.models.catalogue import CatalogueBundle, CatalogueCountryDefault, PartnerCatalogue
 from app.models.customer import (
     Customer,
     CustomerDataSettings,
@@ -119,6 +119,7 @@ __all__ = [
     "CampaignUnsubscribe",
     "CannedAnswer",
     "CatalogueBundle",
+    "CatalogueCountryDefault",
     "ChatBot",
     "ChatConversation",
     "ChatFlow",
