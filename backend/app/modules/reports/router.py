@@ -25,8 +25,9 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.deps import DbDep, SessionContext, require
-from app.models import Tenant, TenantType
+from app.models import AccountTransaction, Tenant, TenantType
 from app.models.base import utcnow
+from app.services import account_transactions as txs
 from app.services import finance as fin
 from app.services.media import media_url
 
@@ -152,6 +153,8 @@ class ReportOverview(BaseModel):
     series: list[ReportPeriod]
     top_products: list[ReportGroupRow]
     top_accounts: list[ReportAccountRow]
+    # None when transactions don't count here (test payments, or one account's branch).
+    booked: ReportBooked | None = None
 
 
 class ReportSaleRow(BaseModel):
@@ -196,6 +199,19 @@ class ReportPnlLine(BaseModel):
     kind: Literal["money", "count", "pct"]
     values: list[float | None]
     total: float | None
+    label: str | None = None  # a category line (Accounts > Transactions): its category's name
+    sub: bool = False  # a category line under Other income or Expenses
+
+
+class ReportBooked(BaseModel):
+    """Expenses and extra income booked in Accounts > Transactions, in the report's currency."""
+
+    count: int
+    other_income: float | None
+    expenses: float | None
+    net_profit: float | None  # gross profit + other income - expenses
+    net_margin: float | None  # of total revenue and other income
+    previous_net_profit: float | None = None
 
 
 class ReportPnl(BaseModel):
@@ -296,6 +312,25 @@ class Ctx:
         self.lines, self.currencies, self.hidden = fin.load(db, self.scope)
         self.interval = fin.interval_for(f.start, f.end, f.interval)
         self.buys_from = _buys_from(db, viewer)
+        self.booked_on = self.scope.account is None and f.mode != "test"
+        self.booked = self._booked(f.start, f.end) if self.booked_on else []
+
+    def _booked(self, start: date, end: date) -> list[AccountTransaction]:
+        """The caller's own transactions (Accounts > Transactions) in the report's currency. Their
+        currencies join the currency picker; with no sales at all they choose the currency."""
+        s = self.scope
+        rows = txs.in_period(self.db, s.viewer.id, start, end)
+        found = sorted({r.currency for r in rows},
+                       key=lambda c: (-sum(1 for r in rows if r.currency == c), c))  # fmt: skip
+        for cur in found:
+            if cur not in self.currencies:
+                self.currencies.append(cur)
+        if self.f.currency and self.f.currency != s.currency and self.f.currency in found:
+            s.currency = self.f.currency  # asked for a currency only transactions are in
+            self.lines = []
+        elif s.currency is None and found:
+            s.currency = found[0]
+        return [r for r in rows if r.currency == s.currency]
 
     def head(self) -> ReportHead:
         s = self.scope
@@ -489,6 +524,18 @@ def overview(db: DbDep, ctx: ViewCtx, f: FiltersDep) -> ReportOverview:
     products, _ = _groups(c, "plan")
     accounts, _ = _accounts(c)
     top = [a for a in accounts if a.orders]
+    booked: ReportBooked | None = None
+    if c.booked_on:
+        now_t = fin.totals(c.lines)
+        b = txs.booked(c.booked)
+        prev_b = txs.booked([r for r in txs.in_period(db, c.scope.viewer.id, p_start, p_end)
+                             if r.currency == c.scope.currency])  # fmt: skip
+        net = now_t.profit + b.net
+        booked = ReportBooked(
+            count=b.count, other_income=_m(b.income), expenses=_m(b.expenses), net_profit=_m(net),
+            net_margin=fin.pct(net, now_t.revenue + b.income),
+            previous_net_profit=_m(fin.totals(prev_lines).profit + prev_b.net),
+        )  # fmt: skip
     return ReportOverview(
         head=c.head(), totals=_totals(fin.totals(c.lines)),
         previous=_totals(fin.totals(prev_lines)),
@@ -496,6 +543,7 @@ def overview(db: DbDep, ctx: ViewCtx, f: FiltersDep) -> ReportOverview:
         series=[_period(d, t) for d, t in fin.by_period(c.lines, c.scope, c.interval)],
         top_products=products[:5],
         top_accounts=sorted(top, key=lambda a: -(a.profit or 0))[:5],
+        booked=booked,
     )  # fmt: skip
 
 
@@ -569,6 +617,53 @@ PNL_KEYS: tuple[tuple[str, str, str], ...] = (
 )
 
 
+# Below the gross profit: what was booked in Accounts > Transactions, and the net profit.
+BOOKED_KEYS: tuple[tuple[str, str, str], ...] = (
+    ("other_income", "money", "Other income"),
+    ("expenses", "money", "Expenses"),
+    ("net_profit", "money", "Net profit"),
+    ("net_margin", "pct", "Net margin %"),
+)
+
+
+def _booked_lines(c: Ctx, periods: list[tuple[date, fin.Totals]], interval: str
+                  ) -> list[ReportPnlLine]:  # fmt: skip
+    """Other income and expenses per period (with a line per category under each), then the net
+    profit: gross profit + other income - expenses."""
+    index = {d: i for i, (d, _) in enumerate(periods)}
+    per = [txs.Booked() for _ in periods]
+    for r in c.booked:
+        i = index.get(fin.bucket(r.booked_on, interval))
+        if i is not None:
+            per[i].add(r)
+    whole = txs.booked(c.booked)
+    gross = [t.profit for _, t in periods]
+    revenue = [t.revenue for _, t in periods]
+    all_t = fin.totals(c.lines)
+
+    def line(key: str, kind: str, values: list[float | None], total: float | None,
+             label: str | None = None) -> ReportPnlLine:  # fmt: skip
+        return ReportPnlLine(key=key, kind=kind, values=values, total=total,
+                             label=label, sub=label is not None)  # fmt: skip
+
+    def subs(kind: str, attr: str) -> list[ReportPnlLine]:
+        names = sorted(getattr(whole, attr), key=lambda n: -getattr(whole, attr)[n])
+        return [line(f"{kind}:{n}", "money", [_m(getattr(p, attr).get(n, fin.ZERO)) for p in per],
+                     _m(getattr(whole, attr)[n]), label=n) for n in names]  # fmt: skip
+
+    nets = [g + p.net for g, p in zip(gross, per, strict=True)]
+    return [
+        line("other_income", "money", [_m(p.income) for p in per], _m(whole.income)),
+        *subs("income", "income_by"),
+        line("expenses", "money", [_m(p.expenses) for p in per], _m(whole.expenses)),
+        *subs("expense", "expenses_by"),
+        line("net_profit", "money", [_m(n) for n in nets], _m(all_t.profit + whole.net)),
+        line("net_margin", "pct",
+             [fin.pct(n, r + p.income) for n, r, p in zip(nets, revenue, per, strict=True)],
+             fin.pct(all_t.profit + whole.net, all_t.revenue + whole.income)),
+    ]  # fmt: skip
+
+
 @router.get("/pnl", response_model=ReportPnl)
 def pnl(db: DbDep, ctx: ViewCtx, f: FiltersDep) -> ReportPnl | Response:
     """Profit and loss statement per period: revenue, cost of sales and gross profit."""
@@ -588,13 +683,20 @@ def pnl(db: DbDep, ctx: ViewCtx, f: FiltersDep) -> ReportPnl | Response:
             continue
         lines.append(ReportPnlLine(key=key, kind=kind,
                              values=[o[key] for o in outs], total=total[key]))  # fmt: skip
+        if key == "margin" and c.booked_on:
+            lines += _booked_lines(c, periods, interval)
     if f.format == "csv":
-        label = dict((k, lbl) for k, _, lbl in PNL_KEYS)
+        label = dict((k, lbl) for k, _, lbl in PNL_KEYS + BOOKED_KEYS)
         cost_label = "Cost of sales (supplier rates)" if c.scope.is_platform else \
             f"Cost of sales (paid to {c.buys_from})"  # fmt: skip
+
+        def name(ln: ReportPnlLine) -> str:
+            if ln.sub:
+                return f"  {ln.label}"
+            return cost_label if ln.key == "cost" else label[ln.key]
+
         return c.csv("profit-and-loss", ["Line", *[d.isoformat() for d, _ in periods], "Total"], [
-            [cost_label if ln.key == "cost" else label[ln.key], *ln.values, ln.total]
-            for ln in lines
+            [name(ln), *ln.values, ln.total] for ln in lines
         ])  # fmt: skip
     return ReportPnl(head=c.head(), periods=[d for d, _ in periods], lines=lines)
 

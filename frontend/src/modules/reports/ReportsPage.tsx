@@ -1,6 +1,6 @@
 import { ArrowDownRight, ArrowUpRight, CircleAlert, Download, FlaskConical, Info, Search, TrendingUp, Wallet, Receipt, Coins, ChevronRight } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/app/AdminLayout";
 import { useI18n, useT } from "@/i18n";
 import { Alert, Badge, Spinner, cx } from "@/ui";
@@ -8,7 +8,7 @@ import { PartnerLogo } from "@/modules/network/partners";
 import {
   PRESETS, TABS, csvUrl, delta, fmtMoney, fmtPct, matchPreset, periodLabel, presetRange,
   useConsolidated, useOverview, usePartners, usePnl, useProducts, useReportsMeta, useSales,
-  type AccountRow, type Filters, type Source, type GroupBy, type GroupRow, type Head, type Interval, type Mode, type Period, type Preset, type ReportsMeta, type Tab, type Totals,
+  type AccountRow, type Filters, type Overview, type Source, type GroupBy, type GroupRow, type Head, type Interval, type Mode, type Period, type Preset, type ReportsMeta, type Tab, type Totals,
 } from "./reports";
 
 /** Reports > Financial reports: sales, profit and loss, consolidated, products and partners. */
@@ -238,6 +238,7 @@ function OverviewBody({ d, set, m }: { d: NonNullable<ReturnType<typeof useOverv
         <Kpi icon={TrendingUp} label={t("reports.k.profit")} value={money(tt.profit)} sub={t("reports.k.margin", { pct: fmtPct(tt.margin) })} change={delta(tt.profit, p.profit)} strong />
         <Kpi icon={Receipt} label={t("reports.k.avg")} value={money(tt.avg_order)} sub={t("reports.k.orders", { count: tt.orders })} change={delta(tt.orders, p.orders)} />
       </div>
+      {d.booked && d.booked.count > 0 && <NetStrip b={d.booked} money={money} />}
       <p className="text-xs text-slate-500">
         {t("reports.k.compared", { from: d.previous_start, to: d.previous_end })}
         {tt.refunds > 0 && <> · {t("reports.k.refunds", { count: tt.refunds, amount: money(tt.refunded) })}</>}
@@ -264,6 +265,23 @@ function OverviewBody({ d, set, m }: { d: NonNullable<ReturnType<typeof useOverv
           {m.is_platform && <p className="text-xs leading-relaxed text-slate-500"><Info className="mr-1 inline size-3.5" />{t("reports.how.platform")}</p>}
         </>
       )}
+    </div>
+  );
+}
+
+function NetStrip({ b, money }: { b: NonNullable<Overview["booked"]>; money: (v: number | null | undefined) => string }) {
+  const t = useT();
+  const change = delta(b.net_profit, b.previous_net_profit);
+  return (
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl bg-white px-4 py-3 text-sm ring-1 ring-slate-200/80">
+      <span className="text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-slate-500">{t("reports.net.title")}</span>
+      <span className="text-slate-600">{t("reports.net.income")} <b className="tabular-nums text-emerald-700">+{money(b.other_income)}</b></span>
+      <span className="text-slate-600">{t("reports.net.expenses")} <b className="tabular-nums text-rose-600">−{money(b.expenses)}</b></span>
+      <span className="text-slate-600">{t("reports.net.net")} <b className={cx("text-base tabular-nums", (b.net_profit ?? 0) < 0 ? "text-rose-600" : "text-slate-900")}>{money(b.net_profit)}</b>
+        <span className="ml-1.5 text-xs text-slate-500">{t("reports.net.margin", { pct: fmtPct(b.net_margin) })}</span>
+        {change !== null && <span className={cx("ml-1.5 text-xs font-medium", change >= 0 ? "text-emerald-700" : "text-rose-600")}>{change >= 0 ? "▲" : "▼"} {Math.abs(change).toFixed(1)} %</span>}
+      </span>
+      <Link to="/accounts/transactions" className="ml-auto text-xs font-medium text-brand hover:underline">{t("reports.net.open")} →</Link>
     </div>
   );
 }
@@ -457,8 +475,11 @@ function SalesTab({ f, set, m }: { f: Filters; set: SetFn; m: ReportsMeta }) {
 
 // ---------------------------------------------------------------- P&L
 
-const SUBTOTALS = new Set(["own_sales", "revenue", "profit"]);
+const SUBTOTALS = new Set(["own_sales", "revenue", "profit", "net_profit"]);
 const MEMO = new Set(["orders", "refunds", "refunded"]);
+// Shown with a minus: taken off what is above them.
+const LESS = (key: string) => key.endsWith("discounts") || key === "cost" || key === "expenses" || key.startsWith("expense:");
+const STRONG = new Set(["profit", "net_profit"]);
 
 function PnlTab({ f, set }: { f: Filters; set: SetFn }) {
   const t = useT();
@@ -472,7 +493,9 @@ function PnlTab({ f, set }: { f: Filters; set: SetFn }) {
       const fmt = (kind: string, v: number | null | undefined) => kind === "money" ? money(v) : kind === "pct" ? fmtPct(v) : (v ?? 0).toString();
       const main = d.lines.filter((l) => !MEMO.has(l.key));
       const memo = d.lines.filter((l) => MEMO.has(l.key));
-      const label = (key: string) => key === "cost" ? costLabel(t, d.head) : t(`reports.pnl.${key}`);
+      const booked = d.lines.some((l) => l.key === "net_profit");
+      const label = (l: (typeof d.lines)[number]) => l.sub ? (l.label ?? "") : l.key === "cost" ? costLabel(t, d.head) : t(`reports.pnl.${l.key}`);
+      const minus = (key: string, v: number | null | undefined) => LESS(key) && v ? "−" : "";
       return (
         <div>
           <Notices head={d.head} set={set} />
@@ -486,17 +509,22 @@ function PnlTab({ f, set }: { f: Filters; set: SetFn }) {
                   <th className={cx(thr, "bg-slate-100/70")}>{t("reports.total")}</th>
                 </tr></thead>
                 <tbody>
-                  {main.map((l) => (
-                    <tr key={l.key} className={cx(SUBTOTALS.has(l.key) ? "border-t border-slate-200 font-semibold" : "", l.key === "profit" && "bg-brand/5")}>
-                      <td className={cx(td, "sticky left-0 bg-white", SUBTOTALS.has(l.key) ? "font-semibold text-slate-900" : l.key.endsWith("discounts") || l.key === "cost" ? "pl-6" : "", l.key === "profit" && "bg-brand/5")}>{label(l.key)}</td>
-                      {l.values.map((v, i) => <td key={i} className={cx(tdr, l.key === "profit" && (v ?? 0) < 0 && "text-rose-600", (l.key.endsWith("discounts") || l.key === "cost") && "text-slate-500")}>{(l.key.endsWith("discounts") || l.key === "cost") && v ? "−" : ""}{fmt(l.kind, v)}</td>)}
-                      <td className={cx(tdr, "bg-slate-50 font-semibold")}>{(l.key.endsWith("discounts") || l.key === "cost") && l.total ? "−" : ""}{fmt(l.kind, l.total)}</td>
-                    </tr>
-                  ))}
+                  {main.map((l) => {
+                    const head = SUBTOTALS.has(l.key);
+                    const strong = STRONG.has(l.key);
+                    const muted = LESS(l.key) || l.sub;
+                    return (
+                      <tr key={l.key} className={cx(head ? "border-t border-slate-200 font-semibold" : "", strong && "bg-brand/5", l.key === "other_income" && "border-t border-dashed border-slate-200")}>
+                        <td className={cx(td, "sticky left-0 bg-white", head ? "font-semibold text-slate-900" : l.sub ? "pl-10 text-xs text-slate-500" : muted ? "pl-6" : "", strong && "bg-brand/5")}>{label(l)}</td>
+                        {l.values.map((v, i) => <td key={i} className={cx(tdr, strong && (v ?? 0) < 0 && "text-rose-600", muted && "text-slate-500", l.sub && "text-xs")}>{minus(l.key, v)}{fmt(l.kind, v)}</td>)}
+                        <td className={cx(tdr, "bg-slate-50", l.sub ? "text-xs text-slate-500" : "font-semibold", strong && (l.total ?? 0) < 0 && "text-rose-600")}>{minus(l.key, l.total)}{fmt(l.kind, l.total)}</td>
+                      </tr>
+                    );
+                  })}
                   <tr><td colSpan={d.periods.length + 2} className="px-3 pb-1 pt-5 text-[0.7rem] font-semibold uppercase tracking-wide text-slate-400">{t("reports.pnl.memo")}</td></tr>
                   {memo.map((l) => (
                     <tr key={l.key} className="text-slate-500">
-                      <td className={cx(td, "sticky left-0 bg-white text-slate-500")}>{label(l.key)}</td>
+                      <td className={cx(td, "sticky left-0 bg-white text-slate-500")}>{label(l)}</td>
                       {l.values.map((v, i) => <td key={i} className={cx(tdr, "text-slate-500")}>{fmt(l.kind, v)}</td>)}
                       <td className={cx(tdr, "bg-slate-50 text-slate-600")}>{fmt(l.kind, l.total)}</td>
                     </tr>
@@ -505,6 +533,11 @@ function PnlTab({ f, set }: { f: Filters; set: SetFn }) {
               </table>
             </div>
           </Panel>
+          {booked && (
+            <p className="mt-3 text-xs text-slate-500"><Info className="mr-1 inline size-3.5" />{t("reports.pnl.bookedHint")}{" "}
+              <Link to="/accounts/transactions" className="font-medium text-brand hover:underline">{t("reports.net.open")}</Link>
+            </p>
+          )}
         </div>
       );
     }}</Loading>

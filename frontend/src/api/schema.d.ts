@@ -3772,6 +3772,104 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts/meta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Meta */
+        get: operations["meta_api_v1_accounts_meta_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Transactions
+         * @description Transactions booked in the period (both days included), newest first. `category` is a
+         *     category id, or "none" for those without one.
+         */
+        get: operations["list_transactions_api_v1_accounts_transactions_get"];
+        put?: never;
+        /** Create Transaction */
+        post: operations["create_transaction_api_v1_accounts_transactions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/transactions/{tx_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Transaction */
+        put: operations["update_transaction_api_v1_accounts_transactions__tx_id__put"];
+        post?: never;
+        /** Delete Transaction */
+        delete: operations["delete_transaction_api_v1_accounts_transactions__tx_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Category
+         * @description A new category. The platform's categories are shared with every account.
+         */
+        post: operations["create_category_api_v1_accounts_categories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/categories/{cat_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Category */
+        put: operations["update_category_api_v1_accounts_categories__cat_id__put"];
+        post?: never;
+        /**
+         * Delete Category
+         * @description Only a category nobody has used. One with transactions can be hidden instead.
+         */
+        delete: operations["delete_category_api_v1_accounts_categories__cat_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partners/options": {
         parameters: {
             query?: never;
@@ -10169,39 +10267,6 @@ export interface components {
             can_manage: boolean;
             tokens?: components["schemas"]["TokenRateOut"] | null;
         };
-        /** CategoryIn */
-        CategoryIn: {
-            /** Tenant Id */
-            tenant_id?: string | null;
-            /** Name */
-            name: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "network" | "data" | "esim" | "activation" | "billing" | "refund" | "plan" | "account" | "other";
-            /** Description */
-            description?: string | null;
-            /** Subcategories */
-            subcategories: string[];
-            /** Keywords */
-            keywords: string[];
-            /**
-             * Priority
-             * @enum {string}
-             */
-            priority: "low" | "normal" | "high" | "urgent";
-            /** First Response Minutes */
-            first_response_minutes: number;
-            /** Resolve Minutes */
-            resolve_minutes: number;
-            /** Visible */
-            visible: boolean;
-            /** Active */
-            active: boolean;
-            /** Sort Order */
-            sort_order: number;
-        };
         /** CategoryOut */
         CategoryOut: {
             /** Id */
@@ -10233,6 +10298,15 @@ export interface components {
             active: boolean;
             /** Sort Order */
             sort_order: number;
+        };
+        /** CategoryUpdate */
+        CategoryUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Sequence */
+            sequence?: number | null;
+            /** Is Active */
+            is_active?: boolean | null;
         };
         /** ChatContactIn */
         ChatContactIn: {
@@ -16043,6 +16117,24 @@ export interface components {
             /** Rows */
             rows: components["schemas"]["ReportAccountRow"][];
         };
+        /**
+         * ReportBooked
+         * @description Expenses and extra income booked in Accounts > Transactions, in the report's currency.
+         */
+        ReportBooked: {
+            /** Count */
+            count: number;
+            /** Other Income */
+            other_income: number | null;
+            /** Expenses */
+            expenses: number | null;
+            /** Net Profit */
+            net_profit: number | null;
+            /** Net Margin */
+            net_margin: number | null;
+            /** Previous Net Profit */
+            previous_net_profit?: number | null;
+        };
         /** ReportConsolidated */
         ReportConsolidated: {
             head: components["schemas"]["ReportHead"];
@@ -16140,6 +16232,7 @@ export interface components {
             top_products: components["schemas"]["ReportGroupRow"][];
             /** Top Accounts */
             top_accounts: components["schemas"]["ReportAccountRow"][];
+            booked?: components["schemas"]["ReportBooked"] | null;
         };
         /** ReportPeriod */
         ReportPeriod: {
@@ -16186,6 +16279,13 @@ export interface components {
             values: (number | null)[];
             /** Total */
             total: number | null;
+            /** Label */
+            label?: string | null;
+            /**
+             * Sub
+             * @default false
+             */
+            sub: boolean;
         };
         /** ReportSaleRow */
         ReportSaleRow: {
@@ -19653,6 +19753,202 @@ export interface components {
             /** Enabled */
             enabled: boolean;
         };
+        /** TxAccount */
+        TxAccount: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            /** Depth */
+            depth: number;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Currency */
+            currency: string;
+        };
+        /** TxCategory */
+        TxCategory: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "expense" | "income";
+            /** Name */
+            name: string;
+            /** Shared */
+            shared: boolean;
+            /** Tenant Id */
+            tenant_id: string | null;
+            /** Sequence */
+            sequence: number;
+            /** Is Active */
+            is_active: boolean;
+            /** Used */
+            used: number;
+            /** Can Edit */
+            can_edit: boolean;
+        };
+        /** TxCategoryTotal */
+        TxCategoryTotal: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "expense" | "income";
+            /** Name */
+            name: string;
+            /** Currency */
+            currency: string;
+            /** Amount */
+            amount: number;
+            /** Count */
+            count: number;
+        };
+        /** TxIn */
+        TxIn: {
+            /** Tenant Id */
+            tenant_id?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "expense" | "income";
+            /** Category Id */
+            category_id?: string | null;
+            /**
+             * Booked On
+             * Format: date
+             */
+            booked_on: string;
+            /** Amount */
+            amount: number | string;
+            /** Currency */
+            currency: string;
+            /** Description */
+            description: string;
+            /** Counterparty */
+            counterparty?: string | null;
+            /** Reference */
+            reference?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** TxList */
+        TxList: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Rows */
+            rows: components["schemas"]["TxOut"][];
+            /** Total Rows */
+            total_rows: number;
+            /** Totals */
+            totals: components["schemas"]["TxTotal"][];
+            /** By Category */
+            by_category: components["schemas"]["TxCategoryTotal"][];
+        };
+        /** TxMeta */
+        TxMeta: {
+            /**
+             * Viewer Id
+             * Format: uuid
+             */
+            viewer_id: string;
+            /** Is Platform */
+            is_platform: boolean;
+            /** Can Manage */
+            can_manage: boolean;
+            /** Accounts */
+            accounts: components["schemas"]["TxAccount"][];
+            /** Categories */
+            categories: components["schemas"]["TxCategory"][];
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+        };
+        /** TxOut */
+        TxOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Account Name */
+            account_name: string;
+            /** Own */
+            own: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "expense" | "income";
+            /** Category Id */
+            category_id: string | null;
+            /** Category Name */
+            category_name: string;
+            /**
+             * Booked On
+             * Format: date
+             */
+            booked_on: string;
+            /** Amount */
+            amount: number;
+            /** Currency */
+            currency: string;
+            /** Description */
+            description: string;
+            /** Counterparty */
+            counterparty: string | null;
+            /** Reference */
+            reference: string | null;
+            /** Note */
+            note: string | null;
+            /** Entered By */
+            entered_by: string | null;
+            /** Entered Above */
+            entered_above: boolean;
+            /** Created By */
+            created_by: string | null;
+            /** Updated By */
+            updated_by: string | null;
+        };
+        /** TxTotal */
+        TxTotal: {
+            /** Currency */
+            currency: string;
+            /** Income */
+            income: number;
+            /** Expenses */
+            expenses: number;
+            /** Net */
+            net: number;
+            /** Count */
+            count: number;
+        };
         /** UndoResult */
         UndoResult: {
             batch: components["schemas"]["BatchOut"];
@@ -20291,6 +20587,16 @@ export interface components {
             /** Channels */
             channels: string[];
         };
+        /** CategoryIn */
+        app__modules__accounts__router__CategoryIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "expense" | "income";
+            /** Name */
+            name: string;
+        };
         /** DayPoint */
         app__modules__dashboard__router__DayPoint: {
             /**
@@ -20427,6 +20733,39 @@ export interface components {
             totals: components["schemas"]["Totals"];
             /** Currency */
             currency: string | null;
+        };
+        /** CategoryIn */
+        app__modules__service__tickets__CategoryIn: {
+            /** Tenant Id */
+            tenant_id?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "network" | "data" | "esim" | "activation" | "billing" | "refund" | "plan" | "account" | "other";
+            /** Description */
+            description?: string | null;
+            /** Subcategories */
+            subcategories: string[];
+            /** Keywords */
+            keywords: string[];
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "low" | "normal" | "high" | "urgent";
+            /** First Response Minutes */
+            first_response_minutes: number;
+            /** Resolve Minutes */
+            resolve_minutes: number;
+            /** Visible */
+            visible: boolean;
+            /** Active */
+            active: boolean;
+            /** Sort Order */
+            sort_order: number;
         };
         /** RowIssue */
         app__modules__suppliers__rates__RowIssue: {
@@ -27843,6 +28182,257 @@ export interface operations {
             };
         };
     };
+    meta_api_v1_accounts_meta_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TxMeta"];
+                };
+            };
+        };
+    };
+    list_transactions_api_v1_accounts_transactions_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+                account?: string | null;
+                kind?: ("expense" | "income") | null;
+                category?: string | null;
+                q?: string | null;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TxList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_transaction_api_v1_accounts_transactions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TxIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_transaction_api_v1_accounts_transactions__tx_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tx_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TxIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_transaction_api_v1_accounts_transactions__tx_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tx_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_category_api_v1_accounts_categories_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__accounts__router__CategoryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TxCategory"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_category_api_v1_accounts_categories__cat_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TxCategory"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_category_api_v1_accounts_categories__cat_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     options_api_v1_partners_options_get: {
         parameters: {
             query?: never;
@@ -33404,7 +33994,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CategoryIn"];
+                "application/json": components["schemas"]["app__modules__service__tickets__CategoryIn"];
             };
         };
         responses: {
@@ -33439,7 +34029,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CategoryIn"];
+                "application/json": components["schemas"]["app__modules__service__tickets__CategoryIn"];
             };
         };
         responses: {

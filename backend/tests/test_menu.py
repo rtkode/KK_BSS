@@ -18,11 +18,14 @@ def _by_label(items: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
 def test_seeded_menu_follows_permissions(admin: Session) -> None:
     menu = admin.get(f"{API}/menu").json()
     assert [m["label"] for m in menu] == [
-        "Dashboard", "Partners", "Reports", "Marketing", "Customer Service", "Control Center",
+        "Dashboard", "Partners", "Reports", "Accounts", "Marketing", "Customer Service", "Control Center",
         "Automation", "Master data", "Suppliers & Inventory",
         "Developers", "Settings",
     ]  # fmt: skip
     assert [p["route_path"] for p in _by_label(menu)["Reports"]["pages"]] == ["/reports"]
+    assert [p["route_path"] for p in _by_label(menu)["Accounts"]["pages"]] == [
+        "/accounts/transactions"
+    ]
     settings = _by_label(menu)["Settings"]
     assert [p["route_path"] for p in settings["pages"]][:4] == [
         "/settings", "/users", "/roles", "/settings/appearance"
@@ -54,7 +57,7 @@ def test_add_reorder_hide_and_delete(admin: Session) -> None:
     )
     assert r.status_code == 201, r.text
     mod = r.json()
-    assert mod["sequence"] == 55 and not mod["is_system"]
+    assert mod["sequence"] == 56 and not mod["is_system"]
 
     # A module with no pages yet: the Super Admin sees it, marked empty, so it can be set up
     # from the sidebar; nobody else sees it until it gets a page.

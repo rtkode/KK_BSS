@@ -1,3 +1,4 @@
+from app.models.accounts import AccountTransaction, TransactionCategory
 from app.models.automation import (
     AutomationAgentSetting,
     AutomationIssue,
@@ -96,6 +97,7 @@ from app.models.tokens import CustomerWallet, CustomerWalletEntry, TokenSettings
 from app.models.wallet import Wallet, WalletEntry, WalletHold
 
 __all__ = [
+    "AccountTransaction",
     "ApiCredential",
     "ApiCredentialStatus",
     "ApiEnvironment",
@@ -194,6 +196,7 @@ __all__ = [
     "TenantType",
     "TokenSettings",
     "TokenTopUp",
+    "TransactionCategory",
     "User",
     "UserRole",
     "UserStatus",

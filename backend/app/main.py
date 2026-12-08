@@ -19,6 +19,7 @@ from app.core.database import Database, check_connection
 from app.core.instance import load_database_config
 from app.core.ratelimit import RateLimiter
 from app.models import ApiRequestLog
+from app.modules.accounts.router import router as accounts_router
 from app.modules.api_access.router import router as api_access_router
 from app.modules.audit.router import router as audit_router
 from app.modules.auth.router import router as auth_router
@@ -295,6 +296,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         wallets_router,
         tokens_router,
         reports_router,
+        accounts_router,
         partners_router,
         s2p_router,
         suppliers_router,
