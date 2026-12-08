@@ -257,6 +257,7 @@ body {
   :where([data-mode="dark"]) .hover\:bg-white\/70:hover { background-color: color-mix(in oklab, var(--color-raise) 80%, transparent); }
   :where([data-mode="dark"]) .bg-white\/60 { background-color: color-mix(in oklab, var(--color-surface) 62%, transparent); }
   :where([data-mode="dark"]) .to-white { --tw-gradient-to: var(--color-surface); }
+  :where([data-mode="dark"]) .via-white { --tw-gradient-via: var(--color-surface); }
   :where([data-mode="dark"]) .ring-white { --tw-ring-color: var(--color-surface); }
   :where([data-mode="dark"]) .border-white\/70,
   :where([data-mode="dark"]) .border-white\/80 { border-color: color-mix(in oklab, var(--color-slate-300) 60%, transparent); }
