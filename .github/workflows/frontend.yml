@@ -1,0 +1,40 @@
+name: Frontend
+
+# Runs only when frontend files (or the backend's openapi.json, which the API
+# client is generated from) change. Skips draft PRs; a newer push cancels the
+# older run.
+on:
+  push:
+    branches: [main]
+    paths: ["frontend/**", "backend/openapi.json", ".github/workflows/frontend.yml"]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ["frontend/**", "backend/openapi.json", ".github/workflows/frontend.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: frontend-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Generated API client is up to date
+        run: npm run gen:api && git diff --exit-code src/api/schema.d.ts
+      - name: Translation files are complete
+        run: npm run check:i18n
+      - name: Type check and build
+        run: npm run build

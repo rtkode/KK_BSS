@@ -1,0 +1,80 @@
+name: Backend
+
+# Saving Actions minutes (the backend tests are almost all of them):
+# - runs only when backend files change (frontend-only work skips it);
+# - skips draft PRs, and runs when a PR is marked ready for review;
+# - a newer push to the same PR or branch cancels the older run;
+# - MySQL keeps its data in memory with no disk syncing, which makes the
+#   per-test database rebuilds about a third faster.
+# Editing this file alone does not start it; run it by hand from the Actions tab
+# ("Run workflow") to try a change here.
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**"]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ["backend/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: backend-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      TEST_DB_HOST: 127.0.0.1
+      TEST_DB_PORT: "3306"
+      TEST_DB_USER: root
+      TEST_DB_PASSWORD: ci_root_pw
+      TEST_DB_NAME: kkbss_test
+    steps:
+      - name: Start MySQL 8.4 (in memory, test settings)
+        working-directory: .
+        run: |
+          docker run -d --name mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=ci_root_pw \
+            --tmpfs /var/lib/mysql:rw \
+            mysql:8.4 --skip-log-bin --innodb-flush-log-at-trx-commit=0 \
+            --innodb-doublewrite=0 --sync-binlog=0
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --frozen
+      - name: Lint
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: Type check
+        run: uv run mypy app
+      - name: Wait for MySQL
+        run: |
+          for i in $(seq 60); do
+            docker exec mysql mysqladmin ping -h127.0.0.1 -pci_root_pw --silent && exit 0
+            sleep 2
+          done
+          docker logs mysql; exit 1
+      - name: Tests (against MySQL 8.4)
+        run: uv run pytest
+      - name: Migrations match the models
+        env:
+          DB_HOST: 127.0.0.1
+          DB_USER: root
+          DB_PASSWORD: ci_root_pw
+          DB_NAME: kkbss_check
+          APP_SECRET_KEY: ci-only-secret-key-0123456789abcdefghij
+        run: |
+          mysql -h127.0.0.1 -uroot -pci_root_pw -e "CREATE DATABASE kkbss_check"
+          uv run alembic upgrade head
+          uv run alembic check
+      - name: OpenAPI schema is up to date
+        run: |
+          uv run python -m app.cli openapi openapi.json
+          git diff --exit-code openapi.json
