@@ -309,6 +309,33 @@ def test_region_country_lists_custom_groups_and_all_plans(admin: Session) -> Non
     assert r.status_code == 200, r.text
     assert next(p for p in r.json()["items"] if p["area"] == key)["on_sale"]
 
+    # Delete a plan in one group: gone from All plans and the editor keeps it gone; deleting it
+    # in the last group removes the package.
+    other = groups["India, US, Germany"]["key"]
+    gone = {"catalogue_id": custom["id"], "bundle_id": custom["items"][0]["id"], "area": other}
+    r = admin.patch(f"{API}/plans", params={"tenant_id": pid},
+                    json={"changes": [gone | {"delete": True}]})  # fmt: skip
+    assert r.status_code == 409 and "confirm_live" in r.text
+    r = admin.patch(f"{API}/plans", params={"tenant_id": pid},
+                    json={"changes": [gone | {"delete": True}], "confirm_live": True})  # fmt: skip
+    assert r.status_code == 200, r.text
+    left = [p["area"] for p in r.json()["items"] if p["catalogue_id"] == custom["id"]]
+    assert left == [key]
+    got = admin.get(f"{API}/{custom['id']}").json()
+    assert {a["key"]: a["gone"] for a in got["items"][0]["areas"]}[other] is True
+    r = admin.patch(f"{API}/plans", params={"tenant_id": pid},
+                    json={"changes": [gone | {"off": False}], "confirm_live": True})  # fmt: skip
+    assert r.status_code == 404
+    last = {"changes": [change | {"delete": True}], "confirm_live": True}
+    r = admin.patch(f"{API}/plans", params={"tenant_id": pid}, json=last)
+    assert r.status_code == 422  # an active catalogue keeps at least one plan on sale
+    r = admin.post(f"{API}/{custom['id']}/status", json={"status": "draft", "confirm_live": True})
+    assert r.status_code == 200, r.text
+    r = admin.patch(f"{API}/plans", params={"tenant_id": pid},
+                    json={"changes": [change | {"delete": True}]})  # fmt: skip
+    assert r.status_code == 200, r.text
+    assert admin.get(f"{API}/{custom['id']}").json()["items"] == []
+
 
 def test_voice_bundle_skips_countries_without_a_voice_rate(admin: Session) -> None:
     pid, sid = _live_partner(admin)

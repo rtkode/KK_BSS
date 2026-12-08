@@ -293,7 +293,13 @@ def area_fixed(b: CatalogueBundle, key: str) -> bool:
 
 def area_off(b: CatalogueBundle, key: str | None) -> bool:
     """Switched off in this one country or region (the bundle stays on sale elsewhere)."""
-    return bool(key) and bool(((b.area_prices or {}).get(key or "") or {}).get("off"))
+    row = (b.area_prices or {}).get(key or "") or {}
+    return bool(key) and bool(row.get("off") or row.get("gone"))
+
+
+def area_gone(b: CatalogueBundle, key: str | None) -> bool:
+    """Deleted from this one country or region (from All plans): never sold or listed there."""
+    return bool(key) and bool(((b.area_prices or {}).get(key or "") or {}).get("gone"))
 
 
 def reprice(b: CatalogueBundle, table: dict[str, CountryRate] | None, areas: list[Area]) -> None:
@@ -324,7 +330,7 @@ def reprice(b: CatalogueBundle, table: dict[str, CountryRate] | None, areas: lis
             p = typed
         out[a.key] = {"cost": None if cost is None else str(cost),
                       "price": None if p is None else str(p), "fixed": fixed,
-                      "off": bool(prev.get("off"))}  # fmt: skip
+                      "off": bool(prev.get("off")), "gone": bool(prev.get("gone"))}  # fmt: skip
         if cost is not None:
             costs.append(cost)
         if p is not None:
