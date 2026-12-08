@@ -4728,7 +4728,9 @@
       "addShown_one": "Añadir {count} mostrado",
       "addShown_other": "Añadir {count} mostrados",
       "covered": "Países cubiertos · {count}",
-      "selectAll": "Seleccionar los {count} países"
+      "selectAll": "Seleccionar los {count} países",
+      "otherSize": "Otro",
+      "otherDays": "Otro"
     },
     "rates": {
       "title": "Tus tarifas base",
@@ -4983,6 +4985,21 @@
       "default": "Predeterminado",
       "defaultIs": "Por defecto: {name}",
       "none": "Sin proveedor por defecto"
+    },
+    "grid": {
+      "title": {
+        "single": "Precios por país",
+        "region": "Precios por región",
+        "group": "Precios por grupo"
+      },
+      "hint": "{plans} planes: {packages} paquetes en cada uno de {areas}. Cada uno tiene precio según su propio coste con el margen del paquete. Escribe un precio en cualquier celda para fijarlo a mano.",
+      "all": "Todos ({count})",
+      "below": "Bajo coste",
+      "typed": "Escritos a mano",
+      "area": "Región o grupo",
+      "help": "Las celdas vacías siguen el margen del paquete. Las ámbar se escribieron a mano; ↺ las devuelve al margen. Bajo cada precio: su coste y margen.",
+      "page": "{from}–{to} de {total}",
+      "cell": "Precio de {bundle} en {name}"
     }
   },
   "promos": {

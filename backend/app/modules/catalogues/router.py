@@ -737,6 +737,8 @@ def _check_live(c: PartnerCatalogue, rc: _Ctx, confirm: bool) -> None:
             if svc.area_off(b, key):
                 continue
             sell = svc.area_price(b, key)
+            if sell is None and key and _cost_of(b, avg) is None:
+                continue  # no rate for it here (say no voice rate): not sold in this country
             if sell is None:
                 raise _bad("Every bundle on sale needs a price (or switch it off)." if not key
                            else "Every bundle on sale needs a price in every country or region "

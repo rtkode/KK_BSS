@@ -308,3 +308,23 @@ def test_region_country_lists_custom_groups_and_all_plans(admin: Session) -> Non
         "changes": [change | {"off": False}], "confirm_live": True})  # fmt: skip
     assert r.status_code == 200, r.text
     assert next(p for p in r.json()["items"] if p["area"] == key)["on_sale"]
+
+
+def test_voice_bundle_skips_countries_without_a_voice_rate(admin: Session) -> None:
+    pid, sid = _live_partner(admin)
+    full = {"service": "full", "data_amount": 2, "data_unit": "GB", "validity_days": 10,
+            "voice_minutes": 100, "sms_count": 50,
+            "price_rule": {"kind": "pct", "value": 20, "charm": True}}  # fmt: skip
+    body = _body(sid, name="All countries", kind="single", countries=["IN", "CN", "US", "DE"],
+                 bundles=[full])  # fmt: skip
+    c = admin.post(API, params={"tenant_id": pid}, json=body).json()
+    by = {a["key"]: a for a in c["items"][0]["areas"]}
+    # The US and Germany have no voice rate: no cost, no price, so not sold there.
+    assert by["US"]["cost"] is None and by["US"]["price"] is None
+    assert by["IN"]["price"] is not None
+    r = admin.post(f"{API}/{c['id']}/status", json={"status": "active", "confirm_live": True,
+                                                    "confirm_below_cost": True})  # fmt: skip
+    assert r.status_code == 200, r.text
+    plans = admin.get(f"{API}/plans", params={"tenant_id": pid}).json()["items"]
+    sold = sorted(p["area"] for p in plans if p["catalogue_id"] == c["id"] and p["on_sale"])
+    assert sold == ["CN", "IN"]
