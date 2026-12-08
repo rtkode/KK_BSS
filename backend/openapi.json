@@ -23378,7 +23378,7 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "maxLength": 36
+                  "maxLength": 80
                 },
                 {
                   "type": "null"
@@ -26797,6 +26797,106 @@
           "theme"
         ],
         "title": "AppearanceUpdate"
+      },
+      "AreaOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "countries"
+        ],
+        "title": "AreaOut"
+      },
+      "AreaPriceOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "cost_now": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Now"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "fixed": {
+            "type": "boolean",
+            "title": "Fixed"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "cost",
+          "cost_now",
+          "price",
+          "fixed",
+          "margin"
+        ],
+        "title": "AreaPriceOut",
+        "description": "A bundle in one area of the catalogue (a country, or a region)."
       },
       "ArticleIn": {
         "properties": {
@@ -30588,6 +30688,20 @@
             "type": "integer",
             "title": "Sort Order",
             "default": 0
+          },
+          "area_prices": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Prices"
           }
         },
         "type": "object",
@@ -30732,6 +30846,14 @@
           "sort_order": {
             "type": "integer",
             "title": "Sort Order"
+          },
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/AreaPriceOut"
+            },
+            "type": "array",
+            "title": "Areas",
+            "default": []
           }
         },
         "type": "object",
@@ -33214,6 +33336,13 @@
             "type": "array",
             "title": "Countries"
           },
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/AreaOut"
+            },
+            "type": "array",
+            "title": "Areas"
+          },
           "sort_order": {
             "type": "integer",
             "title": "Sort Order"
@@ -33336,6 +33465,7 @@
           "supplier_id",
           "supplier_name",
           "countries",
+          "areas",
           "sort_order",
           "bundles",
           "active_bundles",
@@ -33441,6 +33571,15 @@
             "type": "array",
             "maxItems": 300,
             "title": "Countries"
+          },
+          "regions": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Regions"
           },
           "sort_order": {
             "type": "integer",
@@ -33671,6 +33810,13 @@
             "type": "array",
             "title": "Countries"
           },
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/AreaOut"
+            },
+            "type": "array",
+            "title": "Areas"
+          },
           "sort_order": {
             "type": "integer",
             "title": "Sort Order"
@@ -33762,6 +33908,7 @@
           "supplier_id",
           "supplier_name",
           "countries",
+          "areas",
           "sort_order",
           "bundles",
           "active_bundles",
@@ -59949,7 +60096,7 @@
         "properties": {
           "plan_id": {
             "type": "string",
-            "maxLength": 36,
+            "maxLength": 80,
             "title": "Plan Id"
           },
           "email": {
@@ -60085,7 +60232,7 @@
         "properties": {
           "plan_id": {
             "type": "string",
-            "maxLength": 36,
+            "maxLength": 80,
             "title": "Plan Id"
           },
           "code": {

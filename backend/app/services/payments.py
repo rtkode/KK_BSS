@@ -323,6 +323,7 @@ class Sale:
     total: Decimal
     promo: promos.Quote | None
     country_iso2: str | None
+    area: str | None = None  # the catalogue's country or region sold (None: the whole of it)
 
 
 def start_checkout(
@@ -340,6 +341,7 @@ def start_checkout(
         id=str(uuid.uuid4()), number=new_number(db, tenant), tenant_id=tenant.id,
         access_key=secrets.token_urlsafe(24), status="pending", email=email,
         country_iso2=sale.country_iso2, bundle_id=sale.bundle_id, catalogue_id=sale.catalogue_id,
+        area=sale.area,
         plan_name=sale.plan_name, data_label=sale.data_label, validity_days=sale.validity_days,
         currency=sale.currency, price=sale.price, discount=sale.discount, total=sale.total,
         promo_code=q.code.code if q and q.code else None,
@@ -411,6 +413,7 @@ def pay_with_tokens(
         access_key=secrets.token_urlsafe(24), status="pending", email=customer.email,
         customer_id=customer.id,
         country_iso2=sale.country_iso2, bundle_id=sale.bundle_id, catalogue_id=sale.catalogue_id,
+        area=sale.area,
         plan_name=sale.plan_name, data_label=sale.data_label, validity_days=sale.validity_days,
         currency=sale.currency, price=sale.price, discount=sale.discount, total=sale.total,
         promo_code=q.code.code if q and q.code else None,

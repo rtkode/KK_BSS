@@ -163,7 +163,8 @@ def test_countries_follow_the_type_and_the_rate_card(admin: Session) -> None:
     def post(**changes: Any) -> Any:
         return admin.post(API, params={"tenant_id": pid}, json=_body(sid, **changes))
 
-    assert "exactly one" in post(kind="single").text
+    assert post(kind="single").status_code == 201  # many countries, each sold on its own
+    assert "at least one" in post(kind="single", countries=[]).text
     assert "at least two" in post(countries=["IN"]).text
     assert "more than one continent" in post(kind="global").text
     assert post(kind="global", countries=["IN", "CN", "US"]).status_code == 201
@@ -185,3 +186,71 @@ def test_account_sees_its_own_catalogues_not_others(admin: Session) -> None:
     assert other.get(API, params={"tenant_id": pid}).status_code == 404
     assert other.get(API).json()["rate_card"] is None  # its own: no card yet
     assert admin.get(API).status_code == 404  # the platform has no catalogues
+
+
+def _regions(admin: Session, pid: str, sid: str) -> dict[str, str]:
+    rates = admin.get(f"{API}/rates", params={"tenant_id": pid, "supplier_id": sid}).json()
+    return {g["code"]: g["id"] for g in rates["regions"]}
+
+
+def test_single_country_catalogue_prices_each_country(admin: Session) -> None:
+    pid, sid = _live_partner(admin)
+    body = _body(
+        sid,
+        name="Country passes",
+        kind="single",
+        countries=["IN", "CN", "US"],
+        bundles=[_body(sid)["bundles"][0]],
+    )  # 1 GB / 7 days at cost + 50 %, .99
+    c = admin.post(API, params={"tenant_id": pid}, json=body).json()
+    assert [a["key"] for a in c["areas"]] == ["IN", "CN", "US"]
+    gb = c["items"][0]
+    by = {a["key"]: a for a in gb["areas"]}
+    # Each country at its own rate: India 0.10/MB, China 0.20/MB, US 0.05/MB.
+    assert (by["IN"]["cost"], by["CN"]["cost"], by["US"]["cost"]) == (102.4, 204.8, 51.2)
+    assert (by["IN"]["price"], by["CN"]["price"], by["US"]["price"]) == (153.99, 307.99, 76.99)
+    assert gb["cost"] == 51.2 and gb["price"] == 76.99 and c["price_from"] == 76.99
+
+    # A price typed for one country stays; the others follow the margin. Countries can be
+    # added later (Germany) and get a price too.
+    body["countries"] = ["IN", "CN", "US", "DE"]
+    body["bundles"][0] |= {"id": gb["id"], "area_prices": {"CN": 250}}
+    c = admin.put(f"{API}/{c['id']}", json=body).json()
+    by = {a["key"]: a for a in c["items"][0]["areas"]}
+    assert by["CN"]["price"] == 250 and by["CN"]["fixed"] and not by["IN"]["fixed"]
+    assert by["DE"]["cost"] == 38.4 and by["DE"]["price"] == 57.99  # 0.0375 x 1024
+    # Saving without area_prices keeps what was typed.
+    body["bundles"][0].pop("area_prices")
+    c = admin.put(f"{API}/{c['id']}", json=body).json()
+    assert {a["key"]: a["price"] for a in c["items"][0]["areas"]}["CN"] == 250
+
+
+def test_regional_catalogue_sells_regions(admin: Session) -> None:
+    pid, sid = _live_partner(admin)
+    regions = _regions(admin, pid, sid)
+    body = _body(sid, name="Regions", countries=[], regions=[regions["ASIA"], regions["EUROPE"]],
+                 bundles=[_body(sid)["bundles"][0]])  # fmt: skip
+    r = admin.post(API, params={"tenant_id": pid}, json=body)
+    assert r.status_code == 201, r.text
+    c = r.json()
+    areas = {a["name"]: a for a in c["areas"]}
+    # Only the countries the supplier prices count: Asia is India and China, Europe Germany.
+    assert areas["Asia"]["countries"] == ["CN", "IN"] and areas["Europe"]["countries"] == ["DE"]
+    assert sorted(c["countries"]) == ["CN", "DE", "IN"]
+    by = {a["key"]: a for a in c["items"][0]["areas"]}
+    assert by[regions["ASIA"]]["cost"] == 153.6  # the region's average, 0.15 x 1024
+    assert by[regions["EUROPE"]]["cost"] == 38.4
+
+    # A global region belongs in a global catalogue, and the other way round.
+    bad = admin.post(API, params={"tenant_id": pid}, json=body | {"regions": [regions["GLOBAL"]]})
+    assert "global catalogue" in bad.text
+    g = admin.post(API, params={"tenant_id": pid},
+                   json=body | {"kind": "global", "regions": [regions["GLOBAL"]]})  # fmt: skip
+    assert g.status_code == 201 and len(g.json()["areas"]) == 1
+    assert "regional catalogue" in admin.post(API, params={"tenant_id": pid}, json=body | {
+        "kind": "global"}).text  # fmt: skip
+
+    # On sale, every region needs a price.
+    r = admin.post(f"{API}/{c['id']}/status", json={"status": "active", "confirm_live": True,
+                                                    "confirm_below_cost": True})  # fmt: skip
+    assert r.status_code == 200, r.text

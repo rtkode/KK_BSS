@@ -113,9 +113,11 @@ def _table(rows: Iterable[Row]) -> dict[str, cat.CountryRate]:
     return out
 
 
-def _cost(table: dict[str, cat.CountryRate], c: PartnerCatalogue, b: CatalogueBundle
-          ) -> Decimal | None:  # fmt: skip
-    countries = list(c.countries or [])
+def _cost(table: dict[str, cat.CountryRate], c: PartnerCatalogue, b: CatalogueBundle,
+          countries: list[str] | None = None) -> Decimal | None:  # fmt: skip
+    """The bundle's cost over `countries` (the country or region sold; default: all the
+    catalogue's countries)."""
+    countries = list(countries if countries is not None else c.countries or [])
     if not countries or any(iso not in table for iso in countries):
         return None
     avg = cat.averages(table, countries)
@@ -151,6 +153,7 @@ def _q(v: Decimal | None) -> Decimal | None:
 def chain_pays(
     db: Session, accounts: list[Tenant], c: PartnerCatalogue | None, b: CatalogueBundle | None,
     currency: str, supplier_id: str, problems: list[str] | None = None,
+    countries: list[str] | None = None,
 ) -> list[Decimal | None]:  # fmt: skip
     """What each account in `accounts` (seller first) pays the account above it for the plan,
     at its active rate card now. None where it can't be priced (the reason goes to `problems`)."""
@@ -168,7 +171,7 @@ def chain_pays(
         if card.currency != currency:
             problems.append(f"{t.name}'s rate card is in {card.currency}, the order in "
                             f"{currency}.")  # fmt: skip
-        v = _cost(_card_table(card, supplier_id), c, b)
+        v = _cost(_card_table(card, supplier_id), c, b, countries)
         if v is None:
             problems.append(f"{t.name}'s rate card doesn't price every country of this plan.")
         pays.append(_q(v))
@@ -193,7 +196,9 @@ def snapshot(db: Session, order: StoreOrder, *, estimated: bool = False,
     order.supplier_id = supplier_id or None
 
     # What each account in the chain pays the account above for this plan.
-    pays = chain_pays(db, accounts, c, b, order.currency, supplier_id, problems)
+    # The country or region the plan was sold for (the whole catalogue for older orders).
+    countries = cat.area_countries(c, order.area) if c is not None else None
+    pays = chain_pays(db, accounts, c, b, order.currency, supplier_id, problems, countries)
     if c is None or b is None:
         problems.append("The plan was deleted before it could be costed.")
 
@@ -204,12 +209,13 @@ def snapshot(db: Session, order: StoreOrder, *, estimated: bool = False,
     if accounts and c is not None and b is not None:
         table, cur = _supplier_table(db, supplier_id, on)
         if table and (cur is None or cur == order.currency):
-            supplier_cost = _q(_cost(table, c, b))
+            supplier_cost = _q(_cost(table, c, b, countries))
             source = "supplier" if supplier_cost is not None else None
         if supplier_cost is None:
             top = pr.active_card(db, accounts[-1].id)
             if top is not None:
-                supplier_cost = _q(_cost(_card_table(top, supplier_id, costs=True), c, b))
+                supplier_cost = _q(_cost(_card_table(top, supplier_id, costs=True), c, b,
+                                         countries))  # fmt: skip
                 source = "card" if supplier_cost is not None else None
         if supplier_cost is None:
             problems.append("The supplier's cost for this plan could not be found.")

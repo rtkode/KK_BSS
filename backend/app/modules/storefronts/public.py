@@ -70,7 +70,7 @@ Preview = Query(default=None, max_length=400)
 
 
 class StoreQuoteIn(BaseModel):
-    plan_id: str = Field(max_length=36)
+    plan_id: str = Field(max_length=80)
     code: str | None = Field(default=None, max_length=60)
     # One of the shop's offers (GET offers), picked by the customer. A code wins over it.
     offer_id: str | None = Field(default=None, max_length=36)
@@ -79,7 +79,7 @@ class StoreQuoteIn(BaseModel):
 
 
 class StoreCheckoutIn(BaseModel):
-    plan_id: str = Field(max_length=36)
+    plan_id: str = Field(max_length=80)
     email: EmailStr
     code: str | None = Field(default=None, max_length=60)
     offer_id: str | None = Field(default=None, max_length=36)
@@ -193,9 +193,7 @@ def plan(slug: str, plan_id: str, request: Request, db: DbDep, settings: Setting
     if o is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
     out = svc.plan_out(o, shelf.currency, shelf.tokens)
-    out["coverage"] = [
-        svc.country_out(shelf.countries.get(i), i) for i in o.catalogue.countries or []
-    ]
+    out["coverage"] = [svc.country_out(shelf.countries.get(i), i) for i in o.countries]
     return out
 
 
@@ -257,7 +255,7 @@ def _store_quote(db: Session, tenant_id: Any, bundle_id: str, code: str | None,
 
 @router.get(f"{STORE_API}/stores/{{slug}}/offers")
 def offers(slug: str, request: Request, db: DbDep, settings: SettingsDep,
-           plan_id: str | None = Query(default=None, max_length=36),
+           plan_id: str | None = Query(default=None, max_length=80),
            preview: str | None = Preview) -> dict[str, Any]:  # fmt: skip
     """The shop's offers running now (at most a few, ending soonest first). With `plan_id`,
     each says whether it covers that plan and what the plan costs with it; the customer's own
@@ -271,11 +269,11 @@ def offers(slug: str, request: Request, db: DbDep, settings: SettingsDep,
     out = [_promo_out(p) for p in rows]
     if rows and o is not None:
         pshelf = promos.Shelf.load(db, shop.tenant.id)
-        price = svc.money(o.bundle.price)
+        price = svc.money(o.price)
         for item, p in zip(out, rows, strict=True):
             # Who is buying isn't known yet: first-purchase offers are shown as usable and
             # checked against the customer's email at checkout.
-            q = promos.check_offer(db, p, pshelf, o.bundle.id, first_purchase=True)
+            q = promos.check_offer(db, p, pshelf, o.id, first_purchase=True)
             item["plan"] = _quote_out(q, price, shelf.currency, shelf.tokens)
     return {"currency": shelf.currency, "offers": out}
 
@@ -292,9 +290,9 @@ def quote(slug: str, body: StoreQuoteIn, request: Request, db: DbDep, settings: 
     if o is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
     # The buyer isn't known before checkout, which checks first-purchase offers by email.
-    q = _store_quote(db, shop.tenant.id, o.bundle.id, body.code, body.offer_id, body.no_offer,
+    q = _store_quote(db, shop.tenant.id, o.id, body.code, body.offer_id, body.no_offer,
                      first_purchase=True)  # fmt: skip
-    return _quote_out(q, svc.money(o.bundle.price), shelf.currency, shelf.tokens)
+    return _quote_out(q, svc.money(o.price), shelf.currency, shelf.tokens)
 
 
 def _return_url(settings: Settings, request: Request, shop: svc.Shop, raw: str | None) -> str:
@@ -369,7 +367,7 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
     if o is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
     email = me.email if me is not None else str(body.email).strip().lower()
-    q = _store_quote(db, shop.tenant.id, o.bundle.id, body.code, body.offer_id, body.no_offer,
+    q = _store_quote(db, shop.tenant.id, o.id, body.code, body.offer_id, body.no_offer,
                      customer_ref=email,
                      first_purchase=payments.first_purchase(db, shop.tenant.id, email))  # fmt: skip
     chosen = promos.clean_code(body.code) or (body.offer_id and not body.no_offer)
@@ -380,7 +378,7 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             [promos.REASONS.get(q.reason or "", "That offer doesn't apply.")],
         )
-    price = Decimal(o.bundle.price or 0).quantize(svc.CENT)
+    price = Decimal(o.price or 0).quantize(svc.CENT)
     use = q if q.ok and q.item is not None else None
     discount = Decimal(use.item.discount).quantize(svc.CENT) if use and use.item else Decimal(0)
     total = price - discount
@@ -389,8 +387,10 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
             status.HTTP_422_UNPROCESSABLE_CONTENT, ["Free orders can't be paid online yet."]
         )
     country = (body.country or "").strip().upper()[:2] or None
-    if country and country not in (o.catalogue.countries or []):
+    if country and country not in o.countries:
         country = None
+    if country is None and len(o.countries) == 1:
+        country = o.countries[0]
     # What the shop asks the customer, checked against the account's customer data settings for
     # this kind of plan, and where the buyer is (shops that sell to some countries only).
     eff = customers.settings_for(db, shop.tenant.id)
@@ -423,7 +423,7 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
         bundle_id=o.bundle.id, catalogue_id=o.catalogue.id,
         plan_name=o.bundle.name or svc.data_label(o.bundle), data_label=svc.data_label(o.bundle),
         validity_days=o.bundle.validity_days, currency=shelf.currency, price=price,
-        discount=discount, total=total, promo=use, country_iso2=country,
+        discount=discount, total=total, promo=use, country_iso2=country, area=o.area or None,
     )  # fmt: skip
     name = shop.storefront.display_name or shop.tenant.name
     back = _return_url(settings, request, shop, body.return_url)
@@ -432,7 +432,8 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
     if wallets.charged(settings.wallet_charge_test_orders, mode):
         tenant_id = shop.tenant.id
         try:
-            charges = wallets.charges_for(db, shop.tenant, o.catalogue, o.bundle, shelf.currency)
+            charges = wallets.charges_for(db, shop.tenant, o.catalogue, o.bundle, shelf.currency,
+                                          o.countries)  # fmt: skip
             locked = wallets.reserve(db, charges)
         except wallets.Refused as refused:
             db.rollback()

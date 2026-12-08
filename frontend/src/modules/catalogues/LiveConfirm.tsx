@@ -10,10 +10,12 @@ export type LiveKind = "publish" | "update" | "recost";
 export type LiveRow = {
   id: string | null; service: Service; data_amount: number; data_unit: "MB" | "GB"; voice_minutes: number | null;
   sms_count: number | null; validity_days: number; price: number | null; is_active: boolean;
+  /** Per country or region, when the catalogue is sold that way. */
+  areas?: { key: string; name: string; price: number | null }[];
 };
 export type LiveForm = {
   name: string; description: string; image_url: string; icon: string; is_popular: boolean; is_favorite: boolean;
-  kind: string; supplier_id: string | null; countries: string[];
+  kind: string; supplier_id: string | null; countries: string[]; regions?: string[];
 };
 type T = ReturnType<typeof useT>;
 
@@ -31,10 +33,17 @@ export function liveChanges(t: T, kind: LiveKind, saved: CatalogueDetail | undef
   const price = (v: number | null | undefined) => money(v, currency);
   const onSale = rows.filter((r) => r.is_active);
   if (kind === "recost") return [];
+  const priceOf = (r: LiveRow) => {
+    const ps = (r.areas ?? []).map((a) => a.price).filter((v): v is number => v != null);
+    if (!r.areas?.length || !ps.length) return price(r.price);
+    const lo = Math.min(...ps);
+    const hi = Math.max(...ps);
+    return lo === hi ? price(lo) : `${price(lo)} – ${price(hi)} (${t("catalogues.live.inAreas", { count: r.areas.length })})`;
+  };
   if (kind === "publish" || !saved) {
     return [
       t("catalogues.live.goesOnSale", { count: onSale.length }),
-      ...onSale.map((r) => `${label(t, r)}: ${price(r.price)}`),
+      ...onSale.map((r) => `${label(t, r)}: ${priceOf(r)}`),
     ];
   }
   const out: string[] = [];
@@ -52,24 +61,43 @@ export function liveChanges(t: T, kind: LiveKind, saved: CatalogueDetail | undef
   const after = new Set(form.countries);
   const added = form.countries.filter((i) => !before.has(i));
   const gone = saved.countries.filter((i) => !after.has(i));
-  if (added.length) out.push(t("catalogues.live.countriesAdded", { list: added.map(countryName).join(", ") }));
-  if (gone.length) out.push(t("catalogues.live.countriesRemoved", { list: gone.map(countryName).join(", ") }));
+  const regional = form.kind !== "single" && !!form.regions?.length;
+  if (regional) {
+    const was = new Map(saved.areas.filter((a) => a.key).map((a) => [a.key, a.name ?? a.key]));
+    const now = new Map((rows.find((r) => r.areas?.length)?.areas ?? []).map((a) => [a.key, a.name]));
+    const plus = form.regions!.filter((k) => !was.has(k)).map((k) => now.get(k) ?? k);
+    const minus = [...was].filter(([k]) => !form.regions!.includes(k)).map(([, n]) => n);
+    if (plus.length) out.push(t("catalogues.live.regionsAdded", { list: plus.join(", ") }));
+    if (minus.length) out.push(t("catalogues.live.regionsRemoved", { list: minus.join(", ") }));
+  } else {
+    if (added.length) out.push(t("catalogues.live.countriesAdded", { list: added.map(countryName).join(", ") }));
+    if (gone.length) out.push(t("catalogues.live.countriesRemoved", { list: gone.map(countryName).join(", ") }));
+  }
 
   const old = new Map(saved.items.map((b) => [b.id, b]));
   const kept = new Set<string>();
   for (const r of rows) {
     const was = r.id ? old.get(r.id) : undefined;
     if (!was) {
-      if (r.is_active) out.push(t("catalogues.live.newBundle", { bundle: label(t, r), price: price(r.price) }));
+      if (r.is_active) out.push(t("catalogues.live.newBundle", { bundle: label(t, r), price: priceOf(r) }));
       continue;
     }
     kept.add(was.id);
     const wasLabel = label(t, { ...was, voice_minutes: was.voice_minutes ?? null, sms_count: was.sms_count ?? null });
     const nowLabel = label(t, r);
-    if (r.is_active && !was.is_active) out.push(t("catalogues.live.switchedOn", { bundle: nowLabel, price: price(r.price) }));
+    if (r.is_active && !was.is_active) out.push(t("catalogues.live.switchedOn", { bundle: nowLabel, price: priceOf(r) }));
     else if (!r.is_active && was.is_active) out.push(t("catalogues.live.switchedOff", { bundle: wasLabel }));
     if (nowLabel !== wasLabel) out.push(t("catalogues.live.bundleChanged", { from: wasLabel, to: nowLabel }));
-    if (!same(r.price, was.price) && (r.is_active || was.is_active)) {
+    if (r.areas?.length) {
+      // Sold per country or region: each one whose price moves.
+      if (r.is_active || was.is_active) {
+        const before = new Map((was.areas ?? []).map((a) => [a.key, a.price ?? null]));
+        for (const a of r.areas) {
+          if (!before.has(a.key) || same(a.price, before.get(a.key))) continue;
+          out.push(t("catalogues.live.areaPriceChanged", { bundle: nowLabel, area: a.name, from: price(before.get(a.key)), to: price(a.price) }));
+        }
+      }
+    } else if (!same(r.price, was.price) && (r.is_active || was.is_active)) {
       out.push(t("catalogues.live.priceChanged", { bundle: nowLabel, from: price(was.price), to: price(r.price) }));
     }
   }

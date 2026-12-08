@@ -412,12 +412,12 @@ def _effective(db: Session, t: Tenant, currency: str | None) -> tuple[TokenSetti
 
 def _prices(db: Session, t: Tenant, ts: TokenSettings) -> list[TokenPricePreview]:
     shelf = shops.Shelf.load(db, t.id)
-    offers = sorted(shelf.offers(), key=lambda o: Decimal(o.bundle.price or 0))[:8]
+    offers = sorted(shelf.offers(), key=lambda o: Decimal(o.price or 0))[:8]
     return [
         TokenPricePreview(
             plan=o.bundle.name or shops.data_label(o.bundle), catalogue=o.catalogue.name,
-            price=float(o.bundle.price or 0),
-            tokens=float(v) if (v := svc.to_tokens(ts, o.bundle.price)) else None,
+            price=float(o.price or 0),
+            tokens=float(v) if (v := svc.to_tokens(ts, o.price)) else None,
         )
         for o in offers
     ]  # fmt: skip

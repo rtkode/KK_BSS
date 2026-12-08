@@ -4351,9 +4351,11 @@
       "global": "Global"
     },
     "kindHint": {
-      "single": "One country. Bundles cost that country's own rates.",
+      "single": "One or more countries, each sold on its own at its own price. Bundles cost each country's own rates.",
       "regional": "Two or more countries, for example a region. Bundles cost the average of the countries' rates.",
-      "global": "Countries on more than one continent. Bundles cost the average of all the countries' rates."
+      "global": "Countries on more than one continent. Bundles cost the average of all the countries' rates.",
+      "regionalRegions": "Pick regions. Each region is sold on its own at its own price, costed at the average of its countries' rates.",
+      "globalRegions": "Pick global regions. Each is sold on its own at its own price, costed at the average of its countries' rates."
     },
     "service": {
       "data": "Data only",
@@ -4389,12 +4391,14 @@
       "onSale": "On sale"
     },
     "rule": {
-      "single": "A single-country catalogue has exactly one country.",
+      "single": "A single-country catalogue needs at least one country.",
       "regional": "A regional catalogue needs at least two countries.",
       "global": "A global catalogue needs countries on more than one continent.",
       "pct": "{value}% on cost",
       "amount": "+{value} on cost",
-      "typed": "Typed price"
+      "typed": "Typed price",
+      "regionalRegions": "Pick at least one region.",
+      "globalRegions": "Pick at least one global region."
     },
     "editor": {
       "newTitle": "New catalogue",
@@ -4447,7 +4451,14 @@
       "belowGo": "Put on sale anyway",
       "deleteTitle": "Delete catalogue?",
       "deleteBody": "{name} and its bundles will be deleted. This can't be undone.",
-      "costsAt": "Costs at the average rate:"
+      "costsAt": "Costs at the average rate:",
+      "pickRegions": "Regions",
+      "noRegions": "This supplier prices no country of any region of this type.",
+      "regionCountries": "{count} of {total} countries priced",
+      "addRegionCountries": "Add a region's countries",
+      "addShown_one": "Add {count} shown",
+      "addShown_other": "Add {count} shown",
+      "covered": "Countries covered · {count}"
     },
     "rates": {
       "title": "Your base rates",
@@ -4512,7 +4523,8 @@
       "checks": "Ready to sell?",
       "edit": "Edit",
       "editPrices": "Edit prices",
-      "noTags": "No tags"
+      "noTags": "No tags",
+      "needAreaPrice": "Every bundle on sale needs a price in every country or region."
     },
     "dash": {
       "back": "All partners",
@@ -4584,7 +4596,34 @@
         "publish": "Put on sale",
         "update": "Publish changes",
         "recost": "Refresh costs and prices"
-      }
+      },
+      "inAreas_one": "in {count} place",
+      "inAreas_other": "in {count} places",
+      "regionsAdded": "Regions added: {list}",
+      "regionsRemoved": "Regions removed: {list}",
+      "areaPriceChanged": "Price of {bundle} in {area}: {from} → {to}"
+    },
+    "regionsN_one": "{count} region",
+    "regionsN_other": "{count} regions",
+    "areas": {
+      "title": {
+        "single": "Prices by country",
+        "region": "Prices by region"
+      },
+      "hint": {
+        "single": "Each country sells at its own price: the bundle's margin on that country's cost, or a price you type for it.",
+        "region": "Each region sells at its own price: the bundle's margin on the region's cost, or a price you type for it."
+      },
+      "find": "Find",
+      "help": "Type a price to set it for this one; clear it to follow the bundle again.",
+      "priceIn": "Price in {name}",
+      "typed": "Typed for this one",
+      "reset": "Follow the bundle",
+      "follows": "Follows the bundle",
+      "cheapestCountry_one": "Cost and price above are for the cheapest of {count} country; each country's own are under Prices by country.",
+      "cheapestCountry_other": "Cost and price above are for the cheapest of {count} countries; each country's own are under Prices by country.",
+      "cheapestRegion_one": "Cost and price above are for the cheapest of {count} region; each region's own are under Prices by region.",
+      "cheapestRegion_other": "Cost and price above are for the cheapest of {count} regions; each region's own are under Prices by region."
     }
   },
   "promos": {
