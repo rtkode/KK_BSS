@@ -200,6 +200,8 @@ class Shelf:
     plans: dict[str, list[str]] = field(default_factory=dict)
     # The shop's token, when tokens work in it (prices are also given in tokens).
     tokens: TokenSettings | None = None
+    # Per country, the supplier shown when two or more suppliers sell it (see `shown`).
+    defaults: dict[str, str] = field(default_factory=dict)
 
     @classmethod
     def load(cls, db: Session, tenant_id: uuid.UUID) -> Shelf:
@@ -218,7 +220,8 @@ class Shelf:
         found = db.scalars(select(GeoCountry).where(GeoCountry.iso2.in_(isos or {"--"})))
         countries = {g.iso2: g for g in found}
         currency = card.currency if card else None
-        return cls(currency, rows, countries, plans, token_svc.active(db, tenant_id, currency))
+        return cls(currency, rows, countries, plans, token_svc.active(db, tenant_id, currency),
+                   cat.country_defaults(db, tenant_id))  # fmt: skip
 
     def sells(self, c: PartnerCatalogue, b: CatalogueBundle) -> bool:
         return _sellable(c, b, self.plans)
@@ -232,11 +235,24 @@ class Shelf:
     def offer(self, plan_id: str) -> Offer | None:
         return next((o for o in self.offers() if o.id == plan_id), None)
 
-    def for_country(self, iso2: str) -> list[Offer]:
-        order = {"single": 0, "regional": 1, "global": 2}
-        rows = [o for o in self.offers() if iso2 in o.countries]
-        rows.sort(key=lambda o: (order.get(o.catalogue.kind, 3), Decimal(o.price or 0)))
+    def shown(self, iso2: str, offers: list[Offer]) -> list[Offer]:
+        """The plans for a country: when two or more suppliers sell it, only its default
+        supplier's (all of them while no default is set)."""
+        rows = [o for o in offers if iso2 in o.countries]
+        keys = {cat.supplier_key(o.catalogue) for o in rows}
+        pick = self.defaults.get(iso2)
+        if len(keys) > 1 and pick in keys:
+            rows = [o for o in rows if cat.supplier_key(o.catalogue) == pick]
         return rows
+
+    def for_country(self, iso2: str) -> list[Offer]:
+        """Country plans first, then regions, global and custom groups that hold the country."""
+        rows = self.shown(iso2, self.offers())
+        rows.sort(key=lambda o: (KIND_ORDER.get(o.catalogue.kind, 4), Decimal(o.price or 0)))
+        return rows
+
+
+KIND_ORDER = {"single": 0, "regional": 1, "global": 2, "custom": 3}
 
 
 def _sellable(c: PartnerCatalogue, b: CatalogueBundle, plans: dict[str, list[str]]) -> bool:
@@ -252,6 +268,8 @@ def _offers(c: PartnerCatalogue, plans: dict[str, list[str]]) -> list[Offer]:
         if not _sellable(c, b, plans):
             continue
         for a in cat.areas_of(c):
+            if cat.area_off(b, a.key):
+                continue
             price = cat.area_price(b, a.key)
             if price is not None and price > 0:
                 out.append(Offer(c, b, a.key, a.name, a.countries, price))
@@ -289,10 +307,10 @@ def country_out(g: GeoCountry | None, iso2: str) -> dict[str, Any]:
 
 
 def destinations(shelf: Shelf) -> list[dict[str, Any]]:
+    offers = shelf.offers()
     by: dict[str, list[Decimal]] = {}
-    for o in shelf.offers():
-        for iso in o.countries:
-            by.setdefault(iso, []).append(Decimal(o.price or 0))
+    for iso in {i for o in offers for i in o.countries}:
+        by[iso] = [Decimal(o.price or 0) for o in shelf.shown(iso, offers)]
     out = []
     for iso, prices in by.items():
         row = country_out(shelf.countries.get(iso), iso)

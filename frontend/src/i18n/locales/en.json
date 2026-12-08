@@ -4348,14 +4348,16 @@
     "kind": {
       "single": "Single country",
       "regional": "Regional",
-      "global": "Global"
+      "global": "Global",
+      "custom": "Custom label"
     },
     "kindHint": {
       "single": "One or more countries, each sold on its own at its own price. Bundles cost each country's own rates.",
       "regional": "Two or more countries, for example a region. Bundles cost the average of the countries' rates.",
       "global": "Countries on more than one continent. Bundles cost the average of all the countries' rates.",
-      "regionalRegions": "Pick regions. Each region is sold on its own at its own price, costed at the average of its countries' rates.",
-      "globalRegions": "Pick global regions. Each is sold on its own at its own price, costed at the average of its countries' rates."
+      "regionalRegions": "Pick regions. Each starts with every country the supplier covers; remove any you can't serve. Each region is sold on its own at its own price, costed at the average of its countries' rates.",
+      "globalRegions": "Pick global regions. Each starts with every country the supplier covers; remove any you can't serve. Each is sold on its own at its own price.",
+      "customRegions": "Make groups with a name of your own, such as \"India, Japan, UK\", from countries and whole regions. Each group is sold on its own at its own price."
     },
     "service": {
       "data": "Data only",
@@ -4398,7 +4400,8 @@
       "amount": "+{value} on cost",
       "typed": "Typed price",
       "regionalRegions": "Pick at least one region.",
-      "globalRegions": "Pick at least one global region."
+      "globalRegions": "Pick at least one global region.",
+      "customRegions": "Add at least one group."
     },
     "editor": {
       "newTitle": "New catalogue",
@@ -4556,12 +4559,14 @@
       "title": {
         "publish": "Put this catalogue on sale?",
         "update": "Publish changes to a live catalogue?",
-        "recost": "Refresh costs on a live catalogue?"
+        "recost": "Refresh costs on a live catalogue?",
+        "plans": "Publish changes to plans on sale?"
       },
       "intro": {
         "publish": "Customers can buy everything below from {name} as soon as you confirm. Check every plan and price first.",
         "update": "{name} is on sale. Customers see these changes the moment you confirm, so check them first.",
-        "recost": "{name} is on sale. Refreshing costs from the rate card also moves every price set by a margin, and customers see the new prices straight away."
+        "recost": "{name} is on sale. Refreshing costs from the rate card also moves every price set by a margin, and customers see the new prices straight away.",
+        "plans": "Some of these plans are on sale in {name}'s shop. Customers see the changes the moment you confirm, so check them first."
       },
       "goesOnSale_one": "{count} bundle goes on sale:",
       "goesOnSale_other": "{count} bundles go on sale:",
@@ -4595,24 +4600,28 @@
       "go": {
         "publish": "Put on sale",
         "update": "Publish changes",
-        "recost": "Refresh costs and prices"
+        "recost": "Refresh costs and prices",
+        "plans": "Publish changes"
       },
       "inAreas_one": "in {count} place",
       "inAreas_other": "in {count} places",
       "regionsAdded": "Regions added: {list}",
       "regionsRemoved": "Regions removed: {list}",
-      "areaPriceChanged": "Price of {bundle} in {area}: {from} → {to}"
+      "areaPriceChanged": "Price of {bundle} in {area}: {from} → {to}",
+      "typeAccount": "Type the account name to confirm: {name}"
     },
     "regionsN_one": "{count} region",
     "regionsN_other": "{count} regions",
     "areas": {
       "title": {
         "single": "Prices by country",
-        "region": "Prices by region"
+        "region": "Prices by region",
+        "group": "Prices by group"
       },
       "hint": {
         "single": "Each country sells at its own price: the bundle's margin on that country's cost, or a price you type for it.",
-        "region": "Each region sells at its own price: the bundle's margin on the region's cost, or a price you type for it."
+        "region": "Each region sells at its own price: the bundle's margin on the region's cost, or a price you type for it.",
+        "group": "Each group sells at its own price: the bundle's margin on the group's cost, or a price you type for it."
       },
       "find": "Find",
       "help": "Type a price to set it for this one; clear it to follow the bundle again.",
@@ -4623,7 +4632,76 @@
       "cheapestCountry_one": "Cost and price above are for the cheapest of {count} country; each country's own are under Prices by country.",
       "cheapestCountry_other": "Cost and price above are for the cheapest of {count} countries; each country's own are under Prices by country.",
       "cheapestRegion_one": "Cost and price above are for the cheapest of {count} region; each region's own are under Prices by region.",
-      "cheapestRegion_other": "Cost and price above are for the cheapest of {count} regions; each region's own are under Prices by region."
+      "cheapestRegion_other": "Cost and price above are for the cheapest of {count} regions; each region's own are under Prices by region.",
+      "cheapestGroup_one": "Cost and price above are for the cheapest of {count} group; each group's own are under Prices by group.",
+      "cheapestGroup_other": "Cost and price above are for the cheapest of {count} groups; each group's own are under Prices by group."
+    },
+    "groups": {
+      "title": "Groups · {count}",
+      "add": "New group",
+      "empty": "No groups yet. Add one, name it and pick its countries.",
+      "pickAbove": "Pick regions above.",
+      "unnamed": "Unnamed group",
+      "needName": "Give each group a name.",
+      "needCountry": "{name} needs at least one country.",
+      "namePlaceholder": "Name, for example India, Japan, UK",
+      "name": "Group name",
+      "selling": "Selling {count} of {total} countries",
+      "addBack": "Add back",
+      "addCountry": "Add a country",
+      "addRegion": "Add a region's countries",
+      "n_one": "{count} group",
+      "n_other": "{count} groups"
+    },
+    "plans": {
+      "title": "All plans",
+      "back": "Catalogues",
+      "subtitle": "Every plan of every catalogue in one place: change a price, switch a plan off or on, and pick the default supplier where two sell the same country.",
+      "kpi": {
+        "plans": "Plans",
+        "onSale": "On sale in the shop",
+        "shared": "Countries with two suppliers"
+      },
+      "needDefault_one": "{count} needs a default supplier",
+      "needDefault_other": "{count} need a default supplier",
+      "defaults": {
+        "title": "Default supplier by country",
+        "hint": "These countries are on sale from more than one supplier. The shop shows only the default supplier's plans there, so new subscribers get that one. Until you pick, it shows them all.",
+        "for": "Default supplier for {country}",
+        "none": "No default yet"
+      },
+      "plansN_one": "{count} plan",
+      "plansN_other": "{count} plans",
+      "search": "Find a catalogue, plan, region or country",
+      "inCountry": "Plans for a country",
+      "anyCountry": "Any country",
+      "show": {
+        "all": "All",
+        "on": "On sale",
+        "off": "Switched off"
+      },
+      "shopOrder": "As the shop lists them for {country}: the default supplier first, then country plans, regions, global and custom groups.",
+      "col": {
+        "catalogue": "Catalogue",
+        "plan": "Plan",
+        "soldIn": "Sold in",
+        "cost": "Cost",
+        "price": "Price",
+        "margin": "Margin",
+        "onSale": "On"
+      },
+      "default": "Default",
+      "notShown": "· not shown here (not the default supplier)",
+      "editPrice": "Change the price",
+      "switch": "On sale: {plan}",
+      "wholeCatalogue": "Whole catalogue",
+      "pending_one": "{count} unsaved change",
+      "pending_other": "{count} unsaved changes",
+      "someLive": "some are on sale",
+      "discard": "Discard",
+      "save": "Save changes",
+      "offIn": "Taken off sale: {bundle} in {area}",
+      "onIn": "Back on sale: {bundle} in {area}"
     }
   },
   "promos": {

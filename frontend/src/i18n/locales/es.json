@@ -1555,6 +1555,8 @@
     "eSIM and pSIM stock from suppliers": "Stock de eSIM y pSIM de los proveedores",
     "Catalogues": "Catálogos",
     "Packages and bundles priced from rate cards": "Paquetes y planes con precio según las tarifas",
+    "All plans": "Todos los planes",
+    "Every plan of every catalogue: prices, on or off, default supplier": "Todos los planes de todos los catálogos: precios, activos o no, proveedor por defecto",
     "Storefronts": "Tiendas",
     "Customer shops built from templates": "Tiendas para clientes creadas con plantillas",
     "Payment gateways": "Pasarelas de pago",
@@ -4612,14 +4614,16 @@
     "kind": {
       "single": "Un país",
       "regional": "Regional",
-      "global": "Global"
+      "global": "Global",
+      "custom": "Etiqueta propia"
     },
     "kindHint": {
       "single": "Uno o varios países, cada uno a la venta por separado con su propio precio. Los paquetes cuestan las tarifas de cada país.",
       "regional": "Dos o más países, por ejemplo una región. Los planes cuestan la media de las tarifas de los países.",
       "global": "Países de más de un continente. Los planes cuestan la media de las tarifas de todos los países.",
-      "regionalRegions": "Elige regiones. Cada región se vende por separado con su propio precio, con el coste medio de las tarifas de sus países.",
-      "globalRegions": "Elige regiones globales. Cada una se vende por separado con su propio precio, con el coste medio de las tarifas de sus países."
+      "regionalRegions": "Elige regiones. Cada una empieza con todos los países que cubre el proveedor; quita los que no puedas atender. Cada región se vende por separado a su propio precio, con el coste medio de sus países.",
+      "globalRegions": "Elige regiones globales. Cada una empieza con todos los países que cubre el proveedor; quita los que no puedas atender. Cada una se vende por separado a su propio precio.",
+      "customRegions": "Crea grupos con un nombre propio, como \"India, Japón, Reino Unido\", a partir de países y regiones enteras. Cada grupo se vende por separado a su propio precio."
     },
     "service": {
       "data": "Solo datos",
@@ -4662,7 +4666,8 @@
       "amount": "+{value} sobre coste",
       "typed": "Precio escrito",
       "regionalRegions": "Elige al menos una región.",
-      "globalRegions": "Elige al menos una región global."
+      "globalRegions": "Elige al menos una región global.",
+      "customRegions": "Añade al menos un grupo."
     },
     "editor": {
       "newTitle": "Nuevo catálogo",
@@ -4820,12 +4825,14 @@
       "title": {
         "publish": "¿Poner este catálogo a la venta?",
         "update": "¿Publicar cambios en un catálogo a la venta?",
-        "recost": "¿Actualizar costes en un catálogo a la venta?"
+        "recost": "¿Actualizar costes en un catálogo a la venta?",
+        "plans": "¿Publicar cambios en planes a la venta?"
       },
       "intro": {
         "publish": "Los clientes podrán comprar todo lo que aparece abajo de {name} en cuanto confirmes. Revisa antes cada plan y precio.",
         "update": "{name} está a la venta. Los clientes ven estos cambios en cuanto confirmas, así que revísalos antes.",
-        "recost": "{name} está a la venta. Actualizar los costes desde la tarifa también mueve cada precio fijado por margen, y los clientes ven los nuevos precios al momento."
+        "recost": "{name} está a la venta. Actualizar los costes desde la tarifa también mueve cada precio fijado por margen, y los clientes ven los nuevos precios al momento.",
+        "plans": "Algunos de estos planes están a la venta en la tienda de {name}. Los clientes ven los cambios en cuanto confirmes, así que revísalos antes."
       },
       "goesOnSale_one": "{count} paquete sale a la venta:",
       "goesOnSale_other": "{count} paquetes salen a la venta:",
@@ -4859,24 +4866,28 @@
       "go": {
         "publish": "Poner a la venta",
         "update": "Publicar cambios",
-        "recost": "Actualizar costes y precios"
+        "recost": "Actualizar costes y precios",
+        "plans": "Publicar cambios"
       },
       "inAreas_one": "en {count} lugar",
       "inAreas_other": "en {count} lugares",
       "regionsAdded": "Regiones añadidas: {list}",
       "regionsRemoved": "Regiones quitadas: {list}",
-      "areaPriceChanged": "Precio de {bundle} en {area}: {from} → {to}"
+      "areaPriceChanged": "Precio de {bundle} en {area}: {from} → {to}",
+      "typeAccount": "Escribe el nombre de la cuenta para confirmar: {name}"
     },
     "regionsN_one": "{count} región",
     "regionsN_other": "{count} regiones",
     "areas": {
       "title": {
         "single": "Precios por país",
-        "region": "Precios por región"
+        "region": "Precios por región",
+        "group": "Precios por grupo"
       },
       "hint": {
         "single": "Cada país se vende a su propio precio: el margen del paquete sobre el coste de ese país, o un precio que escribas para él.",
-        "region": "Cada región se vende a su propio precio: el margen del paquete sobre el coste de la región, o un precio que escribas para ella."
+        "region": "Cada región se vende a su propio precio: el margen del paquete sobre el coste de la región, o un precio que escribas para ella.",
+        "group": "Cada grupo se vende a su propio precio: el margen del paquete sobre el coste del grupo, o un precio que escribas."
       },
       "find": "Buscar",
       "help": "Escribe un precio para fijarlo solo aquí; bórralo para volver a seguir al paquete.",
@@ -4887,7 +4898,76 @@
       "cheapestCountry_one": "El coste y el precio de arriba son los del más barato de {count} país; los de cada país están en Precios por país.",
       "cheapestCountry_other": "El coste y el precio de arriba son los del más barato de {count} países; los de cada país están en Precios por país.",
       "cheapestRegion_one": "El coste y el precio de arriba son los de la más barata de {count} región; los de cada región están en Precios por región.",
-      "cheapestRegion_other": "El coste y el precio de arriba son los de la más barata de {count} regiones; los de cada región están en Precios por región."
+      "cheapestRegion_other": "El coste y el precio de arriba son los de la más barata de {count} regiones; los de cada región están en Precios por región.",
+      "cheapestGroup_one": "El coste y el precio de arriba son los del grupo más barato de {count}; los de cada grupo están en Precios por grupo.",
+      "cheapestGroup_other": "El coste y el precio de arriba son los del grupo más barato de {count}; los de cada grupo están en Precios por grupo."
+    },
+    "groups": {
+      "title": "Grupos · {count}",
+      "add": "Nuevo grupo",
+      "empty": "Aún no hay grupos. Añade uno, ponle nombre y elige sus países.",
+      "pickAbove": "Elige regiones arriba.",
+      "unnamed": "Grupo sin nombre",
+      "needName": "Ponle nombre a cada grupo.",
+      "needCountry": "{name} necesita al menos un país.",
+      "namePlaceholder": "Nombre, por ejemplo India, Japón, Reino Unido",
+      "name": "Nombre del grupo",
+      "selling": "Vende {count} de {total} países",
+      "addBack": "Volver a añadir",
+      "addCountry": "Añadir un país",
+      "addRegion": "Añadir los países de una región",
+      "n_one": "{count} grupo",
+      "n_other": "{count} grupos"
+    },
+    "plans": {
+      "title": "Todos los planes",
+      "back": "Catálogos",
+      "subtitle": "Todos los planes de todos los catálogos en un sitio: cambia un precio, activa o desactiva un plan y elige el proveedor por defecto donde dos venden el mismo país.",
+      "kpi": {
+        "plans": "Planes",
+        "onSale": "A la venta en la tienda",
+        "shared": "Países con dos proveedores"
+      },
+      "needDefault_one": "{count} necesita un proveedor por defecto",
+      "needDefault_other": "{count} necesitan un proveedor por defecto",
+      "defaults": {
+        "title": "Proveedor por defecto por país",
+        "hint": "Estos países están a la venta con más de un proveedor. La tienda muestra allí solo los planes del proveedor por defecto, que es el que reciben los nuevos suscriptores. Hasta que elijas, los muestra todos.",
+        "for": "Proveedor por defecto para {country}",
+        "none": "Sin proveedor por defecto"
+      },
+      "plansN_one": "{count} plan",
+      "plansN_other": "{count} planes",
+      "search": "Busca un catálogo, plan, región o país",
+      "inCountry": "Planes para un país",
+      "anyCountry": "Cualquier país",
+      "show": {
+        "all": "Todos",
+        "on": "A la venta",
+        "off": "Desactivados"
+      },
+      "shopOrder": "Como los muestra la tienda para {country}: primero el proveedor por defecto, luego planes del país, regiones, globales y grupos propios.",
+      "col": {
+        "catalogue": "Catálogo",
+        "plan": "Plan",
+        "soldIn": "Se vende en",
+        "cost": "Coste",
+        "price": "Precio",
+        "margin": "Margen",
+        "onSale": "Activo"
+      },
+      "default": "Por defecto",
+      "notShown": "· no se muestra aquí (no es el proveedor por defecto)",
+      "editPrice": "Cambiar el precio",
+      "switch": "A la venta: {plan}",
+      "wholeCatalogue": "Todo el catálogo",
+      "pending_one": "{count} cambio sin guardar",
+      "pending_other": "{count} cambios sin guardar",
+      "someLive": "algunos están a la venta",
+      "discard": "Descartar",
+      "save": "Guardar cambios",
+      "offIn": "Retirado de la venta: {bundle} en {area}",
+      "onIn": "De nuevo a la venta: {bundle} en {area}"
     }
   },
   "promos": {

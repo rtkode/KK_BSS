@@ -8,7 +8,11 @@ set of countries served by one supplier:
 - kind "regional": one or more regions (Asia, Europe...), each sold on its own at the region's
   price (worked out from the average rate over the region's countries). "global": the same with
   global regions. `areas` keeps each region with the countries it covered at the last save.
+  A region's country list can be edited (say, without a country the supplier can't serve).
   A regional or global catalogue saved before regions (no `areas`) is one area: `countries`.
+- kind "custom": groups with a name of their own (a label, such as "India, Japan, UK"), each
+  made of countries and whole regions and sold on its own like a region.
+- A bundle can be switched off in one area (`area_prices[key]["off"]`) and stays on elsewhere.
 - Every country must be priced for that supplier on the account's active rate card, so the
   catalogue can always be costed.
 
@@ -33,7 +37,7 @@ from app.models.base import Base, TimestampMixin, UUIDBin
 from app.models.supplier import SupplierId, new_id
 from app.models.supplier_rate import Rate
 
-CATALOGUE_KINDS = ("global", "regional", "single")
+CATALOGUE_KINDS = ("global", "regional", "single", "custom")
 CATALOGUE_STATUSES = ("draft", "active", "inactive")
 BUNDLE_SERVICES = ("data", "full")
 DATA_UNITS = ("MB", "GB")
@@ -61,7 +65,8 @@ class PartnerCatalogue(TimestampMixin, Base):
         SupplierId, ForeignKey("suppliers.id", ondelete="SET NULL"), nullable=True
     )
     countries: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
-    # Regional and global: [{"id": region id, "name": ..., "countries": [iso2, ...]}].
+    # Regional, global and custom: [{"id": region id (custom: "c..."), "name": ...,
+    # "countries": [iso2, ...], "region_id": region id or None}].
     areas: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     created_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
@@ -103,3 +108,17 @@ class CatalogueBundle(TimestampMixin, Base):
     billing_period: Mapped[str | None] = mapped_column(String(10), nullable=True)
 
     catalogue: Mapped[PartnerCatalogue] = relationship(back_populates="bundles")
+
+
+class CatalogueCountryDefault(Base):
+    """The supplier whose plans the shop shows for a country that two or more of an account's
+    suppliers sell (the default for new subscribers). `supplier_id` "" is catalogues with no
+    supplier."""
+
+    __tablename__ = "catalogue_country_defaults"
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), primary_key=True
+    )
+    country_iso2: Mapped[str] = mapped_column(String(2), primary_key=True)
+    supplier_id: Mapped[str] = mapped_column(String(36), nullable=False, default="")

@@ -4,7 +4,7 @@ import { useT } from "@/i18n";
 import { Alert, Button, Check, Field, Modal } from "@/ui";
 import { money, sizeLabel, type CatalogueDetail, type Service } from "./catalogues";
 
-export type LiveKind = "publish" | "update" | "recost";
+export type LiveKind = "publish" | "update" | "recost" | "plans";
 
 /** The bits of a bundle the summary compares: what it is, its price, and whether it's on sale. */
 export type LiveRow = {
@@ -146,7 +146,7 @@ export function LiveConfirm({ kind, name, lines, below, drift, busy, error, onCo
           </div>
         )}
         <div className="rounded-xl border border-slate-200 p-4">
-          <Field label={t("catalogues.live.typeName", { name })} name="confirm_catalogue_name" autoComplete="off" spellCheck={false}
+          <Field label={t(kind === "plans" ? "catalogues.live.typeAccount" : "catalogues.live.typeName", { name })} name="confirm_catalogue_name" autoComplete="off" spellCheck={false}
             value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={name}
             trailing={nameOk ? <CheckCircle2 className="size-4 text-emerald-600" /> : undefined} />
           <div className="mt-3">

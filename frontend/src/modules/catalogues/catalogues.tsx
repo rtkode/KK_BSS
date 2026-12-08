@@ -15,12 +15,12 @@ export type BundleOut = Schemas["BundleOut"];
 export type BaseRates = Schemas["BaseRatesOut"];
 export type CountryRate = Schemas["CountryRateOut"];
 export type AccountRow = Schemas["AccountRow"];
-export type Kind = "global" | "regional" | "single";
+export type Kind = "global" | "regional" | "single" | "custom";
 export type Service = "data" | "full";
 export type PriceRule = { kind: "pct" | "amount"; value: number; round?: number | null; charm?: boolean };
 export type RateKey = "data_per_mb" | "sms" | "voice_mo" | "voice_mt";
 export const RATE_KEYS: RateKey[] = ["data_per_mb", "sms", "voice_mo", "voice_mt"];
-export const KINDS: Kind[] = ["single", "regional", "global"];
+export const KINDS: Kind[] = ["single", "regional", "global", "custom"];
 export const MB_PER_GB = 1024;
 
 export const catKeys = {

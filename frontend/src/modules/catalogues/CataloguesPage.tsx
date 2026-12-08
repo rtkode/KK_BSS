@@ -192,6 +192,7 @@ export function AccountCatalogues({ tenantId, embedded }: { tenantId: string; em
         </div>
         <Segmented value={status} onChange={setStatus} options={[["", t("catalogues.filter.all")], ["active", t("catalogues.status.active")], ["draft", t("catalogues.status.draft")], ["inactive", t("catalogues.status.inactive")]]} />
         <Segmented value={kind} onChange={setKind} options={[["", t("catalogues.filter.anyType")], ...KINDS.map((k) => [k, t(`catalogues.kind.${k}`)] as [Kind, string])]} />
+        {cats.length > 0 && <Button variant="secondary" onClick={() => nav(`/catalogues/plans?tenant=${tenantId}`)}><Layers className="size-4" />{t("catalogues.plans.title")}</Button>}
         {canCreate && <Button onClick={() => nav(newUrl)}><Plus className="size-4" />{t("catalogues.new")}</Button>}
       </div>
       {cats.length === 0 ? (

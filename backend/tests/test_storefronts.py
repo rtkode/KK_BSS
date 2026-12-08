@@ -463,3 +463,69 @@ def test_shop_sells_each_country_and_region_at_its_price(admin: Session) -> None
     q = c.post(f"{STORE}/stores/{slug}/quote", json={"plan_id": own["id"]}).json()
     assert q["price"] == 153.99 and q["final"] == 153.99
     assert c.get(f"{STORE}/stores/{slug}/plans/{own['bundle_id']}").status_code == 404
+
+
+def test_shop_order_and_default_supplier_for_shared_countries(admin: Session) -> None:
+    from tests.test_catalogues import _regions
+    from tests.test_partner_rates import _create, _priced_supplier
+
+    t = upload(admin, make_zip()).json()
+    pid, _ = _shop_partner(admin)  # Asia Explorer (regional, India and China), supplier one
+    sid = admin.get(CATS, params={"tenant_id": pid}).json()["suppliers"][0]["id"]
+    # A second supplier sells India too (on its own network, so the card keeps both).
+    costs = ("Country Name,Network,MCCMNC,Data/MB Rate,Per SMS Rate,Voice Call Per Min Rate,"
+             "Voice MT Per Min Rate\nIndia,Airtel,40410,0.06,,,\n")  # fmt: skip
+    other = _priced_supplier(admin, costs, name="Second Net", code="second-net",
+                             legal_name="Second Net Ltd", short_name="Second",
+                             aliases=[])  # fmt: skip
+    assert admin.put(f"{PARTNERS}/{pid}/suppliers",
+                     json={"supplier_ids": [sid, other]}).status_code == 200  # fmt: skip
+    card = _create(admin, pid, supplier_ids=[sid, other], margin={"kind": "pct", "value": 25})
+    assert admin.post(f"{PARTNERS}/{pid}/rate-cards/{card['id']}/activate",
+                      json={}).status_code == 200  # fmt: skip
+    slug = admin.get(f"/api/v1/tenants/{pid}").json()["slug"]
+    admin.put(f"{API}/{pid}", json={"template_id": t["id"], "display_name": "Nova"})
+    assert admin.post(f"{PARTNERS}/{pid}/activate").status_code == 200
+    assert admin.post(f"{API}/{pid}/status", json={"enabled": True}).status_code == 200
+    gb = {"service": "data", "data_amount": 1, "data_unit": "GB", "validity_days": 7,
+          "price_rule": {"kind": "pct", "value": 50, "charm": True}}  # fmt: skip
+    regions = _regions(admin, pid, sid)
+    made = {}
+    for s, extra in (
+        (sid, {"name": "Global", "kind": "global", "countries": [],
+               "regions": [regions["GLOBAL"]]}),
+        (sid, {"name": "Picks", "kind": "custom", "countries": [],
+               "areas": [{"name": "India and US", "countries": ["IN", "US"]}]}),
+        (other, {"name": "India pass", "kind": "single", "countries": ["IN"]}),
+    ):  # fmt: skip
+        r = admin.post(CATS, params={"tenant_id": pid}, json=cat_body(s, bundles=[gb]) | extra)
+        assert r.status_code == 201, r.text
+        c = r.json()
+        r = admin.post(f"{CATS}/{c['id']}/status", json={"status": "active", "confirm_live": True})
+        assert r.status_code == 200, r.text
+        made[extra["name"]] = c
+
+    c = admin.client
+    names = [p["catalogue_name"] for p in
+             c.get(f"{STORE}/stores/{slug}/destinations/IN").json()["plans"]]  # fmt: skip
+    # No default yet: every supplier, country first, then region, global, custom.
+    assert names[0] == "India pass" and names[-1] == "Picks"
+    assert names.index("Asia Explorer") < names.index("Global") < names.index("Picks")
+
+    # India is sold by two suppliers: pick one and the shop shows only its plans there.
+    plans = admin.get(f"{CATS}/plans", params={"tenant_id": pid}).json()
+    india = next(s for s in plans["shared"] if s["iso2"] == "IN")
+    assert {x["id"] for x in india["suppliers"]} == {sid, other} and india["default"] is None
+    r = admin.put(f"{CATS}/defaults/IN", params={"tenant_id": pid}, json={"supplier_id": other})
+    assert r.status_code == 200, r.text
+    assert next(s for s in r.json()["shared"] if s["iso2"] == "IN")["default"] == other
+    names = [p["catalogue_name"] for p in
+             c.get(f"{STORE}/stores/{slug}/destinations/IN").json()["plans"]]  # fmt: skip
+    assert names == ["India pass"]
+    # China is sold by one supplier only: unchanged.
+    china = c.get(f"{STORE}/stores/{slug}/destinations/CN").json()["plans"]
+    assert "Asia Explorer" in [p["catalogue_name"] for p in china]
+    r = admin.put(f"{CATS}/defaults/IN", params={"tenant_id": pid}, json={"supplier_id": sid})
+    names = [p["catalogue_name"] for p in
+             c.get(f"{STORE}/stores/{slug}/destinations/IN").json()["plans"]]  # fmt: skip
+    assert "India pass" not in names and names[-1] == "Picks"

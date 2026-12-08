@@ -254,3 +254,57 @@ def test_regional_catalogue_sells_regions(admin: Session) -> None:
     r = admin.post(f"{API}/{c['id']}/status", json={"status": "active", "confirm_live": True,
                                                     "confirm_below_cost": True})  # fmt: skip
     assert r.status_code == 200, r.text
+
+
+def test_region_country_lists_custom_groups_and_all_plans(admin: Session) -> None:
+    pid, sid = _live_partner(admin)
+    regions = _regions(admin, pid, sid)
+    gb = _body(sid)["bundles"][0]
+    # A region's country list can be edited: Asia without China.
+    body = _body(sid, name="Asia lite", countries=[], bundles=[gb],
+                 areas=[{"region_id": regions["ASIA"], "countries": ["IN"]}])  # fmt: skip
+    c = admin.post(API, params={"tenant_id": pid}, json=body).json()
+    assert c["areas"][0]["countries"] == ["IN"] and c["areas"][0]["region_id"] == regions["ASIA"]
+    bad = admin.post(API, params={"tenant_id": pid}, json=body | {"areas": [
+        {"region_id": regions["ASIA"], "countries": ["JP"]}]})  # fmt: skip
+    assert bad.status_code == 422  # not priced by this supplier
+
+    # A custom catalogue: groups with a name of their own, from countries and whole regions.
+    body = _body(sid, name="Favourites", kind="custom", countries=[], bundles=[gb], areas=[
+        {"id": "cnewgroup1", "name": "India, US, Germany", "countries": ["IN", "US", "DE"]},
+        {"name": "Asia plus US", "region_id": regions["ASIA"], "countries": ["US"]},
+    ])  # fmt: skip
+    body["bundles"][0] = gb | {"area_prices": {"cnewgroup1": 99}}
+    r = admin.post(API, params={"tenant_id": pid}, json=body)
+    assert r.status_code == 201, r.text
+    custom = r.json()
+    groups = {a["name"]: a for a in custom["areas"]}
+    assert groups["India, US, Germany"]["key"] == "cnewgroup1"
+    assert sorted(groups["Asia plus US"]["countries"]) == ["CN", "IN", "US"]
+    prices = {a["key"]: a["price"] for a in custom["items"][0]["areas"]}
+    assert prices["cnewgroup1"] == 99
+    assert admin.post(API, params={"tenant_id": pid}, json=body | {"areas": []}).status_code == 422
+
+    # All plans: one row per bundle and country or region, across catalogues.
+    out = admin.get(f"{API}/plans", params={"tenant_id": pid}).json()
+    mine = [p for p in out["items"] if p["catalogue_id"] == custom["id"]]
+    assert len(mine) == 2 and not any(p["on_sale"] for p in mine)
+    key = groups["Asia plus US"]["key"]
+    change = {"catalogue_id": custom["id"], "bundle_id": custom["items"][0]["id"], "area": key}
+    r = admin.patch(f"{API}/plans", params={"tenant_id": pid},
+                    json={"changes": [change | {"price": 180, "off": True}]})  # fmt: skip
+    assert r.status_code == 200, r.text
+    row = next(p for p in r.json()["items"] if p["area"] == key)
+    assert row["price"] == 180 and row["fixed"] and row["off"]
+
+    # On sale: a change there needs the firm confirmation, and a plan switched off stays off.
+    r = admin.post(f"{API}/{custom['id']}/status", json={"status": "active", "confirm_live": True,
+                                                        "confirm_below_cost": True})  # fmt: skip
+    assert r.status_code == 200, r.text
+    r = admin.patch(f"{API}/plans", params={"tenant_id": pid},
+                    json={"changes": [change | {"off": False}]})  # fmt: skip
+    assert r.status_code == 409 and "confirm_live" in r.text
+    r = admin.patch(f"{API}/plans", params={"tenant_id": pid}, json={
+        "changes": [change | {"off": False}], "confirm_live": True})  # fmt: skip
+    assert r.status_code == 200, r.text
+    assert next(p for p in r.json()["items"] if p["area"] == key)["on_sale"]

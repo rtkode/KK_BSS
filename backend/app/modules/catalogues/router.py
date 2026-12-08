@@ -49,8 +49,9 @@ ViewCtx = Annotated[SessionContext, Depends(require("catalogue.view"))]
 ManageCtx = Annotated[SessionContext, Depends(require("catalogue.manage"))]
 URL = re.compile(r"^https?://[^\s]+$", re.I)
 ISO2 = re.compile(r"^[A-Z]{2}$")
+GROUP_ID = re.compile(r"^c[0-9a-z]{6,20}$")
 MAX_AMOUNT = Decimal("1000000")
-Kind = Literal["global", "regional", "single"]
+Kind = Literal["global", "regional", "single", "custom"]
 Service = Literal["data", "full"]
 
 
@@ -129,12 +130,14 @@ class AreaPriceOut(BaseModel):
     price: float | None
     fixed: bool  # a price typed for this area
     margin: float | None
+    off: bool = False  # switched off in this area only
 
 
 class AreaOut(BaseModel):
-    key: str  # the country (single), the region id, or "" (the whole catalogue)
+    key: str  # the country (single), the region id, a custom group id, or "" (all of it)
     name: str | None
     countries: list[str]
+    region_id: str | None = None  # the region it was made from (regional, global)
 
 
 class BundleOut(BaseModel):
@@ -259,6 +262,26 @@ class BundleIn(BaseModel):
     area_prices: dict[str, float] | None = None
 
 
+class AreaIn(BaseModel):
+    """One part of a regional, global or custom catalogue, sold on its own.
+
+    Regional and global: `region_id`, and optionally the region's countries to sell (default:
+    every one the supplier prices). Custom: a `name` and its countries; a `region_id` there adds
+    the region's countries. `id` keeps a custom group's prices across saves."""
+
+    id: str | None = Field(default=None, max_length=40)
+    region_id: uuid.UUID | None = None
+    name: str | None = Field(default=None, max_length=80)
+    countries: list[str] | None = Field(default=None, max_length=300)
+
+    @field_validator("countries", mode="before")
+    @classmethod
+    def _upper(cls, v: Any) -> Any:
+        if isinstance(v, list):
+            return list(dict.fromkeys(str(x).strip().upper() for x in v))
+        return v
+
+
 class CatalogueIn(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     description: str | None = Field(default=None, max_length=4000)
@@ -273,6 +296,8 @@ class CatalogueIn(BaseModel):
     # Regional and global catalogues: the regions sold, each at its own price. Left empty, the
     # countries above are sold as one area (as before regions).
     regions: list[uuid.UUID] = Field(default_factory=list, max_length=100)
+    # Instead of `regions`: each region with its own country list, or custom groups.
+    areas: list[AreaIn] | None = Field(default=None, max_length=100)
     sort_order: int = 0
     bundles: list[BundleIn] = Field(default_factory=list, max_length=500)
     # A catalogue on sale changes for customers the moment it's saved, so that has to be
@@ -430,6 +455,7 @@ def _area_prices(b: CatalogueBundle, avgs: dict[str, dict[str, svc.Average] | No
         out.append(AreaPriceOut(
             key=key, cost=_f(svc.area_cost(b, key)), cost_now=_f(now), price=_f(sell),
             fixed=svc.area_fixed(b, key), margin=None if m is None else float(m),
+            off=svc.area_off(b, key),
         ))  # fmt: skip
     return out
 
@@ -478,13 +504,22 @@ def _summary(
         status=c.status, kind=c.kind, region_id=c.region_id,
         supplier_id=c.supplier_id, supplier_name=rc.supplier_name(c.supplier_id),
         countries=list(c.countries or []),
-        areas=[AreaOut(key=a.key, name=a.name, countries=a.countries) for a in svc.areas_of(c)],
+        areas=[AreaOut(key=a.key, name=a.name, countries=a.countries,
+                       region_id=_region_of(c, a.key)) for a in svc.areas_of(c)],
         sort_order=c.sort_order, bundles=len(items),
         active_bundles=len(live), price_from=min(prices, default=None), below_cost=below,
         cost_changes=changes, currency=rc.card.currency if rc.card else None,
         created_by=c.created_by, updated_by=c.updated_by, created_at=c.created_at,
         updated_at=c.updated_at,
     )  # fmt: skip
+
+
+def _region_of(c: PartnerCatalogue, key: str) -> str | None:
+    for a in c.areas or []:
+        if str(a.get("id")) == key:
+            rid = a.get("region_id", a.get("id") if c.kind in ("regional", "global") else None)
+            return str(rid) if rid else None
+    return None
 
 
 def _detail(c: PartnerCatalogue, rc: _Ctx, ctx: SessionContext) -> CatalogueDetail:
@@ -526,6 +561,9 @@ def _snap(c: PartnerCatalogue) -> dict[str, Any]:
         "prices": [_f(b.price) for b in c.bundles],
         "area_prices": [{k: v.get("price") for k, v in (b.area_prices or {}).items()}
                         for b in c.bundles],
+        "off": [sorted(k for k, v in (b.area_prices or {}).items() if v.get("off"))
+                for b in c.bundles],
+        "bundles_off": [b.id for b in c.bundles if not b.is_active],
     }  # fmt: skip
 
 
@@ -543,23 +581,14 @@ def _apply(db: Session, c: PartnerCatalogue, body: CatalogueIn, rc: _Ctx) -> Non
 
     areas: list[dict[str, Any]] = []
     countries = list(body.countries)
-    if body.kind != "single" and body.regions:
-        # Sold by region: each region's countries that this supplier prices.
-        found = {g.id: g for g in db.scalars(select(GeoRegion).where(
-            GeoRegion.id.in_(body.regions), GeoRegion.is_active.is_(True)))}  # fmt: skip
+    wanted = body.areas if body.areas is not None else [AreaIn(region_id=r) for r in body.regions]
+    if body.kind == "custom" and not wanted:
+        raise _bad("A custom catalogue needs at least one group of countries.")
+    if body.kind != "single" and wanted:
+        areas = _areas(db, c, body.kind, wanted, priced)
         countries = []
-        for rid in dict.fromkeys(body.regions):
-            g = found.get(rid)
-            if g is None:
-                raise _bad("That region doesn't exist.")
-            if (g.kind == "global") != (body.kind == "global"):
-                use = "global" if g.kind == "global" else "regional"
-                raise _bad(f"Use {g.name} in a {use} catalogue.")
-            members = sorted(x.iso2 for x in g.countries if priced(x.iso2))
-            if not members:
-                raise _bad(f"This supplier prices no country of {g.name} on the rate card.")
-            areas.append({"id": str(g.id), "name": g.name, "countries": members})
-            countries += [i for i in members if i not in countries]
+        for a in areas:
+            countries += [i for i in a["countries"] if i not in countries]
     else:
         bad = [i for i in body.countries if not ISO2.match(i)]
         if bad:
@@ -626,10 +655,13 @@ def _apply(db: Session, c: PartnerCatalogue, body: CatalogueIn, rc: _Ctx) -> Non
         b.price = None if bi.price is None else Decimal(str(bi.price)).quantize(svc.SIX)
         if bi.area_prices is not None:
             # Typed per area: those stay; every other area follows the bundle.
+            off = {k for k, v in (b.area_prices or {}).items() if v.get("off")}
             b.area_prices = {
                 k: {"price": str(Decimal(str(v)).quantize(svc.SIX)), "fixed": True}
                 for k, v in bi.area_prices.items() if k in keys and v is not None and v >= 0
             }  # fmt: skip
+            for ak in off & keys:
+                b.area_prices.setdefault(ak, {})["off"] = True
         else:
             b.area_prices = {k: v for k, v in (b.area_prices or {}).items() if k in keys}
         svc.reprice(b, table, sold)
@@ -639,6 +671,54 @@ def _apply(db: Session, c: PartnerCatalogue, body: CatalogueIn, rc: _Ctx) -> Non
     c.bundles = keep
     if c.status == "active":
         _check_live(c, rc, confirm=True)
+
+
+def _areas(db: Session, c: PartnerCatalogue, kind: str, wanted: list[AreaIn],
+           priced: Any) -> list[dict[str, Any]]:  # fmt: skip
+    """The areas a regional, global or custom catalogue sells, checked against the rate card."""
+    ids = {a.region_id for a in wanted if a.region_id}
+    found = {g.id: g for g in db.scalars(select(GeoRegion).where(
+        GeoRegion.id.in_(ids or {uuid.uuid4()}), GeoRegion.is_active.is_(True)))}  # fmt: skip
+    old = {str(a.get("id")) for a in c.areas or []}
+    out: list[dict[str, Any]] = []
+    for w in wanted:
+        g = found.get(w.region_id) if w.region_id else None
+        if w.region_id and g is None:
+            raise _bad("That region doesn't exist.")
+        members = sorted(x.iso2 for x in g.countries if priced(x.iso2)) if g else []
+        if kind == "custom":
+            name = (w.name or "").strip()
+            if not name:
+                raise _bad("Give each group a name.")
+            picked = list(w.countries or [])
+            picked += [i for i in members if i not in picked]
+            # An id the editor made up for a new group keeps the prices typed for it.
+            ok = w.id and (w.id in old or GROUP_ID.match(w.id))
+            key = w.id if ok and w.id else "c" + uuid.uuid4().hex[:12]
+        else:
+            if g is None:
+                raise _bad("Pick a region for each part of the catalogue.")
+            if (g.kind == "global") != (kind == "global"):
+                use = "global" if g.kind == "global" else "regional"
+                raise _bad(f"Use {g.name} in a {use} catalogue.")
+            if not members:
+                raise _bad(f"This supplier prices no country of {g.name} on the rate card.")
+            picked = members if w.countries is None else list(w.countries)
+            key, name = str(g.id), g.name
+        bad = [i for i in picked if not ISO2.match(i)]
+        if bad:
+            raise _bad(f"Unknown country codes: {', '.join(bad[:10])}.")
+        unpriced = [i for i in picked if not priced(i)]
+        if unpriced:
+            raise _bad("These countries have no data rate from this supplier on the rate card: "
+                       + ", ".join(unpriced[:20]) + ".")  # fmt: skip
+        if not picked:
+            raise _bad(f"{name} needs at least one country.")
+        if any(a["id"] == key for a in out):
+            raise _bad(f"{name} is in the catalogue twice.")
+        out.append({"id": key, "name": name, "countries": picked,
+                    "region_id": str(g.id) if g else None})  # fmt: skip
+    return out
 
 
 def _check_live(c: PartnerCatalogue, rc: _Ctx, confirm: bool) -> None:
@@ -652,6 +732,8 @@ def _check_live(c: PartnerCatalogue, rc: _Ctx, confirm: bool) -> None:
     below = 0
     for b in live:
         for key, avg in avgs.items():
+            if svc.area_off(b, key):
+                continue
             sell = svc.area_price(b, key)
             if sell is None:
                 raise _bad("Every bundle on sale needs a price (or switch it off)." if not key
@@ -795,6 +877,217 @@ def base_rates(
         ))  # fmt: skip
     return BaseRatesOut(rate_card=_card_ref(rc.card),
                         supplier_id=supplier_id, countries=countries, regions=regions)  # fmt: skip
+
+
+# ---------------------------------------------------------------- all plans
+
+
+class PlanItem(BaseModel):
+    """One plan as the shop sells it: a bundle in one country or region of a catalogue."""
+
+    catalogue_id: str
+    catalogue_name: str
+    kind: str
+    status: str
+    supplier_id: str
+    supplier_name: str | None
+    bundle_id: str
+    bundle_name: str | None
+    service: str
+    data: str
+    validity_days: int
+    voice_minutes: int | None
+    sms_count: int | None
+    area: str  # the country (single), region or group id; "" for the whole catalogue
+    area_name: str | None
+    countries: list[str]
+    cost: float | None
+    price: float | None
+    margin: float | None
+    fixed: bool
+    off: bool  # switched off here (or the whole bundle is off)
+    bundle_active: bool
+    on_sale: bool  # in the shop now (catalogue on sale, bundle and plan on)
+
+
+class SharedSupplier(BaseModel):
+    id: str
+    name: str | None
+    plans: int
+
+
+class SharedCountry(BaseModel):
+    """A country two or more suppliers sell: the shop shows only the default supplier's plans."""
+
+    iso2: str
+    name: str
+    suppliers: list[SharedSupplier]
+    default: str | None
+
+
+class PlansOut(BaseModel):
+    currency: str | None
+    can_manage: bool
+    countries: dict[str, str]  # iso2 -> name, for every country in the plans
+    items: list[PlanItem]
+    shared: list[SharedCountry]
+
+
+class PlanChange(BaseModel):
+    catalogue_id: str = Field(max_length=36)
+    bundle_id: str = Field(max_length=36)
+    area: str = Field(default="", max_length=40)
+    price: float | None = Field(default=None, ge=0, le=float(MAX_AMOUNT))  # None: no change
+    off: bool | None = None  # None: no change
+
+
+class PlansIn(BaseModel):
+    changes: list[PlanChange] = Field(min_length=1, max_length=500)
+    confirm_live: bool = False
+    confirm_below_cost: bool = False
+
+
+class DefaultIn(BaseModel):
+    supplier_id: str | None = Field(default=None, max_length=36)  # None clears the default
+
+
+def _plans(db: Session, t: Tenant, rc: _Ctx, ctx: SessionContext) -> PlansOut:
+    rows = svc.list_catalogues(db, t.id)
+    items: list[PlanItem] = []
+    for c in rows:
+        avgs = rc.area_avgs(c)
+        for b in c.bundles:
+            for a in svc.areas_of(c):
+                cost = _cost_of(b, avgs.get(a.key))
+                sell = svc.area_price(b, a.key)
+                m = svc.markup(cost, sell)
+                off = svc.area_off(b, a.key)
+                items.append(PlanItem(
+                    catalogue_id=c.id, catalogue_name=c.name, kind=c.kind, status=c.status,
+                    supplier_id=_key(c), supplier_name=rc.supplier_name(c.supplier_id),
+                    bundle_id=b.id, bundle_name=b.name, service=b.service,
+                    data=f"{Decimal(b.data_amount).normalize():f} {b.data_unit}",
+                    validity_days=b.validity_days,
+                    voice_minutes=b.voice_minutes if b.service == "full" else None,
+                    sms_count=b.sms_count if b.service == "full" else None,
+                    area=a.key, area_name=a.name, countries=a.countries,
+                    cost=_f(cost), price=_f(sell), margin=None if m is None else float(m),
+                    fixed=svc.area_fixed(b, a.key) if a.key else b.price_rule is None,
+                    off=off or not b.is_active, bundle_active=b.is_active,
+                    on_sale=c.status == "active" and b.is_active and not off
+                    and sell is not None and sell > 0,
+                ))  # fmt: skip
+    defaults = svc.country_defaults(db, t.id)
+    by: dict[str, dict[str, int]] = {}
+    for it in items:
+        if it.on_sale:
+            for iso in it.countries:
+                n = by.setdefault(iso, {})
+                n[it.supplier_id] = n.get(it.supplier_id, 0) + 1
+    isos = {i for it in items for i in it.countries}
+    geo = {g.iso2: g.name for g in db.scalars(select(GeoCountry).where(
+        GeoCountry.iso2.in_(isos or {"--"})))}  # fmt: skip
+    shared = [
+        SharedCountry(
+            iso2=iso, name=geo.get(iso, iso),
+            suppliers=[SharedSupplier(id=s, name=rc.supplier_name(s), plans=n)
+                       for s, n in sorted(sups.items())],
+            default=defaults.get(iso) if defaults.get(iso) in sups else None,
+        )
+        for iso, sups in by.items() if len(sups) > 1
+    ]  # fmt: skip
+    shared.sort(key=lambda s: s.name.lower())
+    return PlansOut(
+        currency=rc.card.currency if rc.card else None,
+        can_manage="catalogue.manage" in ctx.permissions,
+        countries={i: geo.get(i, i) for i in sorted(isos)}, items=items, shared=shared,
+    )  # fmt: skip
+
+
+@router.get("/plans", response_model=PlansOut)
+def plans(db: DbDep, ctx: ViewCtx, tenant_id: uuid.UUID | None = None) -> PlansOut:
+    """Every plan of every catalogue of the account, one row per bundle and country or region,
+    with the countries two suppliers sell and the default supplier for each."""
+    t = _account(db, ctx, tenant_id)
+    return _plans(db, t, _Ctx(db, t), ctx)
+
+
+@router.patch("/plans", response_model=PlansOut)
+def change_plans(body: PlansIn, db: DbDep, ctx: ManageCtx, meta: MetaDep,
+                 tenant_id: uuid.UUID | None = None) -> PlansOut:  # fmt: skip
+    """Change prices or switch plans off and on, across catalogues. A change to a catalogue on
+    sale needs confirm_live."""
+    t = _account(db, ctx, tenant_id)
+    rc = _Ctx(db, t)
+    cats: dict[str, PartnerCatalogue] = {}
+    for ch in body.changes:
+        c = cats.get(ch.catalogue_id) or db.get(PartnerCatalogue, ch.catalogue_id)
+        if c is None or c.tenant_id != t.id:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+        cats[c.id] = c
+    live = [c for c in cats.values() if c.status == "active"]
+    if live:
+        _need_live_confirm(live[0], body.confirm_live)
+    before = {cid: _snap(c) for cid, c in cats.items()}
+    for ch in body.changes:
+        c = cats[ch.catalogue_id]
+        b = next((x for x in c.bundles if x.id == ch.bundle_id), None)
+        if b is None or svc.area_of(c, ch.area) is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+        if ch.area == svc.LEGACY:
+            # Sold as one: the bundle's own price, and switched off as a whole.
+            if ch.price is not None:
+                b.price, b.price_rule = Decimal(str(ch.price)).quantize(svc.SIX), None
+            if ch.off is not None:
+                b.is_active = not ch.off
+            continue
+        prices = {k: dict(v) for k, v in (b.area_prices or {}).items()}
+        row = prices.setdefault(ch.area, {})
+        if ch.price is not None:
+            row.update(price=str(Decimal(str(ch.price)).quantize(svc.SIX)), fixed=True)
+        if ch.off is not None:
+            row["off"] = ch.off
+            if not ch.off:
+                b.is_active = True  # switching a plan on puts its bundle back on sale
+        b.area_prices = prices
+    for c in cats.values():
+        rc.reprice(c)
+        if c.status == "active":
+            _check_live(c, rc, confirm=body.confirm_below_cost)
+        c.updated_by = ctx.user.email
+    db.flush()
+    for cid, c in cats.items():
+        live_c = c.status == "active"
+        _record(db, meta, ctx, c, "catalogue.live_updated" if live_c else "catalogue.updated",
+                before[cid])  # fmt: skip
+    db.commit()
+    return _plans(db, t, rc, ctx)
+
+
+@router.put("/defaults/{iso2}", response_model=PlansOut)
+def set_default(iso2: str, body: DefaultIn, db: DbDep, ctx: ManageCtx, meta: MetaDep,
+                tenant_id: uuid.UUID | None = None) -> PlansOut:  # fmt: skip
+    """Pick the supplier whose plans the shop shows for a country two suppliers sell."""
+    t = _account(db, ctx, tenant_id)
+    iso2 = iso2.upper()
+    if not ISO2.match(iso2):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    rc = _Ctx(db, t)
+    if body.supplier_id is not None:
+        sells = any(_key(c) == body.supplier_id and iso2 in (c.countries or [])
+                    for c in svc.list_catalogues(db, t.id))  # fmt: skip
+        if not sells:
+            raise _bad("This supplier has no catalogue for that country.")
+    before = svc.country_defaults(db, t.id).get(iso2)
+    svc.set_country_default(db, t.id, iso2, body.supplier_id)
+    audit.record(
+        db, action="catalogue.default_supplier", meta=meta, tenant_id=t.id,
+        actor_user_id=ctx.user.id, actor_email=ctx.user.email,
+        entity_type="catalogue_country_default", entity_id=iso2,
+        before={"supplier_id": before}, after={"supplier_id": body.supplier_id},
+    )  # fmt: skip
+    db.commit()
+    return _plans(db, t, rc, ctx)
 
 
 # ---------------------------------------------------------------- catalogues

@@ -10,6 +10,7 @@ import { MfaSetupPage, MfaVerifyPage } from "@/modules/auth/MfaPages";
 import { AppearancePage } from "@/modules/branding/AppearancePage";
 import { BrandingPage } from "@/modules/branding/BrandingPage";
 import { CatalogueEditor } from "@/modules/catalogues/CatalogueEditor";
+import { AllPlansPage } from "@/modules/catalogues/AllPlansPage";
 import { CataloguesPage } from "@/modules/catalogues/CataloguesPage";
 import { CustomerPage } from "@/modules/customers/CustomerPage";
 import { CustomersPage } from "@/modules/customers/CustomersPage";
@@ -101,6 +102,7 @@ export function App() {
         <Route path="network/:tenantId/setup" element={<Need any={["tenants.manage"]}><PartnerWizard /></Need>} />
         <Route path="network/:tenantId/rate-cards/:cardId" element={<Need any={["tenants.view"]}><PartnerRateCardPage /></Need>} />
         <Route path="catalogues" element={<Need any={["catalogue.view"]}><CataloguesPage /></Need>} />
+        <Route path="catalogues/plans" element={<Need any={["catalogue.view"]}><AllPlansPage /></Need>} />
         <Route path="catalogues/new" element={<Need any={["catalogue.manage"]}><CatalogueEditor /></Need>} />
         <Route path="catalogues/:catalogueId" element={<Need any={["catalogue.view"]}><CatalogueEditor /></Need>} />
         <Route path="promotions" element={<Need any={["promo.view"]}><PromotionsPage /></Need>} />
