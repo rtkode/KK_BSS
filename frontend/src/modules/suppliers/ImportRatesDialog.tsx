@@ -6,7 +6,7 @@ import { api, call } from "@/api/client";
 import { useT } from "@/i18n";
 import { Alert, Button, Modal, cx } from "@/ui";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
-import { ChangeChip, ModeChoice, RATE_FIELDS, RateCell, fmtDay, rateKeys, supplierTemplateUrl, today, type ImportResult } from "./rates";
+import { ChangeChip, ModeChoice, RATE_FIELDS, RateCell, fmtDay, rateKeys, supplierTemplateUrl, today, type ImportResult, type RateCardDetail } from "./rates";
 import type { Supplier } from "./suppliers";
 
 const FIELD_BY_LABEL: Record<string, string> = { "Data/MB": "data_per_mb", SMS: "sms", "Voice MO": "voice_mo", "Voice MT": "voice_mt" };
@@ -27,12 +27,14 @@ function useRowMessage() {
     if (m.startsWith("Effective date")) return t("suppliers.rates.rowErr.badDate");
     if (m === "No rates on this row.") return t("suppliers.rates.rowErr.noRates");
     if (m === "No country.") return t("suppliers.rates.rowErr.noCountry");
+    if ((x = m.match(/^Dated (\S+), but this version starts on (\S+)\.$/))) return t("suppliers.rates.rowErr.otherDate", { date: fmtDay(x[1]!), start: fmtDay(x[2]!) });
     return m;
   };
 }
 
-/** Upload a CSV / Excel rate file: check it, see what it changes, then save it as a draft. */
-export function ImportRatesDialog({ supplier, onClose }: { supplier: Supplier; onClose: () => void }) {
+/** Upload a CSV / Excel rate file: check it, see what it changes, then save it as a draft.
+ *  With `draft`, the file goes into that draft version instead (replacing or updating its lines). */
+export function ImportRatesDialog({ supplier, draft, onClose }: { supplier: Supplier; draft?: RateCardDetail; onClose: () => void }) {
   const t = useT();
   const nav = useNavigate();
   const qc = useQueryClient();
@@ -42,7 +44,11 @@ export function ImportRatesDialog({ supplier, onClose }: { supplier: Supplier; o
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [over, setOver] = useState(false);
-  const [form, setForm] = useState({ mode: "full" as "full" | "partial", effective_from: today(), currency: supplier.currency || "USD", name: "", notes: "" });
+  const [form, setForm] = useState({
+    mode: (draft?.mode ?? "full") as "full" | "partial", effective_from: draft?.effective_from ?? today(),
+    currency: draft?.currency ?? (supplier.currency || "USD"), name: "", notes: "",
+    how: (draft?.mode === "partial" ? "update" : "replace") as "replace" | "update",
+  });
   const [result, setResult] = useState<ImportResult | null>(null);
   const [skip, setSkip] = useState(false);
 
@@ -50,9 +56,15 @@ export function ImportRatesDialog({ supplier, onClose }: { supplier: Supplier; o
     mutationFn: (apply: boolean) => {
       const body = new FormData();
       body.append("file", file!);
-      body.append("mode", form.mode);
       body.append("apply", String(apply));
       if (apply && skip) body.append("skip_errors", "true");
+      if (draft) {
+        body.append("how", form.how);
+        return call(api.POST("/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}/import", {
+          params: { path: { supplier_id: supplier.id, card_id: draft.id } }, body: body as never, bodySerializer: (b) => b as unknown as FormData,
+        }));
+      }
+      body.append("mode", form.mode);
       if (form.effective_from) body.append("effective_from", form.effective_from);
       if (form.currency) body.append("currency", form.currency);
       if (form.name.trim()) body.append("name", form.name.trim());
@@ -66,7 +78,7 @@ export function ImportRatesDialog({ supplier, onClose }: { supplier: Supplier; o
       if (!r.applied) setSkip(false);
       if (r.applied) {
         void qc.invalidateQueries({ queryKey: rateKeys.all });
-        if (r.created.length === 1) nav(`/suppliers/${supplier.id}/rates/${r.created[0]!.id}`);
+        if (r.created.length === 1 && !draft) nav(`/suppliers/${supplier.id}/rates/${r.created[0]!.id}`);
         onClose();
       }
     },
@@ -83,7 +95,7 @@ export function ImportRatesDialog({ supplier, onClose }: { supplier: Supplier; o
   const warnRows = (r?.warnings ?? []).map((w) => ({ ...w, messages: w.messages.filter((m) => m !== "skipped_kept") })).filter((w) => w.messages.length > 0);
 
   return (
-    <Modal title={t("suppliers.rates.importTitle", { name: supplier.name })} onClose={onClose} wide="xl">
+    <Modal title={draft ? t("suppliers.rates.importIntoTitle", { version: draft.version }) : t("suppliers.rates.importTitle", { name: supplier.name })} onClose={onClose} wide="xl">
       <div className="grid gap-6 lg:grid-cols-[22rem_1fr]">
         <div className="space-y-4">
           <div
@@ -112,6 +124,27 @@ export function ImportRatesDialog({ supplier, onClose }: { supplier: Supplier; o
             </div>
             </div>
           </div>
+          {draft ? (
+            <>
+              <div className="rounded-xl border border-slate-200 p-3 text-sm">
+                <div className="font-medium text-slate-900">{t("suppliers.rates.version")} {draft.version}{draft.name ? ` · ${draft.name}` : ""}</div>
+                <div className="text-xs text-slate-500">{t(`suppliers.rates.mode.${draft.mode}`)} · {t("suppliers.rates.versionOn", { date: fmtDay(draft.effective_from) })} · {draft.currency}</div>
+                <p className="mt-1.5 text-xs text-slate-500">{t("suppliers.rates.intoHint")}</p>
+              </div>
+              <fieldset>
+                <legend className="mb-1.5 text-sm font-medium text-slate-700">{t("suppliers.rates.intoHow")}</legend>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {(["replace", "update"] as const).map((h) => (
+                    <label key={h} className={cx("cursor-pointer rounded-xl border p-3 text-sm transition", form.how === h ? "border-brand bg-brand/5 ring-1 ring-brand/30" : "border-slate-200 hover:border-slate-300")}>
+                      <input type="radio" name="how" className="sr-only" checked={form.how === h} onChange={() => change("how", h)} />
+                      <span className="block font-medium text-slate-900">{t(`suppliers.rates.into.${h}`)}</span>
+                      <span className="mt-0.5 block text-xs text-slate-500">{h === "replace" ? t("suppliers.rates.intoReplaceHint", { count: draft.items.length }) : t("suppliers.rates.intoUpdateHint")}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </>
+          ) : (<>
           <ModeChoice value={form.mode} onChange={(m) => change("mode", m)} />
           <div className="grid grid-cols-2 gap-3">
             <label className="text-sm"><span className="mb-1 block font-medium text-slate-700">{t("suppliers.rates.effective")}</span>
@@ -124,6 +157,7 @@ export function ImportRatesDialog({ supplier, onClose }: { supplier: Supplier; o
             <input value={form.name} maxLength={120} placeholder={t("suppliers.rates.namePlaceholder")} onChange={(e) => change("name", e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
           <label className="block text-sm"><span className="mb-1 block font-medium text-slate-700">{t("suppliers.rates.notes")}</span>
             <textarea value={form.notes} rows={2} maxLength={2000} onChange={(e) => change("notes", e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
+          </>)}
         </div>
 
         <div className="min-w-0">
@@ -149,7 +183,7 @@ export function ImportRatesDialog({ supplier, onClose }: { supplier: Supplier; o
                   <input type="checkbox" checked={skip} onChange={(e) => setSkip(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--brand-primary)]" />
                   <span>
                     <span className="block font-medium text-slate-900">{t("suppliers.rates.skipRows", { count: r.errors.length, rest: r.rows - r.errors.length })}</span>
-                    <span className="mt-0.5 block text-xs leading-snug text-slate-600">{t(form.mode === "full" ? "suppliers.rates.skipFull" : "suppliers.rates.skipPartial")}</span>
+                    <span className="mt-0.5 block text-xs leading-snug text-slate-600">{t(draft && form.how === "update" ? "suppliers.rates.skipUpdate" : form.mode === "full" ? (draft ? "suppliers.rates.skipFullDraft" : "suppliers.rates.skipFull") : "suppliers.rates.skipPartial")}</span>
                   </span>
                 </label>
               )}
@@ -211,7 +245,7 @@ export function ImportRatesDialog({ supplier, onClose }: { supplier: Supplier; o
         <Button variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
         {canSkip && <Button variant="secondary" disabled={send.isPending} onClick={() => send.mutate(false)}>{t("suppliers.rates.checkFile")}</Button>}
         {ok || canSkip
-          ? <Button disabled={!ready} busy={send.isPending} onClick={() => send.mutate(true)}>{t(ok ? "suppliers.rates.importDraft" : "suppliers.rates.importRest", { count: r!.versions.length })}</Button>
+          ? <Button disabled={!ready} busy={send.isPending} onClick={() => send.mutate(true)}>{draft ? t(ok ? "suppliers.rates.importInto" : "suppliers.rates.importRestInto") : t(ok ? "suppliers.rates.importDraft" : "suppliers.rates.importRest", { count: r!.versions.length })}</Button>
           : <Button disabled={!file} busy={send.isPending} onClick={() => send.mutate(false)}>{t("suppliers.rates.checkFile")}</Button>}
       </div>
     </Modal>

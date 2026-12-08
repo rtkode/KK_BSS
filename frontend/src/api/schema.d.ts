@@ -2094,6 +2094,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Into Card
+         * @description Import a CSV / Excel file into a draft version (check it with apply=false first).
+         *     how=replace: the file's rows become the draft's lines. how=update: they change the draft's
+         *     lines for the same country and network and add the rest; other lines stay. The draft keeps
+         *     its own type, date and currency; a row dated otherwise is an error. Rows with errors block
+         *     the import unless skip_errors=true: then a skipped row leaves the draft's line for it as it
+         *     is (or, replacing a full price list, keeps the rate in force), like a new import does.
+         */
+        post: operations["import_into_card_api_v1_suppliers__supplier_id__rate_cards__card_id__import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}/publish": {
         parameters: {
             query?: never;
@@ -8881,6 +8906,27 @@ export interface components {
              * @default false
              */
             apply: boolean;
+        };
+        /** Body_import_into_card_api_v1_suppliers__supplier_id__rate_cards__card_id__import_post */
+        Body_import_into_card_api_v1_suppliers__supplier_id__rate_cards__card_id__import_post: {
+            /** File */
+            file: string;
+            /**
+             * How
+             * @default replace
+             * @enum {string}
+             */
+            how: "replace" | "update";
+            /**
+             * Apply
+             * @default false
+             */
+            apply: boolean;
+            /**
+             * Skip Errors
+             * @default false
+             */
+            skip_errors: boolean;
         };
         /** Body_upload_asset_api_v1_campaigns_assets_post */
         Body_upload_asset_api_v1_campaigns_assets_post: {
@@ -25245,6 +25291,42 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_into_card_api_v1_suppliers__supplier_id__rate_cards__card_id__import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_into_card_api_v1_suppliers__supplier_id__rate_cards__card_id__import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateImportResult"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -6061,6 +6061,68 @@
         }
       }
     },
+    "/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}/import": {
+      "post": {
+        "tags": [
+          "supplier rates"
+        ],
+        "summary": "Import Into Card",
+        "description": "Import a CSV / Excel file into a draft version (check it with apply=false first).\nhow=replace: the file's rows become the draft's lines. how=update: they change the draft's\nlines for the same country and network and add the rest; other lines stay. The draft keeps\nits own type, date and currency; a row dated otherwise is an error. Rows with errors block\nthe import unless skip_errors=true: then a skipped row leaves the draft's line for it as it\nis (or, replacing a full price list, keeps the rate in force), like a new import does.",
+        "operationId": "import_into_card_api_v1_suppliers__supplier_id__rate_cards__card_id__import_post",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_into_card_api_v1_suppliers__supplier_id__rate_cards__card_id__import_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateImportResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}/publish": {
       "post": {
         "tags": [
@@ -29440,6 +29502,39 @@
           "form_factor"
         ],
         "title": "Body_import_file_api_v1_inventory_imports_post"
+      },
+      "Body_import_into_card_api_v1_suppliers__supplier_id__rate_cards__card_id__import_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "how": {
+            "type": "string",
+            "enum": [
+              "replace",
+              "update"
+            ],
+            "title": "How",
+            "default": "replace"
+          },
+          "apply": {
+            "type": "boolean",
+            "title": "Apply",
+            "default": false
+          },
+          "skip_errors": {
+            "type": "boolean",
+            "title": "Skip Errors",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_into_card_api_v1_suppliers__supplier_id__rate_cards__card_id__import_post"
       },
       "Body_upload_asset_api_v1_campaigns_assets_post": {
         "properties": {

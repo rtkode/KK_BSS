@@ -282,10 +282,10 @@ function NewVersionDialog({ supplierId, currency, on, onClose }: { supplierId: s
   const qc = useQueryClient();
   const [form, setForm] = useState({ name: "", mode: "full" as "full" | "partial", effective_from: on > today() ? on : today(), currency, copy_from: "current" });
   const create = useMutation({
-    mutationFn: () => call(api.POST("/api/v1/suppliers/{supplier_id}/rate-cards", { params: { path: { supplier_id: supplierId } }, body: { ...form, publish: false, copy_from: form.mode === "partial" ? "none" : form.copy_from } })),
+    mutationFn: () => call(api.POST("/api/v1/suppliers/{supplier_id}/rate-cards", { params: { path: { supplier_id: supplierId } }, body: { ...form, publish: false, copy_from: form.mode === "partial" || form.copy_from === "file" ? "none" : form.copy_from } })),
     onSuccess: (c) => {
       void qc.invalidateQueries({ queryKey: rateKeys.all });
-      nav(`/suppliers/${supplierId}/rates/${c.id}`);
+      nav(`/suppliers/${supplierId}/rates/${c.id}${form.copy_from === "file" ? "?import=1" : ""}`);
     },
   });
   return (
@@ -300,14 +300,16 @@ function NewVersionDialog({ supplierId, currency, on, onClose }: { supplierId: s
         </div>
         <label className="block text-sm"><span className="mb-1 block font-medium text-slate-700">{t("suppliers.rates.name")}</span>
           <input value={form.name} maxLength={120} placeholder={t("suppliers.rates.namePlaceholder")} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
-        {form.mode === "full" && (
-          <Select label={t("suppliers.rates.startFrom")} value={form.copy_from} onChange={(e) => setForm({ ...form, copy_from: e.target.value })}
-            options={[{ value: "current", label: t("suppliers.rates.startCurrent") }, { value: "none", label: t("suppliers.rates.startEmpty") }]} />
-        )}
+        <Select label={t("suppliers.rates.startFrom")} value={form.mode === "partial" && form.copy_from === "current" ? "none" : form.copy_from} onChange={(e) => setForm({ ...form, copy_from: e.target.value })}
+          options={[
+            ...(form.mode === "full" ? [{ value: "current", label: t("suppliers.rates.startCurrent") }] : []),
+            { value: "none", label: t("suppliers.rates.startEmpty") },
+            { value: "file", label: t("suppliers.rates.startFile") },
+          ]} />
         {create.error && <Alert>{create.error.message}</Alert>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
-          <Button type="submit" busy={create.isPending}>{t("suppliers.rates.createDraft")}</Button>
+          <Button type="submit" busy={create.isPending}>{t(form.copy_from === "file" ? "suppliers.rates.createDraftImport" : "suppliers.rates.createDraft")}</Button>
         </div>
       </form>
     </Modal>

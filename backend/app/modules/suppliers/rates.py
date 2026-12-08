@@ -20,8 +20,10 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Response, UploadFile, status
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
+from app.core.config import Settings
 from app.core.deps import DbDep, MetaDep, SessionContext, SettingsDep, require
 from app.models import GeoCountry, Supplier, SupplierRate, SupplierRateCard
 from app.modules.suppliers.router import ViewCtx, _platform
@@ -356,10 +358,14 @@ def _line_warnings(sup: Supplier, iso2: str, rates: dict[str, Decimal | None],
     return out
 
 
+# A line to compare: (id, iso2, network, mccmnc, rates, notes).
+_Row = tuple[str | None, str, str, str, dict[str, Decimal | None], str | None]
+
+
 def _diff_lines(
     sup: Supplier,
     mode: str,
-    lines: list[tuple[str | None, str, str, str, dict[str, Decimal | None], str | None]],
+    lines: list[_Row],
     prior: dict[svc.Key, svc.Effective],
 ) -> tuple[list[RateLineOut], list[RateLineOut], dict[str, int]]:
     """Lines (id, iso2, network, mccmnc, rates, notes) against what was in force before."""
@@ -784,6 +790,66 @@ def create_card(
     return _detail(card, [card, *cards], sup)
 
 
+def _check_file(
+    db: Session,
+    sup: Supplier,
+    settings: Settings,
+    file: UploadFile,
+    mode: str,
+    effective_from: date | None,
+    ccy: str,
+    *,
+    only_date: bool = False,
+) -> tuple[list[svc.ParsedLine], list[str]]:
+    """Read and check an uploaded rate file: every row with its errors and warnings, plus notes
+    about the whole file. only_date: every row must be for effective_from (importing into one
+    draft version), so a row dated otherwise is an error."""
+    limit = settings.max_upload_bytes * 5
+    data = file.file.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "file_too_large")
+    try:
+        raw = svc.read_table(file.filename or "", data)
+    except svc.RateFileError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, [str(exc)]) from None
+    if not CURRENCY.match(ccy):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
+                            ["Currency is a 3-letter code such as USD."])  # fmt: skip
+    parsed = svc.parse_lines(db, raw)
+    notes_out: list[str] = []
+    file_ccy = {str(r.get("currency") or "").strip().upper() for _, r in raw} - {""}
+    if file_ccy and file_ccy != {ccy}:
+        notes_out.append(f"currency_in_file:{','.join(sorted(file_ccy))}")
+    cov = _coverage(sup)
+    for ln in parsed:
+        if cov is not None and ln.iso2 and ln.iso2 not in cov:
+            ln.errors.append(f"{sup.name} doesn't serve {ln.country}: add it to the "
+                             "supplier's countries first.")  # fmt: skip
+        if only_date and ln.effective_from not in (None, effective_from):
+            ln.errors.append(f"Dated {ln.effective_from}, but this version starts on "
+                             f"{effective_from}.")  # fmt: skip
+        if ln.effective_from is None:
+            if effective_from is None:
+                ln.errors.append("No effective date: add an Effective Date column or pick one.")
+            ln.effective_from = effective_from
+        if ln.empty and mode == "full" and ln.iso2 and not ln.errors:
+            # A blank row in a full list (often one left unfilled in the template) is skipped:
+            # that country simply isn't in the new list.
+            ln.warnings.append("skipped_blank")
+    seen: dict[tuple[date | None, svc.Key], int] = {}
+    for ln in parsed:
+        if not ln.iso2:
+            continue
+        k = (ln.effective_from, ln.key)
+        if k in seen:
+            ln.errors.append(f"Same country and network as row {seen[k]}.")
+        else:
+            seen[k] = ln.row
+    if not parsed:
+        notes_out.append("no_rows")
+    return parsed, notes_out
+
+
 @router.post("/{supplier_id}/rate-cards/import", response_model=RateImportResult)
 def import_cards(
     supplier_id: str,
@@ -807,47 +873,8 @@ def import_cards(
     over unchanged); the preview always shows the result of skipping. An Effective Date column
     makes one version per date; otherwise effective_from is used."""
     sup = _supplier(db, supplier_id)
-    limit = settings.max_upload_bytes * 5
-    data = file.file.read(limit + 1)
-    if len(data) > limit:
-        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "file_too_large")
-    try:
-        raw = svc.read_table(file.filename or "", data)
-    except svc.RateFileError as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, [str(exc)]) from None
     ccy = (currency or sup.currency or "USD").strip().upper()
-    if not CURRENCY.match(ccy):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
-                            ["Currency is a 3-letter code such as USD."])  # fmt: skip
-    parsed = svc.parse_lines(db, raw)
-    notes_out: list[str] = []
-    file_ccy = {str(r.get("currency") or "").strip().upper() for _, r in raw} - {""}
-    if file_ccy and file_ccy != {ccy}:
-        notes_out.append(f"currency_in_file:{','.join(sorted(file_ccy))}")
-    cov = _coverage(sup)
-    for ln in parsed:
-        if cov is not None and ln.iso2 and ln.iso2 not in cov:
-            ln.errors.append(f"{sup.name} doesn't serve {ln.country}: add it to the "
-                             "supplier's countries first.")  # fmt: skip
-        if ln.effective_from is None:
-            if effective_from is None:
-                ln.errors.append("No effective date: add an Effective Date column or pick one.")
-            ln.effective_from = effective_from
-        if ln.empty and mode == "full" and ln.iso2 and not ln.errors:
-            # A blank row in a full list (often one left unfilled in the template) is skipped:
-            # that country simply isn't in the new list.
-            ln.warnings.append("skipped_blank")
-    seen: dict[tuple[date | None, svc.Key], int] = {}
-    for ln in parsed:
-        if not ln.iso2:
-            continue
-        k = (ln.effective_from, ln.key)
-        if k in seen:
-            ln.errors.append(f"Same country and network as row {seen[k]}.")
-        else:
-            seen[k] = ln.row
-    if not parsed:
-        notes_out.append("no_rows")
+    parsed, notes_out = _check_file(db, sup, settings, file, mode, effective_from, ccy)
 
     cards = _cards(db, sup.id)
     groups: dict[date, list[svc.ParsedLine]] = {}
@@ -867,7 +894,7 @@ def import_cards(
             for ln in parsed:
                 if ln.errors and ln.key in {k for k, _ in kept[d]}:
                     warn_rows[ln.row] = [*warn_rows.get(ln.row, []), "skipped_kept"]
-        rows: list[tuple[str | None, str, str, str, dict[str, Decimal | None], str | None]] = [
+        rows: list[_Row] = [
             (None, ln.iso2 or "", ln.network, ln.mccmnc, ln.rates, ln.notes) for ln in groups[d]
         ]
         rows += [(None, e.line.country_iso2, e.line.network, e.line.mccmnc, svc.rates_of(e.line),
@@ -980,6 +1007,104 @@ def save_card(
     after = _snap(card)
     _record(db, meta, ctx, "supplier.rates.saved", card.id, before, after)
     return _detail(card, cards, sup)
+
+
+@router.post("/{supplier_id}/rate-cards/{card_id}/import", response_model=RateImportResult)
+def import_into_card(
+    supplier_id: str,
+    card_id: str,
+    file: UploadFile,
+    db: DbDep,
+    meta: MetaDep,
+    settings: SettingsDep,
+    ctx: RatesCtx,
+    how: Annotated[Literal["replace", "update"], Form()] = "replace",
+    apply: Annotated[bool, Form()] = False,
+    skip_errors: Annotated[bool, Form()] = False,
+) -> RateImportResult:
+    """Import a CSV / Excel file into a draft version (check it with apply=false first).
+    how=replace: the file's rows become the draft's lines. how=update: they change the draft's
+    lines for the same country and network and add the rest; other lines stay. The draft keeps
+    its own type, date and currency; a row dated otherwise is an error. Rows with errors block
+    the import unless skip_errors=true: then a skipped row leaves the draft's line for it as it
+    is (or, replacing a full price list, keeps the rate in force), like a new import does."""
+    sup = _supplier(db, supplier_id)
+    cards = _cards(db, sup.id)
+    card = _card(cards, card_id)
+    if card.status != "draft":
+        raise HTTPException(status.HTTP_409_CONFLICT, "rate_card_not_draft")
+    mode, d = card.mode, card.effective_from
+    parsed, notes_out = _check_file(db, sup, settings, file, mode, d, card.currency,
+                                    only_date=True)  # fmt: skip
+    good = [ln for ln in parsed if ln.iso2 and not ln.errors and not (ln.empty and mode == "full")]
+
+    def of_line(x: SupplierRate) -> _Row:
+        return (x.id, x.country_iso2, x.network, x.mccmnc, svc.rates_of(x), x.notes)
+
+    draft = {svc.key_of(x.country_iso2, x.mccmnc, x.network): x for x in card.lines}
+    prior = svc.before(cards, card)
+    result: dict[svc.Key, _Row] = (
+        {} if how == "replace" else {k: of_line(x) for k, x in draft.items()}
+    )
+    for ln in good:
+        old = draft.get(ln.key)
+        result[ln.key] = (old.id if old else None, ln.iso2 or "", ln.network, ln.mccmnc,
+                          ln.rates, ln.notes)  # fmt: skip
+    warn_rows: dict[int, list[str]] = {ln.row: list(ln.warnings) for ln in parsed if ln.warnings}
+    kept = 0
+    if how == "replace":
+        for ln in parsed:
+            if not ln.errors or not ln.iso2 or ln.key in result:
+                continue
+            if ln.key in draft:
+                result[ln.key] = of_line(draft[ln.key])
+            elif mode == "full" and ln.key in prior:
+                p = prior[ln.key].line
+                result[ln.key] = (None, p.country_iso2, p.network, p.mccmnc, svc.rates_of(p),
+                                  p.notes)  # fmt: skip
+            else:
+                continue
+            kept += 1
+            warn_rows[ln.row] = [*warn_rows.get(ln.row, []), "skipped_kept"]
+    rows = list(result.values())
+    items, removed, counts = _diff_lines(sup, mode, rows, prior)
+    by_key = {svc.key_of(r[1], r[3], r[2]): it for r, it in zip(rows, items, strict=True)}
+    for ln in good:
+        it = by_key.get(ln.key)
+        if it is not None and it.warnings:
+            warn_rows[ln.row] = [*warn_rows.get(ln.row, []), *it.warnings]
+    errors = [RowIssue(row=ln.row, country=ln.country, messages=ln.errors)
+              for ln in parsed if ln.errors]  # fmt: skip
+    warnings = [RowIssue(row=ln.row, country=ln.country, messages=warn_rows[ln.row])
+                for ln in parsed if ln.row in warn_rows]  # fmt: skip
+    versions = [ImportVersion(effective_from=d, mode=mode, lines=len(rows), changes=counts)]
+    created: list[RateCardSummary] = []
+    if apply:
+        if (errors and not skip_errors) or not good:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "rate_file_has_errors")
+        before = _snap(card)
+        new_lines: list[SupplierRate] = []
+        for lid, iso2, network, mccmnc, rates, line_notes in rows:
+            line = draft.get(svc.key_of(iso2, mccmnc, network)) if lid else None
+            line = line or SupplierRate(country_iso2=iso2, network=network, mccmnc=mccmnc)
+            line.notes = line_notes
+            for r in svc.RATES:
+                setattr(line, r, rates.get(r))
+            new_lines.append(line)
+        card.lines = new_lines
+        svc.remember_networks(db, [(x.country_iso2, x.network, x.mccmnc) for x in new_lines])
+        card.source = "upload"
+        card.source_file = (file.filename or "")[:255] or None
+        card.updated_at = datetime.now(UTC)
+        db.flush()
+        db.refresh(card)
+        _record(db, meta, ctx, "supplier.rates.imported", card.id, before, _snap(card))
+        created = [_summary(card, cards, _today())]
+    return RateImportResult(
+        applied=apply, rows=len(parsed), errors=errors, warnings=warnings, notes=notes_out,
+        versions=versions, preview=(items + removed)[:500], created=created,
+        skipped=len(errors), kept=kept,
+    )  # fmt: skip
 
 
 @router.delete("/{supplier_id}/rate-cards/{card_id}", status_code=status.HTTP_204_NO_CONTENT)

@@ -223,6 +223,54 @@ def test_skip_rows_with_errors_and_import_the_rest(admin: Session) -> None:
     assert none.status_code == 422
 
 
+def test_import_a_file_into_a_draft_version(admin: Session) -> None:
+    sid = _supplier(admin)
+    base = TEMPLATE + "France,0.006,0.001,0.02,0.015\n"
+    done = _upload(admin, sid, base, apply=True, effective_from=TODAY.isoformat()).json()
+    admin.post(f"{API}/{sid}/rate-cards/{done['created'][0]['id']}/publish")
+    draft = admin.post(f"{API}/{sid}/rate-cards", json={
+        "mode": "full", "effective_from": SOON.isoformat(), "currency": "USD",
+        "copy_from": "current"}).json()  # fmt: skip
+    url = f"{API}/{sid}/rate-cards/{draft['id']}/import"
+
+    def send(content: str, **form: Any) -> Any:
+        fields = {k: str(v).lower() for k, v in form.items()}
+        return admin.post(url, files={"file": ("new.csv", content.encode())}, data=fields)
+
+    sheet = (
+        "Country Name,Data/MB,SMS,Voice MO,Voice MT,Effective Date\n"
+        "United States,0.004,0.001,0.02,0.015,\n"
+        "Germany,0.007,,,,\n"
+        "United Kingdom,abc,,,,\n"
+        f"Spain,0.004,,,,{TODAY.isoformat()}\n"
+    )
+    # Update: the file changes US, adds DE; the bad UK row and a row for another date are
+    # errors; France stays as copied into the draft.
+    pre = send(sheet, how="update").json()
+    assert sorted(e["row"] for e in pre["errors"]) == [4, 5]
+    assert "this version starts on" in pre["errors"][1]["messages"][0]
+    assert pre["versions"][0]["lines"] == 4
+    assert send(sheet, how="update", apply=True).status_code == 422
+    ok = send(sheet, how="update", apply=True, skip_errors=True).json()
+    assert ok["applied"] and ok["created"][0]["lines"] == 4
+    card = admin.get(f"{API}/{sid}/rate-cards/{draft['id']}").json()
+    lines = _by_country(card["items"])
+    assert sorted(lines) == ["DE", "FR", "GB", "US"]
+    assert lines["US"]["data_per_mb"] == 0.004 and lines["GB"]["data_per_mb"] == 0.0045
+    assert card["source"] == "upload" and card["status"] == "draft"
+
+    # Replace: only the file's rows; the skipped UK row keeps the draft's line.
+    rep = send(sheet, how="replace", apply=True, skip_errors=True).json()
+    assert rep["kept"] == 1
+    lines = _by_country(admin.get(f"{API}/{sid}/rate-cards/{draft['id']}").json()["items"])
+    assert sorted(lines) == ["DE", "GB", "US"]
+
+    # A published version can't be imported into.
+    pub = done["created"][0]["id"]
+    r = admin.post(f"{API}/{sid}/rate-cards/{pub}/import", files={"file": ("a.csv", b"x")})
+    assert r.status_code == 409
+
+
 def test_excel_download_can_be_uploaded_again(admin: Session) -> None:
     sid = _supplier(admin)
     done = _upload(admin, sid, TEMPLATE, apply=True, effective_from=TODAY.isoformat()).json()

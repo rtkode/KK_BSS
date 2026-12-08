@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeft, Copy, Pencil, Send, Trash2, Undo2, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Copy, FileUp, Pencil, Send, Trash2, Undo2, X } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { useT } from "@/i18n";
@@ -14,6 +14,7 @@ import {
 } from "./rates";
 import { Facts, useSupplier } from "./suppliers";
 import { servedBy } from "./AddRatesDialog";
+import { ImportRatesDialog } from "./ImportRatesDialog";
 
 const KINDS = ["all", "new", "up", "down", "mixed", "removed", "same"] as const;
 
@@ -32,6 +33,10 @@ export function RateCardPage() {
   const [editing, setEditing] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // ?import=1 (from "Start from: a rate file") opens the import straight away.
+  const [params, setParams] = useSearchParams();
+  const importing = params.get("import") === "1";
+  const setImporting = (on: boolean) => setParams(on ? { import: "1" } : {}, { replace: true });
 
   const nameOf = (iso2: string) => { const c = countries.data?.find((x) => x.iso2 === iso2); return c ? names.country(c) : iso2; };
   const done = (c?: RateCardDetail) => {
@@ -70,6 +75,7 @@ export function RateCardPage() {
                 ? <Button variant="danger" busy={remove.isPending} onClick={() => remove.mutate()}>{t("suppliers.rates.confirmDelete")}</Button>
                 : <Button variant="secondary" onClick={() => setConfirmDelete(true)}><Trash2 className="h-4 w-4" /> {t("suppliers.rates.deleteDraft")}</Button>
             )}
+            {rights.manage && isDraft && <Button variant="secondary" onClick={() => setImporting(true)}><FileUp className="h-4 w-4" /> {t("suppliers.rates.importFile")}</Button>}
             {rights.manage && isDraft && <Button variant="secondary" onClick={() => setEditing(true)}><Pencil className="h-4 w-4" /> {t("common.edit")}</Button>}
             {rights.manage && isDraft && <Button disabled={!c.can_publish} onClick={() => setPublishing(true)}><Send className="h-4 w-4" /> {t("suppliers.rates.publish")}</Button>}
             {rights.manage && c.state === "scheduled" && <Button variant="danger" busy={withdraw.isPending} onClick={() => withdraw.mutate()}><Undo2 className="h-4 w-4" /> {t("suppliers.rates.withdraw")}</Button>}
@@ -150,6 +156,7 @@ export function RateCardPage() {
         </div>
       )}
 
+      {importing && rights.manage && isDraft && <ImportRatesDialog supplier={s} draft={c} onClose={() => setImporting(false)} />}
       {publishing && (
         <Modal title={t("suppliers.rates.publishTitle", { version: c.version })} onClose={() => setPublishing(false)}>
           <div className="space-y-3 text-sm">
