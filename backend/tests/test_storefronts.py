@@ -529,3 +529,11 @@ def test_shop_order_and_default_supplier_for_shared_countries(admin: Session) ->
     names = [p["catalogue_name"] for p in
              c.get(f"{STORE}/stores/{slug}/destinations/IN").json()["plans"]]  # fmt: skip
     assert "India pass" not in names and names[-1] == "Picks"
+    # Many countries at once (as the catalogue editor does), shown on the catalogue list too.
+    r = admin.put(f"{CATS}/defaults", params={"tenant_id": pid},
+                  json={"supplier_id": other, "countries": ["IN", "JP"]})  # fmt: skip
+    assert r.status_code == 422  # the second supplier doesn't sell Japan here
+    r = admin.put(f"{CATS}/defaults", params={"tenant_id": pid},
+                  json={"supplier_id": other, "countries": ["in"]})  # fmt: skip
+    assert r.status_code == 200 and r.json()["defaults"] == {"IN": other}
+    assert admin.get(CATS, params={"tenant_id": pid}).json()["defaults"] == {"IN": other}

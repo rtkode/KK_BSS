@@ -216,6 +216,8 @@ class CataloguesOut(BaseModel):
     catalogues: list[CatalogueSummary]
     can_manage: bool
     tokens: TokenRateOut | None = None
+    # Per country two suppliers sell, the supplier the shop shows (see /catalogues/defaults).
+    defaults: dict[str, str] = Field(default_factory=dict)
 
 
 class CountryRateOut(BaseModel):
@@ -838,6 +840,7 @@ def list_all(db: DbDep, ctx: ViewCtx, tenant_id: uuid.UUID | None = None) -> Cat
         catalogues=[_summary(c, rc) for c in rows],
         can_manage="catalogue.manage" in ctx.permissions,
         tokens=_token_rate(db, t.id, rc.card.currency if rc.card else None),
+        defaults=svc.country_defaults(db, t.id),
     )  # fmt: skip
 
 
@@ -1073,21 +1076,53 @@ def set_default(iso2: str, body: DefaultIn, db: DbDep, ctx: ManageCtx, meta: Met
     if not ISO2.match(iso2):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
     rc = _Ctx(db, t)
-    if body.supplier_id is not None:
-        sells = any(_key(c) == body.supplier_id and iso2 in (c.countries or [])
-                    for c in svc.list_catalogues(db, t.id))  # fmt: skip
-        if not sells:
-            raise _bad("This supplier has no catalogue for that country.")
-    before = svc.country_defaults(db, t.id).get(iso2)
-    svc.set_country_default(db, t.id, iso2, body.supplier_id)
+    _set_defaults(db, t, rc, ctx, meta, [iso2], body.supplier_id)
+    db.commit()
+    return _plans(db, t, rc, ctx)
+
+
+class DefaultsIn(DefaultIn):
+    countries: list[str] = Field(min_length=1, max_length=300)
+
+
+class DefaultsOut(BaseModel):
+    defaults: dict[str, str]
+
+
+@router.put("/defaults", response_model=DefaultsOut)
+def set_defaults(body: DefaultsIn, db: DbDep, ctx: ManageCtx, meta: MetaDep,
+                 tenant_id: uuid.UUID | None = None) -> DefaultsOut:  # fmt: skip
+    """Make one supplier the default for many countries at once (say every country it shares
+    with another supplier)."""
+    t = _account(db, ctx, tenant_id)
+    isos = list(dict.fromkeys(i.strip().upper() for i in body.countries))
+    if any(not ISO2.match(i) for i in isos):
+        raise _bad("Unknown country code.")
+    _set_defaults(db, t, _Ctx(db, t), ctx, meta, isos, body.supplier_id)
+    db.commit()
+    return DefaultsOut(defaults=svc.country_defaults(db, t.id))
+
+
+def _set_defaults(db: Session, t: Tenant, rc: _Ctx, ctx: SessionContext, meta: MetaDep,
+                  isos: list[str], supplier: str | None) -> None:  # fmt: skip
+    """The supplier must sell the country: priced on the rate card or in one of its catalogues
+    (so a default can be picked while the catalogue is still being made)."""
+    if supplier is not None:
+        cats = [c for c in svc.list_catalogues(db, t.id) if _key(c) == supplier]
+        table = rc.table.get(supplier) or {}
+        for iso in isos:
+            if iso not in table and not any(iso in (c.countries or []) for c in cats):
+                raise _bad("This supplier doesn't sell that country.")
+    old = svc.country_defaults(db, t.id)
+    for iso in isos:
+        svc.set_country_default(db, t.id, iso, supplier)
     audit.record(
         db, action="catalogue.default_supplier", meta=meta, tenant_id=t.id,
         actor_user_id=ctx.user.id, actor_email=ctx.user.email,
-        entity_type="catalogue_country_default", entity_id=iso2,
-        before={"supplier_id": before}, after={"supplier_id": body.supplier_id},
+        entity_type="catalogue_country_default", entity_id=",".join(isos)[:36],
+        before={"supplier_id": {i: old.get(i) for i in isos}},
+        after={"supplier_id": supplier, "countries": isos},
     )  # fmt: skip
-    db.commit()
-    return _plans(db, t, rc, ctx)
 
 
 # ---------------------------------------------------------------- catalogues
