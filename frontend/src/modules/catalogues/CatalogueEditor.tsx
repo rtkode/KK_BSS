@@ -46,8 +46,8 @@ const blankForm = (supplier: string | null): Form => ({
   name: "", description: "", image_url: "", icon: "globe", is_popular: false, is_favorite: false, kind: "regional",
   region_id: null, supplier_id: supplier, countries: [], sort_order: 0, groups: [],
 });
-const SIZES_GB = [1, 3, 5, 10, 20];
-const VALIDITIES = [7, 15, 30];
+const SIZES_GB = [1, 2, 3, 5, 10, 20];
+const VALIDITIES = [1, 2, 3, 5, 7, 10, 15, 30];
 
 function fromDetail(c: CatalogueDetail): { form: Form; rows: Row[] } {
   return {
@@ -173,7 +173,8 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
     const prices = per.map((a) => a.price).filter((v): v is number => v != null);
     const cheapest = (v: number[]) => (v.length ? Math.min(...v) : null);
     return {
-      ...r, areas: per, cost: costs.length === per.length ? cheapest(costs) : null, high: costs.length ? Math.max(...costs) : null,
+      // A country with no rate for this package (say no voice rate) just doesn't sell it.
+      ...r, areas: per, cost: cheapest(costs), high: costs.length ? Math.max(...costs) : null,
       price: r.rule ? cheapest(prices) : r.price,
     };
   });
@@ -304,7 +305,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
     countryProblem,
     !costed.length ? t("catalogues.steps.needBundle") : costed.some((r) => !plans.includes(r.service)) ? t("catalogues.steps.serviceNotOffered")
       : costed.some((r) => r.cost == null) ? t("catalogues.steps.needCost") : null,
-    live.some((r) => (multi ? r.areas.some((a) => a.price == null) : r.price == null)) ? t(multi ? "catalogues.steps.needAreaPrice" : "catalogues.steps.needPrice")
+    live.some((r) => (multi ? r.areas.some((a) => a.price == null && a.cost != null) : r.price == null)) ? t(multi ? "catalogues.steps.needAreaPrice" : "catalogues.steps.needPrice")
       : !live.length ? t("catalogues.steps.needLive") : null,
     null,
   ];
@@ -390,9 +391,10 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
         <TwoCol aside={<PreviewCard form={form} rows={costed} currency={currency} names={names} table={table} />}>
           <PricingStep rows={costed} currency={currency} disabled={!manage} setRow={setRow} bulk={bulk} avgMargin={avgMargin} below={below}
             cheapestOf={multi ? t(form.kind === "single" ? "catalogues.areas.cheapestCountry" : form.kind === "custom" ? "catalogues.areas.cheapestGroup" : "catalogues.areas.cheapestRegion", { count: areas.length }) : null} />
-          {multi && <div className="mt-5" />}
-          {multi && <AreaPricing rows={costed} areas={areas} kind={form.kind} currency={currency} disabled={!manage} setFixed={setFixed} />}
         </TwoCol>
+      )}
+      {step === 3 && multi && (
+        <div className="mt-5"><PriceGrid rows={costed} areas={areas} kind={form.kind} currency={currency} disabled={!manage} setFixed={setFixed} /></div>
       )}
       {step === 4 && (
         <ReviewStep form={form} rows={costed} avg={avg} currency={currency} names={names} table={table} problems={problems}
@@ -938,10 +940,13 @@ function BundlesStep({ rows, avg, currency, plans, disabled, setRow, addRows, re
   const t = useT();
   const [sizes, setSizes] = useState<number[]>([1, 3, 5]);
   const [days, setDays] = useState<number[]>([7, 30]);
-  const [picked, setService] = useState<Service>("data");
-  // Quick add only offers what the supplier sells.
-  const service = plans.includes(picked) ? picked : plans[0] ?? "data";
+  const [picked, setServices] = useState<Service[]>(["data"]);
+  // Quick add only offers what the supplier sells; data and voice plans can be added together.
+  const services = picked.filter((p) => plans.includes(p)).length ? picked.filter((p) => plans.includes(p)) : [plans[0] ?? "data"];
   const flip = (list: number[], v: number) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v].sort((a, b) => a - b));
+  const sizeChips = [...new Set([...SIZES_GB, ...sizes])].sort((a, b) => a - b);
+  const dayChips = [...new Set([...VALIDITIES, ...days])].sort((a, b) => a - b);
+  const count = sizes.length * days.length * services.length;
 
   return (
     <Section n={3} title={t("catalogues.editor.bundles")} hint={t("catalogues.steps.bundlesHint")}>
@@ -957,22 +962,26 @@ function BundlesStep({ rows, avg, currency, plans, disabled, setRow, addRows, re
         <p className="mb-3 text-sm font-medium text-slate-800">{t("catalogues.editor.quickAdd")}</p>
         <div className="space-y-3">
           <QuickRow label={t("catalogues.col.service")}>
-            <Segmented size="sm" value={service} onChange={(v) => setService(v as Service)} options={plans.map((p) => [p, t(`catalogues.service.${p}`)] as [Service, string])} />
+            {plans.map((p) => (
+              <Chip key={p} on={services.includes(p)} onClick={() => setServices(services.includes(p) ? services.filter((x) => x !== p) : [...services, p])}>{t(`catalogues.service.${p}`)}</Chip>
+            ))}
             {plans.length === 1 && <span className="text-xs text-slate-500">{t("catalogues.steps.onlyService", { service: t(`catalogues.service.${plans[0] ?? "data"}`) })}</span>}
           </QuickRow>
           <QuickRow label={t("catalogues.col.data")}>
-            {SIZES_GB.map((s) => <Chip key={s} on={sizes.includes(s)} onClick={() => setSizes(flip(sizes, s))}>{s} GB</Chip>)}
+            {sizeChips.map((s) => <Chip key={s} on={sizes.includes(s)} onClick={() => setSizes(flip(sizes, s))}>{s} GB</Chip>)}
+            <AddValue label={t("catalogues.editor.otherSize")} unit="GB" onAdd={(v) => !sizes.includes(v) && setSizes(flip(sizes, v))} />
           </QuickRow>
           <QuickRow label={t("catalogues.col.validity")}>
-            {VALIDITIES.map((d) => <Chip key={d} on={days.includes(d)} onClick={() => setDays(flip(days, d))}>{t("catalogues.days", { count: d })}</Chip>)}
+            {dayChips.map((d) => <Chip key={d} on={days.includes(d)} onClick={() => setDays(flip(days, d))}>{t("catalogues.days", { count: d })}</Chip>)}
+            <AddValue label={t("catalogues.editor.otherDays")} unit={t("catalogues.daysShort")} whole onAdd={(v) => !days.includes(v) && setDays(flip(days, v))} />
           </QuickRow>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <Button disabled={disabled || !sizes.length || !days.length} onClick={() => addRows(sizes, days, service)}>
-            <Plus className="size-4" />{t("catalogues.editor.addN", { count: sizes.length * days.length })}
+          <Button disabled={disabled || !count} onClick={() => services.forEach((sv) => addRows(sizes, days, sv))}>
+            <Plus className="size-4" />{t("catalogues.editor.addN", { count })}
           </Button>
-          <Button variant="secondary" disabled={disabled} onClick={() => addRows([1], [7], service)}><Plus className="size-4" />{t("catalogues.editor.addOne")}</Button>
-          {service === "full" && <span className="text-xs text-slate-500">{t("catalogues.steps.fullDefaults")}</span>}
+          <Button variant="secondary" disabled={disabled} onClick={() => addRows([1], [7], services[0] ?? "data")}><Plus className="size-4" />{t("catalogues.editor.addOne")}</Button>
+          {services.includes("full") && <span className="text-xs text-slate-500">{t("catalogues.steps.fullDefaults")}</span>}
         </div>
       </div>
 
@@ -1008,6 +1017,23 @@ function QuickRow({ label, children }: { label: string; children: ReactNode }) {
       <span className="w-20 shrink-0 text-xs font-medium uppercase tracking-wide text-slate-500">{label}</span>
       <div className="flex flex-wrap items-center gap-1.5">{children}</div>
     </div>
+  );
+}
+
+/** A value that isn't among the chips: typed, then added as a chip of its own. */
+function AddValue({ label, unit, whole, onAdd }: { label: string; unit: string; whole?: boolean; onAdd: (v: number) => void }) {
+  const [text, setText] = useState("");
+  const add = () => {
+    const v = Number(text.replace(",", "."));
+    if (Number.isFinite(v) && v > 0 && (!whole || Number.isInteger(v))) { onAdd(v); setText(""); }
+  };
+  return (
+    <span className="inline-flex items-center rounded-lg ring-1 ring-dashed ring-slate-300">
+      <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
+        inputMode="decimal" aria-label={label} placeholder={label} className="w-16 bg-transparent px-2 py-1 text-xs focus:outline-none" />
+      <span className="pr-1 text-[11px] text-slate-400">{unit}</span>
+      <button type="button" onClick={add} aria-label={label} className="rounded-r-lg px-1.5 py-1 text-slate-500 hover:bg-slate-100"><Plus className="size-3" /></button>
+    </span>
   );
 }
 
@@ -1187,73 +1213,93 @@ function PriceRow({ r, disabled, set }: { r: Costed; disabled: boolean; set: (p:
   );
 }
 
-/** Prices for each country or region: each follows the bundle's price or margin unless one is typed for it. */
-function AreaPricing({ rows, areas, kind, currency, disabled, setFixed }: {
+const GRID_PAGE = 50;
+
+/** Every country (or region) against every package: each price can be typed on its own; an
+ *  empty cell follows the package's margin on that country's own cost. */
+function PriceGrid({ rows, areas, kind, currency, disabled, setFixed }: {
   rows: Costed[]; areas: Area[]; kind: Kind; currency: string; disabled: boolean; setFixed: (row: string, area: string, v: number | null) => void;
 }) {
   const t = useT();
-  const [pick, setPick] = useState(areas[0]?.key ?? "");
   const [search, setSearch] = useState("");
-  const at = areas.find((a) => a.key === pick) ?? areas[0];
-  if (!at) return null;
-  const typed = (key: string) => rows.filter((r) => r.fixed[key] != null).length;
-  const below = (key: string) => rows.some((r) => r.is_active && r.areas.some((a) => a.key === key && a.price != null && a.cost != null && a.price < a.cost - 1e-9));
-  const shown = areas.filter((a) => !search || a.name.toLowerCase().includes(search.toLowerCase()));
+  const [only, setOnly] = useState<"all" | "below" | "typed">("all");
+  const [page, setPage] = useState(0);
+  const cols = rows;
+  const cell = (r: Costed, key: string) => r.areas.find((x) => x.key === key);
+  const isBelow = (a?: AreaCost) => !!a && a.price != null && a.cost != null && a.price < a.cost - 1e-9;
+  const q = search.trim().toLowerCase();
+  const shown = areas.filter((a) => (!q || a.name.toLowerCase().includes(q) || a.key.toLowerCase() === q)
+    && (only === "all" || cols.some((r) => (only === "below" ? r.is_active && isBelow(cell(r, a.key)) : cell(r, a.key)?.fixed))));
+  const pages = Math.max(1, Math.ceil(shown.length / GRID_PAGE));
+  const at = Math.min(page, pages - 1);
+  const slice = shown.slice(at * GRID_PAGE, (at + 1) * GRID_PAGE);
+  const plans = areas.length * cols.filter((r) => r.is_active).length;
   return (
-    <Section n={5} title={t(`catalogues.areas.title.${areaWord(kind)}`)} hint={t(`catalogues.areas.hint.${areaWord(kind)}`)}>
-      <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
-        <div className="min-w-0">
-          {areas.length > 8 && (
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("catalogues.areas.find")} aria-label={t("catalogues.areas.find")}
-              className="mb-2 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm focus:border-brand focus:outline-none" />
-          )}
-          <ul className="max-h-80 space-y-0.5 overflow-y-auto" role="listbox" aria-label={t(`catalogues.areas.title.${areaWord(kind)}`)}>
-            {shown.map((a) => (
-              <li key={a.key}>
-                <button type="button" role="option" aria-selected={a.key === at.key} onClick={() => setPick(a.key)}
-                  className={cx("flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm", a.key === at.key ? "bg-brand/10 font-medium text-brand-ink" : "text-slate-700 hover:bg-slate-50")}>
-                  {kind === "single" && <Flag iso2={a.key} className="h-3 w-4 shrink-0 rounded-[2px]" />}
-                  <span className="min-w-0 flex-1 truncate">{a.name}</span>
-                  {below(a.key) && <AlertTriangle className="size-3.5 shrink-0 text-red-600" />}
-                  {typed(a.key) > 0 && <span className="shrink-0 rounded bg-amber-100 px-1.5 text-[10px] font-semibold text-amber-800">{typed(a.key)}</span>}
-                </button>
-              </li>
-            ))}
-          </ul>
+    <Section n={5} title={t(`catalogues.grid.title.${areaWord(kind)}`)} hint={t("catalogues.grid.hint", { plans, areas: areas.length, packages: cols.filter((r) => r.is_active).length })}>
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <div className="relative min-w-[14rem] flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+          <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} placeholder={t("catalogues.areas.find")} aria-label={t("catalogues.areas.find")}
+            className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-sm focus:border-brand focus:outline-none" />
         </div>
-        <div className="min-w-0">
-          <p className="mb-2 text-sm font-medium text-slate-800">
-            {at.name}{kind !== "single" && <span className="ml-2 font-normal text-slate-500">{t("catalogues.countries", { count: at.countries.length })}</span>}
-          </p>
-          <div className="-mx-2 overflow-x-auto">
-            <table className="w-full min-w-[460px] text-sm">
-              <thead>
-                <tr className="border-y border-slate-100 bg-slate-50/60 text-left text-[11px] font-medium uppercase tracking-wide text-slate-500">
-                  <th className="py-2 pl-2 pr-2">{t("catalogues.steps.bundle")}</th>
-                  <th className="px-2 py-2 text-right">{t("catalogues.col.cost")}</th>
-                  <th className="px-2 py-2">{t("catalogues.col.price")}</th>
-                  <th className="py-2 pl-2 pr-2 text-right">{t("catalogues.col.margin")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => {
-                  const a = r.areas.find((x) => x.key === at.key);
-                  return a ? <AreaPriceRow key={`${r.key}-${at.key}`} r={r} a={a} currency={currency} disabled={disabled} set={(v) => setFixed(r.key, at.key, v)} /> : null;
+        <Segmented size="sm" value={only} onChange={(v) => { setOnly(v); setPage(0); }}
+          options={[["all", t("catalogues.grid.all", { count: areas.length })], ["below", t("catalogues.grid.below")], ["typed", t("catalogues.grid.typed")]]} />
+      </div>
+      <div className="-mx-6 overflow-x-auto border-y border-slate-100">
+        <table className="w-full text-sm" data-testid="price-grid">
+          <thead>
+            <tr className="bg-slate-50/80 text-left text-[11px] font-medium uppercase tracking-wide text-slate-500">
+              <th className="sticky left-0 z-10 min-w-[12rem] bg-slate-50 py-2 pl-6 pr-3">{t(kind === "single" ? "catalogues.col.country" : "catalogues.grid.area")}</th>
+              {cols.map((r) => (
+                <th key={r.key} className={cx("min-w-[8.5rem] px-2 py-2 text-right normal-case tracking-normal", !r.is_active && "opacity-50")}>
+                  <div className="text-xs font-semibold text-slate-800">{bundleTitle(t, r)}</div>
+                  <div className="text-[11px] font-normal text-slate-500">{t(`catalogues.service.${r.service}`)}{r.rule ? ` · ${r.rule.kind === "pct" ? t("catalogues.rule.pct", { value: r.rule.value }) : t("catalogues.rule.amount", { value: r.rule.value })}` : ""}</div>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {slice.length === 0 && <tr><td colSpan={cols.length + 1} className="px-6 py-8 text-center text-slate-500">{t("catalogues.noMatch")}</td></tr>}
+            {slice.map((a) => (
+              <tr key={a.key} className="border-t border-slate-100 align-top">
+                <th scope="row" className="sticky left-0 z-10 bg-white py-2 pl-6 pr-3 text-left font-normal">
+                  <span className="flex items-center gap-2 font-medium text-slate-800">
+                    {kind === "single" && <Flag iso2={a.key} className="h-3 w-4 shrink-0 rounded-[2px]" />}
+                    <span className="truncate">{a.name}</span>
+                  </span>
+                  {kind !== "single" && <span className="text-xs text-slate-500">{t("catalogues.countries", { count: a.countries.length })}</span>}
+                </th>
+                {cols.map((r) => {
+                  const c = cell(r, a.key);
+                  return <td key={r.key} className={cx("px-2 py-1.5 text-right", !r.is_active && "opacity-50")}>
+                    {c ? <GridCell r={r} a={c} currency={currency} disabled={disabled} set={(v) => setFixed(r.key, a.key, v)} /> : "—"}
+                  </td>;
                 })}
-              </tbody>
-            </table>
-          </div>
-          <p className="mt-2 text-xs text-slate-500">{t("catalogues.areas.help")}</p>
-        </div>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <span>{t("catalogues.grid.help")}</span>
+        {pages > 1 && (
+          <span className="flex items-center gap-2">
+            <Button variant="secondary" disabled={at === 0} onClick={() => setPage(at - 1)}><ArrowLeft className="size-4" /></Button>
+            {t("catalogues.grid.page", { from: at * GRID_PAGE + 1, to: Math.min(shown.length, (at + 1) * GRID_PAGE), total: shown.length })}
+            <Button variant="secondary" disabled={at >= pages - 1} onClick={() => setPage(at + 1)}><ArrowRight className="size-4" /></Button>
+          </span>
+        )}
       </div>
     </Section>
   );
 }
 
-function AreaPriceRow({ r, a, currency, disabled, set }: { r: Costed; a: AreaCost; currency: string; disabled: boolean; set: (v: number | null) => void }) {
+function GridCell({ r, a, currency, disabled, set }: { r: Costed; a: AreaCost; currency: string; disabled: boolean; set: (v: number | null) => void }) {
   const t = useT();
   const [text, setText] = useState<string | null>(null);
   const follows = r.rule ? priceBy(a.cost, r.rule) : r.price;
+  const below = a.price != null && a.cost != null && a.price < a.cost - 1e-9;
+  const m = marginOf(a.cost, a.price);
   const commit = () => {
     if (text == null) return;
     const raw = text.trim().replace(",", ".");
@@ -1263,25 +1309,17 @@ function AreaPriceRow({ r, a, currency, disabled, set }: { r: Costed; a: AreaCos
     if (Number.isFinite(v) && v >= 0) set(Math.round(v * 100) / 100);
   };
   return (
-    <tr className={cx("border-b border-slate-100 align-top last:border-0", !r.is_active && "opacity-50")}>
-      <td className="py-2 pl-2 pr-2"><div className="font-medium text-slate-900">{bundleTitle(t, r)}</div><div className="text-xs text-slate-500">{t(`catalogues.service.${r.service}`)}</div></td>
-      <td className="px-2 py-2 text-right tabular-nums text-slate-700">{a.cost == null ? <span className="text-xs text-red-700">{t("catalogues.editor.noRate")}</span> : money(a.cost)}</td>
-      <td className="px-2 py-1.5">
-        <input className={cx(cellCls, "w-28 text-right font-medium", a.fixed && "border-amber-300 bg-amber-50/60", a.price != null && a.cost != null && a.price < a.cost && "border-red-300 bg-red-50/50 text-red-800")}
-          value={text ?? (a.price != null ? a.price.toFixed(2) : "")} placeholder={follows != null ? follows.toFixed(2) : "—"} disabled={disabled}
-          aria-label={t("catalogues.areas.priceIn", { name: a.name })} inputMode="decimal"
-          onFocus={() => setText(a.fixed && a.price != null ? String(a.price) : "")} onChange={(e) => setText(e.target.value)} onBlur={commit}
-          onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setText(null); }} />
-        <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-400">
-          {a.fixed ? <>
-            <span className="text-amber-700">{t("catalogues.areas.typed")}</span>
-            {!disabled && <button type="button" className="font-medium text-brand hover:underline" onClick={() => set(null)}>{t("catalogues.areas.reset")}</button>}
-          </> : <span>{t("catalogues.areas.follows")}</span>}
-        </div>
-        <TokenPrice price={a.price} className="mt-0.5 flex" />
-      </td>
-      <td className="py-2 pl-2 pr-2 text-right"><MarginChip m={marginOf(a.cost, a.price)} />{a.price != null && a.cost != null && <div className="mt-0.5 text-[11px] tabular-nums text-slate-400">{money(a.price - a.cost, currency)}</div>}</td>
-    </tr>
+    <div className="inline-flex flex-col items-end">
+      <input className={cx(cellCls, "w-24 text-right font-medium", a.fixed && "border-amber-300 bg-amber-50/60", below && "border-red-300 bg-red-50/50 text-red-800")}
+        value={text ?? (a.price != null ? a.price.toFixed(2) : "")} placeholder={follows != null ? follows.toFixed(2) : "—"} disabled={disabled}
+        aria-label={t("catalogues.grid.cell", { bundle: bundleTitle(t, r), name: a.name })} inputMode="decimal" title={a.fixed ? t("catalogues.areas.typed") : t("catalogues.areas.follows")}
+        onFocus={() => setText(a.fixed && a.price != null ? String(a.price) : "")} onChange={(e) => setText(e.target.value)} onBlur={commit}
+        onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setText(null); }} />
+      <span className={cx("mt-0.5 text-[11px] tabular-nums", below ? "text-red-700" : "text-slate-400")}>
+        {a.cost == null ? t("catalogues.editor.noRate") : `${money(a.cost, currency)}${m != null ? ` · ${fmtMargin(m)}` : ""}`}
+        {a.fixed && !disabled && <button type="button" className="ml-1 text-brand hover:underline" onClick={() => set(null)} aria-label={t("catalogues.areas.reset")}>↺</button>}
+      </span>
+    </div>
   );
 }
 

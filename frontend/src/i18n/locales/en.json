@@ -4462,7 +4462,9 @@
       "addShown_one": "Add {count} shown",
       "addShown_other": "Add {count} shown",
       "covered": "Countries covered · {count}",
-      "selectAll": "Select all {count} countries"
+      "selectAll": "Select all {count} countries",
+      "otherSize": "Other",
+      "otherDays": "Other"
     },
     "rates": {
       "title": "Your base rates",
@@ -4717,6 +4719,21 @@
       "default": "Default",
       "defaultIs": "Default: {name}",
       "none": "No default"
+    },
+    "grid": {
+      "title": {
+        "single": "Prices by country",
+        "region": "Prices by region",
+        "group": "Prices by group"
+      },
+      "hint": "{plans} plans: {packages} packages in each of {areas}. Each one is priced from its own cost with the package's margin. Type a price in any cell to set that one by hand.",
+      "all": "All {count}",
+      "below": "Below cost",
+      "typed": "Typed by hand",
+      "area": "Region or group",
+      "help": "Empty cells follow the package's margin. Amber cells were typed by hand; ↺ puts them back on the margin. Under each price: its cost and margin.",
+      "page": "{from}–{to} of {total}",
+      "cell": "Price of {bundle} in {name}"
     }
   },
   "promos": {

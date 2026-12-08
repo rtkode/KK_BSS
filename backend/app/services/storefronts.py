@@ -325,6 +325,32 @@ def destinations(shelf: Shelf) -> list[dict[str, Any]]:
     return out
 
 
+def catalogues_out(shelf: Shelf) -> list[dict[str, Any]]:
+    """The shop's catalogues. A single-country catalogue of many countries is one entry per
+    country (named after it, with that country's plans), never one label for all of them."""
+    out: list[dict[str, Any]] = []
+    for c in shelf.catalogues:
+        if c.kind != "single" or len(c.countries or []) <= 1:
+            out.append(catalogue_out(c, shelf))
+            continue
+        offers = shelf.catalogue_offers(c)
+        base = catalogue_out(c, shelf) | {"plans": []}
+        for iso in c.countries or []:
+            mine = [o for o in offers if o.area == iso]
+            if not mine:
+                continue
+            g = shelf.countries.get(iso)
+            row = dict(base)
+            row.update(
+                id=f"{c.id}.{iso}",
+                name=g.name if g else iso,
+                countries=[country_out(g, iso)],
+                plans=[plan_out(o, shelf.currency, shelf.tokens) for o in mine],
+            )
+            out.append(row)
+    return out
+
+
 def catalogue_out(c: PartnerCatalogue, shelf: Shelf) -> dict[str, Any]:
     return {
         "id": c.id, "name": c.name, "description": c.description, "kind": c.kind,

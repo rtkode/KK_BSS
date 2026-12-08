@@ -181,7 +181,7 @@ def catalogues(slug: str, request: Request, db: DbDep, settings: SettingsDep,
                preview: str | None = Preview) -> list[dict[str, Any]]:  # fmt: skip
     shop = _shop(request, db, settings, slug, preview)
     shelf = svc.Shelf.load(db, shop.tenant.id)
-    return [svc.catalogue_out(c, shelf) for c in shelf.catalogues]
+    return svc.catalogues_out(shelf)
 
 
 @router.get(f"{STORE_API}/stores/{{slug}}/plans/{{plan_id}}")

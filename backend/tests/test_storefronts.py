@@ -463,6 +463,11 @@ def test_shop_sells_each_country_and_region_at_its_price(admin: Session) -> None
     q = c.post(f"{STORE}/stores/{slug}/quote", json={"plan_id": own["id"]}).json()
     assert q["price"] == 153.99 and q["final"] == 153.99
     assert c.get(f"{STORE}/stores/{slug}/plans/{own['bundle_id']}").status_code == 404
+    # In the shop's catalogues, a single-country catalogue is one entry per country.
+    cats = {x["name"]: x for x in c.get(f"{STORE}/stores/{slug}/catalogues").json()}
+    assert "Passes" not in cats and cats["India"]["id"].endswith(".IN")
+    assert [p["id"] for p in cats["India"]["plans"]] == [own["id"]]
+    assert [x["code"] for x in cats["China"]["countries"]] == ["CN"]
 
 
 def test_shop_order_and_default_supplier_for_shared_countries(admin: Session) -> None:
