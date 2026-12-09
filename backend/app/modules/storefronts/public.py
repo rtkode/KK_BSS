@@ -579,7 +579,11 @@ def _serve(request: Request, db: Session, settings: Settings, shop: svc.Shop | N
     asked = request.query_params.get("draft") == "1"
     info = svc.store_info(db, settings, shop, base, draft=_draft(settings, shop, preview, asked))
     ok_preview = preview if preview and not svc.is_open(db, shop) else None
-    html = svc.inject(entry.read_text("utf-8"), svc.config_script(info, base, ok_preview))
+    head = svc.config_script(info, base, ok_preview)
+    bot = svc.chat_bot(db, shop.storefront)
+    if bot is not None:
+        head += svc.chat_script(shop.tenant.slug, bot)
+    html = svc.inject(entry.read_text("utf-8"), head)
     headers["Cache-Control"] = "no-store"
     csp = [PAGE_SANDBOX] if sandboxed else []
     # The admin shows a preview link inside its own page (a setting's live preview); only a
