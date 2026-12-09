@@ -1,11 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertTriangle, ArrowUpCircle, BadgeCheck, Bot, CheckCircle2, Clock, CreditCard, ExternalLink, Globe2, Hand, History, Inbox,
-  Lightbulb, Lock, Mail, MessageSquare, Phone, Plus, RotateCcw, Search, Send, Smartphone, Sparkles, Star, Ticket as TicketIcon,
+  AlertTriangle, ArrowUpCircle, BadgeCheck, Bot, CheckCircle2, ChevronLeft, Clock, CreditCard, ExternalLink, Globe2, Hand, History, Inbox,
+  Lightbulb, Lock, Mail, MessageSquare, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Phone, Plus, RotateCcw, Search, Send, Smartphone, Sparkles, Star, Ticket as TicketIcon,
   User, Wand2, Zap,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { useFocusLayout } from "@/app/focusLayout";
 import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { useT } from "@/i18n";
@@ -17,9 +18,18 @@ import {
 
 const VIEW_ICON = { mine: User, unassigned: Hand, open: Inbox, waiting: Clock, overdue: AlertTriangle, resolved: CheckCircle2, all: TicketIcon } as const;
 const sel = "rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700";
+const iconBtn = "inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800";
 
-/** /service/tickets — the support workspace: a queue on the left, the ticket on the right with
- * what the system suggests to fix it. Kept simple enough for anyone to use. */
+/** A yes/no the agent sets once and keeps (ticket list folded, customer panel hidden). */
+function useStoredFlag(key: string, initial = false): [boolean, (v: boolean) => void] {
+  const [v, setV] = useState(() => { try { const x = localStorage.getItem(key); return x == null ? initial : x === "1"; } catch { return initial; } });
+  const set = (x: boolean) => { setV(x); try { localStorage.setItem(key, x ? "1" : "0"); } catch { /* private window */ } };
+  return [v, set];
+}
+
+/** /service/tickets — the support workspace. With no ticket open it is a queue. Opening a ticket
+ * switches to focus: the main menu folds to icons, the queue can fold to a thin rail, and the
+ * ticket gets the rest of the window. */
 export function TicketsPage() {
   const t = useT();
   const [params, setParams] = useSearchParams();
@@ -29,10 +39,15 @@ export function TicketsPage() {
   const [kind, setKind] = useState("");
   const [priority, setPriority] = useState("");
   const [creating, setCreating] = useState(false);
+  const [listMin, setListMin] = useStoredFlag("kkbss.tickets.listMin");
   const list = useTickets({ view, q, kind, priority, tenant: "" });
   const selected = params.get("t") ?? "";
+  const focus = !!selected;
+  useFocusLayout(focus);
   const pick = (id: string) => setParams((p) => { const x = new URLSearchParams(p); x.set("t", id); return x; });
+  const close = () => setParams((p) => { const x = new URLSearchParams(p); x.delete("t"); return x; });
   const counts = list.data?.counts;
+  const folded = focus && listMin;
 
   // An agent with nothing assigned starts on the shared queue.
   const started = useRef(false);
@@ -41,70 +56,138 @@ export function TicketsPage() {
     started.current = true;
     if (view === "mine" && counts.mine === 0) setView(counts.unassigned > 0 ? "unassigned" : "open");
   }, [counts]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (!selected && list.data?.rows.length && window.innerWidth >= 1280) pick(list.data.rows[0]!.id);
-  }, [list.data, selected]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const newBtn = ws.data?.can_work && (
+    <Button className={focus ? "px-3 py-1.5 text-xs" : undefined} onClick={() => setCreating(true)} data-tour="ticket-new"><Plus className="size-4" />{t("support.new")}</Button>
+  );
 
   return (
     <div>
-      <PageHeader title={t("support.title")} subtitle={t("support.subtitle")}
-        actions={ws.data?.can_work && <Button onClick={() => setCreating(true)} data-tour="ticket-new"><Plus className="size-4" />{t("support.new")}</Button>} />
-
-      <div className="mb-4 flex gap-2 overflow-x-auto pb-1" data-tour="ticket-views">
-        {VIEWS.map((v) => {
-          const Icon = VIEW_ICON[v];
-          const n = counts?.[v];
-          const hot = v === "overdue" && (n ?? 0) > 0;
-          return (
-            <button key={v} type="button" onClick={() => setView(v)}
-              className={cx("flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium ring-1 transition",
-                view === v ? "bg-slate-900 text-white ring-slate-900" : hot ? "bg-red-50 text-red-700 ring-red-200 hover:bg-red-100" : "bg-white text-slate-600 ring-slate-200 hover:bg-slate-50")}>
-              <Icon className="size-4" />{t(`support.view.${v}`)}
-              {n != null && v !== "all" && v !== "resolved" && <span className={cx("rounded-full px-1.5 text-xs tabular-nums", view === v ? "bg-white/20" : "bg-slate-100 text-slate-600")}>{n}</span>}
+      {focus ? (
+        // Focus: one slim line instead of the page title and the view buttons.
+        <div className="mb-3 flex items-center gap-2">
+          <button type="button" onClick={close} aria-label={t("support.focus.backToAll")} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+            <ChevronLeft className="size-4" /><TicketIcon className="size-4 text-brand" />{t("support.title")}
+          </button>
+          {counts && (counts.overdue ?? 0) > 0 && (
+            <button type="button" onClick={() => { setView("overdue"); setListMin(false); }} className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700 ring-1 ring-red-200">
+              <AlertTriangle className="size-3" />{t("support.view.overdue")} {counts.overdue}
             </button>
-          );
-        })}
-      </div>
+          )}
+          <span className="ml-auto">{newBtn}</span>
+        </div>
+      ) : (
+        <>
+          <PageHeader title={t("support.title")} subtitle={t("support.subtitle")} actions={newBtn} />
+          <div className="mb-4 flex gap-2 overflow-x-auto pb-1" data-tour="ticket-views">
+            {VIEWS.map((v) => {
+              const Icon = VIEW_ICON[v];
+              const n = counts?.[v];
+              const hot = v === "overdue" && (n ?? 0) > 0;
+              return (
+                <button key={v} type="button" onClick={() => setView(v)}
+                  className={cx("flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium ring-1 transition",
+                    view === v ? "bg-slate-900 text-white ring-slate-900" : hot ? "bg-red-50 text-red-700 ring-red-200 hover:bg-red-100" : "bg-white text-slate-600 ring-slate-200 hover:bg-slate-50")}>
+                  <Icon className="size-4" />{t(`support.view.${v}`)}
+                  {n != null && v !== "all" && v !== "resolved" && <span className={cx("rounded-full px-1.5 text-xs tabular-nums", view === v ? "bg-white/20" : "bg-slate-100 text-slate-600")}>{n}</span>}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
 
-      <div className="grid h-[calc(100vh-16rem)] min-h-[600px] overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/80 lg:grid-cols-[360px_minmax(0,1fr)]">
-        <aside className={cx("flex min-h-0 flex-col border-slate-100 lg:border-r", selected && "hidden lg:flex")}>
-          <div className="space-y-2 border-b border-slate-100 p-3">
-            <label className="relative block">
-              <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-slate-400" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("support.search")}
-                className="w-full rounded-lg border border-slate-300 py-2 pl-8 pr-3 text-sm" />
-            </label>
-            <div className="flex gap-2">
-              <select value={kind} onChange={(e) => setKind(e.target.value)} className={cx(sel, "flex-1")} aria-label={t("support.kindLabel")}>
-                <option value="">{t("support.anyKind")}</option>
-                {KINDS.map((k) => <option key={k} value={k}>{t(`support.kind.${k}`)}</option>)}
-              </select>
-              <select value={priority} onChange={(e) => setPriority(e.target.value)} className={cx(sel, "flex-1")} aria-label={t("support.priorityLabel")}>
-                <option value="">{t("support.anyPriority")}</option>
-                {PRIORITIES.map((k) => <option key={k} value={k}>{t(`support.priority.${k}`)}</option>)}
-              </select>
-            </div>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            {list.isPending ? <div className="p-6"><Spinner /></div> : list.error ? <div className="p-3"><Alert>{list.error.message}</Alert></div>
-              : !list.data.rows.length ? (
-                <div className="p-10 text-center">
-                  <BadgeCheck className="mx-auto mb-2 size-9 text-emerald-400" />
-                  <p className="text-sm text-slate-500">{t(view === "mine" ? "support.emptyMine" : "support.empty")}</p>
+      <div className={cx("grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/80 transition-[grid-template-columns] duration-300 ease-out",
+        focus ? "h-[calc(100dvh-8.5rem)] min-h-[520px] lg:h-[calc(100dvh-9.5rem)]" : "h-[calc(100vh-16rem)] min-h-[600px]",
+        !focus ? "lg:grid-cols-[360px_minmax(0,1fr)]" : folded ? "lg:grid-cols-[60px_minmax(0,1fr)]" : "lg:grid-cols-[320px_minmax(0,1fr)]")}>
+        <aside className={cx("flex min-h-0 flex-col border-slate-100 lg:border-r", selected && "hidden lg:flex")} data-tour="ticket-list">
+          {folded ? (
+            <Rail rows={list.data?.rows ?? []} selected={selected} onPick={pick} onOpen={() => setListMin(false)} />
+          ) : (
+            <>
+              <div className="space-y-2 border-b border-slate-100 p-3">
+                {focus && (
+                  <div className="flex items-center gap-2">
+                    <select value={view} onChange={(e) => setView(e.target.value as TicketView)} className={cx(sel, "flex-1 py-1.5 text-sm font-medium")} aria-label={t("support.focus.views")}>
+                      {VIEWS.map((v) => <option key={v} value={v}>{t(`support.view.${v}`)}{counts?.[v] != null && v !== "all" && v !== "resolved" ? ` (${counts[v]})` : ""}</option>)}
+                    </select>
+                    <button type="button" onClick={() => setListMin(true)} className={cx(iconBtn, "max-lg:hidden")} title={t("support.focus.hideList")} aria-label={t("support.focus.hideList")}>
+                      <PanelLeftClose className="size-[18px]" />
+                    </button>
+                  </div>
+                )}
+                <label className="relative block">
+                  <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-slate-400" />
+                  <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("support.search")}
+                    className="w-full rounded-lg border border-slate-300 py-2 pl-8 pr-3 text-sm" />
+                </label>
+                <div className="flex gap-2">
+                  <select value={kind} onChange={(e) => setKind(e.target.value)} className={cx(sel, "min-w-0 flex-1")} aria-label={t("support.kindLabel")}>
+                    <option value="">{t("support.anyKind")}</option>
+                    {KINDS.map((k) => <option key={k} value={k}>{t(`support.kind.${k}`)}</option>)}
+                  </select>
+                  <select value={priority} onChange={(e) => setPriority(e.target.value)} className={cx(sel, "min-w-0 flex-1")} aria-label={t("support.priorityLabel")}>
+                    <option value="">{t("support.anyPriority")}</option>
+                    {PRIORITIES.map((k) => <option key={k} value={k}>{t(`support.priority.${k}`)}</option>)}
+                  </select>
                 </div>
-              ) : (
-                <ul className="divide-y divide-slate-100">
-                  {list.data.rows.map((r) => <Row key={r.id} r={r} active={r.id === selected} onClick={() => pick(r.id)} />)}
-                </ul>
-              )}
-          </div>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                {list.isPending ? <div className="p-6"><Spinner /></div> : list.error ? <div className="p-3"><Alert>{list.error.message}</Alert></div>
+                  : !list.data.rows.length ? (
+                    <div className="p-10 text-center">
+                      <BadgeCheck className="mx-auto mb-2 size-9 text-emerald-400" />
+                      <p className="text-sm text-slate-500">{t(view === "mine" ? "support.emptyMine" : "support.empty")}</p>
+                    </div>
+                  ) : (
+                    <ul className="divide-y divide-slate-100">
+                      {list.data.rows.map((r) => <Row key={r.id} r={r} active={r.id === selected} onClick={() => pick(r.id)} />)}
+                    </ul>
+                  )}
+              </div>
+            </>
+          )}
         </aside>
-        <section className={cx("min-h-0", !selected && "hidden lg:block")}>
-          {selected ? <TicketPane id={selected} onBack={() => setParams((p) => { const x = new URLSearchParams(p); x.delete("t"); return x; })} />
-            : <div className="flex h-full items-center justify-center text-sm text-slate-400">{t("support.pick")}</div>}
+        <section className={cx("min-h-0 min-w-0", !selected && "hidden lg:block")}>
+          {selected ? <TicketPane id={selected} />
+            : (
+              <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-sm text-slate-400">
+                <TicketIcon className="size-8 text-slate-300" />
+                {t("support.pick")}
+              </div>
+            )}
         </section>
       </div>
       {creating && <NewTicket onClose={() => setCreating(false)} onDone={(id) => { setCreating(false); pick(id); }} />}
+    </div>
+  );
+}
+
+/** The ticket list folded to a thin rail: one dot per ticket, so the agent can still hop between them. */
+function Rail({ rows, selected, onPick, onOpen }: { rows: TicketRow[]; selected: string; onPick: (id: string) => void; onOpen: () => void }) {
+  const t = useT();
+  return (
+    <div className="flex min-h-0 flex-1 flex-col items-center">
+      <button type="button" onClick={onOpen} className={cx(iconBtn, "my-3")} title={t("support.focus.showList")} aria-label={t("support.focus.showList")}>
+        <PanelLeftOpen className="size-[18px]" />
+      </button>
+      <ul className="flex min-h-0 w-full flex-1 flex-col items-center gap-3 overflow-y-auto border-t border-slate-100 py-3">
+        {rows.map((r) => {
+          const m = minutesUntil(r.due_at);
+          return (
+            <li key={r.id}>
+              <button type="button" onClick={() => onPick(r.id)} title={`${r.number} · ${r.subject} · ${r.customer_name || r.customer_email}`}
+                className={cx("relative flex size-10 items-center justify-center rounded-xl text-[0.7rem] font-semibold transition",
+                  r.id === selected ? "bg-brand text-white shadow-sm" : "bg-slate-100 text-slate-600 hover:bg-slate-200")}>
+                {initials(r.customer_name || r.customer_email)}
+                <span className={cx("absolute -right-0.5 -top-0.5 size-2.5 rounded-full ring-2 ring-white", priorityDot[r.priority])} />
+                {r.unread > 0 && <span className="absolute -left-1 -top-1 rounded-full bg-brand px-1 text-[0.6rem] font-bold leading-4 text-white ring-2 ring-white">{r.unread}</span>}
+                {m != null && m < 0 && <span className="absolute -bottom-1 -left-1 flex size-4 items-center justify-center rounded-full bg-red-600 text-white ring-2 ring-white"><Clock className="size-2.5" /></span>}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
@@ -156,16 +239,21 @@ const fmtShort = (s: string) => {
 
 type Draft = { body: string; fix: string | null };
 
-function TicketPane({ id, onBack }: { id: string; onBack: () => void }) {
+type PaneTab = "talk" | "fixes" | "esims" | "payments" | "similar" | "info";
+
+/** One ticket. Header with the few buttons that move it on; tabs for the conversation and the
+ * customer's data; the customer and the ticket's settings in a side panel that can be hidden. */
+function TicketPane({ id }: { id: string }) {
   const t = useT();
   const qc = useQueryClient();
   const ws = useWorkspace();
   const q = useTicket(id);
   const [draft, setDraft] = useState<Draft>({ body: "", fix: null });
   const [internal, setInternal] = useState(false);
-  const [tab, setTab] = useState<"talk" | "esims" | "payments" | "similar">("talk");
+  const [tab, setTab] = useState<PaneTab>("talk");
   const [resolving, setResolving] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [panelOff, setPanelOff] = useStoredFlag("kkbss.tickets.panelOff");
   const replyRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => { setDraft({ body: "", fix: null }); setInternal(false); setNote(null); setTab("talk"); }, [id]);
 
@@ -215,121 +303,202 @@ function TicketPane({ id, onBack }: { id: string; onBack: () => void }) {
     setTab("talk");
     setTimeout(() => replyRef.current?.focus(), 50);
   };
+  const onFix = (key: string, service_id: string) => fix.mutate({ key, service_id });
+  const onSolve = (s: Suggestion) => { setDraft({ body: s.reply ?? "", fix: s.key }); setResolving(true); };
   const err = send.error ?? act.error ?? take.error ?? update.error ?? fix.error ?? escalate.error;
+  const fixes = closed ? 0 : d.suggestions.length;
+  const tabs: { k: PaneTab; n?: number; only?: string }[] = [
+    { k: "talk" }, ...(fixes ? [{ k: "fixes" as const, n: fixes }] : []), { k: "esims", n: d.services.length }, { k: "payments", n: d.orders.length },
+    { k: "similar", n: d.similar.length }, { k: "info", only: "xl:hidden" },
+  ];
+  const side = (
+    <>
+      <CustomerCard tk={tk} />
+      <TicketDetails tk={tk} work={work && !closed} onUpdate={(b) => update.mutate(b)} onStatus={(s) => act.mutate({ status: s })}
+        onEscalate={(r) => escalate.mutate(r)} />
+    </>
+  );
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {/* header: who, what, and the few buttons that move a ticket on */}
-      <div className="border-b border-slate-100 px-5 py-4">
-        <div className="flex flex-wrap items-start gap-3">
-          <button type="button" onClick={onBack} className="text-sm text-slate-500 lg:hidden">←</button>
+      {/* header: what it is, how urgent, and the buttons that move it on */}
+      <div className="border-b border-slate-100 px-4 py-3 sm:px-5">
+        <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
               <span className="font-mono text-slate-500">{tk.number}</span>
               <span className={cx("rounded-full px-2 py-0.5 font-semibold", statusTone[tk.status])}>{t(`support.status.${tk.status}`)}</span>
               <span className={cx("rounded-full px-2 py-0.5 font-semibold", priorityTone[tk.priority])}>{t(`support.priority.${tk.priority}`)}</span>
               {tk.escalation_level > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 font-semibold text-red-700 ring-1 ring-red-200"><ArrowUpCircle className="size-3" />{t("support.level", { n: tk.escalation_level })}</span>}
               <Due r={tk} />
             </div>
-            <h2 className="mt-1 text-lg font-semibold leading-snug text-slate-900">{tk.subject}</h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              {t(`support.channel.${tk.channel}`)} · {fmtDate(tk.created_at)}
+            <h2 className="mt-1 truncate text-lg font-semibold leading-snug text-slate-900" title={tk.subject}>{tk.subject}</h2>
+            <p className="truncate text-xs text-slate-500">
+              <span className="font-medium text-slate-700">{tk.customer_name || tk.customer_email}</span>
+              {" · "}{t(`support.channel.${tk.channel}`)} · {fmtDate(tk.created_at)}
+              {tk.assignee_name && <> · {t("support.owner")}: {tk.assignee_name}</>}
               {tk.handler_tenant_id !== tk.tenant_id && <> · {t("support.handledBy", { name: tk.handler_name })}</>}
             </p>
           </div>
-          {work && (
-            <div className="flex flex-wrap items-center gap-2" data-tour="ticket-buttons">
-              {!mine && !closed && <Button busy={take.isPending} onClick={() => take.mutate()}><Hand className="size-4" />{t("support.take")}</Button>}
-              {!closed && <Button variant="secondary" busy={act.isPending} onClick={() => setResolving(true)}><CheckCircle2 className="size-4 text-emerald-600" />{t("support.solve")}</Button>}
-              {closed && <Button variant="secondary" busy={act.isPending} onClick={() => act.mutate({ status: "open" })}><RotateCcw className="size-4" />{t("support.reopen")}</Button>}
-            </div>
-          )}
-        </div>
-        {work && !closed && (
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <select className={sel} value={tk.priority} onChange={(e) => update.mutate({ priority: e.target.value })} aria-label={t("support.priorityLabel")}>
-              {PRIORITIES.map((p) => <option key={p} value={p}>{t(`support.priority.${p}`)}</option>)}
-            </select>
-            <select className={sel} value={tk.category_id ?? ""} onChange={(e) => update.mutate({ category_id: e.target.value })} aria-label={t("support.kindLabel")}>
-              {!tk.category_id && <option value="">{t(`support.kind.${tk.kind}`)}</option>}
-              {ws.data?.categories.filter((c) => c.active && c.tenant_id === tk.tenant_id || c.id === tk.category_id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-            <select className={sel} value={tk.assignee_id ?? ""} aria-label={t("support.owner")}
-              onChange={(e) => update.mutate(e.target.value ? { assignee_id: e.target.value } : { unassign: true })}>
-              <option value="">{t("support.nobody")}</option>
-              {ws.data?.agents.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.open})</option>)}
-              {tk.assignee_id && !ws.data?.agents.some((a) => a.id === tk.assignee_id) && <option value={tk.assignee_id}>{tk.assignee_name}</option>}
-            </select>
-            {tk.status !== "waiting_customer" ? (
-              <button type="button" className="text-xs font-medium text-sky-700 hover:underline" onClick={() => act.mutate({ status: "waiting_customer" })}>{t("support.markWaiting")}</button>
-            ) : (
-              <button type="button" className="text-xs font-medium text-amber-700 hover:underline" onClick={() => act.mutate({ status: "open" })}>{t("support.markOpen")}</button>
-            )}
-            <button type="button" className="ml-auto text-xs font-medium text-red-600 hover:underline"
-              onClick={() => { const r = prompt(t("support.escalateWhy")); if (r && r.trim().length >= 3) escalate.mutate(r.trim()); }}>
-              <ArrowUpCircle className="mr-1 inline size-3.5" />{t("support.escalate")}
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2" data-tour="ticket-buttons">
+            {work && !mine && !closed && <Button className="px-3 py-1.5 text-sm" busy={take.isPending} onClick={() => take.mutate()}><Hand className="size-4" /><span className="hidden sm:inline">{t("support.take")}</span></Button>}
+            {work && !closed && <Button variant="secondary" className="px-3 py-1.5 text-sm" busy={act.isPending} onClick={() => setResolving(true)}><CheckCircle2 className="size-4 text-emerald-600" /><span className="hidden sm:inline">{t("support.solve")}</span></Button>}
+            {work && closed && <Button variant="secondary" className="px-3 py-1.5 text-sm" busy={act.isPending} onClick={() => act.mutate({ status: "open" })}><RotateCcw className="size-4" />{t("support.reopen")}</Button>}
+            <button type="button" onClick={() => setPanelOff(!panelOff)} className={cx(iconBtn, "max-xl:hidden", !panelOff && "bg-slate-100 text-slate-800")}
+              title={t(panelOff ? "support.focus.showPanel" : "support.focus.hidePanel")} aria-label={t(panelOff ? "support.focus.showPanel" : "support.focus.hidePanel")} aria-pressed={!panelOff}>
+              {panelOff ? <PanelRightOpen className="size-[18px]" /> : <PanelRightClose className="size-[18px]" />}
             </button>
           </div>
-        )}
+        </div>
         {err && <div className="mt-3"><Alert>{err.message}</Alert></div>}
         {note && <div className="mt-3"><Alert tone={note.ok ? "success" : "error"}>{note.text}</Alert></div>}
       </div>
 
-      <div className="grid min-h-0 flex-1 overflow-y-auto xl:grid-cols-[minmax(0,1fr)_340px] xl:overflow-hidden">
-        {/* left: the suggestions, then the conversation */}
-        <div className="min-h-0 space-y-4 p-5 xl:overflow-y-auto">
-          {tk.resolution && closed && (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-sm">
-              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-emerald-700">{t("support.howSolved")}</p>
-              <p className="whitespace-pre-wrap text-slate-800">{tk.resolution}</p>
-              {tk.rating && <p className="mt-2 text-amber-500">{"★".repeat(tk.rating)}<span className="text-slate-300">{"★".repeat(5 - tk.rating)}</span> <span className="text-xs text-slate-600">{tk.rating_comment}</span></p>}
-            </div>
-          )}
-          {!closed && <Suggestions tk={tk} work={work} busy={fix.isPending} onUse={useReply}
-            onFix={(key, service_id) => fix.mutate({ key, service_id })}
-            onSolve={(s) => { setDraft({ body: s.reply ?? "", fix: s.key }); setResolving(true); }} />}
-
-          <div className="flex gap-1 border-b border-slate-100">
-            {(["talk", "esims", "payments", "similar"] as const).map((k) => (
-              <button key={k} type="button" onClick={() => setTab(k)}
-                className={cx("-mb-px border-b-2 px-3 py-2 text-sm font-medium", tab === k ? "border-brand text-slate-900" : "border-transparent text-slate-500 hover:text-slate-800")}>
+      <div className="flex min-h-0 flex-1">
+        {/* main: tabs over the ticket's own data */}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-slate-100 px-3 sm:px-4" role="tablist">
+            {tabs.map(({ k, n, only }) => (
+              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+                className={cx("-mb-px shrink-0 border-b-2 px-3 py-2.5 text-sm font-medium", only, tab === k ? "border-brand text-slate-900" : "border-transparent text-slate-500 hover:text-slate-800")}>
+                {k === "fixes" && <Sparkles className="mr-1 inline size-3.5 text-violet-500" />}
                 {t(`support.tab.${k}`)}
-                {k === "esims" && <span className="ml-1 text-xs text-slate-400">{d.services.length}</span>}
-                {k === "payments" && <span className="ml-1 text-xs text-slate-400">{d.orders.length}</span>}
+                {n != null && <span className={cx("ml-1.5 rounded-full px-1.5 text-xs tabular-nums", tab === k ? "bg-brand/10 text-brand-ink" : "bg-slate-100 text-slate-500")}>{n}</span>}
               </button>
             ))}
           </div>
-          {tab === "talk" && <Timeline tk={tk} />}
-          {tab === "esims" && <Esims tk={tk} work={work} busy={fix.isPending} onFix={(key, service_id) => fix.mutate({ key, service_id })} onPick={(sid) => update.mutate({ service_id: sid })} />}
-          {tab === "payments" && <Payments tk={tk} />}
-          {tab === "similar" && <SimilarList tk={tk} />}
+          {tab === "talk" && !closed && d.suggestions.length > 0 && (
+            <BestFix tk={tk} work={work} busy={fix.isPending} onUse={useReply} onFix={onFix} onSolve={onSolve} onAll={() => setTab("fixes")} />
+          )}
+          <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
+            {tab === "talk" && (
+              <div className="space-y-4">
+                {tk.resolution && closed && (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-sm">
+                    <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-emerald-700">{t("support.howSolved")}</p>
+                    <p className="whitespace-pre-wrap text-slate-800">{tk.resolution}</p>
+                    {tk.rating && <p className="mt-2 text-amber-500">{"★".repeat(tk.rating)}<span className="text-slate-300">{"★".repeat(5 - tk.rating)}</span> <span className="text-xs text-slate-600">{tk.rating_comment}</span></p>}
+                  </div>
+                )}
+                <Timeline tk={tk} />
+              </div>
+            )}
+            {tab === "fixes" && <Suggestions tk={tk} work={work} busy={fix.isPending} onUse={useReply} onFix={onFix} onSolve={onSolve} />}
+            {tab === "esims" && <Esims tk={tk} work={work} busy={fix.isPending} onFix={onFix} onPick={(sid) => update.mutate({ service_id: sid })} />}
+            {tab === "payments" && <Payments tk={tk} />}
+            {tab === "similar" && <SimilarList tk={tk} />}
+            {tab === "info" && <div className="space-y-5">{side}</div>}
+          </div>
+
+          {work && tab === "talk" && (
+            <div className={cx("shrink-0 border-t px-3 pb-3 pt-2.5 sm:px-4", internal ? "border-amber-200 bg-amber-50/60" : "border-slate-100")} data-tour="ticket-reply">
+              <textarea ref={replyRef} value={draft.body} onChange={(e) => setDraft((x) => ({ ...x, body: e.target.value }))} rows={2}
+                placeholder={internal ? t("support.notePh") : t("support.replyPh", { name: tk.customer_name || tk.customer_email })}
+                className="max-h-60 min-h-[3.5rem] w-full resize-y rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                <button type="button" onClick={() => setInternal(false)} className={cx("rounded-lg px-2.5 py-1 font-medium", !internal ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100")}><Mail className="mr-1 inline size-3.5" />{t("support.toCustomer")}</button>
+                <button type="button" onClick={() => setInternal(true)} className={cx("rounded-lg px-2.5 py-1 font-medium", internal ? "bg-amber-600 text-white" : "text-slate-600 hover:bg-slate-100")}><Lock className="mr-1 inline size-3.5" />{t("support.internal")}</button>
+                {draft.fix && <span className="inline-flex items-center gap-1 text-slate-500"><Wand2 className="size-3.5 text-violet-500" />{t("support.fromSuggestion")}</span>}
+                <div className="ml-auto flex items-center justify-end gap-2">
+                  {!internal && !closed && <Button variant="secondary" className="px-3 py-1.5 text-xs" disabled={!draft.body.trim()} busy={send.isPending} onClick={() => send.mutate("waiting_customer")}><Clock className="size-3.5" /><span className="max-sm:sr-only">{t("support.sendWait")}</span></Button>}
+                  {!internal && !closed && <Button variant="secondary" className="px-3 py-1.5 text-xs" disabled={!draft.body.trim()} busy={send.isPending} onClick={() => send.mutate("resolved")}><CheckCircle2 className="size-3.5 text-emerald-600" /><span className="max-sm:sr-only">{t("support.sendSolve")}</span></Button>}
+                  <Button className="px-3 py-1.5 text-xs" disabled={!draft.body.trim()} busy={send.isPending} onClick={() => send.mutate(null)}><Send className="size-3.5" />{internal ? t("support.addNote") : t("support.send")}</Button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* right: the customer at a glance */}
-        <aside className="space-y-4 border-slate-100 bg-slate-50/50 p-5 xl:overflow-y-auto xl:border-l">
-          <CustomerCard tk={tk} />
-        </aside>
+        {/* side: the customer at a glance and the ticket's settings (a tab on smaller screens) */}
+        {!panelOff && (
+          <aside className="hidden w-[320px] shrink-0 space-y-5 overflow-y-auto border-l border-slate-100 bg-slate-50/50 p-5 xl:block 2xl:w-[340px]">
+            {side}
+          </aside>
+        )}
       </div>
-
-      {work && tab === "talk" && (
-        <div className={cx("border-t p-3", internal ? "border-amber-200 bg-amber-50/60" : "border-slate-100")} data-tour="ticket-reply">
-          <div className="mb-2 flex items-center gap-3 text-xs">
-            <button type="button" onClick={() => setInternal(false)} className={cx("rounded-lg px-2.5 py-1 font-medium", !internal ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100")}><Mail className="mr-1 inline size-3.5" />{t("support.toCustomer")}</button>
-            <button type="button" onClick={() => setInternal(true)} className={cx("rounded-lg px-2.5 py-1 font-medium", internal ? "bg-amber-600 text-white" : "text-slate-600 hover:bg-slate-100")}><Lock className="mr-1 inline size-3.5" />{t("support.internal")}</button>
-            {draft.fix && <span className="ml-auto inline-flex items-center gap-1 text-slate-500"><Wand2 className="size-3.5 text-violet-500" />{t("support.fromSuggestion")}</span>}
-          </div>
-          <textarea ref={replyRef} value={draft.body} onChange={(e) => setDraft((x) => ({ ...x, body: e.target.value }))} rows={3}
-            placeholder={internal ? t("support.notePh") : t("support.replyPh", { name: tk.customer_name || tk.customer_email })}
-            className="w-full resize-y rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-          <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
-            {!internal && !closed && <Button variant="secondary" disabled={!draft.body.trim()} busy={send.isPending} onClick={() => send.mutate("waiting_customer")}><Clock className="size-4" />{t("support.sendWait")}</Button>}
-            {!internal && !closed && <Button variant="secondary" disabled={!draft.body.trim()} busy={send.isPending} onClick={() => send.mutate("resolved")}><CheckCircle2 className="size-4 text-emerald-600" />{t("support.sendSolve")}</Button>}
-            <Button disabled={!draft.body.trim()} busy={send.isPending} onClick={() => send.mutate(null)}><Send className="size-4" />{internal ? t("support.addNote") : t("support.send")}</Button>
-          </div>
-        </div>
-      )}
       {resolving && <ResolveModal tk={tk} draft={draft} busy={act.isPending} error={act.error?.message}
         onClose={() => setResolving(false)} onSave={(resolution, fix_key) => act.mutate({ status: "resolved", resolution, fix_key })} />}
+    </div>
+  );
+}
+
+/** The best suggestion, as one slim strip over the conversation; the rest wait in the Fixes tab. */
+function BestFix({ tk, work, busy, onUse, onFix, onSolve, onAll }: {
+  tk: Ticket; work: boolean; busy: boolean; onUse: (s: Suggestion) => void; onFix: (key: string, sid: string) => void; onSolve: (s: Suggestion) => void; onAll: () => void;
+}) {
+  const t = useT();
+  const s = tk.diagnosis.suggestions[0]!;
+  const rest = tk.diagnosis.suggestions.length - 1;
+  return (
+    <div className={cx("mx-3 mt-3 shrink-0 rounded-xl border px-3 py-2.5 sm:mx-4", toneCls[s.tone])} data-tour="ticket-suggestions">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex min-w-0 flex-1 items-start gap-2">
+          <Sparkles className="mt-0.5 size-4 shrink-0 text-violet-500" />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-slate-900">
+              <span className="mr-1.5 rounded bg-violet-600 px-1.5 py-0.5 text-[0.62rem] font-bold uppercase text-white">{t("support.best")}</span>{s.title}
+            </p>
+            <p className="truncate text-xs text-slate-600" title={s.detail}>{s.detail}</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5 max-sm:[&>:not(:last-child)]:hidden">
+          {work && s.actions.map((a) => {
+            const Icon = ACTION_ICON[a.key] ?? Zap;
+            return <Button key={a.key} className="px-2.5 py-1 text-xs" busy={busy} onClick={() => a.service_id && onFix(a.key, a.service_id)}><Icon className="size-3.5" />{a.label}</Button>;
+          })}
+          {work && s.reply && <Button variant="secondary" className="px-2.5 py-1 text-xs" onClick={() => onUse(s)}><MessageSquare className="size-3.5" />{s.asks ? t("support.askCustomer") : t("support.useReply")}</Button>}
+          {work && <Button variant="secondary" className="px-2.5 py-1 text-xs" onClick={() => onSolve(s)}><CheckCircle2 className="size-3.5 text-emerald-600" />{t("support.solvedThis")}</Button>}
+          <button type="button" onClick={onAll} className="px-1.5 text-xs font-medium text-violet-700 hover:underline">
+            {rest > 0 ? t("support.focus.allFixes", { n: tk.diagnosis.suggestions.length }) : t("support.focus.details")}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The ticket's own settings: priority, category, owner, waiting, escalate. */
+function TicketDetails({ tk, work, onUpdate, onStatus, onEscalate }: {
+  tk: Ticket; work: boolean; onUpdate: (b: Record<string, unknown>) => void; onStatus: (s: "open" | "waiting_customer") => void; onEscalate: (reason: string) => void;
+}) {
+  const t = useT();
+  const ws = useWorkspace();
+  if (!work) return null;
+  const field = "w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-700";
+  return (
+    <div>
+      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("support.focus.ticket")}</p>
+      <div className="space-y-2.5">
+        <label className="block text-xs text-slate-500">{t("support.priorityLabel")}
+          <select className={cx(field, "mt-1")} value={tk.priority} onChange={(e) => onUpdate({ priority: e.target.value })}>
+            {PRIORITIES.map((p) => <option key={p} value={p}>{t(`support.priority.${p}`)}</option>)}
+          </select>
+        </label>
+        <label className="block text-xs text-slate-500">{t("support.kindLabel")}
+          <select className={cx(field, "mt-1")} value={tk.category_id ?? ""} onChange={(e) => onUpdate({ category_id: e.target.value })}>
+            {!tk.category_id && <option value="">{t(`support.kind.${tk.kind}`)}</option>}
+            {ws.data?.categories.filter((c) => c.active && c.tenant_id === tk.tenant_id || c.id === tk.category_id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </label>
+        <label className="block text-xs text-slate-500">{t("support.owner")}
+          <select className={cx(field, "mt-1")} value={tk.assignee_id ?? ""} onChange={(e) => onUpdate(e.target.value ? { assignee_id: e.target.value } : { unassign: true })}>
+            <option value="">{t("support.nobody")}</option>
+            {ws.data?.agents.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.open})</option>)}
+            {tk.assignee_id && !ws.data?.agents.some((a) => a.id === tk.assignee_id) && <option value={tk.assignee_id}>{tk.assignee_name}</option>}
+          </select>
+        </label>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1">
+          {tk.status !== "waiting_customer" ? (
+            <button type="button" className="text-xs font-medium text-sky-700 hover:underline" onClick={() => onStatus("waiting_customer")}><Clock className="mr-1 inline size-3.5" />{t("support.markWaiting")}</button>
+          ) : (
+            <button type="button" className="text-xs font-medium text-amber-700 hover:underline" onClick={() => onStatus("open")}><RotateCcw className="mr-1 inline size-3.5" />{t("support.markOpen")}</button>
+          )}
+          <button type="button" className="text-xs font-medium text-red-600 hover:underline"
+            onClick={() => { const r = prompt(t("support.escalateWhy")); if (r && r.trim().length >= 3) onEscalate(r.trim()); }}>
+            <ArrowUpCircle className="mr-1 inline size-3.5" />{t("support.escalate")}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -340,16 +509,14 @@ function Suggestions({ tk, work, busy, onUse, onFix, onSolve }: {
   tk: Ticket; work: boolean; busy: boolean; onUse: (s: Suggestion) => void; onFix: (key: string, sid: string) => void; onSolve: (s: Suggestion) => void;
 }) {
   const t = useT();
-  const [all, setAll] = useState(false);
   const list = tk.diagnosis.suggestions;
   if (!list.length) return null;
-  const shown = all ? list : list.slice(0, 3);
   return (
     <section data-tour="ticket-suggestions">
       <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-900"><Sparkles className="size-4 text-violet-500" />{t("support.suggested")}</h3>
       {tk.diagnosis.outage > 0 && <div className="mb-2"><Alert>{t("support.outage", { n: tk.diagnosis.outage, country: tk.diagnosis.country_name })}</Alert></div>}
       <div className="space-y-2">
-        {shown.map((s, i) => (
+        {list.map((s, i) => (
           <div key={s.key} className={cx("rounded-xl border p-3", toneCls[s.tone])}>
             <div className="flex items-start gap-2">
               <span className={cx("mt-1.5 size-2 shrink-0 rounded-full", toneDot[s.tone])} />
@@ -381,7 +548,6 @@ function Suggestions({ tk, work, busy, onUse, onFix, onSolve }: {
           </div>
         ))}
       </div>
-      {list.length > 3 && <button type="button" onClick={() => setAll(!all)} className="mt-2 text-xs font-medium text-slate-500 hover:text-slate-800">{all ? t("support.fewer") : t("support.more", { n: list.length - 3 })}</button>}
     </section>
   );
 }

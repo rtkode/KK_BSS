@@ -9,6 +9,7 @@ import { cx } from "@/ui";
 import { BrandMark, useApplyBranding } from "./BrandingProvider";
 import { initials, useNav, type Nav, type NavEntry, type NavGroup, type NavItem } from "./nav";
 import { useCurrentBranding, useMe } from "./queries";
+import { FocusLayoutContext } from "./focusLayout";
 import { rememberSigninLook } from "./signinLook";
 import { ThemePreviewContext, themeDef, type AppearancePreview, type NavStyle } from "./themes";
 import { WalletBanner } from "@/modules/wallets/WalletBanner";
@@ -71,6 +72,13 @@ export function AdminLayout() {
     try { localStorage.setItem(COLLAPSE_KEY, v ? "0" : "1"); } catch { /* private window */ }
     return !v;
   }), []);
+  // Focus: a page (an open ticket) folds the menu away for a while without touching the saved choice.
+  // The menu button still opens it for a look; leaving focus puts things back as they were.
+  const [focus, setFocus] = useState(false);
+  const [peek, setPeek] = useState(false);
+  useEffect(() => setPeek(false), [focus]);
+  const menuFolded = focus ? !peek : collapsed;
+  const toggleMenu = useCallback(() => (focus ? setPeek((v) => !v) : toggleCollapsed()), [focus, toggleCollapsed]);
   const [drawer, setDrawer] = useState(false);
   const [palette, setPalette] = useState(false);
   const { pathname } = useLocation();
@@ -85,6 +93,7 @@ export function AdminLayout() {
 
   return (
     <ThemePreviewContext.Provider value={setPreview}>
+      <FocusLayoutContext.Provider value={setFocus}>
       <HelpProvider>
       <div className="app-canvas min-h-screen">
         <ViewAsBanner me={me} />
@@ -94,12 +103,12 @@ export function AdminLayout() {
             <TopBar menu={menu} account={navData.account} branding={branding} me={me} onSignOut={signOut} onSearch={() => setPalette(true)} onMenu={() => setDrawer(true)} />
           ) : (
             <SideBar menu={menu} account={navData.account} branding={branding} me={me} onSignOut={signOut} style={nav}
-              collapsed={collapsed} onToggle={toggleCollapsed} onSearch={() => setPalette(true)} className="hidden lg:flex" />
+              collapsed={menuFolded} onToggle={toggleMenu} onSearch={() => setPalette(true)} className="hidden lg:flex" />
           )}
           <div className="flex min-w-0 flex-1 flex-col">
             {nav !== "topbar" && <HeaderBar me={me} account={navData.account} onSignOut={signOut} onSearch={() => setPalette(true)} onMenu={() => setDrawer(true)} />}
             <main className="flex-1">
-              <div className={cx(CONTAINER, "relative pb-16 pt-6 lg:pt-8")}>
+              <div className={cx(CONTAINER, "relative", focus ? "max-w-none pb-4 pt-4 2xl:px-8" : "pb-16 pt-6 lg:pt-8")}>
                 <TwoFactorOffBanner me={me} />
                 <WalletBanner me={me} />
                 <Outlet />
@@ -118,6 +127,7 @@ export function AdminLayout() {
         {palette && <CommandPalette pages={navData.pages} onClose={() => setPalette(false)} onSignOut={signOut} />}
       </div>
       </HelpProvider>
+      </FocusLayoutContext.Provider>
     </ThemePreviewContext.Provider>
   );
 }

@@ -9392,7 +9392,9 @@
       "talk": "Conversation",
       "esims": "eSIMs",
       "payments": "Payments",
-      "similar": "Similar"
+      "similar": "Similar",
+      "fixes": "Fixes",
+      "info": "Customer"
     },
     "fixKey": {
       "kyc_pending": "Identity check",
@@ -9512,7 +9514,18 @@
     "replyIn": "Reply in {span}",
     "fixIn": "Solve in {span}",
     "empty": "No tickets here.",
-    "emptyMine": "Nothing assigned to you. Nice work!"
+    "emptyMine": "Nothing assigned to you. Nice work!",
+    "focus": {
+      "views": "Ticket view",
+      "hideList": "Fold the ticket list",
+      "showList": "Show the ticket list",
+      "hidePanel": "Hide the customer panel",
+      "showPanel": "Show the customer panel",
+      "backToAll": "All tickets",
+      "allFixes": "All {n} fixes",
+      "details": "Details",
+      "ticket": "Ticket"
+    }
   },
   "automation": {
     "agents": {

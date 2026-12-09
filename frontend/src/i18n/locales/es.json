@@ -9658,7 +9658,9 @@
       "talk": "Conversación",
       "esims": "eSIMs",
       "payments": "Pagos",
-      "similar": "Parecidos"
+      "similar": "Parecidos",
+      "fixes": "Soluciones",
+      "info": "Cliente"
     },
     "fixKey": {
       "kyc_pending": "Verificación de identidad",
@@ -9778,7 +9780,18 @@
     "replyIn": "Responder en {span}",
     "fixIn": "Resolver en {span}",
     "empty": "No hay tickets aquí.",
-    "emptyMine": "No tienes nada asignado. ¡Buen trabajo!"
+    "emptyMine": "No tienes nada asignado. ¡Buen trabajo!",
+    "focus": {
+      "views": "Vista de tickets",
+      "hideList": "Plegar la lista de tickets",
+      "showList": "Mostrar la lista de tickets",
+      "hidePanel": "Ocultar el panel del cliente",
+      "showPanel": "Mostrar el panel del cliente",
+      "backToAll": "Todos los tickets",
+      "allFixes": "Las {n} soluciones",
+      "details": "Detalles",
+      "ticket": "Ticket"
+    }
   },
   "automation": {
     "agents": {
