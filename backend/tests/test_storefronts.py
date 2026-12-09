@@ -6,6 +6,7 @@ from __future__ import annotations
 import io
 import json
 import zipfile
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import select
@@ -350,6 +351,18 @@ def test_builtin_templates_install_once(client: Any) -> None:
             assert t is not None and tpl.manifest_of(t.latest).preview == "preview.png"
         assert tpl.file_path(settings, v, "flags/in.svg") is not None
 
+        # Files that went missing (a fresh checkout, another folder) come back on the next start.
+        folder = tpl.version_dir(settings, v)
+        folder.rename(folder.with_name(folder.name + ".gone"))
+        assert tpl.file_path(settings, v, "flags/in.svg") is None
+        assert tpl.install_builtin(s, settings) == []
+        assert tpl.file_path(settings, v, "flags/in.svg") is not None
+        entry = tpl.file_path(settings, v, "index.html")
+        assert entry is not None
+        entry.rename(entry.with_name("index.gone"))  # a folder with files missing
+        assert tpl.install_builtin(s, settings) == []
+        assert tpl.file_path(settings, v, "index.html") is not None
+
         # A shop on an earlier shipped version moves up on the next start; one on an uploaded
         # version stays.
         from app.models import Storefront, StorefrontTemplateVersion, Tenant
@@ -360,6 +373,7 @@ def test_builtin_templates_install_once(client: Any) -> None:
             version="0.9.0",
             manifest=v.manifest,
             created_by="system",
+            created_at=datetime(2020, 1, 1),
         )
         mine = StorefrontTemplateVersion(
             id="old-mine",
@@ -367,6 +381,7 @@ def test_builtin_templates_install_once(client: Any) -> None:
             version="0.8.0",
             manifest=v.manifest,
             created_by="a@b.c",
+            created_at=datetime(2020, 1, 1),
         )
         s.add_all([old, mine])
         tenants = list(s.scalars(select(Tenant).limit(2)))

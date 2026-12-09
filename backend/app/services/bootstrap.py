@@ -167,6 +167,14 @@ def _builtin_templates(db: Session, settings: Settings) -> None:
         db.commit()
         if added:
             log.info("Storefront templates installed: %s", ", ".join(added))
+        gone = storefront_templates.missing_files(db, settings)
+        if gone:
+            log.warning(
+                "Shops use template versions whose files are not in %s: %s. Those shops show "
+                "as not open until the template is uploaded again.",
+                settings.storefront_dir,
+                ", ".join(gone),
+            )
     except Exception:
         db.rollback()
         log.exception("Could not install the built-in storefront templates")
