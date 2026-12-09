@@ -13,7 +13,7 @@ from openpyxl import load_workbook
 from tests.conftest import Session
 from tests.test_network import make_tenant, partner_with_admin
 from tests.test_partners import _onboard, _start
-from tests.test_supplier_rates import _supplier
+from tests.test_supplier_rates import LIVE, _supplier
 from tests.test_supplier_rates import _upload as _supplier_upload
 
 API = "/api/v1/partners"
@@ -39,7 +39,7 @@ def _publish(admin: Session, sid: str, content: str, **form: Any) -> None:
     done = _supplier_upload(admin, sid, content, apply=True, currency="USD",
                             effective_from=TODAY.isoformat(), **form).json()  # fmt: skip
     for card in done["created"]:
-        r = admin.post(f"{SUP}/{sid}/rate-cards/{card['id']}/publish")
+        r = admin.post(f"{SUP}/{sid}/rate-cards/{card['id']}/publish", json=LIVE)
         assert r.status_code == 200, r.text
 
 

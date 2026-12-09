@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, BarChart3, CalendarClock, FilePen, Layers, Network, Search, TriangleAlert } from "lucide-react";
+import { ArrowRight, BarChart3, CalendarClock, FilePen, Layers, Network, Search, Table2, TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, call, type Schemas } from "@/api/client";
@@ -8,12 +8,14 @@ import { useT } from "@/i18n";
 import { Alert, Button, Spinner, cx } from "@/ui";
 import { StatusBadge } from "./suppliers";
 import { DownloadMenu, fmtDay, fmtRate, rateKeys, templateUrl } from "./rates";
+import { RateMaster } from "./RateMaster";
 
 type Item = Schemas["OverviewItem"];
-const GROUPS = ["suppliers", "s2p"] as const;
+const GROUPS = ["master", "suppliers", "s2p"] as const;
 
 /**
- * Rate cards at a glance: one tile per supplier (S2P profiles in a group of their own, never
+ * Rate cards. The master (first tab): every country with every supplier's rates in it. Then
+ * at a glance: one tile per supplier (S2P profiles in a group of their own, never
  * mixed in), with what's in force, how much of the coverage is priced and what's coming. A tile
  * opens that supplier's full rate card.
  */
@@ -21,7 +23,7 @@ export function RateCardsPage() {
   const t = useT();
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
-  const group = (params.get("group") as (typeof GROUPS)[number]) || "suppliers";
+  const group = GROUPS.find((g) => g === params.get("group")) ?? "master";
   const gapsOnly = params.get("gaps") === "1";
   const setGaps = (on: boolean) => setParams((p) => { const n = new URLSearchParams(p); if (on) n.set("gaps", "1"); else n.delete("gaps"); return n; }, { replace: true });
   const [q, setQ] = useState("");
@@ -51,32 +53,34 @@ export function RateCardsPage() {
         actions={(
           <>
             <DownloadMenu href={templateUrl} label={t("suppliers.rates.templateButton")} />
-            {group === "suppliers" && <Button variant="secondary" onClick={() => nav("/suppliers/rates/compare")}><BarChart3 className="h-4 w-4" /> {t("suppliers.rateCards.compare")}</Button>}
+            {group !== "s2p" && <Button variant="secondary" onClick={() => nav("/suppliers/rates/compare")}><BarChart3 className="h-4 w-4" /> {t("suppliers.rateCards.compare")}</Button>}
           </>
         )} />
 
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <div className="inline-flex rounded-xl bg-slate-100 p-1" role="tablist">
           {GROUPS.map((g) => (
-            <button key={g} type="button" role="tab" aria-selected={group === g} onClick={() => setParams(g === "suppliers" ? {} : { group: g }, { replace: true })}
+            <button key={g} type="button" role="tab" aria-selected={group === g} onClick={() => setParams(g === "master" ? {} : { group: g }, { replace: true })}
               className={cx("inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm font-medium transition", group === g ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900")}>
               {g === "s2p" && <Layers className="h-4 w-4 text-violet-600" />}
+              {g === "master" && <Table2 className="h-4 w-4 text-brand-ink" />}
               {t(`suppliers.rateCards.group.${g}`)}
-              <span className="tabular-nums text-slate-400">{g === "s2p" ? s2pCount : all.length - s2pCount}</span>
+              {g !== "master" && <span className="tabular-nums text-slate-400">{g === "s2p" ? s2pCount : all.length - s2pCount}</span>}
             </button>
           ))}
         </div>
-        <label className="relative ml-auto w-full max-w-xs">
+        {group !== "master" && <label className="relative ml-auto w-full max-w-xs">
           <span className="sr-only">{t("suppliers.rateCards.search")}</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("suppliers.rateCards.search")}
             className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/30" />
-        </label>
+        </label>}
       </div>
 
-      {data.isPending && <Spinner />}
-      {data.error && <Alert>{data.error.message}</Alert>}
-      {data.data && (
+      {group === "master" && <RateMaster />}
+      {group !== "master" && data.isPending && <Spinner />}
+      {group !== "master" && data.error && <Alert>{data.error.message}</Alert>}
+      {group !== "master" && data.data && (
         <>
           <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {kpis.map((k) => {
@@ -104,7 +108,7 @@ export function RateCardsPage() {
 
           {list.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 py-14 text-center text-sm text-slate-500">
-              {mine.length ? t("suppliers.rateCards.noMatch") : t(`suppliers.rateCards.empty.${group}`)}
+              {mine.length ? t("suppliers.rateCards.noMatch") : t(`suppliers.rateCards.empty.${group === "s2p" ? "s2p" : "suppliers"}`)}
             </div>
           ) : (
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

@@ -5469,6 +5469,67 @@
         }
       }
     },
+    "/api/v1/suppliers/rates/destinations": {
+      "get": {
+        "tags": [
+          "supplier rates"
+        ],
+        "summary": "Destination Rates",
+        "description": "Every country in the country master as a destination, with each supplier that serves it\n(its coverage in the supplier master) or has a rate for it, and that supplier's rates in\nforce on the day. Countries no supplier serves are listed too, with no suppliers. A\ndata-only supplier's voice and SMS rates are always empty.",
+        "operationId": "destination_rates_api_v1_suppliers_rates_destinations_get",
+        "parameters": [
+          {
+            "name": "on",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "On"
+            }
+          },
+          {
+            "name": "include_inactive",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Inactive"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DestinationRates"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/suppliers/rates/legacy/import": {
       "post": {
         "tags": [
@@ -5684,6 +5745,66 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers/{supplier_id}/rates/impact": {
+      "get": {
+        "tags": [
+          "supplier rates"
+        ],
+        "summary": "Rate Impact",
+        "description": "The catalogues on sale and active partner rate cards that use this supplier's rates in\nthe given countries (comma separated ISO codes; all countries when left out), shown before\na change is published.",
+        "operationId": "rate_impact_api_v1_suppliers__supplier_id__rates_impact_get",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "countries",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Countries"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateImpact"
+                }
               }
             }
           },
@@ -6129,7 +6250,7 @@
           "supplier rates"
         ],
         "summary": "Publish Card",
-        "description": "Publish a draft: from its date it is used. After this it can't be changed.",
+        "description": "Publish a draft: from its date it is used. After this it can't be changed. It reaches\nthe running system, so it needs confirm_live (409 [\"confirm_live\"] otherwise).",
         "operationId": "publish_card_api_v1_suppliers__supplier_id__rate_cards__card_id__publish_post",
         "parameters": [
           {
@@ -6151,6 +6272,92 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ConfirmLiveIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateCardDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}/make-live": {
+      "post": {
+        "tags": [
+          "supplier rates"
+        ],
+        "summary": "Make Live",
+        "description": "Make an offline (replaced) version live again from today: its rates are published as a\nnew version, which takes the live one offline. Past days keep the rates they had. Needs\nconfirm_live like any publishing.",
+        "operationId": "make_live_api_v1_suppliers__supplier_id__rate_cards__card_id__make_live_post",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ConfirmLiveIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -33424,6 +33631,11 @@
             "type": "boolean",
             "title": "Publish",
             "default": false
+          },
+          "confirm_live": {
+            "type": "boolean",
+            "title": "Confirm Live",
+            "default": false
           }
         },
         "type": "object",
@@ -42344,6 +42556,203 @@
         ],
         "title": "DefaultsOut"
       },
+      "DestinationCountry": {
+        "properties": {
+          "iso2": {
+            "type": "string",
+            "title": "Iso2"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "continent": {
+            "type": "string",
+            "title": "Continent"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "suppliers": {
+            "items": {
+              "$ref": "#/components/schemas/DestinationSupplier"
+            },
+            "type": "array",
+            "title": "Suppliers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "iso2",
+          "name",
+          "continent",
+          "active",
+          "suppliers"
+        ],
+        "title": "DestinationCountry"
+      },
+      "DestinationRates": {
+        "properties": {
+          "on": {
+            "type": "string",
+            "format": "date",
+            "title": "On"
+          },
+          "suppliers": {
+            "items": {
+              "$ref": "#/components/schemas/DestinationSupplierInfo"
+            },
+            "type": "array",
+            "title": "Suppliers"
+          },
+          "countries": {
+            "items": {
+              "$ref": "#/components/schemas/DestinationCountry"
+            },
+            "type": "array",
+            "title": "Countries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "on",
+          "suppliers",
+          "countries"
+        ],
+        "title": "DestinationRates"
+      },
+      "DestinationSupplier": {
+        "properties": {
+          "data_per_mb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Per Mb"
+          },
+          "sms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sms"
+          },
+          "voice_mo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Mo"
+          },
+          "voice_mt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Mt"
+          },
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id"
+          },
+          "served": {
+            "type": "boolean",
+            "title": "Served"
+          },
+          "priced": {
+            "type": "boolean",
+            "title": "Priced"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "networks": {
+            "type": "integer",
+            "title": "Networks"
+          },
+          "effective_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective From"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier_id",
+          "served",
+          "priced",
+          "currency",
+          "networks",
+          "effective_from"
+        ],
+        "title": "DestinationSupplier",
+        "description": "One supplier at a destination: whether its master data says it serves the country,\nand its rates in force there (empty when it has no rate for the country)."
+      },
+      "DestinationSupplierInfo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "data_only": {
+            "type": "boolean",
+            "title": "Data Only"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "status",
+          "data_only"
+        ],
+        "title": "DestinationSupplierInfo"
+      },
       "DiagnosisOut": {
         "properties": {
           "kind": {
@@ -44936,6 +45345,80 @@
           "token"
         ],
         "title": "IdentifyIn"
+      },
+      "ImpactCatalogue": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "account": {
+            "type": "string",
+            "title": "Account"
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "account",
+          "countries"
+        ],
+        "title": "ImpactCatalogue"
+      },
+      "ImpactPartnerCard": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "tenant_id": {
+            "type": "string",
+            "title": "Tenant Id"
+          },
+          "account": {
+            "type": "string",
+            "title": "Account"
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "tenant_id",
+          "account",
+          "countries"
+        ],
+        "title": "ImpactPartnerCard"
       },
       "ImportCheck": {
         "properties": {
@@ -53745,6 +54228,31 @@
           "lines"
         ],
         "title": "RateHistoryEntry"
+      },
+      "RateImpact": {
+        "properties": {
+          "catalogues": {
+            "items": {
+              "$ref": "#/components/schemas/ImpactCatalogue"
+            },
+            "type": "array",
+            "title": "Catalogues"
+          },
+          "partner_cards": {
+            "items": {
+              "$ref": "#/components/schemas/ImpactPartnerCard"
+            },
+            "type": "array",
+            "title": "Partner Cards"
+          }
+        },
+        "type": "object",
+        "required": [
+          "catalogues",
+          "partner_cards"
+        ],
+        "title": "RateImpact",
+        "description": "What a change to a supplier's rates reaches today: catalogues on sale built on the\nsupplier and active partner rate cards whose costs come from it."
       },
       "RateImportResult": {
         "properties": {

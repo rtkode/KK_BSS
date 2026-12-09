@@ -1638,16 +1638,72 @@
       "mccmncHint": "Optional, 5 or 6 digits each, separated by commas.",
       "inUse": "In use",
       "off": "Not in use"
+    },
+    "destinations": {
+      "title": "Destination rates",
+      "subtitle": "Every country with the suppliers that serve it and their rates in force today",
+      "filterHint": "Show only these countries",
+      "tiles": {
+        "all": "Countries",
+        "allSub_one": "{count} supplier",
+        "allSub_other": "{count} suppliers",
+        "served": "With a supplier",
+        "servedSub": "served by at least one supplier",
+        "choice": "Two or more suppliers",
+        "choiceSub": "a choice of supplier",
+        "none": "No supplier",
+        "noneSub": "no supplier serves them yet"
+      },
+      "search": "Find a country or supplier",
+      "continent": "Continent",
+      "allContinents": "All continents",
+      "supplier": "Supplier",
+      "allSuppliers": "All suppliers",
+      "count_one": "{count} country",
+      "count_other": "{count} countries",
+      "today": "rates in force on {date}",
+      "only": {
+        "served": "Showing only countries a supplier serves",
+        "choice": "Showing only countries two or more suppliers serve",
+        "none": "Showing only countries no supplier serves"
+      },
+      "showAll": "Show all",
+      "notForSale": "not for sale",
+      "suppliersN_one": "{count} supplier",
+      "suppliersN_other": "{count} suppliers",
+      "noSupplier": "No supplier",
+      "noSupplierHint": "No supplier serves this country yet.",
+      "noMatch": "No country matches.",
+      "dataOnly": "Data only",
+      "networks_one": "{count} network",
+      "networks_other": "{count} networks",
+      "networksHint": "Priced per network: the lowest network rate is shown.",
+      "notServed": "Not in coverage",
+      "notServedHint": "The supplier has a rate here but its master data does not list the country.",
+      "rate": {
+        "data_per_mb": "Data / MB",
+        "sms": "SMS",
+        "voice_mo": "Voice out",
+        "voice_mt": "Voice in"
+      },
+      "cheapest": "Cheapest rate for this country",
+      "empty": "No rate",
+      "noRate": "Serves this country, no rate on its rate card yet.",
+      "note": "A supplier is listed under every country its supplier master coverage includes, with the rates of its live rate card. Empty rates are not offered (a data-only supplier has no SMS or voice). The cheapest of each rate is in green. Open a tag to see or change that supplier's rates for the country.",
+      "card": {
+        "sub": "{countries} countries · {suppliers} suppliers with their rates"
+      }
     }
   },
   "suppliers": {
     "rateCards": {
       "title": "Rate cards",
-      "subtitle": "Every supplier's rates at a glance. Open a card to see the full rate card.",
+      "subtitle": "Every supplier's rates by country in the master, or one card per supplier: open a card to see the full rate card.",
       "compare": "Compare suppliers",
       "back": "All rate cards",
       "search": "Find a supplier",
       "group": {
+        "master": "Master",
         "suppliers": "Suppliers",
         "s2p": "SIM service providers"
       },
@@ -1684,6 +1740,36 @@
       "empty": {
         "suppliers": "No suppliers yet.",
         "s2p": "No SIM service provider profiles yet."
+      },
+      "master": {
+        "back": "Rate card master",
+        "tiles": {
+          "countries": "Countries priced",
+          "suppliers_one": "from {count} supplier",
+          "suppliers_other": "from {count} suppliers",
+          "choice": "Two or more suppliers",
+          "choiceSub": "countries with a choice of rates",
+          "single": "One supplier",
+          "singleSub": "countries priced by one supplier only"
+        },
+        "search": "Find a country or supplier",
+        "supplier": "Supplier",
+        "allSuppliers": "All suppliers",
+        "count": "Countries: {countries} · supplier rates: {lines}",
+        "today": "rates in force on {date}",
+        "only": {
+          "choice": "Showing only countries priced by two or more suppliers",
+          "single": "Showing only countries priced by one supplier"
+        },
+        "empty": "No supplier has a published rate card yet. Import a supplier's rate card and its rates show here.",
+        "suppliersN_one": "{count} supplier",
+        "suppliersN_other": "{count} suppliers",
+        "networksHint": "Priced per network: the lowest network rate is shown. Modify shows every network.",
+        "modify": "Modify",
+        "view": "View",
+        "modifyFor": "Modify {supplier}'s rates for {country}",
+        "viewFor": "View {supplier}'s rates for {country}",
+        "note": "Every supplier with a published rate card for a country is listed under it, the cheapest of each rate ticked in green. A new supplier's rates appear here as soon as its rate card is published. Modify opens that supplier's rates for the country; publishing a change asks for confirmation because it reaches partner rate cards and catalogues on sale."
       }
     },
     "status": {
@@ -2067,7 +2153,7 @@
         "countries": "Countries priced",
         "networks_one": "plus {count} network rate",
         "networks_other": "plus {count} network rates",
-        "version": "In force",
+        "version": "Live version",
         "since": "since {date}",
         "next": "Next change",
         "noneScheduled": "nothing scheduled",
@@ -2132,7 +2218,7 @@
       },
       "modeHint": {
         "full": "Replaces the whole card. Countries left out are no longer priced from this date.",
-        "partial": "Changes only the countries and networks listed. Everything else stays as it is."
+        "partial": "Type only the countries and networks that change. When published, they are merged with the live version into one complete price list, which becomes the only live version."
       },
       "sourceKind": {
         "upload": "File",
@@ -2143,16 +2229,16 @@
       "state": {
         "draft": "Draft",
         "scheduled": "Scheduled",
-        "current": "In force",
-        "superseded": "Replaced",
+        "current": "Live",
+        "superseded": "Offline",
         "withdrawn": "Withdrawn",
         "published": "Published"
       },
       "stateHint": {
         "draft": "Not used yet. Edit it, then publish it.",
         "scheduled": "Published. It starts on its date and can still be withdrawn until then.",
-        "current": "Published and in force (at least some of its rates).",
-        "superseded": "Published, but later versions replaced all of its rates.",
+        "current": "Published and live: this is the only version in force for this supplier.",
+        "superseded": "Published, now offline: a later version is live. It can be made live again.",
         "withdrawn": "Taken back before its date. It was never used.",
         "published": "Published."
       },
@@ -2296,7 +2382,7 @@
         "empty": "This version has no lines yet."
       },
       "publishTitle": "Publish version {version}",
-      "publishIntro": "From {date} these rates are used for this supplier.",
+      "publishIntro": "From {date} this version is the only live rate card for this supplier: the version live now goes offline.",
       "publishFixed": "A published version can't be edited. To change it later, create a new version.",
       "linesTitle_one": "{count} line",
       "linesTitle_other": "{count} lines",
@@ -2324,7 +2410,33 @@
       "splitHint": "Price each of this country's networks on its own row",
       "addNetwork": "Add a row for another network in this country",
       "templateButton": "Import template",
-      "templateTitle": "Not sure of the format? Start from the template"
+      "templateTitle": "Not sure of the format? Start from the template",
+      "live": {
+        "title": "Publish rate changes to the live system",
+        "intro": "Published rates are what {name} costs from their date: partner rate cards built on these costs, catalogues on sale and their margins follow them. Check the changes below before you go on.",
+        "whatChanges": "What changes",
+        "more_one": "and {count} more",
+        "more_other": "and {count} more",
+        "reaches": "What uses these rates today",
+        "nothingInUse": "No partner rate card or catalogue on sale uses this supplier in these countries yet.",
+        "partnerCards_one": "{count} active partner rate card",
+        "partnerCards_other": "{count} active partner rate cards",
+        "catalogues_one": "{count} catalogue on sale",
+        "catalogues_other": "{count} catalogues on sale",
+        "countries_one": "{count} country changed",
+        "countries_other": "{count} countries changed",
+        "follow": "Their costs and margins move with the new rates (shown as cost changes on each card and catalogue).",
+        "typeName": "Type the supplier name to confirm: {name}",
+        "agree": "I'm authorised to change this supplier's rates in the live system",
+        "go": "Publish rates",
+        "unchanged": "no rate changes",
+        "newRate": "new",
+        "removed": "no longer priced",
+        "from": "Takes effect from {date}.",
+        "goesOffline": "The version live now goes offline: only one version is live at a time."
+      },
+      "makeLive": "Make live again",
+      "makeLiveIntro": "v{version}'s rates become live again from today, published as a new version. The version live now goes offline; past days keep the rates they had."
     },
     "compare": {
       "title": "Rate comparison",

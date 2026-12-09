@@ -366,8 +366,48 @@ def before(cards: Iterable[SupplierRateCard], card: SupplierRateCard) -> dict[Ke
     return _apply(chain)
 
 
+def make_full(cards: Iterable[SupplierRateCard], card: SupplierRateCard) -> bool:
+    """Turn a "changes only" version into the full price list it results in: the lines in
+    force just before it (a draft: as if published now) with its own laid over them, a blank
+    line ending its country / network. Done when it is published, so the live version always
+    holds every rate in force and only one version is live at a time. False: already full."""
+    if card.mode != "partial":
+        return False
+    state = dict(before(cards, card))
+    for ln in card.lines:
+        k = key_of(ln.country_iso2, ln.mccmnc, ln.network)
+        if all(getattr(ln, r) is None for r in RATES):
+            state.pop(k, None)
+        else:
+            state[k] = Effective(ln, card)
+    lines: list[SupplierRate] = []
+    for e in state.values():
+        if e.card is card:
+            lines.append(e.line)
+        else:
+            src = e.line
+            lines.append(SupplierRate(country_iso2=src.country_iso2, network=src.network,
+                                      mccmnc=src.mccmnc, notes=src.notes,
+                                      **{r: getattr(src, r) for r in RATES}))  # fmt: skip
+    card.lines = lines
+    card.mode = "full"
+    return True
+
+
+def fold_published(cards: list[SupplierRateCard]) -> list[SupplierRateCard]:
+    """Rate cards published before "one live version at a time": every published "changes
+    only" version becomes the full price list it resulted in, oldest first. The rates in force
+    on every day stay exactly as they were; only the newest version in force is now live."""
+    changed = []
+    for c in ordered(cards):
+        if make_full(cards, c):
+            changed.append(c)
+    return changed
+
+
 def card_state(card: SupplierRateCard, cards: list[SupplierRateCard], today: date) -> str:
-    """draft, withdrawn, scheduled, current (some of its lines are in force) or superseded."""
+    """draft, withdrawn, scheduled, current (the live version: its lines are in force) or
+    superseded (offline: a later version replaced it)."""
     if card.status != "published":
         return card.status
     if card.effective_from > today:

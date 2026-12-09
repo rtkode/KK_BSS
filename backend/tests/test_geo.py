@@ -52,6 +52,7 @@ def test_menu_has_master_data(admin: Session) -> None:
         "/master-data/countries",
         "/master-data/regions",
         "/master-data/payment-gateways",
+        "/master-data/destination-rates",
     ]
 
 

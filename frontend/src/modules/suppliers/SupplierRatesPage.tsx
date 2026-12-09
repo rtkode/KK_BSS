@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, CalendarClock, FilePlus2, Globe2, Pencil, Plus, Search, Table2, Upload } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
@@ -68,6 +68,19 @@ export function SupplierRatesPage() {
     return out;
   }, [perCountry, metric]);
 
+  // ?edit=AF (Modify on the rate card master): open this supplier's rate change for that
+  // country, its current lines filled in, once the rates in force are known.
+  const editIso = params.get("edit")?.toUpperCase() ?? null;
+  const cameFromMaster = params.get("from") === "master";
+  useEffect(() => {
+    if (!editIso || !eff.data || !sup.data) return;
+    if (rights.manage) {
+      const ls = eff.data.lines.filter((l) => l.country_iso2 === editIso);
+      setAdding(ls.length ? ls : [{ country_iso2: editIso, network: "", mccmnc: "", notes: null, card_id: "", version: 0, effective_from: on, currency: eff.data.currencies[0] ?? sup.data.currency ?? "USD" }]);
+    } else setCountry(editIso);
+    setParams((p) => { const n = new URLSearchParams(p); n.delete("edit"); return n; }, { replace: true });
+  }, [editIso, eff.data, sup.data, rights.manage]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (sup.isPending) return <Spinner />;
   if (sup.error || !sup.data) return <Alert>{sup.error?.message}</Alert>;
   const s = sup.data;
@@ -97,7 +110,7 @@ export function SupplierRatesPage() {
 
   return (
     <>
-      <Link to={`/suppliers/${s.id}`} className="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800"><ArrowLeft className="h-4 w-4" />{s.name}</Link>
+      <Link to={cameFromMaster ? "/suppliers/rates" : `/suppliers/${s.id}`} className="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800"><ArrowLeft className="h-4 w-4" />{cameFromMaster ? t("suppliers.rateCards.master.back") : s.name}</Link>
       <PageHeader
         title={t("suppliers.rates.title", { name: s.short_name || s.name })}
         subtitle={t("suppliers.rates.subtitle")}
@@ -342,7 +355,7 @@ function NewVersionDialog({ supplierId, currency, on, onClose }: { supplierId: s
   const qc = useQueryClient();
   const [form, setForm] = useState({ name: "", mode: "full" as "full" | "partial", effective_from: on > today() ? on : today(), currency, copy_from: "current" });
   const create = useMutation({
-    mutationFn: () => call(api.POST("/api/v1/suppliers/{supplier_id}/rate-cards", { params: { path: { supplier_id: supplierId } }, body: { ...form, publish: false, copy_from: form.mode === "partial" || form.copy_from === "file" ? "none" : form.copy_from } })),
+    mutationFn: () => call(api.POST("/api/v1/suppliers/{supplier_id}/rate-cards", { params: { path: { supplier_id: supplierId } }, body: { ...form, publish: false, confirm_live: false, copy_from: form.mode === "partial" || form.copy_from === "file" ? "none" : form.copy_from } })),
     onSuccess: (c) => {
       void qc.invalidateQueries({ queryKey: rateKeys.all });
       nav(`/suppliers/${supplierId}/rates/${c.id}${form.copy_from === "file" ? "?import=1" : ""}`);

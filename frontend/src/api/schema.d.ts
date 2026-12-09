@@ -1923,6 +1923,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/suppliers/rates/destinations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Destination Rates
+         * @description Every country in the country master as a destination, with each supplier that serves it
+         *     (its coverage in the supplier master) or has a rate for it, and that supplier's rates in
+         *     force on the day. Countries no supplier serves are listed too, with no suppliers. A
+         *     data-only supplier's voice and SMS rates are always empty.
+         */
+        get: operations["destination_rates_api_v1_suppliers_rates_destinations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/suppliers/rates/legacy/import": {
         parameters: {
             query?: never;
@@ -1997,6 +2020,28 @@ export interface paths {
          *     per partner network there), today's rates already in where it has them.
          */
         get: operations["supplier_rate_template_api_v1_suppliers__supplier_id__rates_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{supplier_id}/rates/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rate Impact
+         * @description The catalogues on sale and active partner rate cards that use this supplier's rates in
+         *     the given countries (comma separated ISO codes; all countries when left out), shown before
+         *     a change is published.
+         */
+        get: operations["rate_impact_api_v1_suppliers__supplier_id__rates_impact_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2132,9 +2177,32 @@ export interface paths {
         put?: never;
         /**
          * Publish Card
-         * @description Publish a draft: from its date it is used. After this it can't be changed.
+         * @description Publish a draft: from its date it is used. After this it can't be changed. It reaches
+         *     the running system, so it needs confirm_live (409 ["confirm_live"] otherwise).
          */
         post: operations["publish_card_api_v1_suppliers__supplier_id__rate_cards__card_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}/make-live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make Live
+         * @description Make an offline (replaced) version live again from today: its rates are published as a
+         *     new version, which takes the live one offline. Past days keep the rates they had. Needs
+         *     confirm_live like any publishing.
+         */
+        post: operations["make_live_api_v1_suppliers__supplier_id__rate_cards__card_id__make_live_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10167,6 +10235,11 @@ export interface components {
              * @default false
              */
             publish: boolean;
+            /**
+             * Confirm Live
+             * @default false
+             */
+            confirm_live: boolean;
         };
         /** CardDetail */
         CardDetail: {
@@ -12854,6 +12927,71 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** DestinationCountry */
+        DestinationCountry: {
+            /** Iso2 */
+            iso2: string;
+            /** Name */
+            name: string;
+            /** Continent */
+            continent: string;
+            /** Active */
+            active: boolean;
+            /** Suppliers */
+            suppliers: components["schemas"]["DestinationSupplier"][];
+        };
+        /** DestinationRates */
+        DestinationRates: {
+            /**
+             * On
+             * Format: date
+             */
+            on: string;
+            /** Suppliers */
+            suppliers: components["schemas"]["DestinationSupplierInfo"][];
+            /** Countries */
+            countries: components["schemas"]["DestinationCountry"][];
+        };
+        /**
+         * DestinationSupplier
+         * @description One supplier at a destination: whether its master data says it serves the country,
+         *     and its rates in force there (empty when it has no rate for the country).
+         */
+        DestinationSupplier: {
+            /** Data Per Mb */
+            data_per_mb?: number | null;
+            /** Sms */
+            sms?: number | null;
+            /** Voice Mo */
+            voice_mo?: number | null;
+            /** Voice Mt */
+            voice_mt?: number | null;
+            /** Supplier Id */
+            supplier_id: string;
+            /** Served */
+            served: boolean;
+            /** Priced */
+            priced: boolean;
+            /** Currency */
+            currency: string | null;
+            /** Networks */
+            networks: number;
+            /** Effective From */
+            effective_from: string | null;
+        };
+        /** DestinationSupplierInfo */
+        DestinationSupplierInfo: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Data Only */
+            data_only: boolean;
+        };
         /** DiagnosisOut */
         DiagnosisOut: {
             /** Kind */
@@ -13702,6 +13840,30 @@ export interface components {
             user_signature?: string | null;
             /** User Name */
             user_name?: string | null;
+        };
+        /** ImpactCatalogue */
+        ImpactCatalogue: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Account */
+            account: string;
+            /** Countries */
+            countries: string[];
+        };
+        /** ImpactPartnerCard */
+        ImpactPartnerCard: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string | null;
+            /** Tenant Id */
+            tenant_id: string;
+            /** Account */
+            account: string;
+            /** Countries */
+            countries: string[];
         };
         /** ImportCheck */
         ImportCheck: {
@@ -16461,6 +16623,17 @@ export interface components {
             currency: string;
             /** Lines */
             lines: components["schemas"]["RateLineOut"][];
+        };
+        /**
+         * RateImpact
+         * @description What a change to a supplier's rates reaches today: catalogues on sale built on the
+         *     supplier and active partner rate cards whose costs come from it.
+         */
+        RateImpact: {
+            /** Catalogues */
+            catalogues: components["schemas"]["ImpactCatalogue"][];
+            /** Partner Cards */
+            partner_cards: components["schemas"]["ImpactPartnerCard"][];
         };
         /** RateImportResult */
         RateImportResult: {
@@ -25269,6 +25442,38 @@ export interface operations {
             };
         };
     };
+    destination_rates_api_v1_suppliers_rates_destinations_get: {
+        parameters: {
+            query?: {
+                on?: string | null;
+                include_inactive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DestinationRates"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     legacy_rates_import_api_v1_suppliers_rates_legacy_import_post: {
         parameters: {
             query?: {
@@ -25387,6 +25592,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rate_impact_api_v1_suppliers__supplier_id__rates_impact_get: {
+        parameters: {
+            query?: {
+                countries?: string | null;
+            };
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateImpact"];
                 };
             };
             /** @description Validation Error */
@@ -25678,7 +25916,47 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ConfirmLiveIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateCardDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    make_live_api_v1_suppliers__supplier_id__rate_cards__card_id__make_live_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ConfirmLiveIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

@@ -25,7 +25,16 @@ from starlette.concurrency import run_in_threadpool
 
 from app.core.config import Settings
 from app.core.deps import DbDep, MetaDep, SessionContext, SettingsDep, require
-from app.models import GeoCountry, Supplier, SupplierRate, SupplierRateCard
+from app.models import (
+    GeoCountry,
+    PartnerCatalogue,
+    PartnerRate,
+    PartnerRateCard,
+    Supplier,
+    SupplierRate,
+    SupplierRateCard,
+    Tenant,
+)
 from app.modules.suppliers.router import ViewCtx, _platform
 from app.services import audit, geo_legacy
 from app.services import supplier_rates as svc
@@ -228,6 +237,13 @@ class CardCreate(CardHeader):
     lines: list[LineForm] | None = Field(None, max_length=svc.MAX_ROWS)
     # Publish straight away (only with lines).
     publish: bool = False
+    # Publishing reaches the running system (partner rate cards, catalogues on sale), so it has
+    # to be confirmed on purpose: without it publishing is refused with 409 ["confirm_live"].
+    confirm_live: bool = False
+
+
+class ConfirmLiveIn(BaseModel):
+    confirm_live: bool = False
 
 
 class CardSave(CardHeader):
@@ -287,6 +303,63 @@ class RateComparison(BaseModel):
     countries: list[CompareCountry]
 
 
+class DestinationSupplierInfo(BaseModel):
+    id: str
+    code: str
+    name: str
+    status: str
+    data_only: bool  # voice and SMS rates are always empty
+
+
+class DestinationSupplier(RateValues):
+    """One supplier at a destination: whether its master data says it serves the country,
+    and its rates in force there (empty when it has no rate for the country)."""
+
+    supplier_id: str
+    served: bool
+    priced: bool
+    currency: str | None
+    networks: int
+    effective_from: date | None
+
+
+class DestinationCountry(BaseModel):
+    iso2: str
+    name: str
+    continent: str
+    active: bool  # offered for sale in the country master
+    suppliers: list[DestinationSupplier]
+
+
+class DestinationRates(BaseModel):
+    on: date
+    suppliers: list[DestinationSupplierInfo]
+    countries: list[DestinationCountry]
+
+
+class ImpactCatalogue(BaseModel):
+    id: str
+    name: str
+    account: str
+    countries: list[str]  # the asked countries it sells
+
+
+class ImpactPartnerCard(BaseModel):
+    id: str
+    name: str | None
+    tenant_id: str
+    account: str
+    countries: list[str]  # the asked countries it prices from this supplier
+
+
+class RateImpact(BaseModel):
+    """What a change to a supplier's rates reaches today: catalogues on sale built on the
+    supplier and active partner rate cards whose costs come from it."""
+
+    catalogues: list[ImpactCatalogue]
+    partner_cards: list[ImpactPartnerCard]
+
+
 class LegacyRatesResult(BaseModel):
     applied: bool
     rows: int
@@ -325,13 +398,26 @@ def _supplier(db: DbDep, supplier_id: str) -> Supplier:
 
 
 def _cards(db: DbDep, supplier_id: str) -> list[SupplierRateCard]:
-    return list(
+    cards = list(
         db.scalars(
             select(SupplierRateCard)
             .where(SupplierRateCard.supplier_id == supplier_id)
             .order_by(SupplierRateCard.version.desc())
         )
     )
+    # Cards published before "one live version at a time" are folded into full price lists
+    # the first time they are read (the rates in force on every day don't change).
+    if svc.fold_published(cards):
+        db.flush()
+    return cards
+
+
+def _no_later(cards: list[SupplierRateCard], day: date, card_id: str | None = None) -> None:
+    """A version only goes live if no published version dated after it would replace it
+    straight away (or later drop its rates): withdraw a scheduled version first."""
+    if any(c.status == "published" and c.id != card_id and c.effective_from > day
+           for c in cards):  # fmt: skip
+        raise HTTPException(status.HTTP_409_CONFLICT, "rate_card_later_version")
 
 
 def _card(cards: list[SupplierRateCard], card_id: str) -> SupplierRateCard:
@@ -555,16 +641,12 @@ def rates_overview(db: DbDep, ctx: ViewCtx) -> list[OverviewItem]:
     return out
 
 
-@router.get("/rates/compare", response_model=RateComparison)
-def compare_suppliers(
-    db: DbDep,
-    ctx: ViewCtx,
-    on: Annotated[date | None, Query()] = None,
-    include_inactive: Annotated[bool, Query()] = False,
-) -> RateComparison:
-    """The rates in force on a day at every supplier, side by side per country. Where a
-    supplier only has network lines in a country, the lowest of them is shown."""
-    day = on or _today()
+def _compared(
+    db: Session, day: date, include_inactive: bool
+) -> tuple[list[Supplier], dict[str, list[CompareOffer]], list[CompareSupplier]]:
+    """Every supplier's rates in force on a day, per country. Where a supplier only has network
+    lines in a country, the lowest of them is shown. Returns the suppliers looked at, the offers
+    per country and the suppliers that have rates."""
     # Suppliers only: S2P profiles have rate cards of their own and are not compared here.
     plain = select(Supplier).where(Supplier.kind.not_in(("s2p", "s2p_profile")))
     sups = [s for s in db.scalars(plain.order_by(Supplier.name))
@@ -597,8 +679,69 @@ def compare_suppliers(
             ))  # fmt: skip
         out_sups.append(CompareSupplier(id=s.id, code=s.code, name=s.name, status=s.status,
                                         currencies=sorted(currencies)))  # fmt: skip
+    return sups, countries, out_sups
+
+
+@router.get("/rates/compare", response_model=RateComparison)
+def compare_suppliers(
+    db: DbDep,
+    ctx: ViewCtx,
+    on: Annotated[date | None, Query()] = None,
+    include_inactive: Annotated[bool, Query()] = False,
+) -> RateComparison:
+    """The rates in force on a day at every supplier, side by side per country. Where a
+    supplier only has network lines in a country, the lowest of them is shown."""
+    day = on or _today()
+    _, countries, out_sups = _compared(db, day, include_inactive)
     return RateComparison(on=day, suppliers=out_sups, countries=[
         CompareCountry(iso2=k, offers=v) for k, v in sorted(countries.items())])  # fmt: skip
+
+
+def _data_only(s: Supplier) -> bool:
+    return bool(s.plan_types) and set(s.plan_types) <= {"data"}
+
+
+@router.get("/rates/destinations", response_model=DestinationRates)
+def destination_rates(
+    db: DbDep,
+    ctx: ViewCtx,
+    on: Annotated[date | None, Query()] = None,
+    include_inactive: Annotated[bool, Query()] = False,
+) -> DestinationRates:
+    """Every country in the country master as a destination, with each supplier that serves it
+    (its coverage in the supplier master) or has a rate for it, and that supplier's rates in
+    force on the day. Countries no supplier serves are listed too, with no suppliers. A
+    data-only supplier's voice and SMS rates are always empty."""
+    day = on or _today()
+    sups, offers, _ = _compared(db, day, include_inactive)
+    by_id = {s.id: s for s in sups}
+    served: dict[str, set[str]] = {}
+    for s in sups:
+        for cov in s.coverage:
+            if cov.is_active:
+                served.setdefault(cov.country_iso2, set()).add(s.id)
+    out: list[DestinationCountry] = []
+    for c in db.scalars(select(GeoCountry).order_by(GeoCountry.name)):
+        priced = {o.supplier_id: o for o in offers.get(c.iso2, [])}
+        here = served.get(c.iso2, set())
+        lines: list[DestinationSupplier] = []
+        for sid in sorted(here | set(priced), key=lambda i: by_id[i].name.lower()):
+            o = priced.get(sid)
+            data_only = _data_only(by_id[sid])
+            vals = {r: (None if o is None or (data_only and r != "data_per_mb")
+                        else getattr(o, r)) for r in svc.RATES}  # fmt: skip
+            lines.append(DestinationSupplier(
+                supplier_id=sid, served=sid in here, priced=o is not None,
+                currency=o.currency if o else None, networks=o.networks if o else 0,
+                effective_from=o.effective_from if o else None, **vals,
+            ))  # fmt: skip
+        out.append(DestinationCountry(iso2=c.iso2, name=c.name, continent=c.continent,
+                                      active=c.is_active, suppliers=lines))  # fmt: skip
+    used = {ln.supplier_id for c in out for ln in c.suppliers}
+    return DestinationRates(on=day, suppliers=[
+        DestinationSupplierInfo(id=s.id, code=s.code, name=s.name, status=s.status,
+                                data_only=_data_only(s))
+        for s in sups if s.id in used], countries=out)  # fmt: skip
 
 
 @router.post("/rates/legacy/import", response_model=LegacyRatesResult)
@@ -716,6 +859,71 @@ def supplier_rate_template(
     return _download(data, f"{sup.code}-rate-card-template", format)
 
 
+def _need_live_confirm(confirmed: bool) -> None:
+    """Published rates reach the running system: never by accident."""
+    if not confirmed:
+        raise HTTPException(status.HTTP_409_CONFLICT, ["confirm_live"])
+
+
+@router.get("/{supplier_id}/rates/impact", response_model=RateImpact)
+def rate_impact(
+    supplier_id: str,
+    db: DbDep,
+    ctx: ViewCtx,
+    countries: Annotated[str | None, Query(max_length=2000)] = None,
+) -> RateImpact:
+    """The catalogues on sale and active partner rate cards that use this supplier's rates in
+    the given countries (comma separated ISO codes; all countries when left out), shown before
+    a change is published."""
+    sup = _supplier(db, supplier_id)
+    want = {c.strip().upper() for c in (countries or "").split(",") if c.strip()} or None
+
+    def pick(isos: Iterable[str]) -> list[str]:
+        return sorted({i for i in isos if want is None or i in want})
+
+    names: dict[Any, str] = {}
+
+    def account(tid: Any) -> str:
+        if tid not in names:
+            t = db.get(Tenant, tid)
+            names[tid] = t.name if t else ""
+        return names[tid]
+
+    cats: list[ImpactCatalogue] = []
+    q = select(PartnerCatalogue).where(
+        PartnerCatalogue.supplier_id == sup.id, PartnerCatalogue.status == "active"
+    )
+    for c in db.scalars(q.order_by(PartnerCatalogue.name)):
+        isos = set(c.countries or [])
+        for a in c.areas or []:
+            isos.update(a.get("countries") or [])
+        hit = pick(isos)
+        if hit:
+            cats.append(ImpactCatalogue(id=c.id, name=c.name, account=account(c.tenant_id),
+                                        countries=hit))  # fmt: skip
+    cards: dict[str, ImpactPartnerCard] = {}
+    rows = db.execute(
+        select(PartnerRateCard, PartnerRate.country_iso2)
+        .join(PartnerRate, PartnerRate.card_id == PartnerRateCard.id)
+        .where(PartnerRateCard.status == "active", PartnerRate.supplier_id == sup.id)
+    ).all()
+    per: dict[str, set[str]] = {}
+    for card, iso2 in rows:
+        per.setdefault(card.id, set()).add(iso2)
+        if card.id not in cards:
+            cards[card.id] = ImpactPartnerCard(
+                id=card.id, name=card.name, tenant_id=str(card.tenant_id),
+                account=account(card.tenant_id), countries=[],
+            )  # fmt: skip
+    out = []
+    for cid, item in cards.items():
+        item.countries = pick(per[cid])
+        if item.countries:
+            out.append(item)
+    out.sort(key=lambda x: x.account.lower())
+    return RateImpact(catalogues=cats, partner_cards=out)
+
+
 @router.get("/{supplier_id}/rates/history", response_model=list[RateHistoryEntry])
 def rate_history(
     supplier_id: str,
@@ -760,6 +968,8 @@ def create_card(
     copied from the rates in force on its date, from another version, or empty."""
     sup = _supplier(db, supplier_id)
     cards = _cards(db, sup.id)
+    if form.publish and form.lines:
+        _need_live_confirm(form.confirm_live)
     lines: list[SupplierRate] = []
     if form.lines is not None:
         if not form.lines:
@@ -796,7 +1006,9 @@ def create_card(
     db.flush()
     _record(db, meta, ctx, "supplier.rates.created", card.id, None, _snap(card))
     if form.publish:
+        _no_later(cards, card.effective_from)
         before = _snap(card)
+        svc.make_full(cards, card)
         card.status = "published"
         card.published_at = datetime.now(UTC)
         card.published_by = ctx.user.email
@@ -1228,9 +1440,15 @@ def delete_card(supplier_id: str, card_id: str, db: DbDep, meta: MetaDep, ctx: R
 
 @router.post("/{supplier_id}/rate-cards/{card_id}/publish", response_model=RateCardDetail)
 def publish_card(
-    supplier_id: str, card_id: str, db: DbDep, meta: MetaDep, ctx: RatesCtx
+    supplier_id: str,
+    card_id: str,
+    db: DbDep,
+    meta: MetaDep,
+    ctx: RatesCtx,
+    body: ConfirmLiveIn | None = None,
 ) -> RateCardDetail:
-    """Publish a draft: from its date it is used. After this it can't be changed."""
+    """Publish a draft: from its date it is used. After this it can't be changed. It reaches
+    the running system, so it needs confirm_live (409 ["confirm_live"] otherwise)."""
     sup = _supplier(db, supplier_id)
     cards = _cards(db, sup.id)
     card = _card(cards, card_id)
@@ -1239,13 +1457,54 @@ def publish_card(
     if not card.lines:
         raise HTTPException(status.HTTP_409_CONFLICT, "rate_card_empty")
     _outside(sup, (x.country_iso2 for x in card.lines))
+    _no_later(cards, card.effective_from, card.id)
+    _need_live_confirm(bool(body and body.confirm_live))
     before = _snap(card)
+    # The published version is the whole price list: it alone is live from its date.
+    svc.make_full(cards, card)
     card.status = "published"
     card.published_at = datetime.now(UTC)
     card.published_by = ctx.user.email
     db.flush()
     _record(db, meta, ctx, "supplier.rates.published", card.id, before, _snap(card))
     return _detail(card, cards, sup)
+
+
+@router.post("/{supplier_id}/rate-cards/{card_id}/make-live", response_model=RateCardDetail)
+def make_live(
+    supplier_id: str,
+    card_id: str,
+    db: DbDep,
+    meta: MetaDep,
+    ctx: RatesCtx,
+    body: ConfirmLiveIn | None = None,
+) -> RateCardDetail:
+    """Make an offline (replaced) version live again from today: its rates are published as a
+    new version, which takes the live one offline. Past days keep the rates they had. Needs
+    confirm_live like any publishing."""
+    sup = _supplier(db, supplier_id)
+    cards = _cards(db, sup.id)
+    card = _card(cards, card_id)
+    today = _today()
+    if card.status != "published" or svc.card_state(card, cards, today) != "superseded":
+        raise HTTPException(status.HTTP_409_CONFLICT, "rate_card_not_offline")
+    _no_later(cards, today)
+    _outside(sup, (x.country_iso2 for x in card.lines))
+    _need_live_confirm(bool(body and body.confirm_live))
+    now = datetime.now(UTC)
+    new = SupplierRateCard(
+        supplier_id=sup.id, version=_next_version(db, sup.id), name=card.name, mode="full",
+        status="published", currency=card.currency, effective_from=today,
+        notes=f"Made live again from v{card.version}.", source="copy",
+        created_by=ctx.user.email, published_at=now, published_by=ctx.user.email,
+        lines=[SupplierRate(country_iso2=x.country_iso2, network=x.network, mccmnc=x.mccmnc,
+                            notes=x.notes, **{r: getattr(x, r) for r in svc.RATES})
+               for x in card.lines],
+    )  # fmt: skip
+    db.add(new)
+    db.flush()
+    _record(db, meta, ctx, "supplier.rates.made_live", new.id, _snap(card), _snap(new))
+    return _detail(new, [new, *cards], sup)
 
 
 @router.post("/{supplier_id}/rate-cards/{card_id}/withdraw", response_model=RateCardDetail)

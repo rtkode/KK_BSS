@@ -1628,7 +1628,9 @@
     "Accounts": "Contabilidad",
     "Transactions": "Movimientos",
     "Expenses and extra income booked outside the shop's sales": "Gastos e ingresos adicionales registrados fuera de las ventas de la tienda",
-    "Book expenses and extra income so the profit and loss shows the net profit": "Registra gastos e ingresos adicionales para que la cuenta de resultados muestre el beneficio neto"
+    "Book expenses and extra income so the profit and loss shows the net profit": "Registra gastos e ingresos adicionales para que la cuenta de resultados muestre el beneficio neto",
+    "Destination rates": "Tarifas por destino",
+    "Every country with the suppliers that serve it and their rates": "Cada país con los proveedores que lo cubren y sus tarifas"
   },
   "server": {
     "Unknown language.": "Idioma desconocido.",
@@ -1904,16 +1906,72 @@
       "mccmncHint": "Opcional, 5 o 6 cifras cada uno, separados por comas.",
       "inUse": "En uso",
       "off": "Sin uso"
+    },
+    "destinations": {
+      "title": "Tarifas por destino",
+      "subtitle": "Cada país con los proveedores que lo cubren y sus tarifas vigentes hoy",
+      "filterHint": "Mostrar solo estos países",
+      "tiles": {
+        "all": "Países",
+        "allSub_one": "{count} proveedor",
+        "allSub_other": "{count} proveedores",
+        "served": "Con proveedor",
+        "servedSub": "cubiertos por al menos un proveedor",
+        "choice": "Dos o más proveedores",
+        "choiceSub": "con elección de proveedor",
+        "none": "Sin proveedor",
+        "noneSub": "aún ningún proveedor los cubre"
+      },
+      "search": "Buscar un país o proveedor",
+      "continent": "Continente",
+      "allContinents": "Todos los continentes",
+      "supplier": "Proveedor",
+      "allSuppliers": "Todos los proveedores",
+      "count_one": "{count} país",
+      "count_other": "{count} países",
+      "today": "tarifas vigentes el {date}",
+      "only": {
+        "served": "Solo países que cubre algún proveedor",
+        "choice": "Solo países que cubren dos o más proveedores",
+        "none": "Solo países que ningún proveedor cubre"
+      },
+      "showAll": "Mostrar todo",
+      "notForSale": "no a la venta",
+      "suppliersN_one": "{count} proveedor",
+      "suppliersN_other": "{count} proveedores",
+      "noSupplier": "Sin proveedor",
+      "noSupplierHint": "Aún ningún proveedor cubre este país.",
+      "noMatch": "Ningún país coincide.",
+      "dataOnly": "Solo datos",
+      "networks_one": "{count} red",
+      "networks_other": "{count} redes",
+      "networksHint": "Tarifa por red: se muestra la más baja.",
+      "notServed": "Fuera de cobertura",
+      "notServedHint": "El proveedor tiene tarifa aquí pero sus datos maestros no incluyen el país.",
+      "rate": {
+        "data_per_mb": "Datos / MB",
+        "sms": "SMS",
+        "voice_mo": "Voz saliente",
+        "voice_mt": "Voz entrante"
+      },
+      "cheapest": "Tarifa más barata para este país",
+      "empty": "Sin tarifa",
+      "noRate": "Cubre este país, aún sin tarifa en su tarifario.",
+      "note": "Cada proveedor aparece en los países que incluye la cobertura de su ficha, con las tarifas de su tarifario vigente. Las tarifas vacías no se ofrecen (un proveedor solo de datos no tiene SMS ni voz). La más barata de cada tarifa va en verde. Abra una etiqueta para ver o cambiar las tarifas de ese proveedor en el país.",
+      "card": {
+        "sub": "{countries} países · {suppliers} proveedores con sus tarifas"
+      }
     }
   },
   "suppliers": {
     "rateCards": {
       "title": "Tarifarios",
-      "subtitle": "Las tarifas de cada proveedor de un vistazo. Abra una tarjeta para ver el tarifario completo.",
+      "subtitle": "Las tarifas de cada proveedor por país en el maestro, o una ficha por proveedor: abra una para ver la tarifa completa.",
       "compare": "Comparar proveedores",
       "back": "Todos los tarifarios",
       "search": "Buscar un proveedor",
       "group": {
+        "master": "Maestro",
         "suppliers": "Proveedores",
         "s2p": "Proveedores de servicios SIM"
       },
@@ -1950,6 +2008,36 @@
       "empty": {
         "suppliers": "Aún no hay proveedores.",
         "s2p": "Aún no hay perfiles de proveedores de servicios SIM."
+      },
+      "master": {
+        "back": "Maestro de tarifas",
+        "tiles": {
+          "countries": "Países con tarifa",
+          "suppliers_one": "de {count} proveedor",
+          "suppliers_other": "de {count} proveedores",
+          "choice": "Dos o más proveedores",
+          "choiceSub": "países con varias tarifas para elegir",
+          "single": "Un proveedor",
+          "singleSub": "países con tarifa de un solo proveedor"
+        },
+        "search": "Buscar un país o proveedor",
+        "supplier": "Proveedor",
+        "allSuppliers": "Todos los proveedores",
+        "count": "Países: {countries} · tarifas de proveedor: {lines}",
+        "today": "tarifas vigentes el {date}",
+        "only": {
+          "choice": "Solo países con tarifa de dos o más proveedores",
+          "single": "Solo países con tarifa de un solo proveedor"
+        },
+        "empty": "Ningún proveedor tiene todavía una tarifa publicada. Importe la tarifa de un proveedor y sus precios aparecerán aquí.",
+        "suppliersN_one": "{count} proveedor",
+        "suppliersN_other": "{count} proveedores",
+        "networksHint": "Tarifa por red: se muestra la tarifa de red más baja. Modificar muestra todas las redes.",
+        "modify": "Modificar",
+        "view": "Ver",
+        "modifyFor": "Modificar las tarifas de {supplier} para {country}",
+        "viewFor": "Ver las tarifas de {supplier} para {country}",
+        "note": "Cada proveedor con una tarifa publicada para un país aparece debajo de él, con la más barata de cada tarifa marcada en verde. Las tarifas de un proveedor nuevo aparecen aquí en cuanto se publica su tarifa. Modificar abre las tarifas de ese proveedor para el país; publicar un cambio pide confirmación porque llega a las tarifas de los partners y a los catálogos a la venta."
       }
     },
     "status": {
@@ -2333,7 +2421,7 @@
         "countries": "Países con tarifa",
         "networks_one": "más {count} tarifa por red",
         "networks_other": "más {count} tarifas por red",
-        "version": "Vigente",
+        "version": "Versión en vigor",
         "since": "desde {date}",
         "next": "Próximo cambio",
         "noneScheduled": "nada programado",
@@ -2398,7 +2486,7 @@
       },
       "modeHint": {
         "full": "Sustituye todo el tarifario. Los países que no aparezcan dejan de tener tarifa desde esa fecha.",
-        "partial": "Cambia solo los países y redes de la lista. Todo lo demás se queda igual."
+        "partial": "Escriba solo los países y redes que cambian. Al publicarla, se combinan con la versión en vigor en una lista de precios completa, que pasa a ser la única versión en vigor."
       },
       "sourceKind": {
         "upload": "Archivo",
@@ -2409,16 +2497,16 @@
       "state": {
         "draft": "Borrador",
         "scheduled": "Programada",
-        "current": "Vigente",
-        "superseded": "Sustituida",
+        "current": "En vigor",
+        "superseded": "Fuera de línea",
         "withdrawn": "Retirada",
         "published": "Publicada"
       },
       "stateHint": {
         "draft": "Aún no se usa. Edítala y luego publícala.",
         "scheduled": "Publicada. Empieza en su fecha y hasta entonces se puede retirar.",
-        "current": "Publicada y vigente (al menos parte de sus tarifas).",
-        "superseded": "Publicada, pero versiones posteriores sustituyeron todas sus tarifas.",
+        "current": "Publicada y en vigor: es la única versión vigente de este proveedor.",
+        "superseded": "Publicada, ahora fuera de línea: otra versión posterior está en vigor. Puede volver a ponerse en vigor.",
         "withdrawn": "Retirada antes de su fecha. Nunca se usó.",
         "published": "Publicada."
       },
@@ -2562,7 +2650,7 @@
         "empty": "Esta versión aún no tiene líneas."
       },
       "publishTitle": "Publicar la versión {version}",
-      "publishIntro": "Desde el {date} se usarán estas tarifas para este proveedor.",
+      "publishIntro": "Desde el {date} esta versión es la única tarifa en vigor de este proveedor: la versión en vigor ahora queda fuera de línea.",
       "publishFixed": "Una versión publicada no se puede editar. Para cambiarla, crea una versión nueva.",
       "linesTitle_one": "{count} línea",
       "linesTitle_other": "{count} líneas",
@@ -2590,7 +2678,33 @@
       "splitHint": "Pon precio a cada red de este país en su propia fila",
       "addNetwork": "Añadir una fila para otra red de este país",
       "templateButton": "Plantilla de importación",
-      "templateTitle": "¿No conoces el formato? Empieza con la plantilla"
+      "templateTitle": "¿No conoces el formato? Empieza con la plantilla",
+      "live": {
+        "title": "Publicar cambios de tarifas en el sistema en vivo",
+        "intro": "Las tarifas publicadas son lo que cuesta {name} desde su fecha: las tarifas de partners construidas sobre estos costes, los catálogos a la venta y sus márgenes las siguen. Revise los cambios antes de continuar.",
+        "whatChanges": "Qué cambia",
+        "more_one": "y {count} más",
+        "more_other": "y {count} más",
+        "reaches": "Qué usa estas tarifas hoy",
+        "nothingInUse": "Ninguna tarifa de partner ni catálogo a la venta usa todavía este proveedor en estos países.",
+        "partnerCards_one": "{count} tarifa de partner activa",
+        "partnerCards_other": "{count} tarifas de partner activas",
+        "catalogues_one": "{count} catálogo a la venta",
+        "catalogues_other": "{count} catálogos a la venta",
+        "countries_one": "{count} país cambiado",
+        "countries_other": "{count} países cambiados",
+        "follow": "Sus costes y márgenes se mueven con las nuevas tarifas (se muestran como cambios de coste en cada tarifa y catálogo).",
+        "typeName": "Escriba el nombre del proveedor para confirmar: {name}",
+        "agree": "Estoy autorizado a cambiar las tarifas de este proveedor en el sistema en vivo",
+        "go": "Publicar tarifas",
+        "unchanged": "sin cambios de tarifa",
+        "newRate": "nueva",
+        "removed": "ya sin tarifa",
+        "from": "Entra en vigor el {date}.",
+        "goesOffline": "La versión en vigor ahora queda fuera de línea: solo hay una versión en vigor a la vez."
+      },
+      "makeLive": "Volver a poner en vigor",
+      "makeLiveIntro": "Las tarifas de la v{version} vuelven a estar en vigor desde hoy, publicadas como una versión nueva. La versión en vigor ahora queda fuera de línea; los días pasados conservan sus tarifas."
     },
     "compare": {
       "title": "Comparativa de tarifas",
