@@ -288,6 +288,40 @@ class RateComparison(BaseModel):
     countries: list[CompareCountry]
 
 
+class DestinationSupplierInfo(BaseModel):
+    id: str
+    code: str
+    name: str
+    status: str
+    data_only: bool  # voice and SMS rates are always empty
+
+
+class DestinationSupplier(RateValues):
+    """One supplier at a destination: whether its master data says it serves the country,
+    and its rates in force there (empty when it has no rate for the country)."""
+
+    supplier_id: str
+    served: bool
+    priced: bool
+    currency: str | None
+    networks: int
+    effective_from: date | None
+
+
+class DestinationCountry(BaseModel):
+    iso2: str
+    name: str
+    continent: str
+    active: bool  # offered for sale in the country master
+    suppliers: list[DestinationSupplier]
+
+
+class DestinationRates(BaseModel):
+    on: date
+    suppliers: list[DestinationSupplierInfo]
+    countries: list[DestinationCountry]
+
+
 class ImpactCatalogue(BaseModel):
     id: str
     name: str
@@ -592,16 +626,12 @@ def rates_overview(db: DbDep, ctx: ViewCtx) -> list[OverviewItem]:
     return out
 
 
-@router.get("/rates/compare", response_model=RateComparison)
-def compare_suppliers(
-    db: DbDep,
-    ctx: ViewCtx,
-    on: Annotated[date | None, Query()] = None,
-    include_inactive: Annotated[bool, Query()] = False,
-) -> RateComparison:
-    """The rates in force on a day at every supplier, side by side per country. Where a
-    supplier only has network lines in a country, the lowest of them is shown."""
-    day = on or _today()
+def _compared(
+    db: Session, day: date, include_inactive: bool
+) -> tuple[list[Supplier], dict[str, list[CompareOffer]], list[CompareSupplier]]:
+    """Every supplier's rates in force on a day, per country. Where a supplier only has network
+    lines in a country, the lowest of them is shown. Returns the suppliers looked at, the offers
+    per country and the suppliers that have rates."""
     # Suppliers only: S2P profiles have rate cards of their own and are not compared here.
     plain = select(Supplier).where(Supplier.kind.not_in(("s2p", "s2p_profile")))
     sups = [s for s in db.scalars(plain.order_by(Supplier.name))
@@ -634,8 +664,69 @@ def compare_suppliers(
             ))  # fmt: skip
         out_sups.append(CompareSupplier(id=s.id, code=s.code, name=s.name, status=s.status,
                                         currencies=sorted(currencies)))  # fmt: skip
+    return sups, countries, out_sups
+
+
+@router.get("/rates/compare", response_model=RateComparison)
+def compare_suppliers(
+    db: DbDep,
+    ctx: ViewCtx,
+    on: Annotated[date | None, Query()] = None,
+    include_inactive: Annotated[bool, Query()] = False,
+) -> RateComparison:
+    """The rates in force on a day at every supplier, side by side per country. Where a
+    supplier only has network lines in a country, the lowest of them is shown."""
+    day = on or _today()
+    _, countries, out_sups = _compared(db, day, include_inactive)
     return RateComparison(on=day, suppliers=out_sups, countries=[
         CompareCountry(iso2=k, offers=v) for k, v in sorted(countries.items())])  # fmt: skip
+
+
+def _data_only(s: Supplier) -> bool:
+    return bool(s.plan_types) and set(s.plan_types) <= {"data"}
+
+
+@router.get("/rates/destinations", response_model=DestinationRates)
+def destination_rates(
+    db: DbDep,
+    ctx: ViewCtx,
+    on: Annotated[date | None, Query()] = None,
+    include_inactive: Annotated[bool, Query()] = False,
+) -> DestinationRates:
+    """Every country in the country master as a destination, with each supplier that serves it
+    (its coverage in the supplier master) or has a rate for it, and that supplier's rates in
+    force on the day. Countries no supplier serves are listed too, with no suppliers. A
+    data-only supplier's voice and SMS rates are always empty."""
+    day = on or _today()
+    sups, offers, _ = _compared(db, day, include_inactive)
+    by_id = {s.id: s for s in sups}
+    served: dict[str, set[str]] = {}
+    for s in sups:
+        for cov in s.coverage:
+            if cov.is_active:
+                served.setdefault(cov.country_iso2, set()).add(s.id)
+    out: list[DestinationCountry] = []
+    for c in db.scalars(select(GeoCountry).order_by(GeoCountry.name)):
+        priced = {o.supplier_id: o for o in offers.get(c.iso2, [])}
+        here = served.get(c.iso2, set())
+        lines: list[DestinationSupplier] = []
+        for sid in sorted(here | set(priced), key=lambda i: by_id[i].name.lower()):
+            o = priced.get(sid)
+            data_only = _data_only(by_id[sid])
+            vals = {r: (None if o is None or (data_only and r != "data_per_mb")
+                        else getattr(o, r)) for r in svc.RATES}  # fmt: skip
+            lines.append(DestinationSupplier(
+                supplier_id=sid, served=sid in here, priced=o is not None,
+                currency=o.currency if o else None, networks=o.networks if o else 0,
+                effective_from=o.effective_from if o else None, **vals,
+            ))  # fmt: skip
+        out.append(DestinationCountry(iso2=c.iso2, name=c.name, continent=c.continent,
+                                      active=c.is_active, suppliers=lines))  # fmt: skip
+    used = {ln.supplier_id for c in out for ln in c.suppliers}
+    return DestinationRates(on=day, suppliers=[
+        DestinationSupplierInfo(id=s.id, code=s.code, name=s.name, status=s.status,
+                                data_only=_data_only(s))
+        for s in sups if s.id in used], countries=out)  # fmt: skip
 
 
 @router.post("/rates/legacy/import", response_model=LegacyRatesResult)

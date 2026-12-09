@@ -7,6 +7,7 @@ export const KNOWN_ROUTES: { path: string; label: string }[] = [
   { path: "/master-data/countries", label: "Countries" },
   { path: "/master-data/regions", label: "Regions" },
   { path: "/master-data/payment-gateways", label: "Payment gateways" },
+  { path: "/master-data/destination-rates", label: "Destination rates" },
   { path: "/suppliers", label: "Suppliers" },
   { path: "/suppliers/rates", label: "Rate cards" },
   { path: "/suppliers/rates/compare", label: "Rate comparison" },

@@ -1632,6 +1632,61 @@
       "mccmncHint": "Optional, 5 or 6 digits each, separated by commas.",
       "inUse": "In use",
       "off": "Not in use"
+    },
+    "destinations": {
+      "title": "Destination rates",
+      "subtitle": "Every country with the suppliers that serve it and their rates in force today",
+      "filterHint": "Show only these countries",
+      "tiles": {
+        "all": "Countries",
+        "allSub_one": "{count} supplier",
+        "allSub_other": "{count} suppliers",
+        "served": "With a supplier",
+        "servedSub": "served by at least one supplier",
+        "choice": "Two or more suppliers",
+        "choiceSub": "a choice of supplier",
+        "none": "No supplier",
+        "noneSub": "no supplier serves them yet"
+      },
+      "search": "Find a country or supplier",
+      "continent": "Continent",
+      "allContinents": "All continents",
+      "supplier": "Supplier",
+      "allSuppliers": "All suppliers",
+      "count_one": "{count} country",
+      "count_other": "{count} countries",
+      "today": "rates in force on {date}",
+      "only": {
+        "served": "Showing only countries a supplier serves",
+        "choice": "Showing only countries two or more suppliers serve",
+        "none": "Showing only countries no supplier serves"
+      },
+      "showAll": "Show all",
+      "notForSale": "not for sale",
+      "suppliersN_one": "{count} supplier",
+      "suppliersN_other": "{count} suppliers",
+      "noSupplier": "No supplier",
+      "noSupplierHint": "No supplier serves this country yet.",
+      "noMatch": "No country matches.",
+      "dataOnly": "Data only",
+      "networks_one": "{count} network",
+      "networks_other": "{count} networks",
+      "networksHint": "Priced per network: the lowest network rate is shown.",
+      "notServed": "Not in coverage",
+      "notServedHint": "The supplier has a rate here but its master data does not list the country.",
+      "rate": {
+        "data_per_mb": "Data / MB",
+        "sms": "SMS",
+        "voice_mo": "Voice out",
+        "voice_mt": "Voice in"
+      },
+      "cheapest": "Cheapest rate for this country",
+      "empty": "No rate",
+      "noRate": "Serves this country, no rate on its rate card yet.",
+      "note": "A supplier is listed under every country its supplier master coverage includes, with the rates of its live rate card. Empty rates are not offered (a data-only supplier has no SMS or voice). The cheapest of each rate is in green. Open a tag to see or change that supplier's rates for the country.",
+      "card": {
+        "sub": "{countries} countries · {suppliers} suppliers with their rates"
+      }
     }
   },
   "suppliers": {

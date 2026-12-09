@@ -9,6 +9,7 @@ import { useCatalog } from "@/i18n/catalog";
 import { cx } from "@/ui";
 import { AutomationPanel } from "@/modules/automation/AutomationPanel";
 import { CommerceSection } from "./CommerceSection";
+import { DestinationRatesCard } from "./DestinationRatesCard";
 import { OpsDashboard } from "./OpsDashboard";
 
 function greeting(d = new Date()) {
@@ -31,6 +32,7 @@ export function DashboardPage() {
       {me && !ops && <div className="mb-8 max-w-xl"><WelcomeCard me={me} /></div>}
       {me && !ops && <CommerceSection />}
       {me && ops && <OpsDashboard me={me} />}
+      {me?.tenant_type === "platform" && me.permissions.includes("suppliers.view") && <DestinationRatesCard />}
       {me?.permissions.includes("automation.view") && <AutomationPanel />}
 
       {shortcuts.length > 0 && (

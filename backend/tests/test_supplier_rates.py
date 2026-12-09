@@ -566,3 +566,50 @@ def test_old_changes_only_versions_fold_into_one_live(admin: Session, settings: 
     then = (TODAY - timedelta(days=1)).isoformat()
     old = _by_country(admin.get(f"{API}/{sid}/rates", params={"on": then}).json()["lines"])
     assert set(old) == {"US", "GB"} and old["GB"]["data_per_mb"] == 0.004
+
+
+def test_destination_rates_list_every_country(admin: Session) -> None:
+    full = _supplier(admin)
+    admin.put(f"{API}/{full}/services", json={"services": ["data", "voice", "sms"],
+              "sim_types": ["esim"], "smdp_address": "smdp.globetel.example.com"})  # fmt: skip
+    admin.put(f"{API}/{full}/coverage", json={"countries": [
+        {"country_iso2": "US"}, {"country_iso2": "DE"}, {"country_iso2": "FR"}]})  # fmt: skip
+    _post_lines(admin, full, "full", [
+        {"country_iso2": "US", "data_per_mb": 0.005, "sms": 0.001, "voice_mo": 0.02,
+         "voice_mt": 0.015},
+        {"country_iso2": "DE", "data_per_mb": 0.004, "sms": 0.002},
+    ])  # fmt: skip
+    data = _supplier(admin, name="Aero Data", code="aero", short_name="Aero")
+    admin.put(f"{API}/{data}/services", json={"services": ["data"], "sim_types": ["esim"]})
+    admin.put(f"{API}/{data}/coverage", json={"countries": [{"country_iso2": "US"}]})
+    # A data-only supplier's card may still carry a voice rate: it is never shown.
+    _post_lines(admin, data, "full", [
+        {"country_iso2": "US", "data_per_mb": 0.003, "voice_mo": 0.5},
+    ])  # fmt: skip
+
+    r = admin.get(f"{API}/rates/destinations")
+    assert r.status_code == 200, r.text
+    out = r.json()
+    countries = {c["iso2"]: c for c in out["countries"]}
+    assert {"US", "DE", "FR", "BR", "AQ"} <= set(countries)  # every country is listed
+    assert countries["BR"]["suppliers"] == [] and countries["AQ"]["active"] is False
+    sups = {s["id"]: s for s in out["suppliers"]}
+    assert sups[data]["data_only"] is True and sups[full]["data_only"] is False
+
+    us = {s["supplier_id"]: s for s in countries["US"]["suppliers"]}
+    assert list(us) == [data, full]  # by name
+    assert (us[full]["data_per_mb"], us[full]["sms"], us[full]["voice_mo"]) == (0.005, 0.001, 0.02)
+    assert us[data]["data_per_mb"] == 0.003
+    assert (us[data]["sms"], us[data]["voice_mo"], us[data]["voice_mt"]) == (None, None, None)
+    assert all(s["served"] and s["priced"] for s in us.values())
+
+    de = countries["DE"]["suppliers"]
+    assert [(s["data_per_mb"], s["sms"], s["voice_mo"]) for s in de] == [(0.004, 0.002, None)]
+    # Served by master data but no rate yet: the tag shows, the rates are empty.
+    (fr,) = countries["FR"]["suppliers"]
+    assert (
+        fr["served"] and not fr["priced"] and fr["data_per_mb"] is None and fr["currency"] is None
+    )
+
+    _, acme = partner_with_admin(admin, "Acme")
+    assert acme.get(f"{API}/rates/destinations").status_code == 403

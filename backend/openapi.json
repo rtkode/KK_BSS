@@ -5469,6 +5469,67 @@
         }
       }
     },
+    "/api/v1/suppliers/rates/destinations": {
+      "get": {
+        "tags": [
+          "supplier rates"
+        ],
+        "summary": "Destination Rates",
+        "description": "Every country in the country master as a destination, with each supplier that serves it\n(its coverage in the supplier master) or has a rate for it, and that supplier's rates in\nforce on the day. Countries no supplier serves are listed too, with no suppliers. A\ndata-only supplier's voice and SMS rates are always empty.",
+        "operationId": "destination_rates_api_v1_suppliers_rates_destinations_get",
+        "parameters": [
+          {
+            "name": "on",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "On"
+            }
+          },
+          {
+            "name": "include_inactive",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Inactive"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DestinationRates"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/suppliers/rates/legacy/import": {
       "post": {
         "tags": [
@@ -42178,6 +42239,203 @@
           "defaults"
         ],
         "title": "DefaultsOut"
+      },
+      "DestinationCountry": {
+        "properties": {
+          "iso2": {
+            "type": "string",
+            "title": "Iso2"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "continent": {
+            "type": "string",
+            "title": "Continent"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "suppliers": {
+            "items": {
+              "$ref": "#/components/schemas/DestinationSupplier"
+            },
+            "type": "array",
+            "title": "Suppliers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "iso2",
+          "name",
+          "continent",
+          "active",
+          "suppliers"
+        ],
+        "title": "DestinationCountry"
+      },
+      "DestinationRates": {
+        "properties": {
+          "on": {
+            "type": "string",
+            "format": "date",
+            "title": "On"
+          },
+          "suppliers": {
+            "items": {
+              "$ref": "#/components/schemas/DestinationSupplierInfo"
+            },
+            "type": "array",
+            "title": "Suppliers"
+          },
+          "countries": {
+            "items": {
+              "$ref": "#/components/schemas/DestinationCountry"
+            },
+            "type": "array",
+            "title": "Countries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "on",
+          "suppliers",
+          "countries"
+        ],
+        "title": "DestinationRates"
+      },
+      "DestinationSupplier": {
+        "properties": {
+          "data_per_mb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Per Mb"
+          },
+          "sms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sms"
+          },
+          "voice_mo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Mo"
+          },
+          "voice_mt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Mt"
+          },
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id"
+          },
+          "served": {
+            "type": "boolean",
+            "title": "Served"
+          },
+          "priced": {
+            "type": "boolean",
+            "title": "Priced"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "networks": {
+            "type": "integer",
+            "title": "Networks"
+          },
+          "effective_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective From"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier_id",
+          "served",
+          "priced",
+          "currency",
+          "networks",
+          "effective_from"
+        ],
+        "title": "DestinationSupplier",
+        "description": "One supplier at a destination: whether its master data says it serves the country,\nand its rates in force there (empty when it has no rate for the country)."
+      },
+      "DestinationSupplierInfo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "data_only": {
+            "type": "boolean",
+            "title": "Data Only"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "status",
+          "data_only"
+        ],
+        "title": "DestinationSupplierInfo"
       },
       "DiagnosisOut": {
         "properties": {

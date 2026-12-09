@@ -62,6 +62,7 @@ import { Gate } from "./Gate";
 import { Need } from "./Need";
 import { CountriesPage } from "@/modules/geo/CountriesPage";
 import { RegionsPage } from "@/modules/geo/RegionsPage";
+import { DestinationRatesPage } from "@/modules/geo/DestinationRatesPage";
 import { SuppliersPage } from "@/modules/suppliers/SuppliersPage";
 import { SupplierPage } from "@/modules/suppliers/SupplierPage";
 import { SupplierWizard } from "@/modules/suppliers/SupplierWizard";
@@ -151,6 +152,7 @@ export function App() {
         <Route path="settings/menu" element={<Need any={["platform.settings.manage"]} platform><MenuPage /></Need>} />
         <Route path="master-data/countries" element={<Need any={["masters.view"]}><CountriesPage /></Need>} />
         <Route path="master-data/regions" element={<Need any={["masters.view"]}><RegionsPage /></Need>} />
+        <Route path="master-data/destination-rates" element={<Need any={["suppliers.view"]} platform><DestinationRatesPage /></Need>} />
         <Route path="master-data/payment-gateways" element={<Need any={["payments.gateways"]} platform><GatewaysPage /></Need>} />
         <Route path="master-data/payment-gateways/new" element={<Need any={["payments.gateways"]} platform><GatewayWizard /></Need>} />
         <Route path="master-data/payment-gateways/:gatewayId" element={<Need any={["payments.gateways"]} platform><GatewayWizard /></Need>} />

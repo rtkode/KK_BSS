@@ -1923,6 +1923,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/suppliers/rates/destinations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Destination Rates
+         * @description Every country in the country master as a destination, with each supplier that serves it
+         *     (its coverage in the supplier master) or has a rate for it, and that supplier's rates in
+         *     force on the day. Countries no supplier serves are listed too, with no suppliers. A
+         *     data-only supplier's voice and SMS rates are always empty.
+         */
+        get: operations["destination_rates_api_v1_suppliers_rates_destinations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/suppliers/rates/legacy/import": {
         parameters: {
             query?: never;
@@ -12777,6 +12800,71 @@ export interface components {
             defaults: {
                 [key: string]: string;
             };
+        };
+        /** DestinationCountry */
+        DestinationCountry: {
+            /** Iso2 */
+            iso2: string;
+            /** Name */
+            name: string;
+            /** Continent */
+            continent: string;
+            /** Active */
+            active: boolean;
+            /** Suppliers */
+            suppliers: components["schemas"]["DestinationSupplier"][];
+        };
+        /** DestinationRates */
+        DestinationRates: {
+            /**
+             * On
+             * Format: date
+             */
+            on: string;
+            /** Suppliers */
+            suppliers: components["schemas"]["DestinationSupplierInfo"][];
+            /** Countries */
+            countries: components["schemas"]["DestinationCountry"][];
+        };
+        /**
+         * DestinationSupplier
+         * @description One supplier at a destination: whether its master data says it serves the country,
+         *     and its rates in force there (empty when it has no rate for the country).
+         */
+        DestinationSupplier: {
+            /** Data Per Mb */
+            data_per_mb?: number | null;
+            /** Sms */
+            sms?: number | null;
+            /** Voice Mo */
+            voice_mo?: number | null;
+            /** Voice Mt */
+            voice_mt?: number | null;
+            /** Supplier Id */
+            supplier_id: string;
+            /** Served */
+            served: boolean;
+            /** Priced */
+            priced: boolean;
+            /** Currency */
+            currency: string | null;
+            /** Networks */
+            networks: number;
+            /** Effective From */
+            effective_from: string | null;
+        };
+        /** DestinationSupplierInfo */
+        DestinationSupplierInfo: {
+            /** Id */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Data Only */
+            data_only: boolean;
         };
         /** DiagnosisOut */
         DiagnosisOut: {
@@ -25012,6 +25100,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RateComparison"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    destination_rates_api_v1_suppliers_rates_destinations_get: {
+        parameters: {
+            query?: {
+                on?: string | null;
+                include_inactive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DestinationRates"];
                 };
             };
             /** @description Validation Error */
