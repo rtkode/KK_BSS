@@ -3678,6 +3678,10 @@
         "payments": {
           "title": "Pagos configurados",
           "hint": "Activa una pasarela de pago para que su tienda pueda cobrar."
+        },
+        "rates_current": {
+          "title": "Tarifa al día",
+          "hint": "Las tarifas del proveedor cambiaron: actualiza la tarifa, con los mismos márgenes."
         }
       }
     },
@@ -4567,7 +4571,19 @@
       "rules": "Solo hay una tarifa activa a la vez; activar otra la retira. Las tarifas activas y retiradas no cambian: usa Cambiar precios para empezar un borrador nuevo.",
       "activeSince": "activa desde {date} por {who}",
       "retired": "Retirada {date}",
-      "created": "Creada {date}"
+      "created": "Creada {date}",
+      "changedSuppliers_one": "Las tarifas del proveedor cambiaron en {count} línea desde que se creó la v{version}.",
+      "changedSuppliers_other": "Las tarifas del proveedor cambiaron en {count} líneas desde que se creó la v{version}.",
+      "changedParent_one": "El socio superior cambió sus tarifas en {count} línea desde que se creó la v{version}.",
+      "changedParent_other": "El socio superior cambió sus tarifas en {count} líneas desde que se creó la v{version}.",
+      "changedHint": "Actualiza la tarifa a los costes de hoy. Los márgenes se mantienen; los precios escritos a mano no cambian. Entra en vigor como nueva versión y sustituye a esta.",
+      "changedAbove": "La cuenta superior de este socio fija sus tarifas y actualizará la tarifa.",
+      "update": "Actualizar tarifas, mantener márgenes",
+      "updateAnyway": "Actualizar de todos modos",
+      "updateBelow_one": "Con los nuevos costes {count} línea vende por debajo del coste. Revísala o actualiza de todos modos.",
+      "updateBelow_other": "Con los nuevos costes {count} líneas venden por debajo del coste. Revísalas o actualiza de todos modos.",
+      "review": "Ver qué cambió",
+      "updated": "Tarifas actualizadas: la v{version} está en uso, con los mismos márgenes."
     },
     "col": {
       "card": "Tarifa",
@@ -4619,7 +4635,15 @@
       "servicesHint": "Los servicios no marcados empiezan sin vender; puedes ponerles precio después.",
       "name": "Nombre",
       "namePlaceholder": "p. ej. Precios de lanzamiento 2027",
-      "go": "Crear borrador"
+      "go": "Crear borrador",
+      "replace": "Sustituir la v{version} ahora",
+      "activateNow": "Hacerla ya la tarifa del socio",
+      "activateHint": "Las tarifas del proveedor más este margen pasan a ser lo que paga el socio de inmediato. La tarifa en uso se guarda como inactiva.",
+      "draftHint": "Se guarda como borrador para revisarla y activarla después.",
+      "below_one": "{count} línea vende por debajo del coste con este margen. Cambia el margen o créala de todos modos.",
+      "below_other": "{count} líneas venden por debajo del coste con este margen. Cambia el margen o créala de todos modos.",
+      "goAnyway": "Crear de todos modos",
+      "goLive": "Crear y usar"
     },
     "import": {
       "title": "Importar una tarifa para {name}",

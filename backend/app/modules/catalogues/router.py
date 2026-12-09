@@ -577,6 +577,17 @@ def _apply(db: Session, c: PartnerCatalogue, body: CatalogueIn, rc: _Ctx) -> Non
         raise _bad("The image address must start with http:// or https://.")
     if rc.card is None:
         raise _bad("This account has no active rate card, so there is nothing to cost bundles at.")
+    # A catalogue is the supplier's rates plus margin: it needs a supplier given to the account.
+    if not body.supplier_id:
+        raise _bad("Pick a supplier: a catalogue is built on one of the account's suppliers.")
+    t = db.get(Tenant, c.tenant_id)
+    if (
+        t is not None
+        and t.parent_id is not None
+        and body.supplier_id not in (partners.assigned_supplier_ids(db, t.id))
+    ):
+        raise _bad("This supplier isn't given to the account: add it on the partner's "
+                   "Suppliers tab first.")  # fmt: skip
     table = rc.table.get(body.supplier_id)
     if table is None:
         raise _bad("Pick a supplier on this account's active rate card.")

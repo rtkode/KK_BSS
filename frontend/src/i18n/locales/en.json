@@ -3412,6 +3412,10 @@
         "payments": {
           "title": "Payments set up",
           "hint": "Switch on a payment gateway so its shop can take payments."
+        },
+        "rates_current": {
+          "title": "Rate card up to date",
+          "hint": "Supplier rates changed: update the card, margins kept."
         }
       }
     },
@@ -4301,7 +4305,19 @@
       "rules": "Only one card is active at a time; activating another retires it. Active and retired cards never change: use Change prices to start a new draft from one.",
       "activeSince": "active since {date} by {who}",
       "retired": "Retired {date}",
-      "created": "Created {date}"
+      "created": "Created {date}",
+      "changedSuppliers_one": "Supplier rates changed on {count} line since v{version} was built.",
+      "changedSuppliers_other": "Supplier rates changed on {count} lines since v{version} was built.",
+      "changedParent_one": "The partner above changed its rates on {count} line since v{version} was built.",
+      "changedParent_other": "The partner above changed its rates on {count} lines since v{version} was built.",
+      "changedHint": "Update the card to today's costs. Margins stay the same; prices typed in by hand don't move. It goes live as a new version and replaces this one.",
+      "changedAbove": "The account above this partner sets its rates and will update the card.",
+      "update": "Update rates, keep margins",
+      "updateAnyway": "Update anyway",
+      "updateBelow_one": "With the new costs {count} line sells below cost. Check it, or update anyway.",
+      "updateBelow_other": "With the new costs {count} lines sell below cost. Check them, or update anyway.",
+      "review": "See what changed",
+      "updated": "Rates updated: v{version} is now in use, with the same margins."
     },
     "col": {
       "card": "Card",
@@ -4353,7 +4369,15 @@
       "servicesHint": "Services left out start unsold; you can price them later in the card.",
       "name": "Name",
       "namePlaceholder": "e.g. Launch prices 2027",
-      "go": "Build draft"
+      "go": "Build draft",
+      "replace": "Replace v{version} now",
+      "activateNow": "Make it the partner's rate card now",
+      "activateHint": "The supplier rates plus this margin become what the partner pays straight away. The card in use is kept as inactive.",
+      "draftHint": "Saved as a draft to check and activate later.",
+      "below_one": "{count} line sells below cost with this margin. Change the margin, or build it anyway.",
+      "below_other": "{count} lines sell below cost with this margin. Change the margin, or build it anyway.",
+      "goAnyway": "Build anyway",
+      "goLive": "Build and use it"
     },
     "import": {
       "title": "Import a rate card for {name}",

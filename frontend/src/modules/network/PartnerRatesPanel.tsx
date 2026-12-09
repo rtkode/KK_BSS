@@ -1,12 +1,19 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, CircleAlert, Copy, FileSpreadsheet, Plus, Sparkles, UploadCloud } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, CircleAlert, Copy, FileSpreadsheet, Plus, RefreshCw, Sparkles, UploadCloud } from "lucide-react";
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { api, call, type Schemas } from "@/api/client";
+import { ApiError, api, call, type Schemas } from "@/api/client";
 import { useT } from "@/i18n";
 import { Alert, Button, Card, Modal, Spinner, cx, fmtDate } from "@/ui";
 import { partnerKeys, type Partner } from "./partners";
 import { CardStatus, RATE_FIELDS, fmtMarkup, prKeys, usePartnerRates, type PartnerCard, type PartnerRates, type RateField } from "./rates";
+
+/** How many lines a 409 says sell below cost (["below_cost:<n>", ...]), else 0. */
+export function belowCost(e: unknown): number {
+  if (!(e instanceof ApiError) || e.status !== 409 || !Array.isArray(e.detail)) return 0;
+  const m = /^below_cost:(\d+)$/.exec(String(e.detail[0] ?? ""));
+  return m ? Number(m[1]) : 0;
+}
 
 /** A partner's rate cards: the active one first, building a new one, importing one. Used on the
  * partner page (Rate cards tab) and in the setup wizard's rate card step. */
@@ -20,6 +27,13 @@ export function PartnerRatesPanel({ p, compact }: { p: Partner; compact?: boolea
     mutationFn: (id: string) => call(api.POST("/api/v1/partners/{tenant_id}/rate-cards/{card_id}/copy", { params: { path: { tenant_id: p.id, card_id: id } }, body: { refresh_costs: true } })),
     onSuccess: (c) => { void qc.invalidateQueries({ queryKey: prKeys.all }); nav(`/network/${p.id}/rate-cards/${c.id}`); },
   });
+  // The suppliers' rates changed under the card in use: a new version on today's costs, same
+  // margins, replacing it at once. Only the account above the partner can do it.
+  const update = useMutation({
+    mutationFn: ({ id, accept }: { id: string; accept: boolean }) => call(api.POST("/api/v1/partners/{tenant_id}/rate-cards/{card_id}/update-rates", { params: { path: { tenant_id: p.id, card_id: id } }, body: { accept_below_cost: accept } })),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: prKeys.all }); void qc.invalidateQueries({ queryKey: partnerKeys.all }); },
+  });
+  const updateBelow = belowCost(update.error);
 
   if (q.isPending) return <Spinner />;
   if (q.error) return <Alert>{q.error.message}</Alert>;
@@ -47,6 +61,26 @@ export function PartnerRatesPanel({ p, compact }: { p: Partner; compact?: boolea
         <p className="-mt-1 mb-4 text-sm text-slate-500">
           {d.source === "suppliers" ? t("prates.panel.introSuppliers") : t("prates.panel.introParent")}
         </p>
+        {active && active.cost_changes > 0 && (
+          <div className="mb-4 flex flex-wrap items-start gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200" data-testid="rates-changed">
+            <RefreshCw className="mt-0.5 size-4 shrink-0 text-amber-600" />
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">{t(d.source === "suppliers" ? "prates.panel.changedSuppliers" : "prates.panel.changedParent", { count: active.cost_changes, version: active.version })}</p>
+              <p className="mt-0.5 text-amber-800">{manage ? t("prates.panel.changedHint") : t("prates.panel.changedAbove")}</p>
+              {updateBelow > 0 && <p className="mt-1 font-medium text-red-700">{t("prates.panel.updateBelow", { count: updateBelow })}</p>}
+              {update.error && !updateBelow && <div className="mt-2"><Alert>{update.error.message}</Alert></div>}
+            </div>
+            {manage && (
+              <div className="flex gap-2">
+                <Button variant="secondary" onClick={() => open(active)}>{t("prates.panel.review")}</Button>
+                <Button busy={update.isPending} variant={updateBelow ? "danger" : "primary"} onClick={() => update.mutate({ id: active.id, accept: updateBelow > 0 })}>
+                  <RefreshCw className="size-4" />{updateBelow ? t("prates.panel.updateAnyway") : t("prates.panel.update")}
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+        {update.isSuccess && <div className="mb-4"><Alert tone="info">{t("prates.panel.updated", { version: update.data.version })}</Alert></div>}
         {active ? <ActiveCard c={active} onOpen={() => open(active)} onCopy={manage ? () => copy.mutate(active.id) : undefined} busy={copy.isPending} /> : null}
         {copy.error && <div className="mt-3"><Alert>{copy.error.message}</Alert></div>}
         {others.length > 0 && (
@@ -192,10 +226,13 @@ function BuildDialog({ p, d, onClose }: { p: Partner; d: PartnerRates; onClose: 
   const [round, setRound] = useState<string>("4");
   const [rates, setRates] = useState<Set<RateField>>(new Set(RATE_FIELDS));
   const [name, setName] = useState("");
+  const live = d.cards.find((c) => c.status === "active");
+  // Build and put it in use at once, replacing the card in use (new margins on the supplier rates).
+  const [activate, setActivate] = useState(true);
   const create = useMutation({
-    mutationFn: () => call(api.POST("/api/v1/partners/{tenant_id}/rate-cards", {
+    mutationFn: (accept: boolean) => call(api.POST("/api/v1/partners/{tenant_id}/rate-cards", {
       params: { path: { tenant_id: p.id } },
-      body: { name: name.trim() || null, supplier_ids: suppliers, rates: [...rates], margin: { kind, value: Number(value || 0), round: round === "" ? null : Number(round) } },
+      body: { name: name.trim() || null, supplier_ids: suppliers, rates: [...rates], margin: { kind, value: Number(value || 0), round: round === "" ? null : Number(round) }, activate, accept_below_cost: accept },
     })),
     onSuccess: (c) => { void qc.invalidateQueries({ queryKey: prKeys.all }); void qc.invalidateQueries({ queryKey: partnerKeys.all }); nav(`/network/${p.id}/rate-cards/${c.id}`); },
   });
@@ -204,7 +241,7 @@ function BuildDialog({ p, d, onClose }: { p: Partner; d: PartnerRates; onClose: 
   const ex = Math.max(0, kind === "pct" ? example * (1 + v / 100) : example + v);
   return (
     <Modal title={t("prates.build.title", { name: p.name })} onClose={onClose} wide>
-      <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
+      <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); create.mutate(belowCost(create.error) > 0); }}>
         <section>
           <h3 className="mb-1 text-sm font-medium text-slate-700">{d.source === "suppliers" ? t("prates.build.suppliers") : t("prates.build.parentSuppliers")}</h3>
           <p className="mb-2 text-xs text-slate-500">{d.source === "suppliers" ? t("prates.build.suppliersHint") : t("prates.build.parentHint")}</p>
@@ -249,10 +286,15 @@ function BuildDialog({ p, d, onClose }: { p: Partner; d: PartnerRates; onClose: 
         <label className="block text-sm"><span className="mb-1 block font-medium text-slate-700">{t("prates.build.name")}</span>
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder={t("prates.build.namePlaceholder")} className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand focus:ring-2 focus:ring-brand/30" />
         </label>
-        {create.error && <Alert>{create.error.message}</Alert>}
+        <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-sm">
+          <input type="checkbox" className="mt-0.5 size-4 accent-[var(--brand-primary)]" checked={activate} onChange={(e) => { setActivate(e.target.checked); create.reset(); }} />
+          <span><span className="font-medium text-slate-800">{live ? t("prates.build.replace", { version: live.version }) : t("prates.build.activateNow")}</span>
+            <span className="block text-xs text-slate-500">{activate ? t("prates.build.activateHint") : t("prates.build.draftHint")}</span></span>
+        </label>
+        {create.error && (belowCost(create.error) ? <Alert>{t("prates.build.below", { count: belowCost(create.error) })}</Alert> : <Alert>{create.error.message}</Alert>)}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
-          <Button type="submit" busy={create.isPending} disabled={!suppliers.length && d.source === "suppliers"}><Sparkles className="size-4" />{t("prates.build.go")}</Button>
+          <Button type="submit" busy={create.isPending} variant={belowCost(create.error) ? "danger" : "primary"} disabled={!suppliers.length && d.source === "suppliers"}><Sparkles className="size-4" />{belowCost(create.error) ? t("prates.build.goAnyway") : activate ? t("prates.build.goLive") : t("prates.build.go")}</Button>
         </div>
       </form>
     </Modal>

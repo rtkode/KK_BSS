@@ -6605,6 +6605,69 @@
         }
       }
     },
+    "/api/v1/partners/{tenant_id}/rate-cards/{card_id}/update-rates": {
+      "post": {
+        "tags": [
+          "partner rates"
+        ],
+        "summary": "Update Rates",
+        "description": "The suppliers' rates changed under the partner's card: put today's costs on it, keeping\nevery margin (prices typed in stay as they are), as a new version that replaces it at once.\nOnly the account above the partner (the one that sets its card) can do it.",
+        "operationId": "update_rates_api_v1_partners__tenant_id__rate_cards__card_id__update_rates_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRatesIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/partners/{tenant_id}/rate-cards/{card_id}/deactivate": {
       "post": {
         "tags": [
@@ -33509,16 +33572,17 @@
           "health": {
             "$ref": "#/components/schemas/CardHealth"
           },
+          "cost_changes": {
+            "type": "integer",
+            "title": "Cost Changes",
+            "default": 0
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/LineOut"
             },
             "type": "array",
             "title": "Lines"
-          },
-          "cost_changes": {
-            "type": "integer",
-            "title": "Cost Changes"
           },
           "editable": {
             "type": "boolean",
@@ -33546,7 +33610,6 @@
           "retired_at",
           "health",
           "lines",
-          "cost_changes",
           "editable"
         ],
         "title": "CardDetail"
@@ -33819,6 +33882,11 @@
           },
           "health": {
             "$ref": "#/components/schemas/CardHealth"
+          },
+          "cost_changes": {
+            "type": "integer",
+            "title": "Cost Changes",
+            "default": 0
           }
         },
         "type": "object",
@@ -39965,6 +40033,16 @@
               }
             ],
             "title": "Notes"
+          },
+          "activate": {
+            "type": "boolean",
+            "title": "Activate",
+            "default": false
+          },
+          "accept_below_cost": {
+            "type": "boolean",
+            "title": "Accept Below Cost",
+            "default": false
           }
         },
         "type": "object",
@@ -68200,6 +68278,17 @@
           "created_at"
         ],
         "title": "UnsubscribeRow"
+      },
+      "UpdateRatesIn": {
+        "properties": {
+          "accept_below_cost": {
+            "type": "boolean",
+            "title": "Accept Below Cost",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "UpdateRatesIn"
       },
       "Usage": {
         "properties": {

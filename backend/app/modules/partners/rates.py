@@ -95,6 +95,9 @@ class CardSummary(BaseModel):
     activated_by: str | None
     retired_at: datetime | None
     health: CardHealth
+    # Lines whose cost moved since the card was built: the suppliers' (or the partner above's)
+    # rates changed. On the active card that is the alert to update it, margins kept.
+    cost_changes: int = 0
 
 
 class LineOut(BaseModel):
@@ -113,7 +116,6 @@ class LineOut(BaseModel):
 
 class CardDetail(CardSummary):
     lines: list[LineOut]
-    cost_changes: int
     editable: bool
 
 
@@ -145,6 +147,9 @@ class CreateIn(BaseModel):
     margin: Rule = Field(default_factory=lambda: Rule(kind="pct", value=0))
     rates: list[RateKey] = Field(default_factory=_all_rates)
     notes: str | None = Field(default=None, max_length=2000)
+    # Make it the partner's card straight away, replacing the one in use (new margins).
+    activate: bool = False
+    accept_below_cost: bool = False
 
 
 class LineIn(BaseModel):
@@ -281,33 +286,16 @@ def _rules_out(raw: dict[str, Any] | None) -> dict[str, Rule]:
 
 
 def _detail(db: Session, t: Tenant, c: PartnerRateCard) -> CardDetail:
-    try:
-        now = pr.costs(db, t, c.supplier_ids or None, _today())
-    except pr.PartnerRatesError:
-        now = {}
-    lines: list[LineOut] = []
-    changes = 0
-    for ln in c.lines:
-        cost = pr.costs_of(ln)
-        current = pr.cost_for(now, ln.country_iso2, ln.mccmnc, ln.network)
-        drift = None
-        if (
-            c.status != "inactive"
-            and current is not None
-            and any(
-                current.rates.get(r) != cost.get(r) for r in pr.RATES if cost.get(r) is not None
-            )
-        ):
-            drift = _values(current.rates)
-            changes += 1
-        lines.append(LineOut(
-            id=ln.id, country_iso2=ln.country_iso2, network=ln.network, mccmnc=ln.mccmnc,
-            supplier_id=ln.supplier_id, cost=_values(cost), sell=_values(pr.sells_of(ln)),
-            rules=_rules_out(ln.rules), notes=ln.notes, cost_now=drift,
-        ))  # fmt: skip
+    moved = pr.drift(db, t, c, _today())
+    lines = [LineOut(
+        id=ln.id, country_iso2=ln.country_iso2, network=ln.network, mccmnc=ln.mccmnc,
+        supplier_id=ln.supplier_id, cost=_values(pr.costs_of(ln)), sell=_values(pr.sells_of(ln)),
+        rules=_rules_out(ln.rules), notes=ln.notes,
+        cost_now=_values(moved[ln.id].rates) if ln.id in moved else None,
+    ) for ln in c.lines]  # fmt: skip
     s = _summary(db, c)
-    return CardDetail(**s.model_dump(), lines=lines, cost_changes=changes,
-                      editable=c.status == "draft")  # fmt: skip
+    return CardDetail(**s.model_dump(exclude={"cost_changes"}), lines=lines,
+                      cost_changes=len(moved), editable=c.status == "draft")  # fmt: skip
 
 
 def _record(db: Session, meta: MetaDep, ctx: SessionContext, t: Tenant, action: str,
@@ -361,8 +349,14 @@ def list_cards(tenant_id: uuid.UUID, db: DbDep, ctx: ViewCtx) -> RateCardsOut:
         ))  # fmt: skip
     sources.sort(key=lambda x: x.name.lower())
     prof = db.get(TenantProfile, t.id)
+    summaries = []
+    for c in cards:
+        sm = _summary(db, c, names)
+        if c.status != "inactive":
+            sm.cost_changes = len(pr.drift(db, t, c, _today()))
+        summaries.append(sm)
     return RateCardsOut(
-        cards=[_summary(db, c, names) for c in cards], source=kind, suppliers=sources,
+        cards=summaries, source=kind, suppliers=sources,
         partner_currency=prof.currency if prof else None, partner_status=t.status,
         can_manage="tenants.rates" in ctx.permissions,
     )  # fmt: skip
@@ -412,6 +406,8 @@ def create_card(
         card.lines.append(ln)
     db.flush()
     _record(db, meta, ctx, t, "partner.rates.created", card, _snap(card))
+    if form.activate:
+        _make_active(db, meta, ctx, t, card, form.accept_below_cost)
     return _detail(db, t, card)
 
 
@@ -495,10 +491,18 @@ def activate_card(
     card = _card(db, t.id, card_id)
     if card.status == "active":
         raise HTTPException(status.HTTP_409_CONFLICT, ["This card is already active."])
+    _make_active(db, meta, ctx, t, card, form.accept_below_cost)
+    return _detail(db, t, card)
+
+
+def _make_active(db: Session, meta: MetaDep, ctx: SessionContext, t: Tenant,
+                 card: PartnerRateCard, accept_below_cost: bool) -> None:  # fmt: skip
+    """Make `card` the partner's card, retiring the one in use. Selling below cost has to be
+    confirmed (409 ["below_cost:<n>", ...] otherwise)."""
     h = pr.health(card.lines)
     if h.priced == 0:
         raise _bad("The card has no selling prices yet.")
-    if h.below_cost and not form.accept_below_cost:
+    if h.below_cost and not accept_below_cost:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
             [f"below_cost:{h.below_cost}",
@@ -516,6 +520,43 @@ def activate_card(
     _record(db, meta, ctx, t, "partner.rates.activated", card,
             {**_snap(card), "replaced": old.id if old else None,
              "accepted_below_cost": h.below_cost if h.below_cost else None})  # fmt: skip
+
+
+class UpdateRatesIn(BaseModel):
+    accept_below_cost: bool = False
+
+
+@router.post("/{tenant_id}/rate-cards/{card_id}/update-rates", response_model=CardDetail,
+             status_code=status.HTTP_201_CREATED)  # fmt: skip
+def update_rates(
+    tenant_id: uuid.UUID, card_id: str, form: UpdateRatesIn, db: DbDep, meta: MetaDep,
+    ctx: RatesCtx,
+) -> CardDetail:  # fmt: skip
+    """The suppliers' rates changed under the partner's card: put today's costs on it, keeping
+    every margin (prices typed in stay as they are), as a new version that replaces it at once.
+    Only the account above the partner (the one that sets its card) can do it."""
+    t = _partner(db, ctx, tenant_id)
+    src = _card(db, t.id, card_id)
+    if src.status != "active":
+        raise HTTPException(status.HTTP_409_CONFLICT, ["Only the card in use is updated."])
+    if not pr.drift(db, t, src, _today()):
+        raise HTTPException(status.HTTP_409_CONFLICT, ["The card already has today's costs."])
+    card = _new_card(
+        db, t, ctx, name=src.name, currency=src.currency, source=src.source,
+        supplier_ids=list(src.supplier_ids or []), copied_from=src.id,
+        source_file=src.source_file, costs_on=_today(), notes=src.notes,
+    )  # fmt: skip
+    for s in src.lines:
+        ln = PartnerRate(country_iso2=s.country_iso2, network=s.network, mccmnc=s.mccmnc,
+                         supplier_id=s.supplier_id, rules=dict(s.rules) if s.rules else None,
+                         notes=s.notes, **pr.sells_of(s))  # fmt: skip
+        pr.set_costs(ln, pr.costs_of(s))
+        card.lines.append(ln)
+    changed, repriced, lost = _refresh(db, t, card)
+    db.flush()
+    moved = {"from": src.id, "changed": changed, "repriced": repriced, "lost_cost": lost}
+    _record(db, meta, ctx, t, "partner.rates.updated_from_suppliers", card, moved)
+    _make_active(db, meta, ctx, t, card, form.accept_below_cost)
     return _detail(db, t, card)
 
 

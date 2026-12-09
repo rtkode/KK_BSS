@@ -2247,6 +2247,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/partners/{tenant_id}/rate-cards/{card_id}/update-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Update Rates
+         * @description The suppliers' rates changed under the partner's card: put today's costs on it, keeping
+         *     every margin (prices typed in stay as they are), as a new version that replaces it at once.
+         *     Only the account above the partner (the one that sets its card) can do it.
+         */
+        post: operations["update_rates_api_v1_partners__tenant_id__rate_cards__card_id__update_rates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partners/{tenant_id}/rate-cards/{card_id}/deactivate": {
         parameters: {
             query?: never;
@@ -10189,10 +10211,13 @@ export interface components {
             /** Retired At */
             retired_at: string | null;
             health: components["schemas"]["CardHealth"];
+            /**
+             * Cost Changes
+             * @default 0
+             */
+            cost_changes: number;
             /** Lines */
             lines: components["schemas"]["LineOut"][];
-            /** Cost Changes */
-            cost_changes: number;
             /** Editable */
             editable: boolean;
         };
@@ -10285,6 +10310,11 @@ export interface components {
             /** Retired At */
             retired_at: string | null;
             health: components["schemas"]["CardHealth"];
+            /**
+             * Cost Changes
+             * @default 0
+             */
+            cost_changes: number;
         };
         /** CatalogOut */
         CatalogOut: {
@@ -12091,6 +12121,16 @@ export interface components {
             rates?: ("data_per_mb" | "sms" | "voice_mo" | "voice_mt")[];
             /** Notes */
             notes?: string | null;
+            /**
+             * Activate
+             * @default false
+             */
+            activate: boolean;
+            /**
+             * Accept Below Cost
+             * @default false
+             */
+            accept_below_cost: boolean;
         };
         /** CredentialCreate */
         CredentialCreate: {
@@ -20655,6 +20695,14 @@ export interface components {
              */
             created_at: string;
         };
+        /** UpdateRatesIn */
+        UpdateRatesIn: {
+            /**
+             * Accept Below Cost
+             * @default false
+             */
+            accept_below_cost: boolean;
+        };
         /** Usage */
         Usage: {
             /** Redemptions */
@@ -25900,6 +25948,42 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_rates_api_v1_partners__tenant_id__rate_cards__card_id__update_rates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRatesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

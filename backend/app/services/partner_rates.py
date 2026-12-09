@@ -267,3 +267,22 @@ def supplier_names(db: Session, ids: set[str]) -> dict[str, str]:
     if not ids:
         return {}
     return {s.id: s.name for s in db.scalars(select(Supplier).where(Supplier.id.in_(ids)))}
+
+
+def drift(db: Session, tenant: Tenant, card: PartnerRateCard, on: date) -> dict[str, Cost]:
+    """Lines whose cost has moved since the card was built (a supplier published new rates, or
+    the partner above changed its card), by line id, with today's cost. Retired cards: none."""
+    if card.status == "inactive":
+        return {}
+    try:
+        now = costs(db, tenant, card.supplier_ids or None, on)
+    except PartnerRatesError:
+        return {}
+    out: dict[str, Cost] = {}
+    for ln in card.lines:
+        cur = cost_for(now, ln.country_iso2, ln.mccmnc, ln.network)
+        was = costs_of(ln)
+        if cur is not None and any(cur.rates.get(r) != was.get(r) for r in RATES
+                                   if was.get(r) is not None):  # fmt: skip
+            out[ln.id] = cur
+    return out

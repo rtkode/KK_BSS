@@ -344,6 +344,18 @@ class OnboardItem:
 ONBOARD_STAGES = ("profile", "commercial", "access", "live")
 
 
+def _rates_current(db: Session, tenant: Tenant) -> list[OnboardItem]:
+    """The alert after a supplier (or the partner above) changes its rates: the partner's card
+    in use still has the old costs. Updating it, margins kept, is up to the account above."""
+    from app.services import partner_rates as pr
+
+    card = pr.active_card(db, tenant.id)
+    if card is None:
+        return []
+    moved = pr.drift(db, tenant, card, datetime.now(UTC).date())
+    return [OnboardItem("rates_current", "commercial", not moved, False, "tab:rates")]
+
+
 def onboarding(db: Session, tenant: Tenant, p: TenantProfile | None) -> list[OnboardItem]:
     """Everything that makes a partner fully onboarded, done or not.
 
@@ -370,6 +382,7 @@ def onboarding(db: Session, tenant: Tenant, p: TenantProfile | None) -> list[Onb
         req("terms", "commercial", "step:commercial"),
         req("suppliers", "commercial", "tab:suppliers"),
         req("rate_card", "commercial", "tab:rates"),
+        *_rates_current(db, tenant),
         OnboardItem("access", "access", access_seen, False, "tab:access"),
     ]
     if "partner_api" in on:
