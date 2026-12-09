@@ -2092,7 +2092,7 @@
         "countries": "Countries priced",
         "networks_one": "plus {count} network rate",
         "networks_other": "plus {count} network rates",
-        "version": "In force",
+        "version": "Live version",
         "since": "since {date}",
         "next": "Next change",
         "noneScheduled": "nothing scheduled",
@@ -2157,7 +2157,7 @@
       },
       "modeHint": {
         "full": "Replaces the whole card. Countries left out are no longer priced from this date.",
-        "partial": "Changes only the countries and networks listed. Everything else stays as it is."
+        "partial": "Type only the countries and networks that change. When published, they are merged with the live version into one complete price list, which becomes the only live version."
       },
       "sourceKind": {
         "upload": "File",
@@ -2168,16 +2168,16 @@
       "state": {
         "draft": "Draft",
         "scheduled": "Scheduled",
-        "current": "In force",
-        "superseded": "Replaced",
+        "current": "Live",
+        "superseded": "Offline",
         "withdrawn": "Withdrawn",
         "published": "Published"
       },
       "stateHint": {
         "draft": "Not used yet. Edit it, then publish it.",
         "scheduled": "Published. It starts on its date and can still be withdrawn until then.",
-        "current": "Published and in force (at least some of its rates).",
-        "superseded": "Published, but later versions replaced all of its rates.",
+        "current": "Published and live: this is the only version in force for this supplier.",
+        "superseded": "Published, now offline: a later version is live. It can be made live again.",
         "withdrawn": "Taken back before its date. It was never used.",
         "published": "Published."
       },
@@ -2292,7 +2292,7 @@
         "empty": "This version has no lines yet."
       },
       "publishTitle": "Publish version {version}",
-      "publishIntro": "From {date} these rates are used for this supplier.",
+      "publishIntro": "From {date} this version is the only live rate card for this supplier: the version live now goes offline.",
       "publishFixed": "A published version can't be edited. To change it later, create a new version.",
       "linesTitle_one": "{count} line",
       "linesTitle_other": "{count} lines",
@@ -2342,8 +2342,11 @@
         "unchanged": "no rate changes",
         "newRate": "new",
         "removed": "no longer priced",
-        "from": "Takes effect from {date}."
-      }
+        "from": "Takes effect from {date}.",
+        "goesOffline": "The version live now goes offline: only one version is live at a time."
+      },
+      "makeLive": "Make live again",
+      "makeLiveIntro": "v{version}'s rates become live again from today, published as a new version. The version live now goes offline; past days keep the rates they had."
     },
     "compare": {
       "title": "Rate comparison",

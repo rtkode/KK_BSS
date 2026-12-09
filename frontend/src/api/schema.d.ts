@@ -2162,6 +2162,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}/make-live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make Live
+         * @description Make an offline (replaced) version live again from today: its rates are published as a
+         *     new version, which takes the live one offline. Past days keep the rates they had. Needs
+         *     confirm_live like any publishing.
+         */
+        post: operations["make_live_api_v1_suppliers__supplier_id__rate_cards__card_id__make_live_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}/withdraw": {
         parameters: {
             query?: never;
@@ -25436,6 +25458,42 @@ export interface operations {
         };
     };
     publish_card_api_v1_suppliers__supplier_id__rate_cards__card_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ConfirmLiveIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateCardDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    make_live_api_v1_suppliers__supplier_id__rate_cards__card_id__make_live_post: {
         parameters: {
             query?: never;
             header?: never;

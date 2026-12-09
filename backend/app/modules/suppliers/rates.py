@@ -349,13 +349,26 @@ def _supplier(db: DbDep, supplier_id: str) -> Supplier:
 
 
 def _cards(db: DbDep, supplier_id: str) -> list[SupplierRateCard]:
-    return list(
+    cards = list(
         db.scalars(
             select(SupplierRateCard)
             .where(SupplierRateCard.supplier_id == supplier_id)
             .order_by(SupplierRateCard.version.desc())
         )
     )
+    # Cards published before "one live version at a time" are folded into full price lists
+    # the first time they are read (the rates in force on every day don't change).
+    if svc.fold_published(cards):
+        db.flush()
+    return cards
+
+
+def _no_later(cards: list[SupplierRateCard], day: date, card_id: str | None = None) -> None:
+    """A version only goes live if no published version dated after it would replace it
+    straight away (or later drop its rates): withdraw a scheduled version first."""
+    if any(c.status == "published" and c.id != card_id and c.effective_from > day
+           for c in cards):  # fmt: skip
+        raise HTTPException(status.HTTP_409_CONFLICT, "rate_card_later_version")
 
 
 def _card(cards: list[SupplierRateCard], card_id: str) -> SupplierRateCard:
@@ -887,7 +900,9 @@ def create_card(
     db.flush()
     _record(db, meta, ctx, "supplier.rates.created", card.id, None, _snap(card))
     if form.publish:
+        _no_later(cards, card.effective_from)
         before = _snap(card)
+        svc.make_full(cards, card)
         card.status = "published"
         card.published_at = datetime.now(UTC)
         card.published_by = ctx.user.email
@@ -1243,14 +1258,54 @@ def publish_card(
     if not card.lines:
         raise HTTPException(status.HTTP_409_CONFLICT, "rate_card_empty")
     _outside(sup, (x.country_iso2 for x in card.lines))
+    _no_later(cards, card.effective_from, card.id)
     _need_live_confirm(bool(body and body.confirm_live))
     before = _snap(card)
+    # The published version is the whole price list: it alone is live from its date.
+    svc.make_full(cards, card)
     card.status = "published"
     card.published_at = datetime.now(UTC)
     card.published_by = ctx.user.email
     db.flush()
     _record(db, meta, ctx, "supplier.rates.published", card.id, before, _snap(card))
     return _detail(card, cards, sup)
+
+
+@router.post("/{supplier_id}/rate-cards/{card_id}/make-live", response_model=RateCardDetail)
+def make_live(
+    supplier_id: str,
+    card_id: str,
+    db: DbDep,
+    meta: MetaDep,
+    ctx: RatesCtx,
+    body: ConfirmLiveIn | None = None,
+) -> RateCardDetail:
+    """Make an offline (replaced) version live again from today: its rates are published as a
+    new version, which takes the live one offline. Past days keep the rates they had. Needs
+    confirm_live like any publishing."""
+    sup = _supplier(db, supplier_id)
+    cards = _cards(db, sup.id)
+    card = _card(cards, card_id)
+    today = _today()
+    if card.status != "published" or svc.card_state(card, cards, today) != "superseded":
+        raise HTTPException(status.HTTP_409_CONFLICT, "rate_card_not_offline")
+    _no_later(cards, today)
+    _outside(sup, (x.country_iso2 for x in card.lines))
+    _need_live_confirm(bool(body and body.confirm_live))
+    now = datetime.now(UTC)
+    new = SupplierRateCard(
+        supplier_id=sup.id, version=_next_version(db, sup.id), name=card.name, mode="full",
+        status="published", currency=card.currency, effective_from=today,
+        notes=f"Made live again from v{card.version}.", source="copy",
+        created_by=ctx.user.email, published_at=now, published_by=ctx.user.email,
+        lines=[SupplierRate(country_iso2=x.country_iso2, network=x.network, mccmnc=x.mccmnc,
+                            notes=x.notes, **{r: getattr(x, r) for r in svc.RATES})
+               for x in card.lines],
+    )  # fmt: skip
+    db.add(new)
+    db.flush()
+    _record(db, meta, ctx, "supplier.rates.made_live", new.id, _snap(card), _snap(new))
+    return _detail(new, [new, *cards], sup)
 
 
 @router.post("/{supplier_id}/rate-cards/{card_id}/withdraw", response_model=RateCardDetail)

@@ -6252,6 +6252,75 @@
         }
       }
     },
+    "/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}/make-live": {
+      "post": {
+        "tags": [
+          "supplier rates"
+        ],
+        "summary": "Make Live",
+        "description": "Make an offline (replaced) version live again from today: its rates are published as a\nnew version, which takes the live one offline. Past days keep the rates they had. Needs\nconfirm_live like any publishing.",
+        "operationId": "make_live_api_v1_suppliers__supplier_id__rate_cards__card_id__make_live_post",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ConfirmLiveIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateCardDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}/withdraw": {
       "post": {
         "tags": [

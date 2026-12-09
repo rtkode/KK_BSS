@@ -129,12 +129,14 @@ def test_updates_networks_schedules_and_history(admin: Session) -> None:
     for c in done["created"]:
         admin.post(f"{API}/{sid}/rate-cards/{c['id']}/publish", json=LIVE)
     states = {c["version"]: c["state"] for c in admin.get(f"{API}/{sid}/rate-cards").json()}
-    assert states == {1: "current", 2: "current", 3: "scheduled"}
+    # One version is live at a time: v2 holds every rate in force (it was published as the
+    # whole price list), v1 is offline.
+    assert states == {1: "superseded", 2: "current", 3: "scheduled"}
 
     now = _by_country(admin.get(f"{API}/{sid}/rates").json()["lines"])
     assert sorted(now) == ["DE:Vodafone", "GB", "US"]
     assert now["GB"]["data_per_mb"] == 0.004 and now["GB"]["version"] == 2
-    assert now["US"]["version"] == 1 and now["DE:Vodafone"]["mccmnc"] == "26202"
+    assert now["US"]["version"] == 2 and now["DE:Vodafone"]["mccmnc"] == "26202"
     eff = admin.get(f"{API}/{sid}/rates").json()
     assert eff["next_change"]["version"] == 3
     later = _by_country(admin.get(f"{API}/{sid}/rates", params={"on": SOON.isoformat()}).json()
@@ -142,7 +144,9 @@ def test_updates_networks_schedules_and_history(admin: Session) -> None:
     assert sorted(later) == ["DE:Vodafone", "GB"]
 
     hist = admin.get(f"{API}/{sid}/rates/history", params={"country": "gb"}).json()
-    assert [(h["version"], h["lines"][0]["data_per_mb"]) for h in hist] == [(2, 0.004), (1, 0.0045)]
+    assert [(h["version"], h["lines"][0]["data_per_mb"]) for h in hist] == [
+        (3, 0.004), (2, 0.004), (1, 0.0045),
+    ]  # fmt: skip
 
     # A scheduled version can be taken back; one in force can't.
     v3 = done["created"][1]["id"]
@@ -430,8 +434,8 @@ def test_legacy_rates_import(legacy_admin: Session) -> None:
     assert done["applied"] is True
     cards = admin.get(f"{API}/{OLD_ID}/rate-cards").json()
     assert [(c["version"], c["mode"], c["state"]) for c in cards] == [
-        (2, "partial", "current"),
-        (1, "full", "current"),
+        (2, "full", "current"),
+        (1, "full", "superseded"),
     ]
     now = _by_country(admin.get(f"{API}/{OLD_ID}/rates").json()["lines"])
     assert (now["DE"]["data_per_mb"], now["FR"]["data_per_mb"]) == (0.008, 0.012)
@@ -472,3 +476,93 @@ def test_rates_typed_in_and_published_at_once(admin: Session) -> None:
         json={"effective_from": TODAY.isoformat(), "lines": [{"country_iso2": "XX", "sms": 1}]},
     )
     assert bad.json()["detail"] == "country_not_found"
+
+
+def _post_lines(admin: Session, sid: str, mode: str, lines: list[dict[str, Any]],
+                *, publish: bool = True, day: date = TODAY) -> dict[str, Any]:  # fmt: skip
+    r = admin.post(f"{API}/{sid}/rate-cards", json={
+        "effective_from": day.isoformat(), "mode": mode, "publish": publish,
+        "confirm_live": publish, "lines": lines})  # fmt: skip
+    assert r.status_code == 201, r.text
+    return dict(r.json())
+
+
+def test_one_live_version_at_a_time(admin: Session) -> None:
+    sid = _supplier(admin)
+    v1 = _post_lines(
+        admin,
+        sid,
+        "full",
+        [
+            {"country_iso2": "US", "data_per_mb": 0.005},
+            {"country_iso2": "GB", "data_per_mb": 0.004},
+        ],
+    )
+    # A "changes only" version is published as the whole price list: it alone is live.
+    v2 = _post_lines(
+        admin,
+        sid,
+        "partial",
+        [{"country_iso2": "GB", "data_per_mb": 0.003}, {"country_iso2": "FR", "sms": 0.01}],
+    )
+    assert (v2["mode"], v2["lines"], v2["state"]) == ("full", 3, "current")
+    states = {c["version"]: c["state"] for c in admin.get(f"{API}/{sid}/rate-cards").json()}
+    assert states == {1: "superseded", 2: "current"}
+    now = _by_country(admin.get(f"{API}/{sid}/rates").json()["lines"])
+    assert {k: v["version"] for k, v in now.items()} == {"US": 2, "GB": 2, "FR": 2}
+    assert now["GB"]["data_per_mb"] == 0.003 and now["US"]["data_per_mb"] == 0.005
+
+    # An older version made live again: published as a new version from today.
+    url = f"{API}/{sid}/rate-cards/{v1['id']}/make-live"
+    r = admin.post(url)
+    assert r.status_code == 409 and r.json()["detail"] == ["confirm_live"]
+    v3 = admin.post(url, json=LIVE).json()
+    assert (v3["version"], v3["state"], v3["lines"]) == (3, "current", 2)
+    states = {c["version"]: c["state"] for c in admin.get(f"{API}/{sid}/rate-cards").json()}
+    assert states == {1: "superseded", 2: "superseded", 3: "current"}
+    now = _by_country(admin.get(f"{API}/{sid}/rates").json()["lines"])
+    assert set(now) == {"US", "GB"} and now["GB"]["data_per_mb"] == 0.004
+    # Only an offline version can be made live again.
+    r = admin.post(f"{API}/{sid}/rate-cards/{v3['id']}/make-live", json=LIVE)
+    assert r.json()["detail"] == "rate_card_not_offline"
+
+    # A version scheduled ahead would replace an earlier one: withdraw it first.
+    later = _post_lines(admin, sid, "full", [{"country_iso2": "US", "sms": 0.002}],
+                        day=TODAY + timedelta(days=10))  # fmt: skip
+    assert later["state"] == "scheduled"
+    draft = _post_lines(admin, sid, "partial", [{"country_iso2": "US", "sms": 0.003}],
+                        publish=False)  # fmt: skip
+    r = admin.post(f"{API}/{sid}/rate-cards/{draft['id']}/publish", json=LIVE)
+    assert r.status_code == 409 and r.json()["detail"] == "rate_card_later_version"
+    admin.post(f"{API}/{sid}/rate-cards/{later['id']}/withdraw")
+    r = admin.post(f"{API}/{sid}/rate-cards/{draft['id']}/publish", json=LIVE)
+    assert r.status_code == 200 and r.json()["state"] == "current" and r.json()["lines"] == 2
+
+
+def test_old_changes_only_versions_fold_into_one_live(admin: Session, settings: Any) -> None:
+    sid = _supplier(admin)
+    _post_lines(admin, sid, "full", [{"country_iso2": "US", "data_per_mb": 0.005},
+                                     {"country_iso2": "GB", "data_per_mb": 0.004}],
+                day=TODAY - timedelta(days=5))  # fmt: skip
+    draft = _post_lines(
+        admin,
+        sid,
+        "partial",
+        [{"country_iso2": "GB", "data_per_mb": 0.002}, {"country_iso2": "US"}],
+        publish=False,
+    )
+    # Published the old way: a "changes only" version laid over the one before.
+    engine = create_engine(db_config().url())
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE supplier_rate_cards SET status='published' WHERE id=:id"),
+                     {"id": draft["id"]})  # fmt: skip
+    engine.dispose()
+    cards = {c["version"]: c for c in admin.get(f"{API}/{sid}/rate-cards").json()}
+    assert (cards[2]["mode"], cards[2]["lines"], cards[2]["state"]) == ("full", 1, "current")
+    assert cards[1]["state"] == "superseded"
+    now = _by_country(admin.get(f"{API}/{sid}/rates").json()["lines"])
+    assert set(now) == {"GB"} and now["GB"]["data_per_mb"] == 0.002
+    # Past days keep the rates they had.
+    then = (TODAY - timedelta(days=1)).isoformat()
+    old = _by_country(admin.get(f"{API}/{sid}/rates", params={"on": then}).json()["lines"])
+    assert set(old) == {"US", "GB"} and old["GB"]["data_per_mb"] == 0.004

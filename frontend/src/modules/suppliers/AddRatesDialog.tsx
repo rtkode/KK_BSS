@@ -205,7 +205,7 @@ export function AddRatesDialog({ supplierId, supplierName, currency, current, st
       {confirming && (
         <RateLiveConfirm supplierId={supplierId} supplierName={supplierName} countries={filled.map((r) => r.country_iso2)} lines={liveLines}
           busy={save.isPending} error={save.error?.message} onConfirm={() => save.mutate(true)} onClose={() => setConfirming(false)}>
-          <p className="text-sm text-slate-700">{t("suppliers.rates.live.from", { date: fmtDay(head.effective_from) })}</p>
+          <p className="text-sm text-slate-700">{t("suppliers.rates.live.from", { date: fmtDay(head.effective_from) })} {t("suppliers.rates.live.goesOffline")}</p>
           {head.effective_from < today() && <Alert tone="info">{t("suppliers.rates.cardWarn.backdated")}</Alert>}
         </RateLiveConfirm>
       )}

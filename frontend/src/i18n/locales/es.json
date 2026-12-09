@@ -2358,7 +2358,7 @@
         "countries": "Países con tarifa",
         "networks_one": "más {count} tarifa por red",
         "networks_other": "más {count} tarifas por red",
-        "version": "Vigente",
+        "version": "Versión en vigor",
         "since": "desde {date}",
         "next": "Próximo cambio",
         "noneScheduled": "nada programado",
@@ -2423,7 +2423,7 @@
       },
       "modeHint": {
         "full": "Sustituye todo el tarifario. Los países que no aparezcan dejan de tener tarifa desde esa fecha.",
-        "partial": "Cambia solo los países y redes de la lista. Todo lo demás se queda igual."
+        "partial": "Escriba solo los países y redes que cambian. Al publicarla, se combinan con la versión en vigor en una lista de precios completa, que pasa a ser la única versión en vigor."
       },
       "sourceKind": {
         "upload": "Archivo",
@@ -2434,16 +2434,16 @@
       "state": {
         "draft": "Borrador",
         "scheduled": "Programada",
-        "current": "Vigente",
-        "superseded": "Sustituida",
+        "current": "En vigor",
+        "superseded": "Fuera de línea",
         "withdrawn": "Retirada",
         "published": "Publicada"
       },
       "stateHint": {
         "draft": "Aún no se usa. Edítala y luego publícala.",
         "scheduled": "Publicada. Empieza en su fecha y hasta entonces se puede retirar.",
-        "current": "Publicada y vigente (al menos parte de sus tarifas).",
-        "superseded": "Publicada, pero versiones posteriores sustituyeron todas sus tarifas.",
+        "current": "Publicada y en vigor: es la única versión vigente de este proveedor.",
+        "superseded": "Publicada, ahora fuera de línea: otra versión posterior está en vigor. Puede volver a ponerse en vigor.",
         "withdrawn": "Retirada antes de su fecha. Nunca se usó.",
         "published": "Publicada."
       },
@@ -2558,7 +2558,7 @@
         "empty": "Esta versión aún no tiene líneas."
       },
       "publishTitle": "Publicar la versión {version}",
-      "publishIntro": "Desde el {date} se usarán estas tarifas para este proveedor.",
+      "publishIntro": "Desde el {date} esta versión es la única tarifa en vigor de este proveedor: la versión en vigor ahora queda fuera de línea.",
       "publishFixed": "Una versión publicada no se puede editar. Para cambiarla, crea una versión nueva.",
       "linesTitle_one": "{count} línea",
       "linesTitle_other": "{count} líneas",
@@ -2608,8 +2608,11 @@
         "unchanged": "sin cambios de tarifa",
         "newRate": "nueva",
         "removed": "ya sin tarifa",
-        "from": "Entra en vigor el {date}."
-      }
+        "from": "Entra en vigor el {date}.",
+        "goesOffline": "La versión en vigor ahora queda fuera de línea: solo hay una versión en vigor a la vez."
+      },
+      "makeLive": "Volver a poner en vigor",
+      "makeLiveIntro": "Las tarifas de la v{version} vuelven a estar en vigor desde hoy, publicadas como una versión nueva. La versión en vigor ahora queda fuera de línea; los días pasados conservan sus tarifas."
     },
     "compare": {
       "title": "Comparativa de tarifas",

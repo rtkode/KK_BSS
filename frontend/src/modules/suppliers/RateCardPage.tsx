@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeft, Copy, FileUp, Pencil, Send, Trash2, Undo2, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Copy, FileUp, Pencil, RotateCcw, Send, Trash2, Undo2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, call } from "@/api/client";
@@ -10,7 +10,7 @@ import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
 import { NetworkSelect, nextNetwork, useAllNetworks } from "@/modules/geo/Networks";
 import {
   ChangeChip, DownloadMenu, ModeChoice, RATE_FIELDS, RateCell, StateBadge, cardExportUrl, fmtDay, fmtRate, rateKeys,
-  useRateCard, useRateRights, type RateCardDetail, type RateField, type RateLine,
+  today, useEffectiveRates, useRateCard, useRateRights, type RateCardDetail, type RateField, type RateLine,
 } from "./rates";
 import { Facts, useSupplier } from "./suppliers";
 import { servedBy } from "./AddRatesDialog";
@@ -33,6 +33,8 @@ export function RateCardPage() {
   const [kind, setKind] = useState<(typeof KINDS)[number]>("all");
   const [editing, setEditing] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [reviving, setReviving] = useState(false);
+  const live = useEffectiveRates(supplierId, today());
   const [confirmDelete, setConfirmDelete] = useState(false);
   // ?import=1 (from "Start from: a rate file") opens the import straight away.
   const [params, setParams] = useSearchParams();
@@ -46,6 +48,10 @@ export function RateCardPage() {
   };
   const path = { supplier_id: supplierId!, card_id: cardId! };
   const publish = useMutation({ mutationFn: () => call(api.POST("/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}/publish", { params: { path }, body: { confirm_live: true } })), onSuccess: (c) => { done(c); setPublishing(false); } });
+  const revive = useMutation({
+    mutationFn: () => call(api.POST("/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}/make-live", { params: { path }, body: { confirm_live: true } })),
+    onSuccess: (n) => { done(n); setReviving(false); nav(`/suppliers/${supplierId}/rates/${n.id}`); },
+  });
   const withdraw = useMutation({ mutationFn: () => call(api.POST("/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}/withdraw", { params: { path } })), onSuccess: done });
   const remove = useMutation({ mutationFn: () => call(api.DELETE("/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}", { params: { path } })), onSuccess: () => { done(); nav(`/suppliers/${supplierId}/rates`); } });
 
@@ -70,6 +76,25 @@ export function RateCardPage() {
     return `${where}: ${parts.join(", ")}${l.change === "new" ? ` (${t("suppliers.rates.live.newRate")})` : ""}`;
   });
   const error = publish.error ?? withdraw.error ?? remove.error;
+  // Making this (offline) version live again: each rate that moves from what is live today.
+  const keyOf = (l: { country_iso2: string; mccmnc: string; network: string }) => `${l.country_iso2}|${l.mccmnc}|${l.network.trim().toLowerCase()}`;
+  const nowLive = new Map((live.data?.lines ?? []).map((l) => [keyOf(l), l]));
+  const mine = new Set(c.items.map(keyOf));
+  const reviveIsos = [
+    ...c.items.filter((l) => { const was = nowLive.get(keyOf(l)); return RATE_FIELDS.some((f) => (was?.[f] ?? null) !== (l[f] ?? null)); }).map((l) => l.country_iso2),
+    ...(live.data?.lines ?? []).filter((l) => !mine.has(keyOf(l))).map((l) => l.country_iso2),
+  ];
+  const reviveLines = [
+    ...c.items.flatMap((l) => {
+      const was = nowLive.get(keyOf(l));
+      const where = `${nameOf(l.country_iso2)}${l.network ? ` · ${l.network}` : ""}`;
+      const parts = RATE_FIELDS.filter((f) => (was?.[f] ?? null) !== (l[f] ?? null))
+        .map((f) => `${t(`suppliers.rates.field.${f}`)} ${fmtRate(was?.[f], c.currency)} → ${fmtRate(l[f], c.currency)}`);
+      return parts.length ? [`${where}: ${parts.join(", ")}${was ? "" : ` (${t("suppliers.rates.live.newRate")})`}`] : [];
+    }),
+    ...(live.data?.lines ?? []).filter((l) => !mine.has(keyOf(l)))
+      .map((l) => `${nameOf(l.country_iso2)}${l.network ? ` · ${l.network}` : ""}: ${t("suppliers.rates.live.removed")}`),
+  ];
 
   return (
     <>
@@ -88,6 +113,7 @@ export function RateCardPage() {
             {rights.manage && isDraft && <Button variant="secondary" onClick={() => setImporting(true)}><FileUp className="h-4 w-4" /> {t("suppliers.rates.importFile")}</Button>}
             {rights.manage && isDraft && <Button variant="secondary" onClick={() => setEditing(true)}><Pencil className="h-4 w-4" /> {t("common.edit")}</Button>}
             {rights.manage && isDraft && <Button disabled={!c.can_publish} onClick={() => setPublishing(true)}><Send className="h-4 w-4" /> {t("suppliers.rates.publish")}</Button>}
+            {rights.manage && c.state === "superseded" && <Button onClick={() => { revive.reset(); setReviving(true); }}><RotateCcw className="h-4 w-4" /> {t("suppliers.rates.makeLive")}</Button>}
             {rights.manage && c.state === "scheduled" && <Button variant="danger" busy={withdraw.isPending} onClick={() => withdraw.mutate()}><Undo2 className="h-4 w-4" /> {t("suppliers.rates.withdraw")}</Button>}
           </>
         )}
@@ -167,6 +193,12 @@ export function RateCardPage() {
       )}
 
       {importing && rights.manage && isDraft && <ImportRatesDialog supplier={s} draft={c} onClose={() => setImporting(false)} />}
+      {reviving && (
+        <RateLiveConfirm supplierId={s.id} supplierName={s.name} countries={reviveIsos.length ? reviveIsos : ["--"]} lines={reviveLines.length ? reviveLines : [t("suppliers.rates.live.unchanged")]}
+          busy={revive.isPending} error={revive.error?.message} onConfirm={() => revive.mutate()} onClose={() => setReviving(false)}>
+          <p className="text-sm text-slate-700">{t("suppliers.rates.makeLiveIntro", { version: c.version })}</p>
+        </RateLiveConfirm>
+      )}
       {publishing && (
         <RateLiveConfirm supplierId={s.id} supplierName={s.name} countries={moved.map((l) => l.country_iso2)} lines={liveLines}
           busy={publish.isPending} error={publish.error?.message} onConfirm={() => publish.mutate()} onClose={() => setPublishing(false)}>
