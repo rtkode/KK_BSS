@@ -320,6 +320,26 @@ def test_choose_rates_rows_and_leave_bad_rates_empty(admin: Session) -> None:
     assert r.json()["left_out"] == 1
 
 
+def test_two_data_rate_columns_and_a_code_column(admin: Session) -> None:
+    sid = _supplier(admin)
+    # A supplier's own layout: rates "per MB" (no "data" in the heading), two of them, and a
+    # Code column that finds countries whose name isn't known.
+    sheet = (
+        "Country,Code,Operator,IMSI,Cost Rate/MB,Selling Rate/MB\n"
+        "Afghanistan,AF,,,0.00517,0.0049\n"
+        "Palestinian Territory,PS,,,0.004,0.0038\n"
+    )
+    r = _upload(admin, sid, sheet, effective_from=TODAY.isoformat()).json()
+    assert r["errors"] == [] and r["warnings"] == []
+    cols = {c["header"]: c["field"] for c in r["columns"]}
+    assert cols == {"Country": "country", "Code": "code", "Operator": "network", "IMSI": None,
+                    "Cost Rate/MB": "data_per_mb", "Selling Rate/MB": "?data_per_mb"}  # fmt: skip
+    assert _by_country(r["preview"])["AF"]["data_per_mb"] == 0.00517
+    r = _upload(admin, sid, sheet, effective_from=TODAY.isoformat(), columns="data_per_mb=5").json()
+    assert {c["header"]: c["field"] for c in r["columns"]}["Selling Rate/MB"] == "data_per_mb"
+    assert _by_country(r["preview"])["PS"]["data_per_mb"] == 0.0038
+
+
 def test_excel_download_can_be_uploaded_again(admin: Session) -> None:
     sid = _supplier(admin)
     done = _upload(admin, sid, TEMPLATE, apply=True, effective_from=TODAY.isoformat()).json()

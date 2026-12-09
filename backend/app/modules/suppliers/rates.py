@@ -147,6 +147,12 @@ class ImportVersion(BaseModel):
     changes: dict[str, int]
 
 
+class FileColumn(BaseModel):
+    index: int
+    header: str
+    field: str | None
+
+
 class RateImportResult(BaseModel):
     applied: bool
     rows: int
@@ -163,6 +169,9 @@ class RateImportResult(BaseModel):
     # Rows whose only problems are rates that aren't valid numbers (blank_bad leaves them empty)
     bad_rates: int = 0
     left_out: int = 0
+    # The file's columns: field is what each is read as; "?data_per_mb" marks a column that
+    # could also be that field but isn't used (pick it with `columns`).
+    columns: list[FileColumn] = Field(default_factory=list)
 
 
 class LineForm(RateValues):
@@ -809,20 +818,24 @@ def _check_file(
     fields: str | None = None,
     blank_bad: bool = False,
     exclude: str | None = None,
-) -> tuple[list[svc.ParsedLine], list[str], int]:
+    columns: str | None = None,
+) -> tuple[list[svc.ParsedLine], list[str], int, list[FileColumn]]:
     """Read and check an uploaded rate file: every row with its errors and warnings, notes
     about the whole file, and how many rows have rates that aren't valid numbers.
     only_date: every row must be for effective_from (importing into one draft version), so a
     row dated otherwise is an error. fields: the rate columns to import (comma separated; all
     by default): the others are imported empty, whatever the file has, and their problems
     don't count. blank_bad: a rate that isn't a valid number is left empty instead of being an
-    error. exclude: file row numbers the person chose not to import (left_out)."""
+    error. exclude: file row numbers the person chose not to import (left_out). columns: which
+    column to read a field from when two could be it, as "field=index,..." (e.g.
+    "data_per_mb=5")."""
     limit = settings.max_upload_bytes * 5
     data = file.file.read(limit + 1)
     if len(data) > limit:
         raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "file_too_large")
     try:
-        raw = svc.read_table(file.filename or "", data)
+        choose = {f: int(i) for f, i in re.findall(r"(\w+)=(\d+)", columns or "")}
+        raw, cols = svc.read_columns(file.filename or "", data, choose)
     except svc.RateFileError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, [str(exc)]) from None
     if not CURRENCY.match(ccy):
@@ -880,7 +893,7 @@ def _check_file(
             seen[k] = ln.row
     if not parsed:
         notes_out.append("no_rows")
-    return parsed, notes_out, bad_rates
+    return parsed, notes_out, bad_rates, [FileColumn(**c.__dict__) for c in cols]
 
 
 def _usable(ln: svc.ParsedLine, mode: str) -> bool:
@@ -924,6 +937,7 @@ def import_cards(
     fields: Annotated[str | None, Form(max_length=200)] = None,
     blank_bad: Annotated[bool, Form()] = False,
     exclude: Annotated[str | None, Form(max_length=200_000)] = None,
+    columns: Annotated[str | None, Form(max_length=500)] = None,
 ) -> RateImportResult:
     """Check a CSV / Excel file and show what it would change (apply=false), or save it as
     draft version(s) (apply=true). While any row has an error nothing is saved, unless
@@ -935,9 +949,9 @@ def import_cards(
     a skipped one."""
     sup = _supplier(db, supplier_id)
     ccy = (currency or sup.currency or "USD").strip().upper()
-    parsed, notes_out, bad_rates = _check_file(
+    parsed, notes_out, bad_rates, file_cols = _check_file(
         db, sup, settings, file, mode, effective_from, ccy,
-        fields=fields, blank_bad=blank_bad, exclude=exclude,
+        fields=fields, blank_bad=blank_bad, exclude=exclude, columns=columns,
     )  # fmt: skip
 
     cards = _cards(db, sup.id)
@@ -1020,7 +1034,7 @@ def import_cards(
     return RateImportResult(
         applied=apply, rows=len(parsed), errors=errors, warnings=warnings, notes=notes_out,
         versions=versions, preview=preview, created=created, skipped=len(errors),
-        kept=len({k for g in kept.values() for k, _ in g}), bad_rates=bad_rates,
+        kept=len({k for g in kept.values() for k, _ in g}), bad_rates=bad_rates, columns=file_cols,
         left_out=sum(1 for ln in parsed if ln.left_out),
     )  # fmt: skip
 
@@ -1103,6 +1117,7 @@ def import_into_card(
     fields: Annotated[str | None, Form(max_length=200)] = None,
     blank_bad: Annotated[bool, Form()] = False,
     exclude: Annotated[str | None, Form(max_length=200_000)] = None,
+    columns: Annotated[str | None, Form(max_length=500)] = None,
 ) -> RateImportResult:
     """Import a CSV / Excel file into a draft version (check it with apply=false first).
     how=replace: the file's rows become the draft's lines. how=update: they change the draft's
@@ -1116,9 +1131,9 @@ def import_into_card(
     if card.status != "draft":
         raise HTTPException(status.HTTP_409_CONFLICT, "rate_card_not_draft")
     mode, d = card.mode, card.effective_from
-    parsed, notes_out, bad_rates = _check_file(
+    parsed, notes_out, bad_rates, file_cols = _check_file(
         db, sup, settings, file, mode, d, card.currency, only_date=True,
-        fields=fields, blank_bad=blank_bad, exclude=exclude,
+        fields=fields, blank_bad=blank_bad, exclude=exclude, columns=columns,
     )  # fmt: skip
     good = [ln for ln in parsed if _usable(ln, mode)]
 
@@ -1195,7 +1210,7 @@ def import_into_card(
     return RateImportResult(
         applied=apply, rows=len(parsed), errors=errors, warnings=warnings, notes=notes_out,
         versions=versions, preview=(items + removed)[:2000], created=created,
-        skipped=len(errors), kept=kept, bad_rates=bad_rates,
+        skipped=len(errors), kept=kept, bad_rates=bad_rates, columns=file_cols,
         left_out=sum(1 for ln in parsed if ln.left_out),
     )  # fmt: skip
 

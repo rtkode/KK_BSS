@@ -8892,6 +8892,8 @@ export interface components {
             blank_bad: boolean;
             /** Exclude */
             exclude?: string | null;
+            /** Columns */
+            columns?: string | null;
         };
         /** Body_import_file_api_v1_inventory_imports_post */
         Body_import_file_api_v1_inventory_imports_post: {
@@ -8964,6 +8966,8 @@ export interface components {
             blank_bad: boolean;
             /** Exclude */
             exclude?: string | null;
+            /** Columns */
+            columns?: string | null;
         };
         /** Body_upload_asset_api_v1_campaigns_assets_post */
         Body_upload_asset_api_v1_campaigns_assets_post: {
@@ -13034,6 +13038,15 @@ export interface components {
             /** Hint */
             hint: string | null;
         };
+        /** FileColumn */
+        FileColumn: {
+            /** Index */
+            index: number;
+            /** Header */
+            header: string;
+            /** Field */
+            field: string | null;
+        };
         /** FixActionOut */
         FixActionOut: {
             /** Key */
@@ -16339,6 +16352,8 @@ export interface components {
              * @default 0
              */
             left_out: number;
+            /** Columns */
+            columns?: components["schemas"]["FileColumn"][];
         };
         /** RateIn */
         RateIn: {

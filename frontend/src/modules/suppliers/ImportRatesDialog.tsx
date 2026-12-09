@@ -54,7 +54,8 @@ export function ImportRatesDialog({ supplier, draft, onClose }: { supplier: Supp
   // What to take from the file: the rate columns (a data-only supplier starts with data alone),
   // whether rates that aren't numbers are left empty, and the file rows left out.
   const offered = defaultFields(supplier);
-  const [pickOpts, setPickOpts] = useState<Pick>({ fields: offered, blankBad: false, exclude: [] });
+  const [pickOpts, setPickOpts] = useState<Pick>({ fields: offered, blankBad: false, exclude: [], columns: {} });
+  const [done, setDone] = useState<ImportResult | null>(null);
 
   const send = useMutation({
     mutationFn: ({ apply, opts }: { apply: boolean; opts: Pick }) => {
@@ -65,6 +66,8 @@ export function ImportRatesDialog({ supplier, draft, onClose }: { supplier: Supp
       body.append("fields", opts.fields.join(","));
       if (opts.blankBad) body.append("blank_bad", "true");
       if (opts.exclude.length) body.append("exclude", opts.exclude.join(","));
+      const cols = Object.entries(opts.columns).map(([f, i]) => `${f}=${i}`).join(",");
+      if (cols) body.append("columns", cols);
       if (draft) {
         body.append("how", form.how);
         return call(api.POST("/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}/import", {
@@ -84,12 +87,11 @@ export function ImportRatesDialog({ supplier, draft, onClose }: { supplier: Supp
       setResult(r);
       if (r.applied) {
         void qc.invalidateQueries({ queryKey: rateKeys.all });
-        if (r.created.length === 1 && !draft) nav(`/suppliers/${supplier.id}/rates/${r.created[0]!.id}`);
-        onClose();
+        setDone(r);
       }
     },
   });
-  const pick = (f: File | null | undefined) => { if (f) { setFile(f); setResult(null); setSkip(false); setPickOpts({ ...pickOpts, exclude: [] }); send.reset(); } };
+  const pick = (f: File | null | undefined) => { if (f) { setFile(f); setResult(null); setSkip(false); setPickOpts({ ...pickOpts, exclude: [], columns: {} }); send.reset(); } };
   // A changed choice is checked again at once when the file was already checked.
   const choose = (next: Partial<Pick>) => {
     const opts = { ...pickOpts, ...next };
@@ -106,12 +108,17 @@ export function ImportRatesDialog({ supplier, draft, onClose }: { supplier: Supp
   const ok = r && r.errors.length === 0 && r.versions.length > 0;
   // Rows with errors can be skipped when something else in the file can still be imported.
   const canSkip = !!r && r.errors.length > 0 && r.versions.length > 0;
-  const ready = ok || (canSkip && skip);
+  // Fields two columns could be (e.g. "Cost Rate/MB" and "Selling Rate/MB"): the person picks one.
+  const ambiguous = [...new Set((r?.columns ?? []).filter((c) => c.field?.startsWith("?")).map((c) => c.field!.slice(1)))];
+  const unchosen = ambiguous.filter((f) => pickOpts.columns[f] === undefined);
+  const ready = (ok || (canSkip && skip)) && unchosen.length === 0;
   const keptRows = new Set((r?.warnings ?? []).filter((w) => w.messages.includes("skipped_kept")).map((w) => w.row));
   const warnRows = (r?.warnings ?? []).map((w) => ({ ...w, messages: w.messages.filter((m) => m !== "skipped_kept") })).filter((w) => w.messages.length > 0);
 
   return (
     <Modal title={draft ? t("suppliers.rates.importIntoTitle", { version: draft.version }) : t("suppliers.rates.importTitle", { name: supplier.name })} onClose={onClose} wide="xl">
+      {done ? <ImportSummary result={done} preview={r?.preview ?? []} rowMessage={rowMessage} nameOf={nameOf} draftVersion={draft?.version}
+        onClose={onClose} onOpen={!draft && done.created.length > 0 ? () => { nav(`/suppliers/${supplier.id}/rates/${done.created[0]!.id}`); onClose(); } : undefined} /> : (<>
       <div className="grid gap-6 lg:grid-cols-[22rem_1fr]">
         <div className="space-y-4">
           <div
@@ -204,10 +211,27 @@ export function ImportRatesDialog({ supplier, draft, onClose }: { supplier: Supp
           {send.error && <Alert>{send.error.message}</Alert>}
           {r && (
             <div className="space-y-4">
+              {ambiguous.map((f) => (
+                <div key={f} className={cx("rounded-xl border p-3 text-sm", pickOpts.columns[f] === undefined ? "border-amber-300 bg-amber-50" : "border-slate-200")}>
+                  <p className="font-medium text-slate-900">{t("suppliers.rates.whichColumn", { field: t(`suppliers.rates.field.${f}`) })}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {(r.columns ?? []).filter((c) => c.field === f || c.field === `?${f}`).map((c) => {
+                      const on = pickOpts.columns[f] === c.index;
+                      return (
+                        <label key={c.index} className={cx("inline-flex cursor-pointer items-center gap-2 rounded-lg border bg-white px-3 py-1.5 transition", on ? "border-brand ring-1 ring-brand/30" : "border-slate-200 hover:border-slate-300")}>
+                          <input type="radio" name={`col-${f}`} checked={on} className="size-4 accent-[var(--brand-primary)]" onChange={() => choose({ columns: { ...pickOpts.columns, [f]: c.index } })} />
+                          {c.header || t("suppliers.rates.columnN", { n: c.index + 1 })}
+                        </label>
+                      );
+                    })}
+                  </div>
+                  {pickOpts.columns[f] === undefined && <p className="mt-1.5 text-xs text-amber-900">{t("suppliers.rates.whichColumnHint")}</p>}
+                </div>
+              ))}
               <div className={cx("flex items-start gap-3 rounded-xl border p-3 text-sm", ok ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-red-200 bg-red-50 text-red-900")}>
                 {ok ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" /> : <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />}
                 <div>
-                  <p className="font-medium">{ok ? t("suppliers.rates.checkOk", { rows: r.rows }) : t(canSkip ? "suppliers.rates.checkBadSkip" : "suppliers.rates.checkBad", { count: r.errors.length, rows: r.rows })}</p>
+                  <p className="font-medium">{ok ? (r.left_out ? t("suppliers.rates.checkOkLeftOut", { count: r.left_out, rows: r.rows - r.left_out }) : t("suppliers.rates.checkOk", { rows: r.rows })) : t(canSkip ? "suppliers.rates.checkBadSkip" : "suppliers.rates.checkBad", { count: r.errors.length, rows: r.rows })}</p>
                   {r.notes.map((n) => <p key={n} className="text-xs">{n.startsWith("currency_in_file:") ? t("suppliers.rates.currencyInFile", { found: n.split(":")[1]!, used: form.currency }) : t("suppliers.rates.noRows")}</p>)}
                 </div>
               </div>
@@ -309,6 +333,7 @@ export function ImportRatesDialog({ supplier, draft, onClose }: { supplier: Supp
           ? <Button disabled={!ready} busy={send.isPending} onClick={() => save()}>{draft ? t(ok ? "suppliers.rates.importInto" : "suppliers.rates.importRestInto") : t(ok ? "suppliers.rates.importDraft" : "suppliers.rates.importRest", { count: r!.versions.length })}</Button>
           : <Button disabled={!file} busy={send.isPending} onClick={() => check()}>{t("suppliers.rates.checkFile")}</Button>}
       </div>
+      </>)}
     </Modal>
   );
 }
@@ -335,7 +360,36 @@ function IssueTable({ title, tone, rows }: { title: string; tone: "red" | "amber
   );
 }
 
-type Pick = { fields: string[]; blankBad: boolean; exclude: number[] };
+type Pick = { fields: string[]; blankBad: boolean; exclude: number[]; columns: Record<string, number> };
+
+/** After an import: what went in, and every row that didn't (skipped, left out, or empty). */
+function ImportSummary({ result, preview, rowMessage, nameOf, draftVersion, onClose, onOpen }: {
+  result: ImportResult; preview: ImportResult["preview"]; rowMessage: (m: string) => string; nameOf: (iso2: string) => string;
+  draftVersion?: number; onClose: () => void; onOpen?: () => void;
+}) {
+  const t = useT();
+  const leftOut = preview.filter((l) => l.left_out && l.row != null).map((l) => ({ row: l.row!, country: nameOf(l.country_iso2), messages: [t("suppliers.rates.notChosen")] }));
+  const blank = result.warnings.filter((w) => w.messages.includes("skipped_blank")).map((w) => ({ ...w, messages: [t("suppliers.rates.warn.skipped_blank")] }));
+  const skipped = result.errors.map((e) => ({ ...e, messages: e.messages.map(rowMessage) }));
+  const lines = result.created.reduce((n, c) => n + c.lines, 0);
+  const all = [...skipped, ...leftOut, ...blank].sort((a, b) => a.row - b.row);
+  return (
+    <div className="space-y-4">
+      <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
+        <div>
+          <p className="font-medium">{draftVersion != null ? t("suppliers.rates.doneInto", { count: lines, version: draftVersion }) : (result.created.length > 1 ? t("suppliers.rates.doneNewMany", { count: lines, versions: result.created.length }) : t("suppliers.rates.doneNew", { count: lines }))}</p>
+          <p className="text-xs">{all.length ? t("suppliers.rates.doneSkipped", { count: all.length }) : t("suppliers.rates.doneAll")}</p>
+        </div>
+      </div>
+      {all.length > 0 && <IssueTable title={t("suppliers.rates.notImported")} tone="amber" rows={all} />}
+      <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+        <Button variant="secondary" onClick={onClose}>{t("common.close")}</Button>
+        {onOpen && <Button onClick={onOpen}>{t("suppliers.rates.openDraft")}</Button>}
+      </div>
+    </div>
+  );
+}
 
 /** The rate columns to import by default: the services the supplier offers (all if not set). */
 function defaultFields(s: Supplier): string[] {

@@ -71,7 +71,7 @@ def field_for(header: Any) -> str | None:
         return None
     if flat in ("countryname", "country", "destination", "countryregion", "destinationname"):
         return "country"
-    if flat in ("countrycode", "iso", "iso2", "isocode", "countryiso", "iso31661", "iso3",
+    if flat in ("countrycode", "code", "iso", "iso2", "isocode", "countryiso", "iso31661", "iso3",
                 "countryiso2", "cc"):  # fmt: skip
         return "code"
     if flat in ("network", "networkname", "operator", "operatorname", "carrier", "networks"):
@@ -84,7 +84,8 @@ def field_for(header: Any) -> str | None:
         return "notes"
     if flat in ("currency", "ccy"):
         return "currency"
-    if "data" in flat:
+    if "data" in flat or "mb" in words or flat.endswith("permb"):
+        # "Data/MB", "Cost Rate/MB", "Price per MB", "USD/MB": a rate per megabyte is data.
         return "data_per_mb"
     if "sms" in flat:
         return "sms"
@@ -95,8 +96,24 @@ def field_for(header: Any) -> str | None:
     return None
 
 
+@dataclass
+class Column:
+    index: int  # 0-based position in the file
+    header: str
+    field: str | None  # what it's read as (None: not used)
+
+
 def read_table(filename: str, data: bytes) -> list[tuple[int, dict[str, Any]]]:
     """The file's rows as (row number in the file, {field: raw value}), header row found."""
+    return read_columns(filename, data)[0]
+
+
+def read_columns(
+    filename: str, data: bytes, choose: dict[str, int] | None = None
+) -> tuple[list[tuple[int, dict[str, Any]]], list[Column]]:
+    """read_table, plus the file's columns and what each is read as. When two columns could be
+    the same field (e.g. "Cost Rate/MB" and "Selling Rate/MB"), the first is used unless
+    `choose` names another column (by index) for that field; the other is then not used."""
     name = (filename or "").lower()
     if name.endswith((".xlsx", ".xlsm")) or data[:2] == b"PK":
         grid = _xlsx_rows(data)
@@ -107,17 +124,32 @@ def read_table(filename: str, data: bytes) -> list[tuple[int, dict[str, Any]]]:
     for i, row in enumerate(grid[:20]):
         fields = [field_for(h) for h in row]
         if "country" in fields or "code" in fields:
+            for want, idx in (choose or {}).items():
+                if 0 <= idx < len(fields) and fields[idx] == want:
+                    fields = [None if (x == want and j != idx) else x for j, x in enumerate(fields)]
+            seen: set[str] = set()
+            cols: list[Column] = []
+            for j, (h, used) in enumerate(zip(row, fields, strict=False)):
+                cols.append(
+                    Column(j, str(h or "").strip(), used if used and used not in seen else None)
+                )
+                if used:
+                    seen.add(used)
+            # Every column a field could come from, so the choice can be offered.
+            for j, could in enumerate(field_for(h) for h in row):
+                if could and cols[j].field is None:
+                    cols[j].field = f"?{could}"
             out: list[tuple[int, dict[str, Any]]] = []
             for n, values in enumerate(grid[i + 1 :], start=i + 2):
                 rec: dict[str, Any] = {}
-                for f, v in zip(fields, values, strict=False):
-                    if f and f not in rec:
-                        rec[f] = v
+                for key, v in zip(fields, values, strict=False):
+                    if key and key not in rec:
+                        rec[key] = v
                 if any(str(v).strip() for v in values if v is not None):
                     out.append((n, rec))
             if len(out) > MAX_ROWS:
                 raise RateFileError(f"A file can have at most {MAX_ROWS} rows.")
-            return out
+            return out, cols
     raise RateFileError("No heading row with a Country Name or Country Code column was found.")
 
 

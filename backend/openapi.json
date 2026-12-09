@@ -29429,6 +29429,18 @@
               }
             ],
             "title": "Exclude"
+          },
+          "columns": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Columns"
           }
         },
         "type": "object",
@@ -29629,6 +29641,18 @@
               }
             ],
             "title": "Exclude"
+          },
+          "columns": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Columns"
           }
         },
         "type": "object",
@@ -42933,6 +42957,36 @@
         ],
         "title": "FieldValueOut"
       },
+      "FileColumn": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "header": {
+            "type": "string",
+            "title": "Header"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "header",
+          "field"
+        ],
+        "title": "FileColumn"
+      },
       "FixActionOut": {
         "properties": {
           "key": {
@@ -53420,6 +53474,13 @@
             "type": "integer",
             "title": "Left Out",
             "default": 0
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/FileColumn"
+            },
+            "type": "array",
+            "title": "Columns"
           }
         },
         "type": "object",
