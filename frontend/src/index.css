@@ -508,6 +508,70 @@ body {
   box-shadow: 0 1px 2px rgba(20, 20, 30, 0.04), 0 10px 30px -16px rgba(20, 20, 30, 0.16);
 }
 
+/*
+ * KPI tiles (dashboard, service overview). Each tile carries one hue (`kpi-<hue>`) that tints its
+ * corner, paints a thin top bar and fills the icon chip, so a row of numbers reads as a set of
+ * distinct things instead of identical white boxes. Raw 500 colours are used because they read
+ * on both paper and every dark surface; the dark block only turns the tints up a little.
+ */
+.kpi-indigo { --kpi: oklch(58.5% 0.233 277.117); }
+.kpi-sky { --kpi: oklch(68.5% 0.169 237.323); }
+.kpi-teal { --kpi: oklch(70.4% 0.14 182.503); }
+.kpi-emerald { --kpi: oklch(69.6% 0.17 162.48); }
+.kpi-violet { --kpi: oklch(60.6% 0.25 292.717); }
+.kpi-amber { --kpi: oklch(76.9% 0.188 70.08); }
+.kpi-blue { --kpi: oklch(62.3% 0.214 259.815); }
+.kpi-rose { --kpi: oklch(64.5% 0.246 16.439); }
+.kpi-orange { --kpi: oklch(70.5% 0.213 47.604); }
+.kpi-tile {
+  --kpi-tint: 10%;
+  --kpi-mark: 0.07;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-color: color-mix(in oklab, var(--kpi) 16%, var(--color-slate-200));
+  background-image:
+    radial-gradient(130% 110% at 100% 0%, color-mix(in oklab, var(--kpi) var(--kpi-tint), transparent), transparent 62%),
+    linear-gradient(180deg, transparent 55%, color-mix(in oklab, var(--kpi) 4%, transparent));
+}
+.kpi-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--kpi), color-mix(in oklab, var(--kpi) 25%, transparent) 85%);
+}
+.kpi-tile:hover {
+  border-color: color-mix(in oklab, var(--kpi) 45%, transparent);
+  box-shadow: 0 1px 2px rgba(20, 20, 30, 0.04), 0 18px 36px -18px color-mix(in oklab, var(--kpi) 60%, transparent);
+}
+.kpi-hero { --kpi-tint: 20%; --kpi-mark: 0.11; border-color: color-mix(in oklab, var(--kpi) 40%, transparent); }
+.kpi-hero .kpi-value { color: color-mix(in oklab, var(--kpi) 70%, var(--color-slate-900)); }
+.kpi-chip {
+  color: #fff;
+  background: linear-gradient(135deg, var(--kpi), color-mix(in oklab, var(--kpi) 72%, black));
+  box-shadow: 0 6px 14px -6px color-mix(in oklab, var(--kpi) 75%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.kpi-mark {
+  position: absolute;
+  right: -0.9rem;
+  bottom: -1.1rem;
+  z-index: -1;
+  width: 5.5rem;
+  height: 5.5rem;
+  color: var(--kpi);
+  opacity: var(--kpi-mark);
+  transform: rotate(-12deg);
+  transition: transform 0.4s ease, opacity 0.4s ease;
+  pointer-events: none;
+}
+.kpi-tile:hover .kpi-mark { transform: rotate(-4deg) scale(1.08); opacity: calc(var(--kpi-mark) * 1.6); }
+@media (prefers-reduced-motion: reduce) { .kpi-mark { transition: none; } }
+[data-mode="dark"] .kpi-tile { --kpi-tint: 18%; --kpi-mark: 0.12; border-color: color-mix(in oklab, var(--kpi) 22%, transparent); }
+[data-mode="dark"] .kpi-tile:hover { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.03), 0 18px 40px -18px color-mix(in oklab, var(--kpi) 55%, black); }
+[data-mode="dark"] .kpi-hero { --kpi-tint: 30%; --kpi-mark: 0.16; }
+[data-mode="dark"] .kpi-hero .kpi-value { color: color-mix(in oklab, var(--kpi) 45%, white); }
+
 @keyframes pop-in {
   from { opacity: 0; transform: translateY(-4px) scale(0.98); }
   to { opacity: 1; transform: none; }

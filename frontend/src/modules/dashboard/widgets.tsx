@@ -74,19 +74,34 @@ export function Dot({ tone, pulse }: { tone: Tone; pulse?: boolean }) {
   );
 }
 
-/** A KPI tile: big number, what it counts, and one line of context. */
-export function Kpi({ icon: Icon, label, value, sub, to, accent }: {
-  icon: LucideIcon; label: string; value: string; sub: ReactNode; to: string; accent: string;
+/** The colour a KPI tile is themed in (see `.kpi-*` in index.css). */
+export type KpiHue = "indigo" | "sky" | "teal" | "emerald" | "violet" | "amber" | "blue" | "rose" | "orange";
+
+/** The themed card a KPI sits in: tinted corner, top bar in its hue, faint watermark of its icon. */
+export function KpiCard({ icon: Icon, hue, label, to, hero, children }: {
+  icon: LucideIcon; hue: KpiHue; label: string; to: string; hero?: boolean; children: ReactNode;
 }) {
   return (
-    <Link to={to} className="shadow-card group flex min-w-0 flex-col rounded-2xl border border-slate-200/80 bg-white p-4 transition hover:-translate-y-0.5 hover:border-slate-300">
+    <Link to={to} className={cx("kpi-tile shadow-card group flex min-w-0 flex-col rounded-2xl border bg-white p-4 transition hover:-translate-y-0.5", `kpi-${hue}`, hero && "kpi-hero")}>
+      <Icon aria-hidden className="kpi-mark" strokeWidth={1.5} />
       <div className="flex items-center justify-between gap-2">
-        <p className="min-w-0 text-[0.7rem] font-semibold uppercase leading-tight tracking-[0.12em] text-slate-500">{label}</p>
-        <span className={cx("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", accent)}><Icon className="h-4 w-4" /></span>
+        <p className="line-clamp-2 min-w-0 text-[0.7rem] font-semibold uppercase leading-tight tracking-[0.12em] text-slate-500">{label}</p>
+        <span className="kpi-chip flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"><Icon className="h-4 w-4" /></span>
       </div>
-      <p className="font-display mt-2 truncate text-[1.7rem] leading-none tabular-nums text-slate-900">{value}</p>
-      <div className="mt-2 truncate text-xs text-slate-500">{sub}</div>
+      {children}
     </Link>
+  );
+}
+
+/** A KPI tile: big number, what it counts, and one line of context. */
+export function Kpi({ icon, label, value, sub, to, hue }: {
+  icon: LucideIcon; label: string; value: string; sub: ReactNode; to: string; hue: KpiHue;
+}) {
+  return (
+    <KpiCard icon={icon} hue={hue} label={label} to={to}>
+      <p className="kpi-value font-display mt-2 truncate text-[1.7rem] leading-none tabular-nums text-slate-900">{value}</p>
+      <div className="mt-2 truncate text-xs text-slate-500">{sub}</div>
+    </KpiCard>
   );
 }
 

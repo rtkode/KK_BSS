@@ -32,13 +32,13 @@ export function ServiceOverviewPage() {
       {ov.isPending ? <Spinner /> : ov.error ? <Alert>{ov.error.message}</Alert> : tot && (
         <>
           <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" data-tour="service-kpis">
-            <Kpi icon={MessagesSquare} label={t("service.kpi.chats")} value={fmt.num(tot.chats)} to="/service/inbox" accent="bg-indigo-50 text-indigo-600"
+            <Kpi icon={MessagesSquare} label={t("service.kpi.chats")} value={fmt.num(tot.chats)} to="/service/inbox" hue="indigo"
               sub={t("service.kpi.chatsSub", { today: fmt.num(tot.chats_today), open: fmt.num(tot.open_now) })} />
-            <Kpi icon={Bot} label={t("service.kpi.byBot")} value={pct(tot.bot_rate)} to="/service/inbox" accent="bg-violet-50 text-violet-600"
+            <Kpi icon={Bot} label={t("service.kpi.byBot")} value={pct(tot.bot_rate)} to="/service/inbox" hue="violet"
               sub={t("service.kpi.byBotSub", { handed: fmt.num(tot.handed_over), ai: fmt.num(tot.ai_answers) })} />
-            <Kpi icon={CircleHelp} label={t("service.kpi.answered")} value={pct(tot.answer_rate)} to="/service/knowledge" accent="bg-sky-50 text-sky-600"
+            <Kpi icon={CircleHelp} label={t("service.kpi.answered")} value={pct(tot.answer_rate)} to="/service/knowledge" hue="sky"
               sub={t("service.kpi.answeredSub", { count: tot.unanswered })} />
-            <Kpi icon={Smile} label={t("service.kpi.csat")} value={tot.avg_rating == null ? "—" : `${tot.avg_rating.toFixed(1)} ★`} to="/service/inbox" accent="bg-amber-50 text-amber-600"
+            <Kpi icon={Smile} label={t("service.kpi.csat")} value={tot.avg_rating == null ? "—" : `${tot.avg_rating.toFixed(1)} ★`} to="/service/inbox" hue="amber"
               sub={t("service.kpi.csatSub", { rated: fmt.num(tot.rated), csat: pct(tot.csat) })} />
           </div>
 

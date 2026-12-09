@@ -50,13 +50,13 @@ export function CampaignsPage() {
 
       {tot && (
         <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" data-tour="campaigns-kpis">
-          <Kpi icon={Users} label={t("campaigns.kpi.audience")} value={fmt.num(tot.subscribed)} to="/campaigns/contacts" accent="bg-indigo-50 text-indigo-600"
+          <Kpi icon={Users} label={t("campaigns.kpi.audience")} value={fmt.num(tot.subscribed)} to="/campaigns/contacts" hue="indigo"
             sub={t("campaigns.kpi.audienceSub", { contacts: fmt.num(tot.contacts), unsub: fmt.num(tot.unsubscribed) })} />
-          <Kpi icon={MailCheck} label={t("campaigns.kpi.delivered")} value={fmt.num(tot.mails_sent)} to="/campaigns" accent="bg-emerald-50 text-emerald-600"
+          <Kpi icon={MailCheck} label={t("campaigns.kpi.delivered")} value={fmt.num(tot.mails_sent)} to="/campaigns" hue="emerald"
             sub={t("campaigns.kpi.deliveredSub", { rate: pct(tot.delivery_rate), failed: fmt.num(tot.mails_failed) })} />
-          <Kpi icon={MailOpen} label={t("campaigns.kpi.openRate")} value={pct(tot.open_rate)} to="/campaigns" accent="bg-sky-50 text-sky-600"
+          <Kpi icon={MailOpen} label={t("campaigns.kpi.openRate")} value={pct(tot.open_rate)} to="/campaigns" hue="sky"
             sub={t("campaigns.kpi.openSub", { opened: fmt.num(tot.opened) })} />
-          <Kpi icon={MousePointerClick} label={t("campaigns.kpi.clickRate")} value={pct(tot.click_rate)} to="/campaigns" accent="bg-violet-50 text-violet-600"
+          <Kpi icon={MousePointerClick} label={t("campaigns.kpi.clickRate")} value={pct(tot.click_rate)} to="/campaigns" hue="violet"
             sub={t("campaigns.kpi.clickSub", { clicked: fmt.num(tot.clicked), unsub: fmt.num(tot.unsubscribes) })} />
         </div>
       )}

@@ -9,7 +9,7 @@ import { api, call, type Schemas } from "@/api/client";
 import { useI18n, useT } from "@/i18n";
 import { cx } from "@/ui";
 import { delta, fmtMoney, fmtPct } from "@/modules/reports/reports";
-import { Panel, useFmt } from "./widgets";
+import { KpiCard, Panel, useFmt, type KpiHue } from "./widgets";
 
 type C = Schemas["CommerceOut"];
 type Sales = NonNullable<C["sales"]>;
@@ -49,13 +49,13 @@ function SalesBlock({ s }: { s: Sales }) {
         <Link to="/reports" className="ml-auto inline-flex items-center gap-0.5 text-xs font-medium text-brand-ink opacity-80 hover:opacity-100">{t("dashboard.sales.open")} <ArrowUpRight className="h-3.5 w-3.5" /></Link>
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Tile icon={Wallet} accent="bg-blue-50 text-blue-700" to="/reports" label={s.is_platform ? t("dashboard.sales.billed") : t("dashboard.sales.yourSales")} value={money(s.revenue)}
+        <Tile icon={Wallet} hue="blue" to="/reports" label={s.is_platform ? t("dashboard.sales.billed") : t("dashboard.sales.yourSales")} value={money(s.revenue)}
           change={delta(s.revenue, s.prev_revenue)} sub={t("dashboard.sales.today", { amount: money(s.today_revenue), count: s.today_orders })} />
-        <Tile icon={Coins} accent="bg-slate-100 text-slate-600" to="/reports?tab=pnl" label={s.is_platform ? t("reports.k.supplierCost") : t("reports.k.paidTo", { parent: s.buys_from })} value={money(s.cost)}
+        <Tile icon={Coins} hue="rose" to="/reports?tab=pnl" label={s.is_platform ? t("reports.k.supplierCost") : t("reports.k.paidTo", { parent: s.buys_from })} value={money(s.cost)}
           sub={s.is_platform ? t("reports.k.costHintPlatform") : t("reports.k.costHintPartner")} />
-        <Tile icon={TrendingUp} accent="bg-emerald-50 text-emerald-700" to="/reports?tab=pnl" label={t("reports.k.profit")} value={money(s.profit)} strong
+        <Tile icon={TrendingUp} hue="emerald" to="/reports?tab=pnl" label={t("reports.k.profit")} value={money(s.profit)} strong
           change={delta(s.profit, s.prev_profit)} sub={t("reports.k.margin", { pct: fmtPct(s.margin) })} />
-        <Tile icon={Receipt} accent="bg-amber-50 text-amber-700" to="/reports?tab=sales" label={t("dashboard.sales.orders")} value={String(s.orders)}
+        <Tile icon={Receipt} hue="orange" to="/reports?tab=sales" label={t("dashboard.sales.orders")} value={String(s.orders)}
           change={delta(s.orders, s.prev_orders)} sub={t("dashboard.sales.avg", { amount: money(avg) })} />
       </div>
       {s.under_cost > 0 && (
@@ -67,17 +67,13 @@ function SalesBlock({ s }: { s: Sales }) {
   );
 }
 
-function Tile({ icon: Icon, label, value, sub, change, to, accent, strong }: {
-  icon: LucideIcon; label: string; value: string; sub: string; change?: number | null; to: string; accent: string; strong?: boolean;
+function Tile({ icon, label, value, sub, change, to, hue, strong }: {
+  icon: LucideIcon; label: string; value: string; sub: string; change?: number | null; to: string; hue: KpiHue; strong?: boolean;
 }) {
   const up = change != null && change >= 0;
   return (
-    <Link to={to} className={cx("shadow-card group flex min-w-0 flex-col rounded-2xl border bg-white p-4 transition hover:-translate-y-0.5", strong ? "border-emerald-200 ring-1 ring-emerald-100" : "border-slate-200/80 hover:border-slate-300")}>
-      <div className="flex items-center justify-between gap-2">
-        <p className="min-w-0 truncate text-[0.7rem] font-semibold uppercase leading-tight tracking-[0.12em] text-slate-500">{label}</p>
-        <span className={cx("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", accent)}><Icon className="h-4 w-4" /></span>
-      </div>
-      <p className="font-display mt-2 truncate text-[1.6rem] leading-none tabular-nums text-slate-900">{value}</p>
+    <KpiCard icon={icon} hue={hue} label={label} to={to} hero={strong}>
+      <p className="kpi-value font-display mt-2 truncate text-[1.6rem] leading-none tabular-nums text-slate-900">{value}</p>
       <div className="mt-2 flex min-w-0 items-center gap-2 text-xs text-slate-500">
         {change != null && (
           <span className={cx("inline-flex shrink-0 items-center font-semibold tabular-nums", up ? "text-emerald-600" : "text-rose-600")}>
@@ -86,7 +82,7 @@ function Tile({ icon: Icon, label, value, sub, change, to, accent, strong }: {
         )}
         <span className="truncate">{sub}</span>
       </div>
-    </Link>
+    </KpiCard>
   );
 }
 

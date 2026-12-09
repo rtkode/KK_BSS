@@ -819,6 +819,8 @@
       "healthy": "Healthy",
       "off": "Off",
       "failing": "Test failed",
+      "kpiTitle": "Network and stock",
+      "kpiNote": "Live counts, right now",
       "kpi": {
         "partners": "Active partners",
         "partnersSub": "of {total} · {onboarding} onboarding",
@@ -2195,7 +2197,10 @@
       "skipUpdate": "A skipped row leaves the draft's line for that country as it is.",
       "importInto": "Import into this draft",
       "importRestInto": "Import the rest into this draft",
-      "into": { "replace": "Replace the draft's lines", "update": "Update the draft" },
+      "into": {
+        "replace": "Replace the draft's lines",
+        "update": "Update the draft"
+      },
       "currencyInFile": "The file mentions {found}; the rates will be saved in {used}.",
       "noRows": "The file has no rows below the headings.",
       "versionOn": "Version from {date}",

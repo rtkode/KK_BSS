@@ -62,20 +62,26 @@ export function OpsDashboard({ me }: { me: Me }) {
         ]} />
 
       {/* KPIs */}
+      <section className="space-y-3">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h2 className="text-sm font-semibold text-slate-800">{t("dashboard.ops.kpiTitle")}</h2>
+        <span className="text-xs text-slate-400">{t("dashboard.ops.kpiNote")}</span>
+      </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
-        <Kpi icon={Building2} accent="bg-indigo-50 text-indigo-700" label={t("dashboard.ops.kpi.partners")} value={fmt.num(d.partners.active)} to="/network"
+        <Kpi icon={Building2} hue="indigo" label={t("dashboard.ops.kpi.partners")} value={fmt.num(d.partners.active)} to="/network"
           sub={<>{t("dashboard.ops.kpi.partnersSub", { total: d.partners.total, onboarding: d.partners.onboarding })}{d.partners.new_24h > 0 && <b className="ml-1 text-emerald-700">+{d.partners.new_24h}</b>}</>} />
-        <Kpi icon={Truck} accent="bg-sky-50 text-sky-700" label={t("dashboard.ops.kpi.suppliers")} value={fmt.num(d.suppliers.active)} to="/suppliers"
+        <Kpi icon={Truck} hue="sky" label={t("dashboard.ops.kpi.suppliers")} value={fmt.num(d.suppliers.active)} to="/suppliers"
           sub={t("dashboard.ops.kpi.suppliersSub", { total: d.suppliers.total, s2p: d.suppliers.s2p })} />
-        <Kpi icon={Globe2} accent="bg-teal-50 text-teal-700" label={t("dashboard.ops.kpi.coverage")} value={fmt.num(d.suppliers.countries)} to="/suppliers/rates"
+        <Kpi icon={Globe2} hue="teal" label={t("dashboard.ops.kpi.coverage")} value={fmt.num(d.suppliers.countries)} to="/suppliers/rates"
           sub={t("dashboard.ops.kpi.coverageSub", { networks: fmt.num(d.suppliers.networks) })} />
-        <Kpi icon={CardSim} accent="bg-emerald-50 text-emerald-700" label={t("dashboard.ops.kpi.stock")} value={fmt.compact(available)} to="/inventory"
+        <Kpi icon={CardSim} hue="emerald" label={t("dashboard.ops.kpi.stock")} value={fmt.compact(available)} to="/inventory"
           sub={t("dashboard.ops.kpi.stockSub", { total: fmt.compact(inv.total), esim: fmt.compact(inv.by_form.esim ?? 0), psim: fmt.compact(inv.by_form.psim ?? 0) })} />
-        <Kpi icon={Signal} accent="bg-violet-50 text-violet-700" label={t("dashboard.ops.kpi.live")} value={fmt.compact(live)} to="/inventory"
+        <Kpi icon={Signal} hue="violet" label={t("dashboard.ops.kpi.live")} value={fmt.compact(live)} to="/inventory"
           sub={t("dashboard.ops.kpi.liveSub", { activated: inv.activated_24h, assigned: inv.assigned_24h })} />
-        <Kpi icon={Users} accent="bg-amber-50 text-amber-700" label={t("dashboard.ops.kpi.users")} value={fmt.num(d.users.online)} to="/users"
+        <Kpi icon={Users} hue="amber" label={t("dashboard.ops.kpi.users")} value={fmt.num(d.users.online)} to="/users"
           sub={t("dashboard.ops.kpi.usersSub", { logins: d.users.logins_24h, total: d.users.active })} />
       </div>
+      </section>
 
       <CommerceSection />
 

@@ -819,6 +819,8 @@
       "healthy": "Correcto",
       "off": "Desactivado",
       "failing": "Prueba fallida",
+      "kpiTitle": "Red y stock",
+      "kpiNote": "Recuentos en vivo, ahora mismo",
       "kpi": {
         "partners": "Socios activos",
         "partnersSub": "de {total} · {onboarding} en alta",
@@ -2461,7 +2463,10 @@
       "skipUpdate": "Una fila omitida deja la línea del borrador para ese país como está.",
       "importInto": "Importar a este borrador",
       "importRestInto": "Importar el resto a este borrador",
-      "into": { "replace": "Sustituir las líneas del borrador", "update": "Actualizar el borrador" },
+      "into": {
+        "replace": "Sustituir las líneas del borrador",
+        "update": "Actualizar el borrador"
+      },
       "currencyInFile": "El archivo menciona {found}; las tarifas se guardarán en {used}.",
       "noRows": "El archivo no tiene filas debajo de los encabezados.",
       "versionOn": "Versión del {date}",
