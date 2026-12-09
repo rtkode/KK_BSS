@@ -87,6 +87,8 @@ export const supplierRates: Tour = {
     at: { path: "/suppliers/:supplierId/rates" },
     steps: [
       { id: "actions", target: ACTIONS, optional: true },
+      { id: "newVersion", target: btn("suppliers.rates.newVersion"), optional: true },
+      { id: "import", target: btn("suppliers.rates.import"), optional: true },
       { id: "cards", target: BODY },
     ],
   }),
@@ -97,9 +99,12 @@ export const rateCardsPage = pageTour({
   id: "rateCards", module: "suppliers", icon: FileSpreadsheet, pages: ["/suppliers/rates"], need: ["suppliers.view"], platform: true,
   at: { path: "/suppliers/rates" },
   steps: [
-    { id: "compare", target: btn("suppliers.rateCards.compare") },
-    { id: "search", target: input("suppliers.rateCards.search"), optional: true },
-    { id: "list", target: BODY },
+    { id: "tabs", target: '[data-tour="ratecards-tabs"]', optional: true },
+    { id: "master", target: '[data-tour="master-tiles"]', optional: true },
+    { id: "masterList", target: '[data-tour="master-list"]', optional: true },
+    { id: "compare", target: btn("suppliers.rateCards.compare"), optional: true },
+    { id: "search", target: input("suppliers.rateCards.search"), at: { path: "/suppliers/rates", query: { group: "suppliers" } }, optional: true },
+    { id: "list", target: BODY, at: { path: "/suppliers/rates", query: { group: "suppliers" } } },
   ],
 });
 
@@ -125,7 +130,7 @@ export const apiConsole = pageTour({
 });
 
 export const s2pPage = pageTour({
-  id: "s2p", module: "suppliers", icon: Layers, pages: ["/s2p", "/s2p/:s2pId"], need: ["suppliers.view"], platform: true,
+  id: "s2p", module: "suppliers", icon: Layers, pages: ["/s2p", "/s2p/:s2pId", "/s2p/:s2pId/profiles/:profileId"], need: ["suppliers.view"], platform: true,
   at: { path: "/s2p" },
   steps: [
     { id: "add", target: btn("s2p.list.add") },

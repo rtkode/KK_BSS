@@ -22,7 +22,7 @@ export function SupportReportsPage() {
         actions={<><AccountPicker value={tenant} onChange={setTenant} /><Segmented value={days} onChange={setDays} options={[["7", "7 d"], ["30", "30 d"], ["90", "90 d"]]} /></>} />
       {q.isPending ? <Spinner /> : q.error ? <Alert>{q.error.message}</Alert> : r && (
         <div className="space-y-6">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div data-tour="support-kpis" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Kpi icon={Inbox} tone="bg-indigo-50 text-indigo-600" label={t("support.reports.open")} v={String(r.open)} sub={t("support.reports.newWaiting", { n: r.new, w: r.waiting })} to="/service/tickets?view=open" />
             <Kpi icon={AlertTriangle} tone="bg-red-50 text-red-600" label={t("support.reports.overdue")} v={String(r.overdue)} sub={t("support.reports.escalated", { n: r.escalated })} to="/service/tickets?view=overdue" />
             <Kpi icon={CheckCircle2} tone="bg-emerald-50 text-emerald-600" label={t("support.reports.resolved")} v={String(r.resolved)} sub={t("support.reports.created", { n: r.created })} />

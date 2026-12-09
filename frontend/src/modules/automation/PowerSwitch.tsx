@@ -24,7 +24,7 @@ export function PowerSwitch({ d }: { d: Overview }) {
   if (!d.can_manage) return null;
   return (
     <>
-      <label className={cx("inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition",
+      <label data-tour="automation-power" className={cx("inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition",
         on ? "border-slate-200 bg-white text-slate-700" : "border-amber-300 bg-amber-50 text-amber-800")}>
         <input type="checkbox" role="switch" aria-label={t("automation.power.label")} className="peer sr-only" checked={on} disabled={power.isPending}
           onChange={(e) => { if (e.target.checked) power.mutate(true); else setAsk(true); }} />

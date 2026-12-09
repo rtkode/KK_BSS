@@ -61,7 +61,7 @@ function Button() {
   const Icon = on ? Bot : BotOff;
   return (
     <div ref={ref} className="relative">
-      <button type="button" aria-haspopup="dialog" aria-expanded={open} aria-label={`${t("automation.header.title")}: ${label}`} title={label}
+      <button type="button" data-tour="automation-button" aria-haspopup="dialog" aria-expanded={open} aria-label={`${t("automation.header.title")}: ${label}`} title={label}
         onClick={() => setOpen((v) => !v)}
         className={cx("relative flex items-center gap-1.5 rounded-full p-2 ring-1 transition md:py-1.5 md:pl-2.5 md:pr-3",
           on ? "text-brand ring-brand/30 hover:ring-brand/60" : "text-slate-400 ring-slate-200 hover:text-slate-600 hover:ring-slate-300",

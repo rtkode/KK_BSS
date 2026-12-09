@@ -58,7 +58,7 @@ export function RateCardsPage() {
         )} />
 
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <div className="inline-flex rounded-xl bg-slate-100 p-1" role="tablist">
+        <div data-tour="ratecards-tabs" className="inline-flex rounded-xl bg-slate-100 p-1" role="tablist">
           {GROUPS.map((g) => (
             <button key={g} type="button" role="tab" aria-selected={group === g} onClick={() => setParams(g === "master" ? {} : { group: g }, { replace: true })}
               className={cx("inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm font-medium transition", group === g ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900")}>

@@ -4,6 +4,7 @@ import * as M from "./marketing";
 import * as N from "./partners";
 import * as S from "./suppliers";
 import * as CS from "./service";
+import * as A from "./automation";
 
 /**
  * Every guide. To add one: define it (pageTour() for a tour of a screen, or a Tour with steps
@@ -12,12 +13,15 @@ import * as CS from "./service";
 export const TOURS: Tour[] = [
   P.gettingStarted, P.dashboard,
   N.createPartner, N.networkPage, N.partnerPage, N.partnerAccess, N.partnerSuppliers, N.partnerRates, N.partnerCatalogues,
-  N.partnerUsers, N.partnerApi, N.partnerSelling,
-  P.catalogues, P.catalogueEditor, P.promotions, P.promotionEditor, P.storefronts, P.customers, P.payments, P.wallets,
+  N.partnerUsers, N.partnerApi, N.partnerSelling, N.partnerRateCard,
+  P.catalogues, P.allPlans, P.catalogueEditor, P.promotions, P.promotionEditor, P.storefronts, P.storefrontStudio, P.customers, P.payments, P.wallets, P.tokens,
   S.reportsPage,
+  P.transactions,
   M.campaigns, M.campaignEditor, M.contacts, M.templates, M.designer,
   CS.serviceOverview, CS.serviceInbox, CS.serviceBots, CS.serviceBotEditor, CS.serviceKnowledge, CS.serviceAnswers, CS.serviceAlerts, CS.serviceSettings,
-  P.countries, P.regions, P.gateways,
+  CS.serviceFlows, CS.serviceFlowEditor, CS.tickets, CS.supportReports, CS.supportSettings,
+  A.automationAgents, A.automationIssues, A.automationSettings,
+  P.countries, P.regions, P.destinationRates, P.gateways,
   S.addSupplier, S.suppliersPage, S.supplierOverview, S.supplierRates, S.rateCardsPage, S.comparePage, S.apiConsole, S.s2pPage,
   S.inventoryPage,
   P.apiKeys, P.audit, P.viewAs,
@@ -25,4 +29,4 @@ export const TOURS: Tour[] = [
 ];
 
 /** The order of modules in the Help centre (help.modules.<key>). */
-export const MODULE_ORDER = ["start", "partners", "reports", "marketing", "service", "masters", "suppliers", "inventory", "developers", "settings"];
+export const MODULE_ORDER = ["start", "partners", "reports", "accounts", "marketing", "service", "automation", "masters", "suppliers", "inventory", "developers", "settings"];

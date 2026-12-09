@@ -185,7 +185,7 @@ function Plans({ tenantId, accountName, data }: { tenantId: string; accountName:
   return (
     <div className="space-y-5 pb-20">
       {error && !open && <Alert>{error}</Alert>}
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div data-tour="plans-kpis" className="grid gap-3 sm:grid-cols-4">
         <Kpi label={t("catalogues.plans.kpi.countries")} value={countries.length} />
         <Kpi label={t("catalogues.plans.kpi.plans")} value={items.length} />
         <Kpi label={t("catalogues.plans.kpi.onSale")} value={onSale} />
@@ -193,7 +193,7 @@ function Plans({ tenantId, accountName, data }: { tenantId: string; accountName:
       </div>
 
       {data.shared.length > 0 && (
-        <section className="rounded-2xl bg-white p-5 ring-1 ring-slate-200">
+        <section data-tour="plans-defaults" className="rounded-2xl bg-white p-5 ring-1 ring-slate-200">
           <h2 className="flex items-center gap-2 font-semibold text-slate-900"><Star className="size-4 text-amber-500" />{t("catalogues.plans.defaults.title")}</h2>
           <p className="mt-1 text-sm text-slate-500">{t("catalogues.plans.defaults.hint")}</p>
           <div className="mt-4 divide-y divide-slate-100">
@@ -221,8 +221,8 @@ function Plans({ tenantId, accountName, data }: { tenantId: string; accountName:
         </section>
       )}
 
-      <section className="rounded-2xl bg-white ring-1 ring-slate-200">
-        <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4">
+      <section data-tour="plans-list" className="rounded-2xl bg-white ring-1 ring-slate-200">
+        <div data-tour="plans-filters" className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4">
           <div className="relative min-w-[14rem] flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("catalogues.plans.search")} aria-label={t("catalogues.plans.search")}

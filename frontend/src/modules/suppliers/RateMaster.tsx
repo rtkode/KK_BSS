@@ -66,7 +66,7 @@ export function RateMaster() {
   if (data.error) return <Alert>{data.error.message}</Alert>;
   return (
     <>
-      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div data-tour="master-tiles" className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
         {tiles.map((k) => {
           const active = show === k.key && k.key !== "all";
           return (
@@ -85,7 +85,7 @@ export function RateMaster() {
         })}
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-4">
+      <div data-tour="master-list" className="rounded-2xl border border-slate-200 bg-white p-4">
         <div className="mb-3 flex flex-wrap items-end gap-3">
           <label className="relative min-w-[14rem] flex-1">
             <span className="sr-only">{t("suppliers.rateCards.master.search")}</span>

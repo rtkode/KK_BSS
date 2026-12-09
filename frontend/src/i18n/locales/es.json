@@ -6800,7 +6800,9 @@
       "developers": "Desarrolladores",
       "settings": "Configuración",
       "marketing": "Marketing",
-      "service": "Atención al cliente"
+      "service": "Atención al cliente",
+      "automation": "Automatización",
+      "accounts": "Cuentas"
     },
     "tours": {
       "gettingStarted": {
@@ -6830,6 +6832,10 @@
           "done": {
             "title": "Listo",
             "body": "Abre Ayuda en cualquier pantalla para aprender la tarea que tienes delante. Las guías paso a paso se pueden hacer de verdad («Hazlo conmigo») o ver sobre registros existentes («Solo enséñame»)."
+          },
+          "automation": {
+            "title": "Automatización",
+            "body": "Los agentes que vigilan el negocio. Un punto de color indica incidencias abiertas; pulsa para ver la lista y los ajustes."
           }
         }
       },
@@ -7017,7 +7023,7 @@
           },
           "actions": {
             "title": "Editar y estado",
-            "body": "Editar reabre la configuración en cualquier paso. Suspender o desactivar detiene su uso; un borrador se puede borrar."
+            "body": "Editar reabre la configuración en cualquier paso. Suspender, desactivar o quitar un proveedor retira sus catálogos de la venta en todas las cuentas; lo confirmas escribiendo su nombre. Siguen retirados cuando vuelve."
           },
           "sections": {
             "title": "Los detalles",
@@ -7043,7 +7049,15 @@
           },
           "cards": {
             "title": "Versiones",
-            "body": "Cada tarifa tiene versión y fechas. Abre una para revisar sus líneas antes de activarla."
+            "body": "Solo una versión está en vivo a la vez: publicar una nueva deja la anterior fuera de línea. Publicar pide confirmación porque los precios de los partners la siguen. Poner en vivo vuelve a publicar una versión fuera de línea desde hoy."
+          },
+          "newVersion": {
+            "title": "Nueva versión",
+            "body": "Empieza un borrador desde la tarifa en vivo, desde cero o desde un archivo de tarifas."
+          },
+          "import": {
+            "title": "Importar un archivo",
+            "body": "Carga una hoja de cálculo. Las filas con errores se pueden saltar o dejar en blanco, tú eliges qué columnas usar y un proveedor solo de datos deja voz y SMS vacíos."
           }
         }
       },
@@ -7053,7 +7067,7 @@
         "steps": {
           "intro": {
             "title": "Tarifas",
-            "body": "Las tarifas de todos los proveedores, con su estado y fechas."
+            "body": "Las tarifas de todos los proveedores: primero la vista maestra por país, después las tarifas de cada proveedor."
           },
           "compare": {
             "title": "Comparar",
@@ -7065,7 +7079,19 @@
           },
           "list": {
             "title": "Las tarifas",
-            "body": "Abre una tarifa para ver y editar sus líneas."
+            "body": "Abre una tarifa para ver sus líneas. Cada proveedor tiene una sola versión en vivo a la vez."
+          },
+          "tabs": {
+            "title": "Maestra, proveedores, proveedores de SIM",
+            "body": "Maestra pone lado a lado las tarifas de todos los proveedores por país. Las otras pestañas listan las propias tarifas."
+          },
+          "master": {
+            "title": "Cobertura de un vistazo",
+            "body": "Países con tarifa, con varios proveedores o con huecos. Pulsa una tarjeta para filtrar la lista."
+          },
+          "masterList": {
+            "title": "Por país",
+            "body": "Las tarifas de datos, SMS y voz de cada proveedor. Modificar abre la tarifa de ese proveedor en ese país."
           }
         }
       },
@@ -7432,6 +7458,10 @@
           "rules": {
             "title": "Las reglas",
             "body": "Activar una tarifa nueva retira la anterior; los catálogos basados en ella ven los nuevos costes."
+          },
+          "update": {
+            "title": "Actualizar tarifas",
+            "body": "Cuando cambian las tarifas de los proveedores, la tarifa lo indica. Actualizar crea una versión nueva con los costes de hoy y los mismos márgenes, y la pone en uso."
           }
         }
       },
@@ -7534,6 +7564,10 @@
           "list": {
             "title": "Por cuenta",
             "body": "Cada tarjeta muestra la cuenta, sus catálogos y si los costes cambiaron desde que se fijaron los precios."
+          },
+          "allPlans": {
+            "title": "Todos los planes",
+            "body": "Cada país con sus planes de todos los catálogos, y el proveedor predeterminado donde dos venden el mismo país."
           }
         }
       },
@@ -7551,7 +7585,7 @@
           },
           "form": {
             "title": "Completa cada paso",
-            "body": "Precios muestra el coste de la tarifa junto a tu precio, con el margen, para que nunca vendas con pérdida por error."
+            "body": "Cada catálogo usa un proveedor. Precios muestra el coste de la tarifa junto a tu precio, con el margen. Un proveedor solo de datos no puede poner precio a voz o SMS, así que los paquetes con ellos se rechazan. Guardar un catálogo a la venta pide confirmarlo escribiendo su nombre."
           }
         }
       },
@@ -7609,7 +7643,7 @@
           },
           "list": {
             "title": "Tiendas",
-            "body": "Abre una cuenta para configurar su tienda: plantilla, nombre, dirección, contenido y vista previa en vivo."
+            "body": "Abre una cuenta para configurar su tienda: plantilla, nombre, dirección, contenido y vista previa. Las plantillas con editor de arrastrar y soltar (como Studio) tienen allí un botón para abrir el editor."
           },
           "customerData": {
             "title": "Los datos de clientes de cada tienda",
@@ -8181,7 +8215,7 @@
           },
           "tabs": {
             "title": "Todo sobre el chatbot",
-            "body": "Configuración (datos que puede usar), IA, Aspecto, Textos, Chat en vivo, Respuestas, Supervisión e Instalar (el script)."
+            "body": "Configuración (datos que puede usar), IA, Aspecto, Textos, Chat en vivo, Respuestas, Flujos, Reglas de supervisión e Instalar (el script)."
           },
           "preview": {
             "title": "Vista previa en vivo",
@@ -8216,6 +8250,10 @@
           "list": {
             "title": "Artículos",
             "body": "Cuántas veces se usó cada artículo y si les resultó útil a los clientes."
+          },
+          "library": {
+            "title": "Biblioteca de ayuda eSIM",
+            "body": "Cada cuenta empieza con una biblioteca de artículos estándar sobre eSIM y SIM. Esto recupera los que hayas borrado. Las sugerencias de los tickets usan el artículo de la categoría de la reclamación."
           }
         }
       },
@@ -8274,6 +8312,426 @@
           "ai": {
             "title": "Conexión de IA",
             "body": "Añade tu clave de API de Anthropic y elige el modelo. Compártela con las cuentas inferiores si quieres."
+          }
+        }
+      },
+      "automationAgents": {
+        "title": "Agentes de automatización",
+        "summary": "Los agentes que vigilan el negocio y lo que han encontrado.",
+        "steps": {
+          "intro": {
+            "title": "Agentes de automatización",
+            "body": "Cada agente cuida un área: clientes, soporte, campañas, partners, stock, monederos, proveedores, pagos y la plataforma. Ejecuta sus comprobaciones según su horario y abre una incidencia cuando algo te necesita."
+          },
+          "power": {
+            "title": "Todos los agentes",
+            "body": "Un interruptor para todos los agentes. Apagarlos detiene todas las comprobaciones y los emails de alerta; cada agente conserva sus ajustes para cuando vuelvas a encenderlos."
+          },
+          "run": {
+            "title": "Ejecutar todos ahora",
+            "body": "Ejecuta al momento todos los agentes encendidos, sin esperar a su horario."
+          },
+          "summary": {
+            "title": "De un vistazo",
+            "body": "Salud general, cuántos agentes están encendidos, incidencias abiertas por gravedad (pulsa una para verlas) y cuándo fue la última comprobación."
+          },
+          "board": {
+            "title": "El tablero",
+            "body": "Agentes agrupados por carril, con sus subtareas debajo. Las líneas muestran adónde van los hallazgos: la bandeja de incidencias, los emails de alerta y el panel. Pulsa un agente para ver su informe."
+          },
+          "issues": {
+            "title": "Incidencias abiertas",
+            "body": "Todo lo que han encontrado los agentes y sigue abierto. El botón de Automatización de la cabecera muestra lo mismo en todas las páginas."
+          }
+        }
+      },
+      "automationIssues": {
+        "title": "Incidencias de automatización",
+        "summary": "Resuelve lo que han encontrado los agentes.",
+        "steps": {
+          "intro": {
+            "title": "Incidencias",
+            "body": "Lo que han encontrado los agentes. Una incidencia se cierra sola cuando su agente ya no la encuentra."
+          },
+          "accounts": {
+            "title": "Cuentas más afectadas",
+            "body": "Las cuentas con más incidencias abiertas. Pulsa una para ver solo las suyas."
+          },
+          "filters": {
+            "title": "Filtrar",
+            "body": "Activas (abiertas y reconocidas), abiertas, reconocidas, resueltas o todas; después por agente, gravedad y cuenta."
+          },
+          "list": {
+            "title": "Cada incidencia",
+            "body": "Qué se encontró, con qué agente y comprobación, en qué cuenta y cuántas veces. La flecha abre la página donde ocurrió. Reconocer indica que alguien se encarga; Resolver la cierra."
+          }
+        }
+      },
+      "automationSettings": {
+        "title": "Ajustes de los agentes",
+        "summary": "Elige qué comprueban los agentes, cada cuánto y a quién se avisa.",
+        "steps": {
+          "intro": {
+            "title": "Ajustes de los agentes",
+            "body": "Enciende o apaga agentes y sus subtareas, y fija cada cuánto se ejecutan y sus límites."
+          },
+          "power": {
+            "title": "Todos los agentes",
+            "body": "El mismo interruptor general que en el tablero."
+          },
+          "email": {
+            "title": "Emails de alerta",
+            "body": "Envía las incidencias nuevas a quienes pueden ver los agentes, desde la gravedad que elijas, y a otras direcciones. Cada incidencia se envía una vez, y otra si empeora."
+          },
+          "agents": {
+            "title": "Una tarjeta por agente",
+            "body": "Enciende o apaga el agente, fija cada cuánto se ejecuta y marca las comprobaciones que hace. Algunas tienen un límite que puedes cambiar, como un saldo bajo o un número de días."
+          }
+        }
+      },
+      "serviceFlows": {
+        "title": "Automatización del chatbot",
+        "summary": "Flujos que siguen los chatbots: preguntas, respuestas y acciones.",
+        "steps": {
+          "intro": {
+            "title": "Automatización del chatbot",
+            "body": "Dibuja una conversación como un diagrama: el bot pregunta, el cliente elige una respuesta y cada respuesta lleva a la siguiente pregunta, un mensaje o una acción."
+          },
+          "new": {
+            "title": "Nuevo flujo",
+            "body": "Empieza con un flujo listo (un menú, recoger datos, una pregunta de sí o no) o en blanco. Los flujos nuevos empiezan apagados."
+          },
+          "grid": {
+            "title": "Tus flujos",
+            "body": "Cómo empieza cada flujo (un botón de menú, palabras que escribe el cliente o al abrir el chat), cuántos chats lo usaron y cuántos terminaron. Un aviso indica que conviene revisarlo."
+          }
+        }
+      },
+      "serviceFlowEditor": {
+        "title": "Dibujar un flujo del chatbot",
+        "summary": "El editor de diagramas, paso a paso.",
+        "steps": {
+          "intro": {
+            "title": "El flujo",
+            "body": "Su nombre, qué chatbot lo usa y cuántos chats lo ejecutaron, lo terminaron o pasaron a una persona."
+          },
+          "palette": {
+            "title": "Pasos",
+            "body": "Mensaje, pregunta, recoger datos, comprobar, acción y fin. Arrastra uno sobre una respuesta o un paso para añadirlo justo después, ya unido."
+          },
+          "canvas": {
+            "title": "El diagrama",
+            "body": "Arrastra desde un punto de color a otro paso para unirlos, o a un hueco vacío para añadir uno allí. Pulsa una línea para quitarla. Arrastra el fondo para moverte; Ctrl + rueda hace zoom."
+          },
+          "tools": {
+            "title": "Herramientas",
+            "body": "Zoom, ajustar a la pantalla, ordenar el diagrama y deshacer."
+          },
+          "side": {
+            "title": "Paso, flujo y probar",
+            "body": "Paso edita el paso elegido. Flujo fija cómo empieza, sus palabras y su prioridad, y lista los pasos a los que no se llega. Probar recorre el flujo como un cliente."
+          },
+          "save": {
+            "title": "Guardar y encender",
+            "body": "Guarda los cambios. Un flujo solo se ejecuta cuando está encendido."
+          }
+        }
+      },
+      "tickets": {
+        "title": "Tickets de soporte",
+        "summary": "Reclamaciones de clientes, con la solución probable de cada una.",
+        "steps": {
+          "intro": {
+            "title": "Tickets de soporte",
+            "body": "Todas las reclamaciones: del chat, del formulario, del email, de WhatsApp o por teléfono."
+          },
+          "new": {
+            "title": "Registrar una reclamación",
+            "body": "Abre un ticket para un cliente que llamó o escribió."
+          },
+          "views": {
+            "title": "Vistas",
+            "body": "Míos, nuevos, vencidos, esperando al cliente y el resto. Vencidos se pone en rojo cuando un ticket superó su plazo."
+          },
+          "list": {
+            "title": "La cola",
+            "body": "Abre un ticket para trabajar en él. La lista se pliega para que el ticket ocupe la ventana."
+          },
+          "suggestions": {
+            "title": "Soluciones sugeridas",
+            "body": "Qué ha comprobado el sistema (cobertura, datos restantes, el código QR, pagos) y la solución más probable, con una respuesta lista."
+          },
+          "buttons": {
+            "title": "Tomar, resolver, escalar",
+            "body": "Toma un ticket, déjalo esperando al cliente, resuélvelo o escálalo a alguien con más experiencia indicando el motivo."
+          },
+          "reply": {
+            "title": "Responder",
+            "body": "Responde al cliente o escribe una nota interna que solo ve tu equipo."
+          },
+          "panel": {
+            "title": "El cliente",
+            "body": "Sus eSIM, pedidos y pagos, para comprobarlo sin salir del ticket."
+          }
+        }
+      },
+      "supportReports": {
+        "title": "Informes de soporte",
+        "summary": "Cómo va el soporte: volumen, rapidez y valoraciones.",
+        "steps": {
+          "intro": {
+            "title": "Informes de soporte",
+            "body": "Volumen, rapidez y valoraciones de los clientes en el periodo que elijas."
+          },
+          "period": {
+            "title": "Cuenta y periodo",
+            "body": "Elige una cuenta (o todas) y los últimos 7, 30 o 90 días."
+          },
+          "kpis": {
+            "title": "Las cifras",
+            "body": "Tickets abiertos y vencidos, resueltos, clientes satisfechos, primera respuesta y tiempo de resolución, resueltos a tiempo y reabiertos."
+          },
+          "perDay": {
+            "title": "Por día",
+            "body": "Tickets abiertos y resueltos cada día."
+          },
+          "fixes": {
+            "title": "Qué lo soluciona",
+            "body": "Las soluciones que resolvieron más tickets: vale la pena escribirlas en la base de conocimiento."
+          },
+          "low": {
+            "title": "Valoraciones bajas",
+            "body": "Tickets que el cliente valoró mal, para hacer seguimiento."
+          }
+        }
+      },
+      "supportSettings": {
+        "title": "Ajustes de soporte",
+        "summary": "Reglas, categorías y quién atiende las reclamaciones.",
+        "steps": {
+          "intro": {
+            "title": "Ajustes de soporte",
+            "body": "Cómo se reparten, escalan y responden los tickets, por cuenta."
+          },
+          "account": {
+            "title": "Cuenta",
+            "body": "Cada cuenta tiene sus propios ajustes."
+          },
+          "rules": {
+            "title": "Reglas",
+            "body": "Quién recibe los tickets nuevos, cuándo sube un ticket atrasado (jefe de equipo y después la cuenta superior), cuándo se cierran los resueltos, valoraciones, emails al cliente y si el chatbot puede abrir reclamaciones."
+          },
+          "categories": {
+            "title": "Categorías",
+            "body": "Lo que elige el cliente al reclamar, con sus subtipos, las comprobaciones que hace el sistema y los plazos de primera respuesta y de resolución."
+          },
+          "form": {
+            "title": "Formulario de reclamación",
+            "body": "Un enlace para tu web o tus emails. Los clientes abren una reclamación y la siguen allí."
+          },
+          "below": {
+            "title": "Cuentas inferiores",
+            "body": "Lo que las cuentas por debajo de ti pueden cambiar por sí mismas."
+          }
+        }
+      },
+      "tokens": {
+        "title": "Tokens de suscriptor",
+        "summary": "Deja que los clientes compren tokens por adelantado y paguen planes con ellos.",
+        "steps": {
+          "intro": {
+            "title": "Tokens",
+            "body": "Los clientes recargan un monedero con tokens y pagan planes con ellos al comprar."
+          },
+          "how": {
+            "title": "Cómo funciona",
+            "body": "Fija cuánto vale un token, los clientes recargan con tarjeta (con tokens de regalo opcionales) y los planes muestran su precio en dinero y en tokens."
+          },
+          "accounts": {
+            "title": "Cuentas",
+            "body": "Cada cuenta configura su propio token. Abre una para configurarlo o ver sus monederos."
+          },
+          "form": {
+            "title": "El token",
+            "body": "Su nombre, símbolo, icono, valor, packs de recarga, bonificaciones y límites. El interruptor de arriba lo activa en la tienda."
+          },
+          "coin": {
+            "title": "Cuánto vale un token",
+            "body": "El token tal como lo ven los clientes, y si ya funciona en la tienda."
+          },
+          "ready": {
+            "title": "Qué necesitan los tokens",
+            "body": "La parte Tokens de suscriptor, una moneda de la tienda, cuentas de cliente y pagos con tarjeta. Todo debe estar marcado para que funcionen."
+          },
+          "prices": {
+            "title": "Precios de los planes en tokens",
+            "body": "Cuánto cuesta cada plan en tokens, según el valor del token."
+          },
+          "kpis": {
+            "title": "Las cifras",
+            "body": "Tokens en manos de clientes (y su valor), comprados, gastados y número de monederos."
+          },
+          "views": {
+            "title": "Monederos, actividad e informe",
+            "body": "El monedero de cada cliente (ajústalo o reembólsalo), cada recarga y compra, y un informe de cualquier periodo."
+          }
+        }
+      },
+      "transactions": {
+        "title": "Transacciones",
+        "summary": "Registra gastos e ingresos extra para que la cuenta de resultados muestre tu beneficio neto.",
+        "steps": {
+          "intro": {
+            "title": "Transacciones",
+            "body": "Gastos e ingresos fuera de las ventas de la tienda. Cuentan en la cuenta de resultados, por debajo del beneficio bruto."
+          },
+          "add": {
+            "title": "Añadir gasto o ingreso",
+            "body": "Registra un gasto (promoción, impresión, personal) o un ingreso (un plan corporativo, servicios). Categorías guarda tu propia lista."
+          },
+          "filters": {
+            "title": "Filtrar",
+            "body": "Periodo, cuenta, tipo, categoría o una palabra de la descripción, el beneficiario o la referencia."
+          },
+          "summary": {
+            "title": "Totales",
+            "body": "Ingresos, gastos y la diferencia del periodo."
+          },
+          "breakdown": {
+            "title": "Por categoría",
+            "body": "Adónde fue el dinero y de dónde vino."
+          },
+          "table": {
+            "title": "Cada apunte",
+            "body": "Pulsa uno para cambiarlo. Cada apunte cuenta solo en la cuenta de resultados de su propia cuenta, en su fecha."
+          }
+        }
+      },
+      "allPlans": {
+        "title": "Todos los planes",
+        "summary": "Cada país en el que vendes, con sus planes de todos los catálogos.",
+        "steps": {
+          "intro": {
+            "title": "Todos los planes",
+            "body": "Cada plan, a la venta o no, por país, de todos los catálogos de la cuenta."
+          },
+          "account": {
+            "title": "Cuenta",
+            "body": "Elige la cuenta cuyos planes quieres ver."
+          },
+          "kpis": {
+            "title": "Las cifras",
+            "body": "Países, planes, planes a la venta y países que venden varios proveedores."
+          },
+          "defaults": {
+            "title": "Proveedor predeterminado",
+            "body": "Donde dos proveedores venden el mismo país, la tienda muestra solo los planes del predeterminado. Hasta que elijas uno, los muestra todos."
+          },
+          "filters": {
+            "title": "Buscar planes",
+            "body": "Busca un país o catálogo y filtra por tipo de catálogo o por a la venta y retirados."
+          },
+          "list": {
+            "title": "Por país",
+            "body": "Pasa por encima de un país para ver sus planes en el orden de la tienda; púlsalo para cambiar un precio, retirar un plan o borrarlo. Los cambios esperan en una barra abajo hasta que guardes; los planes a la venta piden confirmación."
+          }
+        }
+      },
+      "destinationRates": {
+        "title": "Tarifas por destino",
+        "summary": "Cada país con los proveedores que lo cubren y sus tarifas de hoy.",
+        "steps": {
+          "intro": {
+            "title": "Tarifas por destino",
+            "body": "Cada país, los proveedores que lo cubren y sus tarifas vigentes: datos, SMS y voz. La más barata va en verde."
+          },
+          "tiles": {
+            "title": "Filtrar por cobertura",
+            "body": "Países con proveedor, con varios proveedores o todavía sin ninguno. Pulsa una tarjeta para ver solo esos."
+          },
+          "filters": {
+            "title": "Buscar",
+            "body": "Busca un país o proveedor, o filtra por continente o proveedor."
+          },
+          "list": {
+            "title": "Cada país",
+            "body": "Una etiqueta por proveedor con sus tarifas. Un proveedor solo de datos no tiene SMS ni voz. Abre una etiqueta para ver o cambiar las tarifas de ese proveedor."
+          }
+        }
+      },
+      "storefrontStudio": {
+        "title": "Diseñar una tienda con el editor",
+        "summary": "El editor de arrastrar y soltar, que usan plantillas como Studio.",
+        "steps": {
+          "intro": {
+            "title": "El editor de la tienda",
+            "body": "Diseña cada página de la tienda arrastrando bloques. Los cambios se guardan como borrador y solo se publican cuando tú quieras."
+          },
+          "bar": {
+            "title": "Barra superior",
+            "body": "Volver a la tienda, la página que editas, el tamaño de pantalla, deshacer y rehacer, y si el borrador está guardado."
+          },
+          "page": {
+            "title": "Páginas",
+            "body": "Cambia entre las páginas de la tienda: inicio, planes, ayuda y las que añadas."
+          },
+          "left": {
+            "title": "Añadir, capas, páginas y tema",
+            "body": "Añadir tiene los bloques para arrastrar a la página. Capas lista los bloques de esta página. Páginas añade y ordena páginas. Tema fija colores y fuentes de toda la tienda."
+          },
+          "canvas": {
+            "title": "La tienda",
+            "body": "Una vista previa en vivo del borrador. Pulsa un bloque para elegirlo; doble clic en un texto para editarlo ahí mismo."
+          },
+          "right": {
+            "title": "El bloque elegido",
+            "body": "Su texto, imágenes y estilo. Cópialo, ocúltalo o bórralo aquí."
+          },
+          "device": {
+            "title": "Tamaño de pantalla",
+            "body": "Ve la página como en un ordenador, una tableta o un móvil."
+          },
+          "history": {
+            "title": "Historial",
+            "body": "Se guarda cada publicación. Restaurar una la pone en tu borrador; publica para que esté en vivo."
+          },
+          "publish": {
+            "title": "Publicar",
+            "body": "Pone el borrador en vivo en la tienda."
+          }
+        }
+      },
+      "partnerRateCard": {
+        "title": "Una tarifa de partner",
+        "summary": "Revisa y cambia lo que paga un partner, línea a línea.",
+        "steps": {
+          "intro": {
+            "title": "Tarifa",
+            "body": "Lo que paga el partner por país y red: el coste del proveedor más tu margen."
+          },
+          "actions": {
+            "title": "Guardar, actualizar y activar",
+            "body": "Descarga la tarifa, actualiza los costes a las tarifas de hoy, guarda y actívala. Las tarifas activas no cambian nunca: Cambiar precios crea un borrador nuevo a partir de una."
+          },
+          "status": {
+            "title": "Estado",
+            "body": "Borrador, activa o retirada, y desde cuándo."
+          },
+          "costs": {
+            "title": "Costes que han cambiado",
+            "body": "Las tarifas del proveedor cambiaron desde que se creó esta tarifa. Muéstralas para revisar sus márgenes."
+          },
+          "margins": {
+            "title": "Márgenes",
+            "body": "Cuántas líneas hay en cada tramo de margen. Pulsa un tramo para ver solo esas líneas."
+          },
+          "bulk": {
+            "title": "Cambiar muchas a la vez",
+            "body": "Marca líneas y aplica un margen (porcentaje o fijo), un precio o un redondeo a todas. Deshacer lo revierte."
+          },
+          "lines": {
+            "title": "Las líneas",
+            "body": "Coste y precio por servicio. Escribe un precio, o filtra por región, proveedor y margen."
           }
         }
       }

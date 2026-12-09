@@ -99,7 +99,7 @@ export function DestinationRatesPage() {
       {data.error && <Alert>{data.error.message}</Alert>}
       {data.data && (
         <>
-          <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div data-tour="dest-tiles" className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {tiles.map((k) => {
               const active = show === k.key && k.key !== "all";
               return (
@@ -119,7 +119,7 @@ export function DestinationRatesPage() {
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            <div className="mb-3 flex flex-wrap items-end gap-3">
+            <div data-tour="dest-filters" className="mb-3 flex flex-wrap items-end gap-3">
               <label className="relative min-w-[14rem] flex-1">
                 <span className="sr-only">{t("geo.destinations.search")}</span>
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -139,7 +139,7 @@ export function DestinationRatesPage() {
               </div>
             )}
 
-            <ul className="-mx-4 max-h-[calc(100vh-22rem)] min-h-[20rem] divide-y divide-slate-100 overflow-auto" data-testid="destination-rates">
+            <ul data-tour="dest-list" className="-mx-4 max-h-[calc(100vh-22rem)] min-h-[20rem] divide-y divide-slate-100 overflow-auto" data-testid="destination-rates">
               {shown.map((r) => (
                 <li key={r.iso2} className={cx("flex flex-col gap-2 px-4 py-2.5 md:flex-row md:items-start md:gap-3", !r.active && "bg-slate-50/60")}>
                   <div className="w-full shrink-0 md:w-60">

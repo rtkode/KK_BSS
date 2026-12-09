@@ -41,7 +41,7 @@ export function TokensPage() {
             </div>
             <p className="text-sm text-slate-500">{t("tokens.summary", { on, count: rows.length })}</p>
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div data-tour="tokens-accounts" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {shown.map((a) => <AccountCard key={a.id} a={a} />)}
           </div>
         </div>
@@ -58,7 +58,7 @@ function HowItWorks() {
     [<ShoppingBag key="c" className="size-4" />, t("tokens.how.spend"), t("tokens.how.spendText")],
   ];
   return (
-    <div className="grid gap-3 rounded-2xl bg-gradient-to-br from-amber-50 via-white to-white p-4 ring-1 ring-amber-200/70 sm:grid-cols-3">
+    <div data-tour="tokens-how" className="grid gap-3 rounded-2xl bg-gradient-to-br from-amber-50 via-white to-white p-4 ring-1 ring-amber-200/70 sm:grid-cols-3">
       {steps.map(([icon, title, text], i) => (
         <div key={title} className="flex gap-3">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-800">{icon}</span>
@@ -134,7 +134,7 @@ export function TokenPanel({ tenantId }: { tenantId: string }) {
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <SettingsForm key={`${s.updated_at ?? "new"}`} tenantId={tenantId} d={d} />
         <div className="space-y-5">
-          <CoinCard s={s} working={d.account.working} />
+          <div data-tour="tokens-coin"><CoinCard s={s} working={d.account.working} /></div>
           <Readiness d={d} />
           <PricesCard d={d} />
         </div>
@@ -142,7 +142,7 @@ export function TokenPanel({ tenantId }: { tenantId: string }) {
 
       {s.saved && (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div data-tour="tokens-kpis" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Kpi icon={<Wallet className="size-4" />} label={t("tokens.kpi.outstanding")} value={fmtTokens(p.outstanding, s.symbol)}
               sub={t("tokens.kpi.outstandingHint", { value: fmtMoney(p.outstanding_value, s.currency) })} />
             <Kpi icon={<ArrowDownLeft className="size-4" />} label={t("tokens.kpi.bought")} value={fmtTokens(p.topped_up_tokens, s.symbol)}
@@ -154,7 +154,7 @@ export function TokenPanel({ tenantId }: { tenantId: string }) {
           </div>
           <p className="-mt-2 text-xs text-slate-500">{t("tokens.kpi.note")}</p>
 
-          <div className="inline-flex rounded-xl bg-slate-100 p-1 text-sm">
+          <div data-tour="tokens-views" className="inline-flex rounded-xl bg-slate-100 p-1 text-sm">
             {(["wallets", "activity", "report"] as const).map((v) => (
               <button key={v} type="button" onClick={() => setView(v)}
                 className={cx("rounded-lg px-4 py-1.5 font-medium", view === v ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800")}>
@@ -282,7 +282,7 @@ function SettingsForm({ tenantId, d }: { tenantId: string; d: AccountTokens }) {
   });
   return (
     <Card>
-      <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+      <form data-tour="tokens-form" className="space-y-6" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h3 className="font-semibold text-slate-900">{t("tokens.form.title")}</h3>

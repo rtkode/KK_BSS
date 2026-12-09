@@ -48,7 +48,7 @@ export function TransactionsPage() {
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => setCats(true)}><Tags className="mr-1.5 size-4" />{t("accounts.categories")}</Button>
             <Button variant="secondary" onClick={() => setEdit({ kind: "income" })}><ArrowDownLeft className="mr-1.5 size-4" />{t("accounts.addIncome")}</Button>
-            <Button onClick={() => setEdit({ kind: "expense" })}><Plus className="mr-1.5 size-4" />{t("accounts.addExpense")}</Button>
+            <Button data-tour="tx-add" onClick={() => setEdit({ kind: "expense" })}><Plus className="mr-1.5 size-4" />{t("accounts.addExpense")}</Button>
           </div>
         ) : null} />
       <Filters m={m} f={f} set={set} />
@@ -65,7 +65,7 @@ function Filters({ m, f, set }: { m: TxMeta; f: TxFilters; set: (c: Record<strin
   const [q, setQ] = useState(f.q ?? "");
   const cats = m.categories.filter((c) => !f.kind || c.kind === f.kind);
   return (
-    <div className="mb-5 flex flex-wrap items-end gap-2 rounded-2xl bg-white p-3 ring-1 ring-slate-200/80">
+    <div data-tour="tx-filters" className="mb-5 flex flex-wrap items-end gap-2 rounded-2xl bg-white p-3 ring-1 ring-slate-200/80">
       <label className="flex flex-col gap-1">
         <span className="text-[0.68rem] font-semibold uppercase tracking-wide text-slate-500">{t("reports.f.period")}</span>
         <select aria-label={t("reports.f.period")} className={input} value={preset ?? "custom"}
@@ -142,7 +142,7 @@ function Summary({ d }: { d: TxList }) {
   const cur = main?.currency ?? null;
   const money = (v: number | undefined) => fmtMoney(v ?? 0, cur, lang);
   return (
-    <div>
+    <div data-tour="tx-summary">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Tile icon={<ArrowDownLeft className="size-4" />} tone="bg-emerald-50 text-emerald-700" label={t("accounts.k.income")} value={money(main?.income)} sub={t("accounts.k.incomeHint")} />
         <Tile icon={<ArrowUpRight className="size-4" />} tone="bg-rose-50 text-rose-700" label={t("accounts.k.expenses")} value={money(main?.expenses)} sub={t("accounts.k.expensesHint")} />
@@ -183,7 +183,7 @@ function Breakdown({ d }: { d: TxList }) {
   const rows = d.by_category.filter((r) => r.currency === cur);
   const groups: [Kind, string, string][] = [["expense", t("accounts.k.expensesBy"), "bg-rose-400"], ["income", t("accounts.k.incomeBy"), "bg-emerald-400"]];
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
+    <div data-tour="tx-breakdown" className="grid gap-5 lg:grid-cols-2">
       {groups.map(([kind, title, bar]) => {
         const list = rows.filter((r) => r.kind === kind);
         const top = Math.max(...list.map((r) => r.amount), 1);
@@ -216,7 +216,7 @@ function Table({ m, d, onOpen }: { m: TxMeta; d: TxList; onOpen?: (tx: Tx) => vo
   const many = m.accounts.length > 1;
   const th = "px-3 py-2.5 text-left text-[0.7rem] font-semibold uppercase tracking-wide text-slate-500";
   return (
-    <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/80">
+    <div data-tour="tx-table" className="overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/80">
       <div className="overflow-x-auto">
         <table className="min-w-full text-sm">
           <thead className="bg-slate-50/70"><tr>

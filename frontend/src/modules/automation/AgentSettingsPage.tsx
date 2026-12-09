@@ -34,7 +34,7 @@ export function AgentSettingsPage() {
             return (
               <section key={lane}>
                 <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">{t(`automation.lanes.${lane}`)}</h2>
-                <div className="grid gap-4 xl:grid-cols-2">{list.map((a) => <AgentCard key={a.key} a={a} canManage={d.can_manage} />)}</div>
+                <div data-tour="automation-agents" className="grid gap-4 xl:grid-cols-2">{list.map((a) => <AgentCard key={a.key} a={a} canManage={d.can_manage} />)}</div>
               </section>
             );
           })}
@@ -57,7 +57,7 @@ function EmailCard({ d }: { d: Overview }) {
     onSuccess: () => void changed(),
   });
   return (
-    <section className="shadow-card rounded-2xl border border-slate-200/80 bg-white p-5">
+    <section data-tour="automation-email" className="shadow-card rounded-2xl border border-slate-200/80 bg-white p-5">
       <header className="mb-4 flex items-center gap-3">
         <span className="flex size-10 items-center justify-center rounded-xl bg-violet-50 text-violet-700"><Mail className="size-5" /></span>
         <div className="min-w-0 flex-1">

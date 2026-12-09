@@ -1,4 +1,4 @@
-import { Coins, Handshake, KeyRound, LayoutGrid, Lock, Network, Package, Store, UserPlus } from "lucide-react";
+import { Coins, FileSpreadsheet, Handshake, KeyRound, LayoutGrid, Lock, Network, Package, Store, UserPlus } from "lucide-react";
 import type { Place, Tour } from "../types";
 import { ACTIONS, BODY, HEADER, TAB_BODY, btn, examplePartner, exampleSetUpPartner, field, group, input, pageTour, partnerTab, twin } from "./kit";
 
@@ -113,6 +113,7 @@ export const partnerRates = partnerTabTour("partnerRates", Coins, "rates", ["ten
   { id: "panel", target: TAB_BODY },
   { id: "build", target: btn("prates.panel.build"), optional: true },
   { id: "import", target: btn("prates.panel.import"), optional: true },
+  { id: "update", target: btn("prates.panel.update"), optional: true },
   { id: "rules", target: { text: "prates.panel.rules", sel: "p", exact: false }, optional: true },
 ], ["show", "do"]);
 
@@ -139,3 +140,19 @@ export const partnerSelling = partnerTabTour("partnerSelling", Store, "storefron
 ]);
 
 export { field };
+
+const pc = (name: string) => `[data-tour="prc-${name}"]`;
+
+/** One partner rate card, line by line: margins, bulk changes, costs that moved. */
+export const partnerRateCard = pageTour({
+  id: "partnerRateCard", module: "partners", icon: FileSpreadsheet, pages: ["/network/:tenantId/rate-cards/:cardId"], need: ["tenants.view"], contextOnly: true,
+  at: null,
+  steps: [
+    { id: "actions", target: ACTIONS, optional: true },
+    { id: "status", target: pc("status"), optional: true },
+    { id: "costs", target: pc("costs"), optional: true },
+    { id: "margins", target: pc("margins"), optional: true },
+    { id: "bulk", target: pc("bulk"), optional: true },
+    { id: "lines", target: [pc("lines"), ...BODY] },
+  ],
+});

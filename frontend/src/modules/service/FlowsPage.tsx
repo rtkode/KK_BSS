@@ -37,7 +37,7 @@ export function FlowsList({ tenant, bot, embedded }: { tenant: string; bot: stri
       <div className={cx("mb-4 flex flex-wrap items-center gap-3", !embedded && "rounded-2xl bg-white bg-[linear-gradient(90deg,color-mix(in_srgb,var(--brand-primary)_12%,transparent),transparent_70%)] p-4 ring-1 ring-slate-200/80")}>
         {!embedded && <span className="brand-tile-soft flex size-10 items-center justify-center rounded-xl"><Workflow className="size-5" /></span>}
         <p className="min-w-0 flex-1 text-sm text-slate-600">{embedded ? t("service.flows.embeddedHint") : t("service.flows.hint")}</p>
-        {canManage && <Button onClick={() => setCreating(true)}><Plus className="size-4" />{t("service.flows.new.title")}</Button>}
+        {canManage && <Button data-tour="flows-new" onClick={() => setCreating(true)}><Plus className="size-4" />{t("service.flows.new.title")}</Button>}
       </div>
       {list.isPending ? <Spinner /> : list.error ? <Alert>{list.error.message}</Alert> : !list.data.length ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
@@ -46,7 +46,7 @@ export function FlowsList({ tenant, bot, embedded }: { tenant: string; bot: stri
           {canManage && <Button className="mt-4" onClick={() => setCreating(true)}><Plus className="size-4" />{t("service.flows.new.title")}</Button>}
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        <div data-tour="flows-grid" className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {list.data.map((f) => <FlowCard key={f.id} f={f} />)}
         </div>
       )}

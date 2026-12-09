@@ -200,7 +200,7 @@ function Editor({ flow }: { flow: Flow }) {
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <div data-tour="flow-header" className="mb-4 flex flex-wrap items-center gap-3">
         <Link to="/service/flows" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800" aria-label={t("service.back")}><ArrowLeft className="size-5" /></Link>
         <span className="brand-tile-soft flex size-11 items-center justify-center rounded-2xl"><Sparkles className="size-6" /></span>
         <div className="min-w-0">
@@ -213,7 +213,7 @@ function Editor({ flow }: { flow: Flow }) {
           <Stat label={t("service.flows.stat.finished")} value={done == null ? "—" : `${done}%`} />
           <Stat label={t("service.flows.stat.handoffs")} value={flow.handoffs} />
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div data-tour="flow-save" className="ml-auto flex items-center gap-2">
           {savedAt && !dirty && <span className="text-xs text-emerald-600">{t("common.saved")}</span>}
           {dirty && <span className="text-xs text-amber-600">{t("service.editor.unsaved")}</span>}
           {canManage && !d.is_active && (
@@ -228,7 +228,7 @@ function Editor({ flow }: { flow: Flow }) {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Canvas nodes={nodes} setNodes={setNodes} sel={sel} canManage={canManage} hits={hits} unreached={problems.unreached} sim={sim}
           onSelect={(id) => { setSel(id); if (id) setSide("step"); }} onAdd={add} onConnect={connect} onUndo={undo} canUndo={past.current.length > 0} />
-        <div className="min-w-0 xl:sticky xl:top-4 xl:self-start">
+        <div data-tour="flow-side" className="min-w-0 xl:sticky xl:top-4 xl:self-start">
           <Tabs value={side} onChange={setSide} tabs={[
             { id: "step", label: t("service.flows.side.step"), icon: MousePointerClick },
             { id: "flow", label: t("service.flows.side.flow"), icon: Settings2 },
@@ -494,7 +494,7 @@ function Canvas({ nodes, setNodes, sel, canManage, hits, unreached, sim, onSelec
   const visited = new Set(sim?.visited ?? []);
 
   return (
-    <div ref={box} onPointerDown={startPan}
+    <div ref={box} data-tour="flow-canvas" onPointerDown={startPan}
       className="flow-grid shadow-card relative h-[calc(100vh-210px)] min-h-[520px] touch-none select-none overflow-clip rounded-2xl border border-slate-200/80 bg-white"
       style={{ backgroundPosition: `${view.x}px ${view.y}px`, backgroundSize: `${18 * view.z}px ${18 * view.z}px` }}>
       <div ref={world} className="absolute left-0 top-0 origin-top-left" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
@@ -527,7 +527,7 @@ function Canvas({ nodes, setNodes, sel, canManage, hits, unreached, sim, onSelec
 
       {/* tools */}
       {canManage && palette && <Palette onDown={startNew} onHide={() => setPalette(false)} />}
-      <div className="absolute top-3 flex flex-wrap items-center gap-1.5" style={{ left: 12 + PAL_W }} onPointerDown={(e) => e.stopPropagation()}>
+      <div data-tour="flow-tools" className="absolute top-3 flex flex-wrap items-center gap-1.5" style={{ left: 12 + PAL_W }} onPointerDown={(e) => e.stopPropagation()}>
         {canManage && !palette && (
           <Button onClick={() => setPalette(true)}><Plus className="size-4" />{t("service.flows.addStep")}</Button>
         )}
@@ -590,7 +590,7 @@ const kindLook = (k: Kind) =>
 function Palette({ onDown, onHide }: { onDown: (e: RPointerEvent, k: Kind) => void; onHide: () => void }) {
   const t = useT();
   return (
-    <div className="absolute bottom-3 left-3 top-3 z-10 flex w-[216px] flex-col overflow-hidden rounded-2xl bg-white/95 shadow-lg ring-1 ring-slate-200 backdrop-blur"
+    <div data-tour="flow-palette" className="absolute bottom-3 left-3 top-3 z-10 flex w-[216px] flex-col overflow-hidden rounded-2xl bg-white/95 shadow-lg ring-1 ring-slate-200 backdrop-blur"
       onPointerDown={(e) => e.stopPropagation()}>
       <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2">
         <span className="text-sm font-semibold text-slate-800">{t("service.flows.palette.title")}</span>

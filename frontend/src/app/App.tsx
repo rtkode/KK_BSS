@@ -77,6 +77,7 @@ import { RateCardsPage } from "@/modules/suppliers/RateCardsPage";
 import { S2PListPage } from "@/modules/s2p/S2PListPage";
 import { S2PPage } from "@/modules/s2p/S2PPage";
 import { ProfileEditor } from "@/modules/s2p/ProfileEditor";
+import { HelpProvider } from "@/modules/help/HelpProvider";
 
 export function App() {
   return (
@@ -88,7 +89,7 @@ export function App() {
       <Route path="/login/mfa-setup" element={<Gate area="auth"><MfaSetupPage /></Gate>} />
       <Route path="/login/mfa" element={<Gate area="auth"><MfaVerifyPage /></Gate>} />
       <Route path="/login/next" element={<Gate area="auth"><></></Gate>} />
-      <Route path="/storefronts/:tenantId/builder" element={<Gate area="app"><Need any={["storefront.view"]}><BuilderPage /></Need></Gate>} />
+      <Route path="/storefronts/:tenantId/builder" element={<Gate area="app"><Need any={["storefront.view"]}><HelpProvider><BuilderPage /></HelpProvider></Need></Gate>} />
       <Route element={<Gate area="app"><AdminLayout /></Gate>}>
         <Route index element={<DashboardPage />} />
         <Route path="settings" element={<SettingsHomePage />} />

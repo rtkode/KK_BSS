@@ -1,5 +1,5 @@
 import {
-  Brush, Compass, CreditCard, Database, Eye, Globe, KeyRound, LayoutDashboard, ListTree, Mail, Map, Package, Palette, Percent, Receipt,
+  ArrowRightLeft, Brush, Coins, Compass, Layers, Route, Wand2, CreditCard, Database, Eye, Globe, KeyRound, LayoutDashboard, ListTree, Mail, Map, Package, Palette, Percent, Receipt,
   ScrollText, Settings, ShieldCheck, Store, UserCog, Users, Wallet,
 } from "lucide-react";
 import type { Tour } from "../types";
@@ -17,6 +17,7 @@ export const gettingStarted: Tour = {
     { id: "menu", target: ['[data-tour="main-nav"]', '[data-tour="menu-button"]'] },
     { id: "search", target: '[data-tour="search"]' },
     { id: "help", target: '[data-tour="help-button"]' },
+    { id: "automation", target: '[data-tour="automation-button"]', optional: true },
     { id: "account", target: '[data-tour="account-menu"]' },
     { id: "done" },
   ],
@@ -46,6 +47,21 @@ export const catalogues = pageTour({
     { id: "new", target: [btn("catalogues.new"), ACTIONS], optional: true },
     { id: "search", target: [input("catalogues.search"), input("catalogues.dash.search")], optional: true },
     { id: "list", target: BODY },
+    { id: "allPlans", target: btn("catalogues.plans.title"), optional: true },
+  ],
+});
+
+const tg = (name: string) => `[data-tour="${name}"]`;
+
+export const allPlans = pageTour({
+  id: "allPlans", module: "partners", icon: Layers, pages: ["/catalogues/plans"], need: ["catalogue.view"],
+  at: { path: "/catalogues/plans" },
+  steps: [
+    { id: "account", target: ACTIONS, optional: true },
+    { id: "kpis", target: tg("plans-kpis"), optional: true },
+    { id: "defaults", target: tg("plans-defaults"), optional: true },
+    { id: "filters", target: tg("plans-filters"), optional: true },
+    { id: "list", target: [tg("plans-list"), ...BODY] },
   ],
 });
 
@@ -115,6 +131,51 @@ export const wallets = pageTour({
   ],
 });
 
+export const tokens = pageTour({
+  id: "tokens", module: "partners", icon: Coins, pages: ["/tokens", "/tokens/:tenantId"], need: ["tokens.view"],
+  at: null,
+  steps: [
+    { id: "how", target: tg("tokens-how"), optional: true },
+    { id: "accounts", target: tg("tokens-accounts"), optional: true },
+    { id: "form", target: tg("tokens-form"), optional: true },
+    { id: "coin", target: tg("tokens-coin"), optional: true },
+    { id: "ready", target: card("tokens.ready.title"), optional: true },
+    { id: "prices", target: card("tokens.prices.title"), optional: true },
+    { id: "kpis", target: tg("tokens-kpis"), optional: true },
+    { id: "views", target: tg("tokens-views"), optional: true },
+  ],
+});
+
+/** The drag-and-drop shop designer (templates that have a builder, such as Studio). It has its own top bar. */
+export const storefrontStudio: Tour = {
+  id: "storefrontStudio", module: "partners", icon: Wand2, kind: "page", pages: ["/storefronts/:tenantId/builder"], need: ["storefront.view"], contextOnly: true,
+  steps: [
+    { id: "intro" },
+    { id: "bar", target: tg("builder-bar") },
+    { id: "page", target: tg("builder-page"), optional: true },
+    { id: "left", target: tg("builder-left") },
+    { id: "canvas", target: tg("builder-canvas") },
+    { id: "right", target: tg("builder-right") },
+    { id: "device", target: tg("builder-device"), optional: true },
+    { id: "history", target: { text: "builder.history", attr: "title", sel: "button" }, optional: true },
+    { id: "publish", target: tg("builder-publish"), optional: true },
+  ],
+};
+
+/* ── Accounts ── */
+
+export const transactions = pageTour({
+  id: "transactions", module: "accounts", icon: ArrowRightLeft, pages: ["/accounts/transactions"], need: ["accounts.view"],
+  at: { path: "/accounts/transactions" },
+  steps: [
+    { id: "add", target: [tg("tx-add"), ACTIONS], optional: true },
+    { id: "filters", target: tg("tx-filters"), optional: true },
+    { id: "summary", target: tg("tx-summary"), optional: true },
+    { id: "breakdown", target: tg("tx-breakdown"), optional: true },
+    { id: "table", target: [tg("tx-table"), ...BODY] },
+  ],
+});
+
 /* ── Master data ── */
 
 export const countries = pageTour({
@@ -136,8 +197,18 @@ export const regions = pageTour({
   ],
 });
 
+export const destinationRates = pageTour({
+  id: "destinationRates", module: "masters", icon: Route, pages: ["/master-data/destination-rates"], need: ["suppliers.view"], platform: true,
+  at: { path: "/master-data/destination-rates" },
+  steps: [
+    { id: "tiles", target: tg("dest-tiles"), optional: true },
+    { id: "filters", target: tg("dest-filters"), optional: true },
+    { id: "list", target: [tg("dest-list"), ...BODY] },
+  ],
+});
+
 export const gateways = pageTour({
-  id: "gateways", module: "masters", icon: Receipt, pages: ["/master-data/payment-gateways", "/master-data/payment-gateways/:gatewayId"], need: ["payments.gateways"], platform: true,
+  id: "gateways", module: "masters", icon: Receipt, pages: ["/master-data/payment-gateways", "/master-data/payment-gateways/new", "/master-data/payment-gateways/:gatewayId"], need: ["payments.gateways"], platform: true,
   at: { path: "/master-data/payment-gateways" },
   steps: [
     { id: "new", target: [btn("payments.gw.new"), ACTIONS], optional: true },

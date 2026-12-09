@@ -50,7 +50,7 @@ export function IssuesPage() {
         actions={<Link to="/automation"><Button variant="secondary">{t("automation.issues.toAgents")}</Button></Link>} />
 
       {overview.data && overview.data.top_accounts.length > 0 && (
-        <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div data-tour="issues-accounts" className="mb-4 flex flex-wrap items-center gap-2">
           <span className="text-xs text-slate-500">{t("automation.issues.mostAffected")}</span>
           {overview.data.top_accounts.map((a) => (
             <button key={a.id} type="button" onClick={() => set("account", account === a.id ? "" : a.id)}
@@ -62,8 +62,8 @@ export function IssuesPage() {
         </div>
       )}
 
-      <div className="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/80">
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3">
+      <div data-tour="issues-list" className="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/80">
+        <div data-tour="issues-filters" className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3">
           <Segmented<State> value={state} onChange={(v) => set("state", v === "active" ? "" : v)} size="sm"
             options={[["active", t("automation.issues.active", { count: (counts.open ?? 0) + (counts.acknowledged ?? 0) })], ["open", t("automation.status.open")], ["acknowledged", t("automation.status.acknowledged")], ["resolved", t("automation.status.resolved")], ["all", t("automation.issues.all")]]} />
           <select aria-label={t("automation.issues.anyAgent")} value={agent} onChange={(e) => set("agent", e.target.value)} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">

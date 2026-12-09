@@ -6532,7 +6532,9 @@
       "developers": "Developers",
       "settings": "Settings",
       "marketing": "Marketing",
-      "service": "Customer Service"
+      "service": "Customer Service",
+      "automation": "Automation",
+      "accounts": "Accounts"
     },
     "tours": {
       "gettingStarted": {
@@ -6562,6 +6564,10 @@
           "done": {
             "title": "You're set",
             "body": "Open Help on any screen to learn the task in front of you. Walkthroughs can be done for real (“Do it with me”) or watched on existing records (“Show me around”)."
+          },
+          "automation": {
+            "title": "Automation",
+            "body": "The agents watching the business. A coloured dot shows open issues; click for the list and settings."
           }
         }
       },
@@ -6749,7 +6755,7 @@
           },
           "actions": {
             "title": "Edit and status",
-            "body": "Edit reopens the setup at any step. Suspend or deactivate stops new use; a draft can be deleted."
+            "body": "Edit reopens the setup at any step. Suspending, deactivating or removing a supplier takes its catalogues off sale for every account; you confirm by typing its name. They stay off when it comes back."
           },
           "sections": {
             "title": "The details",
@@ -6775,7 +6781,15 @@
           },
           "cards": {
             "title": "Versions",
-            "body": "Each card has a version and dates. Open one to check its lines before activating it."
+            "body": "Only one version is live at a time: publishing a new one takes the older one offline. Publishing asks you to confirm because partner prices follow it. Make live republishes an offline version from today."
+          },
+          "newVersion": {
+            "title": "New version",
+            "body": "Start a draft from the live card, from scratch, or from a rate file."
+          },
+          "import": {
+            "title": "Import a file",
+            "body": "Load a spreadsheet. Rows with errors can be skipped or left blank, you choose which columns to use, and a data-only supplier keeps voice and SMS empty."
           }
         }
       },
@@ -6785,7 +6799,7 @@
         "steps": {
           "intro": {
             "title": "Rate cards",
-            "body": "The rate cards of every supplier, with their status and dates."
+            "body": "Every supplier's rates: the master view by country first, then each supplier's cards."
           },
           "compare": {
             "title": "Compare",
@@ -6797,7 +6811,19 @@
           },
           "list": {
             "title": "The cards",
-            "body": "Open a card to see and edit its lines."
+            "body": "Open a card to see its lines. Each supplier has one live version at a time."
+          },
+          "tabs": {
+            "title": "Master, suppliers, SIM providers",
+            "body": "Master puts every supplier's rates side by side per country. The other tabs list the rate cards themselves."
+          },
+          "master": {
+            "title": "Coverage at a glance",
+            "body": "Countries with a rate, with a choice of suppliers, or with gaps. Click a tile to filter the list."
+          },
+          "masterList": {
+            "title": "Per country",
+            "body": "Each supplier's data, SMS and voice rates. Modify opens that supplier's card at the country."
           }
         }
       },
@@ -7164,6 +7190,10 @@
           "rules": {
             "title": "The rules",
             "body": "Activating a new card retires the old one; catalogues built on it see the new costs."
+          },
+          "update": {
+            "title": "Update rates",
+            "body": "When supplier rates move, the card shows it. Update rates builds a new version on today's costs with the same margins and puts it in use."
           }
         }
       },
@@ -7266,6 +7296,10 @@
           "list": {
             "title": "By account",
             "body": "Each card shows the account, its catalogues and whether costs changed since they were priced."
+          },
+          "allPlans": {
+            "title": "All plans",
+            "body": "Every country with its plans from all catalogues, and the default supplier where two sell the same country."
           }
         }
       },
@@ -7283,7 +7317,7 @@
           },
           "form": {
             "title": "Fill in each step",
-            "body": "Pricing shows the cost from the rate card next to your price, with the margin, so you never sell at a loss by mistake."
+            "body": "Each catalogue uses one supplier. Pricing shows the cost from the rate card next to your price, with the margin. A data-only supplier can't price voice or SMS, so bundles with them are refused. Saving a catalogue that is on sale asks you to confirm by typing its name."
           }
         }
       },
@@ -7341,7 +7375,7 @@
           },
           "list": {
             "title": "Shops",
-            "body": "Open an account to set up its shop: template, name, address, content and live preview."
+            "body": "Open an account to set up its shop: template, name, address, content and live preview. Templates with a drag-and-drop builder (such as Studio) have an Open builder button there."
           },
           "customerData": {
             "title": "Each shop's customer data",
@@ -7913,7 +7947,7 @@
           },
           "tabs": {
             "title": "Everything about the chatbot",
-            "body": "Setup (data it may use), AI, Look, Texts, Live chat, Answers, Monitoring rules and Install (the script)."
+            "body": "Setup (data it may use), AI, Look, Texts, Live chat, Answers, Flows, Monitoring rules and Install (the script)."
           },
           "preview": {
             "title": "Live preview",
@@ -7948,6 +7982,10 @@
           "list": {
             "title": "Articles",
             "body": "How often each article was used and whether customers found it helpful."
+          },
+          "library": {
+            "title": "eSIM help library",
+            "body": "Every account starts with a library of standard eSIM and SIM articles. This puts back any you deleted. Ticket suggestions use the article for the complaint's category."
           }
         }
       },
@@ -8006,6 +8044,426 @@
           "ai": {
             "title": "AI connection",
             "body": "Add your Anthropic API key and choose the model. Share it with accounts below if you like."
+          }
+        }
+      },
+      "automationAgents": {
+        "title": "Automation agents",
+        "summary": "The agents that watch the business, and what they found.",
+        "steps": {
+          "intro": {
+            "title": "Automation agents",
+            "body": "Each agent looks after one area: customers, support, campaigns, partners, stock, wallets, suppliers, payments and the platform. It runs its checks on a schedule and raises an issue when something needs you."
+          },
+          "power": {
+            "title": "All agents on or off",
+            "body": "One switch for every agent. Switching all off stops every check and alert email; each agent keeps its own settings for when you switch back on."
+          },
+          "run": {
+            "title": "Run all now",
+            "body": "Runs every agent that is on straight away, instead of waiting for its schedule."
+          },
+          "summary": {
+            "title": "At a glance",
+            "body": "Overall health, how many agents are on, open issues by severity (click one to see them) and when the last check ran."
+          },
+          "board": {
+            "title": "The board",
+            "body": "Agents grouped by lane, with their sub-tasks under them. The lines show where findings go: the issues inbox, email alerts and the dashboard. Click an agent for its report card."
+          },
+          "issues": {
+            "title": "Open issues",
+            "body": "Everything the agents found that is still open. The Automation button in the header shows the same at a glance on every page."
+          }
+        }
+      },
+      "automationIssues": {
+        "title": "Automation issues",
+        "summary": "Work through what the agents found.",
+        "steps": {
+          "intro": {
+            "title": "Issues",
+            "body": "What the agents found. An issue closes by itself once its agent no longer finds it."
+          },
+          "accounts": {
+            "title": "Most affected accounts",
+            "body": "The accounts with the most open issues. Click one to see only its issues."
+          },
+          "filters": {
+            "title": "Filter",
+            "body": "Active (open and acknowledged), open, acknowledged, resolved or all, then by agent, severity and account."
+          },
+          "list": {
+            "title": "Each issue",
+            "body": "What was found, by which agent and check, for which account, and how often. The arrow opens the page where it happened. Acknowledge says someone is on it; Resolve closes it."
+          }
+        }
+      },
+      "automationSettings": {
+        "title": "Agent settings",
+        "summary": "Choose what the agents check, how often, and who is emailed.",
+        "steps": {
+          "intro": {
+            "title": "Agent settings",
+            "body": "Switch agents and their sub-tasks on or off, set how often they run and their limits."
+          },
+          "power": {
+            "title": "All agents",
+            "body": "The same master switch as on the board."
+          },
+          "email": {
+            "title": "Email alerts",
+            "body": "Email new issues to the people who can see the agents, from the severity you pick, plus any extra addresses. Each issue is emailed once, and again if it gets worse."
+          },
+          "agents": {
+            "title": "One card per agent",
+            "body": "Switch the agent on or off, set how often it runs, and tick the checks it makes. Some checks have a limit you can change, such as a low balance or a number of days."
+          }
+        }
+      },
+      "serviceFlows": {
+        "title": "Chatbot automation",
+        "summary": "Flows the chatbots follow: questions, answers and actions.",
+        "steps": {
+          "intro": {
+            "title": "Chatbot automation",
+            "body": "Draw a conversation as a flow chart: the bot asks, the customer picks an answer, and each answer leads to the next question, a message or an action."
+          },
+          "new": {
+            "title": "New flow",
+            "body": "Start from a ready-made flow (a menu, collecting details, a yes/no question) or a blank one. New flows start switched off."
+          },
+          "grid": {
+            "title": "Your flows",
+            "body": "How each flow starts (a menu button, words the customer writes, or when a chat opens), how many chats used it and how many finished. A warning sign means it is worth a look."
+          }
+        }
+      },
+      "serviceFlowEditor": {
+        "title": "Draw a chatbot flow",
+        "summary": "The flow chart editor, step by step.",
+        "steps": {
+          "intro": {
+            "title": "The flow",
+            "body": "Its name, which chatbot uses it, and how many chats ran it, finished it or were passed to a person."
+          },
+          "palette": {
+            "title": "Steps",
+            "body": "Message, question, collect info, check, action and end. Drag one onto an answer or a step to add it right after, already joined."
+          },
+          "canvas": {
+            "title": "The chart",
+            "body": "Drag from a coloured dot to another step to join them, or to an empty spot to add one there. Click a line to remove it. Drag the background to move around; Ctrl + scroll zooms."
+          },
+          "tools": {
+            "title": "Tools",
+            "body": "Zoom, fit to screen, tidy up the chart and undo."
+          },
+          "side": {
+            "title": "Step, flow and try",
+            "body": "Step edits the selected step. Flow sets how it starts, its words and its priority, and lists steps that can't be reached. Try it walks through the flow like a customer."
+          },
+          "save": {
+            "title": "Save and switch on",
+            "body": "Save your changes. A flow only runs once it is switched on."
+          }
+        }
+      },
+      "tickets": {
+        "title": "Support tickets",
+        "summary": "Customer complaints, with the likely fix for each one.",
+        "steps": {
+          "intro": {
+            "title": "Support tickets",
+            "body": "Every complaint, from the chat, the complaint form, email, WhatsApp or the phone."
+          },
+          "new": {
+            "title": "Register a complaint",
+            "body": "Raise a ticket for a customer who called or wrote in."
+          },
+          "views": {
+            "title": "Views",
+            "body": "Mine, new, overdue, waiting on the customer and the rest. Overdue turns red when a ticket missed its time limit."
+          },
+          "list": {
+            "title": "The queue",
+            "body": "Open a ticket to work on it. The list folds away so the ticket gets the window."
+          },
+          "suggestions": {
+            "title": "Suggested fixes",
+            "body": "What the system checked (coverage, data left, the QR code, payments) and the fix most likely to help, with a ready reply."
+          },
+          "buttons": {
+            "title": "Take it, solve, escalate",
+            "body": "Take a ticket, set it waiting on the customer, solve it, or escalate it to someone senior with a reason."
+          },
+          "reply": {
+            "title": "Reply",
+            "body": "Reply to the customer, or write an internal note only your team sees."
+          },
+          "panel": {
+            "title": "The customer",
+            "body": "Their eSIMs, orders and payments, so you can check without leaving the ticket."
+          }
+        }
+      },
+      "supportReports": {
+        "title": "Support reports",
+        "summary": "How support is doing: volume, speed and ratings.",
+        "steps": {
+          "intro": {
+            "title": "Support reports",
+            "body": "Volume, speed and customer ratings over the period you pick."
+          },
+          "period": {
+            "title": "Account and period",
+            "body": "Pick an account (or all) and the last 7, 30 or 90 days."
+          },
+          "kpis": {
+            "title": "The numbers",
+            "body": "Open and overdue tickets, solved, happy customers, first reply and time to solve, solved on time and reopened."
+          },
+          "perDay": {
+            "title": "Per day",
+            "body": "Tickets raised and solved each day."
+          },
+          "fixes": {
+            "title": "What fixes things",
+            "body": "The fixes that solved the most tickets: worth writing up in the knowledge base."
+          },
+          "low": {
+            "title": "Low ratings",
+            "body": "Tickets the customer rated badly, to follow up."
+          }
+        }
+      },
+      "supportSettings": {
+        "title": "Support settings",
+        "summary": "Rules, categories and who handles complaints.",
+        "steps": {
+          "intro": {
+            "title": "Support settings",
+            "body": "How tickets are handed out, escalated and answered, per account."
+          },
+          "account": {
+            "title": "Account",
+            "body": "Each account has its own settings."
+          },
+          "rules": {
+            "title": "Rules",
+            "body": "Who gets new tickets, when a late ticket moves up (team lead, then the parent account), when solved tickets close, ratings, customer emails and whether the chatbot may raise complaints."
+          },
+          "categories": {
+            "title": "Categories",
+            "body": "What customers pick when they complain, with its sub-types, the checks the system runs and the time limits for the first reply and the fix."
+          },
+          "form": {
+            "title": "Complaint form",
+            "body": "A link to put on your website or in emails. Customers raise a complaint and follow it there."
+          },
+          "below": {
+            "title": "Accounts below",
+            "body": "What the accounts below you may change for themselves."
+          }
+        }
+      },
+      "tokens": {
+        "title": "Subscriber tokens",
+        "summary": "Let customers buy tokens up front and pay for plans with them.",
+        "steps": {
+          "intro": {
+            "title": "Tokens",
+            "body": "Customers top up a wallet with tokens and pay for plans with them at checkout."
+          },
+          "how": {
+            "title": "How it works",
+            "body": "Set what one token is worth, customers top up by card (with optional bonus tokens), and plans show their price in money and tokens."
+          },
+          "accounts": {
+            "title": "Accounts",
+            "body": "Each account sets up its own token. Open one to set it up or see its wallets."
+          },
+          "form": {
+            "title": "The token",
+            "body": "Its name, symbol, icon, value, top-up packs, bonuses and limits. The switch at the top turns it on for the shop."
+          },
+          "coin": {
+            "title": "What a token is worth",
+            "body": "The token as customers see it, and whether it is working in the shop yet."
+          },
+          "ready": {
+            "title": "What tokens need",
+            "body": "The Subscriber tokens part, a shop currency, customer accounts and card payments. Each must be ticked before tokens work."
+          },
+          "prices": {
+            "title": "Plan prices in tokens",
+            "body": "What each plan costs in tokens, worked out from the token's value."
+          },
+          "kpis": {
+            "title": "The numbers",
+            "body": "Tokens held by customers (and what they are worth), bought, spent and the number of wallets."
+          },
+          "views": {
+            "title": "Wallets, activity and report",
+            "body": "Each customer's wallet (adjust or refund it), every top-up and purchase, and a report for any period."
+          }
+        }
+      },
+      "transactions": {
+        "title": "Transactions",
+        "summary": "Book expenses and extra income so the profit and loss shows your net profit.",
+        "steps": {
+          "intro": {
+            "title": "Transactions",
+            "body": "Expenses and income outside the shop's sales. They count in the profit and loss, below the gross profit."
+          },
+          "add": {
+            "title": "Add expense or income",
+            "body": "Book an expense (promotion, printing, staff) or income (a corporate plan, services). Categories keeps your own list."
+          },
+          "filters": {
+            "title": "Filter",
+            "body": "Period, account, type, category or a word from the description, payee or reference."
+          },
+          "summary": {
+            "title": "Totals",
+            "body": "Income, expenses and the difference for the period."
+          },
+          "breakdown": {
+            "title": "By category",
+            "body": "Where the money went and came from."
+          },
+          "table": {
+            "title": "Each entry",
+            "body": "Click one to change it. Each entry counts only in the profit and loss of its own account, on its date."
+          }
+        }
+      },
+      "allPlans": {
+        "title": "All plans",
+        "summary": "Every country you sell in, with its plans from all catalogues.",
+        "steps": {
+          "intro": {
+            "title": "All plans",
+            "body": "Every plan on sale or not, by country, from every catalogue of the account."
+          },
+          "account": {
+            "title": "Account",
+            "body": "Pick the account whose plans you want to see."
+          },
+          "kpis": {
+            "title": "The numbers",
+            "body": "Countries, plans, plans on sale and countries sold by more than one supplier."
+          },
+          "defaults": {
+            "title": "Default supplier",
+            "body": "Where two suppliers sell the same country, the shop shows only the default supplier's plans. Until you pick one it shows them all."
+          },
+          "filters": {
+            "title": "Find plans",
+            "body": "Search a country or catalogue, and filter by catalogue type or by on sale and off sale."
+          },
+          "list": {
+            "title": "By country",
+            "body": "Point at a country to see its plans in shop order; click it to change a price, take a plan off sale or delete it. Changes wait in a bar at the bottom until you save; plans on sale ask you to confirm."
+          }
+        }
+      },
+      "destinationRates": {
+        "title": "Destination rates",
+        "summary": "Every country with the suppliers that serve it and their rates today.",
+        "steps": {
+          "intro": {
+            "title": "Destination rates",
+            "body": "Every country, the suppliers that serve it and their live rates: data, SMS and voice. The cheapest rate is in green."
+          },
+          "tiles": {
+            "title": "Filter by coverage",
+            "body": "Countries with a supplier, with a choice of suppliers, or with none yet. Click a tile to see only those."
+          },
+          "filters": {
+            "title": "Find",
+            "body": "Search a country or supplier, or narrow by continent or supplier."
+          },
+          "list": {
+            "title": "Each country",
+            "body": "One tag per supplier with its rates. A data-only supplier has no SMS or voice. Open a tag to see or change that supplier's rates."
+          }
+        }
+      },
+      "storefrontStudio": {
+        "title": "Design a shop in the builder",
+        "summary": "The drag-and-drop shop builder, used by templates such as Studio.",
+        "steps": {
+          "intro": {
+            "title": "The shop builder",
+            "body": "Design every page of the shop by dragging blocks. Changes save as a draft and only go live when you publish."
+          },
+          "bar": {
+            "title": "Top bar",
+            "body": "Back to the shop, the page you are editing, the screen size, undo and redo, and whether the draft is saved."
+          },
+          "page": {
+            "title": "Pages",
+            "body": "Switch between the shop's pages: home, plans, help and any you add."
+          },
+          "left": {
+            "title": "Add, layers, pages and theme",
+            "body": "Add holds the blocks to drag onto the page. Layers lists the blocks on this page. Pages adds and orders pages. Theme sets colours and fonts for the whole shop."
+          },
+          "canvas": {
+            "title": "The shop",
+            "body": "A live preview of the draft. Click a block to select it; double-click text to edit it in place."
+          },
+          "right": {
+            "title": "The selected block",
+            "body": "Its text, pictures and style. Copy, hide or delete it here."
+          },
+          "device": {
+            "title": "Screen size",
+            "body": "See the page as on a computer, a tablet or a phone."
+          },
+          "history": {
+            "title": "History",
+            "body": "Every publish is kept. Restoring one puts it in your draft; publish to make it live."
+          },
+          "publish": {
+            "title": "Publish",
+            "body": "Puts the draft live in the shop."
+          }
+        }
+      },
+      "partnerRateCard": {
+        "title": "A partner rate card",
+        "summary": "Check and change what a partner pays, line by line.",
+        "steps": {
+          "intro": {
+            "title": "Rate card",
+            "body": "What the partner pays per country and network: the supplier's cost plus your margin."
+          },
+          "actions": {
+            "title": "Save, refresh and activate",
+            "body": "Download the card, refresh costs to today's supplier rates, save, and activate it. Active cards never change: Change prices starts a new draft from one."
+          },
+          "status": {
+            "title": "Status",
+            "body": "Draft, active or retired, and since when."
+          },
+          "costs": {
+            "title": "Costs that moved",
+            "body": "Supplier rates changed since this card was built. Show them to check their margins."
+          },
+          "margins": {
+            "title": "Margins",
+            "body": "How many lines sit in each margin band. Click a band to show only those lines."
+          },
+          "bulk": {
+            "title": "Change many at once",
+            "body": "Tick lines and set a margin (per cent or fixed), a price or rounding for all of them. Undo takes it back."
+          },
+          "lines": {
+            "title": "The lines",
+            "body": "Cost and price per service. Type a price, or filter by region, supplier and margin."
           }
         }
       }

@@ -287,7 +287,7 @@ export function PartnerRateCardPage() {
           </div>
         }
       />
-      <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+      <div data-tour="prc-status" className="mb-4 flex flex-wrap items-center gap-2 text-sm">
         <CardStatus status={c.status} />
         <span className="text-xs text-slate-500">
           {c.status === "active" ? t("prates.editor.activeNote", { date: fmtDate(c.activated_at), who: c.activated_by ?? "" })
@@ -299,14 +299,14 @@ export function PartnerRateCardPage() {
       {error && <div className="mb-4"><Alert>{error.message}</Alert></div>}
       {notice && <div className="mb-4"><Alert tone="success">{notice}</Alert></div>}
       {c.cost_changes > 0 && (
-        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-sky-50 px-4 py-3 text-sm text-sky-900 ring-1 ring-sky-200">
+        <div data-tour="prc-costs" className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-sky-50 px-4 py-3 text-sm text-sky-900 ring-1 ring-sky-200">
           <AlertTriangle className="size-4 shrink-0" />
           <span className="flex-1">{c.status === "draft" ? t("prates.editor.costsMovedDraft", { count: c.cost_changes }) : t("prates.editor.costsMovedActive", { count: c.cost_changes })}</span>
           <button type="button" className="text-xs font-medium underline" onClick={() => setBand("changed")}>{t("prates.editor.showThem")}</button>
         </div>
       )}
 
-      <MarginOverview all={all} view={view} focus={focus} band={band} onBand={(b) => setBand(band === b ? "" : b)} currency={c.currency} />
+      <div data-tour="prc-margins"><MarginOverview all={all} view={view} focus={focus} band={band} onBand={(b) => setBand(band === b ? "" : b)} currency={c.currency} /></div>
 
       {editable && (
         <BulkBar selected={selected} shown={rows.map((r) => r.key)} focus={focus} lines={lines} currency={c.currency}
@@ -314,7 +314,7 @@ export function PartnerRateCardPage() {
           onUndo={history.length ? undo : undefined} onClear={() => setSelected(new Set())} />
       )}
 
-      <Card>
+      <div data-tour="prc-lines"><Card>
         <div className="-mt-1 mb-4 flex flex-wrap items-center gap-2">
           <label className="relative min-w-[13rem] flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
@@ -400,7 +400,7 @@ export function PartnerRateCardPage() {
           <span>{t("prates.editor.showing", { shown: Math.min(limit, rows.length), total: rows.length, all: lines.length })}</span>
           {rows.length > limit && <button type="button" className="font-medium text-brand hover:underline" onClick={() => setLimit(rows.length)}>{t("prates.editor.showAll", { count: rows.length })}</button>}
         </div>
-      </Card>
+      </Card></div>
 
       {editable && (
         <Card title={t("prates.editor.details")} className="mt-4">
@@ -574,7 +574,7 @@ function BulkBar({ selected, shown, focus, lines, currency, onApply, onUndo, onC
   const unit = action === "markup" || action === "adjust_pct" ? "%" : currency;
 
   return (
-    <div className="sticky top-2 z-20 mb-4 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-card backdrop-blur">
+    <div data-tour="prc-bulk" className="sticky top-2 z-20 mb-4 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-card backdrop-blur">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <span className="flex items-center gap-2 text-sm font-semibold text-slate-900"><Wand2 className="size-4 text-brand" />{t("prates.bulk.title")}</span>
         <span className="text-sm text-slate-600">

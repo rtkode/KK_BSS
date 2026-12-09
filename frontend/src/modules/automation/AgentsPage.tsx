@@ -31,8 +31,8 @@ export function AgentsPage() {
       <PageHeader title={t("automation.agents.title")} subtitle={t("automation.agents.subtitle")}
         actions={d && <>
           <PowerSwitch d={d} />
-          <Link to="/automation/issues"><Button variant="secondary"><BellRing className="size-4" />{t("automation.agents.issuesN", { count: d.open_issues })}</Button></Link>
-          {d.can_manage && <Button busy={runAll.isPending} disabled={!d.settings.agents_on} onClick={() => runAll.mutate()}><Play className="size-4" />{t("automation.agents.runAll")}</Button>}
+          <Link to="/automation/issues" data-tour="automation-issues"><Button variant="secondary"><BellRing className="size-4" />{t("automation.agents.issuesN", { count: d.open_issues })}</Button></Link>
+          {d.can_manage && <Button data-tour="automation-run" busy={runAll.isPending} disabled={!d.settings.agents_on} onClick={() => runAll.mutate()}><Play className="size-4" />{t("automation.agents.runAll")}</Button>}
         </>} />
       {runAll.data && <div className="mb-4"><Alert tone="success">{t("automation.agents.ran", { count: runAll.data.ran })}</Alert></div>}
       {runAll.error && <div className="mb-4"><Alert>{runAll.error.message}</Alert></div>}
@@ -55,7 +55,7 @@ function Summary({ d }: { d: Overview }) {
   const f = useFmt();
   const sev = d.by_severity as Record<string, number>;
   return (
-    <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div data-tour="automation-summary" className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <div className="shadow-card flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-4">
         <Ring value={d.health} />
         <div className="min-w-0">
@@ -143,7 +143,7 @@ function Board({ d, running, onOpen }: { d: Overview; running: boolean; onOpen: 
   return (
     <>
     {/* Phones and narrow windows: the same agents, stacked, without the connecting lines. */}
-    <div className="space-y-5 lg:hidden">
+    <div data-tour="automation-board" className="space-y-5 lg:hidden">
       {lanes.map((lane) => (
         <section key={lane.key}>
           <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">{t(`automation.lanes.${lane.key}`)}</h3>
@@ -158,7 +158,7 @@ function Board({ d, running, onOpen }: { d: Overview; running: boolean; onOpen: 
         </section>
       ))}
     </div>
-    <div className="shadow-card hidden overflow-x-auto rounded-2xl border border-slate-200/80 bg-white lg:block">
+    <div data-tour="automation-board" className="shadow-card hidden overflow-x-auto rounded-2xl border border-slate-200/80 bg-white lg:block">
       <FlowCanvas edges={edges} className="flow-grid min-w-[1160px] p-5">
         <div className="flex gap-10">
           <div className="min-w-0 flex-1 space-y-5">

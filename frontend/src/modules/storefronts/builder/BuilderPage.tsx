@@ -15,6 +15,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, call, type Schemas } from "@/api/client";
+import { HelpButton } from "@/modules/help/HelpCenter";
 import { useT } from "@/i18n";
 import { Alert, Badge, Button, FullPageSpinner, Modal, cx, fmtDate } from "@/ui";
 import { shopKeys } from "../storefronts";
@@ -392,15 +393,15 @@ function Editor({ data: initial }: { data: BuilderData }) {
     <PickersCtx.Provider value={pickers}>
       <div className="fixed inset-0 z-40 flex flex-col bg-slate-100 text-slate-900" style={drag ? { cursor: "grabbing", userSelect: "none" } : undefined}>
         {/* top bar */}
-        <header className="flex h-14 flex-none items-center gap-2 border-b border-slate-200 bg-white px-3">
+        <header data-tour="builder-bar" className="flex h-14 flex-none items-center gap-2 border-b border-slate-200 bg-white px-3">
           <Link to={`/storefronts/${tenantId}`} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100" title={t("builder.backToShop")}>
             <ArrowLeft className="size-4" /><span className="hidden max-w-[160px] truncate sm:inline">{data.shop_name}</span>
           </Link>
           <span className="mx-1 h-6 w-px bg-slate-200" />
-          <select className={cx(INPUT, "w-auto max-w-[220px] py-1 font-medium")} value={pageIdx} onChange={(e) => { setPageIdx(Number(e.target.value)); setSelected(null); }} aria-label={t("builder.page")}>
+          <select data-tour="builder-page" className={cx(INPUT, "w-auto max-w-[220px] py-1 font-medium")} value={pageIdx} onChange={(e) => { setPageIdx(Number(e.target.value)); setSelected(null); }} aria-label={t("builder.page")}>
             {layout.pages.map((p, i) => <option key={i} value={i}>{pageLabel(p)}</option>)}
           </select>
-          <div className="mx-auto flex items-center gap-1 rounded-lg bg-slate-100 p-0.5">
+          <div data-tour="builder-device" className="mx-auto flex items-center gap-1 rounded-lg bg-slate-100 p-0.5">
             {([["desktop", Monitor], ["tablet", Tablet], ["phone", Smartphone]] as const).map(([d, I]) => (
               <button key={d} type="button" title={t(`builder.device.${d}`)} onClick={() => setDevice(d)}
                 className={cx("rounded-md p-1.5 transition", device === d ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800")}><I className="size-4" /></button>
@@ -414,8 +415,9 @@ function Editor({ data: initial }: { data: BuilderData }) {
           <IconBtn title={t("builder.history")} onClick={() => setModal("history")}><HistoryIcon className="size-4" /></IconBtn>
           <a className="rounded-lg p-2 text-slate-600 hover:bg-slate-100" title={t("builder.previewTab")} target="_blank" rel="noreferrer"
             href={`${data.preview_url}&draft=1${route}`} onClick={() => void flush()}><ExternalLink className="size-4" /></a>
+          <HelpButton className="ml-1" />
           {edit && (
-            <Button className="ml-1" busy={publish.isPending} disabled={!changed && save.state === "saved"} onClick={() => setModal("publish")}>
+            <Button data-tour="builder-publish" className="ml-1" busy={publish.isPending} disabled={!changed && save.state === "saved"} onClick={() => setModal("publish")}>
               <Rocket className="size-4" />{t("builder.publish")}
             </Button>
           )}
@@ -425,7 +427,7 @@ function Editor({ data: initial }: { data: BuilderData }) {
 
         <div className="flex min-h-0 flex-1">
           {/* left: add, layers, pages, theme */}
-          <aside className="flex w-72 flex-none flex-col border-r border-slate-200 bg-white">
+          <aside data-tour="builder-left" className="flex w-72 flex-none flex-col border-r border-slate-200 bg-white">
             <div className="grid flex-none grid-cols-4 gap-0.5 border-b border-slate-200 p-1.5">
               {(["add", "layers", "pages", "theme"] as const).map((k) => (
                 <button key={k} type="button" onClick={() => setTab(k)}
@@ -452,7 +454,7 @@ function Editor({ data: initial }: { data: BuilderData }) {
 
           {/* the shop */}
           {/* not <main>: the admin animates "main > div > *", which would undo the scale */}
-          <section ref={stageRef} className="relative min-w-0 flex-1 overflow-hidden" onPointerDown={(e) => { if (e.target === e.currentTarget) setSelected(null); }}>
+          <section ref={stageRef} data-tour="builder-canvas" className="relative min-w-0 flex-1 overflow-hidden" onPointerDown={(e) => { if (e.target === e.currentTarget) setSelected(null); }}>
             <div className="absolute inset-0 flex justify-center overflow-hidden p-4">
               <div className={cx("relative flex-none origin-top overflow-hidden bg-white shadow-xl ring-1 ring-slate-900/10 transition-[width]", device === "phone" ? "rounded-[28px]" : "rounded-xl")}
                 style={{ width: WIDTH[device], height: `calc((100% ) / ${scale})`, transform: `scale(${scale})` }}>
@@ -471,7 +473,7 @@ function Editor({ data: initial }: { data: BuilderData }) {
           </section>
 
           {/* right: the selected block */}
-          <aside className="flex w-80 flex-none flex-col border-l border-slate-200 bg-white">
+          <aside data-tour="builder-right" className="flex w-80 flex-none flex-col border-l border-slate-200 bg-white">
             {sel && selSpec ? (
               <Inspector key={sel.block.id} spec={spec} bs={selSpec} block={sel.block} edit={edit} label={label(selSpec)}
                 description={selSpec.description ? tx(selSpec.description) : null}
