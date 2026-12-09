@@ -66,7 +66,7 @@ def _setup(admin: Session) -> tuple[Session, str, str, dict[str, str]]:
 
 
 def test_pick_esim_and_problem_fix_works(admin: Session) -> None:
-    acme, key, sig, ids = _setup(admin)
+    acme, key, sig, _ids = _setup(admin)
     conv = _start(acme, key, user_email="ana@example.com", user_signature=sig)
     assert conv["verified"]
 
@@ -157,7 +157,7 @@ def test_not_fixed_complaint_shown_then_submitted(admin: Session) -> None:
 
 
 def test_complaint_cancelled_and_own_questions(admin: Session) -> None:
-    acme, key, sig, ids = _setup(admin)
+    acme, key, sig, _ids = _setup(admin)
     cats = acme.get(f"{SUP}/workspace").json()["categories"]
     bill = next(c for c in cats if c["kind"] == "billing")
     assert bill["default_questions"] and bill["questions"] == []

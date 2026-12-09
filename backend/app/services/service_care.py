@@ -37,6 +37,7 @@ from app.services.service_bot import fold, words
 if TYPE_CHECKING:
     from app.models import Customer
     from app.services.service_bot import Context, Reply
+    from app.services.support_assist import Suggestion
 
 ACTIVE = ("active", "ready")
 MAX_TRIES = 3
@@ -382,7 +383,8 @@ def fixes(ctx: Context, s: CustomerService, cat: SupportCategory, sub: str | Non
     finally:
         if t in ctx.db:
             ctx.db.expunge(t)
-    out, articles = [], []
+    out: list[Suggestion] = []
+    articles: list[Suggestion] = []
     for g in d.suggestions:
         base = g.key.split(":")[0]
         if base in AGENT_ONLY or g.asks or not (g.reply or g.plans):
