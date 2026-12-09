@@ -21,6 +21,8 @@ from tests.test_network import partner_with_admin
 from tests.test_suppliers import API, COMPANY, LEGACY_SCHEMA, OLD_ID
 
 TODAY = date.today()
+# Publishing rates reaches the running system and has to be confirmed.
+LIVE = {"confirm_live": True}
 SOON = TODAY + timedelta(days=30)
 
 # The template the team already uses (no effective date column).
@@ -83,13 +85,18 @@ def test_import_preview_then_publish(admin: Session) -> None:
     # A draft isn't used yet.
     assert admin.get(f"{API}/{sid}/rates").json()["lines"] == []
 
-    pub = admin.post(f"{API}/{sid}/rate-cards/{card['id']}/publish").json()
+    # Publishing reaches the running system: it has to be confirmed on purpose.
+    r = admin.post(f"{API}/{sid}/rate-cards/{card['id']}/publish")
+    assert r.status_code == 409 and r.json()["detail"] == ["confirm_live"]
+    r = admin.post(f"{API}/{sid}/rate-cards/{card['id']}/publish", json={"confirm_live": False})
+    assert r.status_code == 409
+    pub = admin.post(f"{API}/{sid}/rate-cards/{card['id']}/publish", json=LIVE).json()
     assert (pub["status"], pub["state"]) == ("published", "current")
     eff = admin.get(f"{API}/{sid}/rates").json()
     assert sorted(ln["country_iso2"] for ln in eff["lines"]) == ["GB", "US"]
     assert eff["currencies"] == ["USD"] and eff["lines"][0]["version"] == 1
     # Published versions are fixed.
-    assert admin.post(f"{API}/{sid}/rate-cards/{card['id']}/publish").status_code == 409
+    assert admin.post(f"{API}/{sid}/rate-cards/{card['id']}/publish", json=LIVE).status_code == 409
     assert admin.delete(f"{API}/{sid}/rate-cards/{card['id']}").status_code == 409
 
     audit = admin.get("/api/v1/audit-logs", params={"action": "supplier.rates"}).json()
@@ -101,7 +108,7 @@ def test_updates_networks_schedules_and_history(admin: Session) -> None:
     sid = _supplier(admin)
     _upload(admin, sid, TEMPLATE, apply=True, effective_from=TODAY.isoformat())
     v1 = admin.get(f"{API}/{sid}/rate-cards").json()[0]
-    admin.post(f"{API}/{sid}/rate-cards/{v1['id']}/publish")
+    admin.post(f"{API}/{sid}/rate-cards/{v1['id']}/publish", json=LIVE)
 
     # An update with two dates: today (UK cheaper, a Vodafone DE line) and next month
     # (US ends: an update line with no rates).
@@ -120,7 +127,7 @@ def test_updates_networks_schedules_and_history(admin: Session) -> None:
     done = _upload(admin, sid, update, mode="partial", apply=True).json()
     assert [c["effective_from"] for c in done["created"]] == [TODAY.isoformat(), SOON.isoformat()]
     for c in done["created"]:
-        admin.post(f"{API}/{sid}/rate-cards/{c['id']}/publish")
+        admin.post(f"{API}/{sid}/rate-cards/{c['id']}/publish", json=LIVE)
     states = {c["version"]: c["state"] for c in admin.get(f"{API}/{sid}/rate-cards").json()}
     assert states == {1: "current", 2: "current", 3: "scheduled"}
 
@@ -182,7 +189,7 @@ def test_skip_rows_with_errors_and_import_the_rest(admin: Session) -> None:
     sid = _supplier(admin)
     base = TEMPLATE + "France,0.006,0.001,0.02,0.015\n"
     done = _upload(admin, sid, base, apply=True, effective_from=TODAY.isoformat()).json()
-    admin.post(f"{API}/{sid}/rate-cards/{done['created'][0]['id']}/publish")
+    admin.post(f"{API}/{sid}/rate-cards/{done['created'][0]['id']}/publish", json=LIVE)
 
     # A full list with two bad rows: an unknown country and a bad UK rate.
     bad = (
@@ -227,7 +234,7 @@ def test_import_a_file_into_a_draft_version(admin: Session) -> None:
     sid = _supplier(admin)
     base = TEMPLATE + "France,0.006,0.001,0.02,0.015\n"
     done = _upload(admin, sid, base, apply=True, effective_from=TODAY.isoformat()).json()
-    admin.post(f"{API}/{sid}/rate-cards/{done['created'][0]['id']}/publish")
+    admin.post(f"{API}/{sid}/rate-cards/{done['created'][0]['id']}/publish", json=LIVE)
     draft = admin.post(f"{API}/{sid}/rate-cards", json={
         "mode": "full", "effective_from": SOON.isoformat(), "currency": "USD",
         "copy_from": "current"}).json()  # fmt: skip
@@ -275,7 +282,7 @@ def test_excel_download_can_be_uploaded_again(admin: Session) -> None:
     sid = _supplier(admin)
     done = _upload(admin, sid, TEMPLATE, apply=True, effective_from=TODAY.isoformat()).json()
     cid = done["created"][0]["id"]
-    admin.post(f"{API}/{sid}/rate-cards/{cid}/publish")
+    admin.post(f"{API}/{sid}/rate-cards/{cid}/publish", json=LIVE)
 
     x = admin.get(f"{API}/{sid}/rate-cards/{cid}/export", params={"format": "xlsx"})
     assert x.status_code == 200 and "GLO_TEL-rate-card-v1" in x.headers["content-disposition"]
@@ -300,7 +307,7 @@ def test_supplier_template_lists_its_countries(admin: Session) -> None:
     _upload(admin, sid, "Country Name,Data/MB Rate\nGermany,0.004\n", apply=True,
             effective_from=TODAY.isoformat())  # fmt: skip
     cid = admin.get(f"{API}/{sid}/rate-cards").json()[0]["id"]
-    admin.post(f"{API}/{sid}/rate-cards/{cid}/publish")
+    admin.post(f"{API}/{sid}/rate-cards/{cid}/publish", json=LIVE)
 
     c = admin.get(f"{API}/{sid}/rates/template", params={"format": "csv"})
     assert c.status_code == 200 and "rate-card-template.csv" in c.headers["content-disposition"]
@@ -327,7 +334,7 @@ def test_supplier_template_lists_its_countries(admin: Session) -> None:
 def test_draft_edit_copy_and_full_version_removals(admin: Session) -> None:
     sid = _supplier(admin)
     done = _upload(admin, sid, TEMPLATE, apply=True, effective_from=TODAY.isoformat()).json()
-    admin.post(f"{API}/{sid}/rate-cards/{done['created'][0]['id']}/publish")
+    admin.post(f"{API}/{sid}/rate-cards/{done['created'][0]['id']}/publish", json=LIVE)
 
     # A new draft starts from the rates in force.
     d = admin.post(
@@ -436,9 +443,14 @@ def test_legacy_rates_import(legacy_admin: Session) -> None:
 
 def test_rates_typed_in_and_published_at_once(admin: Session) -> None:
     sid = _supplier(admin)
+    unconfirmed = admin.post(f"{API}/{sid}/rate-cards", json={
+        "effective_from": TODAY.isoformat(), "mode": "partial", "publish": True,
+        "lines": [{"country_iso2": "US", "data_per_mb": 0.005}]})  # fmt: skip
+    assert unconfirmed.status_code == 409 and unconfirmed.json()["detail"] == ["confirm_live"]
+    assert admin.get(f"{API}/{sid}/rate-cards").json() == []
     r = admin.post(f"{API}/{sid}/rate-cards", json={
         "effective_from": TODAY.isoformat(), "currency": "USD", "mode": "partial",
-        "publish": True, "lines": [
+        "publish": True, "confirm_live": True, "lines": [
             {"country_iso2": "us", "data_per_mb": 0.005, "sms": 0.001, "voice_mo": 0.02,
              "voice_mt": 0.015},
             {"country_iso2": "DE", "network": "Vodafone", "mccmnc": "26202",

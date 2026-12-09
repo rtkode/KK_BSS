@@ -1637,11 +1637,12 @@
   "suppliers": {
     "rateCards": {
       "title": "Rate cards",
-      "subtitle": "Every supplier's rates at a glance. Open a card to see the full rate card.",
+      "subtitle": "Every supplier's rates by country in the master, or one card per supplier: open a card to see the full rate card.",
       "compare": "Compare suppliers",
       "back": "All rate cards",
       "search": "Find a supplier",
       "group": {
+        "master": "Master",
         "suppliers": "Suppliers",
         "s2p": "SIM service providers"
       },
@@ -1678,6 +1679,36 @@
       "empty": {
         "suppliers": "No suppliers yet.",
         "s2p": "No SIM service provider profiles yet."
+      },
+      "master": {
+        "back": "Rate card master",
+        "tiles": {
+          "countries": "Countries priced",
+          "suppliers_one": "from {count} supplier",
+          "suppliers_other": "from {count} suppliers",
+          "choice": "Two or more suppliers",
+          "choiceSub": "countries with a choice of rates",
+          "single": "One supplier",
+          "singleSub": "countries priced by one supplier only"
+        },
+        "search": "Find a country or supplier",
+        "supplier": "Supplier",
+        "allSuppliers": "All suppliers",
+        "count": "Countries: {countries} · supplier rates: {lines}",
+        "today": "rates in force on {date}",
+        "only": {
+          "choice": "Showing only countries priced by two or more suppliers",
+          "single": "Showing only countries priced by one supplier"
+        },
+        "empty": "No supplier has a published rate card yet. Import a supplier's rate card and its rates show here.",
+        "suppliersN_one": "{count} supplier",
+        "suppliersN_other": "{count} suppliers",
+        "networksHint": "Priced per network: the lowest network rate is shown. Modify shows every network.",
+        "modify": "Modify",
+        "view": "View",
+        "modifyFor": "Modify {supplier}'s rates for {country}",
+        "viewFor": "View {supplier}'s rates for {country}",
+        "note": "Every supplier with a published rate card for a country is listed under it, the cheapest of each rate ticked in green. A new supplier's rates appear here as soon as its rate card is published. Modify opens that supplier's rates for the country; publishing a change asks for confirmation because it reaches partner rate cards and catalogues on sale."
       }
     },
     "status": {
@@ -2289,7 +2320,30 @@
       "splitHint": "Price each of this country's networks on its own row",
       "addNetwork": "Add a row for another network in this country",
       "templateButton": "Import template",
-      "templateTitle": "Not sure of the format? Start from the template"
+      "templateTitle": "Not sure of the format? Start from the template",
+      "live": {
+        "title": "Publish rate changes to the live system",
+        "intro": "Published rates are what {name} costs from their date: partner rate cards built on these costs, catalogues on sale and their margins follow them. Check the changes below before you go on.",
+        "whatChanges": "What changes",
+        "more_one": "and {count} more",
+        "more_other": "and {count} more",
+        "reaches": "What uses these rates today",
+        "nothingInUse": "No partner rate card or catalogue on sale uses this supplier in these countries yet.",
+        "partnerCards_one": "{count} active partner rate card",
+        "partnerCards_other": "{count} active partner rate cards",
+        "catalogues_one": "{count} catalogue on sale",
+        "catalogues_other": "{count} catalogues on sale",
+        "countries_one": "{count} country changed",
+        "countries_other": "{count} countries changed",
+        "follow": "Their costs and margins move with the new rates (shown as cost changes on each card and catalogue).",
+        "typeName": "Type the supplier name to confirm: {name}",
+        "agree": "I'm authorised to change this supplier's rates in the live system",
+        "go": "Publish rates",
+        "unchanged": "no rate changes",
+        "newRate": "new",
+        "removed": "no longer priced",
+        "from": "Takes effect from {date}."
+      }
     },
     "compare": {
       "title": "Rate comparison",

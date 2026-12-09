@@ -5700,6 +5700,66 @@
         }
       }
     },
+    "/api/v1/suppliers/{supplier_id}/rates/impact": {
+      "get": {
+        "tags": [
+          "supplier rates"
+        ],
+        "summary": "Rate Impact",
+        "description": "The catalogues on sale and active partner rate cards that use this supplier's rates in\nthe given countries (comma separated ISO codes; all countries when left out), shown before\na change is published.",
+        "operationId": "rate_impact_api_v1_suppliers__supplier_id__rates_impact_get",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "countries",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Countries"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateImpact"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/suppliers/{supplier_id}/rates/history": {
       "get": {
         "tags": [
@@ -6129,7 +6189,7 @@
           "supplier rates"
         ],
         "summary": "Publish Card",
-        "description": "Publish a draft: from its date it is used. After this it can't be changed.",
+        "description": "Publish a draft: from its date it is used. After this it can't be changed. It reaches\nthe running system, so it needs confirm_live (409 [\"confirm_live\"] otherwise).",
         "operationId": "publish_card_api_v1_suppliers__supplier_id__rate_cards__card_id__publish_post",
         "parameters": [
           {
@@ -6151,6 +6211,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ConfirmLiveIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -33139,6 +33216,11 @@
             "type": "boolean",
             "title": "Publish",
             "default": false
+          },
+          "confirm_live": {
+            "type": "boolean",
+            "title": "Confirm Live",
+            "default": false
           }
         },
         "type": "object",
@@ -44374,6 +44456,80 @@
         ],
         "title": "IdentifyIn"
       },
+      "ImpactCatalogue": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "account": {
+            "type": "string",
+            "title": "Account"
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "account",
+          "countries"
+        ],
+        "title": "ImpactCatalogue"
+      },
+      "ImpactPartnerCard": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "tenant_id": {
+            "type": "string",
+            "title": "Tenant Id"
+          },
+          "account": {
+            "type": "string",
+            "title": "Account"
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "tenant_id",
+          "account",
+          "countries"
+        ],
+        "title": "ImpactPartnerCard"
+      },
       "ImportCheck": {
         "properties": {
           "applied": {
@@ -52938,6 +53094,31 @@
           "lines"
         ],
         "title": "RateHistoryEntry"
+      },
+      "RateImpact": {
+        "properties": {
+          "catalogues": {
+            "items": {
+              "$ref": "#/components/schemas/ImpactCatalogue"
+            },
+            "type": "array",
+            "title": "Catalogues"
+          },
+          "partner_cards": {
+            "items": {
+              "$ref": "#/components/schemas/ImpactPartnerCard"
+            },
+            "type": "array",
+            "title": "Partner Cards"
+          }
+        },
+        "type": "object",
+        "required": [
+          "catalogues",
+          "partner_cards"
+        ],
+        "title": "RateImpact",
+        "description": "What a change to a supplier's rates reaches today: catalogues on sale built on the\nsupplier and active partner rate cards whose costs come from it."
       },
       "RateImportResult": {
         "properties": {

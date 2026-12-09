@@ -1903,11 +1903,12 @@
   "suppliers": {
     "rateCards": {
       "title": "Tarifarios",
-      "subtitle": "Las tarifas de cada proveedor de un vistazo. Abra una tarjeta para ver el tarifario completo.",
+      "subtitle": "Las tarifas de cada proveedor por país en el maestro, o una ficha por proveedor: abra una para ver la tarifa completa.",
       "compare": "Comparar proveedores",
       "back": "Todos los tarifarios",
       "search": "Buscar un proveedor",
       "group": {
+        "master": "Maestro",
         "suppliers": "Proveedores",
         "s2p": "Proveedores de servicios SIM"
       },
@@ -1944,6 +1945,36 @@
       "empty": {
         "suppliers": "Aún no hay proveedores.",
         "s2p": "Aún no hay perfiles de proveedores de servicios SIM."
+      },
+      "master": {
+        "back": "Maestro de tarifas",
+        "tiles": {
+          "countries": "Países con tarifa",
+          "suppliers_one": "de {count} proveedor",
+          "suppliers_other": "de {count} proveedores",
+          "choice": "Dos o más proveedores",
+          "choiceSub": "países con varias tarifas para elegir",
+          "single": "Un proveedor",
+          "singleSub": "países con tarifa de un solo proveedor"
+        },
+        "search": "Buscar un país o proveedor",
+        "supplier": "Proveedor",
+        "allSuppliers": "Todos los proveedores",
+        "count": "Países: {countries} · tarifas de proveedor: {lines}",
+        "today": "tarifas vigentes el {date}",
+        "only": {
+          "choice": "Solo países con tarifa de dos o más proveedores",
+          "single": "Solo países con tarifa de un solo proveedor"
+        },
+        "empty": "Ningún proveedor tiene todavía una tarifa publicada. Importe la tarifa de un proveedor y sus precios aparecerán aquí.",
+        "suppliersN_one": "{count} proveedor",
+        "suppliersN_other": "{count} proveedores",
+        "networksHint": "Tarifa por red: se muestra la tarifa de red más baja. Modificar muestra todas las redes.",
+        "modify": "Modificar",
+        "view": "Ver",
+        "modifyFor": "Modificar las tarifas de {supplier} para {country}",
+        "viewFor": "Ver las tarifas de {supplier} para {country}",
+        "note": "Cada proveedor con una tarifa publicada para un país aparece debajo de él, con la más barata de cada tarifa marcada en verde. Las tarifas de un proveedor nuevo aparecen aquí en cuanto se publica su tarifa. Modificar abre las tarifas de ese proveedor para el país; publicar un cambio pide confirmación porque llega a las tarifas de los partners y a los catálogos a la venta."
       }
     },
     "status": {
@@ -2555,7 +2586,30 @@
       "splitHint": "Pon precio a cada red de este país en su propia fila",
       "addNetwork": "Añadir una fila para otra red de este país",
       "templateButton": "Plantilla de importación",
-      "templateTitle": "¿No conoces el formato? Empieza con la plantilla"
+      "templateTitle": "¿No conoces el formato? Empieza con la plantilla",
+      "live": {
+        "title": "Publicar cambios de tarifas en el sistema en vivo",
+        "intro": "Las tarifas publicadas son lo que cuesta {name} desde su fecha: las tarifas de partners construidas sobre estos costes, los catálogos a la venta y sus márgenes las siguen. Revise los cambios antes de continuar.",
+        "whatChanges": "Qué cambia",
+        "more_one": "y {count} más",
+        "more_other": "y {count} más",
+        "reaches": "Qué usa estas tarifas hoy",
+        "nothingInUse": "Ninguna tarifa de partner ni catálogo a la venta usa todavía este proveedor en estos países.",
+        "partnerCards_one": "{count} tarifa de partner activa",
+        "partnerCards_other": "{count} tarifas de partner activas",
+        "catalogues_one": "{count} catálogo a la venta",
+        "catalogues_other": "{count} catálogos a la venta",
+        "countries_one": "{count} país cambiado",
+        "countries_other": "{count} países cambiados",
+        "follow": "Sus costes y márgenes se mueven con las nuevas tarifas (se muestran como cambios de coste en cada tarifa y catálogo).",
+        "typeName": "Escriba el nombre del proveedor para confirmar: {name}",
+        "agree": "Estoy autorizado a cambiar las tarifas de este proveedor en el sistema en vivo",
+        "go": "Publicar tarifas",
+        "unchanged": "sin cambios de tarifa",
+        "newRate": "nueva",
+        "removed": "ya sin tarifa",
+        "from": "Entra en vigor el {date}."
+      }
     },
     "compare": {
       "title": "Comparativa de tarifas",

@@ -166,7 +166,8 @@ def test_network_providers_per_country(admin: Session) -> None:
 
 def test_profile_rates_only_for_its_countries(admin: Session) -> None:
     _, pid, _, _ = _setup(admin)
-    card = {"mode": "partial", "effective_from": "2026-01-01", "currency": "USD", "publish": True}
+    card = {"mode": "partial", "effective_from": "2026-01-01", "currency": "USD",
+            "publish": True, "confirm_live": True}  # fmt: skip
     line = {"network": "", "mccmnc": "", "data_per_mb": 0.01}
     r = admin.post(f"/api/v1/suppliers/{pid}/rate-cards",
                    json=card | {"lines": [line | {"country_iso2": "FR"}]})  # fmt: skip

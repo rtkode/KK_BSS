@@ -25,7 +25,16 @@ from starlette.concurrency import run_in_threadpool
 
 from app.core.config import Settings
 from app.core.deps import DbDep, MetaDep, SessionContext, SettingsDep, require
-from app.models import GeoCountry, Supplier, SupplierRate, SupplierRateCard
+from app.models import (
+    GeoCountry,
+    PartnerCatalogue,
+    PartnerRate,
+    PartnerRateCard,
+    Supplier,
+    SupplierRate,
+    SupplierRateCard,
+    Tenant,
+)
 from app.modules.suppliers.router import ViewCtx, _platform
 from app.services import audit, geo_legacy
 from app.services import supplier_rates as svc
@@ -213,6 +222,13 @@ class CardCreate(CardHeader):
     lines: list[LineForm] | None = Field(None, max_length=svc.MAX_ROWS)
     # Publish straight away (only with lines).
     publish: bool = False
+    # Publishing reaches the running system (partner rate cards, catalogues on sale), so it has
+    # to be confirmed on purpose: without it publishing is refused with 409 ["confirm_live"].
+    confirm_live: bool = False
+
+
+class ConfirmLiveIn(BaseModel):
+    confirm_live: bool = False
 
 
 class CardSave(CardHeader):
@@ -270,6 +286,29 @@ class RateComparison(BaseModel):
     on: date
     suppliers: list[CompareSupplier]
     countries: list[CompareCountry]
+
+
+class ImpactCatalogue(BaseModel):
+    id: str
+    name: str
+    account: str
+    countries: list[str]  # the asked countries it sells
+
+
+class ImpactPartnerCard(BaseModel):
+    id: str
+    name: str | None
+    tenant_id: str
+    account: str
+    countries: list[str]  # the asked countries it prices from this supplier
+
+
+class RateImpact(BaseModel):
+    """What a change to a supplier's rates reaches today: catalogues on sale built on the
+    supplier and active partner rate cards whose costs come from it."""
+
+    catalogues: list[ImpactCatalogue]
+    partner_cards: list[ImpactPartnerCard]
 
 
 class LegacyRatesResult(BaseModel):
@@ -701,6 +740,71 @@ def supplier_rate_template(
     return _download(data, f"{sup.code}-rate-card-template", format)
 
 
+def _need_live_confirm(confirmed: bool) -> None:
+    """Published rates reach the running system: never by accident."""
+    if not confirmed:
+        raise HTTPException(status.HTTP_409_CONFLICT, ["confirm_live"])
+
+
+@router.get("/{supplier_id}/rates/impact", response_model=RateImpact)
+def rate_impact(
+    supplier_id: str,
+    db: DbDep,
+    ctx: ViewCtx,
+    countries: Annotated[str | None, Query(max_length=2000)] = None,
+) -> RateImpact:
+    """The catalogues on sale and active partner rate cards that use this supplier's rates in
+    the given countries (comma separated ISO codes; all countries when left out), shown before
+    a change is published."""
+    sup = _supplier(db, supplier_id)
+    want = {c.strip().upper() for c in (countries or "").split(",") if c.strip()} or None
+
+    def pick(isos: Iterable[str]) -> list[str]:
+        return sorted({i for i in isos if want is None or i in want})
+
+    names: dict[Any, str] = {}
+
+    def account(tid: Any) -> str:
+        if tid not in names:
+            t = db.get(Tenant, tid)
+            names[tid] = t.name if t else ""
+        return names[tid]
+
+    cats: list[ImpactCatalogue] = []
+    q = select(PartnerCatalogue).where(
+        PartnerCatalogue.supplier_id == sup.id, PartnerCatalogue.status == "active"
+    )
+    for c in db.scalars(q.order_by(PartnerCatalogue.name)):
+        isos = set(c.countries or [])
+        for a in c.areas or []:
+            isos.update(a.get("countries") or [])
+        hit = pick(isos)
+        if hit:
+            cats.append(ImpactCatalogue(id=c.id, name=c.name, account=account(c.tenant_id),
+                                        countries=hit))  # fmt: skip
+    cards: dict[str, ImpactPartnerCard] = {}
+    rows = db.execute(
+        select(PartnerRateCard, PartnerRate.country_iso2)
+        .join(PartnerRate, PartnerRate.card_id == PartnerRateCard.id)
+        .where(PartnerRateCard.status == "active", PartnerRate.supplier_id == sup.id)
+    ).all()
+    per: dict[str, set[str]] = {}
+    for card, iso2 in rows:
+        per.setdefault(card.id, set()).add(iso2)
+        if card.id not in cards:
+            cards[card.id] = ImpactPartnerCard(
+                id=card.id, name=card.name, tenant_id=str(card.tenant_id),
+                account=account(card.tenant_id), countries=[],
+            )  # fmt: skip
+    out = []
+    for cid, item in cards.items():
+        item.countries = pick(per[cid])
+        if item.countries:
+            out.append(item)
+    out.sort(key=lambda x: x.account.lower())
+    return RateImpact(catalogues=cats, partner_cards=out)
+
+
 @router.get("/{supplier_id}/rates/history", response_model=list[RateHistoryEntry])
 def rate_history(
     supplier_id: str,
@@ -745,6 +849,8 @@ def create_card(
     copied from the rates in force on its date, from another version, or empty."""
     sup = _supplier(db, supplier_id)
     cards = _cards(db, sup.id)
+    if form.publish and form.lines:
+        _need_live_confirm(form.confirm_live)
     lines: list[SupplierRate] = []
     if form.lines is not None:
         if not form.lines:
@@ -1120,9 +1226,15 @@ def delete_card(supplier_id: str, card_id: str, db: DbDep, meta: MetaDep, ctx: R
 
 @router.post("/{supplier_id}/rate-cards/{card_id}/publish", response_model=RateCardDetail)
 def publish_card(
-    supplier_id: str, card_id: str, db: DbDep, meta: MetaDep, ctx: RatesCtx
+    supplier_id: str,
+    card_id: str,
+    db: DbDep,
+    meta: MetaDep,
+    ctx: RatesCtx,
+    body: ConfirmLiveIn | None = None,
 ) -> RateCardDetail:
-    """Publish a draft: from its date it is used. After this it can't be changed."""
+    """Publish a draft: from its date it is used. After this it can't be changed. It reaches
+    the running system, so it needs confirm_live (409 ["confirm_live"] otherwise)."""
     sup = _supplier(db, supplier_id)
     cards = _cards(db, sup.id)
     card = _card(cards, card_id)
@@ -1131,6 +1243,7 @@ def publish_card(
     if not card.lines:
         raise HTTPException(status.HTTP_409_CONFLICT, "rate_card_empty")
     _outside(sup, (x.country_iso2 for x in card.lines))
+    _need_live_confirm(bool(body and body.confirm_live))
     before = _snap(card)
     card.status = "published"
     card.published_at = datetime.now(UTC)

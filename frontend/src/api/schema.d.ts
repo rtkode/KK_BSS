@@ -2005,6 +2005,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/suppliers/{supplier_id}/rates/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rate Impact
+         * @description The catalogues on sale and active partner rate cards that use this supplier's rates in
+         *     the given countries (comma separated ISO codes; all countries when left out), shown before
+         *     a change is published.
+         */
+        get: operations["rate_impact_api_v1_suppliers__supplier_id__rates_impact_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/suppliers/{supplier_id}/rates/history": {
         parameters: {
             query?: never;
@@ -2130,7 +2152,8 @@ export interface paths {
         put?: never;
         /**
          * Publish Card
-         * @description Publish a draft: from its date it is used. After this it can't be changed.
+         * @description Publish a draft: from its date it is used. After this it can't be changed. It reaches
+         *     the running system, so it needs confirm_live (409 ["confirm_live"] otherwise).
          */
         post: operations["publish_card_api_v1_suppliers__supplier_id__rate_cards__card_id__publish_post"];
         delete?: never;
@@ -10063,6 +10086,11 @@ export interface components {
              * @default false
              */
             publish: boolean;
+            /**
+             * Confirm Live
+             * @default false
+             */
+            confirm_live: boolean;
         };
         /** CardDetail */
         CardDetail: {
@@ -13495,6 +13523,30 @@ export interface components {
             /** User Name */
             user_name?: string | null;
         };
+        /** ImpactCatalogue */
+        ImpactCatalogue: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Account */
+            account: string;
+            /** Countries */
+            countries: string[];
+        };
+        /** ImpactPartnerCard */
+        ImpactPartnerCard: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string | null;
+            /** Tenant Id */
+            tenant_id: string;
+            /** Account */
+            account: string;
+            /** Countries */
+            countries: string[];
+        };
         /** ImportCheck */
         ImportCheck: {
             /** Applied */
@@ -16176,6 +16228,17 @@ export interface components {
             currency: string;
             /** Lines */
             lines: components["schemas"]["RateLineOut"][];
+        };
+        /**
+         * RateImpact
+         * @description What a change to a supplier's rates reaches today: catalogues on sale built on the
+         *     supplier and active partner rate cards whose costs come from it.
+         */
+        RateImpact: {
+            /** Catalogues */
+            catalogues: components["schemas"]["ImpactCatalogue"][];
+            /** Partner Cards */
+            partner_cards: components["schemas"]["ImpactPartnerCard"][];
         };
         /** RateImportResult */
         RateImportResult: {
@@ -25071,6 +25134,39 @@ export interface operations {
             };
         };
     };
+    rate_impact_api_v1_suppliers__supplier_id__rates_impact_get: {
+        parameters: {
+            query?: {
+                countries?: string | null;
+            };
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateImpact"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rate_history_api_v1_suppliers__supplier_id__rates_history_get: {
         parameters: {
             query: {
@@ -25349,7 +25445,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ConfirmLiveIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

@@ -5,16 +5,17 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { useT } from "@/i18n";
-import { Alert, Button, Card, Modal, Spinner, cx, fmtDate } from "@/ui";
+import { Alert, Button, Card, Spinner, cx, fmtDate } from "@/ui";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
 import { NetworkSelect, nextNetwork, useAllNetworks } from "@/modules/geo/Networks";
 import {
-  ChangeChip, DownloadMenu, ModeChoice, RATE_FIELDS, RateCell, StateBadge, cardExportUrl, fmtDay, rateKeys,
+  ChangeChip, DownloadMenu, ModeChoice, RATE_FIELDS, RateCell, StateBadge, cardExportUrl, fmtDay, fmtRate, rateKeys,
   useRateCard, useRateRights, type RateCardDetail, type RateField, type RateLine,
 } from "./rates";
 import { Facts, useSupplier } from "./suppliers";
 import { servedBy } from "./AddRatesDialog";
 import { ImportRatesDialog } from "./ImportRatesDialog";
+import { RateLiveConfirm } from "./RateLiveConfirm";
 
 const KINDS = ["all", "new", "up", "down", "mixed", "removed", "same"] as const;
 
@@ -44,7 +45,7 @@ export function RateCardPage() {
     void qc.invalidateQueries({ queryKey: rateKeys.all });
   };
   const path = { supplier_id: supplierId!, card_id: cardId! };
-  const publish = useMutation({ mutationFn: () => call(api.POST("/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}/publish", { params: { path } })), onSuccess: (c) => { done(c); setPublishing(false); } });
+  const publish = useMutation({ mutationFn: () => call(api.POST("/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}/publish", { params: { path }, body: { confirm_live: true } })), onSuccess: (c) => { done(c); setPublishing(false); } });
   const withdraw = useMutation({ mutationFn: () => call(api.POST("/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}/withdraw", { params: { path } })), onSuccess: done });
   const remove = useMutation({ mutationFn: () => call(api.DELETE("/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}", { params: { path } })), onSuccess: () => { done(); nav(`/suppliers/${supplierId}/rates`); } });
 
@@ -59,6 +60,15 @@ export function RateCardPage() {
   if (q.error || !c || !sup.data) return <Alert>{q.error?.message ?? sup.error?.message}</Alert>;
   const s = sup.data;
   const isDraft = c.status === "draft";
+  // What publishing changes, one line per country (and network) that moves: each rate from → to.
+  const moved = all.filter((l) => l.change !== "same");
+  const liveLines = moved.map((l) => {
+    const where = `${nameOf(l.country_iso2)}${l.network ? ` · ${l.network}` : ""}`;
+    if (l.change === "removed") return `${where}: ${t("suppliers.rates.live.removed")}`;
+    const parts = RATE_FIELDS.filter((f) => l.change === "new" ? l[f] != null : l.before?.[f] !== l[f])
+      .map((f) => `${t(`suppliers.rates.field.${f}`)} ${l.change === "new" ? "" : `${fmtRate(l.before?.[f], c.currency)} → `}${fmtRate(l[f], c.currency)}`);
+    return `${where}: ${parts.join(", ")}${l.change === "new" ? ` (${t("suppliers.rates.live.newRate")})` : ""}`;
+  });
   const error = publish.error ?? withdraw.error ?? remove.error;
 
   return (
@@ -158,24 +168,18 @@ export function RateCardPage() {
 
       {importing && rights.manage && isDraft && <ImportRatesDialog supplier={s} draft={c} onClose={() => setImporting(false)} />}
       {publishing && (
-        <Modal title={t("suppliers.rates.publishTitle", { version: c.version })} onClose={() => setPublishing(false)}>
-          <div className="space-y-3 text-sm">
-            <p className="text-slate-700">{t("suppliers.rates.publishIntro", { date: fmtDay(c.effective_from) })}</p>
-            <ul className="flex flex-wrap gap-2">
-              {(["new", "up", "down", "mixed", "removed"] as const).filter((k) => c.changes[k]).map((k) => (
-                <li key={k} className="inline-flex items-center gap-1"><ChangeChip kind={k} /><span className="tabular-nums">{c.changes[k]}</span></li>
-              ))}
-            </ul>
-            {c.warnings.includes("backdated") && <Alert>{t("suppliers.rates.cardWarn.backdated")}</Alert>}
-            {c.mode === "full" && (c.changes.removed ?? 0) > 0 && <Alert>{t("suppliers.rates.cardWarn.full_removes", { count: c.changes.removed ?? 0 })}</Alert>}
-            <p className="text-xs text-slate-500">{t("suppliers.rates.publishFixed")}</p>
-            {publish.error && <Alert>{publish.error.message}</Alert>}
-            <div className="flex justify-end gap-2">
-              <Button variant="secondary" onClick={() => setPublishing(false)}>{t("common.cancel")}</Button>
-              <Button busy={publish.isPending} onClick={() => publish.mutate()}>{t("suppliers.rates.publish")}</Button>
-            </div>
-          </div>
-        </Modal>
+        <RateLiveConfirm supplierId={s.id} supplierName={s.name} countries={moved.map((l) => l.country_iso2)} lines={liveLines}
+          busy={publish.isPending} error={publish.error?.message} onConfirm={() => publish.mutate()} onClose={() => setPublishing(false)}>
+          <p className="text-sm text-slate-700">{t("suppliers.rates.publishIntro", { date: fmtDay(c.effective_from) })}</p>
+          <ul className="flex flex-wrap gap-2 text-sm">
+            {(["new", "up", "down", "mixed", "removed"] as const).filter((k) => c.changes[k]).map((k) => (
+              <li key={k} className="inline-flex items-center gap-1"><ChangeChip kind={k} /><span className="tabular-nums">{c.changes[k]}</span></li>
+            ))}
+          </ul>
+          {c.warnings.includes("backdated") && <Alert>{t("suppliers.rates.cardWarn.backdated")}</Alert>}
+          {c.mode === "full" && (c.changes.removed ?? 0) > 0 && <Alert>{t("suppliers.rates.cardWarn.full_removes", { count: c.changes.removed ?? 0 })}</Alert>}
+          <p className="text-xs text-slate-500">{t("suppliers.rates.publishFixed")}</p>
+        </RateLiveConfirm>
       )}
     </>
   );

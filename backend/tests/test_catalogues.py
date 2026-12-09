@@ -92,6 +92,14 @@ def test_regional_bundles_cost_the_average_rate(admin: Session) -> None:
     assert r.status_code == 200 and r.json()["status"] == "active"
     assert admin.delete(f"{API}/{c['id']}").status_code == 422
 
+    # A change to the supplier's rates shows what it reaches before it is published: this
+    # catalogue on sale and the partner's active rate card, for the countries changed.
+    imp = admin.get(f"/api/v1/suppliers/{sid}/rates/impact", params={"countries": "in,US"}).json()
+    assert [(x["name"], x["countries"]) for x in imp["catalogues"]] == [("Asia Explorer", ["IN"])]
+    assert [(x["tenant_id"], x["countries"]) for x in imp["partner_cards"]] == [(pid, ["IN", "US"])]
+    none = admin.get(f"/api/v1/suppliers/{sid}/rates/impact", params={"countries": "FR"}).json()
+    assert none == {"catalogues": [], "partner_cards": []}
+
     # A single country uses its own rate; full service adds voice and SMS.
     full = _body(sid, name="India Talk", kind="single", countries=["IN"], bundles=[
         {"service": "full", "data_amount": 2, "data_unit": "GB", "voice_minutes": 100,
