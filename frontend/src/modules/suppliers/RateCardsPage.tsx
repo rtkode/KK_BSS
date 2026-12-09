@@ -22,6 +22,8 @@ export function RateCardsPage() {
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
   const group = (params.get("group") as (typeof GROUPS)[number]) || "suppliers";
+  const gapsOnly = params.get("gaps") === "1";
+  const setGaps = (on: boolean) => setParams((p) => { const n = new URLSearchParams(p); if (on) n.set("gaps", "1"); else n.delete("gaps"); return n; }, { replace: true });
   const [q, setQ] = useState("");
   const data = useQuery({ queryKey: [...rateKeys.all, "overview"], queryFn: () => call(api.GET("/api/v1/suppliers/rates/overview")) });
 
@@ -29,17 +31,18 @@ export function RateCardsPage() {
   const inGroup = (x: Item) => (group === "s2p") === (x.kind === "s2p_profile");
   const list = useMemo(() => {
     const n = q.trim().toLowerCase();
-    return all.filter(inGroup).filter((x) => !n || `${x.name} ${x.code} ${x.parent_name ?? ""}`.toLowerCase().includes(n))
+    return all.filter(inGroup).filter((x) => !gapsOnly || x.served_no_rate > 0).filter((x) => !n || `${x.name} ${x.code} ${x.parent_name ?? ""}`.toLowerCase().includes(n))
       .sort((a, b) => Number(!a.current) - Number(!b.current) || a.name.localeCompare(b.name));
-  }, [all, group, q]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [all, group, q, gapsOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   const mine = all.filter(inGroup);
   const s2pCount = all.filter((x) => x.kind === "s2p_profile").length;
 
-  const kpis = [
+  const gapTotal = mine.reduce((a, x) => a + x.served_no_rate, 0);
+  const kpis: { label: string; value: string; sub: string; icon: typeof BarChart3; tone: string; gaps?: boolean }[] = [
     { label: t("suppliers.rateCards.kpi.withRates"), value: `${mine.filter((x) => x.current).length}`, sub: t("suppliers.rateCards.kpi.of", { count: mine.length }), icon: BarChart3, tone: "bg-sky-50 text-sky-700" },
     { label: t("suppliers.rateCards.kpi.priced"), value: `${mine.reduce((a, x) => a + x.countries, 0)}`, sub: t("suppliers.rateCards.kpi.pricedSub", { count: mine.reduce((a, x) => a + x.network_lines, 0) }), icon: Network, tone: "bg-emerald-50 text-emerald-700" },
     { label: t("suppliers.rateCards.kpi.scheduled"), value: `${mine.filter((x) => x.next_change).length}`, sub: t("suppliers.rateCards.kpi.drafts", { count: mine.reduce((a, x) => a + x.drafts, 0) }), icon: CalendarClock, tone: "bg-violet-50 text-violet-700" },
-    { label: t("suppliers.rateCards.kpi.gaps"), value: `${mine.reduce((a, x) => a + x.served_no_rate, 0)}`, sub: t("suppliers.rateCards.kpi.gapsSub"), icon: TriangleAlert, tone: "bg-amber-50 text-amber-700" },
+    { label: t("suppliers.rateCards.kpi.gaps"), value: `${gapTotal}`, sub: t("suppliers.rateCards.kpi.gapsSub"), icon: TriangleAlert, tone: "bg-amber-50 text-amber-700", gaps: gapTotal > 0 },
   ];
 
   return (
@@ -76,17 +79,28 @@ export function RateCardsPage() {
       {data.data && (
         <>
           <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {kpis.map((k) => (
-              <div key={k.label} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3">
+            {kpis.map((k) => {
+              const Box = k.gaps ? "button" : "div";
+              return (
+              <Box key={k.label} {...(k.gaps ? { type: "button" as const, "aria-pressed": gapsOnly, title: gapsOnly ? undefined : t("suppliers.rateCards.kpiFilter"), onClick: () => setGaps(!gapsOnly) } : {})}
+                className={cx("flex items-center gap-3 rounded-2xl border bg-white px-4 py-3 text-left", k.gaps ? "transition hover:border-amber-400 hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40" : "",
+                  k.gaps && gapsOnly ? "border-amber-300 bg-amber-50 ring-2 ring-amber-300" : "border-slate-200")}>
                 <span className={cx("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", k.tone)}><k.icon className="h-5 w-5" /></span>
                 <span className="min-w-0">
                   <span className="block text-2xl font-semibold tabular-nums text-slate-900">{k.value}</span>
                   <span className="block truncate text-xs font-medium uppercase tracking-wide text-slate-500">{k.label}</span>
                   <span className="block truncate text-xs text-slate-500">{k.sub}</span>
                 </span>
-              </div>
-            ))}
+              </Box>
+              );
+            })}
           </div>
+          {gapsOnly && (
+            <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              <span>{t("suppliers.rateCards.gapsOnly")}</span>
+              <button type="button" onClick={() => setGaps(false)} className="ml-auto font-medium text-brand-ink hover:underline">{t("suppliers.rateCards.showAll")}</button>
+            </div>
+          )}
 
           {list.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 py-14 text-center text-sm text-slate-500">

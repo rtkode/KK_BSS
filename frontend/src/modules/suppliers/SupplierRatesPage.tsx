@@ -24,6 +24,7 @@ export function SupplierRatesPage() {
   const [params, setParams] = useSearchParams();
   const on = params.get("on") || today();
   const view = (params.get("view") as "table" | "map") || "table";
+  const show = params.get("show") === "gaps" ? "gaps" : "all";
   const set = (k: string, v: string | null) => setParams((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); return n; }, { replace: true });
   const rights = useRateRights();
   const sup = useSupplier(supplierId);
@@ -77,11 +78,21 @@ export function SupplierRatesPage() {
   const missing = new Set(eff.data?.coverage_missing ?? []);
   const nets = lines.filter((l) => l.network || l.mccmnc).length;
 
-  const tiles = [
-    { label: t("suppliers.rates.tiles.countries"), value: Object.keys(perCountry).length, sub: nets ? t("suppliers.rates.tiles.networks", { count: nets }) : null },
+  const gapsOn = show === "gaps" && missing.size > 0;
+  const showGaps = (on: boolean) => setParams((p) => {
+    const n = new URLSearchParams(p);
+    if (on) { n.set("show", "gaps"); n.delete("view"); } else n.delete("show");
+    return n;
+  }, { replace: true });
+  const gapRows = [...missing].map((iso2) => ({ iso2, cname: nameOf(iso2) }))
+    .filter((g) => { const n = q.trim().toLowerCase(); return !n || `${g.cname} ${g.iso2}`.toLowerCase().includes(n); })
+    .sort((a, b) => a.cname.localeCompare(b.cname));
+
+  const tiles: { label: string; value: string | number; sub: string | null; warn?: boolean; filter?: "all" | "gaps" }[] = [
+    { label: t("suppliers.rates.tiles.countries"), value: Object.keys(perCountry).length, sub: nets ? t("suppliers.rates.tiles.networks", { count: nets }) : null, filter: "all" },
     { label: t("suppliers.rates.tiles.version"), value: latest ? `v${latest.version}` : "—", sub: latest ? t("suppliers.rates.tiles.since", { date: fmtDay(latest.effective_from) }) : null },
     { label: t("suppliers.rates.tiles.next"), value: eff.data?.next_change ? fmtDay(eff.data.next_change.effective_from) : "—", sub: eff.data?.next_change ? `v${eff.data.next_change.version}` : t("suppliers.rates.tiles.noneScheduled") },
-    { label: t("suppliers.rates.tiles.gaps"), value: missing.size, sub: t("suppliers.rates.tiles.gapsHint"), warn: missing.size > 0 },
+    { label: t("suppliers.rates.tiles.gaps"), value: missing.size, sub: t("suppliers.rates.tiles.gapsHint"), warn: missing.size > 0, filter: missing.size > 0 ? "gaps" : undefined },
   ];
 
   return (
@@ -114,13 +125,27 @@ export function SupplierRatesPage() {
       )}
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {tiles.map((x) => (
-          <div key={x.label} className={cx("rounded-2xl border bg-white px-4 py-3", x.warn ? "border-amber-300" : "border-slate-200")}>
-            <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{x.label}</div>
-            <div className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{x.value}</div>
-            {x.sub && <div className="text-xs text-slate-500">{x.sub}</div>}
-          </div>
-        ))}
+        {tiles.map((x) => {
+          const body = (
+            <>
+              <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{x.label}</div>
+              <div className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{x.value}</div>
+              {x.sub && <div className="text-xs text-slate-500">{x.sub}</div>}
+            </>
+          );
+          const box = cx("rounded-2xl border bg-white px-4 py-3 text-left", x.warn ? "border-amber-300" : "border-slate-200");
+          if (!x.filter || (x.filter === "all" && !gapsOn)) return <div key={x.label} className={box}>{body}</div>;
+          const active = x.filter === "gaps" && gapsOn;
+          return (
+            <button key={x.label} type="button" aria-pressed={x.filter === "gaps" ? active : undefined}
+              title={x.filter === "gaps" && !active ? t("suppliers.rates.tileFilter") : undefined}
+              onClick={() => showGaps(x.filter === "gaps" ? !active : false)}
+              className={cx(box, "transition hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40",
+                x.warn ? "hover:border-amber-400" : "hover:border-slate-300", active && "bg-amber-50 ring-2 ring-amber-300")}>
+              {body}
+            </button>
+          );
+        })}
       </div>
 
       <Card>
@@ -147,9 +172,44 @@ export function SupplierRatesPage() {
           )}
         </div>
 
+        {gapsOn && (
+          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <span>{t("suppliers.rates.gapsShowing", { count: missing.size })}</span>
+            <button type="button" onClick={() => showGaps(false)} className="ml-auto font-medium text-brand-ink hover:underline">{t("suppliers.rates.showAll")}</button>
+          </div>
+        )}
         {eff.isPending && <Spinner />}
         {eff.error && <Alert>{eff.error.message}</Alert>}
-        {eff.data && lines.length === 0 && (
+        {eff.data && gapsOn && view === "table" && (
+          <div className="-mx-2 max-h-[34rem] overflow-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="sticky top-0 z-10 bg-white text-xs uppercase tracking-wide text-slate-500 shadow-[0_1px_0_rgb(226,232,240)]">
+                <tr>
+                  <th className="px-2 py-2">{t("suppliers.rates.country")}</th>
+                  <th className="px-2 py-2" colSpan={RATE_FIELDS.length + 1} />
+                  {rights.manage && <th className="px-2 py-2" />}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {gapRows.map((g) => (
+                  <tr key={g.iso2} className="cursor-pointer hover:bg-slate-50" onClick={() => setCountry(g.iso2)}>
+                    <td className="px-2 py-2"><span className="inline-flex items-center gap-2"><Flag iso2={g.iso2} className="h-3 w-4" /><span className="font-medium text-slate-900">{g.cname}</span><span className="font-mono text-xs text-slate-400">{g.iso2}</span></span></td>
+                    <td className="px-2 py-2 text-amber-700" colSpan={RATE_FIELDS.length + 1}>{t("suppliers.rates.map.servedNoRate")}</td>
+                    {rights.manage && (
+                      <td className="px-2 py-2 text-right" onClick={(e) => e.stopPropagation()}>
+                        <Button variant="secondary" onClick={() => setAdding([{ country_iso2: g.iso2, network: "", mccmnc: "", notes: null, card_id: "", version: 0, effective_from: on, currency }])}>
+                          <Plus className="h-4 w-4" /> {t("suppliers.rates.add.button")}
+                        </Button>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+                {gapRows.length === 0 && <tr><td colSpan={RATE_FIELDS.length + 3} className="py-8 text-center text-slate-500">{t("suppliers.rates.noMatch")}</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {eff.data && !gapsOn && lines.length === 0 && (
           <div className="rounded-xl border border-dashed border-slate-300 px-6 py-10 text-center">
             <p className="font-medium text-slate-800">{t("suppliers.rates.empty")}</p>
             <p className="mt-1 text-sm text-slate-500">{t("suppliers.rates.emptyHint")}</p>
@@ -162,7 +222,7 @@ export function SupplierRatesPage() {
             )}
           </div>
         )}
-        {eff.data && lines.length > 0 && view === "table" && (
+        {eff.data && !gapsOn && lines.length > 0 && view === "table" && (
           <div className="-mx-2 max-h-[34rem] overflow-auto">
             <table className="w-full text-left text-sm">
               <thead className="sticky top-0 z-10 bg-white text-xs uppercase tracking-wide text-slate-500 shadow-[0_1px_0_rgb(226,232,240)]">
