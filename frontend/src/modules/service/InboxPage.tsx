@@ -112,6 +112,7 @@ function Chat({ id, onBack }: { id: string; onBack: () => void }) {
   const qc = useQueryClient();
   const canAgent = !!me?.permissions.includes("service.agent");
   const canTicket = !!me?.permissions.includes("tickets.work");
+  const canSummarize = canAgent || !!me?.permissions.includes("service.manage");
   const nav = useNavigate();
   const conv = useConversation(id);
   const [text, setText] = useState("");
@@ -222,7 +223,7 @@ function Chat({ id, onBack }: { id: string; onBack: () => void }) {
           )}
         </Block>
         <Block title={t("service.inbox.summary")} icon={Sparkles}
-          action={<button type="button" onClick={() => act.mutate("summarize")} className="text-xs font-medium text-brand-ink hover:underline">{act.isPending && act.variables === "summarize" ? "…" : c.summary ? t("service.inbox.refresh") : t("service.inbox.summarize")}</button>}>
+          action={canSummarize && <button type="button" onClick={() => act.mutate("summarize")} className="text-xs font-medium text-brand-ink hover:underline">{act.isPending && act.variables === "summarize" ? "…" : c.summary ? t("service.inbox.refresh") : t("service.inbox.summarize")}</button>}>
           <p className="text-xs leading-relaxed text-slate-600">{c.summary || t("service.inbox.noSummary")}</p>
         </Block>
         {c.alerts.length > 0 && (

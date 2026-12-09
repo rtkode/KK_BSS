@@ -972,6 +972,11 @@
       }
     }
   },
+  "viewOnly": {
+    "title": "View only.",
+    "account": "Your account has view-only access to this area, so you can look around but changes are switched off. The account above you can give full access.",
+    "role": "Your role lets you look at this area but not change it. Ask your administrator if you need to make changes."
+  },
   "noAccess": {
     "title": "You can't open this page",
     "body": "Your role doesn't include this page, or it's switched off for your account. Ask your administrator if you need it."
