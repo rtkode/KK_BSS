@@ -9,6 +9,7 @@ import { Alert, Badge, Button, Card, Field, Modal, Select, Spinner, fmtDate } fr
 import { useCountries, useGeoNames } from "@/modules/geo/geo";
 import { BILLING, Chips, Facts, PLAN_TYPES, SERVICES, SIM_TYPES, StatusBadge, supplierKeys, useServiceLabel, useSupplierRights } from "@/modules/suppliers/suppliers";
 import { AddS2PSimDialog } from "@/modules/inventory/S2PSimDialog";
+import { useSupplierStatus } from "@/modules/suppliers/OfflineConfirm";
 import { ContractBadge, CoverageMap, s2pKeys, simCount, useS2P, type Profile, type S2P } from "./s2p";
 
 type Form = Schemas["S2PForm"];
@@ -44,10 +45,11 @@ export function S2PPage() {
     void qc.invalidateQueries({ queryKey: s2pKeys.list });
     void qc.invalidateQueries({ queryKey: supplierKeys.all });
   };
-  const setStatus = useMutation({
-    mutationFn: (status: "active" | "suspended" | "inactive") =>
-      call(api.POST("/api/v1/s2p/{s2p_id}/status", { params: { path: { s2p_id: s!.id } }, body: { status } })),
-    onSuccess: refresh,
+  // Stopping the S2P stops its profiles: what is on sale on them goes offline, confirmed first.
+  const setStatus = useSupplierStatus({
+    name: s?.name ?? "", supplierId: s?.id ?? "",
+    run: (status, confirm) => call(api.POST("/api/v1/s2p/{s2p_id}/status", { params: { path: { s2p_id: s!.id } }, body: { status, confirm_live: confirm } })),
+    onSaved: refresh,
   });
   const remove = useMutation({
     mutationFn: () => call(api.DELETE("/api/v1/s2p/{s2p_id}", { params: { path: { s2p_id: s!.id } } })),
@@ -72,9 +74,9 @@ export function S2PPage() {
       <PageHeader title={s.name} subtitle={s.legal_name ?? undefined} actions={rights.manage && (
         <>
           <Button variant="secondary" onClick={() => setEditing(true)}><Pencil className="h-4 w-4" /> {t("s2p.page.editDetails")}</Button>
-          {s.status !== "active" && <Button busy={setStatus.isPending} disabled={!ready} title={ready ? undefined : t("errors.s2p_no_ready_profile")} onClick={() => setStatus.mutate("active")}>{t("s2p.page.activate")}</Button>}
-          {s.status === "active" && <Button variant="secondary" busy={setStatus.isPending} onClick={() => setStatus.mutate("suspended")}>{t("suppliers.page.suspend")}</Button>}
-          {s.status !== "inactive" && s.status !== "draft" && <Button variant="danger" busy={setStatus.isPending} onClick={() => setStatus.mutate("inactive")}>{t("suppliers.page.deactivate")}</Button>}
+          {s.status !== "active" && <Button busy={setStatus.busy("active")} disabled={!ready} title={ready ? undefined : t("errors.s2p_no_ready_profile")} onClick={() => setStatus.set("active")}>{t("s2p.page.activate")}</Button>}
+          {s.status === "active" && <Button variant="secondary" busy={setStatus.busy("suspended")} onClick={() => setStatus.set("suspended")}>{t("suppliers.page.suspend")}</Button>}
+          {s.status !== "inactive" && s.status !== "draft" && <Button variant="danger" busy={setStatus.busy("inactive")} onClick={() => setStatus.set("inactive")}>{t("suppliers.page.deactivate")}</Button>}
           {s.status === "draft" && (confirmDelete
             ? <Button variant="danger" busy={remove.isPending} onClick={() => remove.mutate()}>{t("suppliers.page.confirmDelete")}</Button>
             : <Button variant="secondary" onClick={() => setConfirmDelete(true)}><Trash2 className="h-4 w-4" /> {t("s2p.page.delete")}</Button>)}
@@ -86,6 +88,7 @@ export function S2PPage() {
         <ContractBadge state={s.contract_state} />
       </div>
       {(setStatus.error || remove.error) && <div className="mb-4"><Alert>{(setStatus.error ?? remove.error)!.message}</Alert></div>}
+      {setStatus.dialog}
       {s.profiles.length === 0 && <div className="mb-4"><Alert tone="info">{t("s2p.page.noProfiles")}</Alert></div>}
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
@@ -145,10 +148,10 @@ function ProfileCard({ s2p, p, manage, onSaved }: { s2p: S2P; p: Profile; manage
   const [addingSim, setAddingSim] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const path = { s2p_id: s2p.id, profile_id: p.id };
-  const setStatus = useMutation({
-    mutationFn: (status: "active" | "suspended" | "inactive") =>
-      call(api.POST("/api/v1/s2p/{s2p_id}/profiles/{profile_id}/status", { params: { path }, body: { status } })),
-    onSuccess: onSaved,
+  const setStatus = useSupplierStatus({
+    name: p.name, supplierId: p.id,
+    run: (status, confirm) => call(api.POST("/api/v1/s2p/{s2p_id}/profiles/{profile_id}/status", { params: { path }, body: { status, confirm_live: confirm } })),
+    onSaved,
   });
   const remove = useMutation({
     mutationFn: () => call(api.DELETE("/api/v1/s2p/{s2p_id}/profiles/{profile_id}", { params: { path } })),
@@ -197,13 +200,14 @@ function ProfileCard({ s2p, p, manage, onSaved }: { s2p: S2P; p: Profile; manage
       {manage && (
         <div className="mt-4 flex flex-wrap gap-3 border-t border-slate-100 pt-3 text-sm">
           <button type="button" className="font-medium text-brand-ink hover:underline" onClick={() => setRenaming(true)}>{t("s2p.profile.rename")}</button>
-          {p.status !== "active" && <button type="button" disabled={!p.ready} className="font-medium text-brand-ink hover:underline disabled:text-slate-400 disabled:no-underline" onClick={() => setStatus.mutate("active")}>{t("s2p.page.activate")}</button>}
-          {p.status === "active" && <button type="button" className="font-medium text-slate-600 hover:underline" onClick={() => setStatus.mutate("suspended")}>{t("suppliers.page.suspend")}</button>}
+          {p.status !== "active" && <button type="button" disabled={!p.ready} className="font-medium text-brand-ink hover:underline disabled:text-slate-400 disabled:no-underline" onClick={() => setStatus.set("active")}>{t("s2p.page.activate")}</button>}
+          {p.status === "active" && <button type="button" className="font-medium text-slate-600 hover:underline" onClick={() => setStatus.set("suspended")}>{t("suppliers.page.suspend")}</button>}
           {sims === 0 && p.rate_cards === 0 && p.partners === 0 && (confirm
             ? <button type="button" className="font-medium text-red-700 hover:underline" onClick={() => remove.mutate()}>{t("s2p.profile.confirmDelete")}</button>
             : <button type="button" className="font-medium text-slate-500 hover:text-red-700 hover:underline" onClick={() => setConfirm(true)}>{t("s2p.profile.delete")}</button>)}
         </div>
       )}
+      {setStatus.dialog}
       {renaming && <ProfileDialog s2p={s2p} profile={p} onClose={() => setRenaming(false)} onSaved={(saved) => { onSaved(saved); setRenaming(false); }} />}
     </section>
   );

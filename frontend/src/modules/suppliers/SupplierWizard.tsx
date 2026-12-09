@@ -842,7 +842,7 @@ function ReviewStep({ s, index, onBack }: StepProps) {
   const nav = useNavigate();
   const qc = useQueryClient();
   const activate = useMutation({
-    mutationFn: () => call(api.POST("/api/v1/suppliers/{supplier_id}/status", { params: { path: { supplier_id: s.id } }, body: { status: "active" } })),
+    mutationFn: () => call(api.POST("/api/v1/suppliers/{supplier_id}/status", { params: { path: { supplier_id: s.id } }, body: { status: "active", confirm_live: false } })),
     onSuccess: (saved) => {
       qc.setQueryData(supplierKeys.one(saved.id), saved);
       void qc.invalidateQueries({ queryKey: supplierKeys.list });

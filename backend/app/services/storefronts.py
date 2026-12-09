@@ -211,10 +211,12 @@ class Shelf:
         rows = cat.list_catalogues(db, tenant_id) if on else []
         live = [c for c in rows if c.status == "active"]
         ids = {c.supplier_id for c in live if c.supplier_id}
-        plans = {
-            x.id: supplier_svc.plan_types(x)
-            for x in db.scalars(select(Supplier).where(Supplier.id.in_(ids or {""})))
-        }
+        sups = list(db.scalars(select(Supplier).where(Supplier.id.in_(ids or {""}))))
+        plans = {x.id: supplier_svc.plan_types(x) for x in sups}
+        # Nothing sells on a supplier that stopped (suspended or deactivated), even if a
+        # catalogue on it was somehow left on sale.
+        stopped = {x.id for x in sups if x.status in ("suspended", "inactive")}
+        live = [c for c in live if c.supplier_id not in stopped]
         rows = [c for c in live if _offers(c, plans)]
         isos = {i for c in rows for i in (c.countries or [])}
         found = db.scalars(select(GeoCountry).where(GeoCountry.iso2.in_(isos or {"--"})))

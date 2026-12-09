@@ -13183,6 +13183,60 @@
         }
       }
     },
+    "/api/v1/partners/{tenant_id}/suppliers/impact": {
+      "post": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "Suppliers Impact",
+        "description": "What saving this supplier list takes offline: the catalogues on sale on the suppliers it\nleaves out, for the partner and the accounts below it. Changes nothing.",
+        "operationId": "suppliers_impact_api_v1_partners__tenant_id__suppliers_impact_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuppliersIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflineImpact"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/partners/{tenant_id}/suppliers": {
       "put": {
         "tags": [
@@ -14636,6 +14690,49 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SupplierDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers/{supplier_id}/offline-impact": {
+      "get": {
+        "tags": [
+          "suppliers"
+        ],
+        "summary": "Offline Impact",
+        "description": "What suspending or deactivating the supplier takes offline (for an S2P, its profiles).",
+        "operationId": "offline_impact_api_v1_suppliers__supplier_id__offline_impact_get",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflineImpact"
                 }
               }
             }
@@ -48360,6 +48457,174 @@
         ],
         "title": "NowOut"
       },
+      "OfflineCatalogue": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "tenant_name": {
+            "type": "string",
+            "title": "Tenant Name"
+          },
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id"
+          },
+          "supplier_name": {
+            "type": "string",
+            "title": "Supplier Name"
+          },
+          "plans": {
+            "type": "integer",
+            "title": "Plans"
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "tenant_id",
+          "tenant_name",
+          "supplier_id",
+          "supplier_name",
+          "plans",
+          "countries"
+        ],
+        "title": "OfflineCatalogue"
+      },
+      "OfflineCountry": {
+        "properties": {
+          "iso2": {
+            "type": "string",
+            "title": "Iso2"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "tenant_name": {
+            "type": "string",
+            "title": "Tenant Name"
+          },
+          "still_sold_by": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Still Sold By"
+          },
+          "was_default": {
+            "type": "boolean",
+            "title": "Was Default"
+          }
+        },
+        "type": "object",
+        "required": [
+          "iso2",
+          "tenant_id",
+          "tenant_name",
+          "still_sold_by",
+          "was_default"
+        ],
+        "title": "OfflineCountry"
+      },
+      "OfflineImpact": {
+        "properties": {
+          "suppliers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Suppliers"
+          },
+          "catalogues": {
+            "items": {
+              "$ref": "#/components/schemas/OfflineCatalogue"
+            },
+            "type": "array",
+            "title": "Catalogues"
+          },
+          "plans": {
+            "type": "integer",
+            "title": "Plans"
+          },
+          "countries": {
+            "items": {
+              "$ref": "#/components/schemas/OfflineCountry"
+            },
+            "type": "array",
+            "title": "Countries"
+          },
+          "shops": {
+            "items": {
+              "$ref": "#/components/schemas/OfflineShop"
+            },
+            "type": "array",
+            "title": "Shops"
+          }
+        },
+        "type": "object",
+        "required": [
+          "suppliers",
+          "catalogues",
+          "plans",
+          "countries",
+          "shops"
+        ],
+        "title": "OfflineImpact"
+      },
+      "OfflineShop": {
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "tenant_name": {
+            "type": "string",
+            "title": "Tenant Name"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "catalogues_left": {
+            "type": "integer",
+            "title": "Catalogues Left"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tenant_id",
+          "tenant_name",
+          "name",
+          "catalogues_left"
+        ],
+        "title": "OfflineShop"
+      },
       "OnboardOut": {
         "properties": {
           "key": {
@@ -61199,6 +61464,11 @@
               "inactive"
             ],
             "title": "Status"
+          },
+          "confirm_live": {
+            "type": "boolean",
+            "title": "Confirm Live",
+            "default": false
           }
         },
         "type": "object",
@@ -62897,6 +63167,11 @@
               "inactive"
             ],
             "title": "Status"
+          },
+          "confirm_live": {
+            "type": "boolean",
+            "title": "Confirm Live",
+            "default": false
           }
         },
         "type": "object",
@@ -63067,6 +63342,11 @@
             "type": "array",
             "maxItems": 500,
             "title": "Supplier Ids"
+          },
+          "confirm_live": {
+            "type": "boolean",
+            "title": "Confirm Live",
+            "default": false
           }
         },
         "type": "object",

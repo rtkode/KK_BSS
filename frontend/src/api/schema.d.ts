@@ -4148,6 +4148,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/partners/{tenant_id}/suppliers/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suppliers Impact
+         * @description What saving this supplier list takes offline: the catalogues on sale on the suppliers it
+         *     leaves out, for the partner and the accounts below it. Changes nothing.
+         */
+        post: operations["suppliers_impact_api_v1_partners__tenant_id__suppliers_impact_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partners/{tenant_id}/suppliers": {
         parameters: {
             query?: never;
@@ -4631,6 +4652,26 @@ export interface paths {
         get?: never;
         /** Save Portals */
         put: operations["save_portals_api_v1_suppliers__supplier_id__portals_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{supplier_id}/offline-impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Offline Impact
+         * @description What suspending or deactivating the supplier takes offline (for an S2P, its profiles).
+         */
+        get: operations["offline_impact_api_v1_suppliers__supplier_id__offline_impact_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -14784,6 +14825,73 @@ export interface components {
             /** Size Bytes */
             size_bytes: number;
         };
+        /** OfflineCatalogue */
+        OfflineCatalogue: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Supplier Id */
+            supplier_id: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Plans */
+            plans: number;
+            /** Countries */
+            countries: string[];
+        };
+        /** OfflineCountry */
+        OfflineCountry: {
+            /** Iso2 */
+            iso2: string;
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Still Sold By */
+            still_sold_by: string[];
+            /** Was Default */
+            was_default: boolean;
+        };
+        /** OfflineImpact */
+        OfflineImpact: {
+            /** Suppliers */
+            suppliers: string[];
+            /** Catalogues */
+            catalogues: components["schemas"]["OfflineCatalogue"][];
+            /** Plans */
+            plans: number;
+            /** Countries */
+            countries: components["schemas"]["OfflineCountry"][];
+            /** Shops */
+            shops: components["schemas"]["OfflineShop"][];
+        };
+        /** OfflineShop */
+        OfflineShop: {
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Name */
+            name: string;
+            /** Catalogues Left */
+            catalogues_left: number;
+        };
         /** OnboardOut */
         OnboardOut: {
             /** Key */
@@ -18464,6 +18572,11 @@ export interface components {
              * @enum {string}
              */
             status: "draft" | "active" | "suspended" | "inactive";
+            /**
+             * Confirm Live
+             * @default false
+             */
+            confirm_live: boolean;
         };
         /** StatusIn */
         StatusIn: {
@@ -18975,6 +19088,11 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "suspended" | "inactive";
+            /**
+             * Confirm Live
+             * @default false
+             */
+            confirm_live: boolean;
         };
         /** SupplierSummary */
         SupplierSummary: {
@@ -19024,6 +19142,11 @@ export interface components {
         SuppliersIn: {
             /** Supplier Ids */
             supplier_ids?: string[];
+            /**
+             * Confirm Live
+             * @default false
+             */
+            confirm_live: boolean;
         };
         /** SuppliersOut */
         SuppliersOut: {
@@ -29528,6 +29651,41 @@ export interface operations {
             };
         };
     };
+    suppliers_impact_api_v1_partners__tenant_id__suppliers_impact_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuppliersIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfflineImpact"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     save_suppliers_api_v1_partners__tenant_id__suppliers_put: {
         parameters: {
             query?: never;
@@ -30532,6 +30690,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SupplierDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    offline_impact_api_v1_suppliers__supplier_id__offline_impact_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfflineImpact"];
                 };
             };
             /** @description Validation Error */

@@ -41,7 +41,7 @@ from app.models import (
 )
 from app.models.base import utcnow
 from app.models.supplier import new_id
-from app.services import audit, geo_legacy, supplier_api
+from app.services import audit, geo_legacy, supplier_api, supplier_offline
 from app.services import suppliers as svc
 
 router = APIRouter(prefix="/suppliers", tags=["suppliers"])
@@ -639,6 +639,9 @@ class PortalsForm(BaseModel):
 
 class SupplierStatusForm(BaseModel):
     status: Literal["active", "suspended", "inactive"]
+    # Suspending or deactivating a supplier takes every catalogue on sale on it offline; with
+    # anything on sale that has to be confirmed (409 ["confirm_offline", n] otherwise).
+    confirm_live: bool = False
 
 
 class SecretRevealForm(BaseModel):
@@ -1079,6 +1082,16 @@ def save_portals(
     return _save(db, meta, ctx, s, before, 6, "supplier.portals_updated")
 
 
+@router.get("/{supplier_id}/offline-impact", response_model=supplier_offline.OfflineImpact)
+def offline_impact(supplier_id: str, db: DbDep, ctx: ViewCtx) -> supplier_offline.OfflineImpact:
+    """What suspending or deactivating the supplier takes offline (for an S2P, its profiles)."""
+    s = _get(db, supplier_id)
+    ids = [s.id]
+    if s.kind == "s2p":
+        ids += list(db.scalars(select(Supplier.id).where(Supplier.parent_id == s.id)))
+    return supplier_offline.impact(db, ids)
+
+
 @router.post("/{supplier_id}/status", response_model=SupplierDetail)
 def set_status(
     supplier_id: str, form: SupplierStatusForm, db: DbDep, meta: MetaDep, ctx: ManageCtx
@@ -1088,6 +1101,11 @@ def set_status(
         raise HTTPException(status.HTTP_409_CONFLICT, "supplier_incomplete")
     if form.status == s.status:
         return _detail(s)
+    if form.status in supplier_offline.STOPPED:
+        supplier_offline.enforce(
+            db, [s.id], None, form.confirm_live, meta=meta, actor_id=ctx.user.id,
+            actor_email=ctx.user.email, reason=f"supplier_{form.status}",
+        )  # fmt: skip
     before = {"status": s.status}
     s.status = form.status
     if form.status == "active":

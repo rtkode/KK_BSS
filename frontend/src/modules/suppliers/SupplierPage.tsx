@@ -7,6 +7,7 @@ import { PageHeader } from "@/app/AdminLayout";
 import { useT } from "@/i18n";
 import { Alert, Badge, Button, Card, Spinner, cx, fmtDate } from "@/ui";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
+import { useSupplierStatus } from "./OfflineConfirm";
 import { Facts, MaskedSecret, STEPS, StatusBadge, revealer, supplierKeys, useServiceLabel, useSupplier, useSupplierRights, type StepKey, type Supplier } from "./suppliers";
 
 /** One supplier: everything set up for it, with status changes. */
@@ -19,10 +20,12 @@ export function SupplierPage() {
   const q = useSupplier(supplierId);
   const s = q.data;
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const setStatus = useMutation({
-    mutationFn: (status: "active" | "suspended" | "inactive") =>
-      call(api.POST("/api/v1/suppliers/{supplier_id}/status", { params: { path: { supplier_id: s!.id } }, body: { status } })),
-    onSuccess: (saved) => {
+  // Suspending or deactivating takes what is on sale on the supplier offline: shown first, and
+  // confirmed on purpose (the server refuses it otherwise).
+  const status = useSupplierStatus({
+    name: s?.name ?? "", supplierId: supplierId ?? "",
+    run: (status, confirm) => call(api.POST("/api/v1/suppliers/{supplier_id}/status", { params: { path: { supplier_id: s!.id } }, body: { status, confirm_live: confirm } })),
+    onSaved: (saved) => {
       qc.setQueryData(supplierKeys.one(saved.id), saved);
       void qc.invalidateQueries({ queryKey: supplierKeys.list });
     },
@@ -55,9 +58,9 @@ export function SupplierPage() {
                 ? <Button variant="danger" busy={remove.isPending} onClick={() => remove.mutate()}>{t("suppliers.page.confirmDelete")}</Button>
                 : <Button variant="secondary" onClick={() => setConfirmDelete(true)}><Trash2 className="h-4 w-4" /> {t("suppliers.page.deleteDraft")}</Button>
             )}
-            {rights.manage && s.status === "active" && <Button variant="secondary" busy={setStatus.isPending} onClick={() => setStatus.mutate("suspended")}>{t("suppliers.page.suspend")}</Button>}
-            {rights.manage && (s.status === "suspended" || s.status === "inactive") && <Button busy={setStatus.isPending} disabled={!s.can_activate} onClick={() => setStatus.mutate("active")}>{t("suppliers.page.reactivate")}</Button>}
-            {rights.manage && s.status !== "inactive" && s.activated_at != null && <Button variant="danger" busy={setStatus.isPending} onClick={() => setStatus.mutate("inactive")}>{t("suppliers.page.deactivate")}</Button>}
+            {rights.manage && s.status === "active" && <Button variant="secondary" busy={status.busy("suspended")} onClick={() => status.set("suspended")}>{t("suppliers.page.suspend")}</Button>}
+            {rights.manage && (s.status === "suspended" || s.status === "inactive") && <Button busy={status.busy("active")} disabled={!s.can_activate} onClick={() => status.set("active")}>{t("suppliers.page.reactivate")}</Button>}
+            {rights.manage && s.status !== "inactive" && s.activated_at != null && <Button variant="danger" busy={status.busy("inactive")} onClick={() => status.set("inactive")}>{t("suppliers.page.deactivate")}</Button>}
           </>
         )}
       />
@@ -67,7 +70,8 @@ export function SupplierPage() {
         <span className="font-mono text-xs text-slate-500" title={t("suppliers.page.idHint")}>{s.id}</span>
         {s.activated_at && <span className="text-xs text-slate-500">· {t("suppliers.page.activeSince", { when: fmtDate(s.activated_at) })}</span>}
       </div>
-      {(setStatus.error || remove.error) && <div className="mb-4"><Alert>{(setStatus.error ?? remove.error)!.message}</Alert></div>}
+      {(status.error || remove.error) && <div className="mb-4"><Alert>{(status.error ?? remove.error)!.message}</Alert></div>}
+      {status.dialog}
       {s.status === "draft" && (
         <div className="mb-4"><Alert tone="info">{t("suppliers.page.draftNote", { step: Math.min(s.setup_step, STEPS.length), total: STEPS.length })}</Alert></div>
       )}

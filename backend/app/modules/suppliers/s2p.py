@@ -36,7 +36,7 @@ from app.models.base import utcnow
 from app.models.s2p import MAX_SUPPLIERS, PROFILE, S2P, S2P_KINDS
 from app.models.supplier import new_id
 from app.modules.suppliers.router import CODE, CURRENCY, ManageCtx, ViewCtx, _blank, _phone
-from app.services import audit
+from app.services import audit, supplier_offline
 from app.services import suppliers as supplier_svc
 
 router = APIRouter(prefix="/s2p", tags=["sim service providers"])
@@ -147,6 +147,8 @@ class ProfileServices(BaseModel):
 
 class StatusForm(BaseModel):
     status: Literal["draft", "active", "suspended", "inactive"]
+    # Stopping takes the catalogues on sale on the profiles offline: confirm it on purpose.
+    confirm_live: bool = False
 
 
 class PartOut(BaseModel):
@@ -431,6 +433,11 @@ def set_status(s2p_id: str, form: StatusForm, db: DbDep, meta: MetaDep, ctx: Man
     profiles = _profiles(db, s)
     if form.status == "active" and not any(_profile_out(db, p).ready for p in profiles):
         raise HTTPException(status.HTTP_409_CONFLICT, "s2p_no_ready_profile")
+    if form.status in supplier_offline.STOPPED:
+        supplier_offline.enforce(
+            db, [p.id for p in profiles], None, form.confirm_live, meta=meta,
+            actor_id=ctx.user.id, actor_email=ctx.user.email, reason=f"s2p_{form.status}",
+        )  # fmt: skip
     before = {"status": s.status}
     s.status = form.status
     if form.status == "active":
@@ -596,6 +603,11 @@ def profile_status(
     p = _profile(db, s, profile_id)
     if form.status == "active" and not _profile_out(db, p).ready:
         raise HTTPException(status.HTTP_409_CONFLICT, "profile_not_ready")
+    if form.status in supplier_offline.STOPPED and p.status not in supplier_offline.STOPPED:
+        supplier_offline.enforce(
+            db, [p.id], None, form.confirm_live, meta=meta, actor_id=ctx.user.id,
+            actor_email=ctx.user.email, reason=f"s2p_profile_{form.status}",
+        )  # fmt: skip
     before = {"status": p.status}
     p.status = form.status
     if form.status == "active":

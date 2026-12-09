@@ -36,7 +36,7 @@ from app.models import (
     TenantType,
 )
 from app.models.catalogue import BUNDLE_SERVICES
-from app.services import audit, partners
+from app.services import audit, partners, supplier_offline
 from app.services import catalogues as svc
 from app.services import partner_rates as pr
 from app.services import suppliers as supplier_svc
@@ -1197,6 +1197,9 @@ def set_status(catalogue_id: str, body: CatalogueStatusIn, db: DbDep, ctx: Manag
     rc = _Ctx(db, t)
     before = _snap(c)
     if body.status == "active":
+        if (stopped := supplier_offline.stopped_supplier(db, c)) is not None:
+            raise _bad(f"{stopped.name} is not available to this account (suspended, deactivated "
+                       "or removed from it), so this catalogue can't go on sale.")  # fmt: skip
         if c.status != "active":
             _need_live_confirm(c, body.confirm_live)
         rc.reprice(c)

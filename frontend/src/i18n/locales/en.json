@@ -2344,6 +2344,45 @@
       "networkNote": "Lowest of this supplier's network rates there",
       "currencyNote": "Showing rates in {currency}. Rates in other currencies are compared separately.",
       "empty": "No supplier has rates in force on this day."
+    },
+    "offline": {
+      "title": {
+        "suspend": "Suspend supplier and take its services offline",
+        "deactivate": "Set supplier inactive and take its services offline",
+        "remove": "Remove supplier and take its services offline"
+      },
+      "intro": {
+        "suspend": "Suspending {name} takes everything below off sale straight away.",
+        "deactivate": "Setting {name} inactive takes everything below off sale straight away.",
+        "remove": "Removing {name} from this partner takes everything below off sale straight away, here and in every account below it."
+      },
+      "why": "Catalogues are priced from the supplier's rate card plus margin. Without the supplier there is nothing to sell, so customers can't buy these plans any more. eSIMs already sold are not affected.",
+      "catalogues": "Catalogues going offline",
+      "plans": "Plans going offline",
+      "shops": "Live shops affected",
+      "cataloguesTitle": "Catalogues taken off sale",
+      "catalogueLine_one": "{count} country · plans on sale: {plans}",
+      "catalogueLine_other": "{count} countries · plans on sale: {plans}",
+      "countriesTitle": "Countries affected",
+      "nothingLeft_one": "No plans left to sell in {count} country",
+      "nothingLeft_other": "No plans left to sell in {count} countries",
+      "stillSold_one": "{count} country still sold by another supplier",
+      "stillSold_other": "{count} countries still sold by another supplier",
+      "soldBy": "still sold by {list}",
+      "defaultCleared": "Default supplier here: the shop switches to the other supplier",
+      "shopsTitle": "Live shops",
+      "shopLeft_one": "{count} catalogue left on sale",
+      "shopLeft_other": "{count} catalogues left on sale",
+      "shopEmpty": "Nothing left on sale",
+      "comeBack": "These catalogues stay off sale if the supplier comes back: put each one on sale again from its page when you are ready.",
+      "typeSupplier": "Type the supplier name to confirm: {name}",
+      "typePartner": "Type the partner name to confirm: {name}",
+      "agree": "I'm authorised, and this partner is ready for these services to go offline.",
+      "go": {
+        "suspend": "Suspend and take offline",
+        "deactivate": "Set inactive and take offline",
+        "remove": "Remove and take offline"
+      }
     }
   },
   "inventory": {
@@ -3125,7 +3164,8 @@
       "removeNote": "Removing a supplier also removes it from every account below this partner.",
       "networkSuppliers": "Network suppliers",
       "s2pGroup": "SIM service provider: {name}",
-      "oneProfile": "Pick one profile."
+      "oneProfile": "Pick one profile.",
+      "offlineNote": "Catalogues on sale on a removed supplier go offline; you'll see what before saving."
     },
     "review": {
       "fix": "Fix",

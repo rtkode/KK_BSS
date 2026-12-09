@@ -18,6 +18,7 @@ import { offeredServices, useServiceName } from "@/modules/inventory/inventory";
 import { AccessEditor, SupplierPicker, accessDirty, accessOf, type AccessValue } from "./PartnerWizard";
 import { PartnerLogo, PartnerStatus, partnerKeys, tierOf, usePartner, type Partner } from "./partners";
 import { OnboardingPanel } from "./OnboardingPanel";
+import { useSupplierSave } from "./supplierRemoval";
 import { PartnerRatesPanel } from "./PartnerRatesPanel";
 import { HUB_GROUPS, PartnerHub } from "./PartnerHub";
 import { AccountCustomers } from "@/modules/customers/CustomersPage";
@@ -346,10 +347,7 @@ function SuppliersTab({ p, onSaved }: { p: Partner; onSaved: (p: Partner) => voi
   const t = useT();
   const initial = () => new Set(p.suppliers.filter((s) => s.assigned).map((s) => s.id));
   const [value, setValue] = useState<Set<string>>(initial);
-  const save = useMutation({
-    mutationFn: () => call(api.PUT("/api/v1/partners/{tenant_id}/suppliers", { params: { path: { tenant_id: p.id } }, body: { supplier_ids: [...value] } })),
-    onSuccess: onSaved,
-  });
+  const save = useSupplierSave(p, value, onSaved);
   const had = initial();
   const dirty = had.size !== value.size || [...value].some((x) => !had.has(x));
   return (
@@ -359,11 +357,12 @@ function SuppliersTab({ p, onSaved }: { p: Partner; onSaved: (p: Partner) => voi
       {p.rights.manage && (
         <div className="mt-5 flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
           {save.error && <div className="mr-auto"><Alert>{save.error.message}</Alert></div>}
-          {[...had].some((x) => !value.has(x)) && <span className="mr-auto text-xs text-amber-700">{t("partners.suppliers.removeNote")}</span>}
+          {[...had].some((x) => !value.has(x)) && <span className="mr-auto text-xs text-amber-700">{t("partners.suppliers.removeNote")} {t("partners.suppliers.offlineNote")}</span>}
           <Button variant="secondary" disabled={!dirty} onClick={() => setValue(initial())}>{t("common.discard")}</Button>
-          <Button disabled={!dirty} busy={save.isPending} onClick={() => save.mutate()}>{t("common.saveChanges")}</Button>
+          <Button disabled={!dirty} busy={save.busy} onClick={save.start}>{t("common.saveChanges")}</Button>
         </div>
       )}
+      {save.dialog}
     </Card>
   );
 }

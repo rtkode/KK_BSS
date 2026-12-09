@@ -2610,6 +2610,45 @@
       "networkNote": "La más baja de las tarifas por red de este proveedor allí",
       "currencyNote": "Se muestran las tarifas en {currency}. Las de otras monedas se comparan por separado.",
       "empty": "Ningún proveedor tiene tarifas vigentes ese día."
+    },
+    "offline": {
+      "title": {
+        "suspend": "Suspender el proveedor y desconectar sus servicios",
+        "deactivate": "Desactivar el proveedor y desconectar sus servicios",
+        "remove": "Quitar el proveedor y desconectar sus servicios"
+      },
+      "intro": {
+        "suspend": "Suspender {name} retira de la venta todo lo siguiente de inmediato.",
+        "deactivate": "Desactivar {name} retira de la venta todo lo siguiente de inmediato.",
+        "remove": "Quitar {name} de este socio retira de la venta todo lo siguiente de inmediato, aquí y en todas las cuentas por debajo."
+      },
+      "why": "Los catálogos se calculan con la tarifa del proveedor más el margen. Sin el proveedor no hay nada que vender, así que los clientes ya no podrán comprar estos planes. Las eSIM ya vendidas no se ven afectadas.",
+      "catalogues": "Catálogos que se desconectan",
+      "plans": "Planes que se desconectan",
+      "shops": "Tiendas activas afectadas",
+      "cataloguesTitle": "Catálogos retirados de la venta",
+      "catalogueLine_one": "{count} país · planes a la venta: {plans}",
+      "catalogueLine_other": "{count} países · planes a la venta: {plans}",
+      "countriesTitle": "Países afectados",
+      "nothingLeft_one": "No quedan planes a la venta en {count} país",
+      "nothingLeft_other": "No quedan planes a la venta en {count} países",
+      "stillSold_one": "{count} país sigue vendiéndose con otro proveedor",
+      "stillSold_other": "{count} países siguen vendiéndose con otro proveedor",
+      "soldBy": "sigue a la venta con {list}",
+      "defaultCleared": "Proveedor predeterminado aquí: la tienda pasa al otro proveedor",
+      "shopsTitle": "Tiendas activas",
+      "shopLeft_one": "Queda {count} catálogo a la venta",
+      "shopLeft_other": "Quedan {count} catálogos a la venta",
+      "shopEmpty": "No queda nada a la venta",
+      "comeBack": "Estos catálogos siguen fuera de la venta si el proveedor vuelve: pon cada uno a la venta de nuevo desde su página cuando estés listo.",
+      "typeSupplier": "Escribe el nombre del proveedor para confirmar: {name}",
+      "typePartner": "Escribe el nombre del socio para confirmar: {name}",
+      "agree": "Estoy autorizado y este socio está listo para que estos servicios se desconecten.",
+      "go": {
+        "suspend": "Suspender y desconectar",
+        "deactivate": "Desactivar y desconectar",
+        "remove": "Quitar y desconectar"
+      }
     }
   },
   "inventory": {
@@ -3391,7 +3430,8 @@
       "removeNote": "Quitar un proveedor también lo quita de todas las cuentas por debajo de este partner.",
       "networkSuppliers": "Proveedores de red",
       "s2pGroup": "Proveedor de servicio SIM: {name}",
-      "oneProfile": "Elige un perfil."
+      "oneProfile": "Elige un perfil.",
+      "offlineNote": "Los catálogos a la venta con un proveedor quitado se desconectan; verás cuáles antes de guardar."
     },
     "review": {
       "fix": "Corregir",

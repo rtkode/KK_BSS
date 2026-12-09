@@ -11,6 +11,7 @@ import { LANGUAGES, useT } from "@/i18n";
 import { Alert, Button, Card, Field, SecretOnce, Select, Spinner, cx } from "@/ui";
 import { MarketsPicker, marketsSummary } from "./MarketsPicker";
 import { PartnerRatesPanel } from "./PartnerRatesPanel";
+import { useSupplierSave } from "./supplierRemoval";
 import { Flag, useCountries, useGeoNames, type Country } from "@/modules/geo/geo";
 import {
   BILLING, CONTACT_ROLES, LevelPicker, PartnerLogo, PartnerLogoField, SEGMENTS, STEPS, nul, partnerKeys, uploadPartnerLogo, usePartner, usePartnerOptions, v,
@@ -679,14 +680,20 @@ export function SupplierPicker({ p, value, onChange, disabled }: { p: Partner; v
 function SuppliersStep({ p, index, onNext, onBack }: StepProps) {
   const t = useT();
   const [value, setValue] = useState<Set<string>>(() => new Set(p.suppliers.filter((s) => s.assigned).map((s) => s.id)));
-  const save = useSave(p, () => call(api.PUT("/api/v1/partners/{tenant_id}/suppliers", { params: { path: { tenant_id: p.id } }, body: { supplier_ids: [...value] } })), onNext);
+  const qc = useQueryClient();
+  const save = useSupplierSave(p, value, (saved) => {
+    qc.setQueryData(partnerKeys.one(saved.id), saved);
+    void qc.invalidateQueries({ queryKey: partnerKeys.list });
+    onNext();
+  });
   const inventory = p.modules.find((m) => m.key === "inventory")?.level !== "off";
   return (
-    <StepCard title={t("partners.steps.suppliers.title")} intro={t("partners.steps.suppliers.intro")} onSubmit={() => save.mutate()}
-      footer={<Footer index={index} busy={save.isPending} error={save.error} onBack={onBack} />}>
+    <StepCard title={t("partners.steps.suppliers.title")} intro={t("partners.steps.suppliers.intro")} onSubmit={save.start}
+      footer={<Footer index={index} busy={save.busy} error={save.error} onBack={onBack} />}>
       {!inventory && <Alert tone="info">{t("partners.suppliers.inventoryOff")}</Alert>}
       <SupplierPicker p={p} value={value} onChange={setValue} />
       <p className="text-xs text-slate-500">{t("partners.suppliers.stockLater")}</p>
+      {save.dialog}
     </StepCard>
   );
 }

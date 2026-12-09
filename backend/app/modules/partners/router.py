@@ -49,7 +49,7 @@ from app.models import (
 )
 from app.models.base import utcnow
 from app.models.partner import BILLING_MODELS, CONTACT_ROLES, SEGMENTS
-from app.services import audit, iam, partner_rates, partners, tenants, wallets
+from app.services import audit, iam, partner_rates, partners, supplier_offline, tenants, wallets
 from app.services import suppliers as supplier_svc
 from app.services.media import MediaError, media_url, save_image
 from app.services.tenancy import TenantRuleError, ancestor_ids, can_access
@@ -402,6 +402,9 @@ class AccessIn(BaseModel):
 
 class SuppliersIn(BaseModel):
     supplier_ids: list[str] = Field(default_factory=list, max_length=500)
+    # Taking a supplier away takes the partner's catalogues on it offline (and those of the
+    # accounts below it): with any on sale, 409 ["confirm_offline", n] until confirmed.
+    confirm_live: bool = False
 
 
 class AllocateIn(BaseModel):
@@ -1123,11 +1126,28 @@ def save_access(
     return _detail(db, ctx, t)
 
 
+@router.post("/{tenant_id}/suppliers/impact", response_model=supplier_offline.OfflineImpact)
+def suppliers_impact(
+    tenant_id: uuid.UUID, form: SuppliersIn, db: DbDep, ctx: ManageCtx
+) -> supplier_offline.OfflineImpact:
+    """What saving this supplier list takes offline: the catalogues on sale on the suppliers it
+    leaves out, for the partner and the accounts below it. Changes nothing."""
+    t = tenant_in_scope(db, ctx, tenant_id, below_only=True)
+    removed = partners.assigned_supplier_ids(db, t.id) - set(form.supplier_ids)
+    return supplier_offline.impact(db, removed, partners.descendants(db, t.id))
+
+
 @router.put("/{tenant_id}/suppliers", response_model=PartnerDetail)
 def save_suppliers(
     tenant_id: uuid.UUID, form: SuppliersIn, db: DbDep, meta: MetaDep, ctx: ManageCtx
 ) -> PartnerDetail:
     t = tenant_in_scope(db, ctx, tenant_id, below_only=True)
+    removed_now = partners.assigned_supplier_ids(db, t.id) - set(form.supplier_ids)
+    if removed_now:
+        supplier_offline.enforce(
+            db, removed_now, partners.descendants(db, t.id), form.confirm_live, meta=meta,
+            actor_id=ctx.user.id, actor_email=ctx.user.email, reason="supplier_removed",
+        )  # fmt: skip
     try:
         added, removed = partners.set_suppliers(db, t, form.supplier_ids, ctx.user.id)
     except partners.PartnerRuleError as exc:
