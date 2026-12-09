@@ -34085,6 +34085,11 @@
             "type": "integer",
             "title": "Cost Changes"
           },
+          "extras_blocked": {
+            "type": "integer",
+            "title": "Extras Blocked",
+            "default": 0
+          },
           "currency": {
             "anyOf": [
               {
@@ -34576,6 +34581,11 @@
             "type": "integer",
             "title": "Cost Changes"
           },
+          "extras_blocked": {
+            "type": "integer",
+            "title": "Extras Blocked",
+            "default": 0
+          },
           "currency": {
             "anyOf": [
               {
@@ -34675,6 +34685,21 @@
               "data",
               "full"
             ]
+          },
+          "voice": {
+            "type": "boolean",
+            "title": "Voice",
+            "default": true
+          },
+          "sms": {
+            "type": "boolean",
+            "title": "Sms",
+            "default": true
+          },
+          "can_use": {
+            "type": "boolean",
+            "title": "Can Use",
+            "default": true
           }
         },
         "type": "object",

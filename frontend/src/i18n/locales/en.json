@@ -4747,7 +4747,11 @@
       "edit": "Edit",
       "editPrices": "Edit prices",
       "noTags": "No tags",
-      "needAreaPrice": "Every bundle on sale needs a price in every country or region."
+      "needAreaPrice": "Every bundle on sale needs a price in every country or region.",
+      "dataOnlySupplier": "This supplier supplies data only: bundles can't include voice minutes or SMS.",
+      "extrasNotOffered": "This supplier has no voice or SMS rate here for some of these bundles: remove the minutes or SMS.",
+      "noVoiceRate": "No voice rate from this supplier in these countries",
+      "noSmsRate": "No SMS rate from this supplier in these countries"
     },
     "dash": {
       "back": "All partners",
@@ -4972,7 +4976,11 @@
       "help": "Empty cells follow the package's margin. Amber cells were typed by hand; ↺ puts them back on the margin. Under each price: its cost and margin.",
       "page": "{from}–{to} of {total}",
       "cell": "Price of {bundle} in {name}"
-    }
+    },
+    "supplierDataOnly": "data only",
+    "oneSupplierHint": "A catalogue is built on one supplier. To sell another supplier's plans, make another catalogue.",
+    "extrasBlocked_one": "{count} bundle has voice/SMS the supplier can't carry",
+    "extrasBlocked_other": "{count} bundles have voice/SMS the supplier can't carry"
   },
   "promos": {
     "title": "Promotions",

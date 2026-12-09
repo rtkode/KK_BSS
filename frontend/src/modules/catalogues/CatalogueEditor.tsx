@@ -94,7 +94,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
   const nav = useNavigate();
   const qc = useQueryClient();
   const names = useGeoNames();
-  const initial = useMemo(() => (detail ? fromDetail(detail) : { form: blankForm(ctx.suppliers[0]?.id ?? null), rows: [] as Row[] }), [detail, ctx]);
+  const initial = useMemo(() => (detail ? fromDetail(detail) : { form: blankForm(ctx.suppliers.find((x) => x.can_use)?.id ?? null), rows: [] as Row[] }), [detail, ctx]);
   const [form, setForm] = useState<Form>(initial.form);
   const [rows, setRows] = useState<Row[]>(initial.rows);
   const [dirty, setDirty] = useState(false);
@@ -141,6 +141,13 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
     onError: (e: Error) => setError(e.message),
   });
   const table = useMemo(() => new Map((rates.data?.countries ?? []).map((c) => [c.iso2, c])), [rates.data]);
+  // What a full service bundle may include: voice minutes / SMS only where this supplier has a
+  // rate for them in the countries picked. A data-only supplier has neither.
+  const supplier = ctx.suppliers.find((x) => x.id === form.supplier_id);
+  const pickedRates = form.countries.map((i) => table.get(i)?.rates).filter((x) => x != null);
+  const extras: Extras = !supplier ? { voice: true, sms: true }
+    : !pickedRates.length ? { voice: supplier.voice, sms: supplier.sms }
+    : { voice: supplier.voice && pickedRates.some((x) => x.voice_mo != null), sms: supplier.sms && pickedRates.some((x) => x.sms != null) };
   const avg = useMemo(() => (form.countries.length && table.size ? averages(table, form.countries) : null), [table, form.countries]);
   // A regional or global catalogue saved before regions keeps its countries, sold as one.
   const legacy = !!detail && detail.kind !== "single" && detail.kind !== "custom" && form.kind === detail.kind && !form.groups.length && (detail.areas[0]?.key ?? "") === "";
@@ -272,7 +279,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
       if (have.has(k)) continue;
       extra.push({
         key: newKey(), id: null, name: "", service, data_amount: s, data_unit: "GB", validity_days: d,
-        voice_minutes: service === "full" ? 100 : null, sms_count: service === "full" ? 50 : null,
+        voice_minutes: service === "full" && extras.voice ? 100 : null, sms_count: service === "full" && extras.sms ? 50 : null,
         price: null, rule: { kind: "pct", value: 30, charm: true }, is_active: true, saved_cost: null, fixed: {}, saved: {},
       });
     }
@@ -304,6 +311,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
     form.name.trim() ? null : t("catalogues.steps.needName"),
     countryProblem,
     !costed.length ? t("catalogues.steps.needBundle") : costed.some((r) => !plans.includes(r.service)) ? t("catalogues.steps.serviceNotOffered")
+      : costed.some((r) => blockedExtras(r, extras)) ? t(extras.voice || extras.sms ? "catalogues.steps.extrasNotOffered" : "catalogues.steps.dataOnlySupplier")
       : costed.some((r) => r.cost == null) ? t("catalogues.steps.needCost") : null,
     live.some((r) => (multi ? r.areas.some((a) => a.price == null && a.cost != null) : r.price == null)) ? t(multi ? "catalogues.steps.needAreaPrice" : "catalogues.steps.needPrice")
       : !live.length ? t("catalogues.steps.needLive") : null,
@@ -330,7 +338,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
 
   const drift = detail?.cost_changes ?? 0;
   const title = form.name || (detail ? detail.name : t("catalogues.editor.newTitle"));
-  const bundlesProps = { rows: costed, avg, currency, plans, disabled: !manage || !form.countries.length, setRow, addRows, removeRow };
+  const bundlesProps = { rows: costed, avg, currency, plans, extras, disabled: !manage || !form.countries.length, setRow, addRows, removeRow };
 
   return (
     <div className="min-w-0">
@@ -737,6 +745,8 @@ function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disable
   };
   const addShown = () => set("countries", [...new Set([...form.countries, ...shown.map((c) => c.iso2)])]);
 
+  // One catalogue, one supplier: only suppliers given to this account (and tied to a supplier).
+  const usable = ctx.suppliers.filter((s) => s.can_use);
   const problem = form.kind === "single" ? (form.countries.length < 1 ? t("catalogues.rule.single") : null)
     : byRegion ? groupProblem(t, form)
     : form.kind === "regional" ? (form.countries.length < 2 ? t("catalogues.rule.regional") : null)
@@ -752,8 +762,10 @@ function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disable
         <label className="block">
           <span className="mb-1 block text-sm font-medium text-slate-700">{t("catalogues.field.supplier")}</span>
           <select className={inputCls} disabled={disabled} value={form.supplier_id ?? ""} onChange={(e) => setForm({ ...form, supplier_id: e.target.value, countries: [], region_id: null })}>
-            {ctx.suppliers.map((s) => <option key={s.id} value={s.id}>{(s.name || t("catalogues.untied"))} · {t("catalogues.countries", { count: s.countries })}</option>)}
+            {!usable.some((s) => s.id === form.supplier_id) && <option value={form.supplier_id ?? ""} disabled>{t("catalogues.steps.needSupplier")}</option>}
+            {usable.map((s) => <option key={s.id} value={s.id}>{s.name} · {t("catalogues.countries", { count: s.countries })}{s.plan_types.includes("full") ? "" : ` · ${t("catalogues.supplierDataOnly")}`}</option>)}
           </select>
+          <span className="mt-1 block text-xs text-slate-500">{t("catalogues.oneSupplierHint")}</span>
         </label>
       </div>
       <p className="mt-2 text-xs text-slate-500">{t(byRegion ? `catalogues.kindHint.${form.kind}Regions` : `catalogues.kindHint.${form.kind}`)}</p>
@@ -931,12 +943,12 @@ function SharedDefaults({ countries, supplier, supplierName, shared, defaults, n
 type Costed = Row & { cost: number | null; high: number | null; areas: AreaCost[] };
 
 type BundlesProps = {
-  rows: Costed[]; avg: Avgs | null; currency: string; plans: Service[]; disabled: boolean;
+  rows: Costed[]; avg: Avgs | null; currency: string; plans: Service[]; extras: Extras; disabled: boolean;
   setRow: (key: string, p: Partial<Row>) => void; addRows: (sizes: number[], days: number[], service?: Service) => void;
   removeRow: (key: string) => void;
 };
 
-function BundlesStep({ rows, avg, currency, plans, disabled, setRow, addRows, removeRow }: BundlesProps) {
+function BundlesStep({ rows, avg, currency, plans, extras, disabled, setRow, addRows, removeRow }: BundlesProps) {
   const t = useT();
   const [sizes, setSizes] = useState<number[]>([1, 3, 5]);
   const [days, setDays] = useState<number[]>([7, 30]);
@@ -1002,7 +1014,7 @@ function BundlesStep({ rows, avg, currency, plans, disabled, setRow, addRows, re
             {rows.length === 0 ? (
               <tr><td colSpan={7} className="px-6 py-10 text-center text-sm text-slate-500">{t("catalogues.editor.noBundles")}</td></tr>
             ) : rows.map((r) => (
-              <StructureRow key={r.key} r={r} avg={avg} plans={plans} disabled={disabled} set={(p) => setRow(r.key, p)} remove={() => removeRow(r.key)} />
+              <StructureRow key={r.key} r={r} avg={avg} plans={plans} extras={extras} disabled={disabled} set={(p) => setRow(r.key, p)} remove={() => removeRow(r.key)} />
             ))}
           </tbody>
         </table>
@@ -1048,14 +1060,21 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 
 const cellCls = "rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm tabular-nums focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:bg-slate-50";
 
-function StructureRow({ r, avg, plans, disabled, set, remove }: { r: Costed; avg: Avgs | null; plans: Service[]; disabled: boolean; set: (p: Partial<Row>) => void; remove: () => void }) {
+type Extras = { voice: boolean; sms: boolean };
+
+/** A bundle with voice minutes or SMS the supplier has no rate for. */
+function blockedExtras(r: { service: Service; voice_minutes: number | null; sms_count: number | null }, extras: Extras) {
+  return r.service === "full" && ((!!r.voice_minutes && !extras.voice) || (!!r.sms_count && !extras.sms));
+}
+
+function StructureRow({ r, avg, plans, extras, disabled, set, remove }: { r: Costed; avg: Avgs | null; plans: Service[]; extras: Extras; disabled: boolean; set: (p: Partial<Row>) => void; remove: () => void }) {
   const t = useT();
   const cannot = avg && r.cost == null;
   return (
     <tr className={cx("border-b border-slate-100 align-top last:border-0", !r.is_active && "opacity-55")}>
       <td className="py-2 pl-6 pr-2">
         <select className={cx(cellCls, "w-[124px]")} value={r.service} disabled={disabled} aria-label={t("catalogues.col.service")}
-          onChange={(e) => { const s = e.target.value as Service; set({ service: s, voice_minutes: s === "full" ? r.voice_minutes ?? 100 : null, sms_count: s === "full" ? r.sms_count ?? 50 : null }); }}>
+          onChange={(e) => { const s = e.target.value as Service; set({ service: s, voice_minutes: s === "full" && extras.voice ? r.voice_minutes ?? 100 : null, sms_count: s === "full" && extras.sms ? r.sms_count ?? 50 : null }); }}>
           {(["data", "full"] as const).filter((x) => plans.includes(x) || x === r.service).map((x) => <option key={x} value={x}>{t(`catalogues.service.${x}`)}</option>)}
         </select>
         {!plans.includes(r.service) && <span className="mt-1 block text-xs text-rose-600">{t("catalogues.steps.notOffered")}</span>}
@@ -1073,13 +1092,16 @@ function StructureRow({ r, avg, plans, disabled, set, remove }: { r: Costed; avg
         {r.service === "full" ? (
           <div className="flex items-center gap-1">
             <Phone className="size-3.5 shrink-0 text-slate-400" />
-            <input className={cx(cellCls, "w-16 text-right")} type="number" min={0} value={r.voice_minutes ?? ""} disabled={disabled} aria-label={t("catalogues.col.minutes")} placeholder="min"
+            <input className={cx(cellCls, "w-16 text-right")} type="number" min={0} value={r.voice_minutes ?? ""} disabled={disabled || (!extras.voice && !r.voice_minutes)} aria-label={t("catalogues.col.minutes")} placeholder="min"
+              title={extras.voice ? undefined : t("catalogues.steps.noVoiceRate")}
               onChange={(e) => set({ voice_minutes: e.target.value === "" ? null : Math.max(0, Math.round(Number(e.target.value))) })} />
             <MessageSquare className="ml-1 size-3.5 shrink-0 text-slate-400" />
-            <input className={cx(cellCls, "w-16 text-right")} type="number" min={0} value={r.sms_count ?? ""} disabled={disabled} aria-label={t("catalogues.col.sms")} placeholder="SMS"
+            <input className={cx(cellCls, "w-16 text-right")} type="number" min={0} value={r.sms_count ?? ""} disabled={disabled || (!extras.sms && !r.sms_count)} aria-label={t("catalogues.col.sms")} placeholder="SMS"
+              title={extras.sms ? undefined : t("catalogues.steps.noSmsRate")}
               onChange={(e) => set({ sms_count: e.target.value === "" ? null : Math.max(0, Math.round(Number(e.target.value))) })} />
           </div>
         ) : <span className="inline-block py-1.5 text-slate-300">—</span>}
+        {blockedExtras(r, extras) && <span className="mt-1 block text-xs text-rose-600">{t(extras.voice || extras.sms ? "catalogues.steps.extrasNotOffered" : "catalogues.steps.dataOnlySupplier")}</span>}
       </td>
       <td className="px-2 py-2">
         <div className="flex items-center gap-1">
