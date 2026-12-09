@@ -2203,6 +2203,18 @@
       "skipUpdate": "A skipped row leaves the draft's line for that country as it is.",
       "importInto": "Import into this draft",
       "importRestInto": "Import the rest into this draft",
+      "pickFields": "Rates to import",
+      "pickFieldsOffered": "{name} sells data only, so SMS and voice start unticked.",
+      "pickFieldsHint": "An unticked rate is imported empty (not offered), whatever the file says, and its problems are ignored.",
+      "blankBad_one": "Leave rates that aren't valid numbers empty and import the row ({count} row)",
+      "blankBad_other": "Leave rates that aren't valid numbers empty and import the rows ({count} rows)",
+      "blankBadHint": "Only that rate is left out; the rest of the row is imported. Rows with other problems still need fixing or skipping.",
+      "pickRowsHint": "Untick a row to leave it out of the import.",
+      "includeAll_one": "Include the {count} row left out",
+      "includeAll_other": "Include all {count} rows left out",
+      "pickAll": "Import every row",
+      "leftOut": "Not imported",
+      "leftOutKeeps": "Not imported · keeps current rate",
       "into": {
         "replace": "Replace the draft's lines",
         "update": "Update the draft"
@@ -2236,7 +2248,8 @@
         "service_not_offered": "Has a rate for a service the supplier doesn't offer",
         "big_change": "Moves by 50% or more",
         "skipped_blank": "No rates on this row, so it is left out",
-        "skipped_kept": "Skipped: keeps its current rate"
+        "skipped_kept": "Skipped: keeps its current rate",
+        "bad_left_empty": "A rate wasn't a valid number, so it's left empty"
       },
       "change": {
         "new": "New",

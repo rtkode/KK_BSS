@@ -68,6 +68,9 @@ class RateLineOut(RateValues):
     before: RateValues | None = None
     pct: dict[str, float | None] = Field(default_factory=dict)
     warnings: list[str] = Field(default_factory=list)
+    # Imports only: the file row it comes from, and whether the person chose not to import it.
+    row: int | None = None
+    left_out: bool = False
 
 
 class RateCardSummary(BaseModel):
@@ -157,6 +160,9 @@ class RateImportResult(BaseModel):
     # kept for them so a skipped row doesn't end its country's rate.
     skipped: int = 0
     kept: int = 0
+    # Rows whose only problems are rates that aren't valid numbers (blank_bad leaves them empty)
+    bad_rates: int = 0
+    left_out: int = 0
 
 
 class LineForm(RateValues):
@@ -800,10 +806,17 @@ def _check_file(
     ccy: str,
     *,
     only_date: bool = False,
-) -> tuple[list[svc.ParsedLine], list[str]]:
-    """Read and check an uploaded rate file: every row with its errors and warnings, plus notes
-    about the whole file. only_date: every row must be for effective_from (importing into one
-    draft version), so a row dated otherwise is an error."""
+    fields: str | None = None,
+    blank_bad: bool = False,
+    exclude: str | None = None,
+) -> tuple[list[svc.ParsedLine], list[str], int]:
+    """Read and check an uploaded rate file: every row with its errors and warnings, notes
+    about the whole file, and how many rows have rates that aren't valid numbers.
+    only_date: every row must be for effective_from (importing into one draft version), so a
+    row dated otherwise is an error. fields: the rate columns to import (comma separated; all
+    by default): the others are imported empty, whatever the file has, and their problems
+    don't count. blank_bad: a rate that isn't a valid number is left empty instead of being an
+    error. exclude: file row numbers the person chose not to import (left_out)."""
     limit = settings.max_upload_bytes * 5
     data = file.file.read(limit + 1)
     if len(data) > limit:
@@ -816,6 +829,26 @@ def _check_file(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
                             ["Currency is a 3-letter code such as USD."])  # fmt: skip
     parsed = svc.parse_lines(db, raw)
+    take = (
+        {f.strip() for f in fields.split(",")} & set(svc.RATES)
+        if fields is not None
+        else set(svc.RATES)
+    )
+    labels = {r: f"{svc.LABELS[r]}:" for r in svc.RATES}
+    skip_rows = {int(x) for x in re.findall(r"\d+", exclude or "")}
+    bad_rates = 0
+    for ln in parsed:
+        for r in svc.RATES:
+            if r not in take:
+                ln.rates[r] = None
+                ln.errors = [e for e in ln.errors if not e.startswith(labels[r])]
+        bad = [e for e in ln.errors if any(e.startswith(x) for x in labels.values())]
+        if bad:
+            bad_rates += 1
+            if blank_bad:
+                ln.errors = [e for e in ln.errors if e not in bad]
+                ln.warnings.append("bad_left_empty")
+        ln.left_out = ln.row in skip_rows
     notes_out: list[str] = []
     file_ccy = {str(r.get("currency") or "").strip().upper() for _, r in raw} - {""}
     if file_ccy and file_ccy != {ccy}:
@@ -847,7 +880,30 @@ def _check_file(
             seen[k] = ln.row
     if not parsed:
         notes_out.append("no_rows")
-    return parsed, notes_out
+    return parsed, notes_out, bad_rates
+
+
+def _usable(ln: svc.ParsedLine, mode: str) -> bool:
+    """A row that goes into the import: a known country, no errors, chosen, and (in a full
+    price list) with at least one rate."""
+    return bool(ln.iso2) and not ln.errors and not ln.left_out and not (ln.empty and mode == "full")
+
+
+def _left_out_items(
+    sup: Supplier, rows: list[svc.ParsedLine], prior: dict[svc.Key, svc.Effective]
+) -> list[RateLineOut]:
+    """Rows the person chose not to import, shown in the preview so they can be chosen again."""
+    if not rows:
+        return []
+    items, _, _ = _diff_lines(
+        sup,
+        "partial",
+        [(None, ln.iso2 or "", ln.network, ln.mccmnc, ln.rates, ln.notes) for ln in rows],
+        prior,
+    )
+    for ln, it in zip(rows, items, strict=True):
+        it.row, it.left_out, it.warnings = ln.row, True, []
+    return items
 
 
 @router.post("/{supplier_id}/rate-cards/import", response_model=RateImportResult)
@@ -865,22 +921,33 @@ def import_cards(
     notes: Annotated[str | None, Form(max_length=2000)] = None,
     apply: Annotated[bool, Form()] = False,
     skip_errors: Annotated[bool, Form()] = False,
+    fields: Annotated[str | None, Form(max_length=200)] = None,
+    blank_bad: Annotated[bool, Form()] = False,
+    exclude: Annotated[str | None, Form(max_length=200_000)] = None,
 ) -> RateImportResult:
     """Check a CSV / Excel file and show what it would change (apply=false), or save it as
     draft version(s) (apply=true). While any row has an error nothing is saved, unless
     skip_errors=true: then those rows are left out and the rest is saved. In a full price list
     a skipped row whose country is known keeps that country's current rate (its line is carried
     over unchanged); the preview always shows the result of skipping. An Effective Date column
-    makes one version per date; otherwise effective_from is used."""
+    makes one version per date; otherwise effective_from is used. fields, blank_bad and
+    exclude choose what to take from the file (see _check_file); a row left out is treated like
+    a skipped one."""
     sup = _supplier(db, supplier_id)
     ccy = (currency or sup.currency or "USD").strip().upper()
-    parsed, notes_out = _check_file(db, sup, settings, file, mode, effective_from, ccy)
+    parsed, notes_out, bad_rates = _check_file(
+        db, sup, settings, file, mode, effective_from, ccy,
+        fields=fields, blank_bad=blank_bad, exclude=exclude,
+    )  # fmt: skip
 
     cards = _cards(db, sup.id)
     groups: dict[date, list[svc.ParsedLine]] = {}
     for ln in parsed:
-        if ln.effective_from and ln.iso2 and not ln.errors and not (ln.empty and mode == "full"):
+        if ln.effective_from and _usable(ln, mode):
             groups.setdefault(ln.effective_from, []).append(ln)
+    out_days = {ln.effective_from for ln in parsed if ln.left_out and ln.effective_from}
+    for d in out_days:
+        groups.setdefault(d, [])
     versions: list[ImportVersion] = []
     preview: list[RateLineOut] = []
     warn_rows: dict[int, list[str]] = {ln.row: list(ln.warnings) for ln in parsed if ln.warnings}
@@ -889,10 +956,16 @@ def import_cards(
         probe = SupplierRateCard(id="probe", status="draft", mode=mode, effective_from=d,
                                  currency=ccy, lines=[])  # fmt: skip
         prior = svc.before(cards, probe)
+        outs = _left_out_items(sup, [ln for ln in parsed if ln.left_out and ln.iso2
+                                     and ln.effective_from == d], prior)  # fmt: skip
+        if not groups[d]:
+            # Only left-out rows for this date: no version, but they still show.
+            preview += outs
+            continue
         if mode == "full":
             kept[d] = _kept_lines(parsed, groups[d], prior, d)
             for ln in parsed:
-                if ln.errors and ln.key in {k for k, _ in kept[d]}:
+                if ln.errors and not ln.left_out and ln.key in {k for k, _ in kept[d]}:
                     warn_rows[ln.row] = [*warn_rows.get(ln.row, []), "skipped_kept"]
         rows: list[_Row] = [
             (None, ln.iso2 or "", ln.network, ln.mccmnc, ln.rates, ln.notes) for ln in groups[d]
@@ -901,13 +974,16 @@ def import_cards(
                   e.line.notes) for _, e in kept.get(d, [])]  # fmt: skip
         items, removed, counts = _diff_lines(sup, mode, rows, prior)
         for ln, item in zip(groups[d], items, strict=False):
+            item.row = ln.row
             if item.warnings:
                 warn_rows[ln.row] = [*warn_rows.get(ln.row, []), *item.warnings]
         versions.append(ImportVersion(effective_from=d, mode=mode,
                                       lines=len(groups[d]) + len(kept.get(d, [])),
                                       changes=counts))  # fmt: skip
-        if len(preview) < 500:
-            preview += (items + removed)[: 500 - len(preview)]
+        # Lines kept for skipped rows aren't listed again: their rows say so.
+        shown = items[: len(groups[d])] + removed + outs
+        if len(preview) < 2000:
+            preview += shown[: 2000 - len(preview)]
     errors = [RowIssue(row=ln.row, country=ln.country, messages=ln.errors)
               for ln in parsed if ln.errors]  # fmt: skip
     warnings = [RowIssue(row=ln.row, country=ln.country, messages=warn_rows[ln.row])
@@ -915,13 +991,15 @@ def import_cards(
 
     created: list[RateCardSummary] = []
     if apply:
-        if (errors and not skip_errors) or not groups:
+        if (errors and not skip_errors) or not any(groups.values()):
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "rate_file_has_errors")
         new_cards: list[SupplierRateCard] = []
         svc.remember_networks(
             db, [(ln.iso2, ln.network, ln.mccmnc) for g in groups.values() for ln in g]
         )
         for d in sorted(groups):
+            if not groups[d]:
+                continue
             card = SupplierRateCard(
                 supplier_id=sup.id, version=_next_version(db, sup.id), name=name, mode=mode,
                 status="draft", currency=ccy, effective_from=d, notes=notes, source="upload",
@@ -942,7 +1020,8 @@ def import_cards(
     return RateImportResult(
         applied=apply, rows=len(parsed), errors=errors, warnings=warnings, notes=notes_out,
         versions=versions, preview=preview, created=created, skipped=len(errors),
-        kept=len({k for g in kept.values() for k, _ in g}),
+        kept=len({k for g in kept.values() for k, _ in g}), bad_rates=bad_rates,
+        left_out=sum(1 for ln in parsed if ln.left_out),
     )  # fmt: skip
 
 
@@ -959,7 +1038,7 @@ def _kept_lines(
     taken = {ln.key for ln in group}
     out: dict[svc.Key, svc.Effective] = {}
     for ln in parsed:
-        if not ln.errors or not ln.iso2 or ln.effective_from not in (day, None):
+        if not (ln.errors or ln.left_out) or not ln.iso2 or ln.effective_from not in (day, None):
             continue
         k = ln.key
         if k in prior and k not in taken:
@@ -1021,6 +1100,9 @@ def import_into_card(
     how: Annotated[Literal["replace", "update"], Form()] = "replace",
     apply: Annotated[bool, Form()] = False,
     skip_errors: Annotated[bool, Form()] = False,
+    fields: Annotated[str | None, Form(max_length=200)] = None,
+    blank_bad: Annotated[bool, Form()] = False,
+    exclude: Annotated[str | None, Form(max_length=200_000)] = None,
 ) -> RateImportResult:
     """Import a CSV / Excel file into a draft version (check it with apply=false first).
     how=replace: the file's rows become the draft's lines. how=update: they change the draft's
@@ -1034,9 +1116,11 @@ def import_into_card(
     if card.status != "draft":
         raise HTTPException(status.HTTP_409_CONFLICT, "rate_card_not_draft")
     mode, d = card.mode, card.effective_from
-    parsed, notes_out = _check_file(db, sup, settings, file, mode, d, card.currency,
-                                    only_date=True)  # fmt: skip
-    good = [ln for ln in parsed if ln.iso2 and not ln.errors and not (ln.empty and mode == "full")]
+    parsed, notes_out, bad_rates = _check_file(
+        db, sup, settings, file, mode, d, card.currency, only_date=True,
+        fields=fields, blank_bad=blank_bad, exclude=exclude,
+    )  # fmt: skip
+    good = [ln for ln in parsed if _usable(ln, mode)]
 
     def of_line(x: SupplierRate) -> _Row:
         return (x.id, x.country_iso2, x.network, x.mccmnc, svc.rates_of(x), x.notes)
@@ -1054,7 +1138,7 @@ def import_into_card(
     kept = 0
     if how == "replace":
         for ln in parsed:
-            if not ln.errors or not ln.iso2 or ln.key in result:
+            if not (ln.errors or ln.left_out) or not ln.iso2 or ln.key in result:
                 continue
             if ln.key in draft:
                 result[ln.key] = of_line(draft[ln.key])
@@ -1065,14 +1149,22 @@ def import_into_card(
             else:
                 continue
             kept += 1
-            warn_rows[ln.row] = [*warn_rows.get(ln.row, []), "skipped_kept"]
+            if not ln.left_out:
+                warn_rows[ln.row] = [*warn_rows.get(ln.row, []), "skipped_kept"]
     rows = list(result.values())
     items, removed, counts = _diff_lines(sup, mode, rows, prior)
     by_key = {svc.key_of(r[1], r[3], r[2]): it for r, it in zip(rows, items, strict=True)}
     for ln in good:
         it = by_key.get(ln.key)
-        if it is not None and it.warnings:
-            warn_rows[ln.row] = [*warn_rows.get(ln.row, []), *it.warnings]
+        if it is not None:
+            it.row = ln.row
+            if it.warnings:
+                warn_rows[ln.row] = [*warn_rows.get(ln.row, []), *it.warnings]
+    outs = [ln for ln in parsed if ln.left_out and ln.iso2]
+    # A left-out row shows once, as left out, not also as the line it keeps.
+    out_keys = {ln.key for ln in outs} - {ln.key for ln in good}
+    items = [it for k, it in by_key.items() if k not in out_keys]
+    items += _left_out_items(sup, outs, prior)
     errors = [RowIssue(row=ln.row, country=ln.country, messages=ln.errors)
               for ln in parsed if ln.errors]  # fmt: skip
     warnings = [RowIssue(row=ln.row, country=ln.country, messages=warn_rows[ln.row])
@@ -1102,8 +1194,9 @@ def import_into_card(
         created = [_summary(card, cards, _today())]
     return RateImportResult(
         applied=apply, rows=len(parsed), errors=errors, warnings=warnings, notes=notes_out,
-        versions=versions, preview=(items + removed)[:500], created=created,
-        skipped=len(errors), kept=kept,
+        versions=versions, preview=(items + removed)[:2000], created=created,
+        skipped=len(errors), kept=kept, bad_rates=bad_rates,
+        left_out=sum(1 for ln in parsed if ln.left_out),
     )  # fmt: skip
 
 

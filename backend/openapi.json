@@ -5861,7 +5861,7 @@
           "supplier rates"
         ],
         "summary": "Import Cards",
-        "description": "Check a CSV / Excel file and show what it would change (apply=false), or save it as\ndraft version(s) (apply=true). While any row has an error nothing is saved, unless\nskip_errors=true: then those rows are left out and the rest is saved. In a full price list\na skipped row whose country is known keeps that country's current rate (its line is carried\nover unchanged); the preview always shows the result of skipping. An Effective Date column\nmakes one version per date; otherwise effective_from is used.",
+        "description": "Check a CSV / Excel file and show what it would change (apply=false), or save it as\ndraft version(s) (apply=true). While any row has an error nothing is saved, unless\nskip_errors=true: then those rows are left out and the rest is saved. In a full price list\na skipped row whose country is known keeps that country's current rate (its line is carried\nover unchanged); the preview always shows the result of skipping. An Effective Date column\nmakes one version per date; otherwise effective_from is used. fields, blank_bad and\nexclude choose what to take from the file (see _check_file); a row left out is treated like\na skipped one.",
         "operationId": "import_cards_api_v1_suppliers__supplier_id__rate_cards_import_post",
         "parameters": [
           {
@@ -29400,6 +29400,35 @@
             "type": "boolean",
             "title": "Skip Errors",
             "default": false
+          },
+          "fields": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fields"
+          },
+          "blank_bad": {
+            "type": "boolean",
+            "title": "Blank Bad",
+            "default": false
+          },
+          "exclude": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exclude"
           }
         },
         "type": "object",
@@ -29571,6 +29600,35 @@
             "type": "boolean",
             "title": "Skip Errors",
             "default": false
+          },
+          "fields": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fields"
+          },
+          "blank_bad": {
+            "type": "boolean",
+            "title": "Blank Bad",
+            "default": false
+          },
+          "exclude": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exclude"
           }
         },
         "type": "object",
@@ -53352,6 +53410,16 @@
             "type": "integer",
             "title": "Kept",
             "default": 0
+          },
+          "bad_rates": {
+            "type": "integer",
+            "title": "Bad Rates",
+            "default": 0
+          },
+          "left_out": {
+            "type": "integer",
+            "title": "Left Out",
+            "default": 0
           }
         },
         "type": "object",
@@ -53539,6 +53607,22 @@
             },
             "type": "array",
             "title": "Warnings"
+          },
+          "row": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row"
+          },
+          "left_out": {
+            "type": "boolean",
+            "title": "Left Out",
+            "default": false
           }
         },
         "type": "object",

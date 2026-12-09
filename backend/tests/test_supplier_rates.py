@@ -271,6 +271,55 @@ def test_import_a_file_into_a_draft_version(admin: Session) -> None:
     assert r.status_code == 409
 
 
+def test_choose_rates_rows_and_leave_bad_rates_empty(admin: Session) -> None:
+    sid = _supplier(admin)
+    base = TEMPLATE + "France,0.006,0.001,0.02,0.015\n"
+    done = _upload(admin, sid, base, apply=True, effective_from=TODAY.isoformat()).json()
+    admin.post(f"{API}/{sid}/rate-cards/{done['created'][0]['id']}/publish")
+    # A data-only supplier's sheet: voice and SMS say "n/a", "-" or are bad; one data rate too.
+    sheet = (
+        "Country Name,Data/MB,SMS,Voice MO,Voice MT\n"
+        "United States,0.004,-,n/a,\n"
+        "United Kingdom,0.003,abc,,\n"
+        "France,xyz,0.001,,\n"
+    )
+    day = SOON.isoformat()
+    pre = _upload(admin, sid, sheet, effective_from=day).json()
+    assert sorted(e["row"] for e in pre["errors"]) == [3, 4] and pre["bad_rates"] == 2
+
+    # Data only: SMS and voice are imported empty and their problems don't count.
+    data = _upload(admin, sid, sheet, effective_from=day, fields="data_per_mb").json()
+    assert [e["row"] for e in data["errors"]] == [4]
+    # Bad rates left empty: France has no rate left, so it's left out of the full list.
+    blank = _upload(admin, sid, sheet, effective_from=day, fields="data_per_mb",
+                    blank_bad="true").json()  # fmt: skip
+    assert blank["errors"] == []
+    warns = {w["row"]: w["messages"] for w in blank["warnings"]}
+    assert "bad_left_empty" in warns[4] and "skipped_blank" in warns[4]
+
+    # Leave the UK out: in a full list it keeps its current rate; it shows as left out.
+    out = _upload(admin, sid, sheet, effective_from=day, fields="data_per_mb",
+                  blank_bad="true", exclude="3").json()  # fmt: skip
+    assert out["left_out"] == 1 and out["kept"] == 1
+    gb = [ln for ln in out["preview"] if ln["country_iso2"] == "GB"]
+    assert len(gb) == 1 and gb[0]["left_out"] and gb[0]["row"] == 3
+    ok = _upload(admin, sid, sheet, effective_from=day, fields="data_per_mb", blank_bad="true",
+                 exclude="3", apply=True).json()  # fmt: skip
+    card = admin.get(f"{API}/{sid}/rate-cards/{ok['created'][0]['id']}").json()
+    lines = _by_country(card["items"])
+    assert sorted(lines) == ["GB", "US"]
+    assert lines["US"]["data_per_mb"] == 0.004 and lines["US"]["sms"] is None
+    assert lines["US"]["voice_mo"] is None and lines["GB"]["data_per_mb"] == 0.0045
+
+    # The same choices work when importing into a draft.
+    url = f"{API}/{sid}/rate-cards/{ok['created'][0]['id']}/import"
+    r = admin.post(url, files={"file": ("s.csv", sheet.encode())},
+                   data={"how": "update", "fields": "data_per_mb", "blank_bad": "true",
+                         "exclude": "2", "apply": "true"})  # fmt: skip
+    assert r.status_code == 200, r.text
+    assert r.json()["left_out"] == 1
+
+
 def test_excel_download_can_be_uploaded_again(admin: Session) -> None:
     sid = _supplier(admin)
     done = _upload(admin, sid, TEMPLATE, apply=True, effective_from=TODAY.isoformat()).json()

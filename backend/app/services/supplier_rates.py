@@ -146,6 +146,10 @@ def _xlsx_rows(data: bytes) -> list[list[Any]]:
         wb.close()
 
 
+# Cell values that mean "no rate" (the service isn't offered there).
+BLANKS = {"", "-", "--", "\u2014", "\u2013", "n/a", "na", "null", "none", "nil", "not offered"}
+
+
 def parse_rate(v: Any) -> Decimal | None:
     """'0.0050', '$0.005', '0,005', 0.005 -> Decimal; blank -> None. Raises ValueError."""
     if v is None:
@@ -153,10 +157,10 @@ def parse_rate(v: Any) -> Decimal | None:
     if isinstance(v, int | float | Decimal) and not isinstance(v, bool):
         d = Decimal(str(v))
     else:
+        if str(v).strip().lower() in BLANKS:
+            return None
         s = re.sub(r"[^\d.,\-]", "", str(v).strip())
         if not s:
-            if str(v).strip() in ("", "-", "—", "n/a", "N/A", "NA"):
-                return None
             raise ValueError("not a number")
         if "," in s and "." not in s:
             s = s.replace(",", ".")
@@ -212,6 +216,7 @@ class ParsedLine:
     notes: str | None = None
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    left_out: bool = False  # the person chose not to import this row
 
     @property
     def key(self) -> Key:

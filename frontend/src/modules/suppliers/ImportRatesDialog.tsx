@@ -51,13 +51,20 @@ export function ImportRatesDialog({ supplier, draft, onClose }: { supplier: Supp
   });
   const [result, setResult] = useState<ImportResult | null>(null);
   const [skip, setSkip] = useState(false);
+  // What to take from the file: the rate columns (a data-only supplier starts with data alone),
+  // whether rates that aren't numbers are left empty, and the file rows left out.
+  const offered = defaultFields(supplier);
+  const [pickOpts, setPickOpts] = useState<Pick>({ fields: offered, blankBad: false, exclude: [] });
 
   const send = useMutation({
-    mutationFn: (apply: boolean) => {
+    mutationFn: ({ apply, opts }: { apply: boolean; opts: Pick }) => {
       const body = new FormData();
       body.append("file", file!);
       body.append("apply", String(apply));
       if (apply && skip) body.append("skip_errors", "true");
+      body.append("fields", opts.fields.join(","));
+      if (opts.blankBad) body.append("blank_bad", "true");
+      if (opts.exclude.length) body.append("exclude", opts.exclude.join(","));
       if (draft) {
         body.append("how", form.how);
         return call(api.POST("/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}/import", {
@@ -75,7 +82,6 @@ export function ImportRatesDialog({ supplier, draft, onClose }: { supplier: Supp
     },
     onSuccess: (r) => {
       setResult(r);
-      if (!r.applied) setSkip(false);
       if (r.applied) {
         void qc.invalidateQueries({ queryKey: rateKeys.all });
         if (r.created.length === 1 && !draft) nav(`/suppliers/${supplier.id}/rates/${r.created[0]!.id}`);
@@ -83,7 +89,17 @@ export function ImportRatesDialog({ supplier, draft, onClose }: { supplier: Supp
       }
     },
   });
-  const pick = (f: File | null | undefined) => { if (f) { setFile(f); setResult(null); setSkip(false); send.reset(); } };
+  const pick = (f: File | null | undefined) => { if (f) { setFile(f); setResult(null); setSkip(false); setPickOpts({ ...pickOpts, exclude: [] }); send.reset(); } };
+  // A changed choice is checked again at once when the file was already checked.
+  const choose = (next: Partial<Pick>) => {
+    const opts = { ...pickOpts, ...next };
+    setPickOpts(opts);
+    if (file && result) send.mutate({ apply: false, opts });
+  };
+  const check = () => send.mutate({ apply: false, opts: pickOpts });
+  const save = () => send.mutate({ apply: true, opts: pickOpts });
+  const toggleRow = (row: number) => choose({ exclude: pickOpts.exclude.includes(row) ? pickOpts.exclude.filter((x) => x !== row) : [...pickOpts.exclude, row] });
+  const rowsShown = (result?.preview ?? []).filter((l) => l.row != null);
   const change = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => { setForm({ ...form, [k]: v }); setResult(null); setSkip(false); };
   const nameOf = (iso2: string) => { const c = countries.data?.find((x) => x.iso2 === iso2); return c ? names.country(c) : iso2; };
   const r = result;
@@ -158,6 +174,24 @@ export function ImportRatesDialog({ supplier, draft, onClose }: { supplier: Supp
           <label className="block text-sm"><span className="mb-1 block font-medium text-slate-700">{t("suppliers.rates.notes")}</span>
             <textarea value={form.notes} rows={2} maxLength={2000} onChange={(e) => change("notes", e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
           </>)}
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-medium text-slate-700">{t("suppliers.rates.pickFields")}</legend>
+            <div className="flex flex-wrap gap-2">
+              {RATE_FIELDS.map((f) => {
+                const on = pickOpts.fields.includes(f);
+                return (
+                  <label key={f} className={cx("inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition", on ? "border-brand bg-brand/5" : "border-slate-200 text-slate-500 hover:border-slate-300")}>
+                    <input type="checkbox" checked={on} className="size-4 accent-[var(--brand-primary)]"
+                      onChange={() => choose({ fields: on ? pickOpts.fields.filter((x) => x !== f) : RATE_FIELDS.filter((x) => x === f || pickOpts.fields.includes(x)) })} />
+                    {t(`suppliers.rates.field.${f}`)}
+                  </label>
+                );
+              })}
+            </div>
+            <p className="mt-1.5 text-xs text-slate-500">
+              {offered.length < RATE_FIELDS.length ? t("suppliers.rates.pickFieldsOffered", { name: supplier.name }) + " " : ""}{t("suppliers.rates.pickFieldsHint")}
+            </p>
+          </fieldset>
         </div>
 
         <div className="min-w-0">
@@ -177,6 +211,16 @@ export function ImportRatesDialog({ supplier, draft, onClose }: { supplier: Supp
                   {r.notes.map((n) => <p key={n} className="text-xs">{n.startsWith("currency_in_file:") ? t("suppliers.rates.currencyInFile", { found: n.split(":")[1]!, used: form.currency }) : t("suppliers.rates.noRows")}</p>)}
                 </div>
               </div>
+              {(r.bad_rates > 0 || pickOpts.blankBad) && (
+                <label className={cx("flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition",
+                  pickOpts.blankBad ? "border-brand bg-brand/5" : "border-slate-200 hover:border-slate-300")}>
+                  <input type="checkbox" checked={pickOpts.blankBad} onChange={(e) => choose({ blankBad: e.target.checked })} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--brand-primary)]" />
+                  <span>
+                    <span className="block font-medium text-slate-900">{t("suppliers.rates.blankBad", { count: r.bad_rates })}</span>
+                    <span className="mt-0.5 block text-xs leading-snug text-slate-600">{t("suppliers.rates.blankBadHint")}</span>
+                  </span>
+                </label>
+              )}
               {canSkip && (
                 <label className={cx("flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition",
                   skip ? "border-brand bg-brand/5" : "border-slate-200 hover:border-slate-300")}>
@@ -210,18 +254,35 @@ export function ImportRatesDialog({ supplier, draft, onClose }: { supplier: Supp
               )}
               {r.preview.length > 0 && (
                 <div>
-                  <h3 className="mb-2 text-sm font-semibold text-slate-900">{t("suppliers.rates.whatChanges")}</h3>
+                  <div className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <h3 className="text-sm font-semibold text-slate-900">{t("suppliers.rates.whatChanges")}</h3>
+                    {rowsShown.length > 0 && <span className="text-xs text-slate-500">{t("suppliers.rates.pickRowsHint")}</span>}
+                    {pickOpts.exclude.length > 0 && (
+                      <button type="button" className="ml-auto text-xs font-medium text-brand-ink hover:underline" onClick={() => choose({ exclude: [] })}>
+                        {t("suppliers.rates.includeAll", { count: pickOpts.exclude.length })}
+                      </button>
+                    )}
+                  </div>
                   <div className="max-h-80 overflow-auto rounded-xl border border-slate-200">
                     <table className="w-full text-left text-sm">
                       <thead className="sticky top-0 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                        <tr><th className="px-2 py-2">{t("suppliers.rates.country")}</th><th className="px-2 py-2" />{RATE_FIELDS.map((f) => <th key={f} className="px-2 py-2 text-right">{t(`suppliers.rates.field.${f}`)}</th>)}</tr>
+                        <tr><th className="w-8 px-2 py-2">
+                          {rowsShown.length > 0 && <input type="checkbox" aria-label={t("suppliers.rates.pickAll")} className="size-4 accent-[var(--brand-primary)]"
+                            checked={pickOpts.exclude.length === 0}
+                            onChange={(e) => choose({ exclude: e.target.checked ? [] : rowsShown.map((l) => l.row!) })} />}
+                        </th><th className="px-2 py-2">{t("suppliers.rates.country")}</th><th className="px-2 py-2" />{RATE_FIELDS.map((f) => <th key={f} className="px-2 py-2 text-right">{t(`suppliers.rates.field.${f}`)}</th>)}</tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {r.preview.slice(0, 200).map((l, i) => (
-                          <tr key={i} className={cx(l.change === "removed" && "bg-slate-50/70 text-slate-500")}>
+                        {r.preview.slice(0, 1000).map((l, i) => (
+                          <tr key={i} className={cx((l.change === "removed" || l.left_out) && "bg-slate-50/70 text-slate-500")}>
+                            <td className="px-2 py-1.5">
+                              {l.row != null && <input type="checkbox" aria-label={nameOf(l.country_iso2)} className="size-4 accent-[var(--brand-primary)]" checked={!l.left_out} disabled={send.isPending} onChange={() => toggleRow(l.row!)} />}
+                            </td>
                             <td className="px-2 py-1.5"><span className="inline-flex items-center gap-1.5"><Flag iso2={l.country_iso2} className="h-2.5 w-3.5" />{nameOf(l.country_iso2)}</span>
                               {(l.network || l.mccmnc) && <span className="block pl-5 text-xs text-slate-500">{l.network} {l.mccmnc}</span>}</td>
-                            <td className="px-2 py-1.5"><ChangeChip kind={l.change} /></td>
+                            <td className="px-2 py-1.5">{l.left_out
+                              ? <span className="whitespace-nowrap text-xs text-slate-500">{t(form.mode === "full" && !(draft && form.how === "update") ? "suppliers.rates.leftOutKeeps" : "suppliers.rates.leftOut")}</span>
+                              : <ChangeChip kind={l.change} />}</td>
                             {RATE_FIELDS.map((f) => (
                               <td key={f} className="px-2 py-1.5">
                                 {l.change === "removed"
@@ -243,10 +304,10 @@ export function ImportRatesDialog({ supplier, draft, onClose }: { supplier: Supp
       <div className="mt-6 flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-4">
         <span className="mr-auto text-xs text-slate-500">{t("suppliers.rates.draftNote")}</span>
         <Button variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
-        {canSkip && <Button variant="secondary" disabled={send.isPending} onClick={() => send.mutate(false)}>{t("suppliers.rates.checkFile")}</Button>}
+        {canSkip && <Button variant="secondary" disabled={send.isPending} onClick={() => check()}>{t("suppliers.rates.checkFile")}</Button>}
         {ok || canSkip
-          ? <Button disabled={!ready} busy={send.isPending} onClick={() => send.mutate(true)}>{draft ? t(ok ? "suppliers.rates.importInto" : "suppliers.rates.importRestInto") : t(ok ? "suppliers.rates.importDraft" : "suppliers.rates.importRest", { count: r!.versions.length })}</Button>
-          : <Button disabled={!file} busy={send.isPending} onClick={() => send.mutate(false)}>{t("suppliers.rates.checkFile")}</Button>}
+          ? <Button disabled={!ready} busy={send.isPending} onClick={() => save()}>{draft ? t(ok ? "suppliers.rates.importInto" : "suppliers.rates.importRestInto") : t(ok ? "suppliers.rates.importDraft" : "suppliers.rates.importRest", { count: r!.versions.length })}</Button>
+          : <Button disabled={!file} busy={send.isPending} onClick={() => check()}>{t("suppliers.rates.checkFile")}</Button>}
       </div>
     </Modal>
   );
@@ -272,4 +333,15 @@ function IssueTable({ title, tone, rows }: { title: string; tone: "red" | "amber
       </div>
     </div>
   );
+}
+
+type Pick = { fields: string[]; blankBad: boolean; exclude: number[] };
+
+/** The rate columns to import by default: the services the supplier offers (all if not set). */
+function defaultFields(s: Supplier): string[] {
+  const services = s.services ?? [];
+  const dataOnly = (s.plan_types?.length === 1 && s.plan_types[0] === "data") || (services.length > 0 && services.every((x) => x === "data"));
+  if (dataOnly) return ["data_per_mb"];
+  if (!services.length) return [...RATE_FIELDS];
+  return RATE_FIELDS.filter((f) => services.includes(f === "data_per_mb" ? "data" : f === "sms" ? "sms" : "voice"));
 }

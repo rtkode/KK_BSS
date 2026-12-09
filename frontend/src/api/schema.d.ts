@@ -2063,7 +2063,9 @@ export interface paths {
          *     skip_errors=true: then those rows are left out and the rest is saved. In a full price list
          *     a skipped row whose country is known keeps that country's current rate (its line is carried
          *     over unchanged); the preview always shows the result of skipping. An Effective Date column
-         *     makes one version per date; otherwise effective_from is used.
+         *     makes one version per date; otherwise effective_from is used. fields, blank_bad and
+         *     exclude choose what to take from the file (see _check_file); a row left out is treated like
+         *     a skipped one.
          */
         post: operations["import_cards_api_v1_suppliers__supplier_id__rate_cards_import_post"];
         delete?: never;
@@ -8881,6 +8883,15 @@ export interface components {
              * @default false
              */
             skip_errors: boolean;
+            /** Fields */
+            fields?: string | null;
+            /**
+             * Blank Bad
+             * @default false
+             */
+            blank_bad: boolean;
+            /** Exclude */
+            exclude?: string | null;
         };
         /** Body_import_file_api_v1_inventory_imports_post */
         Body_import_file_api_v1_inventory_imports_post: {
@@ -8944,6 +8955,15 @@ export interface components {
              * @default false
              */
             skip_errors: boolean;
+            /** Fields */
+            fields?: string | null;
+            /**
+             * Blank Bad
+             * @default false
+             */
+            blank_bad: boolean;
+            /** Exclude */
+            exclude?: string | null;
         };
         /** Body_upload_asset_api_v1_campaigns_assets_post */
         Body_upload_asset_api_v1_campaigns_assets_post: {
@@ -16309,6 +16329,16 @@ export interface components {
              * @default 0
              */
             kept: number;
+            /**
+             * Bad Rates
+             * @default 0
+             */
+            bad_rates: number;
+            /**
+             * Left Out
+             * @default 0
+             */
+            left_out: number;
         };
         /** RateIn */
         RateIn: {
@@ -16355,6 +16385,13 @@ export interface components {
             };
             /** Warnings */
             warnings?: string[];
+            /** Row */
+            row?: number | null;
+            /**
+             * Left Out
+             * @default false
+             */
+            left_out: boolean;
         };
         /** RateValues */
         RateValues: {

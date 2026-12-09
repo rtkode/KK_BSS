@@ -2469,6 +2469,18 @@
       "skipUpdate": "Una fila omitida deja la línea del borrador para ese país como está.",
       "importInto": "Importar a este borrador",
       "importRestInto": "Importar el resto a este borrador",
+      "pickFields": "Tarifas que se importan",
+      "pickFieldsOffered": "{name} solo vende datos, así que SMS y voz empiezan sin marcar.",
+      "pickFieldsHint": "Una tarifa sin marcar se importa vacía (no ofrecida), diga lo que diga el archivo, y sus problemas se ignoran.",
+      "blankBad_one": "Dejar vacías las tarifas que no son números válidos e importar la fila ({count} fila)",
+      "blankBad_other": "Dejar vacías las tarifas que no son números válidos e importar las filas ({count} filas)",
+      "blankBadHint": "Solo se deja fuera esa tarifa; el resto de la fila se importa. Las filas con otros problemas aún hay que corregirlas u omitirlas.",
+      "pickRowsHint": "Desmarca una fila para dejarla fuera de la importación.",
+      "includeAll_one": "Incluir la {count} fila dejada fuera",
+      "includeAll_other": "Incluir las {count} filas dejadas fuera",
+      "pickAll": "Importar todas las filas",
+      "leftOut": "No se importa",
+      "leftOutKeeps": "No se importa · mantiene la tarifa actual",
       "into": {
         "replace": "Sustituir las líneas del borrador",
         "update": "Actualizar el borrador"
@@ -2502,7 +2514,8 @@
         "service_not_offered": "Tiene tarifa para un servicio que el proveedor no ofrece",
         "big_change": "Cambia un 50 % o más",
         "skipped_blank": "Esta fila no tiene tarifas, así que se omite",
-        "skipped_kept": "Omitida: mantiene su tarifa actual"
+        "skipped_kept": "Omitida: mantiene su tarifa actual",
+        "bad_left_empty": "Una tarifa no era un número válido, así que se deja vacía"
       },
       "change": {
         "new": "Nueva",
