@@ -9266,6 +9266,60 @@
         }
       }
     },
+    "/api/v1/storefronts/{tenant_id}/chat": {
+      "post": {
+        "tags": [
+          "storefronts"
+        ],
+        "summary": "Set Chat",
+        "description": "Show the account's chatbot on its shop, or take it off. The bot is the account's own, so\nit answers with that account's customers, eSIMs, tickets and knowledge base.",
+        "operationId": "set_chat_api_v1_storefronts__tenant_id__chat_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopChatIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopAccount"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/storefronts/{tenant_id}/preview": {
       "post": {
         "tags": [
@@ -60139,6 +60193,9 @@
               "default"
             ],
             "title": "Customer Data"
+          },
+          "chat": {
+            "$ref": "#/components/schemas/ShopChat"
           }
         },
         "type": "object",
@@ -60158,9 +60215,108 @@
           "enabled",
           "open",
           "address",
-          "customer_data"
+          "customer_data",
+          "chat"
         ],
         "title": "ShopAccount"
+      },
+      "ShopChat": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "bot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bot Id"
+          },
+          "service": {
+            "type": "boolean",
+            "title": "Service"
+          },
+          "bots": {
+            "items": {
+              "$ref": "#/components/schemas/ShopChatBot"
+            },
+            "type": "array",
+            "title": "Bots"
+          },
+          "showing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Showing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "bot_id",
+          "service",
+          "bots",
+          "showing"
+        ],
+        "title": "ShopChat"
+      },
+      "ShopChatBot": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "live": {
+            "type": "boolean",
+            "title": "Live"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "live"
+        ],
+        "title": "ShopChatBot"
+      },
+      "ShopChatIn": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "bot_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bot Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "ShopChatIn"
       },
       "ShopCheckOut": {
         "properties": {

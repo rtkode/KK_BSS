@@ -30,6 +30,7 @@ from app.core.crypto import _derive_key
 from app.models import (
     Branding,
     CatalogueBundle,
+    ChatBot,
     GeoCountry,
     PartnerCatalogue,
     Storefront,
@@ -454,3 +455,46 @@ def inject(html: str, script: str) -> str:
         at = low.find("<body")
         at = 0 if at < 0 else at
     return html[:at] + script + html[at:]
+
+
+# ---------------------------------------------------------------- the chatbot on the shop
+
+CHAT_MODULE = "service"  # services/service_bot.MODULE (it imports this module)
+
+
+def chat_bots(db: Session, tenant_id: uuid.UUID) -> list[ChatBot]:
+    """The account's chatbots, live ones first."""
+    rows = db.scalars(select(ChatBot).where(ChatBot.tenant_id == tenant_id)
+                      .order_by(ChatBot.created_at, ChatBot.id))  # fmt: skip
+    return sorted(rows, key=lambda b: b.status != "live")
+
+
+def chat_bot(db: Session, sf: Storefront | None) -> ChatBot | None:
+    """The chatbot the shop's pages show: only when the shop's chat is on, the account has
+    customer service, and the bot (the one picked, else the account's first live one) is live.
+    The bot is the account's own, so it answers from that account's customers, eSIMs, tickets
+    and knowledge base."""
+    if sf is None or not sf.chat_enabled or not module_enabled(db, sf.tenant_id, CHAT_MODULE):
+        return None
+    if sf.chat_bot_id:
+        bot = db.get(ChatBot, sf.chat_bot_id)
+        ok = bot is not None and bot.tenant_id == sf.tenant_id and bot.status == "live"
+        return bot if ok else None
+    return next((b for b in chat_bots(db, sf.tenant_id) if b.status == "live"), None)
+
+
+def chat_script(slug: str, bot: ChatBot) -> str:
+    """The widget's embed code for a shop page. The shop's signed-in customer (the template kit
+    keeps the session in localStorage under kk-account:<slug>) is passed to the chat, so the bot
+    knows them without asking for a code; signing in later tells the open chat too."""
+    key = json.dumps(f"kk-account:{slug}")
+    boot = (
+        "(function(){var k=" + key + ";function t(){try{return localStorage.getItem(k)}"
+        "catch(e){return null}}var s=window.KKChatSettings=window.KKChatSettings||{};"
+        'var v=t();if(v)s.storeToken=v;window.addEventListener("kk-account",function(){'
+        "var n=t();if(n&&window.KKChat)window.KKChat.identify({storeToken:n})})})();"
+    )
+    return (
+        f'<script id="kk-chat">{boot}</script>'
+        f'<script src="/store-api/v1/chat/widget.js" data-bot="{bot.public_key}" async></script>'
+    )

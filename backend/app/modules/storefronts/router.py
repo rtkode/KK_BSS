@@ -115,6 +115,28 @@ class TemplateIn(BaseModel):
     is_active: bool
 
 
+class ShopChatBot(BaseModel):
+    id: str
+    name: str
+    live: bool
+
+
+class ShopChat(BaseModel):
+    enabled: bool
+    # The chatbot picked (None: the account's first live one).
+    bot_id: str | None
+    # The account has the Customer service module (its chatbots need it).
+    service: bool
+    bots: list[ShopChatBot]
+    # The bot the shop's pages show now (on, service on, bot live), if any.
+    showing: str | None
+
+
+class ShopChatIn(BaseModel):
+    enabled: bool
+    bot_id: str | None = Field(default=None, max_length=36)
+
+
 class ShopAccount(BaseModel):
     id: uuid.UUID
     name: str
@@ -134,6 +156,8 @@ class ShopAccount(BaseModel):
     # Whose customer data settings the shop uses: its own, an account above it's, or the
     # defaults (edited under the shop's Customer data section).
     customer_data: Literal["own", "inherited", "default"]
+    # The account's chatbot on the shop's pages (the switch on the shop's card).
+    chat: ShopChat
 
 
 class ShopCheckOut(BaseModel):
@@ -293,6 +317,18 @@ def _shop_account(
         enabled=bool(sf and sf.enabled), open=bool(shop and svc.is_open(db, shop)),
         address=svc.addresses(settings, shop, _fallback(request))[0] if shop else None,
         customer_data="default" if owner is None else "own" if owner == t.id else "inherited",
+        chat=_chat(db, t, sf),
+    )  # fmt: skip
+
+
+def _chat(db: Session, t: Tenant, sf: Storefront | None) -> ShopChat:
+    bots = svc.chat_bots(db, t.id)
+    showing = svc.chat_bot(db, sf)
+    return ShopChat(
+        enabled=bool(sf and sf.chat_enabled), bot_id=sf.chat_bot_id if sf else None,
+        service=module_enabled(db, t.id, svc.CHAT_MODULE),
+        bots=[ShopChatBot(id=b.id, name=b.name, live=b.status == "live") for b in bots],
+        showing=showing.name if showing else None,
     )  # fmt: skip
 
 
@@ -363,6 +399,7 @@ def _snap(sf: Storefront) -> dict[str, Any]:
         "display_name": sf.display_name, "domain": sf.domain, "enabled": sf.enabled,
         "logo": sf.logo_file, "favicon": sf.favicon_file,
         "settings": sorted((sf.settings or {}).keys()),
+        "chat": sf.chat_enabled, "chat_bot": sf.chat_bot_id,
     }  # fmt: skip
 
 
@@ -609,6 +646,45 @@ def set_status(
     db.flush()
     _record(db, meta, ctx, sf, "storefront.open" if body.enabled else "storefront.close", before)
     return _out(db, settings, request, ctx, t)
+
+
+@router.post("/{tenant_id}/chat", response_model=ShopAccount)
+def set_chat(
+    tenant_id: uuid.UUID, body: ShopChatIn, request: Request, db: DbDep, meta: MetaDep,
+    settings: SettingsDep, ctx: ManageCtx,
+) -> ShopAccount:  # fmt: skip
+    """Show the account's chatbot on its shop, or take it off. The bot is the account's own, so
+    it answers with that account's customers, eSIMs, tickets and knowledge base."""
+    t = _account(db, ctx, tenant_id)
+    sf = db.get(Storefront, t.id)
+    before = _snap(sf) if sf else None
+    bots = svc.chat_bots(db, t.id)
+    if body.bot_id is not None and not any(b.id == body.bot_id for b in bots):
+        raise _bad("Pick one of this account's chatbots.")
+    if body.enabled:
+        if not module_enabled(db, t.id, svc.CHAT_MODULE):
+            raise _bad("Turn on Customer service for this account first: its chatbot needs it.")
+        live = [b for b in bots if b.status == "live"]
+        picked = next((b for b in bots if b.id == body.bot_id), None) if body.bot_id else None
+        if picked is not None and picked.status != "live":
+            raise _bad(f"{picked.name} isn't live yet. Put it live under Customer service first.")
+        if not live:
+            raise _bad("This account has no live chatbot yet. Set one up under Customer service.")
+    if sf is None:
+        sf = Storefront(tenant_id=t.id, settings={}, enabled=False)
+        db.add(sf)
+    sf.chat_enabled = body.enabled
+    if body.bot_id is not None or body.enabled:
+        sf.chat_bot_id = body.bot_id
+    sf.updated_by = ctx.user.email
+    db.flush()
+    _record(db, meta, ctx, sf, "storefront.chat_on" if body.enabled else "storefront.chat_off",
+            before)  # fmt: skip
+    parent = db.get(Tenant, t.parent_id) if t.parent_id else None
+    parents = {parent.id: parent} if parent else {}
+    cards = pr.active_cards(db, [t.id])
+    return _shop_account(db, settings, request, ctx, t, sf, parents, _on_sale(db, [t.id]),
+                         cards[t.id].currency if t.id in cards else None)  # fmt: skip
 
 
 @router.post("/{tenant_id}/preview", response_model=ShopPreviewOut)

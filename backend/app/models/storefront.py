@@ -18,7 +18,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, ForeignKey, Integer, String, Text, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UTCDateTime, UUIDBin, utcnow
@@ -102,6 +102,14 @@ class Storefront(Base):
     layout_assets: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     layout_published_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     layout_published_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    # The account's chat widget on the shop's pages (services/storefronts.chat_bot): on/off, and
+    # which of its chatbots (None: its first live one).
+    chat_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    chat_bot_id: Mapped[str | None] = mapped_column(
+        SupplierId, ForeignKey("service_bots.id", ondelete="SET NULL"), nullable=True
+    )
 
     template: Mapped[StorefrontTemplate | None] = relationship(lazy="joined")
     version: Mapped[StorefrontTemplateVersion | None] = relationship(lazy="joined")

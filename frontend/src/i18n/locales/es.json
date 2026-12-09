@@ -5800,7 +5800,19 @@
     "defaultsHint": "Los ajustes de datos de clientes que usa cada tienda hasta que tenga los suyos. Para cambiar los de un partner, ve a su tienda, en Datos de clientes.",
     "customerData_own": "datos de clientes propios",
     "customerData_inherited": "datos de clientes heredados",
-    "customerData_default": "datos de clientes por defecto"
+    "customerData_default": "datos de clientes por defecto",
+    "chat": {
+      "label": "Chatbot",
+      "off": "Apagado",
+      "showing": "Activo · {name}",
+      "notLive": "Activo, pero {name} no está publicado",
+      "needsService": "Necesita Atención al cliente",
+      "noLiveBot": "Aún no hay chatbot publicado",
+      "setUpBot": "Configurar uno",
+      "switch": "Chatbot en la tienda de {name}",
+      "which": "Bot",
+      "firstLive": "Primero publicado ({name})"
+    }
   },
   "payments": {
     "back": "Atrás",

@@ -3105,6 +3105,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefronts/{tenant_id}/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Chat
+         * @description Show the account's chatbot on its shop, or take it off. The bot is the account's own, so
+         *     it answers with that account's customers, eSIMs, tickets and knowledge base.
+         */
+        post: operations["set_chat_api_v1_storefronts__tenant_id__chat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/storefronts/{tenant_id}/preview": {
         parameters: {
             query?: never;
@@ -18328,6 +18349,36 @@ export interface components {
              * @enum {string}
              */
             customer_data: "own" | "inherited" | "default";
+            chat: components["schemas"]["ShopChat"];
+        };
+        /** ShopChat */
+        ShopChat: {
+            /** Enabled */
+            enabled: boolean;
+            /** Bot Id */
+            bot_id: string | null;
+            /** Service */
+            service: boolean;
+            /** Bots */
+            bots: components["schemas"]["ShopChatBot"][];
+            /** Showing */
+            showing: string | null;
+        };
+        /** ShopChatBot */
+        ShopChatBot: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Live */
+            live: boolean;
+        };
+        /** ShopChatIn */
+        ShopChatIn: {
+            /** Enabled */
+            enabled: boolean;
+            /** Bot Id */
+            bot_id?: string | null;
         };
         /** ShopCheckOut */
         ShopCheckOut: {
@@ -27900,6 +27951,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StorefrontOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_chat_api_v1_storefronts__tenant_id__chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShopChatIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShopAccount"];
                 };
             };
             /** @description Validation Error */

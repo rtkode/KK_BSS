@@ -39,13 +39,22 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.deps import DbDep, Mailer, MailerDep, SettingsDep, client_ip
-from app.models import Branding, ChatBot, ChatConversation, ChatMessage, Customer, Tenant
+from app.models import (
+    Branding,
+    ChatBot,
+    ChatConversation,
+    ChatMessage,
+    Customer,
+    Storefront,
+    Tenant,
+)
 from app.models.base import utcnow
 from app.services import customer_auth, customers, support
 from app.services import service_bot as sb
 from app.services import service_flow as sf
 from app.services import service_monitor as mon
 from app.services import service_whatsapp as wa_svc
+from app.services import storefronts as shops
 from app.services.media import media_path
 from app.services.tenants import module_enabled
 
@@ -65,16 +74,30 @@ def _limit(request: Request, bucket: str = "read") -> None:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "rate_limited")
 
 
-def _origin_ok(request: Request, bot: ChatBot) -> bool:
+def _origin_ok(request: Request, db: Session, settings: Settings, bot: ChatBot) -> bool:
     allowed = bot.allowed_domains or []
     if not allowed:
         return True
-    origin = request.headers.get("origin") or request.headers.get("referer") or ""
+    # A sandboxed shop page (/s/<name> on the platform's address) sends Origin "null".
+    origin = request.headers.get("origin") or ""
+    if origin in ("", "null"):
+        origin = request.headers.get("referer") or ""
     host = (urlsplit(origin).hostname or "").lower()
     if not host:
         return False
     own = (urlsplit(str(request.base_url)).hostname or "").lower()
-    return host == own or any(host == d or host.endswith(f".{d}") for d in allowed)
+    if host == own or any(host == d or host.endswith(f".{d}") for d in allowed):
+        return True
+    # The account's own shop shows its chatbot when its chat is switched on.
+    row = db.get(Storefront, bot.tenant_id)
+    t = db.get(Tenant, bot.tenant_id)
+    if row is None or t is None or shops.chat_bot(db, row) is not bot:
+        return False
+    hosts = {
+        urlsplit(u).hostname
+        for u in shops.addresses(settings, shops.Shop(row, t), str(request.base_url))
+    }
+    return host in hosts
 
 
 def _bot(
@@ -88,7 +111,7 @@ def _bot(
         return bot
     if bot.status != "live":
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_live")
-    if not _origin_ok(request, bot):
+    if not _origin_ok(request, db, settings, bot):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "domain_not_allowed")
     return bot
 

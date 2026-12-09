@@ -5532,7 +5532,19 @@
     "defaultsHint": "The customer data settings every shop uses until it sets its own. Change one partner's in its shop, under Customer data.",
     "customerData_own": "own customer data",
     "customerData_inherited": "inherited customer data",
-    "customerData_default": "default customer data"
+    "customerData_default": "default customer data",
+    "chat": {
+      "label": "Chatbot",
+      "off": "Off",
+      "showing": "On · {name}",
+      "notLive": "On, but {name} isn't live",
+      "needsService": "Needs Customer service",
+      "noLiveBot": "No live chatbot yet",
+      "setUpBot": "Set one up",
+      "switch": "Chatbot on {name}'s shop",
+      "which": "Bot",
+      "firstLive": "First live ({name})"
+    }
   },
   "payments": {
     "back": "Back",
