@@ -9,6 +9,7 @@ import { cx } from "@/ui";
 import { BrandMark, useApplyBranding } from "./BrandingProvider";
 import { initials, useNav, type Nav, type NavEntry, type NavGroup, type NavItem } from "./nav";
 import { useCurrentBranding, useMe } from "./queries";
+import { RefreshButton } from "./RefreshButton";
 import { ViewOnlyBanner } from "./ViewOnlyBanner";
 import { FocusLayoutContext } from "./focusLayout";
 import { rememberSigninLook } from "./signinLook";
@@ -749,7 +750,9 @@ function CommandPalette({ pages, onClose, onSignOut }: { pages: Nav["pages"]; on
 
 /* ───────────────────────────── Page header ───────────────────────────── */
 
-export function PageHeader({ title, subtitle, actions, icon }: { title: string; subtitle?: string; actions?: ReactNode; icon?: ReactNode }) {
+/** The top of a page. `refresh` adds the shared refresh button, for pages whose data can change
+ *  while they are open (lists, dashboards, inboxes); leave it off forms and settings. */
+export function PageHeader({ title, subtitle, actions, icon, refresh }: { title: string; subtitle?: string; actions?: ReactNode; icon?: ReactNode; refresh?: boolean }) {
   const t = useT();
   const { pathname } = useLocation();
   const here = useNav().find(pathname);
@@ -768,7 +771,12 @@ export function PageHeader({ title, subtitle, actions, icon }: { title: string; 
           {subtitle && <p className="mt-2 max-w-3xl text-[0.92rem] leading-relaxed text-slate-500">{subtitle}</p>}
         </div>
       </div>
-      {actions && <div data-tour="page-actions" className="flex flex-wrap gap-2">{actions}</div>}
+      {(actions || refresh) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {refresh && <RefreshButton />}
+          {actions && <div data-tour="page-actions" className="flex flex-wrap gap-2">{actions}</div>}
+        </div>
+      )}
     </div>
   );
 }

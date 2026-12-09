@@ -35,7 +35,7 @@ export function InventoryPage() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader refresh
         title={t("inventory.title")}
         subtitle={t(rights.partner ? "inventory.partnerSubtitle" : "inventory.subtitle")}
         actions={

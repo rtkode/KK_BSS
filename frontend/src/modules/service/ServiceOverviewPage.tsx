@@ -28,7 +28,7 @@ export function ServiceOverviewPage() {
 
   return (
     <div>
-      <PageHeader title={t("service.overview.title")} subtitle={t("service.overview.subtitle")} actions={<AccountPicker value={tenant} onChange={setTenant} />} />
+      <PageHeader refresh title={t("service.overview.title")} subtitle={t("service.overview.subtitle")} actions={<AccountPicker value={tenant} onChange={setTenant} />} />
       {ov.isPending ? <Spinner /> : ov.error ? <Alert>{ov.error.message}</Alert> : tot && (
         <>
           <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" data-tour="service-kpis">

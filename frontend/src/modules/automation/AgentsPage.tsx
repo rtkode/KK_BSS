@@ -28,7 +28,7 @@ export function AgentsPage() {
   const d = q.data;
   return (
     <div>
-      <PageHeader title={t("automation.agents.title")} subtitle={t("automation.agents.subtitle")}
+      <PageHeader refresh title={t("automation.agents.title")} subtitle={t("automation.agents.subtitle")}
         actions={d && <>
           <PowerSwitch d={d} />
           <Link to="/automation/issues" data-tour="automation-issues"><Button variant="secondary"><BellRing className="size-4" />{t("automation.agents.issuesN", { count: d.open_issues })}</Button></Link>

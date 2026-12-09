@@ -57,7 +57,7 @@ export function RateComparisonPage() {
   return (
     <>
       <Link to="/suppliers/rates" className="mb-2 inline-flex items-center gap-1 text-sm text-slate-600 hover:text-slate-900">← {t("suppliers.rateCards.back")}</Link>
-      <PageHeader title={t("suppliers.compare.title")} subtitle={t("suppliers.compare.subtitle")} />
+      <PageHeader refresh title={t("suppliers.compare.title")} subtitle={t("suppliers.compare.subtitle")} />
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {tiles.map((x) => (
           <div key={x.label} className="rounded-2xl border border-slate-200 bg-white px-4 py-3">

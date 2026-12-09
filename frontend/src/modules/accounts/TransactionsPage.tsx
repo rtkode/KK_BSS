@@ -43,7 +43,7 @@ export function TransactionsPage() {
   };
   return (
     <div>
-      <PageHeader title={t("accounts.title")} subtitle={t("accounts.subtitle")}
+      <PageHeader refresh title={t("accounts.title")} subtitle={t("accounts.subtitle")}
         actions={m.can_manage ? (
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => setCats(true)}><Tags className="mr-1.5 size-4" />{t("accounts.categories")}</Button>

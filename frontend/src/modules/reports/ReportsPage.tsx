@@ -39,7 +39,7 @@ export function ReportsPage() {
   };
   return (
     <div>
-      <PageHeader title={t("reports.title")} subtitle={m.is_platform ? t("reports.subtitlePlatform") : t("reports.subtitlePartner", { parent: m.buys_from })} />
+      <PageHeader refresh title={t("reports.title")} subtitle={m.is_platform ? t("reports.subtitlePlatform") : t("reports.subtitlePartner", { parent: m.buys_from })} />
       <FilterBar m={m} f={f} set={set} tab={tab} />
       <div className="mb-5 flex gap-1 overflow-x-auto border-b border-slate-200" role="tablist">
         {tabs.map((k) => (

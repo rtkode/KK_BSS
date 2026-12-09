@@ -120,7 +120,7 @@ export function ViewAsPage() {
   }, [targets.data, q]);
   return (
     <>
-      <PageHeader title={t("viewAs.page.title")} subtitle={t("viewAs.page.subtitle")} />
+      <PageHeader refresh title={t("viewAs.page.title")} subtitle={t("viewAs.page.subtitle")} />
       <div className="shadow-card rounded-3xl border border-slate-200/80 bg-white">
         <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3">
           <Search className="size-4 text-slate-400" />

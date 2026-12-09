@@ -29,7 +29,7 @@ export function StorefrontsPage() {
   if (platform) options.push(["customer-data", t("storefronts.defaults")]);
   return (
     <div>
-      <PageHeader title={t("storefronts.title")} subtitle={t("storefronts.subtitle")} />
+      <PageHeader refresh title={t("storefronts.title")} subtitle={t("storefronts.subtitle")} />
       <div className="mb-5">
         <Segmented value={view} onChange={(v) => setParams(v === "shops" ? {} : { view: v }, { replace: true })}
           options={options} />

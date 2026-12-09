@@ -50,7 +50,7 @@ export function CountriesPage() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader refresh
         title={t("geo.countries.title")}
         subtitle={t("geo.countries.subtitle")}
         actions={canManage && (

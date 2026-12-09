@@ -13,7 +13,7 @@ export function UsersPage() {
   const t = useT();
   return (
     <>
-      <PageHeader title={t("users.title")} subtitle={t("users.subtitle")} />
+      <PageHeader refresh title={t("users.title")} subtitle={t("users.subtitle")} />
       <Card><UsersPanel /></Card>
     </>
   );
@@ -27,7 +27,7 @@ export function RolesPage() {
   const canManage = useCan("roles.manage");
   return (
     <>
-      <PageHeader title={t("roles.title")} subtitle={t("roles.subtitle")}
+      <PageHeader refresh title={t("roles.title")} subtitle={t("roles.subtitle")}
         actions={canManage && <Button onClick={() => setEditing("new")}>{t("roles.new")}</Button>} />
       <Card>
         {roles.isPending && <Spinner />}

@@ -45,7 +45,7 @@ export function SuppliersPage() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader refresh
         title={t("suppliers.list.title")}
         subtitle={t("suppliers.list.subtitle")}
         actions={rights.manage && (

@@ -38,7 +38,7 @@ export function InboxPage() {
 
   return (
     <div>
-      <PageHeader title={t("service.inbox.title")} subtitle={t("service.inbox.subtitle")}
+      <PageHeader refresh title={t("service.inbox.title")} subtitle={t("service.inbox.subtitle")}
         actions={<><AccountPicker value={tenant} onChange={(v) => { setTenant(v); setBot(""); }} /><BotPicker tenant={tenant} value={bot} onChange={setBot} /></>} />
       <div className="grid h-[calc(100vh-15rem)] min-h-[560px] overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/80 xl:grid-cols-[340px_minmax(0,1fr)_300px] lg:grid-cols-[320px_minmax(0,1fr)]">
         <aside className={cx("flex min-h-0 flex-col border-r border-slate-100", selected && "hidden lg:flex")} data-tour="inbox-list">

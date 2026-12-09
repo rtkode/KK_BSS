@@ -94,7 +94,7 @@ export function DestinationRatesPage() {
 
   return (
     <>
-      <PageHeader title={t("geo.destinations.title")} subtitle={t("geo.destinations.subtitle")} />
+      <PageHeader refresh title={t("geo.destinations.title")} subtitle={t("geo.destinations.subtitle")} />
       {data.isPending && <Spinner />}
       {data.error && <Alert>{data.error.message}</Alert>}
       {data.data && (

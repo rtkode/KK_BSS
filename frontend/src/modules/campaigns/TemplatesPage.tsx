@@ -55,7 +55,7 @@ export function TemplatesPage() {
 
   return (
     <div>
-      <PageHeader title={t("campaigns.templates.title")} subtitle={t("campaigns.templates.subtitle")}
+      <PageHeader refresh title={t("campaigns.templates.title")} subtitle={t("campaigns.templates.subtitle")}
         actions={canManage && <Button onClick={() => setCreating(true)} data-tour="templates-new"><Plus className="size-4" />{t("campaigns.templates.new")}</Button>} />
 
       <div className="mb-5 flex flex-wrap items-center gap-3" data-tour="templates-filters">

@@ -16,7 +16,7 @@ export function AnswersPage() {
   const [bot, setBot] = useState("");
   return (
     <div>
-      <PageHeader title={t("service.answers.title")} subtitle={t("service.answers.subtitle")}
+      <PageHeader refresh title={t("service.answers.title")} subtitle={t("service.answers.subtitle")}
         actions={<><AccountPicker value={tenant} onChange={(v) => { setTenant(v); setBot(""); }} /><BotPicker tenant={tenant} value={bot} onChange={setBot} /></>} />
       <AnswersList tenant={tenant} bot={bot} />
     </div>

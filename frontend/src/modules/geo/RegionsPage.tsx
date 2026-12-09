@@ -22,7 +22,7 @@ export function RegionsPage() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader refresh
         title={t("geo.regionsPage.title")}
         subtitle={t("geo.regionsPage.subtitle")}
         actions={canManage && <Button onClick={() => setEditing("new")}><Plus className="h-4 w-4" /> {t("geo.regionsPage.add")}</Button>}

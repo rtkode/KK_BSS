@@ -99,7 +99,7 @@ export function RateCardPage() {
   return (
     <>
       <Link to={`/suppliers/${s.id}/rates`} className="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800"><ArrowLeft className="h-4 w-4" />{t("suppliers.rates.back", { name: s.short_name || s.name })}</Link>
-      <PageHeader
+      <PageHeader refresh
         title={`${t("suppliers.rates.version")} ${c.version}${c.name ? ` · ${c.name}` : ""}`}
         subtitle={t("suppliers.rates.cardSubtitle", { supplier: s.name, date: fmtDay(c.effective_from) })}
         actions={!editing && (

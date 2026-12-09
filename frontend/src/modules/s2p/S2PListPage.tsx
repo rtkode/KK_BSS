@@ -29,7 +29,7 @@ export function S2PListPage() {
 
   return (
     <>
-      <PageHeader title={t("s2p.list.title")} subtitle={t("s2p.list.subtitle")}
+      <PageHeader refresh title={t("s2p.list.title")} subtitle={t("s2p.list.subtitle")}
         actions={rights.manage && <Button onClick={() => nav("/s2p/new")}><Plus className="h-4 w-4" /> {t("s2p.list.add")}</Button>} />
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {stats.map((s) => (
