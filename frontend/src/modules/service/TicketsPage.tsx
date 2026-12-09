@@ -239,7 +239,8 @@ const fmtShort = (s: string) => {
 
 type Draft = { body: string; fix: string | null };
 
-type PaneTab = "talk" | "fixes" | "esims" | "payments" | "similar" | "info";
+type SideTab = "info" | "esims" | "payments" | "similar";
+type PaneTab = "talk" | "fixes" | SideTab;
 
 /** One ticket. Header with the few buttons that move it on; tabs for the conversation and the
  * customer's data; the customer and the ticket's settings in a side panel that can be hidden. */
@@ -254,8 +255,9 @@ function TicketPane({ id }: { id: string }) {
   const [resolving, setResolving] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [panelOff, setPanelOff] = useStoredFlag("kkbss.tickets.panelOff");
+  const [sideTab, setSideTab] = useState<SideTab>("info");
   const replyRef = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => { setDraft({ body: "", fix: null }); setInternal(false); setNote(null); setTab("talk"); }, [id]);
+  useEffect(() => { setDraft({ body: "", fix: null }); setInternal(false); setNote(null); setTab("talk"); setSideTab("info"); }, [id]);
 
   const done = (x: Ticket) => {
     qc.setQueryData(tkeys.one(id), x);
@@ -307,16 +309,27 @@ function TicketPane({ id }: { id: string }) {
   const onSolve = (s: Suggestion) => { setDraft({ body: s.reply ?? "", fix: s.key }); setResolving(true); };
   const err = send.error ?? act.error ?? take.error ?? update.error ?? fix.error ?? escalate.error;
   const fixes = closed ? 0 : d.suggestions.length;
-  const tabs: { k: PaneTab; n?: number; only?: string }[] = [
-    { k: "talk" }, ...(fixes ? [{ k: "fixes" as const, n: fixes }] : []), { k: "esims", n: d.services.length }, { k: "payments", n: d.orders.length },
-    { k: "similar", n: d.similar.length }, { k: "info", only: "xl:hidden" },
+  // The customer's data (who they are, eSIMs, orders, past tickets) lives in the right panel's own
+  // tabs, next to the conversation. With the panel hidden, or on smaller screens, those tabs join the main ones.
+  const sideTabs: { k: SideTab; n?: number }[] = [
+    { k: "info" }, { k: "esims", n: d.services.length }, { k: "payments", n: d.orders.length }, { k: "similar", n: d.similar.length },
   ];
-  const side = (
-    <>
-      <CustomerCard tk={tk} />
-      <TicketDetails tk={tk} work={work && !closed} onUpdate={(b) => update.mutate(b)} onStatus={(s) => act.mutate({ status: s })}
-        onEscalate={(r) => escalate.mutate(r)} />
-    </>
+  const tabs: { k: PaneTab; n?: number; only?: string }[] = [
+    { k: "talk" }, ...(fixes ? [{ k: "fixes" as const, n: fixes }] : []), ...sideTabs.map((x) => ({ ...x, only: panelOff ? undefined : "xl:hidden" })),
+  ];
+  const togglePanel = () => {
+    if (panelOff && tab !== "talk" && tab !== "fixes") { setSideTab(tab); setTab("talk"); }
+    setPanelOff(!panelOff);
+  };
+  const sideBody = (k: SideTab) => (
+    k === "info" ? (
+      <div className="space-y-5">
+        <CustomerCard tk={tk} />
+        <TicketDetails tk={tk} work={work && !closed} onUpdate={(b) => update.mutate(b)} onStatus={(s) => act.mutate({ status: s })}
+          onEscalate={(r) => escalate.mutate(r)} />
+      </div>
+    ) : k === "esims" ? <Esims tk={tk} work={work} busy={fix.isPending} onFix={onFix} onPick={(sid) => update.mutate({ service_id: sid })} />
+      : k === "payments" ? <Payments tk={tk} /> : <SimilarList tk={tk} />
   );
 
   return (
@@ -344,7 +357,7 @@ function TicketPane({ id }: { id: string }) {
             {work && !mine && !closed && <Button className="px-3 py-1.5 text-sm" busy={take.isPending} onClick={() => take.mutate()}><Hand className="size-4" /><span className="hidden sm:inline">{t("support.take")}</span></Button>}
             {work && !closed && <Button variant="secondary" className="px-3 py-1.5 text-sm" busy={act.isPending} onClick={() => setResolving(true)}><CheckCircle2 className="size-4 text-emerald-600" /><span className="hidden sm:inline">{t("support.solve")}</span></Button>}
             {work && closed && <Button variant="secondary" className="px-3 py-1.5 text-sm" busy={act.isPending} onClick={() => act.mutate({ status: "open" })}><RotateCcw className="size-4" />{t("support.reopen")}</Button>}
-            <button type="button" onClick={() => setPanelOff(!panelOff)} className={cx(iconBtn, "max-xl:hidden", !panelOff && "bg-slate-100 text-slate-800")}
+            <button type="button" onClick={togglePanel} className={cx(iconBtn, "max-xl:hidden", !panelOff && "bg-slate-100 text-slate-800")}
               title={t(panelOff ? "support.focus.showPanel" : "support.focus.hidePanel")} aria-label={t(panelOff ? "support.focus.showPanel" : "support.focus.hidePanel")} aria-pressed={!panelOff}>
               {panelOff ? <PanelRightOpen className="size-[18px]" /> : <PanelRightClose className="size-[18px]" />}
             </button>
@@ -384,10 +397,7 @@ function TicketPane({ id }: { id: string }) {
               </div>
             )}
             {tab === "fixes" && <Suggestions tk={tk} work={work} busy={fix.isPending} onUse={useReply} onFix={onFix} onSolve={onSolve} />}
-            {tab === "esims" && <Esims tk={tk} work={work} busy={fix.isPending} onFix={onFix} onPick={(sid) => update.mutate({ service_id: sid })} />}
-            {tab === "payments" && <Payments tk={tk} />}
-            {tab === "similar" && <SimilarList tk={tk} />}
-            {tab === "info" && <div className="space-y-5">{side}</div>}
+            {tab !== "talk" && tab !== "fixes" && sideBody(tab)}
           </div>
 
           {work && tab === "talk" && (
@@ -411,8 +421,17 @@ function TicketPane({ id }: { id: string }) {
 
         {/* side: the customer at a glance and the ticket's settings (a tab on smaller screens) */}
         {!panelOff && (
-          <aside className="hidden w-[320px] shrink-0 space-y-5 overflow-y-auto border-l border-slate-100 bg-slate-50/50 p-5 xl:block 2xl:w-[340px]">
-            {side}
+          <aside className="hidden w-[40%] min-w-[380px] max-w-[680px] shrink-0 flex-col border-l border-slate-100 bg-slate-50/50 xl:flex" data-tour="ticket-panel">
+            <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-slate-100 px-3" role="tablist">
+              {sideTabs.map(({ k, n }) => (
+                <button key={k} type="button" role="tab" aria-selected={sideTab === k} onClick={() => setSideTab(k)}
+                  className={cx("-mb-px shrink-0 border-b-2 px-3 py-2.5 text-sm font-medium", sideTab === k ? "border-brand text-slate-900" : "border-transparent text-slate-500 hover:text-slate-800")}>
+                  {t(`support.tab.${k}`)}
+                  {n != null && <span className={cx("ml-1.5 rounded-full px-1.5 text-xs tabular-nums", sideTab === k ? "bg-brand/10 text-brand-ink" : "bg-slate-100 text-slate-500")}>{n}</span>}
+                </button>
+              ))}
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-5">{sideBody(sideTab)}</div>
           </aside>
         )}
       </div>
