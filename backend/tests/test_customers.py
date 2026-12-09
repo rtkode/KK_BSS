@@ -310,6 +310,8 @@ def test_data_settings_per_shop(admin: Session) -> None:
     items = {i["key"]: i for i in admin.get(f"/api/v1/partners/{aid}").json()["onboarding"]}
     assert items["customer_data"]["ok"] is True and items["shop"]["ok"] is False
     assert items["customer_data"]["target"] == "tab:storefront"
+    # ...and whether its shop can take payments yet.
+    assert items["payments"]["ok"] is False and items["payments"]["target"] == "tab:payments"
     items = {i["key"]: i for i in admin.get(f"/api/v1/partners/{bid}").json()["onboarding"]}
     assert items["customer_data"]["ok"] is False
 

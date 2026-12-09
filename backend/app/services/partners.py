@@ -31,6 +31,7 @@ from app.models import (
     Supplier,
     Tenant,
     TenantModule,
+    TenantPaymentGateway,
     TenantProfile,
     TenantStatus,
     TenantSupplier,
@@ -403,6 +404,16 @@ def onboarding(db: Session, tenant: Tenant, p: TenantProfile | None) -> list[Onb
         # What its shop asks customers: its own settings (the default is the account above's).
         own = db.get(CustomerDataSettings, tenant.id) is not None
         items.append(OnboardItem("customer_data", "live", own, False, "tab:storefront"))
+        # A shop takes money through a payment gateway the account has switched on.
+        paying = db.scalar(
+            select(TenantPaymentGateway.id)
+            .where(
+                TenantPaymentGateway.tenant_id == tenant.id,
+                TenantPaymentGateway.status == "active",
+            )
+            .limit(1)
+        )
+        items.append(OnboardItem("payments", "live", paying is not None, False, "tab:payments"))
     if "inventory" in on and assigned_supplier_ids(db, tenant.id):
         sims = db.scalar(select(SimCard.id).where(SimCard.partner_id == tenant.id).limit(1))
         items.append(OnboardItem("stock", "live", sims is not None, False, "tab:stock"))

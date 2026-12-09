@@ -3509,6 +3509,11 @@
       "next": "Siguiente: {item}",
       "continue": "Continuar configuración",
       "activate": "Revisar y activar",
+      "locked": "Nadie puede iniciar sesión hasta que se active",
+      "leftTitle_one": "Queda {count} cosa por hacer",
+      "leftTitle_other": "Quedan {count} cosas por hacer",
+      "showAll": "Todos los pasos ({done} hechos)",
+      "hideAll": "Solo lo pendiente",
       "required": "Obligatorio",
       "stage": {
         "profile": "Perfil",
@@ -3592,6 +3597,10 @@
         "stock": {
           "title": "Stock de SIM",
           "hint": "Asígnale stock de SIM de sus proveedores."
+        },
+        "payments": {
+          "title": "Pagos configurados",
+          "hint": "Activa una pasarela de pago para que su tienda pueda cobrar."
         }
       }
     },

@@ -3243,6 +3243,11 @@
       "next": "Next: {item}",
       "continue": "Continue setup",
       "activate": "Review and activate",
+      "locked": "Nobody can sign in until it is activated",
+      "leftTitle_one": "{count} thing left to do",
+      "leftTitle_other": "{count} things left to do",
+      "showAll": "All steps ({done} done)",
+      "hideAll": "Only what's left",
       "required": "Required",
       "stage": {
         "profile": "Profile",
@@ -3326,6 +3331,10 @@
         "stock": {
           "title": "SIM stock",
           "hint": "Give it SIM stock from its suppliers."
+        },
+        "payments": {
+          "title": "Payments set up",
+          "hint": "Switch on a payment gateway so its shop can take payments."
         }
       }
     },

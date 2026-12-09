@@ -97,13 +97,14 @@ export function PartnerPage() {
         {p.live_api_approved && <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700 ring-1 ring-sky-200">{t("network.liveApi")}</span>}
         {pr.activated_at && <span className="text-xs text-slate-500">{t("partners.page.liveSince", { date: new Date(pr.activated_at).toLocaleDateString(getLanguage()) })}</span>}
       </div>
-      {p.status === "onboarding" && (
+      {/* On the overview the onboarding panel says this, with what is left. */}
+      {p.status === "onboarding" && tab !== "overview" && (
         <div className="mb-5 flex items-start gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
           <Lock className="mt-0.5 size-4 shrink-0" /><span className="flex-1">{t("partners.wizard.lockedNote")}</span>
         </div>
       )}
       {p.status === "suspended" && <div className="mb-5"><Alert>{t("network.suspendedNote")}</Alert></div>}
-      {p.depth > 0 && p.type !== "platform" && !p.rate_card && tab !== "rates" && (
+      {p.depth > 0 && p.type !== "platform" && !p.rate_card && tab !== "rates" && !(tab === "overview" && p.status === "onboarding") && (
         <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-900 ring-1 ring-red-200">
           <Coins className="size-4 shrink-0" />
           <span className="flex-1">{p.status === "onboarding" ? t("prates.flag.onboarding") : t("prates.flag.live")}</span>
@@ -111,6 +112,9 @@ export function PartnerPage() {
         </div>
       )}
       {(setStatus.error || discard.error) && <div className="mb-4"><Alert>{(setStatus.error ?? discard.error)!.message}</Alert></div>}
+
+      {/* What is still left to onboard comes first, above the tabs, with a way into each item. */}
+      {tab === "overview" && <OnboardingPanel className="mb-5" p={p} tabs={tabs} goTab={(x) => setParams({ tab: x })} />}
 
       {/* Tabs in three labelled groups that wrap, so all of them fit without scrolling. */}
       <nav data-tour="partner-tabs" aria-label={t("partners.tabGroups.label")} className="mb-6 flex flex-wrap gap-x-6 gap-y-3 rounded-2xl border border-slate-200/80 bg-white/70 p-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
@@ -132,7 +136,7 @@ export function PartnerPage() {
         })}
       </nav>
 
-      {tab === "overview" && <Overview p={p} onSaved={onSaved} goTab={(x) => setParams({ tab: x })} tabs={tabs} />}
+      {tab === "overview" && <Overview p={p} onSaved={onSaved} goTab={(x) => setParams({ tab: x })} />}
       {tab === "access" && <AccessTab p={p} onSaved={onSaved} />}
       {tab === "suppliers" && <SuppliersTab p={p} onSaved={onSaved} />}
       {tab === "rates" && <PartnerRatesPanel p={p} />}
@@ -190,7 +194,7 @@ function Facts({ rows }: { rows: [string, ReactNode][] }) {
   );
 }
 
-function Overview({ p, onSaved, goTab, tabs }: { p: Partner; onSaved: (p: Partner) => void; goTab: (t: Tab) => void; tabs: readonly Tab[] }) {
+function Overview({ p, onSaved, goTab }: { p: Partner; onSaved: (p: Partner) => void; goTab: (t: Tab) => void }) {
   const t = useT();
   const qc = useQueryClient();
   const pr = p.profile;
@@ -212,7 +216,6 @@ function Overview({ p, onSaved, goTab, tabs }: { p: Partner; onSaved: (p: Partne
 
   return (
     <div className="space-y-5">
-      <OnboardingPanel p={p} tabs={tabs} goTab={(x) => goTab(x as Tab)} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {tiles.map((x) => (
           <button key={x.label} type="button" disabled={!x.tab} onClick={() => x.tab && goTab(x.tab)}

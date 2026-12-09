@@ -1,4 +1,5 @@
-import { ArrowRight, CircleCheck, Circle, PartyPopper, Rocket } from "lucide-react";
+import { ArrowRight, ChevronDown, CircleCheck, Circle, Lock, Rocket } from "lucide-react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useT } from "@/i18n";
 import { Button, cx } from "@/ui";
@@ -15,7 +16,7 @@ function Ring({ done, total }: { done: number; total: number }) {
   const c = 2 * Math.PI * r;
   const full = pct === 100;
   return (
-    <div className="relative grid size-[5.5rem] shrink-0 place-items-center">
+    <div className="relative grid size-16 shrink-0 place-items-center">
       <svg viewBox="0 0 72 72" className="absolute inset-0 -rotate-90" aria-hidden>
         <circle cx="36" cy="36" r={r} fill="none" strokeWidth="7" className="stroke-slate-100" />
         <circle cx="36" cy="36" r={r} fill="none" strokeWidth="7" strokeLinecap="round"
@@ -23,26 +24,30 @@ function Ring({ done, total }: { done: number; total: number }) {
           className={cx("transition-[stroke-dashoffset] duration-700", full ? "stroke-emerald-500" : "stroke-[var(--brand-primary)]")} />
       </svg>
       <div className="text-center leading-none">
-        <div className={cx("text-xl font-semibold tabular-nums", full ? "text-emerald-600" : "text-slate-900")}>{pct}%</div>
+        <div className={cx("text-base font-semibold tabular-nums", full ? "text-emerald-600" : "text-slate-900")}>{pct}%</div>
       </div>
     </div>
   );
 }
 
 /**
- * The partner's onboarding at a glance: what is done and what is left, grouped by stage, with
- * a link to where each missing item is filled in. Required items are the ones activation checks.
+ * The partner's onboarding, kept short: progress, the one button that moves it forward, and only
+ * the items still left (required first). The full checklist by stage opens on demand. Hidden once
+ * everything is done. Required items are the ones activation checks.
  */
-export function OnboardingPanel({ p, goTab, tabs }: { p: Partner; goTab: (tab: string) => void; tabs: readonly string[] }) {
+export function OnboardingPanel({ p, goTab, tabs, className }: { p: Partner; goTab: (tab: string) => void; tabs: readonly string[]; className?: string }) {
   const t = useT();
   const nav = useNavigate();
+  const [all, setAll] = useState(false);
   const items = p.onboarding ?? [];
-  if (!items.length) return null;
   const done = items.filter((i) => i.ok).length;
   const requiredLeft = items.filter((i) => i.required && !i.ok && i.key !== "activated");
   const left = items.filter((i) => !i.ok);
   const onboarding = p.status === "onboarding";
   const next = requiredLeft[0] ?? left.find((i) => i.key !== "activated" || !requiredLeft.length);
+
+  // A finished onboarding leaves nothing to do, so the panel steps aside.
+  if (!items.length || !left.length) return null;
 
   const reachable = (i: Item) => {
     const [kind, where] = i.target.split(":") as [string, string];
@@ -56,29 +61,58 @@ export function OnboardingPanel({ p, goTab, tabs }: { p: Partner; goTab: (tab: s
     else goTab(where);
   };
 
-  const headline = left.length === 0
-    ? t("partners.onboard.complete")
-    : onboarding
+  const headline = onboarding
       ? requiredLeft.length ? t("partners.onboard.requiredLeft", { count: requiredLeft.length }) : t("partners.onboard.ready")
       : t("partners.onboard.liveLeft", { count: left.length });
 
+  // Only what's left is listed. The whole checklist, done items included, sits behind a toggle.
+  const order = (i: Item) => (i.required ? 0 : 1) + (i.key === "activated" ? 2 : 0);
+  // While it is being set up, going live and what follows it (users, first sign-in) wait for
+  // the Activate button above, so the list keeps to what can be done now.
+  const afterLive = new Set(["activated", "users", "signed_in"]);
+  const todo = left.filter((i) => !onboarding || !afterLive.has(i.key)).sort((a, b) => order(a) - order(b));
+  const row = (i: Item, compact: boolean) => {
+    const go = !i.ok && reachable(i);
+    const body = (
+      <>
+        {i.ok
+          ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-500" />
+          : <Circle className={cx("mt-0.5 size-4 shrink-0", i.required ? "text-amber-500" : "text-slate-300")} />}
+        <span className="min-w-0 flex-1">
+          <span className={cx("block text-sm", i.ok ? "text-slate-500" : "font-medium text-slate-800")}>
+            {t(`partners.onboard.item.${i.key}.title`)}
+            {!i.ok && i.required && <span className="ml-1.5 rounded bg-amber-50 px-1 py-px align-middle text-[10px] font-semibold uppercase tracking-wide text-amber-700">{t("partners.onboard.required")}</span>}
+          </span>
+          {!i.ok && <span className={cx("block text-xs leading-snug text-slate-500", compact && "truncate")}>{t(`partners.onboard.item.${i.key}.hint`)}</span>}
+        </span>
+        {go && <ArrowRight className="mt-0.5 size-3.5 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-brand" />}
+      </>
+    );
+    return (
+      <li key={i.key}>
+        {go ? (
+          <button type="button" onClick={() => open(i)} title={compact ? t(`partners.onboard.item.${i.key}.hint`) : undefined}
+            className="group -mx-2 flex w-[calc(100%+1rem)] items-start gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-slate-50">{body}</button>
+        ) : (
+          <div className="-mx-2 flex items-start gap-2 px-2 py-1.5" title={compact && !i.ok ? t(`partners.onboard.item.${i.key}.hint`) : undefined}>{body}</div>
+        )}
+      </li>
+    );
+  };
+
   return (
-    <section className="shadow-card overflow-hidden rounded-2xl border border-slate-200/80 bg-white" aria-labelledby="onboarding-title">
-      <div className="flex flex-wrap items-center gap-5 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 to-white px-6 py-5">
+    <section className={cx("shadow-card overflow-hidden rounded-2xl border border-slate-200/80 bg-white", className)} aria-labelledby="onboarding-title">
+      <div className="flex flex-wrap items-center gap-4 px-5 py-4">
         <Ring done={done} total={items.length} />
         <div className="min-w-0 flex-1 basis-56">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500" id="onboarding-title">{t("partners.onboard.title")}</p>
-          <h2 className="mt-1 text-lg font-semibold text-slate-900">{headline}</h2>
+          <h2 className="mt-0.5 text-base font-semibold text-slate-900">{headline}</h2>
           <p className="mt-0.5 text-sm text-slate-500">
             {t("partners.onboard.counts", { done, total: items.length })}
-            {next && left.length > 0 && <> · {t("partners.onboard.next", { item: t(`partners.onboard.item.${next.key}.title`) })}</>}
+            {onboarding && <> · <Lock className="inline size-3.5 -translate-y-px" /> {t("partners.onboard.locked")}</>}
           </p>
         </div>
-        {left.length === 0 ? (
-          <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-700 ring-1 ring-emerald-200">
-            <PartyPopper className="size-4" />{t("partners.onboard.allDone")}
-          </span>
-        ) : onboarding && p.rights.manage ? (
+        {onboarding && p.rights.manage ? (
           requiredLeft.length
             ? <Button onClick={() => next && open(next)}>{t("partners.onboard.continue")}<ArrowRight className="size-4" /></Button>
             : <Button onClick={() => nav(`/network/${p.id}/setup?step=review`)}><Rocket className="size-4" />{t("partners.onboard.activate")}</Button>
@@ -86,56 +120,38 @@ export function OnboardingPanel({ p, goTab, tabs }: { p: Partner; goTab: (tab: s
           <Button variant="secondary" onClick={() => open(next)}>{t(`partners.onboard.item.${next.key}.title`)}<ArrowRight className="size-4" /></Button>
         ) : null}
       </div>
-      <div className="grid gap-px bg-slate-100 sm:grid-cols-2 xl:grid-cols-4">
-        {STAGES.map((stage) => {
-          const mine = items.filter((i) => i.stage === stage);
-          if (!mine.length) return null;
-          const ok = mine.filter((i) => i.ok).length;
-          const all = ok === mine.length;
-          return (
-            <div key={stage} className="bg-white px-5 py-4">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-slate-900">{t(`partners.onboard.stage.${stage}`)}</h3>
-                <span className={cx("rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums", all ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600")}>
-                  {ok}/{mine.length}
-                </span>
-              </div>
-              <div className="mb-3 h-1 overflow-hidden rounded-full bg-slate-100">
-                <div className={cx("h-full rounded-full", all ? "bg-emerald-500" : "bg-brand")} style={{ width: `${(ok / mine.length) * 100}%` }} />
-              </div>
-              <ul className="space-y-1">
-                {mine.map((i) => {
-                  const go = !i.ok && reachable(i);
-                  const body = (
-                    <>
-                      {i.ok
-                        ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-emerald-500" />
-                        : <Circle className={cx("mt-0.5 size-4 shrink-0", i.required ? "text-amber-500" : "text-slate-300")} />}
-                      <span className="min-w-0 flex-1">
-                        <span className={cx("block text-sm", i.ok ? "text-slate-500" : "font-medium text-slate-800")}>
-                          {t(`partners.onboard.item.${i.key}.title`)}
-                          {!i.ok && i.required && <span className="ml-1.5 rounded bg-amber-50 px-1 py-px align-middle text-[10px] font-semibold uppercase tracking-wide text-amber-700">{t("partners.onboard.required")}</span>}
-                        </span>
-                        {!i.ok && <span className="block text-xs leading-snug text-slate-500">{t(`partners.onboard.item.${i.key}.hint`)}</span>}
-                      </span>
-                      {go && <ArrowRight className="mt-0.5 size-3.5 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-brand" />}
-                    </>
-                  );
-                  return (
-                    <li key={i.key}>
-                      {go ? (
-                        <button type="button" onClick={() => open(i)} className="group -mx-2 flex w-[calc(100%+1rem)] items-start gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-slate-50">{body}</button>
-                      ) : (
-                        <div className="-mx-2 flex items-start gap-2 px-2 py-1.5">{body}</div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          );
-        })}
+      <div className="border-t border-slate-100 px-5 py-3">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">{todo.length > 0 && t("partners.onboard.leftTitle", { count: todo.length })}</h3>
+          <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)}
+            className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-900">
+            {all ? t("partners.onboard.hideAll") : t("partners.onboard.showAll", { done })}
+            <ChevronDown className={cx("size-3.5 transition", all && "rotate-180")} />
+          </button>
+        </div>
+        {!all && todo.length > 0 && <ul className="mt-1.5 grid gap-x-6 sm:grid-cols-2 xl:grid-cols-3">{todo.map((i) => row(i, true))}</ul>}
       </div>
+      {all && (
+        <div className="grid gap-px border-t border-slate-100 bg-slate-100 sm:grid-cols-2 xl:grid-cols-4">
+          {STAGES.map((stage) => {
+            const mine = items.filter((i) => i.stage === stage);
+            if (!mine.length) return null;
+            const ok = mine.filter((i) => i.ok).length;
+            const full = ok === mine.length;
+            return (
+              <div key={stage} className="bg-white px-5 py-4">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-slate-900">{t(`partners.onboard.stage.${stage}`)}</h3>
+                  <span className={cx("rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums", full ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600")}>
+                    {ok}/{mine.length}
+                  </span>
+                </div>
+                <ul className="space-y-0.5">{mine.map((i) => row(i, false))}</ul>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }
