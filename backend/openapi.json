@@ -45418,6 +45418,17 @@
               }
             ],
             "title": "Template"
+          },
+          "chatbot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chatbot"
           }
         },
         "type": "object",

@@ -29,6 +29,7 @@ from app.models import (
     Wallet,
 )
 from app.models.base import utcnow
+from app.services import storefronts as shops
 from app.services import wallets
 
 from .router import ViewCtx
@@ -47,6 +48,8 @@ class HubShop(BaseModel):
     name: str | None
     domain: str | None
     template: str | None
+    # The chatbot the shop's pages show now (Storefronts chat switch), if any.
+    chatbot: str | None = None
 
 
 class HubCustomers(BaseModel):
@@ -121,6 +124,7 @@ def partner_hub(tenant_id: uuid.UUID, db: DbDep, ctx: ViewCtx) -> PartnerHub:
             name=(s.display_name if s else None) or t.name,
             domain=s.domain if s else None,
             template=s.template.name if s and s.template else None,
+            chatbot=bot.name if (bot := shops.chat_bot(db, s)) else None,
         )
     if can("customers.view"):
         out.customers = HubCustomers(

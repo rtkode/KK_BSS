@@ -107,7 +107,7 @@ export function PartnerHub({ p, tabs, goTab }: { p: Partner; tabs: readonly stri
         const state = !s ? "—" : !s.exists ? t("partners.hub.storefront.none") : s.enabled ? t("partners.hub.storefront.open") : t("partners.hub.storefront.closed");
         return {
           value: state,
-          sub: s ? (s.domain ?? s.template ?? t("partners.hub.storefront.pick")) : t("partners.hub.loading"),
+          sub: s ? [s.domain ?? s.template ?? t("partners.hub.storefront.pick"), s.exists ? t(s.chatbot ? "partners.hub.storefront.chatOn" : "partners.hub.storefront.chatOff", { name: s.chatbot ?? "" }) : null].filter(Boolean).join(" · ") : t("partners.hub.loading"),
           warn: !!s && !s.enabled,
           action: can("storefront.view") ? { label: t("partners.hub.storefront.edit"), to: `/storefronts/${p.id}` } : undefined,
         };

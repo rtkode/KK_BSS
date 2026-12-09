@@ -13884,6 +13884,8 @@ export interface components {
             domain: string | null;
             /** Template */
             template: string | null;
+            /** Chatbot */
+            chatbot?: string | null;
         };
         /** HubTokens */
         HubTokens: {

@@ -3587,7 +3587,9 @@
         "open": "Open",
         "closed": "Closed",
         "pick": "Pick a template to start",
-        "edit": "Edit shop"
+        "edit": "Edit shop",
+        "chatOn": "chatbot on",
+        "chatOff": "chatbot off"
       },
       "customers": {
         "sub": "{active} active eSIMs",
@@ -5543,7 +5545,10 @@
       "setUpBot": "Set one up",
       "switch": "Chatbot on {name}'s shop",
       "which": "Bot",
-      "firstLive": "First live ({name})"
+      "firstLive": "First live ({name})",
+      "title": "Chatbot on the shop",
+      "hint": "When on, the shop shows this account's chatbot. It answers with the account's own customers, eSIMs, tickets and knowledge base.",
+      "serverOld": "Restart the server after updating (migrate first)"
     }
   },
   "payments": {

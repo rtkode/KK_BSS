@@ -10,6 +10,7 @@ import { Alert, Badge, Button, Card, Check, Field, Select, Spinner, cx, fmtDate 
 import { PartnerLogo } from "@/modules/network/partners";
 import { Segmented } from "@/modules/catalogues/CataloguesPage";
 import { CustomerDataSettings } from "./CustomerData";
+import { ShopChatRow } from "./ShopChat";
 import {
   groupFields, initialValue, useShopSaved, useStorefront, useTemplates,
   type SettingField, type Storefront, type Template,
@@ -182,6 +183,9 @@ export function ShopSetup({ tenantId }: { tenantId: string }) {
       </div>
 
       <aside className="space-y-5">
+        <Card title={t("storefronts.chat.title")}>
+          <ShopChatRow a={s.account} canManage={s.can_manage} boxed />
+        </Card>
         <StatusCard s={s} dirty={dirty} busy={status.isPending} previewing={preview.isPending}
           onStatus={(v) => status.mutate(v)} onPreview={() => preview.mutate()} />
         {(status.error || preview.error) && <Alert>{(status.error ?? preview.error)!.message}</Alert>}

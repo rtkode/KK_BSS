@@ -3855,7 +3855,9 @@
         "open": "Abierta",
         "closed": "Cerrada",
         "pick": "Elige una plantilla para empezar",
-        "edit": "Editar tienda"
+        "edit": "Editar tienda",
+        "chatOn": "chatbot activo",
+        "chatOff": "chatbot apagado"
       },
       "customers": {
         "sub": "{active} eSIM activas",
@@ -5811,7 +5813,10 @@
       "setUpBot": "Configurar uno",
       "switch": "Chatbot en la tienda de {name}",
       "which": "Bot",
-      "firstLive": "Primero publicado ({name})"
+      "firstLive": "Primero publicado ({name})",
+      "title": "Chatbot en la tienda",
+      "hint": "Si está activo, la tienda muestra el chatbot de esta cuenta. Responde con los clientes, eSIM, tickets y base de conocimiento de la propia cuenta.",
+      "serverOld": "Reinicia el servidor tras actualizar (migra primero)"
     }
   },
   "payments": {
