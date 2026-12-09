@@ -236,59 +236,77 @@ def _text(f: SettingField | SubField, v: Any, limit: int) -> str | None:
     return str(v)
 
 
-def clean_settings(m: Manifest, values: dict[str, Any]) -> dict[str, Any]:
+def clean_settings(m: Manifest, values: dict[str, Any], *, keep_what_fits: bool = False
+                   ) -> dict[str, Any]:  # fmt: skip
     """The values a partner typed, checked against the template's settings. Unknown keys are
-    dropped; empty values are left out so the template's default shows."""
+    dropped; empty values are left out so the template's default shows. With `keep_what_fits`
+    (the shop is moving to another template, so the values were written for the old one), a
+    value the new template can't take is dropped instead of refused."""
     out: dict[str, Any] = {}
     for f in m.settings:
         if f.key not in values:
             continue
-        v = values[f.key]
-        if f.type in ("text", "textarea", "url"):
-            v = _text(f, v, f.limit)
-        elif f.type == "email":
-            v = _text(f, v, 254)
-            if v and not EMAIL.match(v):
-                raise TemplateError(f"{f.label}: write an email address.")
-        elif f.type == "phone":
-            v = _text(f, v, 30)
-            if v and not PHONE.match(v):
-                raise TemplateError(f"{f.label}: write a phone number (digits, +, spaces).")
-        elif f.type == "color":
-            v = _text(f, v, 7)
-            if v and not COLOR.match(v):
-                raise TemplateError(f"{f.label}: a colour is written #RRGGBB.")
-        elif f.type == "boolean":
-            if v is not None and not isinstance(v, bool):
-                raise TemplateError(f"{f.label}: on or off.")
-        elif f.type == "select":
-            if v in (None, ""):
-                v = None
-            elif v not in f.options:
-                raise TemplateError(f"{f.label}: pick one of {', '.join(f.options)}.")
-        elif f.type == "list":
-            if v is None:
+        try:
+            v = _clean_setting(f, values[f.key])
+        except TemplateError:
+            if keep_what_fits:
                 continue
-            if not isinstance(v, list):
-                raise TemplateError(f"{f.label}: a list of rows.")
-            if len(v) > f.max_items:
-                raise TemplateError(f"{f.label}: at most {f.max_items} rows.")
-            rows = []
-            for row in v:
-                if not isinstance(row, dict):
-                    raise TemplateError(f"{f.label}: each row has its own fields.")
-                clean = {}
-                for sub in f.fields:
-                    limit = sub.max_length or (2000 if sub.type == "textarea" else 300)
-                    t = _text(sub, row.get(sub.key), limit)
-                    if t is not None:
-                        clean[sub.key] = t
-                if clean:
-                    rows.append(clean)
-            v = rows
+            raise
         if v is not None:
             out[f.key] = v
     return out
+
+
+def _clean_setting(f: SettingField, v: Any) -> Any:
+    """One setting's value, checked (None: left out)."""
+    if f.type in ("text", "textarea", "url"):
+        v = _text(f, v, f.limit)
+    elif f.type == "email":
+        v = _text(f, v, 254)
+        if v and not EMAIL.match(v):
+            raise TemplateError(f"{f.label}: write an email address.")
+    elif f.type == "phone":
+        v = _text(f, v, 30)
+        if v and not PHONE.match(v):
+            raise TemplateError(f"{f.label}: write a phone number (digits, +, spaces).")
+    elif f.type == "color":
+        v = _text(f, v, 7)
+        if v and not COLOR.match(v):
+            raise TemplateError(f"{f.label}: a colour is written #RRGGBB.")
+    elif f.type == "boolean":
+        if v is not None and not isinstance(v, bool):
+            raise TemplateError(f"{f.label}: on or off.")
+    elif f.type == "select":
+        # Same choice in another case (one template's "Ticket" is another's "ticket").
+        match = next((o for o in f.options if isinstance(v, str) and o.lower() == v.lower()),
+                     None)  # fmt: skip
+        if v in (None, ""):
+            v = None
+        elif match is not None:
+            v = match
+        else:
+            raise TemplateError(f"{f.label}: pick one of {', '.join(f.options)}.")
+    elif f.type == "list":
+        if v is None:
+            return None
+        if not isinstance(v, list):
+            raise TemplateError(f"{f.label}: a list of rows.")
+        if len(v) > f.max_items:
+            raise TemplateError(f"{f.label}: at most {f.max_items} rows.")
+        rows = []
+        for row in v:
+            if not isinstance(row, dict):
+                raise TemplateError(f"{f.label}: each row has its own fields.")
+            clean = {}
+            for sub in f.fields:
+                limit = sub.max_length or (2000 if sub.type == "textarea" else 300)
+                t = _text(sub, row.get(sub.key), limit)
+                if t is not None:
+                    clean[sub.key] = t
+            if clean:
+                rows.append(clean)
+        v = rows
+    return v
 
 
 def effective_settings(m: Manifest, values: dict[str, Any] | None) -> dict[str, Any]:
