@@ -465,6 +465,25 @@ def _fix_history(db: Session, handler: uuid.UUID, kind: str) -> dict[str, tuple[
     return {k: (int(n), float(r) if r is not None else None) for k, n, r in rows if k}
 
 
+def written_for(
+    rows: list[KnowledgeArticle], cat_name: str | None, kind: str | None, sub: str | None
+) -> list[KnowledgeArticle]:
+    """Help articles written for a problem: in its category (by name, or tagged with the
+    category's kind, as the standard library articles are), and tagged with its choice ("No
+    signal") when there are such articles."""
+    names = {x.lower() for x in (cat_name, kind) if x}
+    if not names:
+        return []
+    same = [
+        a
+        for a in rows
+        if (a.category or "").lower() in names or {x.lower() for x in a.tags or []} & names
+    ]
+    sub = (sub or "").strip().lower()
+    exact = [a for a in same if sub and sub in {x.lower() for x in a.tags or []}]
+    return exact or same
+
+
 def diagnose(db: Session, settings: Settings, t: SupportTicket) -> Diagnosis:
     customer = db.get(Customer, t.customer_id) if t.customer_id else None
     service = db.get(CustomerService, t.service_id) if t.service_id else None
@@ -890,14 +909,25 @@ def diagnose(db: Session, settings: Settings, t: SupportTicket) -> Diagnosis:
             )
         )
     )
-    for h in sb.search_knowledge(rows, f"{t.subject} {t.description}", limit=2):
+    query = f"{t.subject} {t.description}"
+    cat = db.get(SupportCategory, t.category_id) if t.category_id else None
+    mine = written_for(rows, cat.name if cat else None, t.kind, t.subcategory)
+    hits = sb.search_knowledge(mine, query, limit=1)
+    hits += [
+        h
+        for h in sb.search_knowledge(rows, query, limit=2)
+        if all(h.article.id != x.article.id for x in hits)
+    ]
+    for i, h in enumerate(hits[:2]):
+        # An article written for this problem (its category and choice) comes first.
+        bonus = 10 if i == 0 and h.article in mine else 0
         out.append(
             Suggestion(
                 f"kb:{h.article.id}",
                 h.article.title,
                 h.snippet[:240],
                 "info",
-                15 + min(h.score, 10),
+                15 + min(h.score, 10) + bonus,
                 reply=h.snippet + (f"\n\nMore: {h.article.url}" if h.article.url else ""),
                 url=h.article.url,
             )

@@ -67,6 +67,10 @@ def create_tenant(
             )
         )
     db.flush()
+
+    from app.services import knowledge_library
+
+    knowledge_library.seed(db, tenant.id)  # the standard eSIM help articles
     return tenant
 
 
