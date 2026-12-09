@@ -82,7 +82,7 @@ export const partnerPage: Tour = {
     { id: "intro", target: HEADER, at: tab("overview") },
     { id: "actions", target: ACTIONS, at: tab("overview"), optional: true },
     { id: "onboarding", target: { text: "partners.onboard.title", sel: "h2, h3, p", closest: "section, div.rounded-2xl" }, at: tab("overview"), optional: true },
-    { id: "tabs", target: 'nav[aria-label] button[aria-current="page"]', at: tab("overview"), padding: 4 },
+    { id: "tabs", target: '[data-tour="partner-hub"]', at: tab("overview"), padding: 4 },
     { id: "groupAccount", target: partnerTab("access"), at: tab("overview"), optional: true },
     { id: "groupCommercial", target: partnerTab("rates"), at: tab("overview"), optional: true },
     { id: "groupSelling", target: partnerTab("catalogues"), at: tab("overview"), optional: true },

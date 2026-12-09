@@ -12661,6 +12661,49 @@
         }
       }
     },
+    "/api/v1/partners/{tenant_id}/hub": {
+      "get": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "Partner Hub",
+        "operationId": "partner_hub_api_v1_partners__tenant_id__hub_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerHub"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/partners/options": {
       "get": {
         "tags": [
@@ -44245,6 +44288,223 @@
         ],
         "title": "HourPoint"
       },
+      "HubCount": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "active": {
+            "type": "integer",
+            "title": "Active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "active"
+        ],
+        "title": "HubCount"
+      },
+      "HubCustomers": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "active_services": {
+            "type": "integer",
+            "title": "Active Services"
+          },
+          "kyc_waiting": {
+            "type": "integer",
+            "title": "Kyc Waiting"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "active_services",
+          "kyc_waiting"
+        ],
+        "title": "HubCustomers"
+      },
+      "HubMoney": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "amount"
+        ],
+        "title": "HubMoney"
+      },
+      "HubPayments": {
+        "properties": {
+          "gateways": {
+            "type": "integer",
+            "title": "Gateways"
+          },
+          "live": {
+            "type": "integer",
+            "title": "Live"
+          },
+          "orders_30d": {
+            "type": "integer",
+            "title": "Orders 30D"
+          },
+          "sales_30d": {
+            "items": {
+              "$ref": "#/components/schemas/HubMoney"
+            },
+            "type": "array",
+            "title": "Sales 30D"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gateways",
+          "live",
+          "orders_30d",
+          "sales_30d"
+        ],
+        "title": "HubPayments"
+      },
+      "HubShop": {
+        "properties": {
+          "exists": {
+            "type": "boolean",
+            "title": "Exists"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain"
+          },
+          "template": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exists",
+          "enabled",
+          "name",
+          "domain",
+          "template"
+        ],
+        "title": "HubShop"
+      },
+      "HubTokens": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "holders": {
+            "type": "integer",
+            "title": "Holders"
+          },
+          "balance": {
+            "type": "string",
+            "title": "Balance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "name",
+          "symbol",
+          "holders",
+          "balance"
+        ],
+        "title": "HubTokens"
+      },
+      "HubWallet": {
+        "properties": {
+          "exists": {
+            "type": "boolean",
+            "title": "Exists"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "balance": {
+            "type": "string",
+            "title": "Balance"
+          },
+          "reserved": {
+            "type": "string",
+            "title": "Reserved"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exists",
+          "currency",
+          "balance",
+          "reserved",
+          "state"
+        ],
+        "title": "HubWallet"
+      },
       "IccidOut": {
         "properties": {
           "slot": {
@@ -48962,6 +49222,82 @@
           "rights"
         ],
         "title": "PartnerDetail"
+      },
+      "PartnerHub": {
+        "properties": {
+          "catalogues": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HubCount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "promotions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HubCount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "storefront": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HubShop"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "customers": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HubCustomers"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payments": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HubPayments"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "wallet": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HubWallet"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tokens": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HubTokens"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "PartnerHub"
       },
       "PartnerKpis": {
         "properties": {

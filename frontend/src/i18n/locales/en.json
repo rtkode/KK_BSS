@@ -1273,7 +1273,7 @@
     "who": "Who can see it",
     "everyone": "Everyone who can sign in",
     "last": "Last",
-    "show": "Show in the menu",
+    "show": "Show {label}",
     "showHint": "Hidden items stay here so you can show them again later.",
     "icon": "Icon",
     "findIcon": "Find an icon",
@@ -1283,7 +1283,13 @@
     "pagesGo_one": "Its {count} page goes with it.",
     "pagesGo_other": "Its {count} pages go with it.",
     "screensKept": "The screens themselves are not affected.",
-    "keepPage": "To keep a page, move it to another module first."
+    "keepPage": "To keep a page, move it to another module first.",
+    "hide": "Hide {label}",
+    "hideModule": "Hide this module and its pages from the menu",
+    "hidePage": "Hide this page from the menu",
+    "showAgain": "Show it in the menu again",
+    "inHub": "Partner hub",
+    "inHubHint": "Opened from each partner's hub, so it stays out of the sidebar while Partner network is shown"
   },
   "mail": {
     "presetHints": {
@@ -3112,7 +3118,7 @@
       "rateCard": "Active rate card"
     },
     "tabs": {
-      "overview": "Overview",
+      "overview": "Partner hub",
       "access": "Access",
       "suppliers": "Suppliers",
       "stock": "SIM stock",
@@ -3125,7 +3131,9 @@
       "storefront": "Storefront",
       "payments": "Payments",
       "wallet": "Wallet",
-      "tokens": "Tokens"
+      "tokens": "Tokens",
+      "details": "Details",
+      "customers": "Customers"
     },
     "page": {
       "continue": "Continue setup",
@@ -3354,10 +3362,80 @@
       "rateCard": "Rate card v{version}"
     },
     "tabGroups": {
-      "label": "Partner sections",
+      "label": "Partner areas",
       "account": "Account",
       "commercial": "Commercial",
       "selling": "Selling"
+    },
+    "hub": {
+      "open": "Open",
+      "loading": "Loading…",
+      "todo_one": "{count} to do",
+      "todo_other": "{count} to do",
+      "catalogues": {
+        "sub": "on sale · {total} in total",
+        "add": "New catalogue"
+      },
+      "promotions": {
+        "sub": "live · {total} in total",
+        "add": "New promotion"
+      },
+      "storefront": {
+        "none": "Not set up",
+        "open": "Open",
+        "closed": "Closed",
+        "pick": "Pick a template to start",
+        "edit": "Edit shop"
+      },
+      "customers": {
+        "sub": "{active} active eSIMs",
+        "kyc_one": "{count} ID check",
+        "kyc_other": "{count} ID checks"
+      },
+      "payments": {
+        "sub_one": "{count} paid order in 30 days · {live} live gateways",
+        "sub_other": "{count} paid orders in 30 days · {live} live gateways",
+        "noGateway": "No payment gateway yet"
+      },
+      "tokens": {
+        "off": "Off",
+        "offSub": "Customers can't buy tokens yet",
+        "sub": "customers hold {balance} {symbol}"
+      },
+      "wallet": {
+        "none": "No wallet",
+        "ok": "{reserved} held for checkouts",
+        "low": "Running low · {reserved} held",
+        "paused": "Empty: sales have stopped"
+      },
+      "rates": {
+        "sub": "{lines} rates · {currency}",
+        "none": "None",
+        "noneSub": "Needs a rate card to sell"
+      },
+      "suppliers": {
+        "none": "No supplier assigned"
+      },
+      "stock": {
+        "sub": "free / allocated SIMs"
+      },
+      "access": {
+        "sub": "modules switched on"
+      },
+      "users": {
+        "sub": "people who can sign in"
+      },
+      "network": {
+        "none": "No accounts below"
+      },
+      "api": {
+        "live": "Live API approved",
+        "test": "Test keys only"
+      }
+    },
+    "across": {
+      "title": "Across all partners",
+      "own": "Your own account"
     }
   },
   "dbp": {
@@ -6754,7 +6832,7 @@
       },
       "partnerPage": {
         "title": "A partner's page",
-        "summary": "The tabs of a partner and what each one is for.",
+        "summary": "The partner hub: a widget for each area of the partner's business.",
         "steps": {
           "intro": {
             "title": "Partner page",
@@ -6766,11 +6844,11 @@
           },
           "onboarding": {
             "title": "Onboarding checklist",
-            "body": "What's left before the partner is fully set up. Each item opens the right tab."
+            "body": "What's left before the partner is fully set up. Each item opens the right area."
           },
           "tabs": {
-            "title": "Tabs in three groups",
-            "body": "Account, commercial and selling. Only the tabs this partner uses are shown."
+            "title": "One widget per area",
+            "body": "Selling, commercial and account. Each widget shows the number that matters and opens the area; inside, the bar at the top leads back to the hub."
           },
           "groupAccount": {
             "title": "Account",
@@ -6782,7 +6860,7 @@
           },
           "groupSelling": {
             "title": "Selling",
-            "body": "Catalogues (what it sells, at what price), promotions, its storefront and payments."
+            "body": "Catalogues (what it sells, at what price), promotions, its storefront, customers, payments and tokens."
           },
           "users": {
             "title": "Sign-ins",

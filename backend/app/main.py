@@ -42,6 +42,7 @@ from app.modules.partner_api.router import (
     error_response,
 )
 from app.modules.partner_api.router import router as partner_api_router
+from app.modules.partners.hub import router as partner_hub_router
 from app.modules.partners.rates import router as partner_rates_router
 from app.modules.partners.router import router as partners_router
 from app.modules.payments.router import router as payments_router
@@ -297,6 +298,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         tokens_router,
         reports_router,
         accounts_router,
+        partner_hub_router,
         partners_router,
         s2p_router,
         suppliers_router,

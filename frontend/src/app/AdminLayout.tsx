@@ -223,17 +223,20 @@ const iconTone = (active: boolean, dark: boolean) => dark
 
 function SideLink({ item, collapsed, dark }: { item: NavItem; collapsed: boolean; dark: boolean }) {
   const Icon = item.icon;
+  const { pathname } = useLocation();
+  // A link also lights up on the pages it stands for (Partner network: its partners' hub pages).
+  const also = !!item.also?.some((to) => isOn(to, pathname));
   return (
     <NavLink to={item.to} end={item.to === "/"} aria-label={collapsed ? item.label : undefined}
-      className={({ isActive }) => cx(rowBase, collapsed && "justify-center px-0", rowTone(isActive, dark))}>
-      {({ isActive }) => (
+      className={({ isActive }) => cx(rowBase, collapsed && "justify-center px-0", rowTone(isActive || also, dark))}>
+      {({ isActive: hit }) => { const isActive = hit || also; return (
         <>
           {isActive && !collapsed && <span aria-hidden className={cx("nav-indicator absolute -left-2.5 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full", dark ? "bg-[#c9b37e]" : "bg-brand")} />}
           <Icon className={cx("h-[18px] w-[18px] shrink-0", iconTone(isActive, dark))} strokeWidth={isActive ? 2.1 : 1.8} />
           {!collapsed && <span className="truncate">{item.label}</span>}
           {collapsed && <Tip>{item.label}</Tip>}
         </>
-      )}
+      ); }}
     </NavLink>
   );
 }
@@ -452,7 +455,7 @@ function TopBar({ menu, account, branding, me, onSignOut, onSearch, onMenu }: Ba
             if (e.kind === "link") {
               const Icon = e.item.icon;
               return (
-                <NavLink key={e.item.to} to={e.item.to} end={e.item.to === "/"} className={({ isActive }) => pill(isActive)}>
+                <NavLink key={e.item.to} to={e.item.to} end={e.item.to === "/"} className={({ isActive }) => pill(isActive || !!e.item.also?.some((to) => isOn(to, pathname)))}>
                   <Icon className="h-4 w-4" strokeWidth={1.9} />{e.item.label}
                 </NavLink>
               );

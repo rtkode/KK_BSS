@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDownToLine, ArrowUpFromLine, Ban, Boxes, CardSim, Coins, Lock, Pencil, Plus, Rocket, RotateCcw, Trash2, Users } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { ArrowDownToLine, ArrowUpFromLine, Ban, Coins, LayoutGrid, Lock, Pencil, Plus, Rocket, RotateCcw, Trash2 } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
@@ -19,6 +19,8 @@ import { AccessEditor, SupplierPicker, accessDirty, accessOf, type AccessValue }
 import { PartnerLogo, PartnerStatus, partnerKeys, tierOf, usePartner, type Partner } from "./partners";
 import { OnboardingPanel } from "./OnboardingPanel";
 import { PartnerRatesPanel } from "./PartnerRatesPanel";
+import { HUB_GROUPS, PartnerHub } from "./PartnerHub";
+import { AccountCustomers } from "@/modules/customers/CustomersPage";
 import { AccountCatalogues } from "@/modules/catalogues/CataloguesPage";
 import { AccountPromotions } from "@/modules/promotions/PromotionsPage";
 import { ShopPanels } from "@/modules/storefronts/StorefrontEditor";
@@ -26,13 +28,8 @@ import { PaymentSettings } from "@/modules/payments/PaymentsPage";
 import { WalletPanel } from "@/modules/wallets/WalletsPage";
 import { TokenPanel } from "@/modules/tokens/TokensPage";
 
-const TABS = ["overview", "access", "suppliers", "rates", "catalogues", "promotions", "storefront", "payments", "wallet", "tokens", "stock", "network", "users", "api"] as const;
+const TABS = ["overview", "details", "access", "suppliers", "rates", "catalogues", "promotions", "storefront", "customers", "payments", "wallet", "tokens", "stock", "network", "users", "api"] as const;
 type Tab = (typeof TABS)[number];
-const TAB_GROUPS: { key: string; tabs: Tab[] }[] = [
-  { key: "account", tabs: ["overview", "access", "users", "network", "api"] },
-  { key: "commercial", tabs: ["suppliers", "rates", "wallet", "stock"] },
-  { key: "selling", tabs: ["catalogues", "promotions", "storefront", "payments", "tokens"] },
-];
 
 export function PartnerPage() {
   const t = useT();
@@ -54,12 +51,17 @@ export function PartnerPage() {
   });
   const [confirm, setConfirm] = useState<null | "suspend" | "discard">(null);
 
+  // On a phone the areas bar scrolls sideways: keep the open area in view.
+  const shown = params.get("tab");
+  useEffect(() => {
+    document.querySelector('[data-tour="partner-tabs"] [aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [shown, q.isPending]);
   if (q.isPending) return <Spinner />;
   if (q.error) return <Alert>{q.error.message}</Alert>;
   if (!p) return null;
   const parentType = p.path.length > 1 ? undefined : null;
   const tier = p.type === "platform" ? "platform" : tierOf(p.type, p.parent_name && parentType === undefined ? guessParentType(p) : null);
-  const tabs = TABS.filter((x) => (x !== "stock" || p.rights.allocate || p.stock.length > 0) && (x !== "network" || p.type !== "reseller") && (x !== "access" && x !== "suppliers" && x !== "rates" ? true : p.type !== "platform") && (x !== "rates" || p.depth > 0) && (x !== "catalogues" || (p.type !== "platform" && !!me?.permissions.includes("catalogue.view"))) && (x !== "promotions" || (p.type !== "platform" && !!me?.permissions.includes("promo.view"))) && (x !== "storefront" || (p.type !== "platform" && !!me?.permissions.includes("storefront.view"))) && (x !== "payments" || (p.type !== "platform" && !!me?.permissions.includes("payments.view"))) && (x !== "wallet" || (p.type !== "platform" && p.profile?.billing_model === "wallet" && !!me?.permissions.includes("wallet.view"))) && (x !== "tokens" || (p.type !== "platform" && !!me?.permissions.includes("tokens.view"))));
+  const tabs = TABS.filter((x) => (x !== "stock" || p.rights.allocate || p.stock.length > 0) && (x !== "network" || p.type !== "reseller") && (x !== "access" && x !== "suppliers" && x !== "rates" ? true : p.type !== "platform") && (x !== "rates" || p.depth > 0) && (x !== "catalogues" || (p.type !== "platform" && !!me?.permissions.includes("catalogue.view"))) && (x !== "promotions" || (p.type !== "platform" && !!me?.permissions.includes("promo.view"))) && (x !== "storefront" || (p.type !== "platform" && !!me?.permissions.includes("storefront.view"))) && (x !== "customers" || (p.type !== "platform" && !!me?.permissions.includes("customers.view"))) && (x !== "payments" || (p.type !== "platform" && !!me?.permissions.includes("payments.view"))) && (x !== "wallet" || (p.type !== "platform" && p.profile?.billing_model === "wallet" && !!me?.permissions.includes("wallet.view"))) && (x !== "tokens" || (p.type !== "platform" && !!me?.permissions.includes("tokens.view"))));
   const tab: Tab = (tabs as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "overview";
   const pr = p.profile;
 
@@ -113,36 +115,45 @@ export function PartnerPage() {
       )}
       {(setStatus.error || discard.error) && <div className="mb-4"><Alert>{(setStatus.error ?? discard.error)!.message}</Alert></div>}
 
-      {/* What is still left to onboard comes first, above the tabs, with a way into each item. */}
+      {/* The hub: what is still left to onboard comes first, then one action widget per area of
+          the partner's business. Every other tab opens from a widget and leads back here. */}
       {tab === "overview" && <OnboardingPanel className="mb-5" p={p} tabs={tabs} goTab={(x) => setParams({ tab: x })} />}
+      {tab === "overview" && <PartnerHub p={p} tabs={tabs} goTab={(x) => setParams({ tab: x })} />}
 
-      {/* Tabs in three labelled groups that wrap, so all of them fit without scrolling. */}
-      <nav data-tour="partner-tabs" aria-label={t("partners.tabGroups.label")} className="mb-6 flex flex-wrap gap-x-6 gap-y-3 rounded-2xl border border-slate-200/80 bg-white/70 p-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-        {TAB_GROUPS.map((g) => {
-          const items = g.tabs.filter((x) => (tabs as readonly string[]).includes(x));
-          if (!items.length) return null;
-          return (
-            <div key={g.key} className="flex min-w-0 flex-wrap items-center gap-1">
-              <span className="mr-1 px-1 text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-slate-400">{t(`partners.tabGroups.${g.key}`)}</span>
-              {items.map((name) => (
-                <button key={name} type="button" aria-current={tab === name ? "page" : undefined} onClick={() => setParams({ tab: name }, { replace: true })}
-                  className={cx("whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm font-medium transition",
-                    tab === name ? "brand-tile text-white shadow-sm" : "text-slate-600 hover:bg-slate-900/[0.05] hover:text-slate-900")}>
-                  {t(`partners.tabs.${name}`)}
-                </button>
-              ))}
-            </div>
-          );
-        })}
-      </nav>
+      {/* Inside an area: back to the hub, and the other areas in their three groups to hop across. */}
+      {tab !== "overview" && (
+        <nav data-tour="partner-tabs" aria-label={t("partners.tabGroups.label")} className="mb-6 flex items-center gap-x-5 gap-y-2 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white/70 p-2 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:flex-wrap">
+          <button type="button" onClick={() => setParams({}, { replace: false })}
+            className="sticky left-0 z-10 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-slate-800">
+            <LayoutGrid className="size-4" />{t("partners.tabs.overview")}
+          </button>
+          {HUB_GROUPS.map((g) => {
+            const items = g.tabs.filter((x) => (tabs as readonly string[]).includes(x));
+            if (!items.length) return null;
+            return (
+              <div key={g.key} className="flex shrink-0 items-center gap-0.5 sm:min-w-0 sm:shrink sm:flex-wrap">
+                <span className="mr-1 whitespace-nowrap px-1 text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-slate-400">{t(`partners.tabGroups.${g.key}`)}</span>
+                {items.map((name) => (
+                  <button key={name} type="button" aria-current={tab === name ? "page" : undefined} onClick={() => setParams({ tab: name }, { replace: true })}
+                    className={cx("whitespace-nowrap rounded-lg px-2 py-1 text-[0.84rem] font-medium transition",
+                      tab === name ? "brand-tile text-white shadow-sm" : "text-slate-600 hover:bg-slate-900/[0.05] hover:text-slate-900")}>
+                    {t(`partners.tabs.${name}`)}
+                  </button>
+                ))}
+              </div>
+            );
+          })}
+        </nav>
+      )}
 
-      {tab === "overview" && <Overview p={p} onSaved={onSaved} goTab={(x) => setParams({ tab: x })} />}
+      {tab === "details" && <Details p={p} />}
       {tab === "access" && <AccessTab p={p} onSaved={onSaved} />}
       {tab === "suppliers" && <SuppliersTab p={p} onSaved={onSaved} />}
       {tab === "rates" && <PartnerRatesPanel p={p} />}
       {tab === "catalogues" && <AccountCatalogues tenantId={p.id} embedded />}
       {tab === "promotions" && <AccountPromotions tenantId={p.id} />}
       {tab === "storefront" && <ShopPanels tenantId={p.id} />}
+      {tab === "customers" && <AccountCustomers tenantId={p.id} />}
       {tab === "payments" && <PaymentSettings tenantId={p.id} />}
       {tab === "wallet" && <WalletPanel tenantId={p.id} />}
       {tab === "tokens" && <TokenPanel tenantId={p.id} />}
@@ -194,37 +205,17 @@ function Facts({ rows }: { rows: [string, ReactNode][] }) {
   );
 }
 
-function Overview({ p, onSaved, goTab }: { p: Partner; onSaved: (p: Partner) => void; goTab: (t: Tab) => void }) {
+function Details({ p }: { p: Partner }) {
   const t = useT();
   const qc = useQueryClient();
   const pr = p.profile;
-  const sims = p.stock.reduce((a, r) => a + r.total, 0);
-  const free = p.stock.reduce((a, r) => a + r.available, 0);
   const approve = useMutation({
     mutationFn: (approved: boolean) => call(api.PUT("/api/v1/tenants/{tenant_id}/live-api", { params: { path: { tenant_id: p.id } }, body: { approved } })),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: partnerKeys.one(p.id) }); },
   });
   const apiOn = p.modules.find((m) => m.key === "partner_api")?.level !== "off";
-  const modulesOn = p.modules.filter((m) => m.level !== "off");
-  const tiles: { label: string; value: string; tab?: Tab; icon: ReactNode }[] = [
-    { label: t("partners.page.tiles.users"), value: String(p.user_count), tab: "users", icon: <Users className="size-4" /> },
-    { label: t("partners.page.tiles.below"), value: String(p.children.length), tab: p.type !== "reseller" ? "network" : undefined, icon: <Boxes className="size-4" /> },
-    { label: t("partners.page.tiles.modules"), value: `${modulesOn.length}`, tab: "access", icon: <Lock className="size-4" /> },
-    { label: t("partners.page.tiles.sims"), value: sims ? `${free.toLocaleString()} / ${sims.toLocaleString()}` : "0", tab: p.stock.length || p.rights.allocate ? "stock" : undefined, icon: <CardSim className="size-4" /> },
-  ];
-  void onSaved;
-
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {tiles.map((x) => (
-          <button key={x.label} type="button" disabled={!x.tab} onClick={() => x.tab && goTab(x.tab)}
-            className="rounded-2xl bg-white px-4 py-3 text-left shadow-card ring-1 ring-slate-200/70 transition hover:ring-slate-300 disabled:hover:ring-slate-200/70">
-            <div className="flex items-center gap-2 text-xs font-medium text-slate-500">{x.icon}{x.label}</div>
-            <div className="mt-1 text-xl font-semibold tabular-nums text-slate-900">{x.value}</div>
-          </button>
-        ))}
-      </div>
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title={t("partners.page.business")}>
           <Facts rows={[

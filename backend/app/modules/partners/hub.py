@@ -1,0 +1,174 @@
+"""The partner hub: one short summary per area of a partner's business, for the action widgets
+on the partner page (catalogues, promotions, shop, customers, payments, wallet, tokens).
+
+Each area is filled in only when the caller has that area's view permission; the page leaves
+out the widgets that come back empty. Counts are the partner's own, not its branch's.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import timedelta
+from decimal import Decimal
+
+from fastapi import APIRouter
+from pydantic import BaseModel
+from sqlalchemy import ColumnElement, func, select
+
+from app.core.deps import DbDep, tenant_in_scope
+from app.models import (
+    Customer,
+    CustomerService,
+    CustomerWallet,
+    PartnerCatalogue,
+    Promotion,
+    Storefront,
+    StoreOrder,
+    TenantPaymentGateway,
+    TokenSettings,
+    Wallet,
+)
+from app.models.base import utcnow
+from app.services import wallets
+
+from .router import ViewCtx
+
+router = APIRouter(prefix="/partners", tags=["partners"])
+
+
+class HubCount(BaseModel):
+    total: int
+    active: int
+
+
+class HubShop(BaseModel):
+    exists: bool
+    enabled: bool
+    name: str | None
+    domain: str | None
+    template: str | None
+
+
+class HubCustomers(BaseModel):
+    total: int
+    active_services: int
+    kyc_waiting: int
+
+
+class HubMoney(BaseModel):
+    currency: str
+    amount: Decimal
+
+
+class HubPayments(BaseModel):
+    gateways: int
+    live: int
+    orders_30d: int
+    sales_30d: list[HubMoney]
+
+
+class HubWallet(BaseModel):
+    exists: bool
+    currency: str | None
+    balance: Decimal
+    reserved: Decimal
+    state: str  # ok, low, paused (sales stop)
+
+
+class HubTokens(BaseModel):
+    enabled: bool
+    name: str
+    symbol: str
+    holders: int
+    balance: Decimal
+
+
+class PartnerHub(BaseModel):
+    catalogues: HubCount | None = None
+    promotions: HubCount | None = None
+    storefront: HubShop | None = None
+    customers: HubCustomers | None = None
+    payments: HubPayments | None = None
+    wallet: HubWallet | None = None
+    tokens: HubTokens | None = None
+
+
+@router.get("/{tenant_id}/hub", response_model=PartnerHub)
+def partner_hub(tenant_id: uuid.UUID, db: DbDep, ctx: ViewCtx) -> PartnerHub:
+    t = tenant_in_scope(db, ctx, tenant_id)
+    can = ctx.permissions.__contains__
+    out = PartnerHub()
+
+    def count(model: type, *where: ColumnElement[bool]) -> int:
+        return db.scalar(select(func.count()).select_from(model).where(*where)) or 0
+
+    if can("catalogue.view"):
+        out.catalogues = HubCount(
+            total=count(PartnerCatalogue, PartnerCatalogue.tenant_id == t.id),
+            active=count(PartnerCatalogue, PartnerCatalogue.tenant_id == t.id,
+                         PartnerCatalogue.status == "active"),
+        )  # fmt: skip
+    if can("promo.view"):
+        out.promotions = HubCount(
+            total=count(Promotion, Promotion.tenant_id == t.id, Promotion.status != "archived"),
+            active=count(Promotion, Promotion.tenant_id == t.id, Promotion.status == "active"),
+        )
+    if can("storefront.view"):
+        s = db.get(Storefront, t.id)
+        out.storefront = HubShop(
+            exists=s is not None and s.template_id is not None,
+            enabled=bool(s and s.enabled),
+            name=(s.display_name if s else None) or t.name,
+            domain=s.domain if s else None,
+            template=s.template.name if s and s.template else None,
+        )
+    if can("customers.view"):
+        out.customers = HubCustomers(
+            total=count(Customer, Customer.tenant_id == t.id),
+            active_services=count(CustomerService, CustomerService.tenant_id == t.id,
+                                  CustomerService.status == "active"),
+            kyc_waiting=count(Customer, Customer.tenant_id == t.id,
+                              Customer.kyc_status == "submitted"),
+        )  # fmt: skip
+    if can("payments.view"):
+        since = utcnow() - timedelta(days=30)
+        paid = (StoreOrder.tenant_id == t.id, StoreOrder.status == "paid",
+                StoreOrder.paid_at >= since)  # fmt: skip
+        sales = db.execute(
+            select(StoreOrder.currency, func.sum(StoreOrder.total))
+            .where(*paid)
+            .group_by(StoreOrder.currency)
+            .order_by(func.sum(StoreOrder.total).desc())
+        ).all()
+        out.payments = HubPayments(
+            gateways=count(TenantPaymentGateway, TenantPaymentGateway.tenant_id == t.id),
+            live=count(TenantPaymentGateway, TenantPaymentGateway.tenant_id == t.id,
+                       TenantPaymentGateway.status == "active",
+                       TenantPaymentGateway.mode == "live"),
+            orders_30d=count(StoreOrder, *paid),
+            sales_30d=[HubMoney(currency=c, amount=a or Decimal(0)) for c, a in sales],
+        )  # fmt: skip
+    if can("wallet.view"):
+        w = db.get(Wallet, t.id)
+        out.wallet = HubWallet(
+            exists=w is not None,
+            currency=w.currency if w else None,
+            balance=w.balance if w else Decimal(0),
+            reserved=w.reserved if w else Decimal(0),
+            state=wallets.state(w) if w else "ok",
+        )
+    if can("tokens.view"):
+        ts = db.get(TokenSettings, t.id)
+        holders, balance = db.execute(
+            select(func.count(), func.coalesce(func.sum(CustomerWallet.balance), 0)).where(
+                CustomerWallet.tenant_id == t.id, CustomerWallet.balance > 0
+            )
+        ).one()
+        out.tokens = HubTokens(
+            enabled=bool(ts and ts.enabled),
+            name=ts.name if ts else "Tokens",
+            symbol=ts.symbol if ts else "TK",
+            holders=holders or 0,
+            balance=Decimal(balance or 0),
+        )
+    return out

@@ -13,8 +13,8 @@ export const group = (key: string): Target => ({ text: key, sel: "fieldset h3", 
 export const field = (key: string): Target => ({ text: key, sel: "label", closest: ".block" });
 /** A search box or input by its placeholder. */
 export const input = (key: string): Target => ({ text: key, attr: "placeholder", sel: "input, textarea" });
-/** A tab of the partner page. */
-export const partnerTab = (tab: string): Target => ({ text: `partners.tabs.${tab}`, sel: "nav button", exact: true });
+/** An area of the partner page: its widget on the hub, or its tab once inside an area. */
+export const partnerTab = (tab: string): Target => ({ text: `partners.tabs.${tab}`, sel: "nav button, [data-hub-label]", closest: "article", exact: true });
 
 export const HEADER = '[data-tour="page-title"]';
 export const ACTIONS = '[data-tour="page-actions"]';

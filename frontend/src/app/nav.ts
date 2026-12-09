@@ -15,7 +15,9 @@ import { keys } from "./queries";
 /** One page in the menu. `setup` marks the "Add a page" link of a module that has none yet. */
 export type NavItem = { id: string; to: string; label: string; hint: string; icon: LucideIcon; setup?: boolean;
   /** A heading the page sits under inside its module (Customer Service: "Support desk"...). */
-  section?: SectionKey };
+  section?: SectionKey;
+  /** Pages that count as this link for the menu's highlight (Partner network's hub pages). */
+  also?: string[] };
 
 /** Customer Service pages fall into a few sections, so the support desk, the chatbots and
  * their set-up are not mixed together. Pages an admin adds stay at the end, without a heading. */
@@ -45,6 +47,14 @@ const underAccount = (to: string) => ACCOUNT_PREFIXES.some((p) => to === p || to
  * pages stay in quick search and page titles. */
 const HEADER_PREFIXES = ["/automation"];
 const inHeader = (to: string) => HEADER_PREFIXES.some((p) => to === p || to.startsWith(`${p}/`));
+
+/** Pages a partner's hub opens (Partner network > a partner): catalogues, promotions, shops,
+ * customers, payments, wallets and tokens are run through the partner, so they leave the
+ * sidebar whenever Partner network is in it. They stay in quick search, page titles and their
+ * routes, and the partners page links the lists that cover every partner. */
+export const HUB_PREFIXES = ["/catalogues", "/promotions", "/storefronts", "/customers", "/payments", "/wallets", "/tokens"];
+const inHub = (to: string) => HUB_PREFIXES.some((p) => to === p || to.startsWith(`${p}/`));
+const NETWORK = "/network";
 
 /** A module that opens to show its pages. */
 export type NavGroup = { id: string; label: string; icon: LucideIcon; items: NavItem[] };
@@ -103,8 +113,17 @@ export function useNav(): Nav {
     const isHeader = (e: NavEntry) => e.kind === "link"
       ? inHeader(e.item.to)
       : e.group.items.length > 0 && e.group.items.every((i) => !i.setup && inHeader(i.to));
+    // With Partner network in the menu, the pages its hub opens leave the sidebar.
+    const hub = entries.some((e) => (e.kind === "link" ? e.item.to === NETWORK : e.group.items.some((i) => i.to === NETWORK)));
+    const hubbed = hub ? entries.flatMap((e) => (e.kind === "link" ? [e.item] : e.group.items)).filter((i) => !i.setup && inHub(i.to)).map((i) => i.to) : [];
+    const withoutHub = (e: NavEntry): NavEntry | null => {
+      if (!hub) return e;
+      if (e.kind === "link") return inHub(e.item.to) ? null : e;
+      const items = e.group.items.filter((i) => i.setup || !inHub(i.to)).map((i) => (i.to === NETWORK ? { ...i, also: hubbed } : i));
+      return items.length ? { kind: "group", group: { ...e.group, items } } : null;
+    };
     // A module left with a single page is just a link to it, to keep the menu short.
-    const menu = entries.filter((e) => !isAccount(e) && !isHeader(e)).map((e): NavEntry => {
+    const menu = entries.filter((e) => !isAccount(e) && !isHeader(e)).map(withoutHub).filter((e): e is NavEntry => e !== null).map((e): NavEntry => {
       if (e.kind !== "group" || e.group.items.length !== 1 || e.group.items[0]!.setup) return e;
       const only = e.group.items[0]!;
       return { kind: "link", item: { ...only, label: e.group.label, icon: e.group.icon } };

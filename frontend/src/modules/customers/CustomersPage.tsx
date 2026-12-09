@@ -81,6 +81,49 @@ export function CustomersPage() {
   );
 }
 
+/** One account's customers and services, for its partner page (no account picker; the
+ * list's own filters stay on the page instead of the address). */
+export function AccountCustomers({ tenantId }: { tenantId: string }) {
+  const t = useT();
+  const me = useMe().data;
+  const accounts = useCustomerAccounts();
+  const a = accounts.data?.find((x) => x.id === tenantId);
+  const [tab, setTab] = useState<Tab>("customers");
+  const [kyc, setKyc] = useState("");
+  const [status, setStatus] = useState("");
+  const canShops = !!me?.permissions.includes("storefront.view");
+  return (
+    <div>
+      {accounts.error && <Alert>{accounts.error.message}</Alert>}
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi icon={<Users className="size-4" />} label={t("customers.kpi.customers")} value={a?.customers ?? 0} />
+        <Kpi icon={<Smartphone className="size-4" />} label={t("customers.kpi.active")} value={a?.active_services ?? 0} />
+        <Kpi icon={<IdCard className="size-4" />} label={t("customers.kpi.kyc")} value={a?.kyc_waiting ?? 0} warn={(a?.kyc_waiting ?? 0) > 0}
+          onClick={() => { setTab("customers"); setKyc("submitted"); }} />
+        <Kpi icon={<CircleAlert className="size-4" />} label={t("customers.kpi.stock")} value={a?.awaiting_stock ?? 0} warn={(a?.awaiting_stock ?? 0) > 0}
+          onClick={() => { setTab("services"); setStatus("awaiting_stock"); }} />
+      </div>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="flex rounded-xl bg-slate-100 p-1 text-sm">
+          {(["customers", "services"] as Tab[]).map((k) => (
+            <button key={k} onClick={() => setTab(k)}
+              className={cx("rounded-lg px-3 py-1.5 font-medium", tab === k ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800")}>
+              {t(`customers.tabs.${k}`)}
+            </button>
+          ))}
+        </div>
+        {canShops && (
+          <Link to={`/storefronts/${tenantId}?section=customer-data`} className="ml-auto text-sm font-medium text-brand hover:underline">
+            {t("customers.dataSettingsLink")}
+          </Link>
+        )}
+      </div>
+      {tab === "customers" && <CustomersTab tenant={tenantId} kyc={kyc} setKyc={setKyc} />}
+      {tab === "services" && <ServicesTab tenant={tenantId} status={status} setStatus={setStatus} />}
+    </div>
+  );
+}
+
 function Kpi({ icon, label, value, warn, onClick }: { icon: ReactNode; label: string; value: number; warn?: boolean; onClick?: () => void }) {
   const Tag = onClick ? "button" : "div";
   return (

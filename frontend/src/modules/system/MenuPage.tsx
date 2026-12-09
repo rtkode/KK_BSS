@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, CornerDownRight, EyeOff, FolderPlus, Lock, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, CornerDownRight, Eye, EyeOff, FolderPlus, Lock, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api, call, type Schemas } from "@/api/client";
@@ -7,6 +7,7 @@ import { PageHeader } from "@/app/AdminLayout";
 import { ICON_NAMES, iconFor } from "@/app/icons";
 import { keys } from "@/app/queries";
 import { KNOWN_ROUTES } from "@/app/routes";
+import { HUB_PREFIXES } from "@/app/nav";
 import { useI18n, useT } from "@/i18n";
 import { useCatalog } from "@/i18n/catalog";
 import { Alert, Badge, Button, Card, Check, Field, Modal, Select, Spinner, cx } from "@/ui";
@@ -42,6 +43,14 @@ export function MenuPage() {
     mutationFn: (items: Schemas["OrderEntry"][]) => call(api.PUT("/api/v1/system/menu/order", { body: { items } })),
     onSuccess: (items) => refresh(items),
   });
+  // One click hides or shows a module (with its pages) or a single page.
+  const toggle = useMutation({
+    mutationFn: (m: Item) => call(api.PUT("/api/v1/system/menu/{item_id}", { params: { path: { item_id: m.id } }, body: {
+      parent_id: m.parent_id ?? null, label: m.label, route_path: m.route_path ?? null, icon: m.icon, hint: m.hint ?? null,
+      permission: m.permission ?? null, sequence: m.sequence, is_active: !m.is_active,
+    } })),
+    onSuccess: () => refresh(),
+  });
 
   const tree = useMemo(() => {
     const all = list.data ?? [];
@@ -68,7 +77,7 @@ export function MenuPage() {
         subtitle={t("menuEditor.subtitle")}
         actions={<Button onClick={() => setEditing({ item: null, parent: null })}><FolderPlus className="h-4 w-4" /> {t("menuEditor.addModule")}</Button>}
       />
-      {order.error && <div className="mb-4"><Alert>{explain(order.error)}</Alert></div>}
+      {(order.error ?? toggle.error) && <div className="mb-4"><Alert>{explain((order.error ?? toggle.error)!)}</Alert></div>}
 
       <Card>
         <ul className="-my-2 divide-y divide-slate-100">
@@ -77,7 +86,7 @@ export function MenuPage() {
               <Row item={m} isModule pageCount={pages.length} empty={!m.route_path && !pages.some((p) => p.is_active)}
                 canUp={mi > 0} canDown={mi < tree.length - 1} busy={order.isPending}
                 onUp={() => move(modules, mi, -1)} onDown={() => move(modules, mi, 1)}
-                onEdit={() => setEditing({ item: m, parent: null })}
+                onEdit={() => setEditing({ item: m, parent: null })} onToggle={() => toggle.mutate(m)} toggling={toggle.isPending && toggle.variables?.id === m.id}
                 onDelete={() => setDeleting(m)}
                 onAddPage={() => setEditing({ item: null, parent: m.id })} />
               {pages.length > 0 && (
@@ -86,7 +95,8 @@ export function MenuPage() {
                     <li key={p.id}>
                       <Row item={p} canUp={pi > 0} canDown={pi < pages.length - 1} busy={order.isPending}
                         onUp={() => move(pages, pi, -1)} onDown={() => move(pages, pi, 1)}
-                        onEdit={() => setEditing({ item: p, parent: m.id })} onDelete={() => setDeleting(p)} />
+                        onEdit={() => setEditing({ item: p, parent: m.id })} onDelete={() => setDeleting(p)}
+                        onToggle={() => toggle.mutate(p)} toggling={toggle.isPending && toggle.variables?.id === p.id} />
                     </li>
                   ))}
                 </ul>
@@ -109,10 +119,11 @@ export function MenuPage() {
   );
 }
 
-function Row({ item, isModule, pageCount, empty, canUp, canDown, busy, onUp, onDown, onEdit, onDelete, onAddPage }: {
+function Row({ item, isModule, pageCount, empty, canUp, canDown, busy, onUp, onDown, onEdit, onDelete, onAddPage, onToggle, toggling }: {
   item: Item; isModule?: boolean; pageCount?: number; empty?: boolean; canUp: boolean; canDown: boolean; busy: boolean;
-  onUp: () => void; onDown: () => void; onEdit: () => void; onDelete: () => void; onAddPage?: () => void;
+  onUp: () => void; onDown: () => void; onEdit: () => void; onDelete: () => void; onAddPage?: () => void; onToggle: () => void; toggling: boolean;
 }) {
+  const hub = !!item.route_path && HUB_PREFIXES.some((x) => item.route_path === x || item.route_path!.startsWith(`${x}/`));
   const t = useT();
   const Icon = iconFor(item.icon);
   const iconBtn = "rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-800 disabled:pointer-events-none disabled:opacity-30";
@@ -127,6 +138,7 @@ function Row({ item, isModule, pageCount, empty, canUp, canDown, busy, onUp, onD
           {!item.is_active && <Badge tone="amber"><EyeOff className="mr-1 h-3 w-3" />{t("menuEditor.hidden")}</Badge>}
           {item.is_system && <span title={t("menuEditor.builtIn")} className="text-slate-300"><Lock className="h-3.5 w-3.5" /></span>}
           {item.permission && <Badge>{item.permission}</Badge>}
+          {hub && item.is_active && <span title={t("menuEditor.inHubHint")}><Badge tone="blue">{t("menuEditor.inHub")}</Badge></span>}
           {empty && item.is_active && <span title={t("menuEditor.noPagesYet")}><Badge tone="amber">{t("menuEditor.noPagesBadge")}</Badge></span>}
         </div>
         <p className="truncate text-xs text-slate-500">
@@ -141,6 +153,12 @@ function Row({ item, isModule, pageCount, empty, canUp, canDown, busy, onUp, onD
         <button type="button" aria-label={t("menuEditor.moveUp", { label: item.label })} className={iconBtn} disabled={!canUp || busy} onClick={onUp}><ArrowUp className="h-4 w-4" /></button>
         <button type="button" aria-label={t("menuEditor.moveDown", { label: item.label })} className={iconBtn} disabled={!canDown || busy} onClick={onDown}><ArrowDown className="h-4 w-4" /></button>
         {onAddPage && <button type="button" aria-label={t("menuEditor.addPageTo", { label: item.label })} title={t("menuEditor.addPage")} className={iconBtn} onClick={onAddPage}><Plus className="h-4 w-4" /></button>}
+        <button type="button" aria-pressed={!item.is_active} disabled={toggling}
+          aria-label={item.is_active ? t("menuEditor.hide", { label: item.label }) : t("menuEditor.show", { label: item.label })}
+          title={item.is_active ? (isModule ? t("menuEditor.hideModule") : t("menuEditor.hidePage")) : t("menuEditor.showAgain")}
+          className={cx(iconBtn, !item.is_active && "text-amber-600")} onClick={onToggle}>
+          {item.is_active ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+        </button>
         <button type="button" aria-label={t("menuEditor.edit", { label: item.label })} className={iconBtn} onClick={onEdit}><Pencil className="h-4 w-4" /></button>
         <button type="button" aria-label={t("menuEditor.delete", { label: item.label })} className={cx(iconBtn, "hover:bg-red-50 hover:text-red-600")} disabled={item.is_system} onClick={onDelete}><Trash2 className="h-4 w-4" /></button>
       </div>

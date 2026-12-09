@@ -3965,6 +3965,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/partners/{tenant_id}/hub": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Partner Hub */
+        get: operations["partner_hub_api_v1_partners__tenant_id__hub_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partners/options": {
         parameters: {
             query?: never;
@@ -13457,6 +13474,79 @@ export interface components {
             /** Errors */
             errors: number;
         };
+        /** HubCount */
+        HubCount: {
+            /** Total */
+            total: number;
+            /** Active */
+            active: number;
+        };
+        /** HubCustomers */
+        HubCustomers: {
+            /** Total */
+            total: number;
+            /** Active Services */
+            active_services: number;
+            /** Kyc Waiting */
+            kyc_waiting: number;
+        };
+        /** HubMoney */
+        HubMoney: {
+            /** Currency */
+            currency: string;
+            /** Amount */
+            amount: string;
+        };
+        /** HubPayments */
+        HubPayments: {
+            /** Gateways */
+            gateways: number;
+            /** Live */
+            live: number;
+            /** Orders 30D */
+            orders_30d: number;
+            /** Sales 30D */
+            sales_30d: components["schemas"]["HubMoney"][];
+        };
+        /** HubShop */
+        HubShop: {
+            /** Exists */
+            exists: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /** Name */
+            name: string | null;
+            /** Domain */
+            domain: string | null;
+            /** Template */
+            template: string | null;
+        };
+        /** HubTokens */
+        HubTokens: {
+            /** Enabled */
+            enabled: boolean;
+            /** Name */
+            name: string;
+            /** Symbol */
+            symbol: string;
+            /** Holders */
+            holders: number;
+            /** Balance */
+            balance: string;
+        };
+        /** HubWallet */
+        HubWallet: {
+            /** Exists */
+            exists: boolean;
+            /** Currency */
+            currency: string | null;
+            /** Balance */
+            balance: string;
+            /** Reserved */
+            reserved: string;
+            /** State */
+            state: string;
+        };
         /** IccidOut */
         IccidOut: {
             /** Slot */
@@ -14977,6 +15067,16 @@ export interface components {
             logo_url?: string | null;
             /** Onboarding */
             onboarding?: components["schemas"]["OnboardOut"][];
+        };
+        /** PartnerHub */
+        PartnerHub: {
+            catalogues?: components["schemas"]["HubCount"] | null;
+            promotions?: components["schemas"]["HubCount"] | null;
+            storefront?: components["schemas"]["HubShop"] | null;
+            customers?: components["schemas"]["HubCustomers"] | null;
+            payments?: components["schemas"]["HubPayments"] | null;
+            wallet?: components["schemas"]["HubWallet"] | null;
+            tokens?: components["schemas"]["HubTokens"] | null;
         };
         /** PartnerKpis */
         PartnerKpis: {
@@ -28990,6 +29090,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    partner_hub_api_v1_partners__tenant_id__hub_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerHub"];
+                };
             };
             /** @description Validation Error */
             422: {

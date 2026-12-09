@@ -1273,7 +1273,7 @@
     "who": "Quién puede verlo",
     "everyone": "Todos los que pueden iniciar sesión",
     "last": "Al final",
-    "show": "Mostrar en el menú",
+    "show": "Mostrar {label}",
     "showHint": "Los elementos ocultos se quedan aquí para que puedas volver a mostrarlos.",
     "icon": "Icono",
     "findIcon": "Buscar un icono",
@@ -1283,7 +1283,13 @@
     "pagesGo_one": "Su página también se elimina.",
     "pagesGo_other": "Sus {count} páginas también se eliminan.",
     "screensKept": "Las pantallas en sí no se ven afectadas.",
-    "keepPage": "Para conservar una página, muévela antes a otro módulo."
+    "keepPage": "Para conservar una página, muévela antes a otro módulo.",
+    "hide": "Ocultar {label}",
+    "hideModule": "Ocultar este módulo y sus páginas del menú",
+    "hidePage": "Ocultar esta página del menú",
+    "showAgain": "Volver a mostrarla en el menú",
+    "inHub": "Centro del socio",
+    "inHubHint": "Se abre desde el centro de cada socio, así que no aparece en la barra lateral mientras se muestre Red de socios"
   },
   "mail": {
     "presetHints": {
@@ -3378,7 +3384,7 @@
       "rateCard": "Tarifa activa"
     },
     "tabs": {
-      "overview": "Resumen",
+      "overview": "Centro del socio",
       "access": "Acceso",
       "suppliers": "Proveedores",
       "stock": "Stock de SIM",
@@ -3391,7 +3397,9 @@
       "storefront": "Tienda",
       "payments": "Pagos",
       "wallet": "Monedero",
-      "tokens": "Tokens"
+      "tokens": "Tokens",
+      "details": "Datos",
+      "customers": "Clientes"
     },
     "page": {
       "continue": "Seguir con el alta",
@@ -3620,10 +3628,80 @@
       "rateCard": "Tarifa v{version}"
     },
     "tabGroups": {
-      "label": "Secciones del socio",
+      "label": "Áreas del socio",
       "account": "Cuenta",
       "commercial": "Comercial",
       "selling": "Ventas"
+    },
+    "hub": {
+      "open": "Abrir",
+      "loading": "Cargando…",
+      "todo_one": "{count} pendiente",
+      "todo_other": "{count} pendientes",
+      "catalogues": {
+        "sub": "a la venta · {total} en total",
+        "add": "Nuevo catálogo"
+      },
+      "promotions": {
+        "sub": "activas · {total} en total",
+        "add": "Nueva promoción"
+      },
+      "storefront": {
+        "none": "Sin configurar",
+        "open": "Abierta",
+        "closed": "Cerrada",
+        "pick": "Elige una plantilla para empezar",
+        "edit": "Editar tienda"
+      },
+      "customers": {
+        "sub": "{active} eSIM activas",
+        "kyc_one": "{count} verificación de identidad",
+        "kyc_other": "{count} verificaciones de identidad"
+      },
+      "payments": {
+        "sub_one": "{count} pedido pagado en 30 días · {live} pasarelas en vivo",
+        "sub_other": "{count} pedidos pagados en 30 días · {live} pasarelas en vivo",
+        "noGateway": "Aún no hay pasarela de pago"
+      },
+      "tokens": {
+        "off": "Desactivados",
+        "offSub": "Los clientes aún no pueden comprar tokens",
+        "sub": "los clientes tienen {balance} {symbol}"
+      },
+      "wallet": {
+        "none": "Sin monedero",
+        "ok": "{reserved} retenido para pagos",
+        "low": "Saldo bajo · {reserved} retenido",
+        "paused": "Vacío: las ventas se han detenido"
+      },
+      "rates": {
+        "sub": "{lines} tarifas · {currency}",
+        "none": "Ninguna",
+        "noneSub": "Necesita una tarifa para vender"
+      },
+      "suppliers": {
+        "none": "Ningún proveedor asignado"
+      },
+      "stock": {
+        "sub": "SIM libres / asignadas"
+      },
+      "access": {
+        "sub": "módulos activados"
+      },
+      "users": {
+        "sub": "personas que pueden iniciar sesión"
+      },
+      "network": {
+        "none": "No hay cuentas por debajo"
+      },
+      "api": {
+        "live": "API en vivo aprobada",
+        "test": "Solo claves de prueba"
+      }
+    },
+    "across": {
+      "title": "Todos los socios",
+      "own": "Tu propia cuenta"
     }
   },
   "dbp": {
@@ -7020,7 +7098,7 @@
       },
       "partnerPage": {
         "title": "La página de un partner",
-        "summary": "Las pestañas de un partner y para qué sirve cada una.",
+        "summary": "El centro del socio: un widget para cada área de su negocio.",
         "steps": {
           "intro": {
             "title": "Página del partner",
@@ -7032,11 +7110,11 @@
           },
           "onboarding": {
             "title": "Lista de alta",
-            "body": "Lo que falta para que el partner quede completamente configurado. Cada punto abre la pestaña correcta."
+            "body": "Lo que falta para que el socio quede configurado. Cada elemento abre el área correcta."
           },
           "tabs": {
-            "title": "Pestañas en tres grupos",
-            "body": "Cuenta, comercial y venta. Solo aparecen las pestañas que usa este partner."
+            "title": "Un widget por área",
+            "body": "Ventas, comercial y cuenta. Cada widget muestra la cifra importante y abre el área; dentro, la barra superior vuelve al centro."
           },
           "groupAccount": {
             "title": "Cuenta",
@@ -7048,7 +7126,7 @@
           },
           "groupSelling": {
             "title": "Venta",
-            "body": "Catálogos (qué vende y a qué precio), promociones, su tienda y pagos."
+            "body": "Catálogos (qué vende y a qué precio), promociones, su tienda, clientes, pagos y tokens."
           },
           "users": {
             "title": "Accesos",

@@ -2,6 +2,7 @@ import { ArrowRight, CardSim, ChevronDown, ChevronRight, CircleAlert, CircleChec
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { PageHeader } from "@/app/AdminLayout";
+import { HUB_PREFIXES, useNav } from "@/app/nav";
 import { useMe } from "@/app/queries";
 import { useT } from "@/i18n";
 import { Alert, Button, Card, Spinner, cx } from "@/ui";
@@ -105,6 +106,7 @@ export function NetworkPage() {
         </div>
       )}
 
+      <AcrossPartners root={root} />
       {root && (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -395,5 +397,31 @@ function BranchCard({ n, visible, filtering, countryName }: { n: Node; visible: 
         </div>
       )}
     </article>
+  );
+}
+
+/** The lists that cover every partner at once (all catalogues, all plans, every shop...), which
+ * left the sidebar for the partner hub, plus your own account's hub when you are a partner. */
+function AcrossPartners({ root }: { root: Node | null }) {
+  const t = useT();
+  const nav = useNav();
+  const links = nav.pages.map((p) => p.item).filter((i) => HUB_PREFIXES.some((x) => i.to === x || i.to.startsWith(`${x}/`)));
+  const own = root && root.type !== "platform" ? root : null;
+  if (!links.length && !own) return null;
+  return (
+    <div className="mb-5 flex flex-wrap items-center gap-x-1 gap-y-1.5 rounded-2xl border border-slate-200/80 bg-white/70 px-3 py-2">
+      <span className="mr-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-slate-400">{t("partners.across.title")}</span>
+      {links.map((i) => (
+        <Link key={i.to} to={i.to} title={i.hint || undefined}
+          className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[0.84rem] font-medium text-slate-600 hover:bg-slate-900/[0.05] hover:text-slate-900">
+          <i.icon className="size-3.5 text-slate-400" />{i.label}
+        </Link>
+      ))}
+      {own && (
+        <Link to={`/network/${own.id}`} className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[0.84rem] font-semibold text-brand hover:bg-brand/5">
+          {t("partners.across.own")}<ArrowRight className="size-3.5" />
+        </Link>
+      )}
+    </div>
   );
 }
