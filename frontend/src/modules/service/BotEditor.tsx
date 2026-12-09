@@ -201,6 +201,7 @@ function SetupTab({ d, set, beh, bot }: { d: Draft; set: SetFn; beh: BehFn; bot:
         <Toggle label={t("service.editor.useCatalogue")} hint={t("service.editor.useCatalogueHint")} checked={d.behaviour.use_catalogue} onChange={(v) => beh("use_catalogue", v)} />
         <Toggle label={t("service.editor.useCustomer")} hint={t("service.editor.useCustomerHint")} checked={d.behaviour.use_customer_data} onChange={(v) => beh("use_customer_data", v)} />
         <Toggle label={t("service.editor.verify")} hint={t("service.editor.verifyHint")} checked={d.behaviour.verify_customers} disabled={!d.behaviour.use_customer_data} onChange={(v) => beh("verify_customers", v)} />
+        <Toggle label={t("service.editor.solveEsim")} hint={t("service.editor.solveEsimHint")} checked={d.behaviour.solve_esim_issues ?? true} disabled={!d.behaviour.use_customer_data} onChange={(v) => beh("solve_esim_issues", v)} />
         <Toggle label={t("service.editor.planCards")} hint={t("service.editor.planCardsHint")} checked={d.behaviour.show_plan_cards} onChange={(v) => beh("show_plan_cards", v)} />
         <Toggle label={t("service.editor.sources")} hint={t("service.editor.sourcesHint")} checked={d.behaviour.show_sources} onChange={(v) => beh("show_sources", v)} />
         <Field label={t("service.editor.storeUrl")} hint={bot.store_url ? t("service.editor.storeUrlHint", { url: bot.store_url }) : t("service.editor.storeUrlNone")}

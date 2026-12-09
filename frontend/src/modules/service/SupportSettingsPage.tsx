@@ -160,7 +160,7 @@ function CategoryModal({ tenant, c, onClose }: { tenant: string; c: SupportCateg
   const saved = useSaved();
   const [f, setF] = useState({
     name: c?.name ?? "", kind: c?.kind ?? "other", description: c?.description ?? "", subs: (c?.subcategories ?? []).join(", "),
-    keywords: (c?.keywords ?? []).join(", "), priority: c?.priority ?? "normal", first: c?.first_response_minutes ?? 240,
+    keywords: (c?.keywords ?? []).join(", "), questions: (c?.questions ?? []).join("\n"), priority: c?.priority ?? "normal", first: c?.first_response_minutes ?? 240,
     fix: c?.resolve_minutes ?? 1440, visible: c?.visible ?? true, active: c?.active ?? true, sort: c?.sort_order ?? 50,
   });
   const split = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
@@ -168,7 +168,7 @@ function CategoryModal({ tenant, c, onClose }: { tenant: string; c: SupportCateg
     mutationFn: () => {
       const body = {
         tenant_id: tenant, name: f.name, kind: f.kind as "other", description: f.description || null, subcategories: split(f.subs),
-        keywords: split(f.keywords), priority: f.priority as "normal", first_response_minutes: f.first, resolve_minutes: f.fix,
+        keywords: split(f.keywords), questions: f.questions.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 8), priority: f.priority as "normal", first_response_minutes: f.first, resolve_minutes: f.fix,
         visible: f.visible, active: f.active, sort_order: f.sort,
       };
       return c ? call(api.PUT("/api/v1/support/categories/{cat_id}", { params: { path: { cat_id: c.id } }, body }))
@@ -188,6 +188,11 @@ function CategoryModal({ tenant, c, onClose }: { tenant: string; c: SupportCateg
         </div>
         <input className={inp} value={f.subs} onChange={(e) => setF({ ...f, subs: e.target.value })} placeholder={t("support.settings.subs")} />
         <input className={inp} value={f.keywords} onChange={(e) => setF({ ...f, keywords: e.target.value })} placeholder={t("support.settings.keywords")} />
+        <div>
+          <label className="mb-1 block font-medium text-slate-700">{t("support.settings.questions")}</label>
+          <textarea className={inp} rows={4} value={f.questions} onChange={(e) => setF({ ...f, questions: e.target.value })} placeholder={(c?.default_questions ?? []).join("\n")} />
+          <p className="mt-1 text-xs text-slate-500">{t("support.settings.questionsHint")}</p>
+        </div>
         <div className="grid grid-cols-3 gap-2">
           <div><label className="mb-1 block text-xs font-medium text-slate-600">{t("support.priorityLabel")}</label>
             <select className={inp} value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value })}>{PRIORITIES.map((p) => <option key={p} value={p}>{t(`support.priority.${p}`)}</option>)}</select></div>

@@ -34500,6 +34500,20 @@
             "type": "array",
             "title": "Keywords"
           },
+          "questions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Questions"
+          },
+          "default_questions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Default Questions"
+          },
           "priority": {
             "type": "string",
             "title": "Priority"
@@ -34534,6 +34548,8 @@
           "description",
           "subcategories",
           "keywords",
+          "questions",
+          "default_questions",
           "priority",
           "first_response_minutes",
           "resolve_minutes",
@@ -69666,6 +69682,15 @@
             "type": "array",
             "maxItems": 40,
             "title": "Keywords"
+          },
+          "questions": {
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Questions"
           },
           "priority": {
             "type": "string",

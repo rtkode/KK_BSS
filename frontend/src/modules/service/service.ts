@@ -27,7 +27,7 @@ export type Behaviour = {
   use_answers: boolean; use_flows: boolean; use_knowledge: boolean; use_catalogue: boolean; use_customer_data: boolean;
   handoff_enabled: boolean; handoff_words: string[];
   office_hours: { enabled: boolean; timezone: string; days: number[]; start: string; end: string };
-  prechat: "off" | "optional" | "required"; verify_customers: boolean; max_words: number; show_sources: boolean;
+  prechat: "off" | "optional" | "required"; verify_customers: boolean; solve_esim_issues?: boolean; max_words: number; show_sources: boolean;
   show_plan_cards: boolean; csat: boolean; store_url: string; auto_close_minutes: number;
 };
 export type Rules = {

@@ -47,7 +47,7 @@ from app.models.support import (
     TICKET_PRIORITIES,
     TICKET_STATUSES,
 )
-from app.services import audit, partners
+from app.services import audit, partners, service_care
 from app.services import support as svc
 from app.services import support_assist as assist
 
@@ -818,6 +818,9 @@ class CategoryOut(BaseModel):
     description: str | None
     subcategories: list[str]
     keywords: list[str]
+    questions: list[str]
+    # What the chatbot asks when `questions` is empty.
+    default_questions: list[str]
     priority: str
     first_response_minutes: int
     resolve_minutes: int
@@ -835,6 +838,8 @@ def _cat_out(c: SupportCategory) -> CategoryOut:
         description=c.description,
         subcategories=c.subcategories or [],
         keywords=c.keywords or [],
+        questions=c.questions or [],
+        default_questions=service_care.questions_for(None, "en", c.kind),
         priority=c.priority,
         first_response_minutes=c.first_response_minutes,
         resolve_minutes=c.resolve_minutes,
@@ -1157,6 +1162,10 @@ class CategoryIn(BaseModel):
     description: str | None = Field(None, max_length=300)
     subcategories: list[Annotated[str, Field(max_length=80)]] = Field(max_length=20)
     keywords: list[Annotated[str, Field(max_length=40)]] = Field(max_length=40)
+    # What the chatbot asks before raising a complaint (empty: the defaults for the kind).
+    questions: list[Annotated[str, Field(max_length=200)]] = Field(
+        default_factory=list, max_length=8
+    )
     priority: Priority
     first_response_minutes: int = Field(ge=5, le=20160)
     resolve_minutes: int = Field(ge=15, le=43200)
@@ -1171,6 +1180,7 @@ def _fill(c: SupportCategory, body: CategoryIn) -> None:
     c.description = (body.description or "").strip() or None
     c.subcategories = [x.strip() for x in body.subcategories if x.strip()]
     c.keywords = [x.strip().lower() for x in body.keywords if x.strip()]
+    c.questions = [x.strip() for x in body.questions if x.strip()]
     c.priority = body.priority
     c.first_response_minutes = body.first_response_minutes
     c.resolve_minutes = max(body.resolve_minutes, body.first_response_minutes)

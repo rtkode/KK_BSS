@@ -29,7 +29,7 @@
       online: "Online", away: "We'll reply by email", you: "You", rate: "How did we do?",
       rateThanks: "Thanks for your feedback!", comment: "Anything to add? (optional)",
       submit: "Send", skip: "Skip", buy: "Buy", data: "data", days: "days", left: "left",
-      used: "used", helpful: "Helpful", notHelpful: "Not helpful", sources: "Sources",
+      used: "used", ticket: "Your ticket", viewTicket: "View your ticket", helpful: "Helpful", notHelpful: "Not helpful", sources: "Sources",
       prechatTitle: "Before we start", name: "Your name", email: "Your email",
       start: "Start chat", leaveTitle: "Leave us a message", message: "Your question",
       leave: "Send message", sent: "Thanks! We'll get back to you by email.",
@@ -43,7 +43,7 @@
       typing: "Escribiendo…", online: "En línea", away: "Te responderemos por correo",
       you: "Tú", rate: "¿Qué tal te hemos atendido?", rateThanks: "¡Gracias por tu opinión!",
       comment: "¿Algo más? (opcional)", submit: "Enviar", skip: "Omitir", buy: "Comprar",
-      data: "datos", days: "días", left: "restantes", used: "usados", helpful: "Útil",
+      data: "datos", days: "días", left: "restantes", used: "usados", ticket: "Tu ticket", viewTicket: "Ver tu ticket", helpful: "Útil",
       notHelpful: "No útil", sources: "Fuentes", prechatTitle: "Antes de empezar",
       name: "Tu nombre", email: "Tu correo", start: "Empezar", leaveTitle: "Déjanos un mensaje",
       message: "Tu pregunta", leave: "Enviar mensaje",
@@ -206,6 +206,8 @@
       ".card .big{font-size:20px;font-weight:750;letter-spacing:-.01em}",
       ".card .chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.card .chips span{font-size:11.5px;background:var(--soft);border-radius:6px;padding:2px 7px}",
       ".card a.buy{margin-top:auto;text-align:center;background:var(--p);color:var(--on);text-decoration:none;border-radius:10px;padding:7px;font-weight:600;font-size:13px}",
+      ".card.tk{flex:1 1 auto;border-color:var(--p);background:var(--soft)}.card.tk .num{font-size:20px;font-weight:750;letter-spacing:.02em}",
+      ".card.tk a.buy{align-self:flex-start;padding:7px 14px}",
       ".pill{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--soft)}",
       ".pill.active,.pill.ready{background:#dcfce7;color:#166534}.pill.failed,.pill.suspended{background:#fee2e2;color:#991b1b}.pill.expired{background:#f1f5f9;color:#475569}",
       ".bar{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;margin:4px 0}.bar i{display:block;height:100%;background:var(--p);border-radius:3px}",
@@ -541,6 +543,11 @@
           (pct != null ? '<div class="bar"><i style="width:' + pct + '%"></i></div><div class="s">' + esc(gb(c.data_used_mb || 0)) + " " + esc(t("used")) + " / " + esc(gb(c.data_mb)) + "</div>" : "") +
           (c.days_left != null ? '<div class="s">' + esc(c.days_left) + " " + esc(t("days")) + " " + esc(t("left")) + "</div>" : "") +
           (c.iccid ? '<div class="s">ICCID ' + esc(c.iccid) + "</div>" : "") + "</div>";
+      }
+      if (c.type === "ticket") {
+        var tu = c.url && safeUrl(c.url);
+        return '<div class="card tk"><div class="s">' + esc(t("ticket")) + '</div><div class="num">' + esc(c.number) + '</div><div class="s">' + esc(c.title || "") + "</div>" +
+          (tu ? '<a class="buy" href="' + esc(tu) + '" target="_blank" rel="noopener">' + esc(t("viewTicket")) + "</a>" : "") + "</div>";
       }
       return "";
     }).join("") + "</div>";

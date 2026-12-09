@@ -65,6 +65,9 @@ class SupportCategory(TimestampMixin, Base):
     subcategories: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     # Extra words that put a customer's message in this category.
     keywords: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    # What the chatbot asks before it raises a complaint in this category (empty: the defaults
+    # for its kind, services/service_care.QUESTIONS).
+    questions: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     priority: Mapped[str] = mapped_column(String(8), nullable=False, default="normal")
     # Time limits in minutes: the first reply, and the fix.
     first_response_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=240)

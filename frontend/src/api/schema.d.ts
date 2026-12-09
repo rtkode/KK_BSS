@@ -10495,6 +10495,10 @@ export interface components {
             subcategories: string[];
             /** Keywords */
             keywords: string[];
+            /** Questions */
+            questions: string[];
+            /** Default Questions */
+            default_questions: string[];
             /** Priority */
             priority: string;
             /** First Response Minutes */
@@ -21136,6 +21140,8 @@ export interface components {
             subcategories: string[];
             /** Keywords */
             keywords: string[];
+            /** Questions */
+            questions?: string[];
             /**
              * Priority
              * @enum {string}

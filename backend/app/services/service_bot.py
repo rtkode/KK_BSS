@@ -136,6 +136,9 @@ BEHAVIOUR: dict[str, Any] = {
     },
     "prechat": "off",  # off | optional | required: ask for name and email first
     "verify_customers": True,
+    # A verified customer picks an eSIM and a problem; the bot tries the fixes and, if none
+    # works, raises a complaint with their permission (services/service_care).
+    "solve_esim_issues": True,
     "max_words": 120,
     "show_sources": True,
     "show_plan_cards": True,
@@ -309,6 +312,7 @@ def merged_behaviour(raw: dict[str, Any] | None) -> dict[str, Any]:
         "use_customer_data",
         "handoff_enabled",
         "verify_customers",
+        "solve_esim_issues",
         "show_sources",
         "show_plan_cards",
         "csat",
@@ -1149,6 +1153,8 @@ class Reply:
     article_ids: list[str] = field(default_factory=list)
     # A chatbot automation waiting on the visitor's answer: {"id", "node", "miss"}.
     flow: dict[str, Any] | None = None
+    # The eSIM help the chat is in (services/service_care): {"step", ...}.
+    care: dict[str, Any] | None = None
 
 
 @dataclass
@@ -1262,6 +1268,12 @@ def account_reply(ctx: Context) -> Reply:
             return Reply(ctx.texts["fallback"], "fallback", "account", answered=False)
         ctx.conv.pending_email = None
         return Reply(ctx.say("verify"), "account", "verify", actions=["verify"])
+    from app.services import service_care
+
+    if service_care.enabled(ctx):
+        r = service_care.start(ctx)
+        if r is not None:
+            return r
     rows = account_summary(ctx.db, c, ctx.lang)
     if not rows:
         return Reply(
@@ -1414,6 +1426,13 @@ def ticket_step(ctx: Context, text: str) -> Reply | None:
         return _open_ticket(ctx, text)
     if not asked or not tickets_allowed(ctx):
         return None
+    from app.services import service_care
+
+    if service_care.enabled(ctx):
+        # A verified customer says which eSIM and what's wrong, then sees the complaint first.
+        r = service_care.start(ctx, complaint=True)
+        if r is not None and r.care:
+            return r
     if not ctx.conv.email:
         return Reply(ctx.say("ticket_email"), "ticket", "ticket_email")
     return _open_ticket(ctx, text)
@@ -1447,6 +1466,7 @@ def verification_step(ctx: Context, text: str) -> Reply | None:
             return Reply(ctx.say("code_bad"), "account", "code_bad", answered=True)
         customer_auth.sign_out(ctx.db, signed.token)  # the chat keeps its own link
         mark_verified(conv, signed.customer, "code")
+        # Straight on to their active eSIMs: pick one to get help with it.
         r = account_reply(ctx)
         r.body = (
             ctx.say("code_ok", name=signed.customer.first_name or signed.customer.email)
@@ -1501,6 +1521,11 @@ def answer(ctx: Context, text: str) -> Reply:
     v = verification_step(ctx, text)
     if v is not None:
         return v
+    from app.services import service_care
+
+    care = service_care.continue_care(ctx, text)
+    if care is not None:
+        return care
     tk = ticket_step(ctx, text)
     if tk is not None:
         return tk
@@ -1517,6 +1542,11 @@ def answer(ctx: Context, text: str) -> Reply:
     fl = service_flow.start_by_words(ctx, text)
     if fl is not None:
         return fl
+    if service_care.enabled(ctx) and TROUBLE.search(ft):
+        # "My eSIM isn't working" from a customer we know: find out which one and fix it.
+        r = service_care.start(ctx)
+        if r is not None and r.care:
+            return r
     if beh["use_answers"]:
         a = match_answer(ctx, text)
         if a is not None:
@@ -1877,6 +1907,8 @@ def bot_reply(ctx: Context, r: Reply) -> list[ChatMessage]:
     }
     if r.flow:
         meta["flow"] = r.flow
+    if r.care:
+        meta["care"] = r.care
     bot_msg = add_message(ctx.db, conv, "bot", r.body, meta, author=bot.name)
     out.append(bot_msg)
     if not r.answered:
