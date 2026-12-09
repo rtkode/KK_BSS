@@ -47,7 +47,7 @@ STANDARD_OPERATIONS: dict[str, str] = {
 MASK = "••••••"
 _SECRET_KEY = re.compile(
     r"(pass(word)?|secret|token|jwt|authorization|api[-_]?key|private[-_]?key|passphrase|"
-    r"activation[-_]?code|matching[-_]?id|\bpin\b|\bpuk\b|cookie)",
+    r"subscription[-_]?key|activation[-_]?code|matching[-_]?id|\bpin\b|\bpuk\b|cookie)",
     re.IGNORECASE,
 )
 BODY_LIMIT = 64_000  # characters of a request/response body kept in the log
@@ -112,9 +112,13 @@ class ConnectionConfig:
     private_key: str | None = None
     settings: dict[str, Any] = field(default_factory=dict)
     timeout_seconds: int = 30
+    # Other secrets the adapter needs (subscription keys...), e.g. read from the server's .env.
+    extra_secrets: dict[str, str] = field(default_factory=dict)
+    # Which values came from the server's environment rather than the saved connection.
+    from_env: tuple[str, ...] = ()
 
     def secrets(self) -> list[str]:
-        return [s for s in (self.secret, self.private_key) if s]
+        return [s for s in (self.secret, self.private_key, *self.extra_secrets.values()) if s]
 
 
 @dataclass
@@ -292,6 +296,17 @@ class SupplierAdapter:
     auth_types: ClassVar[tuple[str, ...]] = ()
     protocols: ClassVar[tuple[str, ...]] = ("rest",)
     settings_fields: ClassVar[tuple[Param, ...]] = ()
+    # Values taken from the server's environment (.env) when the connection leaves them empty:
+    # {target: environment variable}. A target is a ConnectionConfig field ("username",
+    # "secret", "token_url", "scope", "base_url"), "setting:<name>" (a connection setting) or
+    # "secret:<name>" (an extra secret). The variables must be declared in core/config.py.
+    env_fallbacks: ClassVar[dict[str, str]] = {}
+    # True: a value set in the server's environment wins over the one saved on the connection.
+    env_first: ClassVar[bool] = False
+    # The supplier this integration belongs to, as words found in the supplier's name or code
+    # ("tata"). Empty for a generic integration (sFTP) that any supplier may use. A supplier
+    # whose name matches one is only offered that one and the generic ones (see own_adapter).
+    supplier_names: ClassVar[tuple[str, ...]] = ()
     operations: ClassVar[dict[str, Operation]]
     _handlers: ClassVar[dict[str, str]]
 
@@ -311,6 +326,14 @@ class SupplierAdapter:
         self.config = config
         self.masker = Masker(config.secrets())
         self.exchanges: list[Exchange] = []
+
+    @classmethod
+    def fits(cls, *names: str | None) -> bool:
+        """Whether a supplier with these names (trading name, legal name, code) may use it."""
+        if not cls.supplier_names:
+            return True
+        text = " ".join(_plain(n) for n in names if n)
+        return any(_plain(w) in text for w in cls.supplier_names)
 
     @classmethod
     def for_standard(cls, standard: str) -> Operation | None:
@@ -338,6 +361,10 @@ class SupplierAdapter:
 
     def _last_status(self) -> int | None:
         return self.exchanges[-1].status if self.exchanges else None
+
+
+def _plain(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", text.lower())
 
 
 def _ms(started: float) -> int:

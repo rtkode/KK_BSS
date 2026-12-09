@@ -103,6 +103,18 @@ class Settings(BaseSettings):
     automation_worker: bool = True
     anthropic_api_key: SecretStr | None = None
 
+    # Tata Communications MOVE (Suppliers > API console, "Tata Communications MOVE" integration).
+    # A Tata connection that leaves its client id, secret, token URL or scope empty uses these;
+    # the subscription keys and initiator id always come from here unless the connection sets
+    # them. Leave empty when Tata is not used.
+    tata_token_url: str | None = None
+    tata_scope: str | None = None
+    tata_client_id: str | None = None
+    tata_client_secret: SecretStr | None = None
+    tata_subscription_key: SecretStr | None = None
+    tata_initiator_id: str | None = None
+    tata_iot_subscription_key: SecretStr | None = None
+
     # Setup wizard protection. If unset, a random token is generated and logged at startup.
     setup_token: SecretStr | None = None
 

@@ -27,7 +27,7 @@ from sqlalchemy import select
 from starlette.concurrency import run_in_threadpool
 
 from app.core.deps import DbDep, MetaDep, SessionContext, SettingsDep, require
-from app.integrations.suppliers import ADAPTERS, InputError
+from app.integrations.suppliers import ADAPTERS, InputError, allowed_for
 from app.integrations.suppliers.base import coerce_params
 from app.models import (
     GeoCountry,
@@ -544,11 +544,25 @@ class ConnectionForm(BaseModel):
     def _a(cls, v: str) -> str:
         return _one_of(v, AUTH_TYPES, "sign-in method")
 
+    @model_validator(mode="before")
+    @classmethod
+    def _base_scheme(cls, data: Any) -> Any:
+        """A bare host ("sftp.supplier.com") gets the scheme of its protocol: sftp:// for an
+        sFTP connection, https:// otherwise."""
+        if isinstance(data, dict) and isinstance(data.get("base_url"), str):
+            v = data["base_url"].strip()
+            if v and "://" not in v:
+                scheme = "sftp" if str(data.get("protocol") or "").lower() == "sftp" else "https"
+                data = {**data, "base_url": f"{scheme}://{v}"}
+        return data
+
     @field_validator("base_url", mode="before")
     @classmethod
     def _base(cls, v: Any) -> Any:
         v = v.strip() if isinstance(v, str) else v
-        return _url(v, SFTP_URL)
+        if v is not None and not SFTP_URL.match(v):
+            raise ValueError("Addresses start with https:// (or sftp:// for an sFTP server).")
+        return v
 
     @field_validator("docs_url", "token_url", "callback_url")
     @classmethod
@@ -1002,6 +1016,12 @@ def save_connections(
     existing = {c.id: c for c in s.connections}
     rows = []
     for i, f in enumerate(form.connections):
+        chosen = ADAPTERS.get(f.adapter or "")
+        if chosen is not None and not allowed_for(chosen, s.name, s.legal_name, s.code):
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                f"{chosen.name} is another supplier's integration; choose {s.name}'s own.",
+            )
         c = existing.get(f.id or "") or SupplierConnection()
         old_url = c.base_url
         for k in ("name", "purpose", "environment", "protocol", "base_url", "api_version",

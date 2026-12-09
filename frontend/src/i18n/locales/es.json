@@ -2319,6 +2319,11 @@
       "integration": "Integración",
       "noIntegration": "Ninguna (solo registro)",
       "integrationHint": "Elige la integración que habla con la API de este proveedor para que la plataforma pueda llamarla y puedas probarla en la consola de API.",
+      "sftpHost": "Servidor (host)",
+      "sftpPort": "Puerto",
+      "sftpFolder": "Carpeta",
+      "sftpFolderHint": "Dónde están los archivos. Vacío: la carpeta de inicio del usuario.",
+      "envNote": "Los datos de acceso y las claves se leen del .env del servidor: {names}. Los valores guardados aquí solo se usan donde el .env está vacío.",
       "openConsole": "Probar en la consola de API",
       "tokenNote": "La plataforma inicia sesión en la URL del token con este usuario y contraseña y envía el token que recibe en cada llamada."
     },
@@ -6679,6 +6684,7 @@
     "dataSettingsLink": "Los ajustes de datos de clientes están en Tiendas"
   },
   "supplierApi": {
+    "fromEnv": "Del .env del servidor",
     "title": "Consola de API",
     "subtitle": "Prueba la API de cada proveedor antes de que la plataforma la use: comprueba la conexión, ejecuta una operación y mira exactamente qué se envió y qué volvió.",
     "noConnections": "Ningún proveedor tiene aún una conexión API. Añade una en la configuración del proveedor (paso Conexiones API), elige su integración y vuelve aquí.",

@@ -19,6 +19,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
+from app.core.config import Settings
 from app.core.deps import CurrentDep, DbDep, MetaDep, SessionContext, SettingsDep, require
 from app.integrations.suppliers import ADAPTERS, STANDARD_OPERATIONS, Param, SupplierAdapter
 from app.models import Supplier, SupplierApiCall, SupplierConnection, Tenant, TenantType
@@ -84,6 +85,10 @@ class AdapterOut(BaseModel):
     protocols: list[str]
     settings_fields: list[ParamOut]
     operations: list[OperationOut]
+    # Server environment variables (.env) the integration falls back on, e.g. TATA_CLIENT_ID.
+    env_vars: list[str] = []
+    # Words of the supplier's name it belongs to; empty for a generic one (sFTP).
+    supplier_names: list[str] = []
 
 
 class StandardOut(BaseModel):
@@ -108,6 +113,8 @@ class ConsoleConnection(BaseModel):
     username_set: bool
     secret_set: bool
     private_key_set: bool
+    # The integration's environment variables that are set on this server (values never sent).
+    env_set: list[str] = []
     settings: dict[str, Any]
     missing_settings: list[str]
     is_active: bool
@@ -187,20 +194,26 @@ def _adapter(a: type[SupplierAdapter]) -> AdapterOut:
             method=o.method, path=o.path, params=[_param(p) for p in o.params],
             changes_service=o.changes_service, standard=o.standard,
         ) for o in a.operations.values()],
+        env_vars=list(a.env_fallbacks.values()),
+        supplier_names=list(a.supplier_names),
     )  # fmt: skip
 
 
-def _connection(c: SupplierConnection) -> ConsoleConnection:
+def _connection(c: SupplierConnection, settings: Settings) -> ConsoleConnection:
     key = supplier_api.adapter_key(c)
     cls = ADAPTERS.get(key or "")
     missing = [
         f.label for f in (cls.settings_fields if cls else ()) if f.required
         and (c.settings or {}).get(f.name) in (None, "")
     ]  # fmt: skip
+    env_set = supplier_api.env_ready(cls, settings)
+    from_env = {t for t, v in (cls.env_fallbacks if cls else {}).items() if v in env_set}
     return ConsoleConnection(
         id=c.id, name=c.name, purpose=c.purpose, environment=c.environment, protocol=c.protocol,
-        base_url=c.base_url, auth_type=c.auth_type, adapter=key, username_set=bool(c.username),
-        secret_set=bool(c.secret_enc), private_key_set=bool(c.private_key_enc),
+        base_url=c.base_url, auth_type=c.auth_type, adapter=key,
+        username_set=bool(c.username) or "username" in from_env,
+        secret_set=bool(c.secret_enc) or "secret" in from_env,
+        private_key_set=bool(c.private_key_enc), env_set=env_set,
         settings=c.settings or {}, missing_settings=missing, is_active=c.is_active,
         last_test_at=c.last_test_at, last_test_ok=c.last_test_ok,
         last_test_message=c.last_test_message,
@@ -244,7 +257,7 @@ def adapters(ctx: Annotated[SessionContext, Depends(_catalog_reader)]) -> Catalo
 
 
 @router.get("/suppliers", response_model=list[ConsoleSupplier])
-def suppliers(db: DbDep, ctx: ConsoleCtx) -> list[ConsoleSupplier]:
+def suppliers(db: DbDep, settings: SettingsDep, ctx: ConsoleCtx) -> list[ConsoleSupplier]:
     """Suppliers with at least one connection, and their connections."""
     rows = db.scalars(
         select(Supplier).where(Supplier.kind != "s2p_profile").order_by(Supplier.name)
@@ -255,7 +268,7 @@ def suppliers(db: DbDep, ctx: ConsoleCtx) -> list[ConsoleSupplier]:
             code=s.code,
             name=s.name,
             status=s.status,
-            connections=[_connection(c) for c in s.connections],
+            connections=[_connection(c, settings) for c in s.connections],
         )
         for s in rows
         if s.connections

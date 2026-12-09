@@ -2051,6 +2051,11 @@
       "integration": "Integration",
       "noIntegration": "None (record only)",
       "integrationHint": "Choose the integration that speaks this supplier's API so the platform can call it and you can try it in the API console.",
+      "sftpHost": "Server (host)",
+      "sftpPort": "Port",
+      "sftpFolder": "Folder",
+      "sftpFolderHint": "Where the files are. Empty: the login's home folder.",
+      "envNote": "Sign-in values and keys come from the server's .env: {names}. Values saved here are only used where .env leaves them empty.",
       "openConsole": "Try it in the API console",
       "tokenNote": "The platform signs in at the token URL with this username and password, then sends the token it gets with every call."
     },
@@ -6411,6 +6416,7 @@
     "dataSettingsLink": "Customer data settings are in Storefronts"
   },
   "supplierApi": {
+    "fromEnv": "From server .env",
     "title": "API console",
     "subtitle": "Try each supplier's API before the platform uses it: check the connection, run an operation and see exactly what was sent and what came back.",
     "noConnections": "No supplier has an API connection yet. Add one in the supplier's setup (step API connections), choose its integration, then come back here.",
