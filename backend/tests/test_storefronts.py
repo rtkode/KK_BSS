@@ -542,3 +542,30 @@ def test_shop_order_and_default_supplier_for_shared_countries(admin: Session) ->
                   json={"supplier_id": other, "countries": ["in"]})  # fmt: skip
     assert r.status_code == 200 and r.json()["defaults"] == {"IN": other}
     assert admin.get(CATS, params={"tenant_id": pid}).json()["defaults"] == {"IN": other}
+
+
+def test_moving_to_another_template_keeps_what_fits(admin: Session) -> None:
+    """Settings made for the old template don't block a move: a choice in another case is
+    matched, and a value the new template can't take is dropped (the new default shows)."""
+    look = {"key": "offers_look", "label": "Offers look", "type": "select"}
+    old = upload(admin, make_zip({**MANIFEST, "key": "olda", "settings": [
+        {**look, "options": ["Ticket", "Minimal"]},
+        {"key": "layout", "label": "Layout", "type": "select", "options": ["wide", "narrow"]},
+        {"key": "brand_color", "label": "Main colour", "type": "color"}]})).json()  # fmt: skip
+    new = upload(admin, make_zip({**MANIFEST, "key": "newb", "settings": [
+        {**look, "options": ["ticket", "minimal"]},
+        {"key": "layout", "label": "Layout", "type": "select", "options": ["full"]},
+        {"key": "brand_color", "label": "Main colour", "type": "color"}]})).json()  # fmt: skip
+    pid, _ = _shop_partner(admin)
+    values = {"offers_look": "Minimal", "layout": "narrow", "brand_color": "#112233"}
+    r = admin.put(f"{API}/{pid}", json={"template_id": old["id"], "settings": values})
+    assert r.status_code == 200, r.text
+
+    r = admin.put(f"{API}/{pid}", json={"template_id": new["id"],
+                                        "version_id": new["latest_version_id"],
+                                        "settings": r.json()["settings"]})  # fmt: skip
+    assert r.status_code == 200, r.text
+    assert r.json()["settings"] == {"offers_look": "minimal", "brand_color": "#112233"}
+    # On the same template a wrong value is still refused.
+    r = admin.put(f"{API}/{pid}", json={"template_id": new["id"], "settings": {"layout": "x"}})
+    assert r.status_code == 422 and "pick one" in r.text

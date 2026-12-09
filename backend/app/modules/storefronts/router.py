@@ -571,7 +571,11 @@ def save_storefront(
         else:
             v = tmpl.latest
         try:
-            sf.settings = tpl.clean_settings(tpl.manifest_of(v), body.settings)  # type: ignore[arg-type]
+            assert v is not None
+            # Moving to another template: values made for the old one that don't fit are dropped.
+            sf.settings = tpl.clean_settings(
+                tpl.manifest_of(v), body.settings or {}, keep_what_fits=sf.template_id != tmpl.id
+            )
         except tpl.TemplateError as e:
             raise _bad(str(e)) from None
         sf.template, sf.version = tmpl, v
