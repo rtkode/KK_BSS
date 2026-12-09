@@ -49,7 +49,7 @@ export function RateCardsPage() {
 
   return (
     <>
-      <PageHeader title={t("suppliers.rateCards.title")} subtitle={t("suppliers.rateCards.subtitle")}
+      <PageHeader refresh title={t("suppliers.rateCards.title")} subtitle={t("suppliers.rateCards.subtitle")}
         actions={(
           <>
             <DownloadMenu href={templateUrl} label={t("suppliers.rates.templateButton")} />

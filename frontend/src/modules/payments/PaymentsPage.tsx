@@ -19,7 +19,7 @@ export function PaymentsPage() {
   const shown = useMemo(() => rows.filter((a) => !search || a.name.toLowerCase().includes(search.toLowerCase())), [rows, search]);
   return (
     <div>
-      <PageHeader title={t("payments.acc.title")} subtitle={t("payments.acc.subtitle")} />
+      <PageHeader refresh title={t("payments.acc.title")} subtitle={t("payments.acc.subtitle")} />
       {q.isPending ? <Spinner /> : q.error ? <Alert>{q.error.message}</Alert> : rows.length === 0 ? (
         <p className="py-8 text-center text-sm text-slate-500">{t("payments.acc.noAccounts")}</p>
       ) : (
@@ -67,7 +67,7 @@ export function AccountPaymentsPage() {
   const q = useAccountPayments(tenantId);
   return (
     <div>
-      <PageHeader title={q.data ? q.data.account.name : t("payments.acc.title")} subtitle={t("payments.acc.oneSubtitle")}
+      <PageHeader refresh title={q.data ? q.data.account.name : t("payments.acc.title")} subtitle={t("payments.acc.oneSubtitle")}
         actions={<Link to="/payments" className="text-sm font-medium text-slate-600 hover:text-slate-900">{t("payments.acc.backToList")}</Link>} />
       <PaymentSettings tenantId={tenantId} />
     </div>

@@ -74,7 +74,7 @@ export function ContactsPage() {
 
   return (
     <div>
-      <PageHeader title={t("campaigns.contacts.title")} subtitle={t("campaigns.contacts.subtitle")}
+      <PageHeader refresh title={t("campaigns.contacts.title")} subtitle={t("campaigns.contacts.subtitle")}
         actions={
           <div className="flex flex-wrap gap-2">
             <a href={exportUrl} className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"><Download className="size-4" />{t("campaigns.contacts.export")}</a>

@@ -25,7 +25,7 @@ export function TokensPage() {
   const own = rows.length === 1 && rows[0]?.own ? rows[0] : null;
   return (
     <div>
-      <PageHeader title={t("tokens.title")} subtitle={t("tokens.subtitle")} />
+      <PageHeader refresh title={t("tokens.title")} subtitle={t("tokens.subtitle")} />
       {q.isPending ? <Spinner /> : q.error ? <Alert>{q.error.message}</Alert> : own ? (
         <TokenPanel tenantId={own.id} />
       ) : rows.length === 0 ? (
@@ -108,7 +108,7 @@ export function AccountTokensPage() {
   const q = useTokenAccount(tenantId);
   return (
     <div>
-      <PageHeader title={q.data ? q.data.account.name : t("tokens.title")} subtitle={t("tokens.oneSubtitle")}
+      <PageHeader refresh title={q.data ? q.data.account.name : t("tokens.title")} subtitle={t("tokens.oneSubtitle")}
         actions={<Link to="/tokens" className="text-sm font-medium text-slate-600 hover:text-slate-900">{t("tokens.backToList")}</Link>} />
       <TokenPanel tenantId={tenantId} />
     </div>

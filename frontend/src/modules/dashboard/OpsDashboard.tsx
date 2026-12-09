@@ -4,7 +4,9 @@ import {
   HardDrive, History, Info, KeyRound, Layers, Mail, Network, Plus, Server, Signal, Truck, Upload, Users, XOctagon,
   type LucideIcon,
 } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useRefreshPage } from "@/app/RefreshButton";
 import { api, call, type Me, type Schemas } from "@/api/client";
 import { useT } from "@/i18n";
 import { Alert, Spinner, cx } from "@/ui";
@@ -30,6 +32,9 @@ export function OpsDashboard({ me }: { me: Me }) {
     queryFn: () => call(api.GET("/api/v1/dashboard")),
     refetchInterval: 60_000,
   });
+  // The hero's refresh fetches every card on the dashboard, not only the summary.
+  const refreshPage = useRefreshPage();
+  const [refreshing, setRefreshing] = useState(false);
   if (q.isPending) return <Spinner />;
   if (q.error) return <Alert>{q.error.message}</Alert>;
   const d = q.data;
@@ -44,7 +49,7 @@ export function OpsDashboard({ me }: { me: Me }) {
   return (
     <div className="space-y-5">
       <NocHero look={(me.appearance?.dashboard_style as BannerStyle | null | undefined) ?? defaultBanner(me.appearance?.theme)} size={(me.appearance?.dashboard_size as BannerSize | null | undefined) ?? "full"} name={me.full_name.split(" ")[0] ?? ""} overall={worst} quick={QUICK} updated={fmt.time(d.generated_at)}
-        fetching={q.isFetching} onRefresh={() => void q.refetch()}
+        fetching={q.isFetching || refreshing} onRefresh={() => { setRefreshing(true); void refreshPage().finally(() => setRefreshing(false)); }}
         health={lights.filter((l) => ["db", "api", "mail"].includes(l.key))}
         stations={[
           { key: "suppliers", icon: Truck, to: "/suppliers", value: fmt.num(d.suppliers.active), label: t("dashboard.ops.station.suppliers"),

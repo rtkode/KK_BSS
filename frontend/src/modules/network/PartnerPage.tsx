@@ -72,7 +72,7 @@ export function PartnerPage() {
         <Link to="/network" className="hover:text-slate-800">{t("partners.title")}</Link>
         {p.path.slice(0, -1).map((c) => <span key={c.id}> / <Link to={`/network/${c.id}`} className="hover:text-slate-800">{c.name}</Link></span>)}
       </nav>
-      <PageHeader title={p.name} icon={<PartnerLogo name={p.name} url={p.logo_url} tier={tier} className="size-12 rounded-2xl text-base sm:size-14" />}
+      <PageHeader refresh title={p.name} icon={<PartnerLogo name={p.name} url={p.logo_url} tier={tier} className="size-12 rounded-2xl text-base sm:size-14" />}
         subtitle={[t(`partners.tier.${tier}`), pr.code, pr.segment ? t(`partners.segment.${pr.segment}`) : null].filter(Boolean).join(" · ")}
         actions={p.rights.manage || canViewAs(me, p.id, p.type) ? (
           <div className="flex flex-wrap gap-2">

@@ -28,7 +28,7 @@ export function AuditPage() {
 
   return (
     <>
-      <PageHeader title={t("audit.title")} subtitle={t("audit.subtitle")} />
+      <PageHeader refresh title={t("audit.title")} subtitle={t("audit.subtitle")} />
       <Card>
         <div className="mb-4 flex flex-wrap gap-3">
           <select aria-label={t("audit.filterActivity")} value={action} onChange={(e) => { setAction(e.target.value); setOffset(0); }}

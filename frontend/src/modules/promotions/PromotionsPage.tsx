@@ -27,7 +27,7 @@ export function PromotionsPage() {
         <button type="button" onClick={() => setParams({})} className="mb-3 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800">
           <ArrowLeft className="size-4" />{t("promos.dash.back")}
         </button>
-        <PageHeader title={picked?.name ?? t("promos.title")}
+        <PageHeader refresh title={picked?.name ?? t("promos.title")}
           icon={picked ? <PartnerLogo name={picked.name} url={picked.logo_url} className="size-12 rounded-2xl text-base" /> : undefined}
           subtitle={picked ? t(`catalogues.dash.tier.${tierOf(picked.type, picked.parent_type)}`) + (picked.parent_name ? ` · ${t("catalogues.dash.under", { name: picked.parent_name })}` : "") : undefined} />
         <AccountPromotions tenantId={tenantId} />
@@ -36,7 +36,7 @@ export function PromotionsPage() {
   }
   return (
     <div>
-      <PageHeader title={t("promos.title")} subtitle={t("promos.subtitle")} />
+      <PageHeader refresh title={t("promos.title")} subtitle={t("promos.subtitle")} />
       {list.length === 0
         ? <div className="rounded-2xl bg-white px-6 py-12 text-center text-sm text-slate-500 ring-1 ring-slate-200">{t("promos.noAccounts")}</div>
         : <Dashboard list={list} open={(id) => setParams({ tenant: id })} />}

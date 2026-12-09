@@ -35,7 +35,7 @@ export function CampaignsPage() {
 
   return (
     <div>
-      <PageHeader title={t("campaigns.title")} subtitle={t("campaigns.subtitle")}
+      <PageHeader refresh title={t("campaigns.title")} subtitle={t("campaigns.subtitle")}
         actions={
           <div className="flex flex-wrap gap-2">
             {(accounts.data?.length ?? 0) > 1 && (

@@ -11729,5 +11729,11 @@
     "Operator": "Operador",
     "Bold mobile-operator style: dark hero, deal cards, coverage tabs, wallet.": "Estilo de operador móvil: portada oscura, tarjetas de ofertas, cobertura y monedero.",
     "Quiet and elegant: serif headlines, lots of white space, one accent colour.": "Sereno y elegante: titulares con serifa, mucho espacio en blanco y un color de acento."
+  },
+  "refresh": {
+    "button": "Actualizar",
+    "loading": "Cargando los datos más recientes…",
+    "updated": "actualizado {when}",
+    "justNow": "ahora mismo"
   }
 }

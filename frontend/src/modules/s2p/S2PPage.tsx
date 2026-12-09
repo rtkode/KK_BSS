@@ -71,7 +71,7 @@ export function S2PPage() {
 
   return (
     <>
-      <PageHeader title={s.name} subtitle={s.legal_name ?? undefined} actions={rights.manage && (
+      <PageHeader refresh title={s.name} subtitle={s.legal_name ?? undefined} actions={rights.manage && (
         <>
           <Button variant="secondary" onClick={() => setEditing(true)}><Pencil className="h-4 w-4" /> {t("s2p.page.editDetails")}</Button>
           {s.status !== "active" && <Button busy={setStatus.busy("active")} disabled={!ready} title={ready ? undefined : t("errors.s2p_no_ready_profile")} onClick={() => setStatus.set("active")}>{t("s2p.page.activate")}</Button>}

@@ -35,7 +35,7 @@ export function GatewaysPage() {
   const q = useGateways();
   return (
     <div>
-      <PageHeader title={t("payments.gw.title")} subtitle={t("payments.gw.subtitle")}
+      <PageHeader refresh title={t("payments.gw.title")} subtitle={t("payments.gw.subtitle")}
         actions={<Link to={`${BASE}/new`}><Button><Plus className="size-4" />{t("payments.gw.new")}</Button></Link>} />
       {q.isPending ? <Spinner /> : q.error ? <Alert>{q.error.message}</Alert> : q.data.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">

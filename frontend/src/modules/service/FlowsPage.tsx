@@ -18,7 +18,7 @@ export function FlowsPage() {
   const [bot, setBot] = useState("");
   return (
     <div>
-      <PageHeader title={t("service.flows.title")} subtitle={t("service.flows.subtitle")}
+      <PageHeader refresh title={t("service.flows.title")} subtitle={t("service.flows.subtitle")}
         actions={<><AccountPicker value={tenant} onChange={(v) => { setTenant(v); setBot(""); }} /><BotPicker tenant={tenant} value={bot} onChange={setBot} /></>} />
       <FlowsList tenant={tenant} bot={bot} />
     </div>

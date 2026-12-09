@@ -30,7 +30,7 @@ export function AlertsPage() {
 
   return (
     <div>
-      <PageHeader title={t("service.alerts.title")} subtitle={t("service.alerts.subtitle")}
+      <PageHeader refresh title={t("service.alerts.title")} subtitle={t("service.alerts.subtitle")}
         actions={<>
           <AccountPicker value={tenant} onChange={setTenant} />
           {canAct && <Button variant="secondary" busy={run.isPending} onClick={() => run.mutate()} data-tour="alerts-run"><Play className="size-4" />{t("service.alerts.runNow")}</Button>}

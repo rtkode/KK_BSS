@@ -36,7 +36,7 @@ export function WalletsPage() {
 
   return (
     <div>
-      <PageHeader title={t("wallets.title")} subtitle={t("wallets.subtitle")} />
+      <PageHeader refresh title={t("wallets.title")} subtitle={t("wallets.subtitle")} />
       {q.isPending ? <Spinner /> : q.error ? <Alert>{q.error.message}</Alert> : (
         <div className="space-y-8">
           {own && (
@@ -153,7 +153,7 @@ export function WalletPage() {
   const q = useWallet(tenantId);
   return (
     <div>
-      <PageHeader title={q.data ? q.data.wallet.name : t("wallets.title")} subtitle={t("wallets.oneSubtitle")}
+      <PageHeader refresh title={q.data ? q.data.wallet.name : t("wallets.title")} subtitle={t("wallets.oneSubtitle")}
         actions={<Link to="/wallets" className="text-sm font-medium text-slate-600 hover:text-slate-900">{t("wallets.backToList")}</Link>} />
       <WalletPanel tenantId={tenantId} />
     </div>

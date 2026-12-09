@@ -22,7 +22,7 @@ export function CustomerPage() {
   const c = q.data;
   return (
     <div>
-      <PageHeader title={c ? [c.title, c.first_name, c.last_name].filter(Boolean).join(" ") || c.email : t("customers.title")}
+      <PageHeader refresh title={c ? [c.title, c.first_name, c.last_name].filter(Boolean).join(" ") || c.email : t("customers.title")}
         subtitle={c ? `${c.email} · ${c.tenant_name}` : undefined}
         actions={<div className="flex items-center gap-3">
           {c && canManage && <Button variant="secondary" onClick={() => setEditing(true)}><Pencil className="size-4" />{t("customers.edit")}</Button>}

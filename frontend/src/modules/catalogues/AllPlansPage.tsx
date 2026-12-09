@@ -47,7 +47,7 @@ export function AllPlansPage() {
       <Link to={`/catalogues${tenantId ? `?tenant=${tenantId}` : ""}`} className="mb-3 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800">
         <ArrowLeft className="size-4" />{t("catalogues.plans.back")}
       </Link>
-      <PageHeader title={t("catalogues.plans.title")} subtitle={t("catalogues.plans.subtitle")}
+      <PageHeader refresh title={t("catalogues.plans.title")} subtitle={t("catalogues.plans.subtitle")}
         actions={list.length > 1 ? (
           <select className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm shadow-sm" aria-label={t("catalogues.account")}
             value={tenantId ?? ""} onChange={(e) => setParams({ tenant: e.target.value })}>

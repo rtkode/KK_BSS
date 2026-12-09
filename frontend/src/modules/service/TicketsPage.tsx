@@ -78,7 +78,7 @@ export function TicketsPage() {
         </div>
       ) : (
         <>
-          <PageHeader title={t("support.title")} subtitle={t("support.subtitle")} actions={newBtn} />
+          <PageHeader refresh title={t("support.title")} subtitle={t("support.subtitle")} actions={newBtn} />
           <div className="mb-4 flex gap-2 overflow-x-auto pb-1" data-tour="ticket-views">
             {VIEWS.map((v) => {
               const Icon = VIEW_ICON[v];

@@ -29,7 +29,7 @@ export function CataloguesPage() {
         <button type="button" onClick={() => setParams({})} className="mb-3 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800">
           <ArrowLeft className="size-4" />{t("catalogues.dash.back")}
         </button>
-        <PageHeader title={picked?.name ?? t("catalogues.title")}
+        <PageHeader refresh title={picked?.name ?? t("catalogues.title")}
           icon={picked ? <PartnerLogo name={picked.name} url={picked.logo_url} className="size-12 rounded-2xl text-base" /> : undefined}
           subtitle={picked ? [t(`catalogues.dash.tier.${tierOf(picked.type, picked.parent_type)}`), picked.parent_name && t("catalogues.dash.under", { name: picked.parent_name })].filter(Boolean).join(" · ") : undefined} />
         <AccountCatalogues tenantId={tenantId} embedded />
@@ -38,7 +38,7 @@ export function CataloguesPage() {
   }
   return (
     <div>
-      <PageHeader title={t("catalogues.title")} subtitle={t("catalogues.subtitle")} />
+      <PageHeader refresh title={t("catalogues.title")} subtitle={t("catalogues.subtitle")} />
       {list.length === 0 ? (
         <div className="rounded-2xl bg-white px-6 py-12 text-center text-sm text-slate-500 ring-1 ring-slate-200">{t("catalogues.noAccounts")}</div>
       ) : (

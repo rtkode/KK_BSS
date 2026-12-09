@@ -11,7 +11,7 @@ export function ApiKeysPage() {
   const t = useT();
   return (
     <>
-      <PageHeader title={t("api.title")} subtitle={t("api.subtitle")} />
+      <PageHeader refresh title={t("api.title")} subtitle={t("api.subtitle")} />
       <ApiKeysPanel />
     </>
   );

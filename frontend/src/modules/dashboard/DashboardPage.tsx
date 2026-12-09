@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { type Me } from "@/api/client";
 import { useNav } from "@/app/nav";
+import { RefreshButton } from "@/app/RefreshButton";
 import { useMe } from "@/app/queries";
 import { getLanguage, useT } from "@/i18n";
 import { useCatalog } from "@/i18n/catalog";
@@ -29,7 +30,7 @@ export function DashboardPage() {
   if (ticketsOnly) return <Navigate to="/service/tickets" replace />;
   return (
     <>
-      {me && !ops && <div className="mb-8 max-w-xl"><WelcomeCard me={me} /></div>}
+      {me && !ops && <div className="mb-8 flex items-start gap-3"><div className="min-w-0 max-w-xl flex-1"><WelcomeCard me={me} /></div><RefreshButton className="ml-auto" /></div>}
       {me && !ops && <CommerceSection />}
       {me && ops && <OpsDashboard me={me} />}
       {me?.tenant_type === "platform" && me.permissions.includes("suppliers.view") && <DestinationRatesCard />}

@@ -89,7 +89,7 @@ export function NetworkPage() {
 
   return (
     <>
-      <PageHeader title={t("partners.title")} subtitle={t("partners.subtitle")}
+      <PageHeader refresh title={t("partners.title")} subtitle={t("partners.subtitle")}
         actions={canManage ? <Button onClick={() => nav("/network/new")}><Plus className="size-4" />{t("partners.add")}</Button> : undefined} />
       {list.error && <Alert>{list.error.message}</Alert>}
       {list.isPending && <Spinner />}

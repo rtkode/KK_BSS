@@ -46,7 +46,7 @@ export function IssuesPage() {
 
   return (
     <div>
-      <PageHeader title={t("automation.issues.title")} subtitle={t("automation.issues.subtitle")}
+      <PageHeader refresh title={t("automation.issues.title")} subtitle={t("automation.issues.subtitle")}
         actions={<Link to="/automation"><Button variant="secondary">{t("automation.issues.toAgents")}</Button></Link>} />
 
       {overview.data && overview.data.top_accounts.length > 0 && (

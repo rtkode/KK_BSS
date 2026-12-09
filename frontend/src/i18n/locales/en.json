@@ -11160,5 +11160,11 @@
     "useLink": "Use a link",
     "yourPictures_one": "Your picture ({count})",
     "yourPictures_other": "Your pictures ({count})"
+  },
+  "refresh": {
+    "button": "Refresh",
+    "loading": "Loading the latest data…",
+    "updated": "updated {when}",
+    "justNow": "just now"
   }
 }

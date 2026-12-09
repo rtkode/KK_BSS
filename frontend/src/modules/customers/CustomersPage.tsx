@@ -37,7 +37,7 @@ export function CustomersPage() {
   const canShops = !!me?.permissions.includes("storefront.view");
   return (
     <div>
-      <PageHeader title={t("customers.title")} subtitle={t("customers.subtitle")} />
+      <PageHeader refresh title={t("customers.title")} subtitle={t("customers.subtitle")} />
       {accounts.error && <Alert>{accounts.error.message}</Alert>}
       {movedSettings && (
         <Alert tone="info">

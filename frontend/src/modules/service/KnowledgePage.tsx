@@ -41,7 +41,7 @@ export function KnowledgePage() {
 
   return (
     <div>
-      <PageHeader title={t("service.kb.title")} subtitle={t("service.kb.subtitle")}
+      <PageHeader refresh title={t("service.kb.title")} subtitle={t("service.kb.subtitle")}
         actions={<>
           <AccountPicker value={tenant} onChange={(v) => { setTenant(v); setBot(""); }} />
           <Button variant="secondary" onClick={() => setTrying(true)} data-tour="kb-try"><FlaskConical className="size-4" />{t("service.kb.try")}</Button>

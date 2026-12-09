@@ -111,7 +111,7 @@ export function SupplierRatesPage() {
   return (
     <>
       <Link to={cameFromMaster ? "/suppliers/rates" : `/suppliers/${s.id}`} className="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800"><ArrowLeft className="h-4 w-4" />{cameFromMaster ? t("suppliers.rateCards.master.back") : s.name}</Link>
-      <PageHeader
+      <PageHeader refresh
         title={t("suppliers.rates.title", { name: s.short_name || s.name })}
         subtitle={t("suppliers.rates.subtitle")}
         actions={(

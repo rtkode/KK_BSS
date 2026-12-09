@@ -128,7 +128,7 @@ export function DatabasePage() {
   }
   return (
     <>
-      <PageHeader title={t("db.title")} subtitle={t("dbp.subtitle")} />
+      <PageHeader refresh title={t("db.title")} subtitle={t("dbp.subtitle")} />
       <div className="mb-5 flex gap-1 overflow-x-auto border-b border-slate-200">
         {TABS.map((name) => (
           <button key={name} type="button" onClick={() => go(name)}

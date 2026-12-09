@@ -31,7 +31,7 @@ export function BotsPage() {
 
   return (
     <div>
-      <PageHeader title={t("service.bots.title")} subtitle={t("service.bots.subtitle")}
+      <PageHeader refresh title={t("service.bots.title")} subtitle={t("service.bots.subtitle")}
         actions={<>
           <AccountPicker value={tenant} onChange={setTenant} />
           {canManage && <Button onClick={() => setAdding(true)} data-tour="bots-new"><Plus className="size-4" />{t("service.bots.new")}</Button>}

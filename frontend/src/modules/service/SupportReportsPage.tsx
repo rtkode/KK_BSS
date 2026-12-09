@@ -18,7 +18,7 @@ export function SupportReportsPage() {
   const pct = (v: number | null | undefined) => (v == null ? "—" : `${Math.round(v * 100)}%`);
   return (
     <div>
-      <PageHeader title={t("support.reports.title")} subtitle={t("support.reports.subtitle")}
+      <PageHeader refresh title={t("support.reports.title")} subtitle={t("support.reports.subtitle")}
         actions={<><AccountPicker value={tenant} onChange={setTenant} /><Segmented value={days} onChange={setDays} options={[["7", "7 d"], ["30", "30 d"], ["90", "90 d"]]} /></>} />
       {q.isPending ? <Spinner /> : q.error ? <Alert>{q.error.message}</Alert> : r && (
         <div className="space-y-6">

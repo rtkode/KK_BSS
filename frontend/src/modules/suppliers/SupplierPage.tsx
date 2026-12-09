@@ -45,7 +45,7 @@ export function SupplierPage() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader refresh
         title={s.name}
         subtitle={[s.legal_name, s.short_name].filter(Boolean).join(" · ") || undefined}
         actions={(
