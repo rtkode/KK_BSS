@@ -2016,39 +2016,3 @@ def catalogue_articles(db: Session, tenant_id: uuid.UUID, actor: str) -> int:
             db.delete(a)
     db.flush()
     return len(seen)
-
-
-STARTER_ARTICLES = [
-    (
-        "How do I install my eSIM?",
-        "Getting started",
-        "Open the email with your eSIM and scan the QR code with your phone's camera: on iPhone go "
-        "to Settings > Mobile data > Add eSIM, on Android to Settings > Network > SIMs > Add eSIM."
-        "\n\nInstall the eSIM before you travel, while you have Wi-Fi. Switch it on and turn on "
-        "data roaming for it when you arrive.",
-        ["install", "qr", "setup", "activate"],
-    ),
-    (
-        "Is my phone compatible with eSIM?",
-        "Getting started",
-        "Most phones from 2019 onwards support eSIM: iPhone XS and later, Google Pixel 3 and later,"
-        " Samsung Galaxy S20 and later. The phone must be unlocked (not tied to one carrier).\n\n"
-        "To check, dial *#06#: if you see an EID number, your phone supports eSIM.",
-        ["compatible", "phone", "device", "unlocked", "eid"],
-    ),
-    (
-        "When does my plan start?",
-        "Plans",
-        "Your plan starts when the eSIM first connects to a network at your destination, not when "
-        "you buy or install it. The validity (for example 7 or 30 days) counts from then.",
-        ["start", "validity", "days", "activation"],
-    ),
-    (
-        "Can I get a refund?",
-        "Orders and payments",
-        "If you haven't installed the eSIM yet, ask us for a refund within 30 days of buying. "
-        "Once the eSIM is installed or has used data we can't refund it, but we'll help fix "
-        "any problem.",
-        ["refund", "money back", "cancel"],
-    ),
-]

@@ -15,6 +15,7 @@ import pytest
 
 from app.models import ChatConversation, Customer, CustomerService
 from app.models.base import utcnow
+from app.services import knowledge_library
 from app.services import service_bot as sb
 from app.services import service_monitor as mon
 from tests.conftest import Session
@@ -85,8 +86,10 @@ def test_bot_setup_widget_and_automated_answers(admin: Session) -> None:
     key = bot["public_key"]
     assert key in bot["embed_script"] and "widget.js" in bot["embed_script"]
     assert bot["behaviour"]["ai_enabled"] and bot["appearance"]["position"] == "right"
-    # Starter help articles came with the first bot.
-    assert len(acme.get(f"{API}/knowledge").json()) == len(sb.STARTER_ARTICLES)
+    # Every account starts with the standard eSIM help articles.
+    kb = acme.get(f"{API}/knowledge").json()
+    assert len(kb) == len(knowledge_library.ARTICLES)
+    assert {a["source"] for a in kb} == {"library"}
 
     # Not live: only the admin's preview opens it.
     assert acme.client.get(f"{CHAT}/{key}").status_code == 404
@@ -140,7 +143,7 @@ def test_bot_setup_widget_and_automated_answers(admin: Session) -> None:
     # From the knowledge base (no AI key anywhere): the install article.
     st = _say(acme, key, conv, "how can I install the esim on my iphone")
     m = _last_bot(st)
-    assert "Settings" in m["body"] and m["sources"][0]["title"] == "How do I install my eSIM?"
+    assert "Settings" in m["body"] and m["sources"][0]["title"] == "Install your eSIM on iPhone"
 
     # Feedback on the answer counts for the article.
     r = acme.client.post(
@@ -149,7 +152,7 @@ def test_bot_setup_widget_and_automated_answers(admin: Session) -> None:
     )
     assert r.status_code == 200
     arts = {a["title"]: a for a in acme.get(f"{API}/knowledge").json()}
-    assert arts["How do I install my eSIM?"]["helpful"] == 1
+    assert arts["Install your eSIM on iPhone"]["helpful"] == 1
 
     # Unknown: fallback offering a person; counts as unanswered.
     st = _say(acme, key, conv, "qwerty zzz blorb")
@@ -347,7 +350,7 @@ def test_ai_answers_with_tools(admin: Session, monkeypatch: pytest.MonkeyPatch) 
     conv = _start(acme, key)
     st = _say(acme, key, conv, "I just got a new phone, what do I do with the eSIM?")
     m = _last_bot(st)
-    assert m["body"].startswith("Scan the QR") and m["sources"][0]["title"].startswith("How do I")
+    assert m["body"].startswith("Scan the QR") and "install" in m["sources"][0]["title"].lower()
     call = fake.calls[0]
     assert call["model"] == "claude-opus-5-5" and call["fallbacks"] == "default"
     assert "Acme team" in call["system"] and call["output_config"] == {"effort": "low"}

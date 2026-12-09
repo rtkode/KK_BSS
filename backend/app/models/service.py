@@ -115,6 +115,7 @@ class ChatBot(TimestampMixin, Base):
 
 class KnowledgeArticle(TimestampMixin, Base):
     __tablename__ = "service_knowledge"
+    __table_args__ = (Index("ix_service_knowledge_library", "tenant_id", "library_key"),)
 
     id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
     tenant_id: Mapped[uuid.UUID] = mapped_column(
@@ -130,8 +131,11 @@ class KnowledgeArticle(TimestampMixin, Base):
     url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     language: Mapped[str | None] = mapped_column(String(5), nullable=True)
     published: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    # "manual", or "catalogue" for articles written from the catalogue (kept up to date).
+    # "manual", "catalogue" for articles written from the catalogue (kept up to date), or
+    # "library" for the standard eSIM help articles every account starts with.
     source: Mapped[str] = mapped_column(String(10), nullable=False, default="manual")
+    # The standard library article this copy came from (services/knowledge_library), if any.
+    library_key: Mapped[str | None] = mapped_column(String(60), nullable=True)
     uses: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     helpful: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     not_helpful: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

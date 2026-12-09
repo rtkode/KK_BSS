@@ -6030,6 +6030,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/service/knowledge/from-library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Articles From Library
+         * @description Put back the standard eSIM help articles the account deleted, and refresh the ones
+         *     nobody edited with the current text (articles edited by hand are left alone).
+         */
+        post: operations["articles_from_library_api_v1_service_knowledge_from_library_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/service/knowledge/try": {
         parameters: {
             query?: never;
@@ -33909,6 +33930,39 @@ export interface operations {
         };
     };
     articles_from_catalogue_api_v1_service_knowledge_from_catalogue_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    articles_from_library_api_v1_service_knowledge_from_library_post: {
         parameters: {
             query?: never;
             header?: never;

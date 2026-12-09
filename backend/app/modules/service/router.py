@@ -552,21 +552,11 @@ def create_bot(
     b.appearance = sb.merged_appearance(b.appearance)
     db.add(b)
     db.flush()
-    if body.starter_articles and not db.scalar(
-        select(func.count()).select_from(KnowledgeArticle).where(KnowledgeArticle.tenant_id == t.id)
-    ):
-        for title, cat, text, tags in sb.STARTER_ARTICLES:
-            db.add(
-                KnowledgeArticle(
-                    tenant_id=t.id,
-                    title=title,
-                    body=text,
-                    category=cat,
-                    tags=tags,
-                    language="en",
-                    updated_by=ctx.user.email,
-                )
-            )
+    if body.starter_articles:
+        # The standard eSIM help articles (accounts made before they existed may lack them).
+        from app.services import knowledge_library
+
+        knowledge_library.seed(db, t.id)
     _record(db, meta, ctx, "service.bot.create", "service_bot", b.id, {"name": b.name})
     db.flush()
     return _bot_out(db, request, settings, b)
@@ -860,8 +850,8 @@ def update_article(
     a.tags = [x.strip()[:40] for x in body.tags if x.strip()]
     a.url, a.language, a.published = body.url or None, body.language, body.published
     a.updated_by = ctx.user.email
-    if a.source == "catalogue":
-        a.source = "manual"  # edited by hand: no longer refreshed from the catalogue
+    if a.source in ("catalogue", "library"):
+        a.source = "manual"  # edited by hand: no longer refreshed from the catalogue or library
     _record(db, meta, ctx, "service.article.update", "service_article", a.id, {"title": a.title})
     db.flush()
     return _article_out(a, _names(db, {a.tenant_id}))
@@ -889,6 +879,18 @@ def articles_from_catalogue(body: TenantIn, db: DbDep, meta: MetaDep, ctx: Manag
     t = _own_tenant(db, ctx, body.tenant_id)
     n = sb.catalogue_articles(db, t.id, ctx.user.email)
     _record(db, meta, ctx, "service.article.catalogue", "tenant", str(t.id), {"count": n})
+    return CountOut(count=n)
+
+
+@router.post("/knowledge/from-library", response_model=CountOut)
+def articles_from_library(body: TenantIn, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> CountOut:
+    """Put back the standard eSIM help articles the account deleted, and refresh the ones
+    nobody edited with the current text (articles edited by hand are left alone)."""
+    from app.services import knowledge_library
+
+    t = _own_tenant(db, ctx, body.tenant_id)
+    n = knowledge_library.restore(db, t.id, ctx.user.email)
+    _record(db, meta, ctx, "service.article.library", "tenant", str(t.id), {"count": n})
     return CountOut(count=n)
 
 

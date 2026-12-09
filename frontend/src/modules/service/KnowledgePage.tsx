@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { BookOpen, ExternalLink, FlaskConical, Globe2, Pencil, Plus, RefreshCw, Search, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
+import { BookOpen, ExternalLink, LibraryBig, FlaskConical, Globe2, Pencil, Plus, RefreshCw, Search, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
@@ -27,6 +27,10 @@ export function KnowledgePage() {
     mutationFn: () => call(api.POST("/api/v1/service/knowledge/from-catalogue", { body: { tenant_id: tenant || null } })),
     onSuccess: () => void changed(),
   });
+  const fromLibrary = useMutation({
+    mutationFn: () => call(api.POST("/api/v1/service/knowledge/from-library", { body: { tenant_id: tenant || null } })),
+    onSuccess: () => void changed(),
+  });
   const del = useMutation({
     mutationFn: (id: string) => call(api.DELETE("/api/v1/service/knowledge/{article_id}", { params: { path: { article_id: id } } })),
     onSuccess: () => void changed(),
@@ -42,10 +46,13 @@ export function KnowledgePage() {
           <AccountPicker value={tenant} onChange={(v) => { setTenant(v); setBot(""); }} />
           <Button variant="secondary" onClick={() => setTrying(true)} data-tour="kb-try"><FlaskConical className="size-4" />{t("service.kb.try")}</Button>
           {canManage && <Button variant="secondary" busy={fromCatalogue.isPending} onClick={() => fromCatalogue.mutate()} data-tour="kb-catalogue"><RefreshCw className="size-4" />{t("service.kb.fromCatalogue")}</Button>}
+          {canManage && <Button variant="secondary" busy={fromLibrary.isPending} onClick={() => fromLibrary.mutate()} title={t("service.kb.fromLibraryHint")} data-tour="kb-library"><LibraryBig className="size-4" />{t("service.kb.fromLibrary")}</Button>}
           {canManage && <Button onClick={() => setEdit("new")} data-tour="kb-new"><Plus className="size-4" />{t("service.kb.new")}</Button>}
         </>} />
       {fromCatalogue.data && <div className="mb-4"><Alert tone="success">{t("service.kb.fromCatalogueDone", { count: fromCatalogue.data.count })}</Alert></div>}
       {fromCatalogue.error && <div className="mb-4"><Alert>{fromCatalogue.error.message}</Alert></div>}
+      {fromLibrary.data && <div className="mb-4"><Alert tone="success">{t("service.kb.fromLibraryDone", { count: fromLibrary.data.count })}</Alert></div>}
+      {fromLibrary.error && <div className="mb-4"><Alert>{fromLibrary.error.message}</Alert></div>}
 
       <div className="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/80" data-tour="kb-list">
         <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3">
@@ -81,6 +88,7 @@ export function KnowledgePage() {
                     {a.category && <Badge>{a.category}</Badge>}
                     {a.language && <Badge tone="blue">{a.language.toUpperCase()}</Badge>}
                     {a.source === "catalogue" && <Badge tone="green">{t("service.kb.fromCatalogueBadge")}</Badge>}
+                    {a.source === "library" && <Badge tone="blue">{t("service.kb.libraryBadge")}</Badge>}
                     {many && <span className="text-xs text-slate-400">{a.tenant_name}</span>}
                   </div>
                   <p className="mt-0.5 line-clamp-2 text-sm text-slate-600">{a.body}</p>

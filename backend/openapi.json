@@ -19734,6 +19734,48 @@
         }
       }
     },
+    "/api/v1/service/knowledge/from-library": {
+      "post": {
+        "tags": [
+          "service"
+        ],
+        "summary": "Articles From Library",
+        "description": "Put back the standard eSIM help articles the account deleted, and refresh the ones\nnobody edited with the current text (articles edited by hand are left alone).",
+        "operationId": "articles_from_library_api_v1_service_knowledge_from_library_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenantIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/service/knowledge/try": {
       "post": {
         "tags": [
