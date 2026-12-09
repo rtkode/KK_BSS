@@ -2284,7 +2284,7 @@
       "list": "Lista"
     },
     "api": {
-      "secretNote": "Las claves, contraseñas y secretos se cifran antes de guardarse. Después solo se muestran enmascarados; quien tenga el permiso puede ver uno completo, y cada vez que lo hace queda en el registro de auditoría.",
+      "secretNote": "Usuarios, contraseñas, claves y claves privadas se guardan en el archivo .env del servidor, no en la base de datos. Aquí solo se escribe el nombre de cada variable (por ejemplo ROAM_USERNAME y ROAM_PASSWORD); el valor se lee cuando la plataforma llama al proveedor. Al guardar, cada nombre indica si está definido en el servidor.",
       "empty": "Aún no hay conexiones API. Añade una por cada servidor al que llama la plataforma (por ejemplo producción y pruebas).",
       "defaultName": "API de aprovisionamiento",
       "untitled": "Conexión nueva",
@@ -2311,7 +2311,7 @@
       "theirIpsHint": "Direcciones IP o rangos desde los que llaman, separados por comas.",
       "active": "En uso",
       "test": "Comprobar conexión",
-      "saveToTest": "Guarda primero y luego comprueba la conexión.",
+      "saveToTest": "Los cambios sin guardar se guardan primero y luego se comprueba la conexión.",
       "add": "Añadir una conexión",
       "none": "Sin conexión API.",
       "reachable": "Accesible",
@@ -2325,7 +2325,7 @@
       "sftpFolderHint": "Dónde están los archivos. Vacío: la carpeta de inicio del usuario.",
       "envNote": "Los datos de acceso y las claves se leen del .env del servidor: {names}. Los valores guardados aquí solo se usan donde el .env está vacío.",
       "openConsole": "Probar en la consola de API",
-      "tokenNote": "La plataforma inicia sesión en la URL del token con este usuario y contraseña y envía el token que recibe en cada llamada."
+      "tokenNote": "La plataforma inicia sesión en la URL del token con el usuario y la contraseña de estas variables del .env y envía el token que recibe en cada llamada."
     },
     "purpose": {
       "provisioning": "Aprovisionamiento (pedidos, eSIM)",
@@ -2773,6 +2773,13 @@
         "deactivate": "Desactivar y desconectar",
         "remove": "Quitar y desconectar"
       }
+    },
+    "envVar": {
+      "hint": "Nombre de la variable en el .env del servidor.",
+      "keyHint": "Variable con la clave en sí, o la ruta de un archivo de clave en el servidor.",
+      "set": "Definida en el servidor",
+      "notSet": "Aún no está en el .env del servidor",
+      "legacy": "Se usa un valor guardado antes en la base de datos hasta que se indique un nombre de variable."
     }
   },
   "inventory": {
@@ -6685,6 +6692,7 @@
   },
   "supplierApi": {
     "fromEnv": "Del .env del servidor",
+    "fromEnvList": "Credenciales del .env del servidor:",
     "title": "Consola de API",
     "subtitle": "Prueba la API de cada proveedor antes de que la plataforma la use: comprueba la conexión, ejecuta una operación y mira exactamente qué se envió y qué volvió.",
     "noConnections": "Ningún proveedor tiene aún una conexión API. Añade una en la configuración del proveedor (paso Conexiones API), elige su integración y vuelve aquí.",
@@ -6730,7 +6738,8 @@
     "outcome": "Resultado",
     "by": "Por",
     "system": "La plataforma",
-    "view": "Ver"
+    "view": "Ver",
+    "missingEnv": "No están en el .env del servidor: {names}. Añádalas allí, reinicie el backend y vuelva a probar."
   },
   "help": {
     "ui": {

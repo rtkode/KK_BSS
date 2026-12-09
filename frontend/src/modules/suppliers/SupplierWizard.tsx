@@ -563,7 +563,7 @@ function CoverageStep({ s, index, onNext, onBack }: StepProps) {
 
 type ConnRow = Omit<Schemas["ConnectionForm"], "their_ips" | "settings"> & {
   key: string; their_ips: string; secret_set: boolean; secret_hint: string | null; callback_secret_set: boolean; callback_secret_hint: string | null;
-  private_key_set?: boolean; private_key_hint?: string | null; settings: Record<string, string | boolean>;
+  private_key_set?: boolean; private_key_hint?: string | null; settings: Record<string, string | boolean>; env_set?: Record<string, boolean>;
   last_test_ok?: boolean | null; last_test_message?: string | null; last_test_at?: string | null;
 };
 
@@ -604,6 +604,12 @@ function allowedAdapters(adapters: Adapter[], s: Supplier): Adapter[] {
   return adapters.filter((a) => a.supplier_names.length === 0 || !own || a.key === own.key);
 }
 
+/** Whether a .env variable is set on the server: known only for a saved, unchanged name. */
+const envState = (r: ConnRow, name: string | null | undefined): boolean | null => {
+  const n = name?.trim().toUpperCase();
+  return n && r.env_set && n in r.env_set ? r.env_set[n]! : null;
+};
+
 function ConnectionsStep({ s, index, onNext, onBack }: StepProps) {
   const t = useT();
   const rights = useSupplierRights();
@@ -643,19 +649,34 @@ function ConnectionsStep({ s, index, onNext, onBack }: StepProps) {
     setRows((rs) => rs.map((r) => (fix(r) ? { ...r, adapter: own.key, auth_type: own.auth_types.includes(r.auth_type ?? "") ? r.auth_type : own.auth_types[0] ?? "none" } : r)));
   }, [own, adapters, rows]);
   const patch = (i: number, p: Partial<ConnRow>) => { setDirty(true); setRows((r) => r.map((x, j) => (j === i ? { ...x, ...p } : x))); };
-  const save = useStepSave(s, () => {
-    const connections = rows.map(({ key: _k, secret_set: _a, secret_hint: _b, callback_secret_set: _c, callback_secret_hint: _d, last_test_ok: _e, last_test_message: _f, last_test_at: _g, private_key_set: _h, private_key_hint: _i, ...r }) => ({
-      ...r, their_ips: splitList(r.their_ips), secret: r.secret || null, callback_secret: r.callback_secret || null, private_key: r.private_key || null,
+  const body = () => {
+    const connections = rows.map(({ key: _k, secret_set: _a, secret_hint: _b, callback_secret_set: _c, callback_secret_hint: _d, last_test_ok: _e, last_test_message: _f, last_test_at: _g, private_key_set: _h, private_key_hint: _i, env_set: _j, ...r }) => ({
+      ...r, their_ips: splitList(r.their_ips), secret: null, callback_secret: r.callback_secret || null, private_key: null,
+      username_env: r.username_env?.trim() || null, secret_env: r.secret_env?.trim() || null, private_key_env: r.private_key_env?.trim() || null,
       settings: Object.fromEntries(Object.entries(r.settings).filter(([, x]) => x !== "")),
     }));
-    return call(api.PUT("/api/v1/suppliers/{supplier_id}/connections", { params: { path: { supplier_id: s.id } }, body: { connections } }));
-  }, onNext);
+    return { connections };
+  };
+  const save = useStepSave(s, () => call(api.PUT("/api/v1/suppliers/{supplier_id}/connections", { params: { path: { supplier_id: s.id } }, body: body() })), onNext);
+  /** Check a connection. Unsaved changes are saved first (staying on this step), then checked. */
   const test = useMutation({
-    mutationFn: (id: string) => call(api.POST("/api/v1/suppliers/{supplier_id}/connections/{connection_id}/test", { params: { path: { supplier_id: s.id, connection_id: id } } })),
-    onSuccess: (r, id) => {
-      setRows((rs) => rs.map((x) => (x.id === id ? { ...x, last_test_ok: r.ok, last_test_message: r.message, last_test_at: r.tested_at } : x)));
-      void qc.invalidateQueries({ queryKey: supplierKeys.one(s.id) });
+    mutationFn: async (i: number) => {
+      let id = rows[i]?.id ?? null;
+      if (dirty || !id) {
+        const saved = await call(api.PUT("/api/v1/suppliers/{supplier_id}/connections", { params: { path: { supplier_id: s.id } }, body: body() }));
+        setRows(saved.connections.map((c) => ({ ...c, key: c.id, their_ips: c.their_ips.join(", "), settings: settingsIn(c.settings), clear_secret: false, clear_callback_secret: false, clear_private_key: false })));
+        setDirty(false);
+        id = saved.connections[i]?.id ?? null;
+      }
+      if (!id) throw new Error(t("suppliers.api.saveToTest"));
+      const r = await call(api.POST("/api/v1/suppliers/{supplier_id}/connections/{connection_id}/test", { params: { path: { supplier_id: s.id, connection_id: id } } }));
+      return { r, id };
     },
+    onSuccess: ({ r, id }) => {
+      setRows((rs) => rs.map((x) => (x.id === id ? { ...x, last_test_ok: r.ok, last_test_message: r.message, last_test_at: r.tested_at } : x)));
+    },
+    // Refresh once done: the step then reloads with what was saved and the check's result.
+    onSettled: () => void qc.invalidateQueries({ queryKey: supplierKeys.all }),
   });
 
   return (
@@ -710,23 +731,25 @@ function ConnectionsStep({ s, index, onNext, onBack }: StepProps) {
               <div className="grid gap-3 sm:grid-cols-2">
                 {r.auth_type === "api_key" && <Field label={t("suppliers.api.header")} value={v(r.header_name)} onChange={(e) => patch(i, { header_name: e.target.value })} />}
                 {["basic", "oauth2", "hmac", "token", "ssh_key"].includes(r.auth_type ?? "") && (
-                  <Field label={t(r.auth_type === "oauth2" ? "suppliers.api.clientId" : r.auth_type === "hmac" ? "suppliers.api.keyId" : "suppliers.api.username")} value={v(r.username)} autoComplete="off" onChange={(e) => patch(i, { username: e.target.value })} />
+                  <EnvField label={t(r.auth_type === "oauth2" ? "suppliers.api.clientId" : r.auth_type === "hmac" ? "suppliers.api.keyId" : "suppliers.api.username")}
+                    name={v(r.username_env)} placeholder="ROAM_USERNAME" isSet={envState(r, r.username_env)} legacy={!r.username_env && !!r.username}
+                    onChange={(x) => patch(i, { username_env: x })} onClearLegacy={() => patch(i, { username: null })} />
                 )}
                 {["oauth2", "token"].includes(r.auth_type ?? "") && <Field label={t("suppliers.api.tokenUrl")} value={v(r.token_url)} placeholder="https://" onChange={(e) => patch(i, { token_url: e.target.value })} />}
                 {r.auth_type === "oauth2" && <Field label={t("suppliers.api.scope")} value={v(r.scope)} onChange={(e) => patch(i, { scope: e.target.value })} />}
                 {secretLabel && (
-                  <SecretField label={t(`suppliers.secret.${secretLabel}`)} saved={r.secret_set && !r.clear_secret} hint={r.secret_hint} value={v(r.secret)}
-                    onChange={(x) => patch(i, { secret: x, clear_secret: false })} onClear={() => patch(i, { secret: null, clear_secret: true })}
-                    onReveal={rights.secrets && r.id && !dirty ? revealer(s.id, "connection", r.id) : undefined} />
+                  <EnvField label={t(`suppliers.secret.${secretLabel}`)} name={v(r.secret_env)} placeholder="ROAM_PASSWORD" isSet={envState(r, r.secret_env)}
+                    legacy={!r.secret_env && r.secret_set && !r.clear_secret} onChange={(x) => patch(i, { secret_env: x })}
+                    onClearLegacy={() => patch(i, { clear_secret: true })} />
+                )}
+                {r.auth_type === "ssh_key" && (
+                  <EnvField label={t("suppliers.secret.privateKey")} name={v(r.private_key_env)} placeholder="SUPPLIER_SFTP_KEY" hint={t("suppliers.envVar.keyHint")}
+                    isSet={envState(r, r.private_key_env)} legacy={!r.private_key_env && !!r.private_key_set && !r.clear_private_key}
+                    onChange={(x) => patch(i, { private_key_env: x })} onClearLegacy={() => patch(i, { clear_private_key: true })} />
                 )}
               </div>
               {r.auth_type === "mtls" && <p className="text-xs text-slate-500">{t("suppliers.api.mtlsNote")}</p>}
               {r.auth_type === "token" && <p className="text-xs text-slate-500">{t("suppliers.api.tokenNote")}</p>}
-              {r.auth_type === "ssh_key" && (
-                <PrivateKeyField saved={!!r.private_key_set && !r.clear_private_key} value={v(r.private_key)}
-                  onChange={(x) => patch(i, { private_key: x, clear_private_key: false })} onClear={() => patch(i, { private_key: null, clear_private_key: true })}
-                  onReveal={rights.secrets && r.id && !dirty ? revealer(s.id, "private_key", r.id) : undefined} />
-              )}
             </div>
 
             <details data-tour="api-callbacks" className="group rounded-xl border border-slate-200 p-4" open={!!(r.callback_url || r.their_ips)}>
@@ -749,8 +772,8 @@ function ConnectionsStep({ s, index, onNext, onBack }: StepProps) {
                     {r.last_test_message} {r.last_test_at && <span className="text-slate-400">({fmtDate(r.last_test_at)})</span>}
                   </span>
                 )}
-                <Button type="button" data-tour="api-test" variant="secondary" disabled={!r.id || dirty} busy={test.isPending && test.variables === r.id}
-                  title={!r.id || dirty ? t("suppliers.api.saveToTest") : undefined} onClick={() => r.id && test.mutate(r.id)}>
+                <Button type="button" data-tour="api-test" variant="secondary" disabled={!r.base_url || test.isPending} busy={test.isPending && test.variables === i}
+                  title={!r.id || dirty ? t("suppliers.api.saveToTest") : undefined} onClick={() => test.mutate(i)}>
                   {t("suppliers.api.test")}
                 </Button>
               </div>
@@ -791,33 +814,29 @@ function IntegrationBox({ row: r, adapters, onPick, onSetting, consoleLink }: {
   );
 }
 
-/** An sFTP private key: pasted once, then only shown as saved. */
-function PrivateKeyField({ saved, value, onChange, onClear, onReveal }: {
-  saved: boolean; value: string; onChange: (v: string) => void; onClear: () => void; onReveal?: () => Promise<string>;
+/** A credential kept in the server's .env: only the variable's name is entered here. */
+function EnvField({ label, name, placeholder, hint, isSet, legacy, onChange, onClearLegacy }: {
+  label: string; name: string; placeholder: string; hint?: string; isSet: boolean | null; legacy: boolean;
+  onChange: (v: string) => void; onClearLegacy: () => void;
 }) {
   const t = useT();
-  const [replacing, setReplacing] = useState(false);
-  if (saved && !replacing) {
-    return (
-      <div>
-        <span className="mb-1.5 block text-sm font-medium text-slate-700">{t("suppliers.secret.privateKey")}</span>
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2">
-          <MaskedSecret set hint={null} onReveal={onReveal} />
-          <span className="ml-auto flex gap-3 text-xs font-medium">
-            <button type="button" className="text-brand-ink hover:underline" onClick={() => setReplacing(true)}>{t("suppliers.secret.replace")}</button>
-            <button type="button" className="text-red-700 hover:underline" onClick={onClear}>{t("common.remove")}</button>
-          </span>
-        </div>
-      </div>
-    );
-  }
   return (
-    <label className="block">
-      <span className="mb-1.5 block text-sm font-medium text-slate-700">{t("suppliers.secret.privateKey")}</span>
-      <textarea rows={4} value={value} autoComplete="off" spellCheck={false} placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" onChange={(e) => onChange(e.target.value)}
-        className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs outline-none focus:border-brand focus:ring-4 focus:ring-brand/15" />
-      <span className="mt-1.5 block text-xs text-slate-500">{saved ? t("suppliers.secret.replaceHint") : t("suppliers.secret.encryptedHint")}</span>
-    </label>
+    <div>
+      <Field label={label} value={name} placeholder={placeholder} autoComplete="off" spellCheck={false} className="font-mono"
+        hint={hint ?? t("suppliers.envVar.hint")} onChange={(e) => onChange(e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ""))} />
+      {isSet !== null && (
+        <span className={cx("mt-1 inline-flex items-center gap-1 text-xs", isSet ? "text-emerald-700" : "text-amber-700")}>
+          {isSet ? <CircleCheck className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
+          {t(isSet ? "suppliers.envVar.set" : "suppliers.envVar.notSet")}
+        </span>
+      )}
+      {legacy && (
+        <p className="mt-1 text-xs text-amber-700">
+          {t("suppliers.envVar.legacy")}{" "}
+          <button type="button" className="font-medium text-red-700 hover:underline" onClick={onClearLegacy}>{t("common.remove")}</button>
+        </p>
+      )}
+    </div>
   );
 }
 

@@ -115,6 +115,9 @@ class ConsoleConnection(BaseModel):
     private_key_set: bool
     # The integration's environment variables that are set on this server (values never sent).
     env_set: list[str] = []
+    # Credentials read from the server's .env: {"secret": "ROAM_PASSWORD"}, and those not set.
+    env_names: dict[str, str]
+    missing_env: list[str]
     settings: dict[str, Any]
     missing_settings: list[str]
     is_active: bool
@@ -208,13 +211,22 @@ def _connection(c: SupplierConnection, settings: Settings) -> ConsoleConnection:
     ]  # fmt: skip
     env_set = supplier_api.env_ready(cls, settings)
     from_env = {t for t, v in (cls.env_fallbacks if cls else {}).items() if v in env_set}
+    names = supplier_api.env_names(c)
+    missing_env = supplier_api.missing_env(c)
+
+    def has(field: str, stored: object) -> bool:
+        name = names.get(field)
+        if name:
+            return name not in missing_env
+        return bool(stored) or field in from_env
+
     return ConsoleConnection(
         id=c.id, name=c.name, purpose=c.purpose, environment=c.environment, protocol=c.protocol,
         base_url=c.base_url, auth_type=c.auth_type, adapter=key,
-        username_set=bool(c.username) or "username" in from_env,
-        secret_set=bool(c.secret_enc) or "secret" in from_env,
-        private_key_set=bool(c.private_key_enc), env_set=env_set,
-        settings=c.settings or {}, missing_settings=missing, is_active=c.is_active,
+        username_set=has("username", c.username), secret_set=has("secret", c.secret_enc),
+        private_key_set=has("private_key", c.private_key_enc), env_set=env_set,
+        env_names=names, missing_env=missing_env, settings=c.settings or {},
+        missing_settings=missing, is_active=c.is_active,
         last_test_at=c.last_test_at, last_test_ok=c.last_test_ok,
         last_test_message=c.last_test_message,
     )  # fmt: skip

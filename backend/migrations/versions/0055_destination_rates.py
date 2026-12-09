@@ -4,11 +4,10 @@ Every country as a destination, with the suppliers that serve it and their rates
 (GET /suppliers/rates/destinations). Menu only: the page is added to the Master data module
 after Payment gateways (or Regions / Countries), visible with suppliers.view.
 
-Numbered 0055 because 0054 is taken on another open branch (chatbot support questions). This
-branch does not carry 0054, so it revises 0053; when the two meet, point down_revision at 0054.
+Follows 0054 (chatbot support questions) now that the open branches are combined.
 
 Revision ID: 0055
-Revises: 0053
+Revises: 0054
 Create Date: 2026-12-09 15:30:00
 """
 
@@ -20,7 +19,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0055"
-down_revision: str | None = "0053"
+down_revision: str | None = "0054"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

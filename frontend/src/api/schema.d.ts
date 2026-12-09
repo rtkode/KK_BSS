@@ -11312,6 +11312,12 @@ export interface components {
              * @default false
              */
             clear_private_key: boolean;
+            /** Username Env */
+            username_env?: string | null;
+            /** Secret Env */
+            secret_env?: string | null;
+            /** Private Key Env */
+            private_key_env?: string | null;
         };
         /** ConnectionOut */
         ConnectionOut: {
@@ -11369,6 +11375,16 @@ export interface components {
             private_key_set: boolean;
             /** Private Key Hint */
             private_key_hint: string | null;
+            /** Username Env */
+            username_env: string | null;
+            /** Secret Env */
+            secret_env: string | null;
+            /** Private Key Env */
+            private_key_env: string | null;
+            /** Env Set */
+            env_set: {
+                [key: string]: boolean;
+            };
             /** Last Test At */
             last_test_at: string | null;
             /** Last Test Ok */
@@ -11431,6 +11447,12 @@ export interface components {
              * @default []
              */
             env_set: string[];
+            /** Env Names */
+            env_names: {
+                [key: string]: string;
+            };
+            /** Missing Env */
+            missing_env: string[];
             /** Settings */
             settings: {
                 [key: string]: unknown;

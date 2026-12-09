@@ -2016,7 +2016,7 @@
       "list": "List"
     },
     "api": {
-      "secretNote": "Keys, passwords and secrets are encrypted before they are stored. After saving they are only shown masked; people with the right permission can show one in full, and every time they do it is recorded in the audit log.",
+      "secretNote": "Usernames, passwords, keys and private keys stay in the server's .env file, not in the database. Enter only the name of each variable here (for example ROAM_USERNAME and ROAM_PASSWORD); the value is read when the platform calls the supplier. After saving, each name shows whether it is set on the server.",
       "empty": "No API connection yet. Add one for each server the platform calls (for example production and test).",
       "defaultName": "Provisioning API",
       "untitled": "New connection",
@@ -2043,7 +2043,7 @@
       "theirIpsHint": "IP addresses or ranges they call from, separated by commas.",
       "active": "In use",
       "test": "Check connection",
-      "saveToTest": "Save first, then check the connection.",
+      "saveToTest": "Unsaved changes are saved first, then the connection is checked.",
       "add": "Add a connection",
       "none": "No API connection.",
       "reachable": "Reachable",
@@ -2057,7 +2057,7 @@
       "sftpFolderHint": "Where the files are. Empty: the login's home folder.",
       "envNote": "Sign-in values and keys come from the server's .env: {names}. Values saved here are only used where .env leaves them empty.",
       "openConsole": "Try it in the API console",
-      "tokenNote": "The platform signs in at the token URL with this username and password, then sends the token it gets with every call."
+      "tokenNote": "The platform signs in at the token URL with the username and password from these .env variables, then sends the token it gets with every call."
     },
     "purpose": {
       "provisioning": "Provisioning (orders, eSIM)",
@@ -2505,6 +2505,13 @@
         "deactivate": "Set inactive and take offline",
         "remove": "Remove and take offline"
       }
+    },
+    "envVar": {
+      "hint": "Name of the variable in the server's .env.",
+      "keyHint": "Variable holding the key itself, or the path of a key file on the server.",
+      "set": "Set on the server",
+      "notSet": "Not set in the server's .env yet",
+      "legacy": "A value saved earlier in the database is used until a variable name is entered."
     }
   },
   "inventory": {
@@ -6417,6 +6424,7 @@
   },
   "supplierApi": {
     "fromEnv": "From server .env",
+    "fromEnvList": "Credentials from the server's .env:",
     "title": "API console",
     "subtitle": "Try each supplier's API before the platform uses it: check the connection, run an operation and see exactly what was sent and what came back.",
     "noConnections": "No supplier has an API connection yet. Add one in the supplier's setup (step API connections), choose its integration, then come back here.",
@@ -6462,7 +6470,8 @@
     "outcome": "Outcome",
     "by": "By",
     "system": "The platform",
-    "view": "View"
+    "view": "View",
+    "missingEnv": "Not set in the server's .env: {names}. Add them there and restart the backend, then test again."
   },
   "help": {
     "ui": {

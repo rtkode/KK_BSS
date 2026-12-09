@@ -128,6 +128,23 @@ from in Storefronts > Customer data defaults > "Where the shops get the visitor'
 On localhost there is no public IP to look up and no CDN, so set `GEO_TEST_COUNTRY=IN` (any ISO
 code, in `backend/.env` or the environment) to try the rules. Never set it in production.
 
+### Supplier API credentials
+
+Supplier usernames, passwords and keys live in the server's `.env`, not in the database. On
+the supplier screen (setup step "API connections") you enter only the variable names, e.g.
+`ROAM_USERNAME` and `ROAM_PASSWORD`, and the values go in `.env`:
+
+```
+ROAM_USERNAME=your-reseller-user
+ROAM_PASSWORD=your-password
+```
+
+Restart the backend after changing `.env`, then use **Check connection** on the supplier or
+**Suppliers > API console > Test connection**. The screens show whether each variable is set,
+never its value. The platform's own settings (`DB_*`, `APP_*`, ...) can not be used as
+supplier variables. Values saved in the database before this change keep working until a
+variable name replaces them.
+
 ## Tests and checks
 
 ```bash

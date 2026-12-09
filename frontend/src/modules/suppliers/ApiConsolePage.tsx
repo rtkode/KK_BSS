@@ -125,13 +125,24 @@ function Workbench({ supplier, connection: c, adapter }: { supplier: ConsoleSupp
         </div>
         <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
           <Fact k={t("supplierApi.signIn")} v={t(`suppliers.auth.${c.auth_type}`)} />
-          <Fact k={t("supplierApi.credentials")} v={c.username_set && (c.secret_set || c.private_key_set) ? (c.env_set.length > 0 ? t("supplierApi.fromEnv") : t("supplierApi.saved")) : t("supplierApi.missing")} bad={!(c.username_set && (c.secret_set || c.private_key_set)) && c.auth_type !== "none"} />
+          <Fact k={t("supplierApi.credentials")} v={c.username_set && (c.secret_set || c.private_key_set) ? (c.env_set.length > 0 || Object.keys(c.env_names).length > 0 ? t("supplierApi.fromEnv") : t("supplierApi.saved")) : t("supplierApi.missing")} bad={!(c.username_set && (c.secret_set || c.private_key_set)) && c.auth_type !== "none"} />
           <Fact k={t("supplierApi.lastTest")} v={c.last_test_at ? `${c.last_test_ok ? "✓" : "✕"} ${fmtDate(c.last_test_at)}` : "—"} />
         </dl>
         {Object.keys(c.settings).length > 0 && (
           <p className="mt-3 text-xs text-slate-500">
             {t("supplierApi.settings")}: {Object.entries(c.settings).map(([k, v]) => `${k} = ${String(v)}`).join(" · ")}
           </p>
+        )}
+        {Object.keys(c.env_names).length > 0 && (
+          <p className="mt-3 text-xs text-slate-500">
+            {t("supplierApi.fromEnvList")}{" "}
+            {Object.values(c.env_names).map((n) => (
+              <code key={n} className={cx("mr-2 rounded px-1.5 py-0.5", c.missing_env.includes(n) ? "bg-amber-100 text-amber-800" : "bg-emerald-50 text-emerald-800")}>{n}</code>
+            ))}
+          </p>
+        )}
+        {c.missing_env.length > 0 && (
+          <div className="mt-3"><Alert>{t("supplierApi.missingEnv", { names: c.missing_env.join(", ") })}</Alert></div>
         )}
         {c.missing_settings.length > 0 && (
           <div className="mt-3"><Alert tone="info">{t("supplierApi.missingSettings", { names: c.missing_settings.join(", ") })}</Alert></div>
