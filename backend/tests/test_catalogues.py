@@ -363,3 +363,75 @@ def test_voice_bundle_skips_countries_without_a_voice_rate(admin: Session) -> No
     plans = admin.get(f"{API}/plans", params={"tenant_id": pid}).json()["items"]
     sold = sorted(p["area"] for p in plans if p["catalogue_id"] == c["id"] and p["on_sale"])
     assert sold == ["CN", "IN"]
+
+
+# A data-only supplier: its rate file has no voice or SMS rate (they are null, never 0).
+DATA_ONLY = (
+    "Country Name,Network,MCCMNC,Data/MB Rate,Per SMS Rate,Voice Call Per Min Rate,"
+    "Voice MT Per Min Rate\n"
+    "France,,,0.03,,,\n"
+    "Japan,,,0.05,,,\n"
+)
+
+
+def test_one_supplier_per_catalogue_and_data_only_has_no_voice(admin: Session) -> None:
+    """A partner with two suppliers builds each catalogue on one of them; a data-only supplier's
+    bundles can't include voice minutes or SMS."""
+    sid = _priced_supplier(admin, COSTS)
+    data = _priced_supplier(admin, DATA_ONLY, name="Datalink", legal_name="Datalink Ltd",
+                            short_name="Datalink", code="datalink", aliases=[])  # fmt: skip
+    pid = _partner(admin, sid)
+    r = admin.put(f"{PARTNERS}/{pid}/suppliers", json={"supplier_ids": [sid, data]})
+    assert r.status_code == 200, r.text
+    card = _create(admin, pid, supplier_ids=[sid, data], margin={"kind": "pct", "value": 25})
+    r = admin.post(f"{PARTNERS}/{pid}/rate-cards/{card['id']}/activate", json={})
+    assert r.status_code == 200, r.text
+    r = admin.put(f"{PARTNERS}/{pid}/access", json={"modules": {"catalogue": "full"}})
+    assert r.status_code == 200, r.text
+
+    sups = {s["id"]: s for s in admin.get(API, params={"tenant_id": pid}).json()["suppliers"]}
+    assert sups[data]["plan_types"] == ["data"]
+    assert (sups[data]["voice"], sups[data]["sms"]) == (False, False)
+    assert sups[sid]["voice"] and sups[sid]["sms"] and sups[sid]["can_use"]
+
+    # Each catalogue on its own supplier: one per supplier is fine.
+    a = admin.post(API, params={"tenant_id": pid}, json=_body(sid, kind="single",
+                                                              countries=["IN"]))  # fmt: skip
+    assert a.status_code == 201, a.text
+    b = admin.post(
+        API,
+        params={"tenant_id": pid},
+        json=_body(data, name="Data Japan", kind="single", countries=["JP"]),
+    )
+    assert b.status_code == 201, b.text
+    assert b.json()["supplier_id"] == data
+
+    # One catalogue can't take countries from the other supplier: Japan is Datalink's.
+    r = admin.post(API, params={"tenant_id": pid}, json=_body(sid, kind="single",
+                                                              countries=["IN", "JP"]))  # fmt: skip
+    assert r.status_code == 422 and "JP" in r.text
+
+    # Voice or SMS on the data-only supplier is refused, on create and on save.
+    full = {"service": "full", "data_amount": 1, "data_unit": "GB", "validity_days": 7,
+            "voice_minutes": 30, "sms_count": None, "price": 20}  # fmt: skip
+    r = admin.post(
+        API,
+        params={"tenant_id": pid},
+        json=_body(data, kind="single", countries=["JP"], bundles=[full]),
+    )
+    assert r.status_code == 422 and "data only" in r.text
+    r = admin.put(f"{API}/{b.json()['id']}",
+                  json=_body(data, kind="single", countries=["JP"], bundles=[full | {
+                      "voice_minutes": None, "sms_count": 10}]))  # fmt: skip
+    assert r.status_code == 422 and "data only" in r.text
+
+    # The full supplier takes voice where it has a voice rate, but not SMS where it has none.
+    r = admin.post(API, params={"tenant_id": pid},
+                   json=_body(sid, name="US talk", kind="single", countries=["US"],
+                              bundles=[full]))  # fmt: skip
+    assert r.status_code == 422 and "no voice rate" in r.text
+    r = admin.post(API, params={"tenant_id": pid},
+                   json=_body(sid, name="India talk", kind="single", countries=["IN"],
+                              bundles=[full]))  # fmt: skip
+    assert r.status_code == 201, r.text
+    assert r.json()["extras_blocked"] == 0

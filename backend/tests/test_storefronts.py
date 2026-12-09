@@ -414,7 +414,7 @@ def test_bundles_follow_the_plans_the_supplier_offers(admin: Session) -> None:
     body = cat_body(sid)
     body["bundles"] = [*body["bundles"], full]
     r = admin.post(CATS, params={"tenant_id": pid}, json=body)
-    assert r.status_code == 422 and "doesn't offer full service" in r.text
+    assert r.status_code == 422 and "supplies data only" in r.text
 
     # The same supplier offering both takes data-only and full-service bundles.
     both = base | {"services": ["data", "voice", "sms"], "plan_types": ["data", "full"]}
