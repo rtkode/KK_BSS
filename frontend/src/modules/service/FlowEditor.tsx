@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertTriangle, ArrowLeft, Copy, Maximize2, Minus, MousePointerClick, Play, Plus, RotateCcw, Send, Settings2, Sparkles, Trash2, Wand2,
+  AlertTriangle, ArrowLeft, Copy, GripVertical, Maximize2, Minus, MousePointerClick, PanelLeftClose, Play, Plus, RotateCcw, Send, Settings2, Sparkles,
+  Trash2, Wand2,
 } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as RMouseEvent, type PointerEvent as RPointerEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { useMe } from "@/app/queries";
@@ -10,8 +11,8 @@ import { useT } from "@/i18n";
 import { Alert, Badge, Button, Field, Select, Spinner, cx, fmtDate } from "@/ui";
 import { BotPicker, Choice, ListInput, Range, Tabs, TextArea, Toggle } from "./parts";
 import {
-  ACTIONS, NODE_W, PASS_THROUGH, fkeys, hasNext, links, look, newId, optionColor, simulate, tidy, useFlow, useFlows,
-  type ActionKind, type Flow, type FlowNode, type Sim,
+  ACTIONS, CHECKS, INPUTS, NODE_W, PASS_THROUGH, branches, childSpot, dropPort, fkeys, hasNext, links, look, newId, optionColor, outputs, simulate, tidy,
+  useFlow, useFlows, type ActionKind, type CheckKind, type Flow, type FlowNode, type InputKind, type Sim,
 } from "./flows";
 import { useServiceChanged } from "./service";
 
@@ -23,7 +24,8 @@ type Side = "step" | "flow" | "try";
 type View = { x: number; y: number; z: number };
 type Pt = { x: number; y: number };
 /** What a new step is: a kind of step, a yes/no question, or one of the actions. */
-type Kind = "message" | "question" | "yesno" | "end" | `action:${ActionKind}`;
+type Kind = "message" | "question" | "yesno" | "ask" | "condition" | "end" | `action:${ActionKind}`;
+type From = { node: string; port: string };
 
 const toDraft = (f: Flow): Draft => ({
   name: f.name, description: f.description ?? "", bot_id: f.bot_id ?? "", start_on: f.start_on, triggers: [...f.triggers],
@@ -127,10 +129,28 @@ function Editor({ flow }: { flow: Flow }) {
   const connect = (from: string, port: string, to: string | null) =>
     setNodes((ns) => ns.map((n) => n.id !== from ? n : port === "next" ? { ...n, next: to } : { ...n, options: n.options?.map((o) => (o.id === port ? { ...o, next: to } : o)) }));
 
-  const add = (kind: Kind, at: Pt, from?: { node: string; port: string }) => {
+  /** A new step: at a spot, or hung on a step's way out (`from`) and placed beside it. */
+  const add = (kind: Kind, at?: Pt, from?: From) => {
     const taken = new Set(nodes.map((n) => n.id));
     const id = newId(kind.startsWith("action") ? "a" : kind[0]!, taken);
-    const base: FlowNode = { id, type: "message", x: at.x, y: at.y, text: "", next: null, options: [] };
+    const parent = from ? nodes.find((n) => n.id === from.node) : undefined;
+    const out = parent ? outputs(parent).find((o) => o.port === from!.port) : undefined;
+    const after = out?.next ?? null;
+    const old = after ? nodes.find((x) => x.id === after) : undefined;
+    // Put in between two steps: the new one takes the old one's place and what follows moves right.
+    const shift = new Set<string>();
+    if (old && !at) {
+      const todo = [old.id];
+      while (todo.length) {
+        const id = todo.pop()!;
+        const x = nodes.find((m) => m.id === id);
+        if (!x || shift.has(id) || id === from!.node || x.x < old.x) continue;
+        shift.add(id);
+        for (const o of outputs(x)) if (o.next) todo.push(o.next);
+      }
+    }
+    const spot = at ?? (old ? { x: old.x, y: old.y } : parent ? childSpot(parent, out?.index ?? 0, nodes) : { x: 200, y: 200 });
+    const base: FlowNode = { id, type: "message", x: spot.x, y: spot.y, text: "", next: null, options: [] };
     let n: FlowNode;
     if (kind === "message") n = { ...base, text: t("service.flows.new.message") };
     else if (kind === "question") n = { ...base, type: "question", text: t("service.flows.new.question"), options: [
@@ -139,15 +159,22 @@ function Editor({ flow }: { flow: Flow }) {
     else if (kind === "yesno") n = { ...base, type: "question", text: t("service.flows.new.yesno"), options: [
       { id: `${id}o1`, label: t("service.flows.yes"), next: null }, { id: `${id}o2`, label: t("service.flows.no"), next: null },
     ] };
+    else if (kind === "ask") n = { ...base, type: "ask", text: t("service.flows.new.ask"), input: "email", field: "email" };
+    else if (kind === "condition") n = { ...base, type: "condition", check: "has_email", options: [
+      { id: `${id}y`, label: "Yes", next: null }, { id: `${id}n`, label: "No", next: null },
+    ] };
     else if (kind === "end") n = { ...base, type: "end", text: t("service.flows.new.end") };
     else {
       const a = kind.slice(7) as ActionKind;
       n = { ...base, type: "action", action: a, ...(a === "link" ? { url: "https://", label: t("service.flows.new.linkLabel") } : {}), ...(a === "tag" ? { tag: "flow" } : {}) };
     }
+    // Dropped on a line that already leads somewhere: the new step goes in between.
+    if (after && hasNext(n)) n.next = after;
+    else if (after && branches(n) && n.options?.[0]) n.options[0].next = after;
     setNodes((ns) => {
-      const out = [...ns, n];
-      if (!from) return out;
-      return out.map((x) => x.id !== from.node ? x : from.port === "next" ? { ...x, next: id } : { ...x, options: x.options?.map((o) => (o.id === from.port ? { ...o, next: id } : o)) });
+      const all = [...ns.map((x) => (shift.has(x.id) ? { ...x, x: x.x + NODE_W + 110 } : x)), n];
+      if (!from) return all;
+      return all.map((x) => x.id !== from.node ? x : from.port === "next" ? { ...x, next: id } : { ...x, options: x.options?.map((o) => (o.id === from.port ? { ...o, next: id } : o)) });
     });
     setSel(id); setSide("step");
   };
@@ -163,7 +190,7 @@ function Editor({ flow }: { flow: Flow }) {
       if (reach.has(id) || !by.has(id)) continue;
       reach.add(id);
       const n = by.get(id)!;
-      for (const nx of n.type === "question" ? (n.options ?? []).map((o) => o.next) : hasNext(n) ? [n.next] : []) if (nx) todo.push(nx);
+      for (const o of outputs(n)) if (o.next) todo.push(o.next);
     }
     return { unreached: new Set(nodes.filter((n) => !reach.has(n.id)).map((n) => n.id)), open: nodes.reduce((k, n) => k + (n.options ?? []).filter((o) => !o.next).length, 0) };
   }, [nodes]);
@@ -212,7 +239,8 @@ function Editor({ flow }: { flow: Flow }) {
               ? <fieldset disabled={!canManage}><StepPanel n={selected} nodes={nodes} flow={flow} patch={(p) => patch(selected.id, p)} connect={connect}
                   onDelete={() => remove(selected.id)} onCopy={() => {
                     const id = newId(selected.id[0]!, new Set(nodes.map((n) => n.id)));
-                    setNodes((ns) => [...ns, { ...selected, id, x: selected.x + 30, y: selected.y + 30, next: null, options: selected.options?.map((o, i) => ({ ...o, id: `${id}o${i + 1}`, next: null })) }]);
+                    setNodes((ns) => [...ns, { ...selected, id, x: selected.x + 30, y: selected.y + 30, next: null,
+                      options: selected.options?.map((o, i) => ({ ...o, id: selected.type === "condition" ? `${id}${o.id.slice(-1)}` : `${id}o${i + 1}`, next: null })) }]);
                     setSel(id);
                   }} /></fieldset>
               : <Hint />)}
@@ -246,7 +274,7 @@ function Hint() {
     <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-5 text-sm text-slate-600">
       <p className="mb-2 font-medium text-slate-800">{t("service.flows.how.title")}</p>
       <ul className="list-disc space-y-1.5 pl-5">
-        {(["add", "connect", "drop", "move", "remove", "try"] as const).map((k) => <li key={k}>{t(`service.flows.how.${k}`)}</li>)}
+        {(["palette", "connect", "drop", "move", "remove", "try"] as const).map((k) => <li key={k}>{t(`service.flows.how.${k}`)}</li>)}
       </ul>
     </div>
   );
@@ -257,12 +285,13 @@ function Hint() {
 type Drag =
   | { kind: "pan"; sx: number; sy: number; vx: number; vy: number }
   | { kind: "node"; id: string; sx: number; sy: number; ox: number; oy: number; moved: boolean }
-  | { kind: "link"; node: string; port: string };
+  | { kind: "link"; node: string; port: string }
+  | { kind: "new"; k: Kind; sx: number; sy: number; moved: boolean };
 
 function Canvas({ nodes, setNodes, sel, canManage, hits, unreached, sim, onSelect, onAdd, onConnect, onUndo, canUndo }: {
   nodes: FlowNode[]; setNodes: (fn: (ns: FlowNode[]) => FlowNode[], record?: boolean) => void; sel: string | null; canManage: boolean;
   hits: Record<string, number>; unreached: Set<string>; sim: Sim | null;
-  onSelect: (id: string | null) => void; onAdd: (k: Kind, at: Pt, from?: { node: string; port: string }) => void;
+  onSelect: (id: string | null) => void; onAdd: (k: Kind, at?: Pt, from?: From) => void;
   onConnect: (from: string, port: string, to: string | null) => void; onUndo: () => void; canUndo: boolean;
 }) {
   const t = useT();
@@ -273,8 +302,24 @@ function Canvas({ nodes, setNodes, sel, canManage, hits, unreached, sim, onSelec
   viewRef.current = view;
   const drag = useRef<Drag | null>(null);
   const [linking, setLinking] = useState<{ from: Pt; to: Pt; color: string } | null>(null);
-  const [menu, setMenu] = useState<{ screen: Pt; at: Pt; from?: { node: string; port: string } } | null>(null);
+  const [menu, setMenu] = useState<{ screen: Pt; at?: Pt; from?: From } | null>(null);
   const [anchors, setAnchors] = useState<Record<string, Pt>>({});
+  const [palette, setPalette] = useState(canManage);
+  // A new step being dragged from the palette: where it is (in the canvas) and what it would hang on.
+  const [ghost, setGhost] = useState<{ k: Kind; x: number; y: number } | null>(null);
+  const [target, setTarget] = useState<From | null>(null);
+  const PAL_W = palette && canManage ? 228 : 0;
+
+  /** What a new step let go at this point would hang on: an answer or dot under it, or a step's first open way out. */
+  const dropAt = useCallback((cx: number, cy: number): From | null => {
+    const el = document.elementFromPoint(cx, cy) as HTMLElement | null;
+    const port = el?.closest<HTMLElement>("[data-drop]")?.dataset.drop;
+    if (port) { const [node, p] = port.split("|"); return { node: node!, port: p! }; }
+    const nid = el?.closest<HTMLElement>("[data-flow-node]")?.dataset.flowNode;
+    const n = nid ? nodes.find((x) => x.id === nid) : undefined;
+    const o = n ? dropPort(n) : null;
+    return n && o ? { node: n.id, port: o.port } : null;
+  }, [nodes]);
 
   const toWorld = useCallback((cx: number, cy: number): Pt => {
     const r = box.current!.getBoundingClientRect();
@@ -311,10 +356,11 @@ function Canvas({ nodes, setNodes, sel, canManage, hits, unreached, sim, onSelec
     const minX = Math.min(...xs) - 40, minY = Math.min(...ys) - 40;
     const maxX = Math.max(...xs) + NODE_W + 60, maxY = Math.max(...ys) + 260;
     const top = 56; // under the tools
-    const z = Math.max(0.35, Math.min(1.1, el.clientWidth / (maxX - minX), (el.clientHeight - top) / (maxY - minY)));
-    setView({ z, x: -minX * z + (el.clientWidth - (maxX - minX) * z) / 2, y: -minY * z + top });
+    const w = el.clientWidth - PAL_W; // beside the palette
+    const z = Math.max(0.35, Math.min(1.1, w / (maxX - minX), (el.clientHeight - top) / (maxY - minY)));
+    setView({ z, x: PAL_W - minX * z + (w - (maxX - minX) * z) / 2, y: -minY * z + top });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nodes.length]);
+  }, [nodes.length, PAL_W]);
   useEffect(() => { fit(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const zoomAt = (factor: number, cx?: number, cy?: number) => {
@@ -358,10 +404,34 @@ function Canvas({ nodes, setNodes, sel, canManage, hits, unreached, sim, onSelec
         const p = toWorld(e.clientX, e.clientY);
         setLinking((l) => (l ? { ...l, to: p } : l));
       }
+      if (g.kind === "new") {
+        if (!g.moved && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) < 5) return;
+        g.moved = true;
+        const r = box.current!.getBoundingClientRect();
+        setGhost({ k: g.k, x: e.clientX - r.left, y: e.clientY - r.top });
+        const d = dropAt(e.clientX, e.clientY);
+        setTarget((old) => (old?.node === d?.node && old?.port === d?.port ? old : d));
+      }
     };
     const up = (e: PointerEvent) => {
       const g = drag.current;
       drag.current = null;
+      if (g?.kind === "new") {
+        setGhost(null); setTarget(null);
+        if (!g.moved) {
+          // A click: after the selected step's first open way out, else in the middle.
+          const s = sel ? nodes.find((n) => n.id === sel) : undefined;
+          const o = s ? dropPort(s) : null;
+          if (s && o) onAdd(g.k, undefined, { node: s.id, port: o.port });
+          else { const el = box.current!; const r = el.getBoundingClientRect(); onAdd(g.k, toWorld(r.left + PAL_W + (el.clientWidth - PAL_W) / 2 - NODE_W / 2, r.top + el.clientHeight / 3)); }
+          return;
+        }
+        const d = dropAt(e.clientX, e.clientY);
+        const r = box.current!.getBoundingClientRect();
+        if (d) onAdd(g.k, undefined, d);
+        else if (e.clientX > r.left + PAL_W && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) onAdd(g.k, toWorld(e.clientX - 40, e.clientY - 20));
+        return;
+      }
       if (g?.kind === "link") {
         setLinking(null);
         const hit = (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.closest<HTMLElement>("[data-flow-node]");
@@ -378,7 +448,7 @@ function Canvas({ nodes, setNodes, sel, canManage, hits, unreached, sim, onSelec
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
     return () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
-  }, [nodes, onConnect, setNodes, toWorld]);
+  }, [nodes, onConnect, setNodes, toWorld, dropAt, onAdd, sel, PAL_W]);
 
   const startPan = (e: RPointerEvent) => {
     if (e.button !== 0) return;
@@ -404,6 +474,19 @@ function Canvas({ nodes, setNodes, sel, canManage, hits, unreached, sim, onSelec
     const from = anchors[`${n.id}:${port}`] ?? toWorld(e.clientX, e.clientY);
     drag.current = { kind: "link", node: n.id, port };
     setLinking({ from, to: toWorld(e.clientX, e.clientY), color });
+  };
+
+  const startNew = (e: RPointerEvent, k: Kind) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    e.preventDefault();
+    setMenu(null);
+    drag.current = { kind: "new", k, sx: e.clientX, sy: e.clientY, moved: false };
+  };
+  const plus = (e: RMouseEvent, from: From) => {
+    e.stopPropagation();
+    const r = box.current!.getBoundingClientRect();
+    setMenu({ screen: { x: e.clientX - r.left + 12, y: e.clientY - r.top - 20 }, from });
   };
 
   const lines = links(nodes);
@@ -437,16 +520,16 @@ function Canvas({ nodes, setNodes, sel, canManage, hits, unreached, sim, onSelec
         </svg>
         {nodes.map((n) => (
           <NodeCard key={n.id} n={n} selected={sel === n.id} canManage={canManage} hits={hits} unreached={unreached.has(n.id)}
-            current={sim?.at === n.id} visited={visited.has(n.id)} onDown={(e) => startNode(e, n)} onPort={(e, port, color) => startLink(e, n, port, color)} />
+            current={sim?.at === n.id} visited={visited.has(n.id)} onDown={(e) => startNode(e, n)} onPort={(e, port, color) => startLink(e, n, port, color)}
+            dragging={!!ghost} target={target?.node === n.id ? target.port : null} onPlus={(e, port) => plus(e, { node: n.id, port })} />
         ))}
       </div>
 
       {/* tools */}
-      <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5" onPointerDown={(e) => e.stopPropagation()}>
-        {canManage && (
-          <Button onClick={() => { const el = box.current!; const r = el.getBoundingClientRect(); setMenu({ screen: { x: 12, y: 52 }, at: toWorld(r.left + el.clientWidth / 2 - NODE_W / 2, r.top + el.clientHeight / 3) }); }}>
-            <Plus className="size-4" />{t("service.flows.addStep")}
-          </Button>
+      {canManage && palette && <Palette onDown={startNew} onHide={() => setPalette(false)} />}
+      <div className="absolute top-3 flex flex-wrap items-center gap-1.5" style={{ left: 12 + PAL_W }} onPointerDown={(e) => e.stopPropagation()}>
+        {canManage && !palette && (
+          <Button onClick={() => setPalette(true)}><Plus className="size-4" />{t("service.flows.addStep")}</Button>
         )}
         <div className="flex items-center rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
           <ToolBtn label={t("service.flows.zoomOut")} onClick={() => zoomAt(1 / 1.2)}><Minus className="size-4" /></ToolBtn>
@@ -461,7 +544,8 @@ function Canvas({ nodes, setNodes, sel, canManage, hits, unreached, sim, onSelec
           </div>
         )}
       </div>
-      <Legend />
+      <Legend left={12 + PAL_W} />
+      {ghost && <Ghost k={ghost.k} x={ghost.x} y={ghost.y} on={!!target} />}
       {menu && (
         <AddMenu at={menu.screen} onPick={(k) => { onAdd(k, menu.at, menu.from); setMenu(null); }} onClose={() => setMenu(null)} />
       )}
@@ -482,10 +566,10 @@ function ToolBtn({ label, onClick, children, disabled }: { label: string; onClic
   );
 }
 
-function Legend() {
+function Legend({ left }: { left: number }) {
   const t = useT();
   return (
-    <div className="pointer-events-none absolute bottom-3 left-3 hidden flex-wrap gap-3 rounded-xl bg-white/90 px-3 py-2 text-[11px] text-slate-500 shadow-sm ring-1 ring-slate-200 sm:flex">
+    <div style={{ left }} className="pointer-events-none absolute bottom-3 hidden flex-wrap gap-3 rounded-xl bg-white/90 px-3 py-2 text-[11px] text-slate-500 shadow-sm ring-1 ring-slate-200 sm:flex">
       <span className="flex items-center gap-1.5"><i className="h-0.5 w-5 rounded bg-emerald-500" />{t("service.flows.legend.yes")}</span>
       <span className="flex items-center gap-1.5"><i className="h-0.5 w-5 rounded bg-rose-500" />{t("service.flows.legend.no")}</span>
       <span className="flex items-center gap-1.5"><i className="h-0.5 w-5 rounded bg-violet-500" />{t("service.flows.legend.option")}</span>
@@ -495,9 +579,61 @@ function Legend() {
 }
 
 const KINDS: { group: "steps" | "actions"; kinds: Kind[] }[] = [
-  { group: "steps", kinds: ["message", "question", "yesno", "end"] },
+  { group: "steps", kinds: ["message", "yesno", "question", "ask", "condition", "end"] },
   { group: "actions", kinds: ACTIONS.map((a) => `action:${a}` as Kind) },
 ];
+
+const kindLook = (k: Kind) =>
+  k === "yesno" ? look({ type: "question" }) : k.startsWith("action:") ? look({ type: "action", action: k.slice(7) as ActionKind }) : look({ type: k as FlowNode["type"] });
+
+/** The step types down the left of the canvas: drag one onto an answer or a step, or click to add it after the selected step. */
+function Palette({ onDown, onHide }: { onDown: (e: RPointerEvent, k: Kind) => void; onHide: () => void }) {
+  const t = useT();
+  return (
+    <div className="absolute bottom-3 left-3 top-3 z-10 flex w-[216px] flex-col overflow-hidden rounded-2xl bg-white/95 shadow-lg ring-1 ring-slate-200 backdrop-blur"
+      onPointerDown={(e) => e.stopPropagation()}>
+      <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2">
+        <span className="text-sm font-semibold text-slate-800">{t("service.flows.palette.title")}</span>
+        <button type="button" onClick={onHide} title={t("service.flows.palette.hide")} aria-label={t("service.flows.palette.hide")}
+          className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><PanelLeftClose className="size-4" /></button>
+      </div>
+      <p className="px-3 pt-2 text-[11px] leading-snug text-slate-500">{t("service.flows.palette.hint")}</p>
+      <div className="min-h-0 flex-1 overflow-y-auto p-2">
+        {KINDS.map((g) => (
+          <div key={g.group} className="mb-1">
+            <p className="px-1.5 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{t(`service.flows.group.${g.group}`)}</p>
+            {g.kinds.map((k) => {
+              const lk = kindLook(k);
+              const Icon = lk.icon;
+              return (
+                <div key={k} role="button" tabIndex={0} onPointerDown={(e) => onDown(e, k)} title={t(`service.flows.kindHint.${k.replace(":", "_")}`)}
+                  className="group flex cursor-grab items-center gap-2 rounded-xl px-1.5 py-1.5 hover:bg-slate-50 active:cursor-grabbing">
+                  <span className={cx("flex size-7 shrink-0 items-center justify-center rounded-lg", lk.tile)}><Icon className="size-3.5" /></span>
+                  <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-slate-700">{t(`service.flows.kind.${k.replace(":", "_")}`)}</span>
+                  <GripVertical className="size-3.5 shrink-0 text-slate-300 group-hover:text-slate-500" />
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The step following the pointer while it's dragged from the palette. */
+function Ghost({ k, x, y, on }: { k: Kind; x: number; y: number; on: boolean }) {
+  const t = useT();
+  const lk = kindLook(k);
+  const Icon = lk.icon;
+  return (
+    <div className={cx("pointer-events-none absolute z-30 flex w-52 items-center gap-2 rounded-2xl border-2 bg-white px-3 py-2 shadow-xl transition-transform", lk.ring, on && "scale-105")}
+      style={{ left: x + 14, top: y + 10, opacity: 0.95 }}>
+      <span className={cx("flex size-7 shrink-0 items-center justify-center rounded-lg", lk.tile)}><Icon className="size-3.5" /></span>
+      <span className="truncate text-[13px] font-semibold text-slate-800">{t(`service.flows.kind.${k.replace(":", "_")}`)}</span>
+    </div>
+  );
+}
 
 function AddMenu({ at, onPick, onClose }: { at: Pt; onPick: (k: Kind) => void; onClose: () => void }) {
   const t = useT();
@@ -521,7 +657,7 @@ function AddMenu({ at, onPick, onClose }: { at: Pt; onPick: (k: Kind) => void; o
         <div key={g.group} className="mb-1 last:mb-0">
           <p className="px-2 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{t(`service.flows.group.${g.group}`)}</p>
           {g.kinds.map((k) => {
-            const lk = k === "yesno" ? look({ type: "question" }) : k.startsWith("action:") ? look({ type: "action", action: k.slice(7) as ActionKind }) : look({ type: k as FlowNode["type"] });
+            const lk = kindLook(k);
             const Icon = lk.icon;
             return (
               <button key={k} type="button" onClick={() => onPick(k)} className="flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left hover:bg-slate-50">
@@ -539,16 +675,27 @@ function AddMenu({ at, onPick, onClose }: { at: Pt; onPick: (k: Kind) => void; o
   );
 }
 
-function NodeCard({ n, selected, canManage, hits, unreached, current, visited, onDown, onPort }: {
+function NodeCard({ n, selected, canManage, hits, unreached, current, visited, onDown, onPort, dragging, target, onPlus }: {
   n: FlowNode; selected: boolean; canManage: boolean; hits: Record<string, number>; unreached: boolean; current: boolean; visited: boolean;
   onDown: (e: RPointerEvent) => void; onPort: (e: RPointerEvent, port: string, color: string) => void;
+  /** A new step is being dragged from the palette; `target` is the way out of this step it would hang on. */
+  dragging: boolean; target: string | null; onPlus: (e: RMouseEvent, port: string) => void;
 }) {
   const t = useT();
   const lk = look(n);
   const Icon = lk.icon;
   const count = hits[n.id] ?? 0;
   const title = n.type === "action" ? t(`service.flows.kind.action_${n.action ?? "handoff"}`) : t(`service.flows.kind.${n.type}`);
-  const body = n.type === "action" && n.action === "link" ? (n.label || n.url) : n.type === "action" && n.action === "tag" ? `#${n.tag ?? ""}` : null;
+  const body = n.type === "action" && n.action === "link" ? (n.label || n.url) : n.type === "action" && n.action === "tag" ? `#${n.tag ?? ""}`
+    : n.type === "ask" ? `${t(`service.flows.input.${n.input ?? "text"}`)} → {${n.field ?? n.input ?? "answer"}}`
+      : n.type === "condition" ? (n.check === "answer" ? `{${n.field ?? ""}} ∋ ${n.value ?? ""}` : t(`service.flows.check.${n.check ?? "has_email"}`)) : null;
+  const plusBtn = (port: string, className: string) => canManage && !dragging && (
+    <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => onPlus(e, port)} title={t("service.flows.addNext")} aria-label={t("service.flows.addNext")}
+      className={cx("absolute z-10 flex size-5 items-center justify-center rounded-full border border-dashed border-slate-300 bg-white text-slate-400 shadow-sm hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]", className)}>
+      <Plus className="size-3" />
+    </button>
+  );
+  const nextOpen = hasNext(n) && !n.next;
   return (
     <div data-flow-node={n.id} onPointerDown={onDown}
       className={cx("absolute rounded-2xl border-2 bg-white shadow-sm transition-shadow", lk.ring,
@@ -556,7 +703,8 @@ function NodeCard({ n, selected, canManage, hits, unreached, current, visited, o
         selected && "ring-2 ring-[var(--brand-primary)] ring-offset-2",
         unreached && "border-dashed opacity-75",
         visited && !current && "shadow-[0_0_0_4px_rgba(16,185,129,0.15)]",
-        current && "flow-glow")}
+        current && "flow-glow",
+        target === "next" && "shadow-[0_0_0_4px_color-mix(in_srgb,var(--brand-primary)_30%,transparent)]")}
       style={{ left: n.x, top: n.y, width: n.type === "start" ? 200 : NODE_W }}>
       {n.type !== "start" && <span data-anchor={`${n.id}:in`} className="absolute -left-[7px] top-[22px] size-3 rounded-full border-2 border-white bg-slate-400 shadow" />}
       <div className="flex items-center gap-2 px-3 pt-2.5">
@@ -566,29 +714,40 @@ function NodeCard({ n, selected, canManage, hits, unreached, current, visited, o
         {unreached && <span title={t("service.flows.unreached")}><AlertTriangle className="size-3.5 text-amber-500" /></span>}
       </div>
       <div className="px-3 pb-3 pt-1.5">
-        {n.text && <p className="line-clamp-3 whitespace-pre-line text-xs leading-relaxed text-slate-600">{n.text}</p>}
-        {body && <p className="mt-1 truncate text-xs font-medium text-teal-700">{body}</p>}
+        {n.text && <p className={cx("line-clamp-3 whitespace-pre-line text-xs leading-relaxed", n.type === "condition" ? "italic text-slate-400" : "text-slate-600")}>{n.text}</p>}
+        {body && <p className={cx("mt-1 truncate text-xs font-medium", n.type === "ask" ? "text-cyan-700" : n.type === "condition" ? "text-orange-700" : "text-teal-700")}>{body}</p>}
         {n.type === "start" && !n.text && <p className="text-xs text-slate-500">{t("service.flows.startHint")}</p>}
         {n.type === "action" && n.action && !PASS_THROUGH.includes(n.action) && <p className="mt-1 text-[11px] text-slate-400">{t("service.flows.endsFlow")}</p>}
+        {dragging && target === "next" && <p className="mt-1.5 rounded-lg bg-[color-mix(in_srgb,var(--brand-primary)_12%,transparent)] px-2 py-1 text-center text-[11px] font-semibold text-[var(--brand-primary)]">{t("service.flows.dropHere")}</p>}
       </div>
-      {n.type === "question" && (
+      {branches(n) && (
         <ul className="space-y-1 border-t border-slate-100 px-2 py-2">
           {(n.options ?? []).map((o) => {
             const c = optionColor(o.label, lk.stroke);
             const picked = hits[`${n.id}:${o.id}`] ?? 0;
+            const label = n.type === "condition" ? t(o.id.endsWith("y") ? "service.flows.yes" : "service.flows.no") : o.label;
+            const on = target === o.id;
             return (
-              <li key={o.id} className="relative flex items-center gap-1.5 rounded-lg bg-slate-50 px-2 py-1 text-xs">
+              <li key={o.id} data-drop={`${n.id}|${o.id}`}
+                className={cx("relative flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition", on ? "bg-[color-mix(in_srgb,var(--brand-primary)_16%,transparent)] ring-2 ring-[var(--brand-primary)]" : dragging ? "bg-slate-50 ring-1 ring-dashed ring-slate-300" : "bg-slate-50")}>
                 <span className="size-2 shrink-0 rounded-full" style={{ background: c }} />
-                <span className="min-w-0 flex-1 truncate font-medium text-slate-700">{o.label}</span>
-                {picked > 0 && <span className="tabular-nums text-[10.5px] text-slate-400">{picked}</span>}
-                {!o.next && <span className="text-[10px] text-amber-600">{t("service.flows.open")}</span>}
+                <span className="min-w-0 flex-1 truncate font-medium text-slate-700">{label}</span>
+                {on && <span className="text-[10px] font-semibold text-[var(--brand-primary)]">{t("service.flows.dropHere")}</span>}
+                {!on && picked > 0 && <span className="tabular-nums text-[10.5px] text-slate-400">{picked}</span>}
+                {!on && !o.next && <span className="text-[10px] text-amber-600">{t("service.flows.open")}</span>}
                 <Port anchor={`${n.id}:${o.id}`} color={c} onDown={(e) => onPort(e, o.id, c)} canManage={canManage} className="-right-[15px] top-1/2 -translate-y-1/2" />
+                {!o.next && plusBtn(o.id, "-right-[44px] top-1/2 -translate-y-1/2")}
               </li>
             );
           })}
         </ul>
       )}
-      {hasNext(n) && <Port anchor={`${n.id}:next`} color={lk.stroke} onDown={(e) => onPort(e, "next", lk.stroke)} canManage={canManage} className="-right-[8px] top-[22px]" />}
+      {hasNext(n) && (
+        <span data-drop={`${n.id}|next`} className="absolute -right-[16px] top-[8px] z-10 size-8">
+          <Port anchor={`${n.id}:next`} color={lk.stroke} onDown={(e) => onPort(e, "next", lk.stroke)} canManage={canManage} className="left-[10px] top-[14px]" />
+        </span>
+      )}
+      {nextOpen && plusBtn("next", "-right-[40px] top-[18px]")}
     </div>
   );
 }
@@ -682,6 +841,36 @@ function StepPanel({ n, nodes, flow, patch, connect, onDelete, onCopy }: {
         </div>
       )}
 
+      {n.type === "ask" && (
+        <>
+          <div>
+            <Select label={t("service.flows.field.input")} value={n.input ?? "text"}
+              onChange={(e) => {
+                const v = e.target.value as InputKind;
+                patch({ input: v, ...(!n.field || n.field === (n.input ?? "text") ? { field: v } : {}) });
+              }} options={INPUTS.map((k) => ({ value: k, label: t(`service.flows.input.${k}`) }))} />
+            <p className="mt-1 text-xs text-slate-500">{t(`service.flows.inputHint.${n.input ?? "text"}`)}</p>
+          </div>
+          <Field label={t("service.flows.field.saveAs")} hint={t("service.flows.field.saveAsHint", { example: `{${n.field || n.input || "answer"}}` })} value={n.field ?? ""} maxLength={24}
+            onChange={(e) => patch({ field: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_") })} />
+        </>
+      )}
+      {n.type === "condition" && (
+        <>
+          <Select label={t("service.flows.field.check")} value={n.check ?? "has_email"} onChange={(e) => patch({ check: e.target.value as CheckKind })}
+            options={CHECKS.map((k) => ({ value: k, label: t(`service.flows.check.${k}`) }))} />
+          {n.check === "answer" && (
+            <>
+              <Select label={t("service.flows.field.checkField")} value={n.field ?? ""} onChange={(e) => patch({ field: e.target.value })}
+                options={[{ value: "", label: "—" }, ...[...new Set(nodes.filter((x) => x.type === "ask").map((x) => x.field || x.input || "text"))].map((f) => ({ value: f, label: `{${f}}` }))]} />
+              <Field label={t("service.flows.field.checkValue")} hint={t("service.flows.field.checkValueHint")} value={n.value ?? ""} maxLength={80} onChange={(e) => patch({ value: e.target.value })} />
+            </>
+          )}
+          {opts.map((o) => (
+            <GoesTo key={o.id} label={t(o.id.endsWith("y") ? "service.flows.field.yesGoTo" : "service.flows.field.noGoTo")} value={o.next} self={n.id} nodes={nodes} onChange={(v) => connect(n.id, o.id, v)} />
+          ))}
+        </>
+      )}
       {n.type === "action" && n.action === "link" && (
         <>
           <Field label={t("service.flows.field.url")} value={n.url ?? ""} onChange={(e) => patch({ url: e.target.value })} placeholder="https://" />
@@ -747,7 +936,9 @@ function TryPanel({ nodes, sim, setSim }: { nodes: FlowNode[]; sim: Sim | null; 
   const t = useT();
   const [text, setText] = useState("");
   const end = useRef<HTMLDivElement>(null);
-  const note = (n: FlowNode) => t(`service.flows.sim.${n.action ?? "handoff"}`, { tag: n.tag ?? "", flow: "" });
+  const note = (n: FlowNode, data: Record<string, string>) =>
+    n.type === "condition" ? t("service.flows.sim.check", { check: t(`service.flows.check.${n.check ?? "has_email"}`) })
+      : t(`service.flows.sim.${n.action ?? "handoff"}`, { tag: n.tag ?? "", flow: "", country: data.country ?? t("service.flows.sim.anyCountry") });
   const restart = () => {
     const st = nodes.find((n) => n.type === "start");
     setSim(simulate(nodes, st?.id ?? null, { lines: [], at: null, options: [], visited: [], path: [] }, note));
@@ -763,6 +954,19 @@ function TryPanel({ nodes, sim, setSim }: { nodes: FlowNode[]; sim: Sim | null; 
   const typed = () => {
     const v = text.trim();
     if (!v || !sim?.at) return;
+    if (sim.asking) {
+      // A collect-info step: keep the answer and go on.
+      const n = nodes.find((x) => x.id === sim.at);
+      setText("");
+      if (!n) return;
+      if (n.input === "email" && !/[\w.+-]+@[\w-]+(\.[\w-]+)+/.test(v)) {
+        setSim({ ...sim, lines: [...sim.lines, { who: "you", text: v }, { who: "bot", text: t("service.flows.sim.pick") }] });
+        return;
+      }
+      const prev: Sim = { ...sim, asking: false, lines: [...sim.lines, { who: "you", text: v }], data: { ...sim.data, [n.field || n.input || "text"]: v }, path: [...sim.path, `${n.id}>next`] };
+      setSim(n.next ? simulate(nodes, n.next, prev, note) : { ...prev, at: null, options: [], lines: [...prev.lines, { who: "bot", text: t("service.flows.sim.done") }] });
+      return;
+    }
     const f = v.toLowerCase();
     const o = sim.options.find((x) => x.label.toLowerCase() === f)
       ?? (/^\d+$/.test(f) ? sim.options[Number(f) - 1] : undefined)
@@ -792,7 +996,7 @@ function TryPanel({ nodes, sim, setSim }: { nodes: FlowNode[]; sim: Sim | null; 
           <div className="flex flex-wrap justify-end gap-1.5 pt-1">
             {sim.options.map((o) => (
               <button key={o.id} type="button" onClick={() => choose(o.label, o.id)}
-                className="rounded-full bg-white px-3 py-1 text-xs font-medium text-[var(--brand-primary)] ring-1 ring-[var(--brand-primary)] hover:bg-[var(--brand-primary)] hover:text-white">{o.label}</button>
+                className="rounded-full bg-white px-3 py-1 text-xs font-medium text-[var(--brand-primary)] ring-1 ring-[var(--brand-primary)] hover:bg-[var(--brand-primary)] hover:text-white">{nodes.find((x) => x.id === sim.at)?.type === "condition" ? t(o.id.endsWith("y") ? "service.flows.yes" : "service.flows.no") : o.label}</button>
             ))}
           </div>
         )}
@@ -800,7 +1004,7 @@ function TryPanel({ nodes, sim, setSim }: { nodes: FlowNode[]; sim: Sim | null; 
         <div ref={end} />
       </div>
       <form className="flex gap-2 border-t border-slate-100 p-2" onSubmit={(e) => { e.preventDefault(); typed(); }}>
-        <input value={text} onChange={(e) => setText(e.target.value)} disabled={!sim?.at} placeholder={t("service.flows.typeAnswer")}
+        <input value={text} onChange={(e) => setText(e.target.value)} disabled={!sim?.at} placeholder={sim?.asking ? t("service.flows.sim.asks") : t("service.flows.typeAnswer")}
           className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-1.5 text-sm disabled:bg-slate-50" />
         <Button type="submit" disabled={!sim?.at}><Send className="size-4" /></Button>
       </form>

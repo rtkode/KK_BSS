@@ -49,17 +49,25 @@ class FlowOption(BaseModel):
 
 class FlowNode(BaseModel):
     id: str
-    type: Literal["start", "message", "question", "action", "end"]
+    type: Literal["start", "message", "question", "ask", "condition", "action", "end"]
     x: int = 0
     y: int = 0
     text: str = ""
     next: str | None = None
     options: list[FlowOption] = Field(default_factory=list)
-    action: Literal["handoff", "ticket", "link", "account", "tag", "rate", "flow"] | None = None
+    action: (
+        Literal["handoff", "ticket", "link", "account", "tag", "rate", "flow", "plans"] | None
+    ) = None
     url: str | None = None
     label: str | None = None
     tag: str | None = None
     flow_id: str | None = None
+    # "ask" steps: what to collect and the name the answer is kept under ({name} in texts).
+    input: Literal["text", "name", "email", "phone", "number", "country"] | None = None
+    field: str | None = None
+    # "condition" steps: what they check (and, for "answer", which answer and what words).
+    check: Literal["has_email", "verified", "agents_online", "answer"] | None = None
+    value: str | None = None
 
 
 class FlowProblem(BaseModel):
@@ -113,7 +121,7 @@ class FlowIn(BaseModel):
 
 
 class NewFlowIn(FlowIn):
-    template: Literal["blank", "yes_no", "menu"] = "blank"
+    template: Literal["blank", "yes_no", "menu", "lead"] = "blank"
 
 
 def _row_fields(f: ChatFlow, names: dict[uuid.UUID, str], bots: dict[str, str]) -> dict[str, Any]:

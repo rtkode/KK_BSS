@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import {
-  CircleStop, ExternalLink, Flag, Headphones, MessageSquare, MessagesSquare, Play, Star, Tag, Ticket, UserRound, Workflow,
+  CircleStop, ClipboardList, ExternalLink, Flag, GitBranch, Headphones, MessageSquare, MessagesSquare, Play, ShoppingBag, Star, Tag, Ticket, UserRound, Workflow,
   type LucideIcon,
 } from "lucide-react";
 import { api, call, type Schemas } from "@/api/client";
@@ -11,11 +11,15 @@ export type FlowNode = Schemas["FlowNode"];
 export type FlowOption = Schemas["FlowOption"];
 export type NodeType = FlowNode["type"];
 export type ActionKind = NonNullable<FlowNode["action"]>;
+export type InputKind = NonNullable<FlowNode["input"]>;
+export type CheckKind = NonNullable<FlowNode["check"]>;
 
-export const ACTIONS: ActionKind[] = ["handoff", "ticket", "link", "account", "tag", "rate", "flow"];
+export const ACTIONS: ActionKind[] = ["handoff", "ticket", "link", "plans", "account", "tag", "rate", "flow"];
 /** Actions after which the flow carries on; the others end it. */
-export const PASS_THROUGH: ActionKind[] = ["link", "tag"];
-export const TEMPLATES = ["menu", "yes_no", "blank"] as const;
+export const PASS_THROUGH: ActionKind[] = ["link", "tag", "plans"];
+export const INPUTS: InputKind[] = ["name", "email", "phone", "number", "country", "text"];
+export const CHECKS: CheckKind[] = ["has_email", "verified", "agents_online", "answer"];
+export const TEMPLATES = ["menu", "lead", "yes_no", "blank"] as const;
 export const NODE_W = 248;
 
 export const fkeys = {
@@ -37,6 +41,8 @@ export const LOOK: Record<string, { icon: LucideIcon; tile: string; ring: string
   start: { icon: Play, tile: "bg-emerald-50 text-emerald-700", ring: "border-emerald-300", stroke: "#10b981" },
   message: { icon: MessageSquare, tile: "bg-sky-50 text-sky-700", ring: "border-sky-200", stroke: "#0ea5e9" },
   question: { icon: MessagesSquare, tile: "bg-violet-50 text-violet-700", ring: "border-violet-300", stroke: "#8b5cf6" },
+  ask: { icon: ClipboardList, tile: "bg-cyan-50 text-cyan-700", ring: "border-cyan-300", stroke: "#06b6d4" },
+  condition: { icon: GitBranch, tile: "bg-orange-50 text-orange-700", ring: "border-orange-300", stroke: "#f97316" },
   end: { icon: Flag, tile: "bg-slate-100 text-slate-600", ring: "border-slate-300", stroke: "#94a3b8" },
   "action:handoff": { icon: Headphones, tile: "bg-rose-50 text-rose-600", ring: "border-rose-200", stroke: "#f43f5e" },
   "action:ticket": { icon: Ticket, tile: "bg-amber-50 text-amber-700", ring: "border-amber-200", stroke: "#f59e0b" },
@@ -44,6 +50,7 @@ export const LOOK: Record<string, { icon: LucideIcon; tile: string; ring: string
   "action:account": { icon: UserRound, tile: "bg-indigo-50 text-indigo-700", ring: "border-indigo-200", stroke: "#6366f1" },
   "action:tag": { icon: Tag, tile: "bg-lime-50 text-lime-700", ring: "border-lime-200", stroke: "#84cc16" },
   "action:rate": { icon: Star, tile: "bg-yellow-50 text-yellow-700", ring: "border-yellow-200", stroke: "#eab308" },
+  "action:plans": { icon: ShoppingBag, tile: "bg-emerald-50 text-emerald-700", ring: "border-emerald-200", stroke: "#10b981" },
   "action:flow": { icon: Workflow, tile: "bg-fuchsia-50 text-fuchsia-700", ring: "border-fuchsia-200", stroke: "#d946ef" },
   "action:": { icon: CircleStop, tile: "bg-slate-100 text-slate-500", ring: "border-slate-200", stroke: "#94a3b8" },
 };
@@ -62,8 +69,29 @@ export const newId = (prefix: string, taken: Set<string>) => {
 };
 
 /** Whether a step leads on by itself (one line out), rather than by its answers or not at all. */
-export const hasNext = (n: FlowNode) =>
-  n.type === "start" || n.type === "message" || (n.type === "action" && !!n.action && PASS_THROUGH.includes(n.action));
+export const hasNext = (n: Pick<FlowNode, "type" | "action">) =>
+  n.type === "start" || n.type === "message" || n.type === "ask" || (n.type === "action" && !!n.action && PASS_THROUGH.includes(n.action));
+
+/** Steps that branch by their answers (a question's options, a check's Yes and No). */
+export const branches = (n: Pick<FlowNode, "type">) => n.type === "question" || n.type === "condition";
+
+/** The ways out of a step: its answers, or its one "next" line. */
+export type Out = { port: string; next: string | null; index: number };
+export const outputs = (n: FlowNode): Out[] =>
+  branches(n) ? (n.options ?? []).map((o, index) => ({ port: o.id, next: o.next ?? null, index }))
+    : hasNext(n) ? [{ port: "next", next: n.next ?? null, index: 0 }] : [];
+
+/** Where to hang a new step on a step it was dropped on: its first open way out, else after its line. */
+export const dropPort = (n: FlowNode): Out | null => outputs(n).find((o) => !o.next) ?? (hasNext(n) ? outputs(n)[0]! : null);
+
+/** Put a new child to the right of its parent, beside the answer it hangs on, away from other steps. */
+export function childSpot(parent: FlowNode, index: number, nodes: FlowNode[]): { x: number; y: number } {
+  const x = parent.x + NODE_W + 110;
+  let y = parent.y + index * 150 - (branches(parent) ? 40 : 0);
+  const clash = (yy: number) => nodes.some((m) => Math.abs(m.x - x) < NODE_W + 20 && Math.abs(m.y - yy) < 130);
+  for (let i = 0; i < 40 && clash(y); i++) y += 40;
+  return { x, y: Math.max(0, y) };
+}
 
 /** Every line of the chart: from a step (or one of its answers) to the step it leads to. */
 export type Link = { from: string; port: string; to: string; color: string };
@@ -72,7 +100,7 @@ export function links(nodes: FlowNode[]): Link[] {
   const out: Link[] = [];
   for (const n of nodes) {
     const c = look(n).stroke;
-    if (n.type === "question") {
+    if (branches(n)) {
       for (const o of n.options ?? []) if (o.next && ids.has(o.next)) out.push({ from: n.id, port: o.id, to: o.next, color: optionColor(o.label, c) });
     } else if (n.next && ids.has(n.next) && hasNext(n)) out.push({ from: n.id, port: "next", to: n.next, color: c });
   }
@@ -92,7 +120,7 @@ export function tidy(nodes: FlowNode[]): FlowNode[] {
     col.set(id, c);
     order.push(id);
     const n = by.get(id)!;
-    const outs = n.type === "question" ? (n.options ?? []).map((o) => o.next) : [n.next];
+    const outs = branches(n) ? (n.options ?? []).map((o) => o.next) : [n.next];
     for (const nx of outs) if (nx && by.has(nx) && !col.has(nx)) queue.push([nx, c + 1]);
   }
   const maxCol = Math.max(0, ...col.values());
@@ -103,7 +131,7 @@ export function tidy(nodes: FlowNode[]): FlowNode[] {
     const c = col.get(id)!;
     const r = rows.get(c) ?? 0;
     const n = by.get(id)!;
-    const h = n.type === "question" ? 120 + 34 * (n.options?.length ?? 0) : 120;
+    const h = branches(n) ? 120 + 34 * (n.options?.length ?? 0) : 120;
     placed.set(id, { x: 40 + c * (NODE_W + 90), y: 40 + r });
     rows.set(c, r + h + 40);
   }
@@ -112,13 +140,24 @@ export function tidy(nodes: FlowNode[]): FlowNode[] {
 
 /** The test chat in the editor: walks the chart like the bot does, without saving anything. */
 export type SimLine = { who: "bot" | "you"; text: string; links?: { label: string; url: string }[]; note?: string };
-export type Sim = { lines: SimLine[]; at: string | null; options: FlowOption[]; visited: string[]; path: string[] };
+export type Sim = {
+  lines: SimLine[]; at: string | null; options: FlowOption[]; visited: string[]; path: string[];
+  /** Answers collected so far, by name. */
+  data?: Record<string, string>;
+  /** Waiting for a typed answer to a collect-info step. */
+  asking?: boolean;
+};
 
-export function simulate(nodes: FlowNode[], from: string | null, prev: Sim, noteFor: (n: FlowNode) => string): Sim {
+/** Earlier answers put into a text: "Thanks {name}!". */
+export const fill = (text: string, data: Record<string, string> | undefined) =>
+  text.replace(/\{([a-z][a-z0-9_]{0,23})\}/g, (m, k: string) => data?.[k] ?? m);
+
+export function simulate(nodes: FlowNode[], from: string | null, prev: Sim, noteFor: (n: FlowNode, data: Record<string, string>) => string): Sim {
   const by = new Map(nodes.map((n) => [n.id, n]));
   const lines = [...prev.lines];
   const visited = [...prev.visited];
   const path = [...prev.path];
+  const data = { ...(prev.data ?? {}) };
   let cur = from;
   let steps = 0;
   const say: SimLine = { who: "bot", text: "", links: [] };
@@ -127,20 +166,26 @@ export function simulate(nodes: FlowNode[], from: string | null, prev: Sim, note
     const n = by.get(cur);
     if (!n) break;
     visited.push(n.id);
-    if (n.type === "question") {
-      push(n.text);
+    if (n.type === "question" || n.type === "ask") {
+      push(fill(n.text, data));
       lines.push(say);
-      return { lines, at: n.id, options: n.options ?? [], visited, path };
+      return { lines, at: n.id, options: n.type === "question" ? n.options ?? [] : [], visited, path, data, asking: n.type === "ask" };
     }
-    if (n.text) push(n.text);
+    if (n.type === "condition") {
+      // The test can't know the answer to a check: the tester picks Yes or No.
+      say.note = noteFor(n, data);
+      lines.push(say);
+      return { lines, at: n.id, options: n.options ?? [], visited, path, data };
+    }
+    if (n.text) push(fill(n.text, data));
     if (n.type === "action") {
       if (n.action === "link" && n.url) say.links!.push({ label: n.label || n.url, url: n.url });
-      else say.note = noteFor(n);
+      else say.note = noteFor(n, data);
     }
     if (n.type === "end" || !hasNext(n)) break;
     if (n.next) path.push(`${n.id}>next`);
     cur = n.next ?? null;
   }
   if (say.text || say.note || say.links?.length) lines.push(say);
-  return { lines, at: null, options: [], visited, path };
+  return { lines, at: null, options: [], visited, path, data };
 }

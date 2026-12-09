@@ -13345,7 +13345,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "start" | "message" | "question" | "action" | "end";
+            type: "start" | "message" | "question" | "ask" | "condition" | "action" | "end";
             /**
              * X
              * @default 0
@@ -13366,7 +13366,7 @@ export interface components {
             /** Options */
             options?: components["schemas"]["FlowOption"][];
             /** Action */
-            action?: ("handoff" | "ticket" | "link" | "account" | "tag" | "rate" | "flow") | null;
+            action?: ("handoff" | "ticket" | "link" | "account" | "tag" | "rate" | "flow" | "plans") | null;
             /** Url */
             url?: string | null;
             /** Label */
@@ -13375,6 +13375,14 @@ export interface components {
             tag?: string | null;
             /** Flow Id */
             flow_id?: string | null;
+            /** Input */
+            input?: ("text" | "name" | "email" | "phone" | "number" | "country") | null;
+            /** Field */
+            field?: string | null;
+            /** Check */
+            check?: ("has_email" | "verified" | "agents_online" | "answer") | null;
+            /** Value */
+            value?: string | null;
         };
         /** FlowOption */
         FlowOption: {
@@ -15004,7 +15012,7 @@ export interface components {
              * @default blank
              * @enum {string}
              */
-            template: "blank" | "yes_no" | "menu";
+            template: "blank" | "yes_no" | "menu" | "lead";
         };
         /** NowOut */
         NowOut: {

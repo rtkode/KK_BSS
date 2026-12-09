@@ -9662,7 +9662,11 @@
         "tag": "→ Etiqueta el chat #{tag}",
         "rate": "→ Pide al cliente que valore el chat",
         "flow": "→ Sigue en otro flujo{flow}",
-        "link": "→ Muestra un enlace"
+        "link": "→ Muestra un enlace",
+        "plans": "→ Muestra tarjetas de planes de {country}",
+        "anyCountry": "el país indicado",
+        "check": "Comprueba: {check}. Elige qué pasa en la prueba:",
+        "asks": "Escribe la respuesta para seguir"
       },
       "how": {
         "title": "Cómo dibujar un flujo",
@@ -9671,7 +9675,8 @@
         "drop": "Suelta en un hueco vacío para añadir ahí mismo el siguiente paso, ya unido.",
         "move": "Arrastra los pasos para moverlos; arrastra el fondo para desplazarte; Ctrl + rueda acerca o aleja.",
         "remove": "Haz clic en una línea para quitarla; selecciona un paso y pulsa Supr para eliminarlo. Ctrl+Z deshace.",
-        "try": "Probar recorre el flujo como un cliente, iluminando cada paso."
+        "try": "Probar recorre el flujo como un cliente, iluminando cada paso.",
+        "palette": "Arrastra un paso de la lista Pasos sobre una respuesta (Sí, No o cualquier opción) o sobre un paso para añadirlo justo después, ya unido. El + junto a una respuesta abierta hace lo mismo."
       },
       "group": {
         "steps": "Pasos",
@@ -9689,7 +9694,10 @@
         "action_account": "Mostrar sus eSIM",
         "action_tag": "Etiquetar el chat",
         "action_rate": "Pedir una valoración",
-        "action_flow": "Ir a otro flujo"
+        "action_flow": "Ir a otro flujo",
+        "ask": "Pedir datos",
+        "condition": "Comprobar (si / si no)",
+        "action_plans": "Mostrar planes"
       },
       "kindHint": {
         "start": "Donde empieza el flujo",
@@ -9703,7 +9711,10 @@
         "action_account": "Sus eSIM y pedidos, una vez verificado",
         "action_tag": "Marca el chat para la bandeja y los informes, y sigue",
         "action_rate": "El cliente valora el chat",
-        "action_flow": "Continúa en otro flujo"
+        "action_flow": "Continúa en otro flujo",
+        "ask": "Pide nombre, correo, teléfono… y guarda la respuesta",
+        "condition": "Va por Sí o No según una comprobación, sin preguntar",
+        "action_plans": "Tarjetas de planes del país indicado, y sigue"
       },
       "field": {
         "name": "Nombre",
@@ -9734,15 +9745,28 @@
           "message": "Lo que dice el bot",
           "question": "La pregunta",
           "action": "Mensaje antes (opcional)",
-          "end": "Último mensaje (opcional)"
+          "end": "Último mensaje (opcional)",
+          "ask": "Lo que pregunta el bot",
+          "condition": "Nota para tu equipo (opcional)"
         },
         "textHint": {
           "start": "Se dice al empezar el flujo, antes del primer paso.",
           "message": "**negrita**, *cursiva*, enlaces y listas funcionan en el chat.",
           "question": "Que sea corta; las respuestas se muestran como botones debajo.",
           "action": "Se dice justo antes de la acción.",
-          "end": "Después, el bot responde como siempre."
-        }
+          "end": "Después, el bot responde como siempre.",
+          "ask": "Usa {name}, {email} o el nombre de cualquier respuesta para incluir respuestas anteriores.",
+          "condition": "Los clientes no la ven."
+        },
+        "input": "Tipo de respuesta",
+        "saveAs": "Guardar la respuesta como",
+        "saveAsHint": "Úsala en textos posteriores como {example}. Letras, números y _.",
+        "check": "Comprobación",
+        "checkField": "Qué respuesta",
+        "checkValue": "Contiene alguna de",
+        "checkValueHint": "Palabras separadas por comas, p. ej. reembolso, devolución",
+        "yesGoTo": "Si se cumple, ir a",
+        "noGoTo": "Si no, ir a"
       },
       "startOn": {
         "words": "Con un botón o palabras",
@@ -9767,7 +9791,8 @@
         "yesno": "¿Te ha ayudado?",
         "option": "Respuesta {n}",
         "end": "¡Gracias! ¿Algo más?",
-        "linkLabel": "Abrir la página"
+        "linkLabel": "Abrir la página",
+        "ask": "¿Cuál es tu correo electrónico?"
       },
       "template": {
         "menu": {
@@ -9781,8 +9806,42 @@
         "blank": {
           "name": "Flujo en blanco",
           "hint": "Solo el inicio. Lo dibujas todo tú."
+        },
+        "lead": {
+          "name": "Pedir datos",
+          "hint": "Pide nombre, correo y motivo; luego una persona si hay alguien conectado o un ticket si no."
         }
-      }
+      },
+      "input": {
+        "text": "Cualquier texto",
+        "name": "Nombre",
+        "email": "Correo electrónico",
+        "phone": "Teléfono",
+        "number": "Número",
+        "country": "País"
+      },
+      "inputHint": {
+        "text": "Lo que escriba.",
+        "name": "También se guarda como nombre del chat.",
+        "email": "Se comprueba y se guarda como correo del chat (para tickets).",
+        "phone": "Se comprueba: dígitos con el código del país.",
+        "number": "Se comprueba: debe contener un número.",
+        "country": "Se comprueba con la lista de países; Mostrar planes lo usa."
+      },
+      "check": {
+        "has_email": "Tenemos su correo",
+        "verified": "Ha demostrado quién es",
+        "agents_online": "Hay alguien del equipo conectado",
+        "answer": "Una respuesta contiene palabras"
+      },
+      "palette": {
+        "title": "Pasos",
+        "hint": "Arrastra sobre una respuesta o el punto de un paso para añadirlo después. Haz clic para añadirlo tras el paso seleccionado.",
+        "hide": "Ocultar pasos",
+        "show": "Mostrar pasos"
+      },
+      "dropHere": "Suelta aquí",
+      "addNext": "Añadir aquí el siguiente paso"
     }
   },
   "support": {
