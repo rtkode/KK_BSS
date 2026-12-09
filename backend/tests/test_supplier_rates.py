@@ -286,7 +286,7 @@ def test_choose_rates_rows_and_leave_bad_rates_empty(admin: Session) -> None:
     sid = _supplier(admin)
     base = TEMPLATE + "France,0.006,0.001,0.02,0.015\n"
     done = _upload(admin, sid, base, apply=True, effective_from=TODAY.isoformat()).json()
-    admin.post(f"{API}/{sid}/rate-cards/{done['created'][0]['id']}/publish")
+    admin.post(f"{API}/{sid}/rate-cards/{done['created'][0]['id']}/publish", json=LIVE)
     # A data-only supplier's sheet: voice and SMS say "n/a", "-" or are bad; one data rate too.
     sheet = (
         "Country Name,Data/MB,SMS,Voice MO,Voice MT\n"

@@ -171,7 +171,8 @@ def test_config_for_reads_env() -> None:
         id="c1", supplier_id="s1", name="Tata", environment="production", protocol="rest",
         base_url="https://api.move.tatacommunications.com", auth_type="oauth2", username=None,
         secret_enc=None, header_name=None, token_url=None, scope=None, private_key_enc=None,
-        settings={}, timeout_seconds=30, adapter="tata", supplier=None,
+        settings={}, timeout_seconds=30, adapter="tata", supplier=None, username_env=None,
+        secret_env=None, private_key_env=None,
     )  # fmt: skip
     config = supplier_api.config_for(conn, _settings())  # type: ignore[arg-type]
     assert config.username == "cid" and config.secret == CLIENT_SECRET
