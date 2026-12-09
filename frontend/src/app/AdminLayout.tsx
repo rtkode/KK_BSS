@@ -9,6 +9,7 @@ import { cx } from "@/ui";
 import { BrandMark, useApplyBranding } from "./BrandingProvider";
 import { initials, useNav, type Nav, type NavEntry, type NavGroup, type NavItem } from "./nav";
 import { useCurrentBranding, useMe } from "./queries";
+import { ViewOnlyBanner } from "./ViewOnlyBanner";
 import { FocusLayoutContext } from "./focusLayout";
 import { rememberSigninLook } from "./signinLook";
 import { ThemePreviewContext, themeDef, type AppearancePreview, type NavStyle } from "./themes";
@@ -111,6 +112,7 @@ export function AdminLayout() {
               <div className={cx(CONTAINER, "relative", focus ? "max-w-none pb-4 pt-4 2xl:px-8" : "pb-16 pt-6 lg:pt-8")}>
                 <TwoFactorOffBanner me={me} />
                 <WalletBanner me={me} />
+                <ViewOnlyBanner />
                 <Outlet />
               </div>
             </main>

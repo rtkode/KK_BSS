@@ -46606,6 +46606,14 @@
                 "type": "null"
               }
             ]
+          },
+          "view_only_permissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "View Only Permissions",
+            "default": []
           }
         },
         "type": "object",

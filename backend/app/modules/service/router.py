@@ -21,7 +21,15 @@ from sqlalchemy import ColumnElement, case, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.core.deps import DbDep, MetaDep, SessionContext, SettingsDep, require, tenant_in_scope
+from app.core.deps import (
+    DbDep,
+    MetaDep,
+    SessionContext,
+    SettingsDep,
+    require,
+    require_any,
+    tenant_in_scope,
+)
 from app.models import (
     CannedAnswer,
     ChatBot,
@@ -48,6 +56,8 @@ router = APIRouter(prefix="/service", tags=["service"])
 ViewCtx = Annotated[SessionContext, Depends(require("service.view"))]
 ManageCtx = Annotated[SessionContext, Depends(require("service.manage"))]
 AgentCtx = Annotated[SessionContext, Depends(require("service.agent"))]
+# Writes that people answering chats or setting up the chatbots may both make.
+WorkCtx = Annotated[SessionContext, Depends(require_any("service.agent", "service.manage"))]
 TenantQ = Annotated[uuid.UUID | None, Query()]
 CHAT_API = "/store-api/v1/chat"
 
@@ -1372,7 +1382,7 @@ def set_tags(conv_id: str, body: TagsIn, db: DbDep, ctx: AgentCtx) -> Conversati
 
 
 @router.post("/conversations/{conv_id}/summarize", response_model=ConversationOut)
-def summarize(conv_id: str, db: DbDep, settings: SettingsDep, ctx: ViewCtx) -> ConversationOut:
+def summarize(conv_id: str, db: DbDep, settings: SettingsDep, ctx: WorkCtx) -> ConversationOut:
     c = _conv(db, ctx, conv_id)
     try:
         out = mon.summarize(db, settings, c)

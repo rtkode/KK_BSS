@@ -877,3 +877,14 @@ main table tbody tr:hover { background-color: color-mix(in srgb, var(--color-sla
 @keyframes agent-bob { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-1.5px) rotate(-6deg); } 75% { transform: translateY(-1.5px) rotate(6deg); } }
 @keyframes agent-ping { 0% { transform: scale(0.6); opacity: 0.8; } 80%, 100% { transform: scale(1.25); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .agent-live .agent-live-bot, .agent-live-ring { animation: none; } }
+
+/* View only: a control the person may only look at (disabled, or in a disabled fieldset) looks
+   as switched off as it is, so a view-only screen never looks like it can be changed. */
+:is(button, input, select, textarea):disabled { cursor: not-allowed; }
+:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]), select, textarea):disabled {
+  background-color: var(--color-slate-50);
+  color: var(--color-slate-600);
+}
+button[role="switch"]:disabled, input[role="switch"]:disabled + * { opacity: 0.55; }
+fieldset:disabled :is(button, input[type="checkbox"], input[type="radio"], input[type="range"], input[type="color"], input[type="file"]),
+fieldset:disabled input[role="switch"] + * { opacity: 0.55; }

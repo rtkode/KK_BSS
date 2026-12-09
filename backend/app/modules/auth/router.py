@@ -81,6 +81,9 @@ class Me(BaseModel):
     # Set while viewing the app as an account below (read-only): the account and tenant fields
     # above are then the viewed account's, and permissions are what it would have.
     view_as: ViewAsState | None = None
+    # Rights that change things in modules this account only has view access to: the screens
+    # for those show as view only, whatever the person's roles say.
+    view_only_permissions: list[str] = []
 
 
 DashboardStyle = Literal["ivory", "pearl", "sage", "rose", "midnight", "mono"]
@@ -356,6 +359,7 @@ def me(ctx: SessionDep, db: DbDep, settings: SettingsDep, request: Request) -> M
         status=ctx.pending_step(settings) or "ok",
         csrf_token=ctx.session.csrf_token,
         view_as=state_of(ctx),
+        view_only_permissions=sorted(sessions.view_only_permissions(db, u.tenant_id)),
     )
 
 

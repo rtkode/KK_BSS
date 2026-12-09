@@ -972,6 +972,11 @@
       }
     }
   },
+  "viewOnly": {
+    "title": "Solo lectura.",
+    "account": "Tu cuenta tiene acceso de solo lectura a esta sección: puedes consultarla, pero los cambios están desactivados. La cuenta superior puede darte acceso completo.",
+    "role": "Tu rol te permite consultar esta sección, pero no cambiarla. Pide a tu administrador si necesitas hacer cambios."
+  },
   "noAccess": {
     "title": "No puedes abrir esta página",
     "body": "Tu rol no incluye esta página o está desactivada para tu cuenta. Pide acceso a tu administrador si lo necesitas."

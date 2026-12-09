@@ -7,6 +7,7 @@ import { Alert, Badge, Button, Card, Check, Field, Modal, Spinner } from "@/ui";
 import { useT } from "@/i18n";
 import { useCatalog } from "@/i18n/catalog";
 import { UsersPanel } from "./UsersPanel";
+import { useCan } from "@/app/access";
 
 export function UsersPage() {
   const t = useT();
@@ -23,10 +24,11 @@ export function RolesPage() {
   const cat = useCatalog();
   const roles = useQuery({ queryKey: keys.roles(), queryFn: () => call(api.GET("/api/v1/roles")) });
   const [editing, setEditing] = useState<Role | "new" | null>(null);
+  const canManage = useCan("roles.manage");
   return (
     <>
       <PageHeader title={t("roles.title")} subtitle={t("roles.subtitle")}
-        actions={<Button onClick={() => setEditing("new")}>{t("roles.new")}</Button>} />
+        actions={canManage && <Button onClick={() => setEditing("new")}>{t("roles.new")}</Button>} />
       <Card>
         {roles.isPending && <Spinner />}
         {roles.error && <Alert>{roles.error.message}</Alert>}

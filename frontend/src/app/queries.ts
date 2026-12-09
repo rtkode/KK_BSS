@@ -65,6 +65,9 @@ export function useMe(enabled = true) {
       }
     },
     staleTime: 30_000,
+    // Rights can change while a page is open (a module set to view only): check again when
+    // the person comes back to the tab.
+    refetchOnWindowFocus: true,
   });
 }
 

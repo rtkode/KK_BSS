@@ -14286,6 +14286,11 @@ export interface components {
             /** Csrf Token */
             csrf_token: string;
             view_as?: components["schemas"]["ViewAsState"] | null;
+            /**
+             * View Only Permissions
+             * @default []
+             */
+            view_only_permissions: string[];
         };
         /** MeOut */
         MeOut: {

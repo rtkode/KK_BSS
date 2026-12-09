@@ -174,6 +174,22 @@ def inert_permissions(db: Session, user: User) -> set[str]:
     return every - allowed_by_modules(every, access)
 
 
+def view_only_permissions(db: Session, tenant_id: uuid.UUID) -> set[str]:
+    """Permissions that change things in modules the account only has view access to.
+
+    Whoever holds them in a role still can't use them there: the screens show those parts as
+    view only, and the API refuses the calls (403)."""
+    tenant = db.get(Tenant, tenant_id)
+    if tenant is None or tenant.type is TenantType.PLATFORM:
+        return set()
+    access = module_access(db, tenant_id)
+    return {
+        p
+        for p, module in _PERMISSION_MODULE.items()
+        if access.get(module) == "view" and not p.endswith(".view")
+    } - catalog.PLATFORM_ONLY_PERMISSIONS
+
+
 def user_permissions(db: Session, user: User) -> set[str]:
     """What the user's roles allow, limited to the modules their account has access to."""
     rows = set(
