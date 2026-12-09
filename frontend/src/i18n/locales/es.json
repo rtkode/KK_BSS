@@ -5144,7 +5144,11 @@
       "edit": "Editar",
       "editPrices": "Editar precios",
       "noTags": "Sin etiquetas",
-      "needAreaPrice": "Cada paquete a la venta necesita un precio en cada país o región."
+      "needAreaPrice": "Cada paquete a la venta necesita un precio en cada país o región.",
+      "dataOnlySupplier": "Este proveedor solo ofrece datos: los planes no pueden incluir minutos de voz ni SMS.",
+      "extrasNotOffered": "Este proveedor no tiene tarifa de voz o SMS aquí para algunos de estos planes: quita los minutos o los SMS.",
+      "noVoiceRate": "Sin tarifa de voz de este proveedor en estos países",
+      "noSmsRate": "Sin tarifa de SMS de este proveedor en estos países"
     },
     "dash": {
       "back": "Todos los socios",
@@ -5369,7 +5373,11 @@
       "help": "Las celdas vacías siguen el margen del paquete. Las ámbar se escribieron a mano; ↺ las devuelve al margen. Bajo cada precio: su coste y margen.",
       "page": "{from}–{to} de {total}",
       "cell": "Precio de {bundle} en {name}"
-    }
+    },
+    "supplierDataOnly": "solo datos",
+    "oneSupplierHint": "Un catálogo usa un solo proveedor. Para vender los planes de otro proveedor, crea otro catálogo.",
+    "extrasBlocked_one": "{count} plan con voz/SMS que el proveedor no ofrece",
+    "extrasBlocked_other": "{count} planes con voz/SMS que el proveedor no ofrece"
   },
   "promos": {
     "title": "Promociones",

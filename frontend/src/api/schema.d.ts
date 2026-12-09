@@ -10456,6 +10456,11 @@ export interface components {
             below_cost: number;
             /** Cost Changes */
             cost_changes: number;
+            /**
+             * Extras Blocked
+             * @default 0
+             */
+            extras_blocked: number;
             /** Currency */
             currency: string | null;
             /** Created By */
@@ -10621,6 +10626,11 @@ export interface components {
             below_cost: number;
             /** Cost Changes */
             cost_changes: number;
+            /**
+             * Extras Blocked
+             * @default 0
+             */
+            extras_blocked: number;
             /** Currency */
             currency: string | null;
             /** Created By */
@@ -10654,6 +10664,21 @@ export interface components {
              *     ]
              */
             plan_types: string[];
+            /**
+             * Voice
+             * @default true
+             */
+            voice: boolean;
+            /**
+             * Sms
+             * @default true
+             */
+            sms: boolean;
+            /**
+             * Can Use
+             * @default true
+             */
+            can_use: boolean;
         };
         /** CataloguesOut */
         CataloguesOut: {

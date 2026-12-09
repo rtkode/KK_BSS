@@ -117,8 +117,14 @@ class CatalogueSupplier(BaseModel):
     id: str  # "" for rate card lines not tied to a supplier
     name: str
     countries: int
-    # The bundles it can carry: "data" (data only), "full" (full service), or both.
+    # The bundles it can carry: "data" (data only), "full" (full service), or both. A supplier
+    # whose rates on the card have no voice and no SMS rate is data only, whatever its profile.
     plan_types: list[str] = ["data", "full"]
+    # What a full service bundle on it may include: voice minutes / SMS (a rate for them).
+    voice: bool = True
+    sms: bool = True
+    # A catalogue can be built on it: tied to a supplier, and given to the account (partners).
+    can_use: bool = True
 
 
 class AreaPriceOut(BaseModel):
@@ -183,6 +189,9 @@ class CatalogueSummary(BaseModel):
     price_from: float | None
     below_cost: int
     cost_changes: int
+    # Bundles with voice minutes or SMS the supplier has no rate for (say a data-only supplier):
+    # they can't go on sale and the catalogue can't be saved until they are changed.
+    extras_blocked: int = 0
     currency: str | None
     created_by: str | None
     updated_by: str | None
@@ -406,8 +415,27 @@ class _Ctx:
         }
 
     def plan_types(self, sid: str | None) -> list[str]:
-        """The bundle services a supplier offers; any for lines not tied to a supplier."""
-        return self.plans.get(sid or "", list(BUNDLE_SERVICES))
+        """The bundle services a supplier offers; any for lines not tied to a supplier. One with
+        no voice and no SMS rate on the card (a data-only supplier) offers data only."""
+        offered = self.plans.get(sid or "", list(BUNDLE_SERVICES))
+        if sid and not self.extras(sid):
+            offered = [p for p in offered if p == "data"]
+        return offered
+
+    def extras(self, sid: str | None, countries: list[str] | None = None) -> set[str]:
+        """What a full service bundle on this supplier may include, "voice" and "sms": the ones
+        with a rate in at least one of the countries (all the supplier's when None). A data-only
+        supplier's voice and SMS rates are null, so it has neither."""
+        if self.plans.get(sid or "") == ["data"]:
+            return set()
+        table = self.table.get(sid or "") or {}
+        rows = [table[i] for i in (table if countries is None else countries) if i in table]
+        out = set()
+        if any(r.rates.get("voice_mo") is not None for r in rows):
+            out.add("voice")
+        if any(r.rates.get("sms") is not None for r in rows):
+            out.add("sms")
+        return out
 
     def avg(self, c: PartnerCatalogue) -> dict[str, svc.Average] | None:
         table = self.table.get(_key(c))
@@ -486,6 +514,36 @@ def _bundle_out(b: CatalogueBundle, avg: dict[str, svc.Average] | None,
     )  # fmt: skip
 
 
+def _extras_problem(rc: _Ctx, sid: str | None, countries: list[str], bundles: Any) -> str | None:
+    """Why some bundles can't be sold: voice minutes or SMS the supplier has no rate for."""
+    have = rc.extras(sid, countries)
+    voice = any(b.service == "full" and b.voice_minutes for b in bundles)
+    sms = any(b.service == "full" and b.sms_count for b in bundles)
+    if not (voice and "voice" not in have) and not (sms and "sms" not in have):
+        return None
+    name = rc.supplier_name(sid) or "This supplier"
+    if not rc.extras(sid):
+        return (
+            f"{name} supplies data only (no voice or SMS rate), so its bundles can't include "
+            "voice minutes or SMS: make them data only or pick another supplier."
+        )
+    what = "voice" if voice and "voice" not in have else "SMS"
+    return (
+        f"{name} has no {what} rate in these countries, so the bundles can't include "
+        f"{'voice minutes' if what == 'voice' else 'SMS'}."
+    )
+
+
+def _blocked(c: PartnerCatalogue, rc: _Ctx) -> int:
+    have = rc.extras(c.supplier_id, list(c.countries or []))
+    return sum(
+        1
+        for b in c.bundles
+        if b.service == "full"
+        and ((b.voice_minutes and "voice" not in have) or (b.sms_count and "sms" not in have))
+    )
+
+
 def _summary(
     c: PartnerCatalogue, rc: _Ctx, items: list[BundleOut] | None = None
 ) -> CatalogueSummary:
@@ -511,7 +569,8 @@ def _summary(
                        region_id=_region_of(c, a.key)) for a in svc.areas_of(c)],
         sort_order=c.sort_order, bundles=len(items),
         active_bundles=len(live), price_from=min(prices, default=None), below_cost=below,
-        cost_changes=changes, currency=rc.card.currency if rc.card else None,
+        cost_changes=changes, extras_blocked=_blocked(c, rc),
+        currency=rc.card.currency if rc.card else None,
         created_by=c.created_by, updated_by=c.updated_by, created_at=c.created_at,
         updated_at=c.updated_at,
     )  # fmt: skip
@@ -622,6 +681,9 @@ def _apply(db: Session, c: PartnerCatalogue, body: CatalogueIn, rc: _Ctx) -> Non
             raise _bad(str(e)) from None
     if body.region_id is not None and db.get(GeoRegion, body.region_id) is None:
         raise _bad("That region doesn't exist.")
+    # One catalogue, one supplier: its bundles carry only what that supplier's rates price.
+    if problem := _extras_problem(rc, body.supplier_id, countries, body.bundles):
+        raise _bad(problem)
     offered = rc.plan_types(body.supplier_id)
     if missing := sorted({x.service for x in body.bundles} - set(offered)):
         what = "full service" if "full" in missing else "data-only"
@@ -836,15 +898,15 @@ def list_all(db: DbDep, ctx: ViewCtx, tenant_id: uuid.UUID | None = None) -> Cat
     rc = _Ctx(db, t)
     rows = svc.list_catalogues(db, t.id)
     parent = db.get(Tenant, t.parent_id) if t.parent_id else None
-    sups = [
-        CatalogueSupplier(
-            id=sid,
-            name=rc.names.get(sid, "") if sid else "",
-            countries=len(table),
-            plan_types=rc.plan_types(sid),
-        )
-        for sid, table in rc.table.items()
-    ]
+    given = partners.assigned_supplier_ids(db, t.id) if t.parent_id is not None else None
+    sups = []
+    for sid, table in rc.table.items():
+        extras = rc.extras(sid)
+        sups.append(CatalogueSupplier(
+            id=sid, name=rc.names.get(sid, "") if sid else "", countries=len(table),
+            plan_types=rc.plan_types(sid), voice="voice" in extras, sms="sms" in extras,
+            can_use=bool(sid) and (given is None or sid in given),
+        ))  # fmt: skip
     sups.sort(key=lambda s: (s.id == "", s.name.lower()))
     return CataloguesOut(
         account=AccountRow(
@@ -1211,6 +1273,10 @@ def set_status(catalogue_id: str, body: CatalogueStatusIn, db: DbDep, ctx: Manag
         if (stopped := supplier_offline.stopped_supplier(db, c)) is not None:
             raise _bad(f"{stopped.name} is not available to this account (suspended, deactivated "
                        "or removed from it), so this catalogue can't go on sale.")  # fmt: skip
+        if problem := _extras_problem(
+            rc, c.supplier_id, list(c.countries or []), [b for b in c.bundles if b.is_active]
+        ):
+            raise _bad(problem)
         if c.status != "active":
             _need_live_confirm(c, body.confirm_live)
         rc.reprice(c)
