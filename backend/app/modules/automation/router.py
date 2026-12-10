@@ -20,7 +20,7 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
-from app.core.deps import DbDep, MetaDep, SessionContext, require
+from app.core.deps import DbDep, MailerDep, MetaDep, SessionContext, require
 from app.models import (
     AutomationAgentSetting,
     AutomationIssue,
@@ -90,6 +90,21 @@ class AutomationCheckOut(BaseModel):
     limits: list[AutomationLimitOut]
 
 
+class AutomationReportOut(BaseModel):
+    """A report agent's daily email: when, for which day, to whom."""
+
+    email_on: bool
+    send_at: str  # HH:MM in timezone
+    day: str  # today (so far, at send time) or yesterday (the whole day)
+    timezone: str
+    emails: list[str]
+    # Also the people who can see the agents.
+    team: bool
+    last_sent: str | None  # local date it last went out
+    # How many people get it now (team and addresses, no duplicates).
+    recipients: int
+
+
 class AutomationAgentOut(BaseModel):
     key: str
     lane: str
@@ -111,6 +126,8 @@ class AutomationAgentOut(BaseModel):
     open_issues: int
     critical_issues: int
     trend: list[int]
+    # Report agents only.
+    report: AutomationReportOut | None = None
 
 
 class AutomationAccountIssues(BaseModel):
@@ -205,7 +222,18 @@ def _agent_out(
         else None,
         duration_ms=last.duration_ms if last else None,
         stats=(last.stats or {}) if last else {}, checks=checks, open_issues=open_n,
-        critical_issues=crit, trend=trend,
+        critical_issues=crit, trend=trend, report=_report_out(db, tenant, s) if agent.report
+        else None,
+    )  # fmt: skip
+
+
+def _report_out(db: Session, tenant: Tenant, s: AutomationAgentSetting) -> AutomationReportOut:
+    cfg = svc.report_config(s)
+    return AutomationReportOut(
+        email_on=bool(cfg["email_on"]), send_at=str(cfg["send_at"]), day=str(cfg["day"]),
+        timezone=str(cfg["timezone"]), emails=list(cfg["emails"]), team=bool(cfg["team"]),
+        last_sent=cfg.get("last_sent"),
+        recipients=len(svc.report_recipients(db, tenant.id, cfg)),
     )  # fmt: skip
 
 
@@ -338,6 +366,39 @@ def run_agent(key: str, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> AutomationR
     return _run_out(run)
 
 
+class AutomationReportSent(BaseModel):
+    recipients: int
+
+
+@router.post("/agents/{key}/send-report", response_model=AutomationReportSent)
+def send_report(
+    key: str, db: DbDep, meta: MetaDep, ctx: ManageCtx, mailer: MailerDep
+) -> AutomationReportSent:
+    """Email a report agent's report now (the day it covers at this moment), to check it.
+    The daily email still goes at its time."""
+    tenant = _tenant(db, ctx)
+    agent = _agent(db, tenant, key)
+    if not agent.report:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    if not svc.available(db, tenant, agent):
+        raise HTTPException(status.HTTP_409_CONFLICT, "module_off")
+    if tenant.parent_id is not None and not module_enabled(
+        db, tenant.id, svc.MODULE, svc.PART_ALERTS
+    ):
+        raise HTTPException(status.HTTP_409_CONFLICT, "emails_off")
+    base = (mailer.settings.public_base_url or mailer.fallback_url).rstrip("/")
+
+    def send(tid: uuid.UUID, people: list[tuple[str, str]], values: dict[str, str]) -> None:
+        mailer.send(tid, "automation_sales_report", people,
+                    {**values, "report_url": f"{base}/automation?agent={agent.key}"})  # fmt: skip
+
+    n = svc.send_report(db, tenant, agent, send)
+    if not n:
+        raise HTTPException(status.HTTP_409_CONFLICT, "no_recipients")
+    _record(db, meta, ctx, "automation.report.send", agent.key, {"recipients": n})
+    return AutomationReportSent(recipients=n)
+
+
 class AutomationRunAll(BaseModel):
     ran: int
 
@@ -355,10 +416,21 @@ class AutomationCheckIn(BaseModel):
     limits: dict[str, int] = Field(default_factory=dict)
 
 
+class AutomationReportIn(BaseModel):
+    email_on: bool = True
+    send_at: str = Field(pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")
+    day: Literal["today", "yesterday"] = "today"
+    timezone: str = Field("UTC", max_length=64)
+    emails: list[EmailStr] = Field(default_factory=list, max_length=svc.MAX_REPORT_EMAILS)
+    team: bool = True
+
+
 class AutomationAgentIn(BaseModel):
     enabled: bool
     interval_minutes: int = Field(ge=1, le=1440)
     checks: dict[str, AutomationCheckIn] = Field(default_factory=dict)
+    # Report agents: the daily email (left out: unchanged).
+    report: AutomationReportIn | None = None
 
 
 @router.put("/agents/{key}", response_model=AutomationAgentOut)
@@ -384,6 +456,20 @@ def save_agent(
                                       if k in {lim.key for lim in known[ck].limits}}}  # fmt: skip
     row.enabled = body.enabled
     row.interval_minutes = body.interval_minutes
+    if agent.report:
+        cfg = svc.report_config(row)
+        if body.report is not None:
+            r = body.report
+            if not svc.valid_zone(r.timezone):
+                raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, ["timezone"])
+            changed_when = (r.send_at, r.timezone) != (cfg["send_at"], cfg["timezone"])
+            cfg = {**cfg, "email_on": r.email_on, "send_at": r.send_at, "day": r.day,
+                   "timezone": r.timezone, "team": r.team,
+                   "emails": sorted({str(e).lower() for e in r.emails})}  # fmt: skip
+            if changed_when:
+                # A new time can send again today: later today, as now chosen.
+                cfg["last_sent"] = None
+        params["_report"] = cfg
     # Clamped to each limit's range, so what is saved is what runs.
     merged = svc.merged_params(agent, params)
     row.params = merged

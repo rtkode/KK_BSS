@@ -29,8 +29,10 @@ import time
 import uuid
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+from datetime import time as dtime
 from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy import and_, case, delete, func, or_, select, text
 from sqlalchemy.orm import Session
@@ -64,6 +66,7 @@ from app.models import (
     Tenant,
     TenantPaymentGateway,
     TenantStatus,
+    TenantTree,
     TenantType,
     User,
     Wallet,
@@ -118,6 +121,8 @@ class Ctx:
     scope: list[uuid.UUID]  # the account, and the accounts below it it watches
     names: dict[uuid.UUID, str]
     now: datetime
+    # A report agent's settings (report_config): when it sends, for which day, to whom.
+    report: dict[str, Any] = field(default_factory=dict)
 
     @property
     def is_platform(self) -> bool:
@@ -161,6 +166,9 @@ class AgentDef:
     stats: StatsFn
     platform_only: bool = False
     interval: int = 15  # minutes
+    # A report agent also emails a daily summary at a set time (see send_reports); its interval
+    # only keeps the figures on its card fresh.
+    report: bool = False
 
 
 def _pairs(rows: Iterable[Any]) -> dict[Any, Any]:
@@ -1151,6 +1159,141 @@ def _platform_stats(c: Ctx) -> dict[str, Any]:
     return {"db_alerts": alerts or 0, "api_calls_24h": calls or 0, "emails_24h": mails or 0}
 
 
+# --- daily SIM sales (a report agent) --------------------------------------------------------
+#
+# "SIMs sold" are paid shop orders that got a new eSIM; a plan added to an eSIM the customer
+# already has is counted apart (plans added). Refunded or unpaid orders don't count. The day is
+# the account's chosen time zone. The account's own shop and each partner directly below it
+# (with everything below that partner) are one line each; while the module part "Watch accounts
+# below" is off, only the account's own sales count.
+
+REPORT_DAYS = ("today", "yesterday")
+REPORT_DEFAULTS: dict[str, Any] = {
+    "email_on": True,
+    "send_at": "23:55",
+    "day": "today",
+    "timezone": "UTC",
+    "emails": [],
+    "team": True,
+    "last_sent": None,
+}
+MAX_REPORT_EMAILS = 50
+
+
+def _aware(t: datetime) -> datetime:
+    return t if t.tzinfo else t.replace(tzinfo=ZoneInfo("UTC"))
+
+
+def valid_zone(name: str) -> bool:
+    try:
+        ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError):
+        return False
+    return True
+
+
+def zone(name: str | None) -> ZoneInfo:
+    try:
+        return ZoneInfo(name or "UTC")
+    except (ZoneInfoNotFoundError, ValueError):
+        return ZoneInfo("UTC")
+
+
+def report_config(setting: AutomationAgentSetting) -> dict[str, Any]:
+    """A report agent's settings, from what the account saved (kept in params["_report"])."""
+    raw = (setting.params or {}).get("_report")
+    saved: dict[str, Any] = raw if isinstance(raw, dict) else {}
+    out = {**REPORT_DEFAULTS, **{k: v for k, v in saved.items() if k in REPORT_DEFAULTS}}
+    out["emails"] = list(out["emails"] or [])
+    return out
+
+
+def report_day(cfg: dict[str, Any], now: datetime) -> tuple[date, datetime, datetime]:
+    """The day the report covers in the account's zone, and its start and end in UTC (the end
+    is now while the day is still going)."""
+    tz = zone(cfg.get("timezone"))
+    local = _aware(now).astimezone(tz)
+    day = local.date() - timedelta(days=1 if cfg.get("day") == "yesterday" else 0)
+    start = datetime.combine(day, dtime(0), tz)
+    end = min(start + timedelta(days=1), local)
+    utc = ZoneInfo("UTC")
+    return day, start.astimezone(utc), end.astimezone(utc)
+
+
+def sales_breakdown(
+    db: Session, tenant: Tenant, scope: list[uuid.UUID], start: datetime, end: datetime
+) -> dict[str, Any]:
+    """SIMs sold, plans added and takings between start and end (UTC): in all, and per line
+    (the account itself, then each partner directly below it with its own accounts below)."""
+    SO = StoreOrder
+    rows = db.execute(
+        select(
+            SO.tenant_id,
+            func.sum(case((SO.target_sim_id.is_(None), 1), else_=0)),
+            func.sum(case((SO.target_sim_id.is_not(None), 1), else_=0)),
+            SO.currency,
+            func.sum(SO.total),
+        )
+        .where(SO.tenant_id.in_(scope), SO.status == "paid", SO.paid_at >= start,
+               SO.paid_at < end)
+        .group_by(SO.tenant_id, SO.currency)
+    ).all()  # fmt: skip
+    # Each account below, to the partner directly below the account that it sits under.
+    children = list(
+        db.execute(
+            select(Tenant.id, Tenant.name)
+            .where(Tenant.parent_id == tenant.id, Tenant.id.in_(scope))
+            .order_by(Tenant.name)
+        ).all()
+    )
+    line_of: dict[uuid.UUID, uuid.UUID] = {tenant.id: tenant.id}
+    if children:
+        for anc, desc in db.execute(
+            select(TenantTree.ancestor_id, TenantTree.descendant_id).where(
+                TenantTree.ancestor_id.in_([c[0] for c in children])
+            )
+        ):
+            line_of[desc] = anc
+    lines: dict[uuid.UUID, dict[str, Any]] = {
+        tenant.id: {"id": str(tenant.id), "name": tenant.name, "own": True, "sims": 0,
+                    "plans": 0, "takings": {}},
+    }  # fmt: skip
+    for cid, cname in children:
+        lines[cid] = {"id": str(cid), "name": cname, "own": False, "sims": 0, "plans": 0,
+                      "takings": {}}  # fmt: skip
+    total: dict[str, Any] = {"sims": 0, "plans": 0, "takings": {}}
+    for tid, sims, plans, cur, amount in rows:
+        line = lines.get(line_of.get(tid, tenant.id), lines[tenant.id])
+        for bucket in (line, total):
+            bucket["sims"] += int(sims or 0)
+            bucket["plans"] += int(plans or 0)
+            bucket["takings"][cur] = round(
+                float(bucket["takings"].get(cur, 0)) + float(amount or 0), 2
+            )
+    return {**total, "lines": list(lines.values()),
+            "selling": sum(1 for x in lines.values() if x["sims"] or x["plans"])}  # fmt: skip
+
+
+def _sims_sold(c: Ctx, p: dict[str, Any]) -> tuple[list[Finding], float | None]:
+    _day, start, end = report_day(c.report or REPORT_DEFAULTS, c.now)
+    return [], float(sales_breakdown(c.db, c.tenant, c.scope, start, end)["sims"])
+
+
+def _sales_stats(c: Ctx) -> dict[str, Any]:
+    cfg = c.report or REPORT_DEFAULTS
+    day, start, end = report_day(cfg, c.now)
+    b = sales_breakdown(c.db, c.tenant, c.scope, start, end)
+    return {
+        "sims_sold": b["sims"],
+        "plans_added": b["plans"],
+        "accounts_selling": b["selling"],
+        "day": day.isoformat(),
+        "by_account": [x for x in b["lines"] if x["own"] or x["sims"] or x["plans"]],
+        "direct_partners": sum(1 for x in b["lines"] if not x["own"]),
+        "takings": b["takings"],
+    }
+
+
 # --- the agents -------------------------------------------------------------------------------
 
 AGENTS: tuple[AgentDef, ...] = (
@@ -1245,6 +1388,11 @@ AGENTS: tuple[AgentDef, ...] = (
         ),
         _platform_stats, platform_only=True, interval=10,
     ),
+    AgentDef(
+        "sales", "partners", "receipt", "storefront",
+        (CheckDef("sims_sold", _sims_sold),),
+        _sales_stats, interval=60, report=True,
+    ),
 )  # fmt: skip
 BY_KEY = {a.key: a for a in AGENTS}
 
@@ -1279,6 +1427,8 @@ def merged_params(agent: AgentDef, raw: dict[str, Any] | None) -> dict[str, dict
                     v = max(lim.lo, min(lim.hi, int(saved[lim.key])))
             vals[lim.key] = v
         out[chk.key] = vals
+    if isinstance(raw.get("_report"), dict):
+        out["_report"] = raw["_report"]
     return out
 
 
@@ -1355,6 +1505,8 @@ def run_agent(
     names = _pairs(db.execute(select(Tenant.id, Tenant.name).where(Tenant.id.in_(scope))).all())
     ctx = Ctx(db, tenant, scope, names, now)
     setting = agent_setting(db, tenant.id, agent)
+    if agent.report:
+        ctx.report = report_config(setting)
     params = merged_params(agent, setting.params)
     results: dict[str, Any] = {}
     score = 100
@@ -1507,6 +1659,7 @@ AGENT_NAMES = {
     "suppliers": "Supplier APIs",
     "payments": "Payments",
     "platform": "Platform",
+    "sales": "Daily SIM sales",
 }
 
 Send = Callable[[uuid.UUID, list[tuple[str, str]], dict[str, str]], None]
@@ -1572,11 +1725,129 @@ def email_new_issues(db: Session, tenant: Tenant, send: Send) -> int:
     return 1
 
 
+# --- daily reports ----------------------------------------------------------------------------
+
+
+SendReport = Callable[[uuid.UUID, list[tuple[str, str]], dict[str, str]], None]
+
+
+def report_recipients(
+    db: Session, tenant_id: uuid.UUID, cfg: dict[str, Any]
+) -> list[tuple[str, str]]:
+    """The report's own addresses, and the people who can see the agents if "team" is on."""
+    people: dict[str, str] = {}
+    if cfg.get("team"):
+        people.update(
+            {e.lower(): n for e, n in mail.tenant_recipients(db, tenant_id, "automation.view")}
+        )
+    for e in cfg.get("emails") or []:
+        people.setdefault(str(e).lower(), str(e))
+    return list(people.items())
+
+
+def _money(takings: dict[str, float]) -> str:
+    return ", ".join(f"{cur} {amt:,.2f}" for cur, amt in sorted(takings.items())) or "0"
+
+
+def report_values(tenant: Tenant, day: date, b: dict[str, Any], cfg: dict[str, Any],
+                  until: datetime | None) -> dict[str, str]:  # fmt: skip
+    """The email's figures: one line per account selling, the rest summed up."""
+    shown = [x for x in b["lines"] if x["own"] or x["sims"] or x["plans"]]
+    quiet = sum(1 for x in b["lines"] if not (x["own"] or x["sims"] or x["plans"]))
+    rows = []
+    for x in sorted(shown, key=lambda x: (not x["own"], -x["sims"], x["name"])):
+        label = f"{x['name']} (own shop)" if x["own"] else x["name"]
+        extra = f", {x['plans']} plan(s) added" if x["plans"] else ""
+        rows.append(f"{label}: {x['sims']} SIM(s){extra}")
+    if quiet:
+        rows.append(f"{quiet} other partner(s): none sold")
+    tz = cfg.get("timezone") or "UTC"
+    return {
+        "day": day.strftime("%d %b %Y"),
+        "period": f"up to {until.astimezone(zone(tz)).strftime('%H:%M')} {tz}" if until
+        else f"whole day, {tz}",
+        "sims": str(b["sims"]),
+        "plans_added": str(b["plans"]),
+        "takings": _money(b["takings"]),
+        "breakdown": "\n".join(rows),
+    }  # fmt: skip
+
+
+def send_report(db: Session, tenant: Tenant, agent: AgentDef, send: SendReport,
+                now: datetime | None = None) -> int:  # fmt: skip
+    """Email the report for the day it covers now. Returns how many people it went to."""
+    now = now or utcnow()
+    setting = agent_setting(db, tenant.id, agent)
+    cfg = report_config(setting)
+    day, start, end = report_day(cfg, now)
+    b = sales_breakdown(db, tenant, scope_of(db, tenant), start, end)
+    people = report_recipients(db, tenant.id, cfg)
+    if not people:
+        return 0
+    until = end if end < start + timedelta(days=1) else None
+    send(tenant.id, people, report_values(tenant, day, b, cfg, until))
+    return len(people)
+
+
+def reports_due(db: Session, tenant: Tenant, now: datetime | None = None) -> list[AgentDef]:
+    """Report agents whose send time has come today (in their zone) and that haven't sent."""
+    if not settings_for(db, tenant.id).agents_on:
+        return []
+    if tenant.type is not TenantType.PLATFORM and not module_enabled(
+        db, tenant.id, MODULE, PART_ALERTS
+    ):
+        return []
+    now = now or utcnow()
+    out = []
+    for agent in agents_for(db, tenant):
+        if not agent.report or not available(db, tenant, agent):
+            continue
+        s = agent_setting(db, tenant.id, agent)
+        cfg = report_config(s)
+        if not (s.enabled and cfg["email_on"]):
+            continue
+        local = _aware(now).astimezone(zone(cfg["timezone"]))
+        try:
+            hh, mm = (int(x) for x in str(cfg["send_at"]).split(":"))
+        except ValueError:
+            hh, mm = 23, 55
+        if (local.hour, local.minute) < (hh, mm):
+            continue
+        if cfg.get("last_sent") == local.date().isoformat():
+            continue
+        out.append(agent)
+    return out
+
+
+def mark_sent(db: Session, tenant: Tenant, agent: AgentDef, now: datetime) -> None:
+    """Remember the local day the report went out, so it goes once a day."""
+    row = db.get(AutomationAgentSetting, (tenant.id, agent.key))
+    if row is None:
+        row = agent_setting(db, tenant.id, agent)
+        db.add(row)
+    cfg = report_config(row)
+    local = _aware(now).astimezone(zone(cfg["timezone"]))
+    params = dict(row.params or {})
+    params["_report"] = {**cfg, "last_sent": local.date().isoformat()}
+    row.params = params
+
+
+def send_reports(db: Session, tenant: Tenant, send: SendReport, now: datetime | None = None) -> int:
+    now = now or utcnow()
+    sent = 0
+    for agent in reports_due(db, tenant, now):
+        # Marked first: a failing mail server never makes it send over and over.
+        mark_sent(db, tenant, agent, now)
+        sent += bool(send_report(db, tenant, agent, send, now))
+    return sent
+
+
 # --- worker -----------------------------------------------------------------------------------
 
 
-def tick(db: Session, send: Send | None) -> int:
-    """One round: run what is due, email what is new. Returns how many agents ran."""
+def tick(db: Session, send: Send | None, send_rep: SendReport | None = None) -> int:
+    """One round: run what is due, email what is new and the daily reports. Returns how many
+    agents ran."""
     ran = 0
     for tenant in watching_tenants(db):
         for agent in due_agents(db, tenant):
@@ -1591,6 +1862,12 @@ def tick(db: Session, send: Send | None) -> int:
                 email_new_issues(db, tenant, send)
             except Exception:
                 log.exception("Automation email for %s failed", tenant.id)
+        if send_rep is not None:
+            try:
+                with db.begin_nested():
+                    send_reports(db, tenant, send_rep)
+            except Exception:
+                log.exception("Automation report for %s failed", tenant.id)
     prune(db)
     return ran
 
@@ -1625,7 +1902,11 @@ class Worker:
             if not db.execute(text("SELECT GET_LOCK(:n, 0)"), {"n": LOCK}).scalar():
                 return
             try:
-                tick(db, mailer(db, self.settings, database))
+                tick(
+                    db,
+                    mailer(db, self.settings, database),
+                    report_mailer(db, self.settings, database),
+                )
                 db.commit()
             finally:
                 db.execute(text("SELECT RELEASE_LOCK(:n)"), {"n": LOCK})
@@ -1639,6 +1920,19 @@ def mailer(db: Session, settings: Settings, database: Database) -> Send:
             db, settings, database, lambda fn, *a: fn(*a), tenant_id=tenant_id,
             key="automation_alert", recipients=people, fallback_url=base,
             values={**values, "issues_url": f"{base}/automation/issues"},
+        )  # fmt: skip
+
+    return send
+
+
+def report_mailer(db: Session, settings: Settings, database: Database) -> SendReport:
+    base = (settings.public_base_url or "http://localhost:5173").rstrip("/")
+
+    def send(tenant_id: uuid.UUID, people: list[tuple[str, str]], values: dict[str, str]) -> None:
+        mail.notify(
+            db, settings, database, lambda fn, *a: fn(*a), tenant_id=tenant_id,
+            key="automation_sales_report", recipients=people, fallback_url=base,
+            values={**values, "report_url": f"{base}/automation?agent=sales"},
         )  # fmt: skip
 
     return send

@@ -274,6 +274,20 @@ TEMPLATES: tuple[TemplateDef, ...] = (
         (*_COMMON, "agent", "issue", "severity", "more", "issues_url"),
     ),
     TemplateDef(
+        "automation_sales_report",
+        "Automation: daily SIM sales",
+        "Sent once a day by the Daily SIM sales agent to the addresses in its settings (and the"
+        " people who can see the agents, if chosen): SIMs sold by the account and its partners.",
+        "{{account_name}}: {{sims}} SIMs sold on {{day}}",
+        "# Daily SIM sales\n\nHello {{name}}, here is what **{{account_name}}** and its partners"
+        " sold on **{{day}}** ({{period}}).\n\n- SIMs sold: **{{sims}}**\n- Plans added to"
+        " eSIMs customers already have: **{{plans_added}}**\n- Takings: **{{takings}}**\n\n"
+        "{{breakdown}}\n\n{{button}}",
+        "Open the report",
+        "report_url",
+        (*_COMMON, "day", "period", "sims", "plans_added", "takings", "breakdown", "report_url"),
+    ),
+    TemplateDef(
         "wallet_low",
         "Wallet balance low",
         "Sent to an account on wallet billing (its billing contact and the users who can see the"
@@ -335,7 +349,7 @@ TEMPLATES: tuple[TemplateDef, ...] = (
         "Your {{shop_name}} order {{order_number}}",
         "# Thank you for your order\n\nHello {{name}}, we've received your payment for"
         " **{{plan_name}}**.\n\n- Order: **{{order_number}}**\n- Plan: {{plan_name}}"
-        " ({{data}}, {{validity_days}} days)\n- Paid: **{{total}}**\n\n{{next_step}}\n\n"
+        " ({{data}}, {{validity_days}} days)\n- Paid: **{{sims}}**\n\n{{next_step}}\n\n"
         "{{button}}\n\nQuestions? Reply to this email or write to {{support_email}}.",
         "View your order",
         "order_url",
@@ -472,6 +486,14 @@ SAMPLE_VALUES = {
     "issue": "42% of payments failed at Acme Mobile in the last 60 min",
     "more": "2 more new issues are waiting in the app.",
     "issues_url": "https://admin.example.com/automation/issues",
+    "day": "10 Dec 2026",
+    "period": "whole day, Asia/Kolkata",
+    "sims": "57",
+    "plans_added": "9",
+    "takings": "USD 1,284.50",
+    "breakdown": "Acme Mobile (own shop): 21 SIM(s)\nBolt Travel: 30 SIM(s), 6 plan(s) added\n"
+    "Coast eSIM: 6 SIM(s), 3 plan(s) added\n2 other partner(s): none sold",
+    "report_url": "https://admin.example.com/automation?agent=sales",
     "name": "Asha Verma",
     "email": "asha@example.com",
     "temporary_password": "Xk7pQ2m-4Rt9wLz!",
@@ -675,7 +697,11 @@ def _lock_html(src: str) -> str:
 
 
 def fill_html(markup: str, values: dict[str, str]) -> str:
-    return _VAR_RE.sub(lambda m: html.escape(values.get(m.group(1), ""), quote=True), markup)
+    # A value on several lines (a report's breakdown) keeps its lines.
+    return _VAR_RE.sub(
+        lambda m: html.escape(values.get(m.group(1), ""), quote=True).replace("\n", "<br>"),
+        markup,
+    )
 
 
 def plain_text(text: str, values: dict[str, str], button: tuple[str, str] | None) -> str:

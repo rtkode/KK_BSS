@@ -3,9 +3,9 @@ import {
   ArrowUpRight, BellRing, Bot, Clock, LayoutDashboard, Loader2, Mail, Play, Power, Settings2, Sparkles, X,
   type LucideIcon,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { createPortal } from "react-dom";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { useT } from "@/i18n";
@@ -14,8 +14,8 @@ import { useFmt } from "@/modules/dashboard/widgets";
 import { FlowCanvas, type Edge } from "./FlowCanvas";
 import { PowerOffNotice, PowerSwitch } from "./PowerSwitch";
 import {
-  AGENT_ICON, GRADE_TONE, LANES, akeys, checkHint, issueText, statLines, tone, useAutomationChanged, useOverview,
-  type Agent, type Overview,
+  AGENT_ICON, GRADE_TONE, LANES, akeys, checkHint, issueText, moneyLine, numberStats, statLines, tone, useAutomationChanged, useOverview,
+  type Agent, type Overview, type SalesLine,
 } from "./automation";
 
 /** /automation — every agent on one board, its sub-tasks under it, and its report card. */
@@ -23,7 +23,10 @@ export function AgentsPage() {
   const t = useT();
   const q = useOverview();
   const changed = useAutomationChanged();
-  const [open, setOpen] = useState<string | null>(null);
+  // ?agent=sales (the daily report email's link) opens that agent's report card.
+  const [params, setParams] = useSearchParams();
+  const open = params.get("agent");
+  const setOpen = (key: string | null) => setParams((p) => { const n = new URLSearchParams(p); if (key) n.set("agent", key); else n.delete("agent"); return n; }, { replace: true });
   const runAll = useMutation({ mutationFn: () => call(api.POST("/api/v1/automation/run")), onSuccess: () => void changed() });
   const d = q.data;
   return (
@@ -43,7 +46,7 @@ export function AgentsPage() {
           <Board d={d} running={runAll.isPending} onOpen={setOpen} />
         </>
       )}
-      {open && d && <ReportCard agent={d.agents.find((a) => a.key === open)!} canManage={d.can_manage} onClose={() => setOpen(null)} />}
+      {open && d && d.agents.some((a) => a.key === open) && <ReportCard agent={d.agents.find((a) => a.key === open)!} canManage={d.can_manage} onClose={() => setOpen(null)} />}
     </div>
   );
 }
@@ -308,8 +311,13 @@ function ReportCard({ agent: a, canManage, onClose }: { agent: Agent; canManage:
     })),
     onSuccess: () => void changed(),
   });
+  const sendReport = useMutation({
+    mutationFn: () => call(api.POST("/api/v1/automation/agents/{key}/send-report", { params: { path: { key: a.key } } })),
+    onSuccess: () => void changed(),
+  });
   const tn = tone(a.status);
   const history = [...(runs.data ?? [])].reverse();
+  const nums = numberStats(a);
 
   return createPortal(
     <div className="fade-in fixed inset-0 z-50 flex justify-end bg-slate-950/30 backdrop-blur-[2px]" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
@@ -337,13 +345,14 @@ function ReportCard({ agent: a, canManage, onClose }: { agent: Agent; canManage:
               <p className="mt-1 text-[11px] text-slate-400">
                 {a.last_run_at ? t("automation.card.lastRun", { ago: f.ago(a.last_run_at), ms: a.duration_ms ?? 0 }) : t("automation.state.idle")}
                 {a.status !== "off" && ` · ${t("automation.card.every", { count: a.interval_minutes })}`}
+                {a.status !== "off" && a.report?.email_on && ` · ${t("automation.card.dailyAt", { time: a.report.send_at, zone: a.report.timezone })}`}
               </p>
             </div>
           </div>
 
-          {Object.keys(a.stats ?? {}).length > 0 && (
+          {nums.length > 0 && (
             <div className="grid grid-cols-3 gap-2">
-              {Object.entries(a.stats).map(([k, v]) => (
+              {nums.map(([k, v]) => (
                 <div key={k} className="rounded-xl bg-slate-50 px-3 py-2.5">
                   <p className="font-display text-xl tabular-nums text-slate-900">{v == null ? "—" : String(v)}{k.endsWith("_pct") || k === "open_rate" ? "%" : ""}</p>
                   <p className="text-[11px] leading-tight text-slate-500">{t(`automation.statLabel.${k}`)}</p>
@@ -351,6 +360,8 @@ function ReportCard({ agent: a, canManage, onClose }: { agent: Agent; canManage:
               ))}
             </div>
           )}
+
+          {Array.isArray(a.stats?.by_account) && <SalesTable a={a} />}
 
           <section>
             <h3 className="mb-2 text-sm font-semibold text-slate-800">{t("automation.card.subTasks")}</h3>
@@ -404,9 +415,12 @@ function ReportCard({ agent: a, canManage, onClose }: { agent: Agent; canManage:
           </section>
 
           {run.error && <Alert>{run.error.message}</Alert>}
+          {sendReport.error && <Alert>{sendReport.error.message}</Alert>}
+          {sendReport.data && <Alert tone="success">{t("automation.card.sentTo", { count: sendReport.data.recipients })}</Alert>}
           {canManage && (
             <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-4">
               <Button busy={run.isPending} disabled={!a.available || !a.enabled} onClick={() => run.mutate()}><Play className="size-4" />{t("automation.card.runNow")}</Button>
+              {a.report && a.available && <Button variant="secondary" busy={sendReport.isPending} disabled={!a.report.recipients} onClick={() => sendReport.mutate()}><Mail className="size-4" />{t("automation.card.sendNow")}</Button>}
               {a.available && <Button variant="secondary" busy={toggle.isPending} onClick={() => toggle.mutate(!a.enabled)}><Power className="size-4" />{a.enabled ? t("automation.card.switchOff") : t("automation.card.switchOn")}</Button>}
               <Link to={`/automation/settings#${a.key}`} className="ml-auto"><Button variant="secondary"><Settings2 className="size-4" />{t("automation.card.limits")}</Button></Link>
             </div>
@@ -416,6 +430,49 @@ function ReportCard({ agent: a, canManage, onClose }: { agent: Agent; canManage:
       </aside>
     </div>,
     document.body,
+  );
+}
+
+/** Daily SIM sales: one row per account (own shop first), totals at the bottom. */
+function SalesTable({ a }: { a: Agent }) {
+  const t = useT();
+  const f = useFmt();
+  const lines = (a.stats.by_account as SalesLine[]) ?? [];
+  const day = typeof a.stats.day === "string" ? a.stats.day : null;
+  const total = { sims: Number(a.stats.sims_sold ?? 0), plans: Number(a.stats.plans_added ?? 0) };
+  const th = "px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400";
+  return (
+    <section>
+      <div className="mb-2 flex items-baseline gap-2">
+        <h3 className="text-sm font-semibold text-slate-800">{t("automation.card.salesTitle")}</h3>
+        {day && <span className="text-xs text-slate-500">{t("automation.card.salesDay", { day: f.day(day) })}</span>}
+        <span className="ml-auto text-xs text-slate-500">{t("automation.card.salesTakings", { v: moneyLine(a.stats.takings as Record<string, number>) })}</span>
+      </div>
+      <div className="overflow-hidden rounded-2xl border border-slate-200/80">
+        <table className="w-full text-sm">
+          <thead className="bg-slate-50"><tr>
+            <th className={th}>{t("automation.card.colAccount")}</th>
+            <th className={cx(th, "text-right")}>{t("automation.card.colSims")}</th>
+            <th className={cx(th, "text-right")}>{t("automation.card.colPlans")}</th>
+          </tr></thead>
+          <tbody className="divide-y divide-slate-100">
+            {[...lines].sort((x, y) => Number(y.own) - Number(x.own) || y.sims - x.sims || x.name.localeCompare(y.name)).map((l) => (
+              <tr key={l.id}>
+                <td className="px-3 py-2 text-slate-800">{l.name}{l.own && <span className="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">{t("automation.card.salesOwn")}</span>}</td>
+                <td className="px-3 py-2 text-right font-semibold tabular-nums text-slate-900">{l.sims}</td>
+                <td className="px-3 py-2 text-right tabular-nums text-slate-600">{l.plans}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot className="border-t border-slate-200 bg-slate-50/60 font-semibold"><tr>
+            <td className="px-3 py-2 text-slate-700">{t("automation.card.colTotal")}</td>
+            <td className="px-3 py-2 text-right tabular-nums text-slate-900">{total.sims}</td>
+            <td className="px-3 py-2 text-right tabular-nums text-slate-700">{total.plans}</td>
+          </tr></tfoot>
+        </table>
+      </div>
+      {!total.sims && !total.plans && <p className="mt-2 text-xs text-slate-400">{t("automation.card.salesNone")}</p>}
+    </section>
   );
 }
 

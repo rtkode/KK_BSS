@@ -1516,6 +1516,10 @@
       "automation_alert": {
         "name": "Automation: new issue",
         "description": "Sent to the people who can see the monitoring agents when an agent finds a new issue at or above the chosen severity."
+      },
+      "automation_sales_report": {
+        "name": "Automation: daily SIM sales",
+        "description": "Sent once a day by the Daily SIM sales agent to its addresses: SIMs sold by the account and its partners."
       }
     }
   },
@@ -10698,7 +10702,20 @@
       "runNow": "Run now",
       "switchOff": "Switch off",
       "switchOn": "Switch on",
-      "limits": "Limits"
+      "limits": "Limits",
+      "salesTitle": "Sales by account",
+      "salesDay": "For {day}",
+      "salesOwn": "Own shop",
+      "salesNone": "No sales yet for this day.",
+      "salesTakings": "Takings: {v}",
+      "sendNow": "Send report now",
+      "sentTo_one": "Report sent to {count} address.",
+      "sentTo_other": "Report sent to {count} addresses.",
+      "dailyAt": "emailed daily at {time} ({zone})",
+      "colAccount": "Account",
+      "colSims": "SIMs",
+      "colPlans": "Plans added",
+      "colTotal": "Total"
     },
     "agent": {
       "customers": {
@@ -10745,6 +10762,11 @@
         "name": "Platform",
         "short": "Database alerts, backups, partner API errors and failing emails.",
         "long": "Watches the platform itself: open database alerts, backups that failed or are too old, server errors on the partner API and system emails that failed to send."
+      },
+      "sales": {
+        "name": "Daily SIM sales",
+        "short": "SIMs sold today by this account and its partners, emailed every day.",
+        "long": "Counts the SIMs sold each day by this account's own shop and by every partner below it (with their own accounts below), and emails the totals once a day to the addresses you choose."
       }
     },
     "checks": {
@@ -10881,6 +10903,12 @@
           "name": "Emails failing",
           "desc": "{count} or more system emails failed in 24 h"
         }
+      },
+      "sales": {
+        "sims_sold": {
+          "name": "SIMs sold",
+          "desc": "New eSIMs from paid orders, per account; plans added to an eSIM are counted apart"
+        }
       }
     },
     "issue": {
@@ -10940,7 +10968,11 @@
       "failed_24h": "{v} failed",
       "db_alerts": "{v} database alerts",
       "api_calls_24h": "{v} API calls",
-      "emails_24h": "{v} emails sent"
+      "emails_24h": "{v} emails sent",
+      "sims_sold": "{v} SIMs sold",
+      "plans_added": "{v} plans added",
+      "accounts_selling": "{v} accounts selling",
+      "direct_partners": "{v} partners"
     },
     "statLabel": {
       "new_7d": "New customers, 7 days",
@@ -10968,7 +11000,11 @@
       "failed_24h": "Failed, 24 h",
       "db_alerts": "Database alerts",
       "api_calls_24h": "Partner API calls, 24 h",
-      "emails_24h": "Emails sent, 24 h"
+      "emails_24h": "Emails sent, 24 h",
+      "sims_sold": "SIMs sold",
+      "plans_added": "Plans added to eSIMs",
+      "accounts_selling": "Accounts selling",
+      "direct_partners": "Partners below"
     },
     "issues": {
       "title": "Issues",
@@ -11016,7 +11052,23 @@
       "minutes_one": "{count} minute",
       "minutes_other": "{count} minutes",
       "hours_one": "{count} hour",
-      "hours_other": "{count} hours"
+      "hours_other": "{count} hours",
+      "reportTitle": "Daily email",
+      "reportOn": "Email the report every day",
+      "sendAt": "Send at",
+      "zone": "Time zone",
+      "day": "Report on",
+      "dayOpt": {
+        "today": "Today so far (send late in the day)",
+        "yesterday": "The whole previous day"
+      },
+      "reportEmails": "Send to",
+      "reportEmailsHint": "Any number of addresses, one per line or separated by commas (up to 50).",
+      "reportTeam": "Also the people who can see the agents",
+      "reportRecipients_one": "{count} person gets it now.",
+      "reportRecipients_other": "{count} people get it now.",
+      "reportLastSent": "Last sent for {day}.",
+      "reportBadEmail": "Not an email address: {v}"
     },
     "limits": {
       "hours": "Hours",

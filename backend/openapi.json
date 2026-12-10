@@ -1176,6 +1176,49 @@
         }
       }
     },
+    "/api/v1/automation/agents/{key}/send-report": {
+      "post": {
+        "tags": [
+          "automation"
+        ],
+        "summary": "Send Report",
+        "description": "Email a report agent's report now (the day it covers at this moment), to check it.\nThe daily email still goes at its time.",
+        "operationId": "send_report_api_v1_automation_agents__key__send_report_post",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationReportSent"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/automation/run": {
       "post": {
         "tags": [
@@ -28600,6 +28643,16 @@
             },
             "type": "object",
             "title": "Checks"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AutomationReportIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -28726,6 +28779,16 @@
             },
             "type": "array",
             "title": "Trend"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AutomationReportOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -29257,6 +29320,126 @@
           "agents_on"
         ],
         "title": "AutomationPowerIn"
+      },
+      "AutomationReportIn": {
+        "properties": {
+          "email_on": {
+            "type": "boolean",
+            "title": "Email On",
+            "default": true
+          },
+          "send_at": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "title": "Send At"
+          },
+          "day": {
+            "type": "string",
+            "enum": [
+              "today",
+              "yesterday"
+            ],
+            "title": "Day",
+            "default": "today"
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Timezone",
+            "default": "UTC"
+          },
+          "emails": {
+            "items": {
+              "type": "string",
+              "format": "email"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Emails"
+          },
+          "team": {
+            "type": "boolean",
+            "title": "Team",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "send_at"
+        ],
+        "title": "AutomationReportIn"
+      },
+      "AutomationReportOut": {
+        "properties": {
+          "email_on": {
+            "type": "boolean",
+            "title": "Email On"
+          },
+          "send_at": {
+            "type": "string",
+            "title": "Send At"
+          },
+          "day": {
+            "type": "string",
+            "title": "Day"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "emails": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Emails"
+          },
+          "team": {
+            "type": "boolean",
+            "title": "Team"
+          },
+          "last_sent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sent"
+          },
+          "recipients": {
+            "type": "integer",
+            "title": "Recipients"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email_on",
+          "send_at",
+          "day",
+          "timezone",
+          "emails",
+          "team",
+          "last_sent",
+          "recipients"
+        ],
+        "title": "AutomationReportOut",
+        "description": "A report agent's daily email: when, for which day, to whom."
+      },
+      "AutomationReportSent": {
+        "properties": {
+          "recipients": {
+            "type": "integer",
+            "title": "Recipients"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipients"
+        ],
+        "title": "AutomationReportSent"
       },
       "AutomationRunAll": {
         "properties": {

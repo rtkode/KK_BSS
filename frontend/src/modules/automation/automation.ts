@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertOctagon, AlertTriangle, CardSim, CircleCheck, CircleDashed, CircleOff, CreditCard, Handshake, Headphones, Info, Megaphone, Plug, Server, UserPlus, Wallet,
+  AlertOctagon, AlertTriangle, CardSim, CircleCheck, CircleDashed, CircleOff, CreditCard, Handshake, Headphones, Info, Megaphone, Plug, Receipt, Server, UserPlus, Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { useCallback } from "react";
@@ -11,6 +11,10 @@ export type Agent = Schemas["AutomationAgentOut"];
 export type AgentCheck = Schemas["AutomationCheckOut"];
 export type Issue = Schemas["AutomationIssueOut"];
 export type Run = Schemas["AutomationRunOut"];
+export type Report = Schemas["AutomationReportOut"];
+
+/** One line of the Daily SIM sales report: the account's own shop, or a partner below it. */
+export type SalesLine = { id: string; name: string; own: boolean; sims: number; plans: number; takings: Record<string, number> };
 type T = (key: string, vars?: Record<string, string | number | null | undefined>) => string;
 
 export const akeys = {
@@ -33,7 +37,7 @@ export function useAutomationChanged() {
 export const AGENT_ICON: Record<string, LucideIcon> = {
   customers: UserPlus, support: Headphones, campaigns: Megaphone,
   partners: Handshake, stock: CardSim, wallets: Wallet,
-  suppliers: Plug, payments: CreditCard, platform: Server,
+  suppliers: Plug, payments: CreditCard, platform: Server, sales: Receipt,
 };
 
 export const LANES = ["customers", "partners", "operations"] as const;
@@ -58,10 +62,14 @@ export const GRADE_TONE: Record<string, string> = {
   F: "text-red-700 ring-red-200 bg-red-50",
 };
 
+/** The agent's figures that are plain numbers (a report's lists and day are shown apart). */
+export function numberStats(a: Agent): [string, number][] {
+  return Object.entries(a.stats ?? {}).filter((e): e is [string, number] => typeof e[1] === "number");
+}
+
 /** The agent's figures for its card, in words ("12 new in 7 days"), skipping the empty ones. */
 export function statLines(t: T, a: Agent): string[] {
-  return Object.entries(a.stats ?? {})
-    .filter(([, v]) => v !== null && v !== undefined)
+  return numberStats(a)
     .map(([k, v]) => t(`automation.stats.${k}`, { v: v as number }));
 }
 
@@ -77,4 +85,11 @@ export function checkHint(t: T, agent: string, c: AgentCheck): string {
   const vars: Record<string, number> = {};
   for (const l of c.limits) vars[l.key] = l.value;
   return t(`automation.checks.${agent}.${c.key}.desc`, vars);
+}
+
+/** Takings by currency in one line: "USD 1,284.50 · EUR 20.00". */
+export function moneyLine(takings: Record<string, number> | undefined): string {
+  const list = Object.entries(takings ?? {}).sort(([a], [b]) => a.localeCompare(b));
+  if (!list.length) return "0";
+  return list.map(([cur, v]) => `${cur} ${v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`).join(" · ");
 }

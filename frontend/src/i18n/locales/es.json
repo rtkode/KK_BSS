@@ -1516,6 +1516,10 @@
       "automation_alert": {
         "name": "Automatización: incidencia nueva",
         "description": "Se envía a quien puede ver los agentes de supervisión cuando un agente encuentra una incidencia nueva de la gravedad elegida o mayor."
+      },
+      "automation_sales_report": {
+        "name": "Automatización: ventas diarias de SIM",
+        "description": "Lo envía una vez al día el agente Ventas diarias de SIM a sus direcciones: SIM vendidas por la cuenta y sus socios."
       }
     }
   },
@@ -10966,7 +10970,20 @@
       "runNow": "Ejecutar ahora",
       "switchOff": "Desactivar",
       "switchOn": "Activar",
-      "limits": "Límites"
+      "limits": "Límites",
+      "salesTitle": "Ventas por cuenta",
+      "salesDay": "Del {day}",
+      "salesOwn": "Tienda propia",
+      "salesNone": "Aún no hay ventas este día.",
+      "salesTakings": "Ingresos: {v}",
+      "sendNow": "Enviar el informe ahora",
+      "sentTo_one": "Informe enviado a {count} dirección.",
+      "sentTo_other": "Informe enviado a {count} direcciones.",
+      "dailyAt": "por correo cada día a las {time} ({zone})",
+      "colAccount": "Cuenta",
+      "colSims": "SIM",
+      "colPlans": "Planes añadidos",
+      "colTotal": "Total"
     },
     "agent": {
       "customers": {
@@ -11013,6 +11030,11 @@
         "name": "Plataforma",
         "short": "Alertas de base de datos, copias, errores de la API de socios y correos fallidos.",
         "long": "Vigila la propia plataforma: alertas abiertas de la base de datos, copias de seguridad fallidas o antiguas, errores de servidor en la API de socios y correos del sistema que no se enviaron."
+      },
+      "sales": {
+        "name": "Ventas diarias de SIM",
+        "short": "SIM vendidas hoy por esta cuenta y sus socios, por correo cada día.",
+        "long": "Cuenta las SIM vendidas cada día por la tienda propia de esta cuenta y por cada socio que tiene debajo (con sus propias cuentas), y envía los totales por correo una vez al día a las direcciones que elija."
       }
     },
     "checks": {
@@ -11149,6 +11171,12 @@
           "name": "Correos que fallan",
           "desc": "{count} o más correos del sistema fallaron en 24 h"
         }
+      },
+      "sales": {
+        "sims_sold": {
+          "name": "SIM vendidas",
+          "desc": "eSIM nuevas de pedidos pagados, por cuenta; los planes añadidos a una eSIM se cuentan aparte"
+        }
       }
     },
     "issue": {
@@ -11208,7 +11236,11 @@
       "failed_24h": "{v} fallidos",
       "db_alerts": "{v} alertas de base de datos",
       "api_calls_24h": "{v} llamadas a la API",
-      "emails_24h": "{v} correos enviados"
+      "emails_24h": "{v} correos enviados",
+      "sims_sold": "{v} SIM vendidas",
+      "plans_added": "{v} planes añadidos",
+      "accounts_selling": "{v} cuentas venden",
+      "direct_partners": "{v} socios"
     },
     "statLabel": {
       "new_7d": "Clientes nuevos, 7 días",
@@ -11236,7 +11268,11 @@
       "failed_24h": "Fallidos, 24 h",
       "db_alerts": "Alertas de base de datos",
       "api_calls_24h": "Llamadas a la API, 24 h",
-      "emails_24h": "Correos enviados, 24 h"
+      "emails_24h": "Correos enviados, 24 h",
+      "sims_sold": "SIM vendidas",
+      "plans_added": "Planes añadidos a eSIM",
+      "accounts_selling": "Cuentas que venden",
+      "direct_partners": "Socios debajo"
     },
     "issues": {
       "title": "Incidencias",
@@ -11284,7 +11320,23 @@
       "minutes_one": "{count} minuto",
       "minutes_other": "{count} minutos",
       "hours_one": "{count} hora",
-      "hours_other": "{count} horas"
+      "hours_other": "{count} horas",
+      "reportTitle": "Correo diario",
+      "reportOn": "Enviar el informe cada día",
+      "sendAt": "Enviar a las",
+      "zone": "Zona horaria",
+      "day": "Informe de",
+      "dayOpt": {
+        "today": "Hoy hasta la hora de envío (enviar tarde)",
+        "yesterday": "Todo el día anterior"
+      },
+      "reportEmails": "Enviar a",
+      "reportEmailsHint": "Las direcciones que quiera, una por línea o separadas por comas (hasta 50).",
+      "reportTeam": "También las personas que ven los agentes",
+      "reportRecipients_one": "Lo recibe {count} persona.",
+      "reportRecipients_other": "Lo reciben {count} personas.",
+      "reportLastSent": "Último envío: {day}.",
+      "reportBadEmail": "No es una dirección de correo: {v}"
     },
     "limits": {
       "hours": "Horas",

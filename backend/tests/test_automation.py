@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import create_engine, text
 
 from app.core.database import Database
-from app.models import Tenant
+from app.models import StoreOrder, Tenant
 from app.services import automation as svc
 from tests.conftest import Session, db_config
-from tests.test_network import partner_with_admin
+from tests.test_network import make_tenant, partner_with_admin
 
 API = "/api/v1/automation"
 
@@ -36,7 +38,7 @@ def test_agents_report_cards_and_issues(admin: Session) -> None:
     a = agents(admin)
     assert list(a) == [
         "customers", "support", "campaigns", "partners", "stock", "wallets", "suppliers",
-        "payments", "platform",
+        "payments", "platform", "sales",
     ]  # fmt: skip
     assert {x["lane"] for x in a.values()} == {"customers", "partners", "operations"}
     assert a["partners"]["status"] == "idle" and a["partners"]["score"] is None
@@ -245,3 +247,131 @@ def test_switch_all_agents_off(admin: Session) -> None:
     assert a["stock"]["status"] == "off" and a["partners"]["status"] != "off"
     assert admin.post(f"{API}/agents/partners/run").status_code == 200
     assert admin.get(f"{API}/issues").json()["total"] >= 1
+
+
+# --- daily SIM sales report -------------------------------------------------------------------
+
+
+def _sale(s: Session, tenant_id: str, paid_at: datetime, *, added: bool = False,
+          status: str = "paid", total: str = "10") -> None:  # fmt: skip
+    database = s.client.app.state.database  # type: ignore[attr-defined]
+    with database.session() as db:
+        db.add(
+            StoreOrder(
+                number=f"T-{uuid.uuid4().hex[:8]}", tenant_id=uuid.UUID(tenant_id),
+                access_key="x" * 20, status=status, email="c@example.com", bundle_id="b",
+                catalogue_id="c", plan_name="Japan 5 GB", currency="USD", price=Decimal(total),
+                total=Decimal(total), provider="stripe", mode="live", paid_at=paid_at,
+                customer_data={}, target_sim_id=str(uuid.uuid4()) if added else None,
+            )
+        )  # fmt: skip
+        db.commit()
+
+
+def test_daily_sales_report(admin: Session) -> None:
+    platform_id = admin.get("/api/v1/auth/me").json()["tenant_id"]
+    acme_id, acme = partner_with_admin(admin, "Acme")
+    make_tenant(admin, "Globex")
+    north_id = make_tenant(acme, "Acme North")["tenant"]["id"]
+
+    now = datetime.now(UTC)
+    _sale(admin, platform_id, now)
+    _sale(admin, acme_id, now)
+    _sale(admin, acme_id, now, total="25")
+    _sale(admin, acme_id, now, added=True)  # a plan added to an eSIM: not a new SIM
+    _sale(admin, north_id, now)  # below Acme: on Acme's line
+    _sale(admin, acme_id, now, status="pending")  # not paid
+    _sale(admin, acme_id, now, status="refunded")  # refunded
+    _sale(admin, acme_id, now - timedelta(days=1, hours=2))  # yesterday
+
+    a = agents(admin)["sales"]
+    assert a["lane"] == "partners" and [c["key"] for c in a["checks"]] == ["sims_sold"]
+    assert a["report"]["send_at"] == "23:55" and a["report"]["team"] is True
+    assert a["report"]["day"] == "today" and a["report"]["emails"] == []
+
+    run = admin.post(f"{API}/agents/sales/run")
+    assert run.status_code == 200, run.text
+    st = run.json()["stats"]
+    assert st["sims_sold"] == 4 and st["plans_added"] == 1 and st["accounts_selling"] == 2
+    assert st["direct_partners"] == 2 and st["takings"] == {"USD": 65.0}
+    lines = {x["name"]: x for x in st["by_account"]}
+    assert len(lines) == 2 and "Globex" not in lines  # sold none: left out
+    acme_line = next(x for x in st["by_account"] if not x["own"])
+    assert acme_line["name"] == "Acme" and acme_line["sims"] == 3 and acme_line["plans"] == 1
+    own = next(x for x in st["by_account"] if x["own"])
+    assert own["sims"] == 1
+    # Reports never raise issues.
+    assert run.json()["checks"]["sims_sold"] == {"status": "ok", "found": 0, "value": 4}
+
+    # Several addresses, cleaned; a bad zone or time is refused.
+    body: dict[str, Any] = {
+        "enabled": True, "interval_minutes": 60,
+        "report": {"email_on": True, "send_at": "08:30", "day": "yesterday",
+                   "timezone": "Asia/Kolkata", "team": False,
+                   "emails": ["Sales@X.io", "ceo@x.io", "sales@x.io"]},
+    }  # fmt: skip
+    r = admin.put(f"{API}/agents/sales", json=body)
+    assert r.status_code == 200, r.text
+    rep = r.json()["report"]
+    assert rep["emails"] == ["ceo@x.io", "sales@x.io"] and rep["recipients"] == 2
+    assert rep["day"] == "yesterday" and rep["timezone"] == "Asia/Kolkata"
+    bad = {**body, "report": {**body["report"], "timezone": "Mars/Base"}}
+    assert admin.put(f"{API}/agents/sales", json=bad).status_code == 422
+    bad = {**body, "report": {**body["report"], "send_at": "25:00"}}
+    assert admin.put(f"{API}/agents/sales", json=bad).status_code == 422
+    bad = {**body, "report": {**body["report"], "emails": ["not-an-email"]}}
+    assert admin.put(f"{API}/agents/sales", json=bad).status_code == 422
+    # Saving without "report" (the on/off switch) keeps it.
+    r = admin.put(f"{API}/agents/sales", json={"enabled": True, "interval_minutes": 60})
+    assert r.json()["report"]["emails"] == ["ceo@x.io", "sales@x.io"]
+
+    # The worker sends it once a day, at its time in its zone.
+    sent: list[tuple[uuid.UUID, list[tuple[str, str]], dict[str, str]]] = []
+    database = admin.client.app.state.database  # type: ignore[attr-defined]
+    ist = svc.zone("Asia/Kolkata")
+    today = now.astimezone(ist).date()
+    before = datetime(today.year, today.month, today.day, 8, 0, tzinfo=ist).astimezone(UTC)
+    after = before + timedelta(minutes=45)
+    with database.session() as db:
+        platform = db.get(Tenant, uuid.UUID(platform_id))
+        assert platform is not None
+        assert svc.send_reports(db, platform, lambda t, p, v: sent.append((t, p, v)), before) == 0
+        assert svc.send_reports(db, platform, lambda t, p, v: sent.append((t, p, v)), after) == 1
+        assert svc.send_reports(db, platform, lambda t, p, v: sent.append((t, p, v)), after) == 0
+        db.commit()
+    assert len(sent) == 1
+    _, people, values = sent[0]
+    assert sorted(e for e, _ in people) == ["ceo@x.io", "sales@x.io"]
+    assert values["period"] == "whole day, Asia/Kolkata"
+    assert values["day"] == (today - timedelta(days=1)).strftime("%d %b %Y")
+    assert admin.get(API).json()["agents"][-1]["report"]["last_sent"] == today.isoformat()
+
+    # "Today" with the team: the platform's people too, and the running day so far.
+    body["report"] = {**body["report"], "day": "today", "team": True, "send_at": "00:00",
+                      "timezone": "UTC"}  # fmt: skip
+    admin.put(f"{API}/agents/sales", json=body)
+    with database.session() as db:
+        platform = db.get(Tenant, uuid.UUID(platform_id))
+        assert platform is not None
+        assert svc.send_reports(db, platform, lambda t, p, v: sent.append((t, p, v))) == 1
+        db.commit()
+    _, people, values = sent[-1]
+    assert "admin@example.com" in [e for e, _ in people]
+    assert values["sims"] == "4" and values["plans_added"] == "1"
+    assert values["takings"] == "USD 65.00" and values["period"].startswith("up to ")
+    assert "Acme: 3 SIM(s), 1 plan(s) added" in values["breakdown"]
+    assert "1 other partner(s): none sold" in values["breakdown"]
+
+    # Send now, from the app.
+    r = admin.post(f"{API}/agents/sales/send-report")
+    assert r.status_code == 200, r.text
+    assert r.json()["recipients"] >= 3
+    assert admin.post(f"{API}/agents/partners/send-report").status_code == 404
+
+    # A partner's report covers its own branch.
+    admin.put(f"/api/v1/tenants/{acme_id}/modules/automation", json={"enabled": True})
+    admin.put(f"/api/v1/tenants/{acme_id}/modules/storefront", json={"enabled": True})
+    assert agents(acme)["sales"]["available"]
+    st = acme.post(f"{API}/agents/sales/run").json()["stats"]
+    assert st["sims_sold"] == 3 and st["direct_partners"] == 1
+    assert [x["name"] for x in st["by_account"]] == ["Acme", "Acme North"]

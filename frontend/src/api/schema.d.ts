@@ -467,6 +467,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/automation/agents/{key}/send-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Report
+         * @description Email a report agent's report now (the day it covers at this moment), to check it.
+         *     The daily email still goes at its time.
+         */
+        post: operations["send_report_api_v1_automation_agents__key__send_report_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/automation/run": {
         parameters: {
             query?: never;
@@ -8680,6 +8701,7 @@ export interface components {
             checks?: {
                 [key: string]: components["schemas"]["AutomationCheckIn"];
             };
+            report?: components["schemas"]["AutomationReportIn"] | null;
         };
         /** AutomationAgentOut */
         AutomationAgentOut: {
@@ -8721,6 +8743,7 @@ export interface components {
             critical_issues: number;
             /** Trend */
             trend: number[];
+            report?: components["schemas"]["AutomationReportOut"] | null;
         };
         /** AutomationCheckIn */
         AutomationCheckIn: {
@@ -8888,6 +8911,61 @@ export interface components {
         AutomationPowerIn: {
             /** Agents On */
             agents_on: boolean;
+        };
+        /** AutomationReportIn */
+        AutomationReportIn: {
+            /**
+             * Email On
+             * @default true
+             */
+            email_on: boolean;
+            /** Send At */
+            send_at: string;
+            /**
+             * Day
+             * @default today
+             * @enum {string}
+             */
+            day: "today" | "yesterday";
+            /**
+             * Timezone
+             * @default UTC
+             */
+            timezone: string;
+            /** Emails */
+            emails?: string[];
+            /**
+             * Team
+             * @default true
+             */
+            team: boolean;
+        };
+        /**
+         * AutomationReportOut
+         * @description A report agent's daily email: when, for which day, to whom.
+         */
+        AutomationReportOut: {
+            /** Email On */
+            email_on: boolean;
+            /** Send At */
+            send_at: string;
+            /** Day */
+            day: string;
+            /** Timezone */
+            timezone: string;
+            /** Emails */
+            emails: string[];
+            /** Team */
+            team: boolean;
+            /** Last Sent */
+            last_sent: string | null;
+            /** Recipients */
+            recipients: number;
+        };
+        /** AutomationReportSent */
+        AutomationReportSent: {
+            /** Recipients */
+            recipients: number;
         };
         /** AutomationRunAll */
         AutomationRunAll: {
@@ -22786,6 +22864,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AutomationRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_report_api_v1_automation_agents__key__send_report_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationReportSent"];
                 };
             };
             /** @description Validation Error */

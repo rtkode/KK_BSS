@@ -53,6 +53,11 @@
         "body": "# Sus agentes encontraron un problema\n\nHola {{name}}, el agente **{{agent}}** de {{account_name}} encontró un nuevo problema ({{severity}}):\n\n**{{issue}}**\n\n{{more}}\n\n{{button}}",
         "button_label": "Abrir los problemas"
       },
+      "automation_sales_report": {
+        "subject": "{{account_name}}: {{sims}} SIM vendidas el {{day}}",
+        "body": "# Ventas diarias de SIM\n\nHola {{name}}, esto es lo que **{{account_name}}** y sus socios vendieron el **{{day}}** ({{period}}).\n\n- SIM vendidas: **{{sims}}**\n- Planes añadidos a eSIM que los clientes ya tienen: **{{plans_added}}**\n- Ingresos: **{{takings}}**\n\n{{breakdown}}\n\n{{button}}",
+        "button_label": "Abrir el informe"
+      },
       "db_alert": {
         "subject": "Alerta de base de datos ({{severity}}): {{alert}}",
         "body": "# Alerta de base de datos\n\nHola {{name}}, la base de datos de {{platform_name}} necesita atención:\n\n**{{alert}}**\n\nGravedad: {{severity}}. El panel de control muestra la causa.\n\n{{button}}",
