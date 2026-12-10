@@ -11,6 +11,7 @@ import {
   CatalogueStatus, KINDS, catIcon, money, useCatalogueAccounts, useCatalogues, type AccountRow, type CatalogueSummary, type CataloguesOut, type Kind,
 } from "./catalogues";
 import { killedOn } from "./KillConfirm";
+import { KindViews } from "./KindViews";
 
 /** Partners > Catalogues: a dashboard of the accounts that sell catalogues; picking one
  *  (?tenant=) shows its catalogues, with the button to add one. */
@@ -163,6 +164,8 @@ export function AccountCatalogues({ tenantId, embedded }: { tenantId: string; em
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<"" | "active" | "draft" | "inactive">("");
   const [kind, setKind] = useState<"" | Kind>("");
+  // The catalogues themselves (cards) load on demand; the page opens on what they sell.
+  const [showCards, setShowCards] = useState(params.get("cards") === "1");
   const shown = useMemo(() => (q.data?.catalogues ?? []).filter((c) =>
     (!status || c.status === status) && (!kind || c.kind === kind) && (!search || c.name.toLowerCase().includes(search.toLowerCase())),
   ), [q.data, search, status, kind]);
@@ -236,7 +239,19 @@ export function AccountCatalogues({ tenantId, embedded }: { tenantId: string; em
           ))}
         </div>
       )}
+      {cats.length > 0 && (
+        <KindViews tenantId={tenantId} kinds={Object.fromEntries(KINDS.map((k) => [k, cats.filter((c) => c.kind === k).length])) as Record<Kind, number>} />
+      )}
       <div className="flex flex-wrap items-center gap-3">
+        {cats.length > 0 && (
+          <Button variant={showCards ? "secondary" : "primary"} aria-expanded={showCards} onClick={() => setShowCards(!showCards)} data-testid="show-catalogues">
+            <Layers className="size-4" />{t(showCards ? "catalogues.views.hideCards" : "catalogues.views.showCards", { count: cats.length })}
+          </Button>
+        )}
+        {cats.length > 0 && <Button variant="secondary" onClick={() => nav(`/catalogues/plans?tenant=${tenantId}`)}><Layers className="size-4" />{t("catalogues.plans.title")}</Button>}
+        {canCreate && <Button variant={cats.length ? "secondary" : "primary"} onClick={() => nav(newUrl)}><Plus className="size-4" />{t("catalogues.new")}</Button>}
+      </div>
+      {showCards && <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-[220px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("catalogues.search")} aria-label={t("catalogues.search")}
@@ -244,9 +259,7 @@ export function AccountCatalogues({ tenantId, embedded }: { tenantId: string; em
         </div>
         <Segmented value={status} onChange={setStatus} options={[["", t("catalogues.filter.all")], ["active", t("catalogues.status.active")], ["draft", t("catalogues.status.draft")], ["inactive", t("catalogues.status.inactive")]]} />
         <Segmented value={kind} onChange={setKind} options={[["", t("catalogues.filter.anyType")], ...KINDS.map((k) => [k, t(`catalogues.kind.${k}`)] as [Kind, string])]} />
-        {cats.length > 0 && <Button variant="secondary" onClick={() => nav(`/catalogues/plans?tenant=${tenantId}`)}><Layers className="size-4" />{t("catalogues.plans.title")}</Button>}
-        {canCreate && <Button onClick={() => nav(newUrl)}><Plus className="size-4" />{t("catalogues.new")}</Button>}
-      </div>
+      </div>}
       {cats.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white/60 px-6 py-14 text-center">
           <Layers className="mx-auto size-8 text-slate-300" />
@@ -254,7 +267,7 @@ export function AccountCatalogues({ tenantId, embedded }: { tenantId: string; em
           <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">{d.rate_card ? t("catalogues.empty.body") : t("catalogues.empty.noCard")}</p>
           {canCreate && <Button className="mt-4" onClick={() => nav(newUrl)}><Plus className="size-4" />{t("catalogues.new")}</Button>}
         </div>
-      ) : shown.length === 0 ? (
+      ) : !showCards ? null : shown.length === 0 ? (
         <p className="py-8 text-center text-sm text-slate-500">{t("catalogues.noMatch")}</p>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">

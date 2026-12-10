@@ -16014,6 +16014,8 @@ export interface components {
             area_name: string | null;
             /** Countries */
             countries: string[];
+            /** Rate Per Gb */
+            rate_per_gb?: number | null;
             /** Cost */
             cost: number | null;
             /** Price */

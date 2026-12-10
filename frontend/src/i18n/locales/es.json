@@ -5047,11 +5047,11 @@
       "custom": "Etiqueta propia"
     },
     "kindHint": {
-      "single": "Uno o varios países, cada uno a la venta por separado con su propio precio. Los paquetes cuestan las tarifas de cada país.",
+      "single": "Se cargan y marcan todos los países del proveedor: cada uno tiene sus propios planes y precios, con su propia tarifa. Desmarca los que no quieras vender.",
       "regional": "Dos o más países, por ejemplo una región. Los planes cuestan la media de las tarifas de los países.",
       "global": "Países de más de un continente. Los planes cuestan la media de las tarifas de todos los países.",
       "regionalRegions": "Elige regiones. Cada una empieza con todos los países que cubre el proveedor; quita los que no puedas atender. Cada región se vende por separado a su propio precio, con el coste medio de sus países.",
-      "globalRegions": "Elige regiones globales. Cada una empieza con todos los países que cubre el proveedor; quita los que no puedas atender. Cada una se vende por separado a su propio precio.",
+      "globalRegions": "Dale el nombre que muestra la tienda (Global, Mundo…). Todos los países del proveedor empiezan en la lista; quita los que no quieras. Se vende como uno, con el coste medio de las tarifas de sus países.",
       "customRegions": "Crea grupos con un nombre propio, como \"India, Japón, Reino Unido\", a partir de países y regiones enteras. Cada grupo se vende por separado a su propio precio."
     },
     "service": {
@@ -5095,7 +5095,7 @@
       "amount": "+{value} sobre coste",
       "typed": "Precio escrito",
       "regionalRegions": "Elige al menos una región.",
-      "globalRegions": "Elige al menos una región global.",
+      "globalRegions": "Añade al menos un país.",
       "customRegions": "Añade al menos un grupo."
     },
     "editor": {
@@ -5561,6 +5561,45 @@
       "upTo": "hasta {value}",
       "avgOver_one": "media de {count} plan",
       "avgOver_other": "media de {count} planes"
+    },
+    "kinds": {
+      "globalNeedName": "Da al catálogo global el nombre que muestra la tienda, por ejemplo Mundo.",
+      "globalName": "Nombre en la tienda",
+      "globalNamePh": "Global, Mundo…",
+      "avgRate": "Tarifa media",
+      "rate": "Tarifa",
+      "globalCount": "{count} de {total} países en la lista."
+    },
+    "views": {
+      "showCards": "Ver catálogos ({count})",
+      "hideCards": "Ocultar catálogos",
+      "find": {
+        "single": "Buscar un país o catálogo",
+        "region": "Buscar una región o catálogo",
+        "group": "Buscar una etiqueta o catálogo"
+      },
+      "hint": {
+        "single": "Cada país que vendes por separado: su tarifa de tu tarifario y sus planes con precios. Haz clic para abrir su catálogo.",
+        "regional": "Cada región que vendes: la tarifa media de sus países y sus planes con precios.",
+        "global": "Tus listas globales, con el nombre que muestra la tienda: la tarifa media de sus países y sus planes.",
+        "custom": "Tus etiquetas propias: la tarifa media de sus países y sus planes."
+      },
+      "empty": {
+        "single": "Aún no hay catálogo de un país.",
+        "regional": "Aún no hay catálogo regional.",
+        "global": "Aún no hay catálogo global.",
+        "custom": "Aún no hay etiqueta propia."
+      },
+      "col": {
+        "single": "País",
+        "region": "Región",
+        "group": "Etiqueta"
+      },
+      "ratePerGb": "Tarifa / GB",
+      "avgPerGb": "Tarifa media / GB",
+      "plans": "Planes y precios",
+      "catalogue": "Catálogo",
+      "onSale": "{on} de {total} a la venta"
     }
   },
   "promos": {

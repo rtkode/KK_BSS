@@ -48,7 +48,7 @@ type AreaCost = { key: string; name: string; cost: number | null; price: number 
 let seq = 0;
 const newKey = () => `n${++seq}`;
 const blankForm = (supplier: string | null): Form => ({
-  name: "", description: "", image_url: "", icon: "globe", is_popular: false, is_favorite: false, kind: "regional",
+  name: "", description: "", image_url: "", icon: "globe", is_popular: false, is_favorite: false, kind: "single",
   region_id: null, supplier_id: supplier, countries: [], sort_order: 0, groups: [],
 });
 const SIZES_GB = [1, 2, 3, 5, 10, 20];
@@ -376,7 +376,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
   const below = priced.filter((r) => r.price! < r.cost! - 1e-9).length;
   const summaries = [
     form.name || "—",
-    byRegion ? (form.groups.length ? `${t(`catalogues.kind.${form.kind}`)} · ${t(form.kind === "custom" ? "catalogues.groups.n" : "catalogues.regionsN", { count: form.groups.length })}` : "—")
+    byRegion ? (form.groups.length ? `${t(`catalogues.kind.${form.kind}`)} · ${form.kind === "global" && !form.groups[0]!.region_id ? `${form.groups[0]!.name || "—"} · ${t("catalogues.countries", { count: form.countries.length })}` : t(form.kind === "custom" ? "catalogues.groups.n" : "catalogues.regionsN", { count: form.groups.length })}` : "—")
       : form.countries.length ? `${t(`catalogues.kind.${form.kind}`)} · ${t("catalogues.countries", { count: form.countries.length })}` : "—",
     costed.length ? (multi ? `${t("catalogues.steps.bundlesN", { count: costed.length })} · ${t("catalogues.perArea.plansN", { count: plansSold.length })}` : t("catalogues.steps.bundlesN", { count: costed.length })) : "—",
     avgMargin != null ? t("catalogues.steps.avgMargin", { value: fmtMargin(avgMargin) }) : "—",
@@ -676,7 +676,8 @@ const newGroupKey = () => `c${Array.from({ length: 12 }, () => "0123456789abcdef
 /** What stops a regional, global or custom catalogue's countries from being saved. */
 function groupProblem(t: ReturnType<typeof useT>, form: Form): string | null {
   if (form.groups.length < 1) return t(`catalogues.rule.${form.kind === "custom" ? "custom" : form.kind === "global" ? "global" : "regional"}Regions`);
-  if (form.kind === "custom" && form.groups.some((g) => !g.name.trim())) return t("catalogues.groups.needName");
+  if ((form.kind === "custom" || form.kind === "global") && form.groups.some((g) => !g.region_id && !g.name.trim()))
+    return t(form.kind === "global" ? "catalogues.kinds.globalNeedName" : "catalogues.groups.needName");
   const empty = form.groups.find((g) => !g.countries.length);
   return empty ? t("catalogues.groups.needCountry", { name: empty.name || t("catalogues.groups.unnamed") }) : null;
 }
@@ -688,6 +689,8 @@ function GroupsEditor({ form, setGroups, regions, all, nameOf, table, disabled, 
 }) {
   const t = useT();
   const custom = form.kind === "custom";
+  // Custom groups and a global catalogue's list carry a name of their own (Global, World...).
+  const named = custom || form.kind === "global";
   const change = (key: string, patch: Partial<Group>) => setGroups(form.groups.map((g) => (g.key === key ? { ...g, ...patch } : g)));
   const add = () => setGroups([...form.groups, { key: newGroupKey(), region_id: null, name: "", countries: [] }]);
   return (
@@ -702,17 +705,17 @@ function GroupsEditor({ form, setGroups, regions, all, nameOf, table, disabled, 
         <p className="rounded-xl bg-slate-50 px-3 py-3 text-sm text-slate-500">{t(custom ? "catalogues.groups.empty" : "catalogues.groups.pickAbove")}</p>
       )}
       {form.groups.map((g) => (
-        <GroupCard key={g.key} g={g} custom={custom} region={regions.find((r) => r.id === g.region_id)} regions={regions} all={all} nameOf={nameOf}
-          table={table} disabled={disabled} change={(p) => change(g.key, p)} remove={() => setGroups(form.groups.filter((x) => x.key !== g.key))} />
+        <GroupCard key={g.key} g={g} custom={named && !g.region_id} global={form.kind === "global"} region={regions.find((r) => r.id === g.region_id)} regions={regions} all={all} nameOf={nameOf}
+          table={table} disabled={disabled} change={(p) => change(g.key, p)} remove={form.kind === "global" ? null : () => setGroups(form.groups.filter((x) => x.key !== g.key))} />
       ))}
       {problem && form.groups.length > 0 && <p className="text-xs font-medium text-amber-700">{problem}</p>}
     </div>
   );
 }
 
-function GroupCard({ g, custom, region, regions, all, nameOf, table, disabled, change, remove }: {
-  g: Group; custom: boolean; region?: Region; regions: Region[]; all: CountryRate[]; nameOf: (iso: string) => string;
-  table: Map<string, CountryRate>; disabled: boolean; change: (p: Partial<Group>) => void; remove: () => void;
+function GroupCard({ g, custom, global, region, regions, all, nameOf, table, disabled, change, remove }: {
+  g: Group; custom: boolean; global?: boolean; region?: Region; regions: Region[]; all: CountryRate[]; nameOf: (iso: string) => string;
+  table: Map<string, CountryRate>; disabled: boolean; change: (p: Partial<Group>) => void; remove: (() => void) | null;
 }) {
   const t = useT();
   const [find, setFind] = useState("");
@@ -722,13 +725,17 @@ function GroupCard({ g, custom, region, regions, all, nameOf, table, disabled, c
   // A region's countries left out of it, to add back.
   const out = custom ? [] : (region?.countries ?? []).filter((i) => !inGroup.has(i));
   const q = find.trim().toLowerCase();
+  const avg = avgPerGb(table, g.countries);
   const matches = custom && q ? all.filter((c) => !inGroup.has(c.iso2) && (nameOf(c.iso2).toLowerCase().includes(q) || c.iso2.toLowerCase() === q)).slice(0, 8) : [];
   return (
     <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200">
       <div className="mb-2 flex items-center gap-2">
         {custom ? (
-          <input className={cx(inputCls, "flex-1")} value={g.name} disabled={disabled} maxLength={80} placeholder={t("catalogues.groups.namePlaceholder")}
-            aria-label={t("catalogues.groups.name")} onChange={(e) => change({ name: e.target.value })} />
+          <label className="flex min-w-0 flex-1 flex-col gap-1">
+            {global && <span className="text-xs font-medium text-slate-600">{t("catalogues.kinds.globalName")}</span>}
+            <input className={inputCls} value={g.name} disabled={disabled} maxLength={80} placeholder={t(global ? "catalogues.kinds.globalNamePh" : "catalogues.groups.namePlaceholder")}
+              aria-label={t(global ? "catalogues.kinds.globalName" : "catalogues.groups.name")} onChange={(e) => change({ name: e.target.value })} />
+          </label>
         ) : (
           <span className="flex min-w-0 flex-1 items-center gap-2">
             {region?.color && <span className="size-2.5 shrink-0 rounded-full" style={{ background: region.color }} />}
@@ -736,10 +743,20 @@ function GroupCard({ g, custom, region, regions, all, nameOf, table, disabled, c
             <span className="text-xs text-slate-500">{t("catalogues.groups.selling", { count: g.countries.length, total: region?.countries.length ?? g.countries.length })}</span>
           </span>
         )}
-        {!disabled && (
+        <span className="shrink-0 rounded-lg bg-brand/5 px-2 py-1 text-right text-xs ring-1 ring-brand/15" data-testid="group-avg">
+          <span className="block text-[10px] uppercase tracking-wide text-slate-500">{t(g.countries.length > 1 ? "catalogues.kinds.avgRate" : "catalogues.kinds.rate")}</span>
+          <span className="font-semibold tabular-nums text-slate-900">{avg != null ? `${money(avg)} / GB` : "—"}</span>
+        </span>
+        {!disabled && remove && (
           <button type="button" aria-label={t("catalogues.editor.remove")} onClick={remove} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-red-700"><Trash2 className="size-4" /></button>
         )}
       </div>
+      {global && !disabled && g.countries.length < all.length && (
+        <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          <span>{t("catalogues.kinds.globalCount", { count: g.countries.length, total: all.length })}</span>
+          <button type="button" className="font-semibold text-brand hover:underline" onClick={() => addIsos(all.map((c) => c.iso2))}>{t("catalogues.editor.selectAll", { count: all.length })}</button>
+        </div>
+      )}
       <div className="flex flex-wrap gap-1.5">
         {g.countries.map((iso) => (
           <span key={iso} className="inline-flex items-center gap-1.5 rounded-lg bg-white py-1 pl-1.5 pr-1 text-xs ring-1 ring-slate-200">
@@ -784,6 +801,12 @@ function GroupCard({ g, custom, region, regions, all, nameOf, table, disabled, c
 
 type GeoNames = ReturnType<typeof useGeoNames>;
 
+/** The average data rate per GB over some countries (from the rate card), or null. */
+function avgPerGb(table: Map<string, CountryRate>, isos: string[]): number | null {
+  const v = isos.map((i) => table.get(i)?.rates.data_per_mb).filter((x): x is number => x != null);
+  return v.length ? (v.reduce((a, b) => a + b, 0) / v.length) * MB_PER_GB : null;
+}
+
 function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disabled, names, byRegion, shared, defaults, pickDefault, picking }: {
   form: Form; set: <K extends keyof Form>(k: K, v: Form[K]) => void; setForm: (f: Form) => void;
   ctx: NonNullable<ReturnType<typeof useCatalogues>["data"]>; rates: ReturnType<typeof useBaseRates>["data"]; table: Map<string, CountryRate>;
@@ -803,7 +826,23 @@ function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disable
 
   const toggle = (iso: string) => set("countries", chosen.has(iso) ? form.countries.filter((x) => x !== iso) : [...form.countries, iso]);
   // A single-country catalogue keeps its countries; regional and global ones start again with regions.
-  const changeKind = (k: Kind) => setForm({ ...form, kind: k, region_id: null, groups: [], countries: k === "single" ? form.countries : [] });
+  // Single country: every country the supplier sells starts ticked (untick the ones to leave
+  // out). Global: one list under a name of its own, every country in it to start with.
+  const allIsos = all.map((c) => c.iso2);
+  const changeKind = (k: Kind) => {
+    if (k === "single") return setForm({ ...form, kind: k, region_id: null, groups: [], countries: form.countries.length && form.kind === "single" ? form.countries : allIsos });
+    if (k === "global") return setForm({ ...form, kind: k, region_id: null, countries: allIsos, groups: [{ key: newGroupKey(), region_id: null, name: t("catalogues.kind.global"), countries: allIsos }] });
+    setForm({ ...form, kind: k, region_id: null, groups: [], countries: [] });
+  };
+  // A new single-country catalogue loads with all its countries ticked, once the rates arrive.
+  const loaded = useRef(form.countries.length > 0 || form.groups.length > 0);
+  useEffect(() => {
+    if (loaded.current || disabled || !all.length) return;
+    loaded.current = true;
+    if (form.kind === "single" && !form.countries.length) setForm({ ...form, countries: allIsos });
+    if (form.kind === "global" && !form.groups.length) setForm({ ...form, countries: allIsos, groups: [{ key: newGroupKey(), region_id: null, name: t("catalogues.kind.global"), countries: allIsos }] });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [all.length]);
   const addRegion = (id: string, isos: string[]) => setForm({ ...form, region_id: id, countries: form.kind === "regional" && !form.countries.length ? isos : [...new Set([...form.countries, ...isos])] });
   // Sold by region or group: each is one area; the catalogue's countries are all of theirs.
   const setGroups = (groups: Group[]) => setForm({
@@ -841,7 +880,7 @@ function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disable
       </div>
       <p className="mt-2 text-xs text-slate-500">{t(byRegion ? `catalogues.kindHint.${form.kind}Regions` : `catalogues.kindHint.${form.kind}`)}</p>
 
-      {byRegion && form.kind !== "custom" && (
+      {byRegion && form.kind === "regional" && (
         <div className="mt-4">
           <span className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate-500">{t("catalogues.editor.pickRegions")}</span>
           {loading ? <Spinner /> : regions.length === 0 ? (
@@ -858,6 +897,10 @@ function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disable
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-slate-800">{g.name}</span>
                       <span className="block text-xs text-slate-500">{t("catalogues.editor.regionCountries", { count: g.countries.length, total: g.total })}</span>
+                    </span>
+                    <span className="shrink-0 text-right text-xs tabular-nums text-slate-600">
+                      <span className="block text-[10px] uppercase tracking-wide text-slate-400">{t("catalogues.kinds.avgRate")}</span>
+                      {(() => { const v = avgPerGb(table, g.countries); return v != null ? `${money(v)}/GB` : "—"; })()}
                     </span>
                   </button>
                 );

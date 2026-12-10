@@ -277,6 +277,30 @@ def test_single_country_plans_switch_off_per_country(admin: Session) -> None:
     assert areas == ["IN", "IN", "US", "US"]
 
 
+def test_global_catalogue_under_a_name_of_its_own(admin: Session) -> None:
+    """A global catalogue is one list of countries the shop shows under a name (say World),
+    costed on the average of the countries' rates."""
+    pid, sid = _live_partner(admin)
+    one = [_body(sid)["bundles"][0]]
+    body = _body(sid, name="World pass", kind="global", countries=[], bundles=one,
+                 areas=[{"id": "cworld000001", "name": "World",
+                         "countries": ["IN", "CN", "US", "DE"]}])  # fmt: skip
+    r = admin.post(API, params={"tenant_id": pid}, json=body)
+    assert r.status_code == 201, r.text
+    c = r.json()
+    assert [(a["key"], a["name"]) for a in c["areas"]] == [("cworld000001", "World")]
+    # India 0.10, China 0.20, the US 0.05, Germany 0.0375 per MB: 0.096875 x 1024.
+    assert c["items"][0]["areas"][0]["cost"] == 99.2
+    plans = admin.get(f"{API}/plans", params={"tenant_id": pid}).json()["items"]
+    assert [(p["area_name"], p["rate_per_gb"]) for p in plans] == [("World", 99.2)]
+
+    # It needs its name, and is one list.
+    nameless = body | {"areas": [{"name": " ", "countries": ["IN", "CN"]}]}
+    assert "name the shop shows" in admin.post(API, params={"tenant_id": pid}, json=nameless).text
+    two = body | {"areas": [{"name": "A", "countries": ["IN"]}, {"name": "B", "countries": ["CN"]}]}
+    assert "one list" in admin.post(API, params={"tenant_id": pid}, json=two).text
+
+
 def test_regional_catalogue_sells_regions(admin: Session) -> None:
     pid, sid = _live_partner(admin)
     regions = _regions(admin, pid, sid)

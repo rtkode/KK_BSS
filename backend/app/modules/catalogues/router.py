@@ -800,10 +800,15 @@ def _areas(db: Session, c: PartnerCatalogue, kind: str, wanted: list[AreaIn],
         if w.region_id and g is None:
             raise _bad("That region doesn't exist.")
         members = sorted(x.iso2 for x in g.countries if priced(x.iso2)) if g else []
-        if kind == "custom":
+        if kind == "custom" or (kind == "global" and g is None):
+            # A custom group, or a global catalogue's one area under a name of its own (say
+            # "World"), made of the countries picked.
             name = (w.name or "").strip()
             if not name:
-                raise _bad("Give each group a name.")
+                raise _bad("Give the global catalogue the name the shop shows, such as World."
+                           if kind == "global" else "Give each group a name.")  # fmt: skip
+            if kind == "global" and len(wanted) > 1:
+                raise _bad("A global catalogue is one list of countries under one name.")
             picked = list(w.countries or [])
             picked += [i for i in members if i not in picked]
             # An id the editor made up for a new group keeps the prices typed for it.
@@ -1026,6 +1031,9 @@ class PlanItem(BaseModel):
     area: str  # the country (single), region or group id; "" for the whole catalogue
     area_name: str | None
     countries: list[str]
+    # What the account pays per GB there: the country's own rate (single), else the average
+    # over the region's or group's countries.
+    rate_per_gb: float | None = None
     cost: float | None
     price: float | None
     margin: float | None
@@ -1088,7 +1096,9 @@ def _plans(db: Session, t: Tenant, rc: _Ctx, ctx: SessionContext) -> PlansOut:
             for a in svc.areas_of(c):
                 if svc.area_gone(b, a.key):
                     continue
-                cost = _cost_of(b, avgs.get(a.key))
+                avg = avgs.get(a.key)
+                cost = _cost_of(b, avg)
+                per_mb = avg["data_per_mb"].value if avg else None
                 sell = svc.area_price(b, a.key)
                 m = svc.markup(cost, sell)
                 off = svc.area_off(b, a.key)
@@ -1101,6 +1111,7 @@ def _plans(db: Session, t: Tenant, rc: _Ctx, ctx: SessionContext) -> PlansOut:
                     voice_minutes=b.voice_minutes if b.service == "full" else None,
                     sms_count=b.sms_count if b.service == "full" else None,
                     area=a.key, area_name=a.name, countries=a.countries,
+                    rate_per_gb=None if per_mb is None else float(per_mb * svc.MB_PER_GB),
                     cost=_f(cost), price=_f(sell), margin=None if m is None else float(m),
                     fixed=svc.area_fixed(b, a.key) if a.key else b.price_rule is None,
                     off=off or not b.is_active, bundle_active=b.is_active,

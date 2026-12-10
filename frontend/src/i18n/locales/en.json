@@ -4779,11 +4779,11 @@
       "custom": "Custom label"
     },
     "kindHint": {
-      "single": "One or more countries, each sold on its own at its own price. Bundles cost each country's own rates.",
+      "single": "Every country the supplier sells is loaded and ticked: each one gets its own plans and prices, from its own rate. Untick any you don't want to sell.",
       "regional": "Two or more countries, for example a region. Bundles cost the average of the countries' rates.",
       "global": "Countries on more than one continent. Bundles cost the average of all the countries' rates.",
       "regionalRegions": "Pick regions. Each starts with every country the supplier covers; remove any you can't serve. Each region is sold on its own at its own price, costed at the average of its countries' rates.",
-      "globalRegions": "Pick global regions. Each starts with every country the supplier covers; remove any you can't serve. Each is sold on its own at its own price.",
+      "globalRegions": "Give it the name the shop shows (Global, World…). Every country the supplier sells starts in the list; remove any you don't want. It is sold as one, costed at the average of its countries' rates.",
       "customRegions": "Make groups with a name of your own, such as \"India, Japan, UK\", from countries and whole regions. Each group is sold on its own at its own price."
     },
     "service": {
@@ -4827,7 +4827,7 @@
       "amount": "+{value} on cost",
       "typed": "Typed price",
       "regionalRegions": "Pick at least one region.",
-      "globalRegions": "Pick at least one global region.",
+      "globalRegions": "Add at least one country.",
       "customRegions": "Add at least one group."
     },
     "editor": {
@@ -5293,6 +5293,45 @@
       "upTo": "up to {value}",
       "avgOver_one": "avg of {count} plan",
       "avgOver_other": "avg of {count} plans"
+    },
+    "kinds": {
+      "globalNeedName": "Give the global catalogue the name the shop shows, such as World.",
+      "globalName": "Name shown on the shop",
+      "globalNamePh": "Global, World…",
+      "avgRate": "Average rate",
+      "rate": "Rate",
+      "globalCount": "{count} of {total} countries in the list."
+    },
+    "views": {
+      "showCards": "Show catalogues ({count})",
+      "hideCards": "Hide catalogues",
+      "find": {
+        "single": "Find a country or catalogue",
+        "region": "Find a region or catalogue",
+        "group": "Find a label or catalogue"
+      },
+      "hint": {
+        "single": "Every country you sell on its own: its rate from your rate card and its plans with prices. Click one to open its catalogue.",
+        "regional": "Every region you sell: the average rate of its countries and its plans with prices.",
+        "global": "Your global lists, under the name the shop shows: the average rate of their countries and their plans.",
+        "custom": "Your custom labels: the average rate of their countries and their plans."
+      },
+      "empty": {
+        "single": "No single-country catalogue yet.",
+        "regional": "No regional catalogue yet.",
+        "global": "No global catalogue yet.",
+        "custom": "No custom label yet."
+      },
+      "col": {
+        "single": "Country",
+        "region": "Region",
+        "group": "Label"
+      },
+      "ratePerGb": "Rate / GB",
+      "avgPerGb": "Avg rate / GB",
+      "plans": "Plans and prices",
+      "catalogue": "Catalogue",
+      "onSale": "{on} of {total} on sale"
     }
   },
   "promos": {

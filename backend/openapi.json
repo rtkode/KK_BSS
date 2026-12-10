@@ -52051,6 +52051,17 @@
             "type": "array",
             "title": "Countries"
           },
+          "rate_per_gb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Per Gb"
+          },
           "cost": {
             "anyOf": [
               {

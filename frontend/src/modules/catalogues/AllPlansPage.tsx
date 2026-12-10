@@ -20,7 +20,7 @@ const planKey = (p: Pick<Plan, "catalogue_id" | "bundle_id" | "area">) => `${p.c
 /** The shop's order for a country: its own plans, then regions, global and custom groups. */
 const KIND_ORDER: Record<string, number> = { single: 0, regional: 1, global: 2, custom: 3 };
 
-function usePlans(tenantId: string | undefined) {
+export function usePlans(tenantId: string | undefined) {
   return useQuery({
     queryKey: [...catKeys.all, "plans", tenantId ?? ""],
     enabled: !!tenantId,
