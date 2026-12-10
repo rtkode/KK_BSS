@@ -38,6 +38,7 @@ export const addSupplier: Tour = {
     { id: "servicesSave", target: '[data-tour="wizard-footer"]', at: step("services"), waitFor: { at: step("coverage") } },
     // 4 Countries
     { id: "coverage", target: '[data-tour="wizard-form"]', at: step("coverage") },
+    { id: "coverageSheet", target: '[data-tour="wizard-import-sheet"]', at: step("coverage"), optional: true },
     { id: "coverageSave", target: '[data-tour="wizard-footer"]', at: step("coverage"), waitFor: { at: step("api") } },
     // 5 API connection
     { id: "apiIntro", target: '[data-tour="wizard-form"] section > header', at: step("api") },

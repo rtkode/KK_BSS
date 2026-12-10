@@ -2110,7 +2110,8 @@ export interface paths {
          *     over unchanged); the preview always shows the result of skipping. An Effective Date column
          *     makes one version per date; otherwise effective_from is used. fields, blank_bad and
          *     exclude choose what to take from the file (see _check_file); a row left out is treated like
-         *     a skipped one.
+         *     a skipped one. any_country (checking only): rows for countries the supplier doesn't serve
+         *     yet are fine; supplier setup picks its countries from the file and saves them first.
          */
         post: operations["import_cards_api_v1_suppliers__supplier_id__rate_cards_import_post"];
         delete?: never;
@@ -9077,6 +9078,11 @@ export interface components {
             exclude?: string | null;
             /** Columns */
             columns?: string | null;
+            /**
+             * Any Country
+             * @default false
+             */
+            any_country: boolean;
         };
         /** Body_import_file_api_v1_inventory_imports_post */
         Body_import_file_api_v1_inventory_imports_post: {

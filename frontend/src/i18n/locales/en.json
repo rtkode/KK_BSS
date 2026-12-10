@@ -2512,6 +2512,70 @@
       "set": "Set on the server",
       "notSet": "Not set in the server's .env yet",
       "legacy": "A value saved earlier in the database is used until a variable name is entered."
+    },
+    "sheet": {
+      "title": "Import a rate sheet for {name}",
+      "stepsLabel": "Import steps",
+      "step": {
+        "file": "Sheet",
+        "columns": "Columns",
+        "rows": "Rows",
+        "review": "Review"
+      },
+      "stepHint": {
+        "file": "Upload the supplier's sheet",
+        "columns": "Check what each column is",
+        "rows": "Pick the rows to import",
+        "review": "Countries and rate card"
+      },
+      "fieldsHint": "Tick the rates to take from the sheet. A data-only supplier starts with data alone; the other rates stay empty.",
+      "whatHappens": "What the import does",
+      "happens1": "Every country in the sheet is selected in this step, with data, voice and SMS ticked where the sheet has a rate.",
+      "happens2": "The rates become this supplier's rate card (a draft version) when you save this step.",
+      "happens3": "Nothing is saved until then. You can still add or remove countries after the import.",
+      "templateHint": "Any sheet with a country name or code column works. Or download a template, fill in the rates and upload it.",
+      "columnsIntro": "How each column of {file} is read. When two columns could hold the same rate, pick the one to use.",
+      "colHeader": "Column in the sheet",
+      "colReadAs": "Read as",
+      "colUnused": "Not used",
+      "colUnticked": "not ticked, left empty",
+      "col": {
+        "country": "Country name",
+        "code": "Country code",
+        "network": "Network",
+        "mccmnc": "MCC-MNC",
+        "effective": "Effective date",
+        "notes": "Notes",
+        "currency": "Currency",
+        "data_per_mb": "Data / MB",
+        "sms": "SMS",
+        "voice_mo": "Voice out / min",
+        "voice_mt": "Voice in / min"
+      },
+      "noCountryColumn": "No country column was found. The sheet needs a column headed Country (names) or Code (ISO codes).",
+      "emptyValues": "Cells with -, n/a or nothing in them are read as no rate.",
+      "skipHint": "The rows with problems are left out: their countries aren't selected and get no rate.",
+      "rowsTitle_one": "{count} row in the sheet",
+      "rowsTitle_other": "{count} rows in the sheet",
+      "reviewCountries_one": "{count} country will be selected ({lines} rate lines)",
+      "reviewCountries_other": "{count} countries will be selected ({lines} rate lines)",
+      "allRows": "Every row of the sheet goes in.",
+      "cardTitle": "Rate card",
+      "cardHint": "Saved as a full price list starting {date}, as a draft version you can check and publish from the supplier's rate card.",
+      "stepOf": "Step {n} of {total}",
+      "next": "Next",
+      "checkNext": "Check the sheet",
+      "use_one": "Select {count} country",
+      "use_other": "Select {count} countries",
+      "open": "Import a rate sheet",
+      "change": "Change the rate sheet",
+      "pending_one": "{file}: {count} country selected from the sheet",
+      "pending_other": "{file}: {count} countries selected from the sheet",
+      "pendingHint": "Its rates become this supplier's rate card (draft) when you save this step.",
+      "pendingDropped_one": "{count} country from the sheet was taken off the list, so it gets no rate.",
+      "pendingDropped_other": "{count} countries from the sheet were taken off the list, so they get no rate.",
+      "review": "Review the import",
+      "drop": "Don't import the rates"
     }
   },
   "inventory": {
@@ -6681,6 +6745,10 @@
           "coverage": {
             "title": "Countries",
             "body": "Add whole regions or single countries, then say what works in each (data, voice, SMS), on which technologies and networks."
+          },
+          "coverageSheet": {
+            "title": "Import a rate sheet",
+            "body": "Have the supplier's rate sheet? Import it here in four short steps: its countries are selected for you, and their rates become the supplier's rate card (a draft) when you save this step."
           },
           "coverageSave": {
             "title": "Save the countries",

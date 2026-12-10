@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeft, ArrowRight, Check as CheckIcon, CircleCheck, Plus, Search, Trash2, Wifi } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Check as CheckIcon, CircleCheck, FileSpreadsheet, Plus, Search, Trash2, Wifi } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, call, type Schemas } from "@/api/client";
@@ -16,6 +16,8 @@ import { SupplierSummaryView } from "./SupplierPage";
 import { MarketsPicker } from "@/modules/network/MarketsPicker";
 import { ParamInput } from "./ApiConsolePage";
 import { type Adapter, useAdapters } from "./integrations";
+import { SetupRateImport, importedLines, postSheet, sheetCountries, sheetForm, type PendingImport } from "./SetupRateImport";
+import { rateKeys } from "./rates";
 
 const STEP_ICONS: Record<StepKey, string> = {
   company: "1", contacts: "2", services: "3", coverage: "4", api: "5", portals: "6", review: "7",
@@ -413,6 +415,32 @@ function CoverageStep({ s, index, onNext, onBack }: StepProps) {
       .sort((a, b) => label(a.country_iso2).localeCompare(label(b.country_iso2))));
   };
   const patch = (iso2: string, p: Partial<CovRow>) => setRows((r) => r.map((x) => (x.country_iso2 === iso2 ? { ...x, ...p } : x)));
+  // A rate sheet imported here: its countries join the list now, its rate card is saved with the step.
+  const [sheet, setSheet] = useState<PendingImport | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const fromSheet = (p: PendingImport) => {
+    const found = sheetCountries(p.result);
+    setRows((r) => {
+      const by = new Map(r.map((x) => [x.country_iso2, x]));
+      for (const c of found) {
+        const row = by.get(c.iso2) ?? fresh(c.iso2);
+        const nets = textToNetworks(row.networks);
+        for (const n of c.networks) if (!nets.some((x) => x.name.toLowerCase() === n.name.toLowerCase())) nets.push(n);
+        by.set(c.iso2, {
+          ...row, is_active: true,
+          data: row.data || c.data || !(c.voice || c.sms),
+          voice: hasVoice && (by.has(c.iso2) ? row.voice || c.voice : c.voice),
+          sms: hasSms && (by.has(c.iso2) ? row.sms || c.sms : c.sms),
+          networks: networksToText(nets),
+        });
+      }
+      return [...by.values()].sort((a, b) => label(a.country_iso2).localeCompare(label(b.country_iso2)));
+    });
+    setSheet(p);
+    setSheetOpen(false);
+  };
+  const sheetIsos = useMemo(() => new Set(sheet ? sheetCountries(sheet.result).map((c) => c.iso2) : []), [sheet]);
+  const sheetDropped = [...sheetIsos].filter((x) => !picked.has(x));
   const allRows = (p: Partial<CovRow>) => setRows((r) => r.map((x) => ({ ...x, ...p })));
 
   const available = useMemo(() => {
@@ -424,9 +452,18 @@ function CoverageStep({ s, index, onNext, onBack }: StepProps) {
   }, [countries.data, picked, q, names]);
   const shown = rows.filter((r) => !filter || label(r.country_iso2).toLowerCase().includes(filter.toLowerCase()) || r.country_iso2.toLowerCase() === filter.toLowerCase());
 
-  const save = useStepSave(s, () => {
+  const qc = useQueryClient();
+  const save = useStepSave(s, async () => {
     const body: Schemas["CoverageListForm"] = { countries: rows.map((r) => ({ ...r, networks: textToNetworks(r.networks), notes: r.notes || null })) };
-    return call(api.PUT("/api/v1/suppliers/{supplier_id}/coverage", { params: { path: { supplier_id: s.id } }, body }));
+    const saved = await call(api.PUT("/api/v1/suppliers/{supplier_id}/coverage", { params: { path: { supplier_id: s.id } }, body }));
+    if (sheet) {
+      // Rows for countries taken off the list since the import are left out of the rate card.
+      const gone = importedLines(sheet.result).filter((l) => !picked.has(l.country_iso2)).map((l) => l.row!);
+      await postSheet(s.id, sheetForm(sheet.opts, sheet.skip, sheet.card, sheet.file, true, gone));
+      setSheet(null);
+      void qc.invalidateQueries({ queryKey: rateKeys.all });
+    }
+    return saved;
   }, onNext);
 
   if (countries.isPending) return <Spinner />;
@@ -435,7 +472,10 @@ function CoverageStep({ s, index, onNext, onBack }: StepProps) {
       footer={<Footer index={index} busy={save.isPending} error={save.error} onBack={onBack} />}>
       <div className="flex flex-wrap items-center gap-3">
         <h3 className="text-sm font-semibold text-slate-900">{t("suppliers.coverage.add")}</h3>
-        <div className="ml-auto inline-flex rounded-lg bg-slate-100 p-0.5 text-xs font-medium" role="group" aria-label={t("suppliers.coverage.view")}>
+        <Button type="button" variant="secondary" data-tour="wizard-import-sheet" onClick={() => setSheetOpen(true)} className="ml-auto">
+          <FileSpreadsheet className="h-4 w-4" /> {t(sheet ? "suppliers.sheet.change" : "suppliers.sheet.open")}
+        </Button>
+        <div className="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs font-medium" role="group" aria-label={t("suppliers.coverage.view")}>
           {(["map", "list"] as const).map((x) => (
             <button key={x} type="button" aria-pressed={view === x} onClick={() => setView(x)}
               className={cx("rounded-md px-3 py-1", view === x ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800")}>
@@ -444,6 +484,21 @@ function CoverageStep({ s, index, onNext, onBack }: StepProps) {
           ))}
         </div>
       </div>
+      {sheet && (
+        <div className="flex flex-wrap items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+          <FileSpreadsheet className="mt-0.5 h-5 w-5 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">{t("suppliers.sheet.pending", { file: sheet.file.name, count: sheetIsos.size - sheetDropped.length })}</p>
+            <p className="text-xs">{t("suppliers.sheet.pendingHint")}</p>
+            {sheetDropped.length > 0 && <p className="mt-1 text-xs text-amber-800">{t("suppliers.sheet.pendingDropped", { count: sheetDropped.length })}</p>}
+          </div>
+          <div className="flex gap-3 text-xs font-medium">
+            <button type="button" className="hover:underline" onClick={() => setSheetOpen(true)}>{t("suppliers.sheet.review")}</button>
+            <button type="button" className="text-red-700 hover:underline" onClick={() => setSheet(null)}>{t("suppliers.sheet.drop")}</button>
+          </div>
+        </div>
+      )}
+      {sheetOpen && <SetupRateImport supplier={s} initial={sheet} onClose={() => setSheetOpen(false)} onDone={fromSheet} />}
       {view === "map" && <MarketsPicker countries={countries.data ?? []} value={rows.map((r) => r.country_iso2)} onChange={fromMap} />}
       <div className={cx("grid gap-5", view === "list" && "2xl:grid-cols-[18rem_minmax(0,1fr)]")}>
         {view === "list" && <div className="space-y-3">

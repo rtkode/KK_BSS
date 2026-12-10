@@ -2780,6 +2780,70 @@
       "set": "Definida en el servidor",
       "notSet": "Aún no está en el .env del servidor",
       "legacy": "Se usa un valor guardado antes en la base de datos hasta que se indique un nombre de variable."
+    },
+    "sheet": {
+      "title": "Importar una hoja de tarifas para {name}",
+      "stepsLabel": "Pasos de la importación",
+      "step": {
+        "file": "Hoja",
+        "columns": "Columnas",
+        "rows": "Filas",
+        "review": "Revisión"
+      },
+      "stepHint": {
+        "file": "Sube la hoja del proveedor",
+        "columns": "Comprueba qué es cada columna",
+        "rows": "Elige las filas a importar",
+        "review": "Países y tarifario"
+      },
+      "fieldsHint": "Marca las tarifas que se toman de la hoja. Un proveedor solo de datos empieza solo con datos; las demás tarifas quedan vacías.",
+      "whatHappens": "Qué hace la importación",
+      "happens1": "Cada país de la hoja queda seleccionado en este paso, con datos, voz y SMS marcados donde la hoja tiene tarifa.",
+      "happens2": "Las tarifas pasan a ser el tarifario de este proveedor (una versión en borrador) al guardar este paso.",
+      "happens3": "No se guarda nada hasta entonces. Después de importar aún puedes añadir o quitar países.",
+      "templateHint": "Sirve cualquier hoja con una columna de nombre o código de país. O descarga una plantilla, rellena las tarifas y súbela.",
+      "columnsIntro": "Cómo se lee cada columna de {file}. Si dos columnas pueden tener la misma tarifa, elige cuál usar.",
+      "colHeader": "Columna en la hoja",
+      "colReadAs": "Se lee como",
+      "colUnused": "No se usa",
+      "colUnticked": "sin marcar, queda vacía",
+      "col": {
+        "country": "Nombre del país",
+        "code": "Código del país",
+        "network": "Red",
+        "mccmnc": "MCC-MNC",
+        "effective": "Fecha de vigencia",
+        "notes": "Notas",
+        "currency": "Moneda",
+        "data_per_mb": "Datos / MB",
+        "sms": "SMS",
+        "voice_mo": "Voz saliente / min",
+        "voice_mt": "Voz entrante / min"
+      },
+      "noCountryColumn": "No se encontró una columna de país. La hoja necesita una columna llamada Country (nombres) o Code (códigos ISO).",
+      "emptyValues": "Las celdas con -, n/a o vacías se leen como sin tarifa.",
+      "skipHint": "Las filas con problemas se dejan fuera: sus países no se seleccionan y no tienen tarifa.",
+      "rowsTitle_one": "{count} fila en la hoja",
+      "rowsTitle_other": "{count} filas en la hoja",
+      "reviewCountries_one": "Se seleccionará {count} país ({lines} líneas de tarifa)",
+      "reviewCountries_other": "Se seleccionarán {count} países ({lines} líneas de tarifa)",
+      "allRows": "Entran todas las filas de la hoja.",
+      "cardTitle": "Tarifario",
+      "cardHint": "Se guarda como lista de precios completa desde el {date}, en una versión en borrador que puedes revisar y publicar desde el tarifario del proveedor.",
+      "stepOf": "Paso {n} de {total}",
+      "next": "Siguiente",
+      "checkNext": "Comprobar la hoja",
+      "use_one": "Seleccionar {count} país",
+      "use_other": "Seleccionar {count} países",
+      "open": "Importar una hoja de tarifas",
+      "change": "Cambiar la hoja de tarifas",
+      "pending_one": "{file}: {count} país seleccionado de la hoja",
+      "pending_other": "{file}: {count} países seleccionados de la hoja",
+      "pendingHint": "Sus tarifas pasan a ser el tarifario de este proveedor (borrador) al guardar este paso.",
+      "pendingDropped_one": "{count} país de la hoja se quitó de la lista, así que no tendrá tarifa.",
+      "pendingDropped_other": "{count} países de la hoja se quitaron de la lista, así que no tendrán tarifa.",
+      "review": "Revisar la importación",
+      "drop": "No importar las tarifas"
     }
   },
   "inventory": {
@@ -6949,6 +7013,10 @@
           "coverage": {
             "title": "Países",
             "body": "Añade regiones enteras o países sueltos y después indica qué funciona en cada uno (datos, voz, SMS), con qué tecnologías y redes."
+          },
+          "coverageSheet": {
+            "title": "Importar una hoja de tarifas",
+            "body": "¿Tienes la hoja de tarifas del proveedor? Impórtala aquí en cuatro pasos: sus países quedan seleccionados y sus tarifas pasan a ser el tarifario del proveedor (borrador) al guardar este paso."
           },
           "coverageSave": {
             "title": "Guardar los países",

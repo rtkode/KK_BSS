@@ -13,7 +13,7 @@ const FIELD_BY_LABEL: Record<string, string> = { "Data/MB": "data_per_mb", SMS: 
 const REASON: Record<string, string> = { "not a number": "notNumber", "can't be below 0": "negative", "too large": "tooLarge" };
 
 /** The server's row messages (English) in the reader's language. */
-function useRowMessage() {
+export function useRowMessage() {
   const t = useT();
   return (m: string) => {
     let x: RegExpMatchArray | null;
@@ -338,7 +338,7 @@ export function ImportRatesDialog({ supplier, draft, onClose }: { supplier: Supp
   );
 }
 
-function IssueTable({ title, tone, rows }: { title: string; tone: "red" | "amber"; rows: { row: number; country: string; messages: string[] }[] }) {
+export function IssueTable({ title, tone, rows }: { title: string; tone: "red" | "amber"; rows: { row: number; country: string; messages: string[] }[] }) {
   const t = useT();
   return (
     <div>
@@ -360,7 +360,7 @@ function IssueTable({ title, tone, rows }: { title: string; tone: "red" | "amber
   );
 }
 
-type Pick = { fields: string[]; blankBad: boolean; exclude: number[]; columns: Record<string, number> };
+export type Pick = { fields: string[]; blankBad: boolean; exclude: number[]; columns: Record<string, number> };
 
 /** After an import: what went in, and every row that didn't (skipped, left out, or empty). */
 function ImportSummary({ result, preview, rowMessage, nameOf, draftVersion, onClose, onOpen }: {
@@ -392,7 +392,7 @@ function ImportSummary({ result, preview, rowMessage, nameOf, draftVersion, onCl
 }
 
 /** The rate columns to import by default: the services the supplier offers (all if not set). */
-function defaultFields(s: Supplier): string[] {
+export function defaultFields(s: Supplier): string[] {
   const services = s.services ?? [];
   const dataOnly = (s.plan_types?.length === 1 && s.plan_types[0] === "data") || (services.length > 0 && services.every((x) => x === "data"));
   if (dataOnly) return ["data_per_mb"];

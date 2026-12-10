@@ -5982,7 +5982,7 @@
           "supplier rates"
         ],
         "summary": "Import Cards",
-        "description": "Check a CSV / Excel file and show what it would change (apply=false), or save it as\ndraft version(s) (apply=true). While any row has an error nothing is saved, unless\nskip_errors=true: then those rows are left out and the rest is saved. In a full price list\na skipped row whose country is known keeps that country's current rate (its line is carried\nover unchanged); the preview always shows the result of skipping. An Effective Date column\nmakes one version per date; otherwise effective_from is used. fields, blank_bad and\nexclude choose what to take from the file (see _check_file); a row left out is treated like\na skipped one.",
+        "description": "Check a CSV / Excel file and show what it would change (apply=false), or save it as\ndraft version(s) (apply=true). While any row has an error nothing is saved, unless\nskip_errors=true: then those rows are left out and the rest is saved. In a full price list\na skipped row whose country is known keeps that country's current rate (its line is carried\nover unchanged); the preview always shows the result of skipping. An Effective Date column\nmakes one version per date; otherwise effective_from is used. fields, blank_bad and\nexclude choose what to take from the file (see _check_file); a row left out is treated like\na skipped one. any_country (checking only): rows for countries the supplier doesn't serve\nyet are fine; supplier setup picks its countries from the file and saves them first.",
         "operationId": "import_cards_api_v1_suppliers__supplier_id__rate_cards_import_post",
         "parameters": [
           {
@@ -29920,6 +29920,11 @@
               }
             ],
             "title": "Columns"
+          },
+          "any_country": {
+            "type": "boolean",
+            "title": "Any Country",
+            "default": false
           }
         },
         "type": "object",

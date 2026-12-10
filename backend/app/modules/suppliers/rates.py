@@ -1031,6 +1031,7 @@ def _check_file(
     blank_bad: bool = False,
     exclude: str | None = None,
     columns: str | None = None,
+    any_country: bool = False,
 ) -> tuple[list[svc.ParsedLine], list[str], int, list[FileColumn]]:
     """Read and check an uploaded rate file: every row with its errors and warnings, notes
     about the whole file, and how many rows have rates that aren't valid numbers.
@@ -1040,7 +1041,8 @@ def _check_file(
     don't count. blank_bad: a rate that isn't a valid number is left empty instead of being an
     error. exclude: file row numbers the person chose not to import (left_out). columns: which
     column to read a field from when two could be it, as "field=index,..." (e.g.
-    "data_per_mb=5")."""
+    "data_per_mb=5"). any_country: countries the supplier doesn't serve yet aren't errors
+    (supplier setup checks a file before the countries it brings are saved)."""
     limit = settings.max_upload_bytes * 5
     data = file.file.read(limit + 1)
     if len(data) > limit:
@@ -1078,7 +1080,7 @@ def _check_file(
     file_ccy = {str(r.get("currency") or "").strip().upper() for _, r in raw} - {""}
     if file_ccy and file_ccy != {ccy}:
         notes_out.append(f"currency_in_file:{','.join(sorted(file_ccy))}")
-    cov = _coverage(sup)
+    cov = None if any_country else _coverage(sup)
     for ln in parsed:
         if cov is not None and ln.iso2 and ln.iso2 not in cov:
             ln.errors.append(f"{sup.name} doesn't serve {ln.country}: add it to the "
@@ -1150,6 +1152,7 @@ def import_cards(
     blank_bad: Annotated[bool, Form()] = False,
     exclude: Annotated[str | None, Form(max_length=200_000)] = None,
     columns: Annotated[str | None, Form(max_length=500)] = None,
+    any_country: Annotated[bool, Form()] = False,
 ) -> RateImportResult:
     """Check a CSV / Excel file and show what it would change (apply=false), or save it as
     draft version(s) (apply=true). While any row has an error nothing is saved, unless
@@ -1158,12 +1161,16 @@ def import_cards(
     over unchanged); the preview always shows the result of skipping. An Effective Date column
     makes one version per date; otherwise effective_from is used. fields, blank_bad and
     exclude choose what to take from the file (see _check_file); a row left out is treated like
-    a skipped one."""
+    a skipped one. any_country (checking only): rows for countries the supplier doesn't serve
+    yet are fine; supplier setup picks its countries from the file and saves them first."""
     sup = _supplier(db, supplier_id)
+    if apply and any_country:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "any_country_check_only")
     ccy = (currency or sup.currency or "USD").strip().upper()
     parsed, notes_out, bad_rates, file_cols = _check_file(
         db, sup, settings, file, mode, effective_from, ccy,
         fields=fields, blank_bad=blank_bad, exclude=exclude, columns=columns,
+        any_country=any_country,
     )  # fmt: skip
 
     cards = _cards(db, sup.id)

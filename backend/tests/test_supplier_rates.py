@@ -682,3 +682,30 @@ def test_destination_rates_list_every_country(admin: Session) -> None:
 
     _, acme = partner_with_admin(admin, "Acme")
     assert acme.get(f"{API}/rates/destinations").status_code == 403
+
+
+def test_setup_checks_a_file_before_its_countries_are_saved(admin: Session) -> None:
+    """Supplier setup (choose countries) imports a rate file: the check takes countries the
+    supplier doesn't serve yet; saving needs them in its countries first."""
+    sid = _supplier(admin)
+    assert admin.put(f"{API}/{sid}/coverage", json={"countries": [{"country_iso2": "DE"}]}
+                     ).status_code == 200  # fmt: skip
+    sheet = ("Country,Code,Cost Rate/MB,Selling Rate/MB,SMS\n"
+             "Germany,DE,0.004,0.006,n/a\nFrance,FR,0.005,0.007,-\n")  # fmt: skip
+    day = TODAY.isoformat()
+    r = _upload(admin, sid, sheet, effective_from=day, fields="data_per_mb").json()
+    assert [e["country"] for e in r["errors"]] == ["France"]
+
+    r = _upload(admin, sid, sheet, effective_from=day, fields="data_per_mb", any_country="true",
+                columns="data_per_mb=3").json()  # fmt: skip
+    assert r["errors"] == [] and r["versions"][0]["changes"]["new"] == 2
+    fr = _by_country(r["preview"])["FR"]
+    assert (fr["data_per_mb"], fr["sms"]) == (0.007, None)
+    bad = _upload(admin, sid, sheet, apply=True, effective_from=day, any_country="true")
+    assert bad.status_code == 422
+
+    cov = [{"country_iso2": "DE"}, {"country_iso2": "FR"}]
+    assert admin.put(f"{API}/{sid}/coverage", json={"countries": cov}).status_code == 200
+    done = _upload(admin, sid, sheet, apply=True, effective_from=day, fields="data_per_mb",
+                   columns="data_per_mb=3").json()  # fmt: skip
+    assert done["created"][0]["lines"] == 2 and done["created"][0]["status"] == "draft"
