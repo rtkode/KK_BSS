@@ -468,6 +468,21 @@ TEMPLATES: tuple[TemplateDef, ...] = (
         ("email", "platform_name", "account_name", "support_email", "shop_name", "code", "minutes"),
     ),
     TemplateDef(
+        "partner_stock_withdrawn",
+        "Partner: SIM stock withdrawn",
+        "Sent to a partner's admins when the account above takes back SIMs still available in"
+        " the partner's stock, if that account ticks the box to tell them: how many, which"
+        " SIMs and the remarks given.",
+        "{{quantity}} SIMs withdrawn from your stock by {{withdrawn_by}}",
+        "# SIM stock withdrawn\n\nHello {{name}}, **{{withdrawn_by}}** has taken back"
+        " **{{quantity}}** SIMs that were still available in the stock of {{partner_name}}."
+        "\n\n{{details}}\n\nRemarks:\n\n> {{remarks}}\n\nDate: {{date}}. SIMs already given"
+        " to customers are not affected. Questions? Write to {{support_email}}.\n\n{{button}}",
+        "Open your stock",
+        "login_url",
+        (*_COMMON, "withdrawn_by", "partner_name", "quantity", "details", "remarks", "date"),
+    ),
+    TemplateDef(
         "test",
         "Test message",
         "Sent from the mail settings to check that sending works.",
@@ -509,6 +524,11 @@ SAMPLE_VALUES = {
     "amount": "500.00 USD",
     "reference": "Bank transfer 2026-1128",
     "partner_name": "Acme Mobile",
+    "withdrawn_by": "Telkolab",
+    "quantity": "25",
+    "details": "- 20 x eSIM, data only, from Global Roam\n- 5 x eSIM, full service, from Asia Net",
+    "remarks": "Moving unused stock to the Dubai launch.",
+    "date": "10 Dec 2026",
     "shop_name": "Acme Travel eSIM",
     "order_number": "ACME-7K3M9Q",
     "plan_name": "Japan 5 GB",

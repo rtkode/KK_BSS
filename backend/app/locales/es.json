@@ -95,6 +95,11 @@
       "data_cleanup_code": {
         "subject": "{{code}} es su código para borrar datos en {{platform_name}}",
         "body": "# Confirme la limpieza de datos\n\nHola {{name}}, pidió borrar datos en {{platform_name}} para empezar de cero. Escriba este código para confirmarlo:\n\n**`{{code}}`**\n\nSolo funciona una vez y vence en {{minutes}} minutos.\n\nSi no fue usted, no comparta el código: cambie su contraseña y comuníquese de inmediato con {{support_email}}."
+      },
+      "partner_stock_withdrawn": {
+        "subject": "{{withdrawn_by}} ha retirado {{quantity}} SIM de tu stock",
+        "body": "# Stock de SIM retirado\n\nHola {{name}}, **{{withdrawn_by}}** ha retirado **{{quantity}}** SIM que seguían disponibles en el stock de {{partner_name}}.\n\n{{details}}\n\nObservaciones:\n\n> {{remarks}}\n\nFecha: {{date}}. Las SIM ya entregadas a clientes no se ven afectadas. ¿Preguntas? Escribe a {{support_email}}.\n\n{{button}}",
+        "button_label": "Ver tu stock"
       }
     }
   },

@@ -7,7 +7,9 @@ Rules:
 - A child can only be given suppliers its parent has (the platform has every active supplier).
   Taking a supplier away from an account takes it away from everything below it too.
 - SIM stock is allocated to a partner from its suppliers' unallocated stock, oldest first, and
-  can be taken back while still in stock.
+  can be taken back while still in stock. Any account can withdraw part or all of the stock an
+  account below it still has available: the SIMs become the withdrawing account's own stock
+  (the platform's go back to unallocated stock).
 """
 
 from __future__ import annotations
@@ -595,3 +597,88 @@ def release(
         _log(db, ids, "released", "available", f"Taken back from {partner.name}", actor)
         db.flush()
     return len(ids), held, problems
+
+
+def withdrawable_query(  # type: ignore[no-untyped-def]
+    partner_id: uuid.UUID,
+    supplier_id: str | None = None,
+    form_factor: str | None = None,
+    service_type: str | None = None,
+):
+    """An account's own SIMs still free in stock: allocated to it, available, not given out."""
+    stmt = select(SimCard.id).where(
+        SimCard.partner_id == partner_id,
+        SimCard.status == "available",
+        SimCard.tenant_id.is_(None),
+    )
+    if supplier_id:
+        stmt = stmt.where(SimCard.supplier_id == supplier_id)
+    if form_factor:
+        stmt = stmt.where(SimCard.form_factor == form_factor)
+    if service_type:
+        stmt = stmt.where(SimCard.service_type == service_type)
+    return stmt
+
+
+def withdraw(
+    db: Session,
+    taker: Tenant,
+    partner: Tenant,
+    *,
+    supplier_id: str | None,
+    form_factor: str | None,
+    service_type: str | None,
+    quantity: int | None,
+    iccids: list[str] | None,
+    apply: bool,
+    actor: str,
+) -> tuple[list[str], int, list[str]]:
+    """Take SIMs still free in an account's stock back to an account above it that asks
+    (`taker`; the platform puts them back in unallocated stock). No quantity and no ICCIDs:
+    everything available that matches (a full withdrawal). Newest allocations go first.
+    Returns (SIM ids, how many matching SIMs were available, problems)."""
+    held_q = withdrawable_query(partner.id, supplier_id, form_factor, service_type)
+    held = db.scalar(select(func.count()).select_from(held_q.subquery())) or 0
+    problems: list[str] = []
+    if iccids:
+        wanted = list(dict.fromkeys(iccids))
+        found = {s.iccid: s for s in db.scalars(select(SimCard).where(SimCard.iccid.in_(wanted)))}
+        ids: list[str] = []
+        for ic in wanted:
+            s = found.get(ic)
+            if s is None or s.partner_id != partner.id:
+                problems.append(f"{ic}: not with this partner.")
+            elif s.status != "available" or s.tenant_id is not None:
+                problems.append(f"{ic}: in use, can't be taken back.")
+            elif supplier_id and s.supplier_id != supplier_id:
+                problems.append(f"{ic}: from another supplier.")
+            else:
+                ids.append(s.id)
+    elif quantity is None:
+        ids = list(db.scalars(held_q))
+    else:
+        if quantity < 1:
+            raise PartnerRuleError("Say how many SIMs to withdraw.")
+        ids = list(
+            db.scalars(
+                held_q.order_by(SimCard.allocated_at.desc(), SimCard.iccid.desc()).limit(quantity)
+            )
+        )
+        if len(ids) < quantity:
+            problems.append(f"The partner only has {len(ids)} matching SIMs available.")
+    if apply and ids:
+        platform = taker.type is TenantType.PLATFORM
+        at = _now()
+        for i in range(0, len(ids), CHUNK):
+            db.execute(
+                update(SimCard)
+                .where(SimCard.id.in_(ids[i : i + CHUNK]))
+                .values(
+                    partner_id=None if platform else taker.id,
+                    allocated_at=None if platform else at,
+                )
+            )
+        note = f"Withdrawn from {partner.name} by {taker.name}"
+        _log(db, ids, "withdrawn", "available", note, actor)
+        db.flush()
+    return ids, held, problems

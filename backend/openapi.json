@@ -16835,6 +16835,133 @@
         }
       }
     },
+    "/api/v1/inventory/withdrawals/options": {
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Options",
+        "description": "Accounts below the caller that hold SIM stock, with what can still be withdrawn.",
+        "operationId": "options_api_v1_inventory_withdrawals_options_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithdrawOptions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/withdrawals": {
+      "post": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Withdraw",
+        "description": "Withdraw SIMs still available from an account below. apply=false only says what would\nmove; apply=true needs remarks and confirm=true.",
+        "operationId": "withdraw_api_v1_inventory_withdrawals_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithdrawResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "inventory"
+        ],
+        "summary": "History",
+        "description": "Withdrawals made by the caller's account or from accounts below it, newest first; and,\nfor a partner, the ones taken from its own stock by the account above.",
+        "operationId": "history_api_v1_inventory_withdrawals_get",
+        "parameters": [
+          {
+            "name": "partner_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Partner Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 200,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WithdrawalOut"
+                  },
+                  "title": "Response History Api V1 Inventory Withdrawals Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/dashboard": {
       "get": {
         "tags": [
@@ -51729,6 +51856,64 @@
         ],
         "title": "PartnerRow"
       },
+      "PartnerStock": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "parent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Name"
+          },
+          "type": {
+            "$ref": "#/components/schemas/TenantType"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "available": {
+            "type": "integer",
+            "title": "Available"
+          },
+          "in_use": {
+            "type": "integer",
+            "title": "In Use"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/StockLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "parent_name",
+          "type",
+          "status",
+          "available",
+          "in_use",
+          "lines"
+        ],
+        "title": "PartnerStock"
+      },
       "PartnerStockRow": {
         "properties": {
           "supplier_id": {
@@ -63026,6 +63211,44 @@
         ],
         "title": "Step"
       },
+      "StockLine": {
+        "properties": {
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id"
+          },
+          "supplier_name": {
+            "type": "string",
+            "title": "Supplier Name"
+          },
+          "form_factor": {
+            "type": "string",
+            "title": "Form Factor"
+          },
+          "service_type": {
+            "type": "string",
+            "title": "Service Type"
+          },
+          "available": {
+            "type": "integer",
+            "title": "Available"
+          },
+          "in_use": {
+            "type": "integer",
+            "title": "In Use",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier_id",
+          "supplier_name",
+          "form_factor",
+          "service_type",
+          "available"
+        ],
+        "title": "StockLine"
+      },
       "StockResult": {
         "properties": {
           "matched": {
@@ -71436,6 +71659,334 @@
           "updated_by"
         ],
         "title": "WhatsAppOut"
+      },
+      "WithdrawIn": {
+        "properties": {
+          "partner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Partner Id"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
+          "form_factor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "esim",
+                  "psim"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form Factor"
+          },
+          "service_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "F",
+                  "D"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Type"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "full",
+              "partial"
+            ],
+            "title": "Mode",
+            "default": "partial"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "iccids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20000,
+            "title": "Iccids"
+          },
+          "remarks": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Remarks",
+            "default": ""
+          },
+          "notify": {
+            "type": "boolean",
+            "title": "Notify",
+            "default": false
+          },
+          "confirm": {
+            "type": "boolean",
+            "title": "Confirm",
+            "default": false
+          },
+          "apply": {
+            "type": "boolean",
+            "title": "Apply",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "partner_id"
+        ],
+        "title": "WithdrawIn"
+      },
+      "WithdrawLine": {
+        "properties": {
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id"
+          },
+          "supplier_name": {
+            "type": "string",
+            "title": "Supplier Name"
+          },
+          "form_factor": {
+            "type": "string",
+            "title": "Form Factor"
+          },
+          "service_type": {
+            "type": "string",
+            "title": "Service Type"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier_id",
+          "supplier_name",
+          "form_factor",
+          "service_type",
+          "count"
+        ],
+        "title": "WithdrawLine"
+      },
+      "WithdrawOptions": {
+        "properties": {
+          "can_withdraw": {
+            "type": "boolean",
+            "title": "Can Withdraw"
+          },
+          "destination": {
+            "type": "string",
+            "enum": [
+              "unallocated",
+              "own"
+            ],
+            "title": "Destination"
+          },
+          "account_name": {
+            "type": "string",
+            "title": "Account Name"
+          },
+          "partners": {
+            "items": {
+              "$ref": "#/components/schemas/PartnerStock"
+            },
+            "type": "array",
+            "title": "Partners"
+          }
+        },
+        "type": "object",
+        "required": [
+          "can_withdraw",
+          "destination",
+          "account_name",
+          "partners"
+        ],
+        "title": "WithdrawOptions"
+      },
+      "WithdrawResult": {
+        "properties": {
+          "applied": {
+            "type": "boolean",
+            "title": "Applied"
+          },
+          "matched": {
+            "type": "integer",
+            "title": "Matched"
+          },
+          "held": {
+            "type": "integer",
+            "title": "Held"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/WithdrawLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems"
+          },
+          "recipients": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recipients"
+          },
+          "withdrawal_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawal Id"
+          },
+          "notified": {
+            "type": "integer",
+            "title": "Notified",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "applied",
+          "matched",
+          "held",
+          "lines",
+          "problems",
+          "recipients"
+        ],
+        "title": "WithdrawResult"
+      },
+      "WithdrawalOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "by_account": {
+            "type": "string",
+            "title": "By Account"
+          },
+          "by_account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "By Account Id"
+          },
+          "partner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Partner Id"
+          },
+          "partner_name": {
+            "type": "string",
+            "title": "Partner Name"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "held_before": {
+            "type": "integer",
+            "title": "Held Before"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/WithdrawLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "remarks": {
+            "type": "string",
+            "title": "Remarks"
+          },
+          "notify": {
+            "type": "boolean",
+            "title": "Notify"
+          },
+          "notified": {
+            "type": "integer",
+            "title": "Notified"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "by_account",
+          "by_account_id",
+          "partner_id",
+          "partner_name",
+          "mode",
+          "quantity",
+          "held_before",
+          "lines",
+          "remarks",
+          "notify",
+          "notified",
+          "created_by"
+        ],
+        "title": "WithdrawalOut"
       },
       "Workspace": {
         "properties": {

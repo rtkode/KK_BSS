@@ -33,7 +33,17 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import JSON, Date, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Date,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UTCDateTime, UUIDBin
@@ -178,3 +188,39 @@ class SimStockLevel(TimestampMixin, Base):
     form_factor: Mapped[str] = mapped_column(String(5), nullable=False)
     service_type: Mapped[str] = mapped_column(String(1), nullable=False, default="")  # "" = any
     min_available: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class StockWithdrawal(TimestampMixin, Base):
+    """An account taking SIMs that are still in stock back from an account below it.
+
+    The SIMs move to the account that took them (for the platform: back to unallocated stock).
+    Every withdrawal keeps the reason given, who did it and whether the partner was emailed.
+    """
+
+    __tablename__ = "stock_withdrawals"
+
+    id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
+    # The account that took the stock back (and now holds it).
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    # The account the stock was taken from.
+    partner_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    # What was asked for: None = any supplier / kind.
+    supplier_id: Mapped[str | None] = mapped_column(
+        SupplierId, ForeignKey("suppliers.id", ondelete="SET NULL"), nullable=True
+    )
+    form_factor: Mapped[str | None] = mapped_column(String(5), nullable=True)
+    service_type: Mapped[str | None] = mapped_column(String(1), nullable=True)
+    # full: everything available that matched; partial: a number of SIMs or listed ICCIDs.
+    mode: Mapped[str] = mapped_column(String(10), nullable=False)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False)  # SIMs actually moved
+    held_before: Mapped[int] = mapped_column(Integer, nullable=False)  # available that matched
+    # Per supplier / kind: [{supplier_id, supplier_name, form_factor, service_type, count}].
+    lines: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
+    remarks: Mapped[str] = mapped_column(Text, nullable=False)
+    notify: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    notified: Mapped[int] = mapped_column(Integer, nullable=False, default=0)  # emails queued
+    created_by: Mapped[str | None] = mapped_column(String(254), nullable=True)

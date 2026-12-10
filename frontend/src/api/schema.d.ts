@@ -5275,6 +5275,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventory/withdrawals/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Options
+         * @description Accounts below the caller that hold SIM stock, with what can still be withdrawn.
+         */
+        get: operations["options_api_v1_inventory_withdrawals_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/withdrawals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * History
+         * @description Withdrawals made by the caller's account or from accounts below it, newest first; and,
+         *     for a partner, the ones taken from its own stock by the account above.
+         */
+        get: operations["history_api_v1_inventory_withdrawals_get"];
+        put?: never;
+        /**
+         * Withdraw
+         * @description Withdraw SIMs still available from an account below. apply=false only says what would
+         *     move; apply=true needs remarks and confirm=true.
+         */
+        post: operations["withdraw_api_v1_inventory_withdrawals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboard": {
         parameters: {
             query?: never;
@@ -15908,6 +15954,27 @@ export interface components {
              */
             onboarding_total: number;
         };
+        /** PartnerStock */
+        PartnerStock: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Parent Name */
+            parent_name: string | null;
+            type: components["schemas"]["TenantType"];
+            /** Status */
+            status: string;
+            /** Available */
+            available: number;
+            /** In Use */
+            in_use: number;
+            /** Lines */
+            lines: components["schemas"]["StockLine"][];
+        };
         /** PartnerStockRow */
         PartnerStockRow: {
             /** Supplier Id */
@@ -19157,6 +19224,24 @@ export interface components {
          * @enum {string}
          */
         Step: "idle" | "tested" | "copied" | "done";
+        /** StockLine */
+        StockLine: {
+            /** Supplier Id */
+            supplier_id: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Form Factor */
+            form_factor: string;
+            /** Service Type */
+            service_type: string;
+            /** Available */
+            available: number;
+            /**
+             * In Use
+             * @default 0
+             */
+            in_use: number;
+        };
         /** StockResult */
         StockResult: {
             /** Matched */
@@ -21793,6 +21878,139 @@ export interface components {
             updated_at: string | null;
             /** Updated By */
             updated_by: string | null;
+        };
+        /** WithdrawIn */
+        WithdrawIn: {
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /** Supplier Id */
+            supplier_id?: string | null;
+            /** Form Factor */
+            form_factor?: ("esim" | "psim") | null;
+            /** Service Type */
+            service_type?: ("F" | "D") | null;
+            /**
+             * Mode
+             * @default partial
+             * @enum {string}
+             */
+            mode: "full" | "partial";
+            /** Quantity */
+            quantity?: number | null;
+            /** Iccids */
+            iccids?: string[];
+            /**
+             * Remarks
+             * @default
+             */
+            remarks: string;
+            /**
+             * Notify
+             * @default false
+             */
+            notify: boolean;
+            /**
+             * Confirm
+             * @default false
+             */
+            confirm: boolean;
+            /**
+             * Apply
+             * @default false
+             */
+            apply: boolean;
+        };
+        /** WithdrawLine */
+        WithdrawLine: {
+            /** Supplier Id */
+            supplier_id: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Form Factor */
+            form_factor: string;
+            /** Service Type */
+            service_type: string;
+            /** Count */
+            count: number;
+        };
+        /** WithdrawOptions */
+        WithdrawOptions: {
+            /** Can Withdraw */
+            can_withdraw: boolean;
+            /**
+             * Destination
+             * @enum {string}
+             */
+            destination: "unallocated" | "own";
+            /** Account Name */
+            account_name: string;
+            /** Partners */
+            partners: components["schemas"]["PartnerStock"][];
+        };
+        /** WithdrawResult */
+        WithdrawResult: {
+            /** Applied */
+            applied: boolean;
+            /** Matched */
+            matched: number;
+            /** Held */
+            held: number;
+            /** Lines */
+            lines: components["schemas"]["WithdrawLine"][];
+            /** Problems */
+            problems: string[];
+            /** Recipients */
+            recipients: string[];
+            /** Withdrawal Id */
+            withdrawal_id?: string | null;
+            /**
+             * Notified
+             * @default 0
+             */
+            notified: number;
+        };
+        /** WithdrawalOut */
+        WithdrawalOut: {
+            /** Id */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By Account */
+            by_account: string;
+            /**
+             * By Account Id
+             * Format: uuid
+             */
+            by_account_id: string;
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /** Partner Name */
+            partner_name: string;
+            /** Mode */
+            mode: string;
+            /** Quantity */
+            quantity: number;
+            /** Held Before */
+            held_before: number;
+            /** Lines */
+            lines: components["schemas"]["WithdrawLine"][];
+            /** Remarks */
+            remarks: string;
+            /** Notify */
+            notify: boolean;
+            /** Notified */
+            notified: number;
+            /** Created By */
+            created_by: string | null;
         };
         /** Workspace */
         Workspace: {
@@ -32427,6 +32645,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["app__modules__inventory__router__LegacyResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    options_api_v1_inventory_withdrawals_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WithdrawOptions"];
+                };
+            };
+        };
+    };
+    history_api_v1_inventory_withdrawals_get: {
+        parameters: {
+            query?: {
+                partner_id?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WithdrawalOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_api_v1_inventory_withdrawals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WithdrawIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WithdrawResult"];
                 };
             };
             /** @description Validation Error */

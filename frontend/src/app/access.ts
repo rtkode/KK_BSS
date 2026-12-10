@@ -36,7 +36,8 @@ const WRITE_RIGHTS: [prefix: string, any: string[]][] = [
   ["/settings/appearance", ["branding.manage"]],
   ["/master-data/countries", ["masters.manage"]],
   ["/master-data/regions", ["masters.manage"]],
-  ["/inventory", ["inventory.manage"]],
+  // Partners change nothing here except taking stock back from accounts below (tenants.manage).
+  ["/inventory", ["inventory.manage", "tenants.manage"]],
   ["/network", ["tenants.manage", "tenants.rates", "modules.manage"]],
 ];
 
