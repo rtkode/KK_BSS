@@ -49,7 +49,16 @@ from app.models import (
 )
 from app.models.base import utcnow
 from app.models.partner import BILLING_MODELS, CONTACT_ROLES, SEGMENTS
-from app.services import audit, iam, partner_rates, partners, supplier_offline, tenants, wallets
+from app.services import (
+    audit,
+    branding_images,
+    iam,
+    partner_rates,
+    partners,
+    supplier_offline,
+    tenants,
+    wallets,
+)
 from app.services import suppliers as supplier_svc
 from app.services.media import MediaError, media_url, save_image
 from app.services.tenancy import TenantRuleError, ancestor_ids, can_access
@@ -1239,8 +1248,9 @@ def upload_logo(
 ) -> PartnerDetail:
     """Set the partner's logo (PNG, JPG or WebP).
 
-    While the partner's sign-in page still shows the logo it was given from the account above
-    (or none), the new logo goes on its sign-in page too.
+    Unless the partner has set its own logo under Branding, this becomes the logo of its admin
+    and sign-in page too. Logos it only copied from the account above (also an older logo of the
+    account above, and the dark-theme logo) make way, so the partner's own logo shows everywhere.
     """
     t = tenant_in_scope(db, ctx, tenant_id, below_only=True)
     data = file.file.read(settings.max_upload_bytes + 1)
@@ -1249,12 +1259,17 @@ def upload_logo(
     except MediaError as exc:
         raise _bad(str(exc)) from None
     b = db.get(Branding, t.id)
-    above = db.get(Branding, t.parent_id) if t.parent_id else None
-    if b is not None and b.logo_file in (None, t.logo_file, above.logo_file if above else None):
+    if b is not None and (
+        b.logo_file in (None, t.logo_file) or not branding_images.is_own(db, b, "logo_file")
+    ):
+        old = b.logo_file
         b.logo_file = name
-        # The dark-theme logo came from above too: drop it, so the partner's own logo shows.
-        if above is None or b.logo_dark_file == above.logo_dark_file:
+        branding_images.hand_down(db, t.id, "logo_file", old, name)
+        # A dark-theme logo copied from above would show on dark themes: drop it.
+        if b.logo_dark_file is not None and not branding_images.is_own(db, b, "logo_dark_file"):
+            old_dark = b.logo_dark_file
             b.logo_dark_file = None
+            branding_images.hand_down(db, t.id, "logo_dark_file", old_dark, None)
     t.logo_file = name
     _record(db, meta, ctx, t, "partner.logo_changed", {"logo": name})
     db.flush()
