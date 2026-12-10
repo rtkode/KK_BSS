@@ -5,7 +5,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from tests.conftest import Session, sign_in_new_user
+from sqlalchemy import update
+
+from app.models import Supplier
+from tests.conftest import Session, make_suppliers_active, sign_in_new_user
 from tests.test_inventory import _supplier, _their_file, _upload
 from tests.test_network import partner_with_admin
 
@@ -238,6 +241,9 @@ def test_core_modules_and_module_parts_switch_off(admin: Session) -> None:
 def test_suppliers_and_sim_stock_allocation(admin: Session) -> None:
     sid = _supplier(admin)
     assert _upload(admin, sid, _their_file(1, 10), apply=True).status_code == 200
+    # Only active suppliers can be given to a partner.
+    assert sid not in {s["id"] for s in _start(admin, "Early", "EARLY")["suppliers"]}
+    make_suppliers_active(admin, sid)
     p = _start(admin, "Roamly", "ROAMLY")
     pid = p["id"]
     choices = {s["id"]: s for s in p["suppliers"]}
@@ -248,6 +254,16 @@ def test_suppliers_and_sim_stock_allocation(admin: Session) -> None:
     assert admin.post(f"{API}/{pid}/stock/allocate", json=body).status_code == 422
     d = admin.put(f"{API}/{pid}/suppliers", json={"supplier_ids": [sid]}).json()
     assert [s["id"] for s in d["suppliers"] if s["assigned"]] == [sid]
+    # A supplier it already has can stay when saving, even once no longer active.
+    other = _supplier(admin, name="Other Net", code="OTHERNET", short_name="Other", aliases=[])
+    with admin.client.app.state.database.session() as db:  # type: ignore[attr-defined]
+        db.execute(update(Supplier).where(Supplier.id == sid).values(status="suspended"))
+        db.commit()
+    assert admin.put(f"{API}/{pid}/suppliers", json={"supplier_ids": [sid]}).status_code == 200
+    assert (
+        admin.put(f"{API}/{pid}/suppliers", json={"supplier_ids": [sid, other]}).status_code == 422
+    )
+    make_suppliers_active(admin, sid)
 
     pre = admin.post(f"{API}/{pid}/stock/allocate", json=body).json()
     assert (pre["matched"], pre["pool"], pre["applied"]) == (4, 10, False)
@@ -288,6 +304,7 @@ def test_suppliers_and_sim_stock_allocation(admin: Session) -> None:
 
 def test_partner_sees_only_its_own_sim_stock(admin: Session) -> None:
     sid = _supplier(admin)
+    make_suppliers_active(admin, sid)
     assert _upload(admin, sid, _their_file(1, 10), apply=True, unit_cost="2.00").status_code == 200
     pid, partner = partner_with_admin(admin, "Stockco", modules=["inventory"])
     admin.put(f"{API}/{pid}/suppliers", json={"supplier_ids": [sid]})

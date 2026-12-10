@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from tests.conftest import Session
+from tests.conftest import Session, make_suppliers_active
 from tests.test_catalogues import API as CATS
 from tests.test_catalogues import _body as cat_body
 from tests.test_storefronts import _shop_partner, make_zip, upload
@@ -57,15 +57,7 @@ def _setup(admin: Session) -> dict[str, Any]:
 
 def _make_active(admin: Session, sid: str) -> None:
     """The test suppliers are left in setup; a live supplier is what gets suspended."""
-    from sqlalchemy import update
-
-    from app.models import Supplier
-    from app.models.base import utcnow
-
-    with admin.client.app.state.database.session() as s:
-        s.execute(update(Supplier).where(Supplier.id == sid)
-                  .values(status="active", activated_at=utcnow()))  # fmt: skip
-        s.commit()
+    make_suppliers_active(admin, sid)
 
 
 def _plans(admin: Session, slug: str, iso: str) -> list[str]:

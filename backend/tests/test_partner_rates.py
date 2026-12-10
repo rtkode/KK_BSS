@@ -10,7 +10,7 @@ from typing import Any
 
 from openpyxl import load_workbook
 
-from tests.conftest import Session
+from tests.conftest import Session, make_suppliers_active
 from tests.test_network import make_tenant, partner_with_admin
 from tests.test_partners import _onboard, _start
 from tests.test_supplier_rates import LIVE, _supplier
@@ -32,6 +32,7 @@ COSTS = (
 def _priced_supplier(admin: Session, content: str = COSTS, **changes: Any) -> str:
     sid = _supplier(admin, **changes)
     _publish(admin, sid, content)
+    make_suppliers_active(admin, sid)
     return sid
 
 
@@ -268,6 +269,7 @@ def test_sub_partner_costs_come_from_the_parent_card(admin: Session) -> None:
 
 def test_starting_card_needs_rates_in_force(admin: Session) -> None:
     sid = _supplier(admin)  # no rate card at all
+    make_suppliers_active(admin, sid)
     pid = _partner(admin, sid)
     r = admin.post(f"{API}/{pid}/rate-cards", json={"supplier_ids": [sid]})
     assert r.status_code == 422 and "no rates" in r.text

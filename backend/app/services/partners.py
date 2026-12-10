@@ -16,8 +16,8 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from sqlalchemy import delete, func, insert, select, update
-from sqlalchemy.orm import Session
+from sqlalchemy import delete, func, insert, or_, select, update
+from sqlalchemy.orm import Session, aliased
 
 from app.core import catalog
 from app.models import (
@@ -222,26 +222,27 @@ def _write(db: Session, tenant_id: uuid.UUID, key: str, level: str) -> None:
 def available_suppliers(db: Session, parent: Tenant) -> list[Supplier]:
     """Suppliers an account under `parent` can be given.
 
-    Under the platform: every supplier that is active or still being set up (stock can already
-    be loaded from one being set up); suspended and inactive suppliers can't be given out.
-    An S2P itself is never given out; its profiles are, one profile of each S2P at most.
+    Only active suppliers can be picked (rajivt rule, 2026-12-10): ones still being set up,
+    suspended or inactive are not listed. An S2P itself is never given out; its profiles are,
+    one profile of each S2P at most, and only while the S2P itself is active too.
+    Under the platform that is every such supplier; further down, those the account above has.
     """
-    if parent.type is TenantType.PLATFORM:
-        return list(
-            db.scalars(
-                select(Supplier)
-                .where(Supplier.status.in_(("active", "draft")), Supplier.kind != "s2p")
-                .order_by(Supplier.name)
-            )
+    s2p = aliased(Supplier)
+    q = (
+        select(Supplier)
+        .outerjoin(s2p, s2p.id == Supplier.parent_id)
+        .where(
+            Supplier.status == "active",
+            Supplier.kind != "s2p",
+            or_(Supplier.parent_id.is_(None), s2p.status == "active"),
         )
-    return list(
-        db.scalars(
-            select(Supplier)
-            .join(TenantSupplier, TenantSupplier.supplier_id == Supplier.id)
-            .where(TenantSupplier.tenant_id == parent.id)
-            .order_by(Supplier.name)
-        )
+        .order_by(Supplier.name)
     )
+    if parent.type is not TenantType.PLATFORM:
+        q = q.join(TenantSupplier, TenantSupplier.supplier_id == Supplier.id).where(
+            TenantSupplier.tenant_id == parent.id
+        )
+    return list(db.scalars(q))
 
 
 def assigned_supplier_ids(db: Session, tenant_id: uuid.UUID) -> set[str]:
@@ -257,7 +258,9 @@ def set_suppliers(
     parent = db.get(Tenant, tenant.parent_id) if tenant.parent_id else None
     if parent is None:
         raise PartnerRuleError("The platform has every supplier.")
-    allowed = {s.id for s in available_suppliers(db, parent)}
+    have = assigned_supplier_ids(db, tenant.id)
+    # Suppliers it already has may stay even if no longer active; new picks must be active.
+    allowed = {s.id for s in available_suppliers(db, parent)} | have
     wanted = set(supplier_ids)
     if bad := wanted - allowed:
         raise PartnerRuleError(f"Not available to the account above: {len(bad)} supplier(s).")
@@ -268,7 +271,6 @@ def set_suppliers(
     ]
     if len(parents) != len(set(parents)):
         raise PartnerRuleError("Pick one profile of each SIM service provider.")
-    have = assigned_supplier_ids(db, tenant.id)
     added, removed = wanted - have, have - wanted
     for sid in added:
         db.add(TenantSupplier(tenant_id=tenant.id, supplier_id=sid, created_by=actor))

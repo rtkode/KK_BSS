@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from tests.conftest import Session
+from tests.conftest import Session, make_suppliers_active
 from tests.test_inventory import _supplier, _upload, iccid
 from tests.test_partners import API as PARTNERS
 from tests.test_partners import _start
@@ -135,6 +135,10 @@ def test_partner_gets_one_profile_per_s2p(admin: Session) -> None:
     s2p, pid, _, _ = _setup(admin)
     r = admin.post(f"{API}/{s2p['id']}/profiles", json={"name": "Europe"})
     p2 = r.json()["profiles"][1]["id"]
+    # Only active suppliers are offered, and a profile only while its S2P is active.
+    make_suppliers_active(admin, pid, p2)
+    assert pid not in {c["id"] for c in _start(admin, "Early", "EARLY")["suppliers"]}
+    make_suppliers_active(admin, s2p["id"])
     p = _start(admin, "Roamly", "ROAMLY")
     choices = {c["id"]: c for c in p["suppliers"]}
     assert s2p["id"] not in choices

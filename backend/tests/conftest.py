@@ -184,3 +184,16 @@ def complete_first_login(client: TestClient) -> Session:
 @pytest.fixture
 def admin(client: TestClient) -> Session:
     return complete_first_login(client)
+
+
+def make_suppliers_active(admin: Session, *ids: str) -> None:
+    """Test suppliers are left in setup; only active ones can be given to a partner."""
+    from sqlalchemy import update
+
+    from app.models import Supplier
+    from app.models.base import utcnow
+
+    with admin.client.app.state.database.session() as s:  # type: ignore[attr-defined]
+        s.execute(update(Supplier).where(Supplier.id.in_(ids))
+                  .values(status="active", activated_at=utcnow()))  # fmt: skip
+        s.commit()
