@@ -216,11 +216,20 @@ def active_rate_card(db: Session, tenant_id: uuid.UUID) -> PartnerRateCard | Non
     return pr.active_card(db, tenant_id)
 
 
-def list_catalogues(db: Session, tenant_id: uuid.UUID) -> list[PartnerCatalogue]:
+# A killed catalogue is retired for good: off sale, out of every list, and kept only to be
+# looked at (and copied) in its account's Killed section. Plans already sold on it keep working.
+KILLED = "killed"
+
+
+def list_catalogues(
+    db: Session, tenant_id: uuid.UUID, *, killed: bool = False
+) -> list[PartnerCatalogue]:
+    """The account's catalogues; killed ones only when `killed` (then only those)."""
+    is_killed = PartnerCatalogue.status == KILLED
     return list(
         db.scalars(
             select(PartnerCatalogue)
-            .where(PartnerCatalogue.tenant_id == tenant_id)
+            .where(PartnerCatalogue.tenant_id == tenant_id, is_killed if killed else ~is_killed)
             .order_by(PartnerCatalogue.sort_order, PartnerCatalogue.name)
         )
     )

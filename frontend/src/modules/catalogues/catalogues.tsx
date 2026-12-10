@@ -166,7 +166,7 @@ export function MarginChip({ m, className }: { m: number | null | undefined; cla
 
 export function CatalogueStatus({ status }: { status: string }) {
   const t = useT();
-  const tone = ({ active: "green", draft: "amber", inactive: "slate" } as const)[status as "active"] ?? "slate";
+  const tone = ({ active: "green", draft: "amber", inactive: "slate", killed: "red" } as const)[status as "active"] ?? "slate";
   return <Badge tone={tone}>{t(`catalogues.status.${status}`)}</Badge>;
 }
 

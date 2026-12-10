@@ -107,7 +107,8 @@ def partner_hub(tenant_id: uuid.UUID, db: DbDep, ctx: ViewCtx) -> PartnerHub:
 
     if can("catalogue.view"):
         out.catalogues = HubCount(
-            total=count(PartnerCatalogue, PartnerCatalogue.tenant_id == t.id),
+            total=count(PartnerCatalogue, PartnerCatalogue.tenant_id == t.id,
+                        PartnerCatalogue.status != "killed"),
             active=count(PartnerCatalogue, PartnerCatalogue.tenant_id == t.id,
                          PartnerCatalogue.status == "active"),
         )  # fmt: skip

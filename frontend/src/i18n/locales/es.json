@@ -5037,7 +5037,8 @@
     "status": {
       "active": "A la venta",
       "draft": "Borrador",
-      "inactive": "Retirado"
+      "inactive": "Retirado",
+      "killed": "Eliminado"
     },
     "kind": {
       "single": "Un país",
@@ -5457,7 +5458,38 @@
     "supplierDataOnly": "solo datos",
     "oneSupplierHint": "Un catálogo usa un solo proveedor. Para vender los planes de otro proveedor, crea otro catálogo.",
     "extrasBlocked_one": "{count} plan con voz/SMS que el proveedor no ofrece",
-    "extrasBlocked_other": "{count} planes con voz/SMS que el proveedor no ofrece"
+    "extrasBlocked_other": "{count} planes con voz/SMS que el proveedor no ofrece",
+    "kill": {
+      "button": "Eliminar para siempre",
+      "title": "¿Eliminar este catálogo?",
+      "intro": "Al eliminar {name} lo retiras para siempre. No se podrá volver a poner a la venta ni cambiar.",
+      "introLive": "{name} está a la venta. Al eliminarlo sale de tu tienda al instante y queda retirado para siempre: no se podrá volver a poner a la venta ni cambiar.",
+      "after": "Pasa a la sección Eliminados, donde solo se puede ver o copiar como un nuevo borrador.",
+      "plans": "Planes a la venta",
+      "countries": "Países",
+      "customers": "Planes de clientes",
+      "lostTitle_one": "{count} país se quedará sin nada a la venta",
+      "lostTitle_other": "{count} países se quedarán sin nada a la venta",
+      "shopTitle": "Tienda",
+      "shopLeft_one": "mantiene {count} catálogo más a la venta",
+      "shopLeft_other": "mantiene {count} catálogos más a la venta",
+      "shopEmpty": "se quedará sin catálogos a la venta",
+      "shopClosed": "cerrada a los clientes ahora",
+      "promosTitle": "Las promociones que lo incluyen dejan de aplicarse a él",
+      "customersKeep_one": "{count} plan que los clientes ya compraron sigue funcionando. Solo se detienen las nuevas ventas.",
+      "customersKeep_other": "{count} planes que los clientes ya compraron siguen funcionando. Solo se detienen las nuevas ventas.",
+      "noCustomers": "Ningún cliente tiene un plan de este catálogo.",
+      "typeName": "Escribe el nombre del catálogo para confirmar: {name}",
+      "agree": "Estoy autorizado a eliminar este catálogo para siempre.",
+      "go": "Eliminar catálogo",
+      "banner": "Eliminado por {who} el {when}. Este catálogo es solo de lectura. Cópialo para empezar un nuevo borrador.",
+      "bannerNoWho": "Eliminado el {when}. Este catálogo es solo de lectura. Cópialo para empezar un nuevo borrador.",
+      "tabActive": "Catálogos",
+      "tabKilled": "Eliminados · {count}",
+      "killedHint": "Los catálogos eliminados están retirados para siempre. No están a la venta y son solo de lectura; abre uno para verlo o copiarlo como un nuevo borrador.",
+      "noneKilled": "No hay catálogos eliminados.",
+      "killedOn": "Eliminado {when}"
+    }
   },
   "promos": {
     "title": "Promociones",

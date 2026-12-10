@@ -20,16 +20,19 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.deps import DbDep, MetaDep, SessionContext, require, tenant_in_scope
 from app.models import (
     CatalogueBundle,
+    CustomerService,
     GeoCountry,
     GeoRegion,
     PartnerCatalogue,
     PartnerRateCard,
+    Promotion,
+    Storefront,
     Supplier,
     Tenant,
     TenantStatus,
@@ -39,6 +42,7 @@ from app.models.catalogue import BUNDLE_SERVICES
 from app.services import audit, partners, supplier_offline
 from app.services import catalogues as svc
 from app.services import partner_rates as pr
+from app.services import storefronts as shops
 from app.services import suppliers as supplier_svc
 from app.services import tokens as token_svc
 from app.services.media import media_url
@@ -103,6 +107,7 @@ class AccountRow(BaseModel):
     countries: int = 0  # countries covered by catalogues on sale
     below_cost: int = 0  # bundles on sale priced under their cost
     logo_url: str | None = None
+    killed: int = 0  # killed catalogues (not counted in `catalogues`)
 
 
 class RateCardRef(BaseModel):
@@ -226,6 +231,8 @@ class CataloguesOut(BaseModel):
     catalogues: list[CatalogueSummary]
     can_manage: bool
     tokens: TokenRateOut | None = None
+    # Killed catalogues: shown only in the account's Killed section, view only.
+    killed: list[CatalogueSummary] = Field(default_factory=list)
     # Per country two suppliers sell, the supplier the shop shows (see /catalogues/defaults).
     defaults: dict[str, str] = Field(default_factory=dict)
 
@@ -343,6 +350,12 @@ class ConfirmLiveIn(BaseModel):
 
 
 # ---------------------------------------------------------------- helpers
+
+
+def _not_killed(c: PartnerCatalogue) -> None:
+    """A killed catalogue is view only: nothing about it can change any more."""
+    if c.status == svc.KILLED:
+        raise _bad("This catalogue was killed. It can only be viewed, or copied as a new draft.")
 
 
 def _need_live_confirm(c: PartnerCatalogue, confirmed: bool) -> None:
@@ -857,7 +870,11 @@ def accounts(db: DbDep, ctx: ViewCtx) -> list[AccountRow]:
         PartnerCatalogue.countries,
     ).where(PartnerCatalogue.tenant_id.in_(ids_))  # fmt: skip
     for cid, tid, st, iso in db.execute(cat_rows).tuples():
-        s = stats.setdefault(tid, {"n": 0, "on": 0, "draft": 0, "b": 0, "below": 0, "iso": set()})
+        s = stats.setdefault(tid, {"n": 0, "on": 0, "draft": 0, "b": 0, "below": 0, "iso": set(),
+                                   "killed": 0})  # fmt: skip
+        if st == svc.KILLED:
+            s["killed"] += 1
+            continue
         s["n"] += 1
         if st == "active":
             s["on"] += 1
@@ -878,7 +895,8 @@ def accounts(db: DbDep, ctx: ViewCtx) -> list[AccountRow]:
     for t in rows:
         card = cards.get(t.id)
         parent = by_id.get(t.parent_id) if t.parent_id else None
-        s = stats.get(t.id, {"n": 0, "on": 0, "draft": 0, "b": 0, "below": 0, "iso": set()})
+        s = stats.get(t.id, {"n": 0, "on": 0, "draft": 0, "b": 0, "below": 0, "iso": set(),
+                             "killed": 0})  # fmt: skip
         out.append(AccountRow(
             id=t.id, name=t.name, type=t.type.value, status=t.status,
             parent_name=parent.name if parent and parent.type is not TenantType.PLATFORM else None,
@@ -887,6 +905,7 @@ def accounts(db: DbDep, ctx: ViewCtx) -> list[AccountRow]:
             rate_card=_card_label(card),
             catalogues=s["n"], on_sale=s["on"], drafts=s["draft"], bundles=s["b"],
             countries=len(s["iso"]), below_cost=s["below"], logo_url=media_url(t.logo_file),
+            killed=s["killed"],
         ))  # fmt: skip
     out.sort(key=lambda a: (not a.own, a.name.lower()))
     return out
@@ -915,9 +934,11 @@ def list_all(db: DbDep, ctx: ViewCtx, tenant_id: uuid.UUID | None = None) -> Cat
             own=t.id == ctx.user.tenant_id,
             rate_card=f"v{rc.card.version}" if rc.card else None, catalogues=len(rows),
             logo_url=media_url(t.logo_file),
+            killed=len(svc.list_catalogues(db, t.id, killed=True)),
         ),
         rate_card=_card_ref(rc.card), suppliers=sups,
         catalogues=[_summary(c, rc) for c in rows],
+        killed=[_summary(c, rc) for c in svc.list_catalogues(db, t.id, killed=True)],
         can_manage="catalogue.manage" in ctx.permissions,
         tokens=_token_rate(db, t.id, rc.card.currency if rc.card else None),
         defaults=svc.country_defaults(db, t.id),
@@ -1112,6 +1133,7 @@ def change_plans(body: PlansIn, db: DbDep, ctx: ManageCtx, meta: MetaDep,
         c = cats.get(ch.catalogue_id) or db.get(PartnerCatalogue, ch.catalogue_id)
         if c is None or c.tenant_id != t.id:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+        _not_killed(c)
         cats[c.id] = c
     live = [c for c in cats.values() if c.status == "active"]
     if live:
@@ -1249,6 +1271,7 @@ def get_one(catalogue_id: str, db: DbDep, ctx: ViewCtx) -> CatalogueDetail:
 def save(catalogue_id: str, body: CatalogueIn, db: DbDep, ctx: ManageCtx,
          meta: MetaDep) -> CatalogueDetail:  # fmt: skip
     c, t = _catalogue(db, ctx, catalogue_id)
+    _not_killed(c)
     live = c.status == "active"
     if live:
         _need_live_confirm(c, body.confirm_live)
@@ -1267,6 +1290,7 @@ def set_status(catalogue_id: str, body: CatalogueStatusIn, db: DbDep, ctx: Manag
                meta: MetaDep) -> CatalogueDetail:  # fmt: skip
     """Put a catalogue on sale (active), take it off sale (inactive) or back to draft."""
     c, t = _catalogue(db, ctx, catalogue_id)
+    _not_killed(c)
     rc = _Ctx(db, t)
     before = _snap(c)
     if body.status == "active":
@@ -1299,6 +1323,7 @@ def recost(catalogue_id: str, db: DbDep, ctx: ManageCtx, meta: MetaDep,
            body: ConfirmLiveIn | None = None) -> Recosted:  # fmt: skip
     """Take every bundle's cost again from today's rate card; prices set by a margin follow."""
     c, t = _catalogue(db, ctx, catalogue_id)
+    _not_killed(c)
     if c.status == "active":  # prices set by a margin change on sale
         _need_live_confirm(c, body is not None and body.confirm_live)
     rc = _Ctx(db, t)
@@ -1348,8 +1373,105 @@ def copy(catalogue_id: str, db: DbDep, ctx: ManageCtx, meta: MetaDep) -> Catalog
 @router.delete("/{catalogue_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete(catalogue_id: str, db: DbDep, ctx: ManageCtx, meta: MetaDep) -> None:
     c, _ = _catalogue(db, ctx, catalogue_id)
+    _not_killed(c)  # kept as the record of what was sold on it
     if c.status == "active":
         raise _bad("Take the catalogue off sale before deleting it.")
     _record(db, meta, ctx, c, "catalogue.deleted", _snap(c))
     db.delete(c)
     db.commit()
+
+
+# ---------------------------------------------------------------- kill
+
+
+class KillShop(BaseModel):
+    name: str
+    open: bool  # open to customers now
+    catalogues_left: int  # the account's other catalogues still on sale
+
+
+class KillImpact(BaseModel):
+    """What killing a catalogue does, shown before the firm confirmation."""
+
+    name: str
+    status: str
+    on_sale: bool
+    plans: int  # plans on sale in it (bundles switched on)
+    countries: list[str]
+    # Countries the account would no longer sell anywhere (only when it is on sale now).
+    countries_lost: list[str]
+    shop: KillShop | None
+    # Plans customers already hold from it: they keep working.
+    customer_plans: int
+    promotions: list[str]  # promotions that name it (they stop applying to it)
+
+
+class KillIn(BaseModel):
+    name: str  # the catalogue's name, typed in
+    authorised: bool = False
+
+
+ENDED_SERVICES = ("cancelled", "expired")
+
+
+def _kill_impact(db: Session, c: PartnerCatalogue) -> KillImpact:
+    on = c.status == "active"
+    mine = set(c.countries or [])
+    others = [x for x in svc.list_catalogues(db, c.tenant_id)
+              if x.status == "active" and x.id != c.id]  # fmt: skip
+    still = {i for x in others for i in (x.countries or [])}
+    shop = None
+    sf = db.get(Storefront, c.tenant_id)
+    t = db.get(Tenant, c.tenant_id)
+    if sf is not None and t is not None:
+        shop = KillShop(name=sf.display_name or t.name, open=shops.is_open(db, shops.Shop(sf, t)),
+                        catalogues_left=len(others))  # fmt: skip
+    held = db.scalar(select(func.count()).select_from(CustomerService).where(
+        CustomerService.catalogue_id == c.id,
+        CustomerService.status.not_in(ENDED_SERVICES))) or 0  # fmt: skip
+    promos = [p.name for p in db.scalars(select(Promotion).where(
+        Promotion.tenant_id == c.tenant_id, Promotion.status != "archived"))
+        if c.id in (p.catalogue_ids or [])]  # fmt: skip
+    return KillImpact(
+        name=c.name, status=c.status, on_sale=on,
+        plans=sum(1 for b in c.bundles if b.is_active) if on else 0,
+        countries=sorted(mine), countries_lost=sorted(mine - still) if on else [],
+        shop=shop if on else None, customer_plans=held, promotions=sorted(promos),
+    )  # fmt: skip
+
+
+@router.get("/{catalogue_id}/kill", response_model=KillImpact)
+def kill_impact(catalogue_id: str, db: DbDep, ctx: ManageCtx) -> KillImpact:
+    """What killing the catalogue would take offline, for the confirmation."""
+    c, _ = _catalogue(db, ctx, catalogue_id)
+    _not_killed(c)
+    return _kill_impact(db, c)
+
+
+@router.post("/{catalogue_id}/kill", response_model=CatalogueDetail)
+def kill(catalogue_id: str, body: KillIn, db: DbDep, ctx: ManageCtx,
+         meta: MetaDep) -> CatalogueDetail:  # fmt: skip
+    """Retire the catalogue for good: off sale in the shop, gone from every list but the account's
+    Killed section, and view only. Needs the name typed in and the "authorised" tick. Plans
+    customers already bought on it keep working."""
+    c, t = _catalogue(db, ctx, catalogue_id)
+    _not_killed(c)
+    if body.name.strip().casefold() != c.name.strip().casefold():
+        raise _bad("Type the catalogue's name to kill it.")
+    if not body.authorised:
+        raise _bad("Confirm you're authorised to kill this catalogue.")
+    before = _snap(c)
+    impact = _kill_impact(db, c)
+    c.status = svc.KILLED
+    c.is_popular = c.is_favorite = False
+    c.updated_by = ctx.user.email
+    db.flush()
+    audit.record(
+        db, action="catalogue.killed", meta=meta, tenant_id=c.tenant_id,
+        actor_user_id=ctx.user.id, actor_email=ctx.user.email,
+        entity_type="partner_catalogue", entity_id=c.id,
+        before=before, after={**_snap(c), "was_on_sale": impact.on_sale,
+                              "customer_plans": impact.customer_plans},
+    )  # fmt: skip
+    db.commit()
+    return _detail(c, _Ctx(db, t), ctx)

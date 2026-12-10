@@ -1,7 +1,7 @@
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle, ArrowLeft, ArrowRight, Check as CheckIcon, Copy, Heart, ImageOff, MessageSquare, Phone, PhoneIncoming, Plus, RefreshCw, Rocket, Save,
-  Search, Star, Trash2, Wand2, Wifi, X,
+  Search, Skull, Star, Trash2, Wand2, Wifi, X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -17,6 +17,7 @@ import {
   sizeLabel, useBaseRates, useCatalogue, useCatalogues, type Avgs, type CatalogueDetail, type CountryRate, type Kind, type PriceRule,
   type RateKey, type Service,
 } from "./catalogues";
+import { KillConfirm, killedOn } from "./KillConfirm";
 import { LiveConfirm, liveChanges, type LiveKind } from "./LiveConfirm";
 
 type Form = {
@@ -108,7 +109,11 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
     const n = Number(params.get("step"));
     return Number.isInteger(n) && n >= 0 && n <= 4 ? n : detail ? 4 : 0;
   });
-  const manage = detail ? detail.can_manage : ctx.can_manage;
+  const killed = detail?.status === "killed";
+  // A killed catalogue is view only; it can still be copied as a new draft.
+  const canManage = detail ? detail.can_manage : ctx.can_manage;
+  const manage = canManage && !killed;
+  const [askKill, setAskKill] = useState(false);
   const currency = ctx.rate_card?.currency ?? "";
 
   const rates = useBaseRates(tenantId, form.supplier_id);
@@ -266,6 +271,10 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
     mutationFn: () => call(api.POST("/api/v1/catalogues/{catalogue_id}/copy", { params: { path: { catalogue_id: detail!.id } } })),
     onSuccess: (c) => { void qc.invalidateQueries({ queryKey: catKeys.all }); nav(`/catalogues/${c.id}?step=${LAST}`); }, onError: fail,
   });
+  const kill = useMutation({
+    mutationFn: (typed: string) => call(api.POST("/api/v1/catalogues/{catalogue_id}/kill", { params: { path: { catalogue_id: detail!.id } }, body: { name: typed, authorised: true } })),
+    onSuccess: (c) => { setAskKill(false); setError(null); setDirty(false); after(c); }, onError: (e: Error) => setError(e.message),
+  });
   const remove = useMutation({
     mutationFn: () => call(api.DELETE("/api/v1/catalogues/{catalogue_id}", { params: { path: { catalogue_id: detail!.id } } })),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: catKeys.all }); nav(`/catalogues?tenant=${tenantId}`); }, onError: fail,
@@ -359,19 +368,26 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
             </div>
           </div>
         </div>
-        {manage && detail && (
+        {canManage && detail && (
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" busy={copy.isPending} onClick={() => copy.mutate()}><Copy className="size-4" />{t("catalogues.editor.copy")}</Button>
-            {detail.status !== "active" && <Button variant="secondary" onClick={() => setAskDelete(true)}><Trash2 className="size-4" />{t("catalogues.editor.delete")}</Button>}
+            {!killed && detail.status !== "active" && <Button variant="secondary" onClick={() => setAskDelete(true)}><Trash2 className="size-4" />{t("catalogues.editor.delete")}</Button>}
+            {!killed && <Button variant="danger" onClick={() => { setError(null); setAskKill(true); }}><Skull className="size-4" />{t("catalogues.kill.button")}</Button>}
           </div>
         )}
       </div>
 
       <Stepper step={step} summaries={summaries} done={(i) => problems[i] == null && i < LAST} reachable={reachable} onPick={go} />
 
-      {error && <div className="mb-4"><Alert>{error}</Alert></div>}
+      {killed && detail && (
+        <div className="mb-4 flex items-start gap-3 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-900 ring-1 ring-red-200" data-testid="killed-banner">
+          <Skull className="mt-0.5 size-4 shrink-0 text-red-600" />
+          <span>{detail.updated_by ? t("catalogues.kill.banner", { who: detail.updated_by, when: killedOn(detail.updated_at) }) : t("catalogues.kill.bannerNoWho", { when: killedOn(detail.updated_at) })}</span>
+        </div>
+      )}
+      {error && !askKill && <div className="mb-4"><Alert>{error}</Alert></div>}
       {!ctx.rate_card && <div className="mb-4"><Alert>{t("catalogues.noCard", { name: ctx.account.name })}</Alert></div>}
-      {drift > 0 && (
+      {drift > 0 && !killed && (
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-sky-50 px-4 py-3 text-sm text-sky-900 ring-1 ring-sky-200">
           <AlertTriangle className="size-4 shrink-0" />
           <span className="flex-1">{t("catalogues.editor.drift", { count: drift })}</span>
@@ -454,6 +470,10 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
             else if (ask === "publish") status.mutate({ status: "active", confirm: below > 0, live: true });
             else save.mutate(true);
           }} />
+      )}
+      {askKill && detail && (
+        <KillConfirm id={detail.id} name={detail.name} busy={kill.isPending} error={error}
+          onClose={() => { setAskKill(false); setError(null); }} onConfirm={(typed) => { setError(null); kill.mutate(typed); }} />
       )}
       {askDelete && detail && (
         <Modal title={t("catalogues.editor.deleteTitle")} onClose={() => setAskDelete(false)}>

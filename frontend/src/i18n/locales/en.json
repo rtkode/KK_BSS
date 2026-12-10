@@ -4769,7 +4769,8 @@
     "status": {
       "active": "On sale",
       "draft": "Draft",
-      "inactive": "Off sale"
+      "inactive": "Off sale",
+      "killed": "Killed"
     },
     "kind": {
       "single": "Single country",
@@ -5189,7 +5190,38 @@
     "supplierDataOnly": "data only",
     "oneSupplierHint": "A catalogue is built on one supplier. To sell another supplier's plans, make another catalogue.",
     "extrasBlocked_one": "{count} bundle has voice/SMS the supplier can't carry",
-    "extrasBlocked_other": "{count} bundles have voice/SMS the supplier can't carry"
+    "extrasBlocked_other": "{count} bundles have voice/SMS the supplier can't carry",
+    "kill": {
+      "button": "Kill",
+      "title": "Kill this catalogue?",
+      "intro": "Killing {name} retires it for good. It can't be put back on sale or changed again.",
+      "introLive": "{name} is on sale. Killing it takes it out of your shop straight away and retires it for good: it can't be put back on sale or changed again.",
+      "after": "It moves to the Killed section, where it can only be viewed or copied as a new draft.",
+      "plans": "Plans on sale",
+      "countries": "Countries",
+      "customers": "Customer plans held",
+      "lostTitle_one": "{count} country will have nothing on sale",
+      "lostTitle_other": "{count} countries will have nothing on sale",
+      "shopTitle": "Shop",
+      "shopLeft_one": "keeps {count} other catalogue on sale",
+      "shopLeft_other": "keeps {count} other catalogues on sale",
+      "shopEmpty": "will have no catalogue on sale",
+      "shopClosed": "closed to customers now",
+      "promosTitle": "Promotions that name it stop applying to it",
+      "customersKeep_one": "{count} plan customers already bought from it keeps working. Only new sales stop.",
+      "customersKeep_other": "{count} plans customers already bought from it keep working. Only new sales stop.",
+      "noCustomers": "No customer holds a plan from it.",
+      "typeName": "Type the catalogue name to confirm: {name}",
+      "agree": "I'm authorised to kill this catalogue for good.",
+      "go": "Kill catalogue",
+      "banner": "Killed by {who} on {when}. This catalogue is view only. Copy it to start a new draft from it.",
+      "bannerNoWho": "Killed on {when}. This catalogue is view only. Copy it to start a new draft from it.",
+      "tabActive": "Catalogues",
+      "tabKilled": "Killed · {count}",
+      "killedHint": "Killed catalogues are retired for good. They are off sale and view only; open one to look at it or copy it as a new draft.",
+      "noneKilled": "No killed catalogues.",
+      "killedOn": "Killed {when}"
+    }
   },
   "promos": {
     "title": "Promotions",

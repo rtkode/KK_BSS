@@ -2642,6 +2642,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalogues/{catalogue_id}/kill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kill Impact
+         * @description What killing the catalogue would take offline, for the confirmation.
+         */
+        get: operations["kill_impact_api_v1_catalogues__catalogue_id__kill_get"];
+        put?: never;
+        /**
+         * Kill
+         * @description Retire the catalogue for good: off sale in the shop, gone from every list but the account's
+         *     Killed section, and view only. Needs the name typed in and the "authorised" tick. Plans
+         *     customers already bought on it keep working.
+         */
+        post: operations["kill_api_v1_catalogues__catalogue_id__kill_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/promotions/accounts": {
         parameters: {
             query?: never;
@@ -7956,6 +7982,11 @@ export interface components {
             below_cost: number;
             /** Logo Url */
             logo_url?: string | null;
+            /**
+             * Killed
+             * @default 0
+             */
+            killed: number;
         };
         /** AccountTokensOut */
         AccountTokensOut: {
@@ -10765,6 +10796,8 @@ export interface components {
             /** Can Manage */
             can_manage: boolean;
             tokens?: components["schemas"]["TokenRateOut"] | null;
+            /** Killed */
+            killed?: components["schemas"]["CatalogueSummary"][];
             /** Defaults */
             defaults?: {
                 [key: string]: string;
@@ -14261,15 +14294,37 @@ export interface components {
             /** Progress Bytes */
             progress_bytes: number;
         };
-        /** KillIn */
-        KillIn: {
-            /** Pid */
-            pid: number;
-            /**
-             * Connection
-             * @default false
-             */
-            connection: boolean;
+        /**
+         * KillImpact
+         * @description What killing a catalogue does, shown before the firm confirmation.
+         */
+        KillImpact: {
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** On Sale */
+            on_sale: boolean;
+            /** Plans */
+            plans: number;
+            /** Countries */
+            countries: string[];
+            /** Countries Lost */
+            countries_lost: string[];
+            shop: components["schemas"]["KillShop"] | null;
+            /** Customer Plans */
+            customer_plans: number;
+            /** Promotions */
+            promotions: string[];
+        };
+        /** KillShop */
+        KillShop: {
+            /** Name */
+            name: string;
+            /** Open */
+            open: boolean;
+            /** Catalogues Left */
+            catalogues_left: number;
         };
         /** KycReview */
         KycReview: {
@@ -21675,6 +21730,16 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** KillIn */
+        app__modules__catalogues__router__KillIn: {
+            /** Name */
+            name: string;
+            /**
+             * Authorised
+             * @default false
+             */
+            authorised: boolean;
+        };
         /** DayPoint */
         app__modules__dashboard__router__DayPoint: {
             /**
@@ -21855,6 +21920,16 @@ export interface components {
             country: string;
             /** Messages */
             messages: string[];
+        };
+        /** KillIn */
+        app__modules__system__db_admin_router__KillIn: {
+            /** Pid */
+            pid: number;
+            /**
+             * Connection
+             * @default false
+             */
+            connection: boolean;
         };
         /** ModuleState */
         app__modules__system__router__ModuleState: {
@@ -23903,7 +23978,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["KillIn"];
+                "application/json": components["schemas"]["app__modules__system__db_admin_router__KillIn"];
             };
         };
         responses: {
@@ -27076,6 +27151,72 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kill_impact_api_v1_catalogues__catalogue_id__kill_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                catalogue_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KillImpact"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kill_api_v1_catalogues__catalogue_id__kill_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                catalogue_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__catalogues__router__KillIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -2963,7 +2963,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/KillIn"
+                "$ref": "#/components/schemas/app__modules__system__db_admin_router__KillIn"
               }
             }
           },
@@ -7857,6 +7857,100 @@
         ],
         "responses": {
           "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalogues/{catalogue_id}/kill": {
+      "get": {
+        "tags": [
+          "catalogues"
+        ],
+        "summary": "Kill Impact",
+        "description": "What killing the catalogue would take offline, for the confirmation.",
+        "operationId": "kill_impact_api_v1_catalogues__catalogue_id__kill_get",
+        "parameters": [
+          {
+            "name": "catalogue_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Catalogue Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KillImpact"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "catalogues"
+        ],
+        "summary": "Kill",
+        "description": "Retire the catalogue for good: off sale in the shop, gone from every list but the account's\nKilled section, and view only. Needs the name typed in and the \"authorised\" tick. Plans\ncustomers already bought on it keep working.",
+        "operationId": "kill_api_v1_catalogues__catalogue_id__kill_post",
+        "parameters": [
+          {
+            "name": "catalogue_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Catalogue Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__modules__catalogues__router__KillIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
@@ -26286,6 +26380,11 @@
               }
             ],
             "title": "Logo Url"
+          },
+          "killed": {
+            "type": "integer",
+            "title": "Killed",
+            "default": 0
           }
         },
         "type": "object",
@@ -35153,6 +35252,13 @@
                 "type": "null"
               }
             ]
+          },
+          "killed": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogueSummary"
+            },
+            "type": "array",
+            "title": "Killed"
           },
           "defaults": {
             "additionalProperties": {
@@ -46517,24 +46623,97 @@
         ],
         "title": "JobOut"
       },
-      "KillIn": {
+      "KillImpact": {
         "properties": {
-          "pid": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "Pid"
+          "name": {
+            "type": "string",
+            "title": "Name"
           },
-          "connection": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "on_sale": {
             "type": "boolean",
-            "title": "Connection",
-            "default": false
+            "title": "On Sale"
+          },
+          "plans": {
+            "type": "integer",
+            "title": "Plans"
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries"
+          },
+          "countries_lost": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries Lost"
+          },
+          "shop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KillShop"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "customer_plans": {
+            "type": "integer",
+            "title": "Customer Plans"
+          },
+          "promotions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Promotions"
           }
         },
         "type": "object",
         "required": [
-          "pid"
+          "name",
+          "status",
+          "on_sale",
+          "plans",
+          "countries",
+          "countries_lost",
+          "shop",
+          "customer_plans",
+          "promotions"
         ],
-        "title": "KillIn"
+        "title": "KillImpact",
+        "description": "What killing a catalogue does, shown before the firm confirmation."
+      },
+      "KillShop": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open"
+          },
+          "catalogues_left": {
+            "type": "integer",
+            "title": "Catalogues Left"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "open",
+          "catalogues_left"
+        ],
+        "title": "KillShop"
       },
       "KycReview": {
         "properties": {
@@ -71135,6 +71314,24 @@
         ],
         "title": "CategoryIn"
       },
+      "app__modules__catalogues__router__KillIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "authorised": {
+            "type": "boolean",
+            "title": "Authorised",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "KillIn"
+      },
       "app__modules__dashboard__router__DayPoint": {
         "properties": {
           "day": {
@@ -71660,6 +71857,25 @@
           "messages"
         ],
         "title": "RowIssue"
+      },
+      "app__modules__system__db_admin_router__KillIn": {
+        "properties": {
+          "pid": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Pid"
+          },
+          "connection": {
+            "type": "boolean",
+            "title": "Connection",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "pid"
+        ],
+        "title": "KillIn"
       },
       "app__modules__system__router__ModuleState": {
         "properties": {

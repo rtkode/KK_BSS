@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, CircleAlert, Heart, Layers, Package, Plus, Search, Star, TrendingDown, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleAlert, Heart, Layers, Package, Plus, Search, Skull, Star, TrendingDown, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/app/AdminLayout";
@@ -10,6 +10,7 @@ import { Flag } from "@/modules/geo/geo";
 import {
   CatalogueStatus, KINDS, catIcon, money, useCatalogueAccounts, useCatalogues, type AccountRow, type CatalogueSummary, type CataloguesOut, type Kind,
 } from "./catalogues";
+import { killedOn } from "./KillConfirm";
 
 /** Partners > Catalogues: a dashboard of the accounts that sell catalogues; picking one
  *  (?tenant=) shows its catalogues, with the button to add one. */
@@ -151,12 +152,21 @@ export function AccountCatalogues({ tenantId, embedded }: { tenantId: string; em
   const t = useT();
   const nav = useNavigate();
   const q = useCatalogues(tenantId);
+  const [params, setParams] = useSearchParams();
+  // Killed catalogues live in their own section (?view=killed), never in the main list.
+  const view = params.get("view") === "killed" ? "killed" : "live";
+  const setView = (v: "live" | "killed") => {
+    const p = new URLSearchParams(params);
+    if (v === "killed") p.set("view", "killed"); else p.delete("view");
+    setParams(p, { replace: true });
+  };
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<"" | "active" | "draft" | "inactive">("");
   const [kind, setKind] = useState<"" | Kind>("");
   const shown = useMemo(() => (q.data?.catalogues ?? []).filter((c) =>
     (!status || c.status === status) && (!kind || c.kind === kind) && (!search || c.name.toLowerCase().includes(search.toLowerCase())),
   ), [q.data, search, status, kind]);
+  const killedShown = useMemo(() => (q.data?.killed ?? []).filter((c) => !search || c.name.toLowerCase().includes(search.toLowerCase())), [q.data, search]);
 
   if (q.isPending) return <Spinner />;
   if (q.error) return <Alert>{q.error.message}</Alert>;
@@ -171,9 +181,51 @@ export function AccountCatalogues({ tenantId, embedded }: { tenantId: string; em
     { label: t("catalogues.kpi.below"), value: cats.reduce((a, c) => a + c.below_cost, 0), icon: TrendingDown, bad: true },
   ];
 
+  const killed = d.killed ?? [];
+  const tabs = (killed.length > 0 || view === "killed") && (
+    <div className="flex gap-1 border-b border-slate-200" role="tablist">
+      {([["live", t("catalogues.kill.tabActive")], ["killed", t("catalogues.kill.tabKilled", { count: killed.length })]] as const).map(([k, label]) => (
+        <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)}
+          className={cx("-mb-px border-b-2 px-3 py-2 text-sm font-medium transition", view === k
+            ? (k === "killed" ? "border-red-500 text-red-700" : "border-brand text-slate-900")
+            : "border-transparent text-slate-500 hover:text-slate-800")}>
+          {k === "killed" && <Skull className="mr-1.5 inline size-3.5 -translate-y-px" />}{label}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (view === "killed") {
+    return (
+      <div className="space-y-5">
+        <RateCardStrip d={d} embedded={embedded} />
+        {tabs}
+        <div className="flex items-start gap-3 rounded-2xl bg-red-50/70 px-4 py-3 text-sm text-red-900 ring-1 ring-red-200">
+          <Skull className="mt-0.5 size-4 shrink-0 text-red-600" />
+          <span>{t("catalogues.kill.killedHint")}</span>
+        </div>
+        {killed.length > 0 && (
+          <div className="relative max-w-md">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("catalogues.search")} aria-label={t("catalogues.search")}
+              className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm shadow-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20" />
+          </div>
+        )}
+        {killed.length === 0 ? <p className="py-8 text-center text-sm text-slate-500">{t("catalogues.kill.noneKilled")}</p>
+          : killedShown.length === 0 ? <p className="py-8 text-center text-sm text-slate-500">{t("catalogues.noMatch")}</p>
+          : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {killedShown.map((c) => <CatalogueTile key={c.id} c={c} />)}
+            </div>
+          )}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <RateCardStrip d={d} embedded={embedded} />
+      {tabs}
       {cats.length > 0 && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {tiles.map((x) => (
@@ -251,10 +303,11 @@ export function Segmented<T extends string>({ value, onChange, options, size = "
 
 function CatalogueTile({ c }: { c: CatalogueSummary }) {
   const t = useT();
+  const killed = c.status === "killed";
   const Icon = catIcon(c.icon);
   const flags = c.countries.slice(0, 8);
   return (
-    <Link to={`/catalogues/${c.id}`} className="group flex flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/80 transition hover:-translate-y-0.5 hover:shadow-lg hover:ring-slate-300">
+    <Link to={`/catalogues/${c.id}`} className={cx("group flex flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/80 transition hover:-translate-y-0.5 hover:shadow-lg hover:ring-slate-300", killed && "opacity-90 grayscale-[60%]")}>
       <div className="relative h-28 bg-gradient-to-br from-brand/15 via-slate-100 to-white">
         {c.image_url && <img src={c.image_url} alt="" className="absolute inset-0 size-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />}
         <div className="absolute inset-0 bg-gradient-to-t from-black/35 to-transparent" />
@@ -282,9 +335,10 @@ function CatalogueTile({ c }: { c: CatalogueSummary }) {
             <p className="text-lg font-semibold tabular-nums text-slate-900">{money(c.price_from, c.currency)}</p>
           </div>
           <div className="text-right text-xs text-slate-500">
-            <p>{t("catalogues.bundlesOnSale", { count: c.active_bundles })}</p>
+            {killed ? <p className="font-medium text-red-700">{t("catalogues.kill.killedOn", { when: killedOn(c.updated_at) })}</p>
+              : <p>{t("catalogues.bundlesOnSale", { count: c.active_bundles })}</p>}
             {c.below_cost > 0 && <p className="font-medium text-red-700">{t("catalogues.belowCount", { count: c.below_cost })}</p>}
-            {c.cost_changes > 0 && <p className="font-medium text-amber-700">{t("catalogues.costChanged", { count: c.cost_changes })}</p>}
+            {c.cost_changes > 0 && !killed && <p className="font-medium text-amber-700">{t("catalogues.costChanged", { count: c.cost_changes })}</p>}
             {c.extras_blocked > 0 && <p className="font-medium text-red-700">{t("catalogues.extrasBlocked", { count: c.extras_blocked })}</p>}
           </div>
         </div>
