@@ -3562,6 +3562,9 @@
       "language": "Idioma",
       "languageDefault": "El de la plataforma",
       "markets": "Mercados",
+      "marketsOn": "Activado",
+      "marketsOffShort": "Desactivado",
+      "marketsOff": "Desactivado: no se indican países para este socio. Actívalo para elegir en el mapa los países donde vende el socio.",
       "marketsHint": "Países donde vende el socio. Elige todo el mundo o una región con un clic, o haz clic en los países del mapa. El país de origen siempre se incluye."
     },
     "company": {

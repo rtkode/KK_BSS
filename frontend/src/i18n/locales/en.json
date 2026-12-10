@@ -3294,6 +3294,9 @@
       "language": "Language",
       "languageDefault": "Platform default",
       "markets": "Markets served",
+      "marketsOn": "On",
+      "marketsOffShort": "Off",
+      "marketsOff": "Off: no countries are listed for this partner. Switch it on to pick the countries where the partner sells on the map.",
       "marketsHint": "Countries where the partner sells. Pick the whole world or a region in one click, or click countries on the map. The home country is always included."
     },
     "company": {

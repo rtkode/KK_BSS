@@ -142,13 +142,16 @@ function Footer({ index, busy, error, onBack, label }: { index: number; busy: bo
   );
 }
 
-function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+function Section({ title, hint, action, children }: { title: string; hint?: string; action?: ReactNode; children?: ReactNode }) {
   return (
     <fieldset className="space-y-3 border-t border-slate-100 pt-5 first:border-t-0 first:pt-0">
       <legend className="sr-only">{title}</legend>
-      <div>
-        <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
-        {hint && <p className="text-xs text-slate-500">{hint}</p>}
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+          {hint && <p className="text-xs text-slate-500">{hint}</p>}
+        </div>
+        {action}
       </div>
       {children}
     </fieldset>
@@ -267,6 +270,8 @@ function MarketStep({ p, index, onNext, onBack }: StepProps) {
   const { list, name, byIso } = useSortedCountries();
   const [f, setF] = useState({ country_iso2: v(p.profile.country_iso2), currency: v(p.profile.currency), timezone: v(p.profile.timezone), language: v(p.profile.language) });
   const [markets, setMarkets] = useState<string[]>(p.profile.markets);
+  // Markets served is optional: off (the default) hides the map and saves none.
+  const [pickMarkets, setPickMarkets] = useState(p.profile.markets.length > 0);
   const set = <K extends keyof typeof f>(k: K, val: (typeof f)[K]) => setF((x) => ({ ...x, [k]: val }));
   const home = byIso.get(f.country_iso2);
   const currencies = useMemo(() => {
@@ -285,9 +290,13 @@ function MarketStep({ p, index, onNext, onBack }: StepProps) {
     }));
     if (iso && !markets.includes(iso)) setMarkets((m) => [iso, ...m]);
   };
+  const toggleMarkets = (on: boolean) => {
+    setPickMarkets(on);
+    if (on && f.country_iso2 && !markets.includes(f.country_iso2)) setMarkets((m) => [f.country_iso2, ...m]);
+  };
   const save = useSave(p, () => call(api.PUT("/api/v1/partners/{tenant_id}/market", {
     params: { path: { tenant_id: p.id } },
-    body: { country_iso2: f.country_iso2, currency: f.currency, timezone: nul(f.timezone), language: nul(f.language), markets },
+    body: { country_iso2: f.country_iso2, currency: f.currency, timezone: nul(f.timezone), language: nul(f.language), markets: pickMarkets ? markets : [] },
   })), onNext);
 
   return (
@@ -314,8 +323,12 @@ function MarketStep({ p, index, onNext, onBack }: StepProps) {
             options={[{ value: "", label: t("partners.market.languageDefault") }, ...LANGUAGES.map((l) => ({ value: l.code, label: l.name }))]} />
         </div>
       </Section>
-      <Section title={t("partners.market.markets")} hint={t("partners.market.marketsHint")}>
-        <MarketsPicker countries={list} value={markets} onChange={setMarkets} home={f.country_iso2 || undefined} />
+      <Section title={t("partners.market.markets")} hint={pickMarkets ? t("partners.market.marketsHint") : t("partners.market.marketsOff")}
+        action={<span className="flex shrink-0 items-center gap-2 text-xs font-medium text-slate-600">
+          {pickMarkets ? t("partners.market.marketsOn") : t("partners.market.marketsOffShort")}
+          <PartSwitch on={pickMarkets} onChange={toggleMarkets} label={t("partners.market.markets")} />
+        </span>}>
+        {pickMarkets && <MarketsPicker countries={list} value={markets} onChange={setMarkets} home={f.country_iso2 || undefined} />}
       </Section>
     </StepCard>
   );
