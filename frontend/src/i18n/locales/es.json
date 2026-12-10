@@ -5579,10 +5579,10 @@
         "group": "Buscar una etiqueta o catálogo"
       },
       "hint": {
-        "single": "Cada país que vendes por separado: su tarifa de tu tarifario y sus planes con precios. Haz clic para abrir su catálogo.",
-        "regional": "Cada región que vendes: la tarifa media de sus países y sus planes con precios.",
-        "global": "Tus listas globales, con el nombre que muestra la tienda: la tarifa media de sus países y sus planes.",
-        "custom": "Tus etiquetas propias: la tarifa media de sus países y sus planes."
+        "single": "Cada país que vendes por separado: su tarifa de tu tarifario y sus planes con precios. Usa Ver / editar para cambiar un precio, retirar un plan de la venta o eliminarlo.",
+        "regional": "Cada región que vendes: la tarifa media de sus países y sus planes con precios. Usa Ver / editar para cambiar un precio, retirar un plan de la venta o eliminarlo.",
+        "global": "Tus listas globales, con el nombre que muestra la tienda: la tarifa media de sus países y sus planes. Usa Ver / editar para cambiar un precio, retirar un plan de la venta o eliminarlo.",
+        "custom": "Tus etiquetas propias: la tarifa media de sus países y sus planes. Usa Ver / editar para cambiar un precio, retirar un plan de la venta o eliminarlo."
       },
       "empty": {
         "single": "Aún no hay catálogo de un país.",
@@ -5599,7 +5599,14 @@
       "avgPerGb": "Tarifa media / GB",
       "plans": "Planes y precios",
       "catalogue": "Catálogo",
-      "onSale": "{on} de {total} a la venta"
+      "onSale": "{on} de {total} a la venta",
+      "edit": "Ver / editar",
+      "view": "Ver",
+      "editOf": "Ver o editar los planes de {name}",
+      "readOnly": "Puedes ver estos planes, pero no cambiarlos.",
+      "confirmTitle": "¿Guardar estos cambios?",
+      "confirmIntro": "{name} no está a la venta, así que los clientes aún no ven esto. Revisa los cambios antes de guardarlos.",
+      "confirmGo": "Sí, guardar cambios"
     }
   },
   "promos": {

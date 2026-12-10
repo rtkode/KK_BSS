@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Search, Wifi } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, Pencil, Search, Wifi } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Schemas } from "@/api/client";
@@ -7,6 +7,7 @@ import { Alert, Button, Spinner, cx } from "@/ui";
 import { Flag, useGeoNames } from "@/modules/geo/geo";
 import { usePlans } from "./AllPlansPage";
 import { Segmented } from "./CataloguesPage";
+import { RowPlansEditor } from "./RowPlansEditor";
 import { CatalogueStatus, KINDS, MarginChip, money, type Kind } from "./catalogues";
 
 type Plan = Schemas["PlanItem"];
@@ -26,6 +27,7 @@ export function KindViews({ tenantId, kinds }: { tenantId: string; kinds: Record
   const [kind, setKind] = useState<Kind>(first);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
+  const [open, setOpen] = useState<string | null>(null);
   const rows = useMemo(() => {
     const by = new Map<string, Row>();
     for (const p of plans.data?.items ?? []) {
@@ -46,6 +48,8 @@ export function KindViews({ tenantId, kinds }: { tenantId: string; kinds: Record
   if (plans.isPending) return <Spinner />;
   if (plans.error) return <Alert>{plans.error.message}</Alert>;
   const currency = plans.data.currency;
+  const manage = plans.data.can_manage;
+  const editing = open ? rows.find((r) => r.key === open) : undefined;
   const q = search.trim().toLowerCase();
   const shown = rows.filter((r) => r.kind === kind && (!q || r.name.toLowerCase().includes(q) || r.catalogue.toLowerCase().includes(q) || r.iso?.toLowerCase() === q));
   const pages = Math.max(1, Math.ceil(shown.length / PAGE));
@@ -76,7 +80,8 @@ export function KindViews({ tenantId, kinds }: { tenantId: string; kinds: Record
                 <th className="py-2 pl-4 pr-2">{t(`catalogues.views.col.${word}`)}</th>
                 <th className="px-2 py-2 text-right">{t(kind === "single" ? "catalogues.views.ratePerGb" : "catalogues.views.avgPerGb")}</th>
                 <th className="px-2 py-2">{t("catalogues.views.plans")}</th>
-                <th className="py-2 pl-2 pr-4">{t("catalogues.views.catalogue")}</th>
+                <th className="px-2 py-2">{t("catalogues.views.catalogue")}</th>
+                <th className="py-2 pl-2 pr-4 text-right"><span className="sr-only">{t("catalogues.views.edit")}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -106,9 +111,14 @@ export function KindViews({ tenantId, kinds }: { tenantId: string; kinds: Record
                       </div>
                       <span className="mt-1 block text-[11px] text-slate-500">{t("catalogues.views.onSale", { on, total: r.plans.length })}</span>
                     </td>
-                    <td className="py-2.5 pl-2 pr-4">
+                    <td className="px-2 py-2.5">
                       <Link to={`/catalogues/${r.catalogueId}`} className="block truncate text-slate-700 hover:text-brand">{r.catalogue}</Link>
                       <CatalogueStatus status={r.status} />
+                    </td>
+                    <td className="py-2.5 pl-2 pr-4 text-right">
+                      <Button variant="secondary" onClick={() => setOpen(r.key)} aria-label={t("catalogues.views.editOf", { name: r.name })} data-testid="row-edit">
+                        {manage ? <Pencil className="size-4" /> : <Eye className="size-4" />}{t(manage ? "catalogues.views.edit" : "catalogues.views.view")}
+                      </Button>
                     </td>
                   </tr>
                 );
@@ -117,6 +127,7 @@ export function KindViews({ tenantId, kinds }: { tenantId: string; kinds: Record
           </table>
         </div>
       )}
+      {editing && <RowPlansEditor key={editing.key} row={editing} tenantId={tenantId} currency={currency ?? null} manage={manage} onClose={() => setOpen(null)} />}
       {pages > 1 && (
         <div className="flex items-center justify-end gap-2 border-t border-slate-100 px-4 py-2 text-xs text-slate-500">
           <Button variant="secondary" disabled={at === 0} onClick={() => setPage(at - 1)} aria-label={t("catalogues.steps.back")}><ArrowLeft className="size-4" /></Button>

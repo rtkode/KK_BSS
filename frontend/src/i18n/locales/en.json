@@ -5311,10 +5311,10 @@
         "group": "Find a label or catalogue"
       },
       "hint": {
-        "single": "Every country you sell on its own: its rate from your rate card and its plans with prices. Click one to open its catalogue.",
-        "regional": "Every region you sell: the average rate of its countries and its plans with prices.",
-        "global": "Your global lists, under the name the shop shows: the average rate of their countries and their plans.",
-        "custom": "Your custom labels: the average rate of their countries and their plans."
+        "single": "Every country you sell on its own: its rate from your rate card and its plans with prices. Use View / edit to change a price, take a plan off sale or delete it.",
+        "regional": "Every region you sell: the average rate of its countries and its plans with prices. Use View / edit to change a price, take a plan off sale or delete it.",
+        "global": "Your global lists, under the name the shop shows: the average rate of their countries and their plans. Use View / edit to change a price, take a plan off sale or delete it.",
+        "custom": "Your custom labels: the average rate of their countries and their plans. Use View / edit to change a price, take a plan off sale or delete it."
       },
       "empty": {
         "single": "No single-country catalogue yet.",
@@ -5331,7 +5331,14 @@
       "avgPerGb": "Avg rate / GB",
       "plans": "Plans and prices",
       "catalogue": "Catalogue",
-      "onSale": "{on} of {total} on sale"
+      "onSale": "{on} of {total} on sale",
+      "edit": "View / edit",
+      "view": "View",
+      "editOf": "View or edit the plans of {name}",
+      "readOnly": "You can see these plans but not change them.",
+      "confirmTitle": "Save these changes?",
+      "confirmIntro": "{name} isn't on sale, so customers don't see this yet. Check the changes before you save them.",
+      "confirmGo": "Yes, save changes"
     }
   },
   "promos": {

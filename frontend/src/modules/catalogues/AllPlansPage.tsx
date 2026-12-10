@@ -14,9 +14,9 @@ import { LiveConfirm } from "./LiveConfirm";
 
 type PlansOut = Schemas["PlansOut"];
 type Plan = Schemas["PlanItem"];
-type Change = { price?: number; off?: boolean; delete?: boolean };
+export type Change = { price?: number; off?: boolean; delete?: boolean };
 
-const planKey = (p: Pick<Plan, "catalogue_id" | "bundle_id" | "area">) => `${p.catalogue_id}|${p.bundle_id}|${p.area}`;
+export const planKey = (p: Pick<Plan, "catalogue_id" | "bundle_id" | "area">) => `${p.catalogue_id}|${p.bundle_id}|${p.area}`;
 /** The shop's order for a country: its own plans, then regions, global and custom groups. */
 const KIND_ORDER: Record<string, number> = { single: 0, regional: 1, global: 2, custom: 3 };
 
@@ -321,7 +321,7 @@ type Now = { price: number | null; off: boolean; gone: boolean; changed: boolean
 
 const planTitle = (p: Plan) => p.bundle_name || p.data;
 
-function TypeChip({ p }: { p: Plan }) {
+export function TypeChip({ p }: { p: Plan }) {
   const t = useT();
   return (
     <span className={cx("inline-flex rounded-full px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide", p.service === "full" ? "bg-violet-50 text-violet-700" : "bg-sky-50 text-sky-700")}>
@@ -470,7 +470,7 @@ function Kpi({ label, value, warn }: { label: string; value: number; warn?: stri
   );
 }
 
-function PriceInput({ value, onDone }: { value: number | null; onDone: (v: number | null) => void }) {
+export function PriceInput({ value, onDone }: { value: number | null; onDone: (v: number | null) => void }) {
   const [text, setText] = useState(value != null ? String(value) : "");
   const finish = () => { const n = Number(text); onDone(text.trim() !== "" && Number.isFinite(n) && n >= 0 ? n : null); };
   return (
@@ -480,7 +480,7 @@ function PriceInput({ value, onDone }: { value: number | null; onDone: (v: numbe
   );
 }
 
-function Switch({ on, onChange, disabled, label }: { on: boolean; onChange: (v: boolean) => void; disabled?: boolean; label: string }) {
+export function Switch({ on, onChange, disabled, label }: { on: boolean; onChange: (v: boolean) => void; disabled?: boolean; label: string }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)}
       className={cx("relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition disabled:opacity-50", on ? "bg-emerald-500" : "bg-slate-300")}>
