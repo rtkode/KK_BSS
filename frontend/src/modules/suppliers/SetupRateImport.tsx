@@ -1,12 +1,12 @@
 import { useMutation } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeft, ArrowRight, Check as CheckIcon, CheckCircle2, Download, FileSpreadsheet, UploadCloud } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ShieldAlert, ArrowRight, Check as CheckIcon, CheckCircle2, Download, FileSpreadsheet, UploadCloud } from "lucide-react";
 import { useRef, useState } from "react";
 import { api, call } from "@/api/client";
 import { useT } from "@/i18n";
-import { Alert, Button, Modal, cx } from "@/ui";
+import { Alert, Button, Check, Field, Modal, cx } from "@/ui";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
 import { IssueTable, defaultFields, useRowMessage, type Pick } from "./ImportRatesDialog";
-import { RATE_FIELDS, RateCell, fmtDay, supplierTemplateUrl, today, type ImportResult } from "./rates";
+import { ChangeChip, RATE_FIELDS, RateCell, fmtDay, supplierTemplateUrl, today, useRateCards, type ImportResult } from "./rates";
 import type { Supplier } from "./suppliers";
 
 /** A rate sheet checked during supplier setup, saved as the supplier's rate card when the
@@ -87,6 +87,14 @@ export function SetupRateImport({ supplier, initial, onClose, onDone }: {
   const [skip, setSkip] = useState(initial?.skip ?? false);
   const [card, setCard] = useState(initial?.card ?? { effective_from: today(), currency: supplier.currency || "USD", name: "" });
   const [result, setResult] = useState<ImportResult | null>(initial?.result ?? null);
+  // A supplier that already has rates: the sheet replaces them, so it needs a firm yes
+  // (the supplier's name typed in and an "I'm authorised" tick), asked again each time.
+  const cards = useRateCards(supplier.id);
+  const existing = (cards.data ?? []).filter((c) => c.state !== "withdrawn");
+  const inUse = existing.find((c) => c.state === "current") ?? existing[0];
+  const [typed, setTyped] = useState("");
+  const [agree, setAgree] = useState(false);
+  const confirmed = !existing.length || (agree && typed.trim().toLocaleLowerCase() === supplier.name.trim().toLocaleLowerCase());
   const [furthest, setFurthest] = useState(initial ? STEPS.length - 1 : 0);
   const goTo = (s: Step) => { setStep(s); setFurthest((f) => Math.max(f, STEPS.indexOf(s))); };
 
@@ -119,7 +127,7 @@ export function SetupRateImport({ supplier, initial, onClose, onDone }: {
     file: !!file && opts.fields.length > 0,
     columns: !!r && unchosen.length === 0,
     rows: (ok || (canSkip && skip)) && found.length > 0,
-    review: (ok || (canSkip && skip)) && unchosen.length === 0 && found.length > 0 && !!card.effective_from,
+    review: (ok || (canSkip && skip)) && unchosen.length === 0 && found.length > 0 && !!card.effective_from && confirmed && !cards.isPending,
   };
   const next = () => {
     if (step === "file") check.mutate({ p: opts, c: card, next: "columns" });
@@ -359,6 +367,31 @@ export function SetupRateImport({ supplier, initial, onClose, onDone }: {
               ))}
             </div>
             {notImported.length > 0 && <IssueTable title={t("suppliers.rates.notImported")} tone="amber" rows={notImported} />}
+            {inUse && (
+              <div className="space-y-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-900 ring-1 ring-red-200" data-testid="sheet-overwrite">
+                <div className="flex gap-3">
+                  <ShieldAlert className="mt-0.5 size-5 shrink-0 text-red-600" />
+                  <div className="space-y-1">
+                    <p className="font-medium">{t("suppliers.sheet.overwriteTitle", { name: supplier.name })}</p>
+                    <p>{t("suppliers.sheet.overwriteHas", { version: inUse.version, state: t(`suppliers.rates.state.${inUse.state}`), count: inUse.countries, date: fmtDay(inUse.effective_from) })}
+                      {existing.length > 1 ? ` ${t("suppliers.sheet.overwriteMore", { count: existing.length - 1 })}` : ""}</p>
+                    <p>{t("suppliers.sheet.overwriteWhat", { date: card.effective_from ? fmtDay(card.effective_from) : "—" })}</p>
+                  </div>
+                </div>
+                {r.versions.map((v) => (
+                  <div key={v.effective_from} className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-8">
+                    {(["new", "up", "down", "mixed", "removed", "same"] as const).filter((k) => v.changes[k]).map((k) => (
+                      <span key={k} className="inline-flex items-center gap-1"><ChangeChip kind={k} /><span className="text-xs tabular-nums">{v.changes[k]}</span></span>
+                    ))}
+                    {!!v.changes.removed && <span className="text-xs font-medium">{t("suppliers.sheet.overwriteRemoved", { count: v.changes.removed })}</span>}
+                  </div>
+                ))}
+                <div className="space-y-2 pl-8">
+                  <Field label={t("suppliers.rates.live.typeName", { name: supplier.name })} value={typed} autoComplete="off" onChange={(e) => setTyped(e.target.value)} />
+                  <Check label={t("suppliers.sheet.overwriteAgree")} checked={agree} onChange={setAgree} />
+                </div>
+              </div>
+            )}
           </div>
           <div className="space-y-3">
             <h3 className="text-sm font-semibold text-slate-900">{t("suppliers.sheet.cardTitle")}</h3>

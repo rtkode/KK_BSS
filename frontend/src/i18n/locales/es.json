@@ -2843,7 +2843,16 @@
       "pendingDropped_one": "{count} país de la hoja se quitó de la lista, así que no tendrá tarifa.",
       "pendingDropped_other": "{count} países de la hoja se quitaron de la lista, así que no tendrán tarifa.",
       "review": "Revisar la importación",
-      "drop": "No importar las tarifas"
+      "drop": "No importar las tarifas",
+      "overwriteTitle": "{name} ya tiene tarifas. Esta hoja las sustituye.",
+      "overwriteHas": "En uso ahora: versión {version} ({state}), {count} países, desde el {date}.",
+      "overwriteMore_one": "Hay además {count} versión más.",
+      "overwriteMore_other": "Hay además {count} versiones más.",
+      "overwriteWhat": "La hoja se guarda como una nueva lista de precios completa desde el {date}. Al publicarla será la única lista: los países que no estén en la hoja pierden su tarifa.",
+      "overwriteRemoved_one": "{count} país perdería su tarifa",
+      "overwriteRemoved_other": "{count} países perderían su tarifa",
+      "overwriteAgree": "Tengo autorización para sustituir las tarifas de este proveedor",
+      "pendingReplaces": "Sus tarifas sustituyen las tarifas actuales del proveedor como nueva versión en borrador al guardar este paso (lo has confirmado)."
     }
   },
   "inventory": {

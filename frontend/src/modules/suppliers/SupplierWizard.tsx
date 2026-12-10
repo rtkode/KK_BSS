@@ -17,7 +17,7 @@ import { MarketsPicker } from "@/modules/network/MarketsPicker";
 import { ParamInput } from "./ApiConsolePage";
 import { type Adapter, useAdapters } from "./integrations";
 import { SetupRateImport, importedLines, postSheet, sheetCountries, sheetForm, type PendingImport } from "./SetupRateImport";
-import { rateKeys } from "./rates";
+import { rateKeys, useRateCards } from "./rates";
 
 const STEP_ICONS: Record<StepKey, string> = {
   company: "1", contacts: "2", services: "3", coverage: "4", api: "5", portals: "6", review: "7",
@@ -439,6 +439,8 @@ function CoverageStep({ s, index, onNext, onBack }: StepProps) {
     setSheet(p);
     setSheetOpen(false);
   };
+  const rateCards = useRateCards(s.id);
+  const hasRates = (rateCards.data ?? []).some((c) => c.state !== "withdrawn");
   const sheetIsos = useMemo(() => new Set(sheet ? sheetCountries(sheet.result).map((c) => c.iso2) : []), [sheet]);
   const sheetDropped = [...sheetIsos].filter((x) => !picked.has(x));
   const allRows = (p: Partial<CovRow>) => setRows((r) => r.map((x) => ({ ...x, ...p })));
@@ -489,7 +491,7 @@ function CoverageStep({ s, index, onNext, onBack }: StepProps) {
           <FileSpreadsheet className="mt-0.5 h-5 w-5 shrink-0" />
           <div className="min-w-0 flex-1">
             <p className="font-medium">{t("suppliers.sheet.pending", { file: sheet.file.name, count: sheetIsos.size - sheetDropped.length })}</p>
-            <p className="text-xs">{t("suppliers.sheet.pendingHint")}</p>
+            <p className="text-xs">{t(hasRates ? "suppliers.sheet.pendingReplaces" : "suppliers.sheet.pendingHint")}</p>
             {sheetDropped.length > 0 && <p className="mt-1 text-xs text-amber-800">{t("suppliers.sheet.pendingDropped", { count: sheetDropped.length })}</p>}
           </div>
           <div className="flex gap-3 text-xs font-medium">

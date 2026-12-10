@@ -2575,7 +2575,16 @@
       "pendingDropped_one": "{count} country from the sheet was taken off the list, so it gets no rate.",
       "pendingDropped_other": "{count} countries from the sheet were taken off the list, so they get no rate.",
       "review": "Review the import",
-      "drop": "Don't import the rates"
+      "drop": "Don't import the rates",
+      "overwriteTitle": "{name} already has rates. This sheet replaces them.",
+      "overwriteHas": "In use now: version {version} ({state}), {count} countries, from {date}.",
+      "overwriteMore_one": "There is {count} other version too.",
+      "overwriteMore_other": "There are {count} other versions too.",
+      "overwriteWhat": "The sheet is saved as a new full price list from {date}. Once it is published, it is the only price list: countries not in the sheet lose their rate.",
+      "overwriteRemoved_one": "{count} country would lose its rate",
+      "overwriteRemoved_other": "{count} countries would lose their rate",
+      "overwriteAgree": "I'm authorised to replace this supplier's rates",
+      "pendingReplaces": "Its rates replace this supplier's current rates as a new draft version when you save this step (you confirmed this)."
     }
   },
   "inventory": {
