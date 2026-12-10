@@ -256,9 +256,11 @@ export function useVisitor(load: (() => Promise<Visitor>) | null): Visitor | nul
 /* ------------------------------------------------------------------ after paying */
 
 /** What happens next with a paid order, in words, by how far the eSIM has got. */
-export function deliveryText(fulfilment: string | null | undefined, email: string): { title: string; body: string; tone: "ok" | "wait" | "off" } {
+export function deliveryText(fulfilment: string | null | undefined, email: string,
+  esim?: { added: boolean; iccid: string } | null): { title: string; body: string; tone: "ok" | "wait" | "off" } {
   switch (fulfilment) {
     case "delivered":
+      if (esim?.added) return { tone: "ok", title: "Your plan is on your eSIM.", body: `We’ve added it to the eSIM you already have (ICCID ${esim.iccid}), so there’s nothing new to install. We’ve emailed the details to ${email}.` };
       return { tone: "ok", title: "Your eSIM is on its way.", body: `We’ve sent your eSIM QR code and install steps to ${email}. Check your spam folder if it isn’t there in a few minutes.` };
     case "kyc_pending":
       return { tone: "wait", title: "We’re checking your details.", body: `Your payment went through. We need to check your identity before we send the eSIM, and we’ll email ${email} as soon as it’s done.` };

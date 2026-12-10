@@ -6,9 +6,11 @@ import { CustomerArea, signedInEmail, useSignedIn } from "@kit/account";
 import "@kit/account.css";
 import { PayChoice, TokenTag, fmtTokens, usePayChoice } from "@kit/tokens";
 import { CustomerFields, asksMore, deliveryText, missing, useAnswers, useVisitor } from "@kit/customer";
+import { EsimChoice, OrderEsimCard, esimMissing, useEsimChoice } from "@kit/esim";
+import "@kit/esim.css";
 import {
   checkoutOpen, countryPlans, customerForm, getVisitor, extras, featured, flagUrl, hashQuery, money, planTokens, search, startCheckout, testMode, tokenInfo,
-  useDestinations, useOrder, useRoute, type Destination, type Plan,
+  loadOwnEsims, useDestinations, useOrder, useRoute, type Destination, type Plan,
 } from "@kit/shop";
 
 export default function App() {
@@ -428,20 +430,21 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
   }, [code, planId]);
   const offers = useCheckoutOffers(offersClient, plan ?? null);
   const payChoice = usePayChoice(accountClient, tokenInfo(), plan ? offers.total : null);
+  const esimPick = useEsimChoice(loadOwnEsims, plan?.id ?? null, email);
   if (plan === null) return <Missing />;
   if (!plan) return <main className="section"><div className="wrap"><p className="muted">Loading…</p></div></main>;
   const q = offers.applied;
   const total = offers.total;
   const blocked = !!visitor && !visitor.allowed;
   const open = checkoutOpen() && !blocked;
-  const gaps = missing(form, plan.service, answers);
+  const gaps = [...missing(form, plan.service, answers), ...esimMissing(esimPick)];
   const pay = async () => {
     setError("");
     if (gaps.length) return setError(`Still needed: ${gaps.join(", ")}.`);
     setPaying(true);
     try {
       await startCheckout({ planId: plan.id, email, code: null, offer: offers.choice, country: code,
-        service: plan.service, answers, payWith: payChoice.method, token: payChoice.token });
+        service: plan.service, answers, payWith: payChoice.method, token: payChoice.token, esim: esimPick.body });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
       setPaying(false);
@@ -458,6 +461,7 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
             <label className="field"><span>Email address</span>
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="We send your eSIM QR code here" autoComplete="email" />
             </label>
+            <EsimChoice pick={esimPick} />
             {asksMore(form, plan.service) && <CustomerFields form={form} service={plan.service} answers={answers} onChange={setAnswers} />}
             <h2 className="offers-title">Offers</h2>
             <CheckoutOffers state={offers} money={money} currency={plan.currency} classes={{ ghost: "btn ghost" }} {...offersLook()} />
@@ -497,7 +501,7 @@ function OrderPage({ id, orderKey, cancelled }: { id: string; orderKey: string; 
   if (!order) return <main className="section"><div className="wrap"><p className="muted">Loading your order…</p></div></main>;
   const paid = order.status === "paid";
   const waiting = order.status === "pending" && !cancelled;
-  const next = deliveryText(order.fulfilment, order.email);
+  const next = deliveryText(order.fulfilment, order.email, order.esim);
   const tone = paid ? (next.tone === "ok" ? "is-paid" : next.tone === "wait" ? "is-wait" : "is-off") : waiting ? "is-wait" : "is-off";
   return (
     <main className="section">
@@ -511,10 +515,11 @@ function OrderPage({ id, orderKey, cancelled }: { id: string; orderKey: string; 
               : order.status === "refunded" ? "This order was refunded"
               : "Payment not completed"}</h2>
             <p className="lede">
-              {paid ? (order.fulfilment === "delivered" ? <>Your eSIM QR code is on its way to <b>{order.email}</b>. Install it before you travel and switch it on when you land.</> : next.body)
+              {paid ? (order.fulfilment === "delivered" && !order.esim?.added ? <>Your eSIM QR code is on its way to <b>{order.email}</b>. Install it before you travel and switch it on when you land.</> : next.body)
                 : waiting ? "This only takes a few seconds."
                 : "No money was taken. You can try again any time."}
             </p>
+            {paid && <OrderEsimCard esim={order.esim} />}
             {!paid && !waiting && order.status !== "refunded" && (
               order.checkout_url ? <a className="btn" href={order.checkout_url}>Try paying again</a> : <a className="btn" href="#/destinations">Choose a plan</a>
             )}

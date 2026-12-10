@@ -1,0 +1,21 @@
+/* Which eSIM a plan goes on (checkout) and the order's eSIM (order page): _kit/esim.tsx.
+   Uses the customer area's --kk-acc-* colours, so templates set them once. */
+.kk-esim-choice { display: grid; gap: 8px; margin: 14px 0 6px; padding: 0; border: 0; min-width: 0; text-align: left; }
+.kk-esim-choice legend { padding: 0; margin-bottom: 2px; font-weight: 700; font-size: 14.5px; color: var(--kk-acc-ink, #1d1d1f); }
+.kk-esim-choice .kk-note { margin: 0 0 4px; font-size: 13px; color: var(--kk-acc-muted, #6e6e73); }
+.kk-esim-option { display: flex !important; align-items: flex-start; gap: 10px; padding: 11px 13px; border: 1.5px solid var(--kk-acc-line, #e5e5ea); border-radius: 12px; background: var(--kk-acc-card, #fff); cursor: pointer; color: var(--kk-acc-ink, #1d1d1f); }
+.kk-esim-option:has(input:checked) { border-color: var(--kk-acc-accent, #0a66ff); }
+.kk-esim-option input { margin-top: 3px; accent-color: var(--kk-acc-accent, #0a66ff); }
+.kk-esim-option span { display: grid; gap: 1px; min-width: 0; }
+.kk-esim-plans { color: var(--kk-acc-muted, #6e6e73); font-size: 12.5px; }
+.kk-esim-card { margin: 14px 0 4px; padding: 14px 16px; border: 1.5px solid var(--kk-acc-line, #e5e5ea); border-radius: 14px; background: var(--kk-acc-card, #fff); color: var(--kk-acc-ink, #1d1d1f); text-align: left; }
+.kk-esim-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; align-items: baseline; margin-bottom: 8px; }
+.kk-esim-k { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--kk-acc-muted, #6e6e73); }
+.kk-esim-iccid { font-size: 13px; color: var(--kk-acc-muted, #6e6e73); }
+.kk-esim-iccid b { color: var(--kk-acc-ink, #1d1d1f); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.kk-esim-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.kk-esim-list li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--kk-acc-soft, #f5f5f7); font-size: 14px; }
+.kk-esim-list li.is-new { outline: 1.5px solid var(--kk-acc-accent, #0a66ff); }
+.kk-esim-meta { color: var(--kk-acc-muted, #6e6e73); font-size: 12.5px; white-space: nowrap; }
+.kk-esim-meta em { font-style: normal; color: var(--kk-acc-accent, #0a66ff); font-weight: 600; }
+.kk-esim-card .kk-note { margin: 10px 0 0; font-size: 13px; color: var(--kk-acc-muted, #6e6e73); }

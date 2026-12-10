@@ -4,7 +4,9 @@ import { PayChoice, TokenTag, fmtTokens, usePayChoice } from "@kit/tokens";
 import { CustomerFields, asksMore, deliveryText, missing, useAnswers, useVisitor } from "@kit/customer";
 import { CheckoutOffers, useCheckoutOffers, type CheckoutOffersState } from "@kit/offers";
 import "@kit/offers.css";
-import { checkoutOpen, customerForm, extras, formatPrice, getCountryPlans, getOrder, getVisitor, offersClient, offersLook, startCheckout, testMode, tokenInfo, type Order, type Plan } from "./plans";
+import { EsimChoice, OrderEsimCard, esimMissing, useEsimChoice } from "@kit/esim";
+import "@kit/esim.css";
+import { checkoutOpen, customerForm, extras, formatPrice, getCountryPlans, getOrder, getVisitor, loadOwnEsims, offersClient, offersLook, startCheckout, testMode, tokenInfo, type Order, type Plan } from "./plans";
 import { countryHref, useCountry } from "./search";
 import { accountClient, live, setting, store } from "./store";
 
@@ -247,17 +249,18 @@ function PaymentForm({ plan, offers, country }: { plan: Plan; offers: CheckoutOf
   const blocked = !!visitor && !visitor.allowed;
   const total = offers.total;
   const payChoice = usePayChoice(accountClient, tokenInfo(), total);
+  const esimPick = useEsimChoice(loadOwnEsims, plan.id, email);
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!/^\S+@\S+\.\S+$/.test(email)) return setError("Enter the email address your eSIM should go to.");
-    const gaps = missing(form, plan.service, answers);
+    const gaps = [...missing(form, plan.service, answers), ...esimMissing(esimPick)];
     if (gaps.length) return setError(`Still needed: ${gaps.join(", ")}.`);
     setError("");
     setStatus("paying");
     try {
       await startCheckout({ planId: plan.id, email, code: null, offer: offers.choice, country,
-        service: plan.service, answers, payWith: payChoice.method, token: payChoice.token });
+        service: plan.service, answers, payWith: payChoice.method, token: payChoice.token, esim: esimPick.body });
     } catch (err) {
       setStatus("idle");
       setError(err instanceof Error ? err.message : "Payment didn’t start. Please try again.");
@@ -273,6 +276,7 @@ function PaymentForm({ plan, offers, country }: { plan: Plan; offers: CheckoutOf
           value={email} onChange={(e) => setEmail(e.target.value)} />
         {asksMore(form, plan.service) && <CustomerFields form={form} service={plan.service} answers={answers} onChange={setAnswers} />}
       </div>
+      <EsimChoice pick={esimPick} />
       <Offers offers={offers} plan={plan} />
       <PayChoice state={payChoice} money={money} />
       {testMode() && payChoice.method !== "tokens" && (
@@ -344,7 +348,8 @@ export function OrderPage({ id, orderKey, cancelled }: { id: string; orderKey: s
   }
   const paid = order.status === "paid";
   const waiting = order.status === "pending" && !cancelled;
-  const next = deliveryText(order.fulfilment, order.email);
+  const next = deliveryText(order.fulfilment, order.email, order.esim);
+  const added = !!order.esim?.added;
   return (
     <main className="checkout-page">
       <a className="checkout-back" href="#/">← Home</a>
@@ -363,9 +368,10 @@ export function OrderPage({ id, orderKey, cancelled }: { id: string; orderKey: s
               <h2>{order.fulfilment === "delivered" ? "Purchase confirmed" : next.title}</h2>
               <p className="checkout-text">
                 Order <b>{order.number}</b>.{" "}
-                {order.fulfilment === "delivered" ? <>Your eSIM QR code is on its way to <b>{order.email}</b>.</> : next.body}
+                {order.fulfilment === "delivered" && !added ? <>Your eSIM QR code is on its way to <b>{order.email}</b>.</> : next.body}
               </p>
-              {next.tone !== "off" && <ol className="checkout-guide">
+              <OrderEsimCard esim={order.esim} />
+              {next.tone !== "off" && !added && <ol className="checkout-guide">
                 <li>Connect your device to Wi-Fi.</li>
                 <li>Open the email and the eSIM installation guide.</li>
                 <li>Add your eSIM using the QR code.</li>

@@ -166,6 +166,9 @@ class StoreOrder(TimestampMixin, Base):
     costed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     cost_estimated: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     cost_problem: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    # The customer chose to add this plan to an eSIM they already have from the plan's supplier
+    # (None: a new eSIM from stock). Checked again when the order is fulfilled.
+    target_sim_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
 
     shares: Mapped[list[SaleShare]] = relationship(
         back_populates="order", cascade="all, delete-orphan", lazy="selectin",

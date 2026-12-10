@@ -3,7 +3,9 @@ import { useEffect, useState } from "react";
 import { DEMO_COUNTRIES, demoPlans } from "./demo";
 import { NO_FORM, type Answers, type CustomerForm, type Service, type Visitor, checkoutBody } from "./customer";
 import type { OfferChoice } from "./offers";
+import { DEMO_ESIM_CHOICE, DEMO_ORDER_ESIM, type EsimChoiceResult, type OrderEsim } from "./esim";
 import { ApiError, api, live, store } from "./store";
+import { accountToken } from "./account";
 import { tokenPayError, toTokens, type TokenCheckout, type TokenInfo } from "./tokens";
 
 export type Destination = {
@@ -108,7 +110,19 @@ export type Order = {
   /** "tokens" when paid from the customer's token wallet (`tokens` says how many). */
   paid_with?: "card" | "tokens";
   tokens?: number | null;
+  /** Once issued: the eSIM's ICCID and every plan on it (missing on older servers). */
+  esim?: OrderEsim | null;
 };
+
+/** The eSIMs the customer already has from this plan's supplier (see _kit/esim.tsx). The
+ *  demo asks for any email with "again" in it, to show the question. */
+/** esimChoice with the signed-in customer's session, if any (then full ICCIDs and plans). */
+export const loadOwnEsims = (planId: string, email: string) => esimChoice(planId, email, live ? accountToken(store.slug) : null);
+
+export async function esimChoice(planId: string, email: string, token?: string | null): Promise<EsimChoiceResult> {
+  if (!live) return email.includes("again") ? DEMO_ESIM_CHOICE : { ask: false, esims: [], detail: false };
+  return api<EsimChoiceResult>("/esim-choice", { method: "POST", body: { plan_id: planId, email }, token });
+}
 
 /** The shop's subscriber tokens, when they are on. */
 export const tokenInfo = (): TokenInfo | null => store.tokens ?? null;
@@ -120,7 +134,9 @@ export const planTokens = (p: Pick<Plan, "price" | "token_price">): number | nul
 export async function startCheckout(o: { planId: string; email: string; code: string | null; country: string | null;
   service?: Service; answers?: Answers; offer?: OfferChoice;
   /** Pay from the signed-in customer's token wallet (`token`: their sign-in) instead of by card. */
-  payWith?: "card" | "tokens"; token?: string | null }) {
+  payWith?: "card" | "tokens"; token?: string | null;
+  /** Which eSIM: "new" or one the customer has (see _kit/esim.tsx); null when not asked. */
+  esim?: string | null }) {
   if (!live) {
     window.location.hash = o.payWith === "tokens" ? "#/order/demo/demo-tokens" : "#/order/demo/demo";
     return;
@@ -134,7 +150,7 @@ export async function startCheckout(o: { planId: string; email: string; code: st
         method: "POST", token: o.token,
         body: {
           plan_id: o.planId, email: o.email.trim(), code: o.offer?.code ?? o.code, offer_id: o.offer?.offer_id ?? null,
-          no_offer: o.offer?.no_offer ?? false, country: o.country, return_url: back.toString(), pay_with: "tokens",
+          no_offer: o.offer?.no_offer ?? false, country: o.country, return_url: back.toString(), pay_with: "tokens", esim: o.esim ?? null,
           ...(o.answers ? checkoutBody(customerForm(), o.service ?? "data", o.answers) : {}),
         },
       });
@@ -149,7 +165,7 @@ export async function startCheckout(o: { planId: string; email: string; code: st
       method: "POST",
       body: {
         plan_id: o.planId, email: o.email.trim(), code: o.offer?.code ?? o.code, offer_id: o.offer?.offer_id ?? null,
-        no_offer: o.offer?.no_offer ?? false, country: o.country, return_url: back.toString(),
+        no_offer: o.offer?.no_offer ?? false, country: o.country, return_url: back.toString(), esim: o.esim ?? null,
         ...(o.answers ? checkoutBody(customerForm(), o.service ?? "data", o.answers) : {}),
       },
     });
@@ -163,9 +179,9 @@ export async function startCheckout(o: { planId: string; email: string; code: st
 }
 
 const DEMO_ORDER: Order = {
-  id: "demo", number: "DEMO-7K3M9Q", status: "paid", fulfilment: "waiting", email: "you@example.com",
+  id: "demo", number: "DEMO-7K3M9Q", status: "paid", fulfilment: "delivered", email: "you@example.com",
   plan_name: "5 GB", data: "5 GB", validity_days: 30, country: "US", price: 12, discount: 0, total: 12, currency: "USD",
-  promo_code: null, mode: "test", paid_at: new Date().toISOString(), checkout_url: null,
+  promo_code: null, mode: "test", paid_at: new Date().toISOString(), checkout_url: null, esim: DEMO_ORDER_ESIM,
 };
 
 export async function getOrder(id: string, key: string): Promise<Order> {

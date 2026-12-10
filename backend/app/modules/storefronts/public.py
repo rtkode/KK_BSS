@@ -12,10 +12,14 @@ Store API (`/store-api/v1/stores/<short name>/...`), public:
                                              Year...), with what each does to the plan
 - `POST /stores/{slug}/quote`                a promo code, a picked offer (or the best automatic
                                              offer) on a plan
+- `POST /stores/{slug}/esim-choice`           before paying: the eSIMs the customer already has
+                                             from the plan's supplier (ask "add to it or a new
+                                             eSIM?" when there are any)
 - `POST /stores/{slug}/checkout`              an order and its payment page at the provider
                                              (Stripe Checkout); the browser goes there
   `pay_with: "tokens"` (signed in) pays from the customer's token wallet at once instead
-- `GET  /stores/{slug}/orders/{id}?key=`     an order's state when the customer is back
+- `GET  /stores/{slug}/orders/{id}?key=`     an order's state when the customer is back, and
+                                             once issued the eSIM (ICCID) with its plans
 - `GET  /domain-check?domain=`               200 when the domain is a shop's (for automatic
                                              certificates, e.g. Caddy's on-demand TLS "ask")
 
@@ -50,7 +54,15 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.deps import DbDep, MailerDep, SettingsDep, client_ip
-from app.models import Branding, Customer, Promotion, StoreOrder, TokenSettings
+from app.models import (
+    Branding,
+    Customer,
+    CustomerService,
+    Promotion,
+    SimCard,
+    StoreOrder,
+    TokenSettings,
+)
 from app.services import customer_auth, customers, fulfilment, payments, tokens, wallets
 from app.services import promotions as promos
 from app.services import storefront_templates as tpl
@@ -96,6 +108,14 @@ class StoreCheckoutIn(BaseModel):
     marketing: bool = False
     # "tokens": pay from the signed-in customer's token wallet (Bearer session), no payment page.
     pay_with: Literal["card", "tokens"] = "card"
+    # Which eSIM the plan goes on: "new" (one from stock) or the id of an eSIM the customer
+    # already has from the plan's supplier (POST esim-choice lists them). Left out: a new one.
+    esim: str | None = Field(default=None, max_length=36)
+
+
+class EsimChoiceIn(BaseModel):
+    plan_id: str = Field(max_length=80)
+    email: EmailStr
 
 
 def _limit(request: Request, bucket: str = "store") -> None:
@@ -309,8 +329,19 @@ def _return_url(settings: Settings, request: Request, shop: svc.Shop, raw: str |
     return known[0]
 
 
-def _order_out(o: StoreOrder) -> dict[str, Any]:
+def _order_esim(db: Session, o: StoreOrder) -> dict[str, Any] | None:
+    """The eSIM the order's plan is on, once issued: its ICCID and every plan it carries."""
+    s = db.scalar(select(CustomerService).where(CustomerService.order_id == o.id))
+    sim = db.get(SimCard, s.sim_id) if s is not None and s.sim_id else None
+    if s is None or sim is None:
+        return None
+    return {**fulfilment.esim_out(db, sim), "this_plan": s.id,
+            "added": bool(o.target_sim_id) and o.target_sim_id == sim.id}  # fmt: skip
+
+
+def _order_out(o: StoreOrder, db: Session | None = None) -> dict[str, Any]:
     return {
+        "esim": _order_esim(db, o) if db is not None and o.status == "paid" else None,
         "id": o.id, "number": o.number, "status": o.status, "fulfilment": o.fulfilment,
         "email": o.email, "plan_name": o.plan_name, "data": o.data_label,
         "validity_days": o.validity_days, "country": o.country_iso2,
@@ -322,6 +353,39 @@ def _order_out(o: StoreOrder) -> dict[str, Any]:
         "created_at": o.created_at.isoformat(), "checkout_url": o.checkout_url
         if o.status == "pending" else None,
     }  # fmt: skip
+
+
+def _mask(iccid: str) -> str:
+    return "•••• " + iccid[-6:]
+
+
+@router.post(f"{STORE_API}/stores/{{slug}}/esim-choice")
+def esim_choice(slug: str, body: EsimChoiceIn, request: Request, db: DbDep, settings: SettingsDep,
+                preview: str | None = Preview) -> dict[str, Any]:  # fmt: skip
+    """Before paying: the eSIMs this customer already holds from the supplier of the plan's
+    catalogue. With any, the shop asks "add the plan to an eSIM you have, or get a new one?";
+    with none (a new customer, or eSIMs from other suppliers only), it doesn't ask and a new
+    eSIM comes from stock.
+
+    Signed in as that email (Bearer), the full ICCIDs and the plans on each come back. Otherwise
+    only the ICCIDs' last digits and how many plans each has, so an email alone tells little."""
+    shop = _shop(request, db, settings, slug, preview)
+    _limit(request, "quote")
+    o = svc.Shelf.load(db, shop.tenant.id).offer(body.plan_id)
+    if o is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    email = str(body.email).strip().lower()
+    sims = fulfilment.reusable(db, shop.tenant.id, email, o.catalogue.supplier_id,
+                               o.bundle.service)  # fmt: skip
+    me = customer_auth.current(db, shop.tenant.id, _bearer(request)) if _bearer(request) else None
+    full = me is not None and me.email == email
+    out = []
+    for sim in sims:
+        e = fulfilment.esim_out(db, sim)
+        if not full:
+            e = {"id": e["id"], "iccid": _mask(e["iccid"]), "plans": len(e["plans"])}
+        out.append(e)
+    return {"ask": bool(out), "esims": out, "detail": full}
 
 
 @router.post(f"{STORE_API}/stores/{{slug}}/checkout", response_model=None)
@@ -409,6 +473,15 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
     kyc_enc = (customers.crypto(settings).encrypt(answers.document_number)
                if answers.document_number else None)  # fmt: skip
     buyer_ip = client_ip(request)
+    # An eSIM the customer already has from this plan's supplier, when they chose one.
+    target: str | None = None
+    if body.esim and body.esim != "new":
+        ok = fulfilment.reusable(db, shop.tenant.id, email, o.catalogue.supplier_id,
+                                 o.bundle.service)  # fmt: skip
+        if body.esim not in {x.id for x in ok}:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
+                                ["That eSIM can't take this plan. Choose a new eSIM."])  # fmt: skip
+        target = body.esim
 
     def before_payment(order: StoreOrder) -> None:
         order.customer_data = {"details": answers.details, "kyc": answers.kyc,
@@ -416,6 +489,7 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
         order.kyc_enc = kyc_enc
         order.buyer_ip = buyer_ip
         order.buyer_country = buyer_country
+        order.target_sim_id = target
         wallets.hold(db, locked, charges, order)
 
     assert shelf.currency is not None
@@ -486,7 +560,7 @@ def order_status(slug: str, order_id: str, request: Request, db: DbDep, settings
     wallets.send_alerts(db, mailer.send)
     if o.status == "paid" and o.fulfilment == "waiting":
         fulfilment.run(db, settings, mailer.send, mailer.fallback_url, order_id=o.id)
-    return _order_out(o)
+    return _order_out(o, db)
 
 
 @router.get(f"{STORE_API}/stores/{{slug}}/media/{{name}}", include_in_schema=False)

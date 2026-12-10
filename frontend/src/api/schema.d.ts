@@ -7381,6 +7381,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/store-api/v1/stores/{slug}/esim-choice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Esim Choice
+         * @description Before paying: the eSIMs this customer already holds from the supplier of the plan's
+         *     catalogue. With any, the shop asks "add the plan to an eSIM you have, or get a new one?";
+         *     with none (a new customer, or eSIMs from other suppliers only), it doesn't ask and a new
+         *     eSIM comes from stock.
+         *
+         *     Signed in as that email (Bearer), the full ICCIDs and the plans on each come back. Otherwise
+         *     only the ICCIDs' last digits and how many plans each has, so an email alone tells little.
+         */
+        post: operations["esim_choice_store_api_v1_stores__slug__esim_choice_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/store-api/v1/stores/{slug}/checkout": {
         parameters: {
             query?: never;
@@ -13248,6 +13274,16 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** EsimChoiceIn */
+        EsimChoiceIn: {
+            /** Plan Id */
+            plan_id: string;
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+        };
         /** EstimateIn */
         EstimateIn: {
             audience: components["schemas"]["Audience"];
@@ -19107,6 +19143,8 @@ export interface components {
              * @enum {string}
              */
             pay_with: "card" | "tokens";
+            /** Esim */
+            esim?: string | null;
         };
         /** StoreQuoteIn */
         StoreQuoteIn: {
@@ -36843,6 +36881,45 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["StoreQuoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    esim_choice_store_api_v1_stores__slug__esim_choice_post: {
+        parameters: {
+            query?: {
+                preview?: string | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EsimChoiceIn"];
             };
         };
         responses: {

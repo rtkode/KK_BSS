@@ -24312,6 +24312,78 @@
         }
       }
     },
+    "/store-api/v1/stores/{slug}/esim-choice": {
+      "post": {
+        "tags": [
+          "store"
+        ],
+        "summary": "Esim Choice",
+        "description": "Before paying: the eSIMs this customer already holds from the supplier of the plan's\ncatalogue. With any, the shop asks \"add the plan to an eSIM you have, or get a new one?\";\nwith none (a new customer, or eSIMs from other suppliers only), it doesn't ask and a new\neSIM comes from stock.\n\nSigned in as that email (Bearer), the full ICCIDs and the plans on each come back. Otherwise\nonly the ICCIDs' last digits and how many plans each has, so an email alone tells little.",
+        "operationId": "esim_choice_store_api_v1_stores__slug__esim_choice_post",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 400
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Preview"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EsimChoiceIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Esim Choice Store Api V1 Stores  Slug  Esim Choice Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/store-api/v1/stores/{slug}/checkout": {
       "post": {
         "tags": [
@@ -43464,6 +43536,26 @@
           "reason"
         ],
         "title": "EscalateIn"
+      },
+      "EsimChoiceIn": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Plan Id"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_id",
+          "email"
+        ],
+        "title": "EsimChoiceIn"
       },
       "EstimateIn": {
         "properties": {
@@ -62904,6 +62996,18 @@
             ],
             "title": "Pay With",
             "default": "card"
+          },
+          "esim": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Esim"
           }
         },
         "type": "object",

@@ -6,9 +6,11 @@ import { CustomerArea, signedInEmail, useSignedIn } from "@kit/account";
 import "@kit/account.css";
 import { PayChoice, TokenTag, fmtTokens, usePayChoice } from "@kit/tokens";
 import { CustomerFields, asksMore, deliveryText, missing, useAnswers, useVisitor } from "@kit/customer";
+import { EsimChoice, OrderEsimCard, esimMissing, useEsimChoice } from "@kit/esim";
+import "@kit/esim.css";
 import {
   checkoutOpen, countryPlans, customerForm, extras, featured, flagUrl, getVisitor, hashQuery, money, planTokens, search, startCheckout, testMode, tokenInfo,
-  useDestinations, useOrder, useRoute, type Destination, type Plan,
+  loadOwnEsims, useDestinations, useOrder, useRoute, type Destination, type Plan,
 } from "@kit/shop";
 
 export default function App() {
@@ -389,13 +391,14 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
   }, [code, planId]);
   const offers = useCheckoutOffers(offersClient, plan ?? null);
   const payChoice = usePayChoice(accountClient, tokenInfo(), plan ? offers.total : null);
+  const esimPick = useEsimChoice(loadOwnEsims, plan?.id ?? null, email);
   if (plan === null) return <NotFound />;
   if (!plan) return <main className="page"><div className="wrap"><p className="muted">Loading…</p></div></main>;
   const q = offers.applied;
   const total = offers.total;
   const blocked = visitor && !visitor.allowed;
   const open = checkoutOpen() && !blocked;
-  const gaps = missing(form, plan.service, answers);
+  const gaps = [...missing(form, plan.service, answers), ...esimMissing(esimPick)];
   const pay = async (e: FormEvent) => {
     e.preventDefault();
     setError("");
@@ -403,7 +406,7 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
     setPaying(true);
     try {
       await startCheckout({ planId: plan.id, email, code: null, offer: offers.choice, country: code,
-        service: plan.service, answers, payWith: payChoice.method, token: payChoice.token });
+        service: plan.service, answers, payWith: payChoice.method, token: payChoice.token, esim: esimPick.body });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
       setPaying(false);
@@ -425,6 +428,7 @@ function Checkout({ code, planId }: { code: string; planId: string }) {
               <span>Email for your QR code</span>
               <input type="email" form="pay" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" />
             </label>
+            <EsimChoice pick={esimPick} formId="pay" />
             {asksMore(form, plan.service) && <CustomerFields form={form} service={plan.service} answers={answers} onChange={setAnswers} formId="pay" />}
           </div>
           <aside className="summary">
@@ -469,7 +473,7 @@ function OrderPage({ id, orderKey, cancelled }: { id: string; orderKey: string; 
   if (!order) return <main className="page"><div className="wrap"><p className="muted">Loading your order…</p></div></main>;
   const paid = order.status === "paid";
   const waiting = order.status === "pending" && !cancelled;
-  const next = deliveryText(order.fulfilment, order.email);
+  const next = deliveryText(order.fulfilment, order.email, order.esim);
   const mark = paid ? (next.tone === "ok" ? "is-paid" : next.tone === "wait" ? "is-wait" : "is-off") : waiting ? "is-wait" : "is-off";
   return (
     <main className="page">
@@ -487,6 +491,7 @@ function OrderPage({ id, orderKey, cancelled }: { id: string; orderKey: string; 
               : waiting ? "This takes a few seconds. You can keep this page open."
               : "No money was taken. You can try again whenever you like."}
           </p>
+          {paid && <OrderEsimCard esim={order.esim} />}
         </div>
         <div className="buy">
           <div className="panel">

@@ -5,6 +5,8 @@
     -> a customer service holds the plan as sold (data, voice, SMS, validity)
     -> identity check needed and not approved yet (and the account holds eSIMs until then)?
          service "pending_kyc", order "kyc_pending"; issued once someone approves the check
+    -> the customer chose an eSIM they already have from the plan's supplier (`target_sim_id`,
+       see `reusable`)? The plan is added to it: no new eSIM, no QR code email.
     -> otherwise an eSIM is taken from stock: same supplier as the plan, data-only or full
        service as the plan needs, from the seller's own allocated stock first, then each account
        above it, then the platform's free stock. None left: "awaiting_stock" until a retry.
@@ -103,6 +105,13 @@ def fulfil(db: Session, settings: Settings, send: Send, order_id: str, fallback_
         _send_order(db, settings, send, order, customer, fallback_url,
                     "We'll check your details first, then email your eSIM. This usually takes"
                     " a few hours.")  # fmt: skip
+        return 1
+    target = _target(db, order, customer, service)
+    if target is not None:
+        add_to(db, service, target, order, customer)
+        _send_order(db, settings, send, order, customer, fallback_url,
+                    f"Your plan was added to your eSIM (ICCID {target.iccid}). It's already on"
+                    " your phone, so there's nothing new to install.")  # fmt: skip
         return 1
     sim = issue(db, settings, service, order, customer)
     _send_order(db, settings, send, order, customer, fallback_url,
@@ -270,6 +279,117 @@ def issue(db: Session, settings: Settings, service: CustomerService, order: Stor
     return sim
 
 
+# ---------------------------------------------------------------- an eSIM the customer has
+
+# An eSIM that can take another plan: given out and not stopped for good.
+IN_USE = ("assigned", "active")
+
+
+def reusable(db: Session, tenant_id: uuid.UUID, email: str, supplier_id: str | None,
+             service: str) -> list[SimCard]:  # fmt: skip
+    """The eSIMs a customer of this shop already holds that a new plan can go on: from the
+    plan's supplier (an eSIM only works on its own supplier's network), still in use, and able
+    to carry the plan (a plan with calls and texts needs a full-service eSIM). Oldest first.
+
+    Empty for a new customer, or one whose eSIMs are all from other suppliers: then the shop
+    doesn't ask and a new eSIM comes from stock."""
+    if not supplier_id or not email:
+        return []
+    email = email.strip().lower()
+    customer = db.scalar(
+        select(Customer).where(Customer.tenant_id == tenant_id, Customer.email == email)
+    )
+    if customer is None:
+        return []
+    stmt = (
+        select(SimCard).join(CustomerSim, CustomerSim.sim_id == SimCard.id)
+        .where(CustomerSim.customer_id == customer.id, CustomerSim.tenant_id == tenant_id,
+               SimCard.supplier_id == supplier_id, SimCard.status.in_(IN_USE))
+        .order_by(CustomerSim.assigned_at, SimCard.iccid)
+    )  # fmt: skip
+    if service == "full":
+        stmt = stmt.where(SimCard.service_type == "F")
+    return list(db.scalars(stmt))
+
+
+def plans_on(db: Session, sim_id: str) -> list[CustomerService]:
+    """The plans an eSIM carries (not the cancelled ones), first bought first."""
+    return list(db.scalars(
+        select(CustomerService).where(CustomerService.sim_id == sim_id,
+                                      CustomerService.status != "cancelled")
+        .order_by(CustomerService.created_at, CustomerService.id)
+    ))  # fmt: skip
+
+
+def data_text(mb: Decimal | None) -> str:
+    if mb is None:
+        return ""
+    m = float(mb)
+    return f"{m / 1024:g} GB" if m >= 1024 else f"{m:g} MB"
+
+
+def plan_out(s: CustomerService) -> dict[str, Any]:
+    return {
+        "id": s.id, "plan_name": s.plan_name, "data": data_text(s.data_mb),
+        "validity_days": s.validity_days, "countries": list(s.countries or []),
+        "service": s.service, "status": s.status,
+    }  # fmt: skip
+
+
+def esim_out(db: Session, sim: SimCard) -> dict[str, Any]:
+    """An eSIM and the plans on it, for the customer (the order page, the checkout choice)."""
+    return {"id": sim.id, "iccid": sim.iccid,
+            "plans": [plan_out(s) for s in plans_on(db, sim.id)]}  # fmt: skip
+
+
+def _target(db: Session, order: StoreOrder, customer: Customer,
+            service: CustomerService) -> SimCard | None:  # fmt: skip
+    """The eSIM the customer chose at checkout, if it can still take this plan. Checked again
+    here (it may have been stopped since): if it can't, a new eSIM comes from stock instead."""
+    if not order.target_sim_id:
+        return None
+    if service.sim_id:
+        return db.get(SimCard, service.sim_id)
+    ok = reusable(db, order.tenant_id, customer.email, service.supplier_id, service.service)
+    sim = next((x for x in ok if x.id == order.target_sim_id), None)
+    if sim is None:
+        log.info("Order %s: the chosen eSIM can't take the plan; a new one is issued",
+                 order.number)  # fmt: skip
+    return sim
+
+
+def add_to(db: Session, service: CustomerService, sim: SimCard, order: StoreOrder | None,
+           customer: Customer) -> SimCard:  # fmt: skip
+    """Put the plan on an eSIM the customer already has: the eSIM stays theirs, the plan is one
+    more service on it (`parent_id`: the plan it follows)."""
+    db.refresh(service, with_for_update=True)
+    if service.sim_id:
+        return sim
+    now = utcnow()
+    before = plans_on(db, sim.id)
+    service.parent_id = before[-1].id if before else None
+    service.sim_id = sim.id
+    service.iccid = sim.iccid
+    service.msisdn = sim.msisdn
+    service.status = "ready"
+    service.status_note = None
+    service.issued_at = now
+    service.esim_sent_at = None
+    db.add(SimEvent(
+        id=str(uuid.uuid4()), sim_id=sim.id, at=now, action="plan_added", from_status=sim.status,
+        to_status=sim.status, changes={"customer": customer.email, "plan": service.plan_name,
+                                       "order": order.number if order else None},
+        note=f"Plan {service.plan_name} added"
+        + (f" by shop order {order.number}" if order else ""),
+        actor=ACTOR,
+    ))  # fmt: skip
+    if order is not None:
+        order.fulfilment = "delivered"
+        order.fulfilment_note = None
+    db.flush()
+    return sim
+
+
 # ---------------------------------------------------------------- emails
 
 
@@ -417,7 +537,10 @@ def review_kyc(db: Session, settings: Settings, send: Send, customer: Customer, 
     for s in waiting:
         order = _order_of(db, s)
         if approve:
-            if issue(db, settings, s, order, customer) is not None:
+            target = _target(db, order, customer, s) if order is not None else None
+            if target is not None:
+                add_to(db, s, target, order, customer)
+            elif issue(db, settings, s, order, customer) is not None:
                 send_esim(db, settings, send, s, customer, order)
         else:
             s.status = "cancelled"
