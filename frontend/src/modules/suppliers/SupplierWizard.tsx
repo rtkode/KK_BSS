@@ -420,17 +420,20 @@ function CoverageStep({ s, index, onNext, onBack }: StepProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const fromSheet = (p: PendingImport) => {
     const found = sheetCountries(p.result);
+    // The sheet's countries become the list: countries not in it are taken off; ones already
+    // listed keep their details (technologies, networks) with the sheet's services added.
     setRows((r) => {
-      const by = new Map(r.map((x) => [x.country_iso2, x]));
+      const old = new Map(r.map((x) => [x.country_iso2, x]));
+      const by = new Map<string, CovRow>();
       for (const c of found) {
-        const row = by.get(c.iso2) ?? fresh(c.iso2);
+        const row = old.get(c.iso2) ?? fresh(c.iso2);
         const nets = textToNetworks(row.networks);
         for (const n of c.networks) if (!nets.some((x) => x.name.toLowerCase() === n.name.toLowerCase())) nets.push(n);
         by.set(c.iso2, {
           ...row, is_active: true,
           data: row.data || c.data || !(c.voice || c.sms),
-          voice: hasVoice && (by.has(c.iso2) ? row.voice || c.voice : c.voice),
-          sms: hasSms && (by.has(c.iso2) ? row.sms || c.sms : c.sms),
+          voice: hasVoice && (old.has(c.iso2) ? row.voice || c.voice : c.voice),
+          sms: hasSms && (old.has(c.iso2) ? row.sms || c.sms : c.sms),
           networks: networksToText(nets),
         });
       }
@@ -500,7 +503,7 @@ function CoverageStep({ s, index, onNext, onBack }: StepProps) {
           </div>
         </div>
       )}
-      {sheetOpen && <SetupRateImport supplier={s} initial={sheet} onClose={() => setSheetOpen(false)} onDone={fromSheet} />}
+      {sheetOpen && <SetupRateImport supplier={s} initial={sheet} selected={rows.map((r) => r.country_iso2)} onClose={() => setSheetOpen(false)} onDone={fromSheet} />}
       {view === "map" && <MarketsPicker countries={countries.data ?? []} value={rows.map((r) => r.country_iso2)} onChange={fromMap} />}
       <div className={cx("grid gap-5", view === "list" && "2xl:grid-cols-[18rem_minmax(0,1fr)]")}>
         {view === "list" && <div className="space-y-3">

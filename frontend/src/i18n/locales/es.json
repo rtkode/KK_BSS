@@ -2798,7 +2798,7 @@
       },
       "fieldsHint": "Marca las tarifas que se toman de la hoja. Un proveedor solo de datos empieza solo con datos; las demás tarifas quedan vacías.",
       "whatHappens": "Qué hace la importación",
-      "happens1": "Cada país de la hoja queda seleccionado en este paso, con datos, voz y SMS marcados donde la hoja tiene tarifa.",
+      "happens1": "La lista de países pasa a ser la de la hoja, con datos, voz y SMS marcados donde la hoja tiene tarifa. Los países que no están en la hoja se quitan.",
       "happens2": "Las tarifas pasan a ser el tarifario de este proveedor (una versión en borrador) al guardar este paso.",
       "happens3": "No se guarda nada hasta entonces. Después de importar aún puedes añadir o quitar países.",
       "templateHint": "Sirve cualquier hoja con una columna de nombre o código de país. O descarga una plantilla, rellena las tarifas y súbela.",
@@ -2852,7 +2852,9 @@
       "overwriteRemoved_one": "{count} país perdería su tarifa",
       "overwriteRemoved_other": "{count} países perderían su tarifa",
       "overwriteAgree": "Tengo autorización para sustituir las tarifas de este proveedor",
-      "pendingReplaces": "Sus tarifas sustituyen las tarifas actuales del proveedor como nueva versión en borrador al guardar este paso (lo has confirmado)."
+      "pendingReplaces": "Sus tarifas sustituyen las tarifas actuales del proveedor como nueva versión en borrador al guardar este paso (lo has confirmado).",
+      "replacesList_one": "{count} de los {total} países seleccionados ahora no está en la hoja y se quitará de la lista. Tras importar, la lista son exactamente los países de la hoja.",
+      "replacesList_other": "{count} de los {total} países seleccionados ahora no están en la hoja y se quitarán de la lista. Tras importar, la lista son exactamente los países de la hoja."
     }
   },
   "inventory": {

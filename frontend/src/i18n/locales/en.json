@@ -2530,7 +2530,7 @@
       },
       "fieldsHint": "Tick the rates to take from the sheet. A data-only supplier starts with data alone; the other rates stay empty.",
       "whatHappens": "What the import does",
-      "happens1": "Every country in the sheet is selected in this step, with data, voice and SMS ticked where the sheet has a rate.",
+      "happens1": "The countries list becomes the sheet's countries, with data, voice and SMS ticked where the sheet has a rate. Countries not in the sheet are taken off.",
       "happens2": "The rates become this supplier's rate card (a draft version) when you save this step.",
       "happens3": "Nothing is saved until then. You can still add or remove countries after the import.",
       "templateHint": "Any sheet with a country name or code column works. Or download a template, fill in the rates and upload it.",
@@ -2584,7 +2584,9 @@
       "overwriteRemoved_one": "{count} country would lose its rate",
       "overwriteRemoved_other": "{count} countries would lose their rate",
       "overwriteAgree": "I'm authorised to replace this supplier's rates",
-      "pendingReplaces": "Its rates replace this supplier's current rates as a new draft version when you save this step (you confirmed this)."
+      "pendingReplaces": "Its rates replace this supplier's current rates as a new draft version when you save this step (you confirmed this).",
+      "replacesList_one": "{count} of the {total} countries selected now isn't in the sheet and will be taken off the list. After the import, the list is exactly the sheet's countries.",
+      "replacesList_other": "{count} of the {total} countries selected now aren't in the sheet and will be taken off the list. After the import, the list is exactly the sheet's countries."
     }
   },
   "inventory": {

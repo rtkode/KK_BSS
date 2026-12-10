@@ -72,8 +72,8 @@ export function postSheet(supplierId: string, body: FormData) {
  * the file, which column is which, which rows go in, then a review. The countries in the sheet
  * are selected; the rate card itself is saved when the countries step is saved.
  */
-export function SetupRateImport({ supplier, initial, onClose, onDone }: {
-  supplier: Supplier; initial?: PendingImport | null; onClose: () => void; onDone: (p: PendingImport) => void;
+export function SetupRateImport({ supplier, initial, selected = [], onClose, onDone }: {
+  supplier: Supplier; initial?: PendingImport | null; selected?: string[]; onClose: () => void; onDone: (p: PendingImport) => void;
 }) {
   const t = useT();
   const countries = useCountries();
@@ -120,6 +120,8 @@ export function SetupRateImport({ supplier, initial, onClose, onDone }: {
   const unchosen = ambiguous.filter((f) => opts.columns[f] === undefined);
   const rowsShown = (r?.preview ?? []).filter((l) => l.row != null);
   const found = r ? sheetCountries(r) : [];
+  // Countries selected now that the sheet doesn't have: the import takes them off the list.
+  const dropped = selected.filter((x) => !found.some((c) => c.iso2 === x));
   const toggleRow = (row: number) => recheck({ exclude: opts.exclude.includes(row) ? opts.exclude.filter((x) => x !== row) : [...opts.exclude, row] });
 
   const index = STEPS.indexOf(step);
@@ -366,6 +368,12 @@ export function SetupRateImport({ supplier, initial, onClose, onDone }: {
                 </span>
               ))}
             </div>
+            {dropped.length > 0 && (
+              <div className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
+                <p>{t("suppliers.sheet.replacesList", { count: dropped.length, total: selected.length })}</p>
+              </div>
+            )}
             {notImported.length > 0 && <IssueTable title={t("suppliers.rates.notImported")} tone="amber" rows={notImported} />}
             {inUse && (
               <div className="space-y-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-900 ring-1 ring-red-200" data-testid="sheet-overwrite">
