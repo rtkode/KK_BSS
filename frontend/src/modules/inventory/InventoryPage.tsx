@@ -11,12 +11,13 @@ import { AddSimDialog, LegacyDialog, LevelDialog } from "./SimDialogs";
 import { AddS2PSimDialog } from "./S2PSimDialog";
 import { SimsTab } from "./SimsTab";
 import { StockMap } from "./StockMap";
+import { WithdrawTab } from "./WithdrawTab";
 import {
   FormChip, STATUSES, fmtMoney, fmtNum, statusColor, templateUrl, useInventoryRights, useServiceName, useSummary,
   type StockRow, type StockSummary,
 } from "./inventory";
 
-const TABS = ["overview", "sims", "loads"] as const;
+const TABS = ["overview", "sims", "loads", "withdraw"] as const;
 type Tab = (typeof TABS)[number];
 
 /** Suppliers & Inventory > SIM inventory: stock levels, every SIM, and the files loaded. */
@@ -25,7 +26,7 @@ export function InventoryPage() {
   const rights = useInventoryRights();
   const [params, setParams] = useSearchParams();
   // A partner sees its own allocated stock: no supplier files, loads or templates.
-  const tabs = TABS.filter((k) => !(rights.partner && k === "loads"));
+  const tabs = TABS.filter((k) => !(rights.partner && k === "loads") && (k !== "withdraw" || rights.withdrawals));
   const tab = (tabs.includes(params.get("tab") as Tab) ? params.get("tab") : "overview") as Tab;
   // ?import=1&supplier_id=... (from an S2P profile) opens the upload for that supplier.
   const [dialog, setDialog] = useState<"import" | "add" | "s2p" | "legacy" | null>(() => (params.get("import") ? "import" : null));
@@ -72,6 +73,7 @@ export function InventoryPage() {
       )}
       {tab === "sims" && <SimsTab />}
       {tab === "loads" && <LoadsTab />}
+      {tab === "withdraw" && <WithdrawTab />}
 
       {dialog === "import" && <ImportSimsDialog supplierId={importFor} onClose={() => setDialog(null)} onLoaded={(b) => go("sims", { batch_id: b.id })} />}
       {dialog === "add" && <AddSimDialog onClose={() => setDialog(null)} />}

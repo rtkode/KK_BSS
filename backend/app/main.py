@@ -35,6 +35,7 @@ from app.modules.geo.networks import router as geo_networks_router
 from app.modules.geo.router import router as geo_router
 from app.modules.iam.router import router as iam_router
 from app.modules.inventory.router import router as inventory_router
+from app.modules.inventory.withdrawals import router as inventory_withdrawals_router
 from app.modules.mail.router import router as mail_router
 from app.modules.partner_api.router import (
     PARTNER_API_PREFIX,
@@ -304,6 +305,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         suppliers_router,
         supplier_api_router,
         inventory_router,
+        inventory_withdrawals_router,
         dashboard_router,
         commerce_router,
         campaigns_router,

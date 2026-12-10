@@ -2902,7 +2902,8 @@
     "tabs": {
       "overview": "Resumen",
       "sims": "SIM",
-      "loads": "Cargas"
+      "loads": "Cargas",
+      "withdraw": "Retirar stock"
     },
     "status": {
       "available": "Disponible",
@@ -3269,7 +3270,8 @@
       "loaded": "Cargada desde {file}",
       "created": "Añadida",
       "allocated": "Asignada a un socio",
-      "released": "Recuperada de un socio"
+      "released": "Recuperada de un socio",
+      "withdrawn": "Retirada por la cuenta superior"
     },
     "fields": {
       "msisdn": "MSISDN",
@@ -3365,6 +3367,90 @@
         "split": "{unused} sin usar · {inUse} en uso",
         "empty": "Asigna stock a un partner desde su página y aparecerá aquí."
       }
+    },
+    "withdraw": {
+      "title": "Retirar stock de socios",
+      "introPlatform": "Recupera las SIM que siguen disponibles en el stock de un socio. Vuelven al stock sin asignar. Las SIM ya entregadas a clientes no se mueven.",
+      "introOwn": "Recupera las SIM que siguen disponibles en el stock de una cuenta por debajo de ti. Pasan a ser stock propio de {account}. Las SIM ya entregadas a clientes no se mueven.",
+      "search": "Buscar un socio",
+      "partner": "Socio",
+      "stock": "Stock por proveedor",
+      "available": "Disponibles",
+      "inUse": "En uso",
+      "inUseHint": "Entregadas: no se pueden retirar",
+      "button": "Retirar",
+      "none": "Ninguna cuenta por debajo de ti tiene stock de SIM.",
+      "noMatch": "Ningún socio coincide.",
+      "under": "bajo {name}",
+      "type": {
+        "platform": "Plataforma",
+        "partner": "Socio",
+        "reseller": "Revendedor"
+      },
+      "status": {
+        "active": "Activo",
+        "suspended": "Suspendido",
+        "onboarding": "En alta"
+      },
+      "record": "Registro de retiradas",
+      "when": "Cuándo",
+      "from": "De",
+      "sims": "SIM",
+      "what": "Qué",
+      "remarks": "Observaciones",
+      "emailed": "Aviso al socio",
+      "by": "por {name}",
+      "mode": {
+        "full": "Total",
+        "partial": "Parcial"
+      },
+      "modeLong": {
+        "partial": "Una parte",
+        "full": "Todo lo disponible"
+      },
+      "emailedN_one": "Enviado a {count} persona",
+      "emailedN_other": "Enviado a {count} personas",
+      "notSent": "No enviado",
+      "notAsked": "No pedido",
+      "noRecord": "Todavía no se ha retirado stock.",
+      "doneMsg_one": "{count} SIM retirada de {name}.",
+      "doneMsg_other": "{count} SIM retiradas de {name}.",
+      "dialogTitle": "Retirar stock de {name}",
+      "goesTo": "Destino",
+      "pool": "Stock sin asignar",
+      "toOwn": "el stock de {account}",
+      "toPool": "el stock sin asignar",
+      "which": "Qué stock",
+      "allLines_one": "Todos los proveedores y tipos — {count} disponible",
+      "allLines_other": "Todos los proveedores y tipos — {count} disponibles",
+      "nAvailable_one": "{count} disponible",
+      "nAvailable_other": "{count} disponibles",
+      "howMany": "Cuánto",
+      "fullHint_one": "Todas las SIM disponibles: {count} ahora.",
+      "fullHint_other": "Todas las SIM disponibles: {count} ahora.",
+      "partialHint_one": "Un número de SIM, hasta {count}. Primero las asignadas más recientemente.",
+      "partialHint_other": "Un número de SIM, hasta {count}. Primero las asignadas más recientemente.",
+      "quantity": "Número de SIM",
+      "qtyBad_one": "Escribe un número entero de 1 a {count}.",
+      "qtyBad_other": "Escribe un número entero de 1 a {count}.",
+      "remarksPlaceholder": "Por qué se retira el stock",
+      "remarksHint": "Obligatorio. Se guarda con la retirada y aparece en el correo si se avisa al socio.",
+      "notify": "Avisar a {name} por correo de esta retirada",
+      "notifyHint": "Sus administradores reciben el número de SIM, el stock y tus observaciones.",
+      "notifyTo": "Se envía a: {list}",
+      "notifyNobody": "Este socio no tiene ningún usuario activo al que escribir.",
+      "notifyYes": "Sí: {list}",
+      "notifyNo": "No",
+      "willMove_one": "Se moverá {count} SIM",
+      "willMove_other": "Se moverán {count} SIM",
+      "review": "Revisar retirada",
+      "back": "Atrás",
+      "confirmIntro_one": "Vas a retirar {count} SIM de {name}.",
+      "confirmIntro_other": "Vas a retirar {count} SIM de {name}.",
+      "confirmAfter": "Pasan a {to} de inmediato y {name} ya no podrá venderlas. Queda registrado con tu nombre y tus observaciones.",
+      "agree": "Confirmo esta retirada de {name}.",
+      "confirmButton_one": "Retirar {count} SIM",
+      "confirmButton_other": "Retirar {count} SIM"
     }
   },
   "partners": {
@@ -7434,6 +7520,10 @@
           "stock": {
             "title": "Stock",
             "body": "Stock por proveedor y tipo. El stock bajo aparece aquí primero."
+          },
+          "withdraw": {
+            "title": "Retirar stock",
+            "body": "Recupera las SIM aún disponibles de un socio por debajo de ti, en parte o todas, con observaciones y aviso opcional por correo. Cada retirada queda registrada."
           }
         }
       },

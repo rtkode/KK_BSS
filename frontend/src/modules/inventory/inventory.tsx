@@ -46,6 +46,10 @@ export function useInventoryRights() {
     partner: !!me && !platform,
     manage: platform && !!me?.permissions.includes("inventory.manage"),
     secrets: platform && !!me?.permissions.includes("inventory.secrets"),
+    /** Can take stock back from accounts below (the platform: inventory.manage; others: tenants.manage). */
+    withdraw: platform ? !!me?.permissions.includes("inventory.manage") : !!me?.permissions.includes("tenants.manage"),
+    /** Sees the Withdraw stock tab: can withdraw, or a partner (stock may be withdrawn from it). */
+    withdrawals: !!me && (!platform || !!me.permissions.includes("inventory.manage")),
   };
 }
 

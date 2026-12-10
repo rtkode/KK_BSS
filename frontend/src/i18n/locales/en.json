@@ -2634,7 +2634,8 @@
     "tabs": {
       "overview": "Overview",
       "sims": "SIMs",
-      "loads": "Loads"
+      "loads": "Loads",
+      "withdraw": "Withdraw stock"
     },
     "status": {
       "available": "Available",
@@ -3001,7 +3002,8 @@
       "loaded": "Loaded from {file}",
       "created": "Added",
       "allocated": "Allocated to a partner",
-      "released": "Taken back from a partner"
+      "released": "Taken back from a partner",
+      "withdrawn": "Withdrawn by the account above"
     },
     "fields": {
       "msisdn": "MSISDN",
@@ -3097,6 +3099,90 @@
         "split": "{unused} unused · {inUse} in use",
         "empty": "Allocate stock to a partner from its page and it shows here."
       }
+    },
+    "withdraw": {
+      "title": "Withdraw stock from partners",
+      "introPlatform": "Take back SIMs still available in a partner's stock. They return to unallocated stock. SIMs already given to customers stay where they are.",
+      "introOwn": "Take back SIMs still available in the stock of an account below you. They become {account}'s own stock. SIMs already given to customers stay where they are.",
+      "search": "Find a partner",
+      "partner": "Partner",
+      "stock": "Stock by supplier",
+      "available": "Available",
+      "inUse": "In use",
+      "inUseHint": "Given out: can't be withdrawn",
+      "button": "Withdraw",
+      "none": "No account below you holds SIM stock.",
+      "noMatch": "No partner matches.",
+      "under": "under {name}",
+      "type": {
+        "platform": "Platform",
+        "partner": "Partner",
+        "reseller": "Reseller"
+      },
+      "status": {
+        "active": "Active",
+        "suspended": "Suspended",
+        "onboarding": "Onboarding"
+      },
+      "record": "Withdrawal record",
+      "when": "When",
+      "from": "From",
+      "sims": "SIMs",
+      "what": "What",
+      "remarks": "Remarks",
+      "emailed": "Partner emailed",
+      "by": "by {name}",
+      "mode": {
+        "full": "Full",
+        "partial": "Partial"
+      },
+      "modeLong": {
+        "partial": "Part of it",
+        "full": "All available"
+      },
+      "emailedN_one": "Emailed {count} person",
+      "emailedN_other": "Emailed {count} people",
+      "notSent": "Not sent",
+      "notAsked": "Not asked",
+      "noRecord": "No stock has been withdrawn yet.",
+      "doneMsg_one": "{count} SIM withdrawn from {name}.",
+      "doneMsg_other": "{count} SIMs withdrawn from {name}.",
+      "dialogTitle": "Withdraw stock from {name}",
+      "goesTo": "Goes to",
+      "pool": "Unallocated stock",
+      "toOwn": "{account}'s stock",
+      "toPool": "unallocated stock",
+      "which": "Which stock",
+      "allLines_one": "All suppliers and kinds — {count} available",
+      "allLines_other": "All suppliers and kinds — {count} available",
+      "nAvailable_one": "{count} available",
+      "nAvailable_other": "{count} available",
+      "howMany": "How much",
+      "fullHint_one": "Every SIM still available: {count} now.",
+      "fullHint_other": "Every SIM still available: {count} now.",
+      "partialHint_one": "A number of SIMs, up to {count}. Newest allocations go first.",
+      "partialHint_other": "A number of SIMs, up to {count}. Newest allocations go first.",
+      "quantity": "Number of SIMs",
+      "qtyBad_one": "Enter a whole number from 1 to {count}.",
+      "qtyBad_other": "Enter a whole number from 1 to {count}.",
+      "remarksPlaceholder": "Why the stock is being withdrawn",
+      "remarksHint": "Required. Kept with the withdrawal and shown in the email if the partner is told.",
+      "notify": "Email {name} about this withdrawal",
+      "notifyHint": "Their admins get the number of SIMs, the stock and your remarks.",
+      "notifyTo": "Goes to: {list}",
+      "notifyNobody": "This partner has no active user to email.",
+      "notifyYes": "Yes: {list}",
+      "notifyNo": "No",
+      "willMove_one": "{count} SIM will move",
+      "willMove_other": "{count} SIMs will move",
+      "review": "Review withdrawal",
+      "back": "Back",
+      "confirmIntro_one": "You are about to withdraw {count} SIM from {name}.",
+      "confirmIntro_other": "You are about to withdraw {count} SIMs from {name}.",
+      "confirmAfter": "They move to {to} right away and {name} can no longer sell them. This is recorded with your name and remarks.",
+      "agree": "I confirm this withdrawal from {name}.",
+      "confirmButton_one": "Withdraw {count} SIM",
+      "confirmButton_other": "Withdraw {count} SIMs"
     }
   },
   "partners": {
@@ -7166,6 +7252,10 @@
           "stock": {
             "title": "Stock",
             "body": "Stock per supplier and type. Low stock shows here first."
+          },
+          "withdraw": {
+            "title": "Withdraw stock",
+            "body": "Take SIMs still available back from a partner below you, part or all, with remarks and an optional email to the partner. Every withdrawal is kept in a record."
           }
         }
       },
