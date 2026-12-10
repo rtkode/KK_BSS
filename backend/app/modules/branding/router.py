@@ -26,7 +26,7 @@ from app.core.deps import (
     tenant_in_scope,
 )
 from app.models import Branding, Tenant, TenantType
-from app.services import audit, login_portal
+from app.services import audit, branding_images, login_portal
 from app.services.media import MediaError, save_image
 from app.services.tenancy import platform_tenant
 
@@ -405,8 +405,12 @@ def upload_image(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, [str(exc)]) from None
     b = _branding(db, ctx, tenant_id)
     before = _snapshot(b)
-    setattr(b, IMAGE_KINDS[kind], name)
+    field = IMAGE_KINDS[kind]
+    old = getattr(b, field)
+    setattr(b, field, name)
     b.updated_by = ctx.user.id
+    # Accounts below still showing the old image as a copy follow.
+    branding_images.hand_down(db, b.tenant_id, field, old, name)
     _audit(db, meta, ctx, b, before)
     return _out(b, db, request=request)
 
@@ -424,8 +428,11 @@ def remove_image(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
     b = _branding(db, ctx, tenant_id)
     before = _snapshot(b)
-    setattr(b, IMAGE_KINDS[kind], None)
+    field = IMAGE_KINDS[kind]
+    old = getattr(b, field)
+    setattr(b, field, None)
     b.updated_by = ctx.user.id
+    branding_images.hand_down(db, b.tenant_id, field, old, None)
     _audit(db, meta, ctx, b, before)
     return _out(b, db, request=request)
 

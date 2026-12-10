@@ -107,3 +107,59 @@ def test_logo_needs_manage_rights_below(admin: Session) -> None:
     r = admin.post(f"{API}/{root}/logo", files={"file": ("logo.png", PNG, "image/png")})
     assert r.status_code in (403, 404)
     assert admin.delete(f"{API}/{pid}/logo").status_code == 200
+
+
+PNG3 = b"\x89PNG\r\n\x1a\n" + b"\x02" * 64
+PNG4 = b"\x89PNG\r\n\x1a\n" + b"\x03" * 64
+
+
+def _brand(s: Session, kind: str, data: bytes, pid: str | None = None) -> dict:  # type: ignore[type-arg]
+    r = s.post(
+        f"/api/v1/branding/{kind}",
+        params={"tenant_id": pid} if pid else None,
+        files={"file": ("x.png", data, "image/png")},
+    )
+    assert r.status_code == 200, r.text
+    return dict(r.json())
+
+
+def _logos(s: Session, pid: str) -> tuple[str | None, str | None]:
+    b = s.get("/api/v1/branding", params={"tenant_id": pid}).json()
+    return b["logo_url"], b["logo_dark_url"]
+
+
+def test_partner_logo_wins_over_an_older_logo_copied_from_above(admin: Session) -> None:
+    # The partner is made while the account above has one pair of logos...
+    _brand(admin, "logo", PNG2)
+    _brand(admin, "logo-dark", PNG3)
+    pid = _start(admin)["id"]
+    # ...the account above changes its own logos (an old copy stays with the partner)...
+    _brand(admin, "logo", PNG3)
+    _brand(admin, "logo-dark", PNG4)
+    # ...and the partner's own logo, given later, still shows in light and dark themes.
+    url = _logo(admin, pid)["logo_url"]
+    assert _logos(admin, pid) == (url, None)
+    # Viewing as the partner shows its logo, not the one from above.
+    assert admin.post("/api/v1/view-as/start", json={"tenant_id": pid}).status_code == 200
+    me = admin.get("/api/v1/branding/current").json()
+    assert (me["logo_url"], me["logo_dark_url"]) == (url, None)
+
+
+def test_accounts_below_follow_the_logos_until_they_have_their_own(admin: Session) -> None:
+    first = _brand(admin, "logo", PNG2)
+    a = _start(admin, "Alpha", "ALPHA")["id"]
+    b = _start(admin, "Bravo", "BRAVO")["id"]
+    assert _logos(admin, a)[0] == first["logo_url"]  # no logo of its own: the one from above
+    own = _brand(admin, "logo", PNG4, pid=b)["logo_url"]  # Bravo picks its own under Branding
+
+    new = _brand(admin, "logo", PNG3)
+    assert _logos(admin, a) == (new["logo_url"], None)  # Alpha follows
+    assert _logos(admin, b) == (own, None)  # Bravo keeps its own logo
+
+    # Bravo's own logo stays when it is given a partner logo too (as before).
+    _logo(admin, b)
+    assert _logos(admin, b)[0] == own
+
+    # Taking the logo off above: Alpha, still following, has none either.
+    admin.delete("/api/v1/branding/logo")
+    assert _logos(admin, a)[0] is None
