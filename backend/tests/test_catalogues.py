@@ -233,6 +233,50 @@ def test_single_country_catalogue_prices_each_country(admin: Session) -> None:
     assert {a["key"]: a["price"] for a in c["items"][0]["areas"]}["CN"] == 250
 
 
+def test_single_country_plans_switch_off_per_country(admin: Session) -> None:
+    """Every bundle is a plan in every country; plans (or a whole country) can be switched off
+    from the editor, and a country taken out of the catalogue."""
+    pid, sid = _live_partner(admin)
+    bundles = [b | {"price_rule": {"kind": "pct", "value": 50, "charm": True}, "price": None}
+               for b in _body(sid)["bundles"]]  # fmt: skip
+    body = _body(sid, name="Every country", kind="single", countries=["IN", "CN", "US"],
+                 bundles=bundles)  # fmt: skip
+    c = admin.post(API, params={"tenant_id": pid}, json=body).json()
+    assert (c["plans_on_sale"], c["areas_on_sale"]) == (6, 3)  # 2 bundles x 3 countries
+
+    # China off for both bundles (the whole country), the US off for the 500 MB one.
+    ids = [b["id"] for b in c["items"]]
+    body["bundles"] = [b | {"id": i} for b, i in zip(bundles, ids, strict=True)]
+    body["bundles"][0]["area_off"] = ["CN"]
+    body["bundles"][1]["area_off"] = ["CN", "US"]
+    c = admin.put(f"{API}/{c['id']}", json=body).json()
+    off = {b["id"]: sorted(a["key"] for a in b["areas"] if a["off"]) for b in c["items"]}
+    assert off == {ids[0]: ["CN"], ids[1]: ["CN", "US"]}
+    assert (c["plans_on_sale"], c["areas_on_sale"]) == (3, 2)
+    # China's cost is the dearest; switched off, it no longer sets the lowest price.
+    assert c["price_from"] == min(a["price"] for b in c["items"] for a in b["areas"]
+                                  if not a["off"])  # fmt: skip
+
+    # Saving without area_off keeps the switches; an empty list puts every country back on.
+    for b in body["bundles"]:
+        b.pop("area_off")
+    c = admin.put(f"{API}/{c['id']}", json=body).json()
+    assert c["plans_on_sale"] == 3
+    body["bundles"][1]["area_off"] = []
+    c = admin.put(f"{API}/{c['id']}", json=body).json()
+    assert c["plans_on_sale"] == 5
+
+    # Taking a country out drops its plans.
+    body["countries"] = ["IN", "US"]
+    c = admin.put(f"{API}/{c['id']}", json=body).json()
+    assert [a["key"] for a in c["areas"]] == ["IN", "US"]
+    assert (c["plans_on_sale"], c["areas_on_sale"]) == (4, 2)
+
+    plans = admin.get(f"{API}/plans", params={"tenant_id": pid}).json()["items"]
+    areas = sorted(p["area"] for p in plans if p["catalogue_id"] == c["id"])
+    assert areas == ["IN", "IN", "US", "US"]
+
+
 def test_regional_catalogue_sells_regions(admin: Session) -> None:
     pid, sid = _live_partner(admin)
     regions = _regions(admin, pid, sid)

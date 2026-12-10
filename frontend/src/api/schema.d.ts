@@ -9694,6 +9694,8 @@ export interface components {
             area_prices?: {
                 [key: string]: number;
             } | null;
+            /** Area Off */
+            area_off?: string[] | null;
         };
         /** BundleOut */
         BundleOut: {
@@ -10562,6 +10564,16 @@ export interface components {
             /** Cost Changes */
             cost_changes: number;
             /**
+             * Plans On Sale
+             * @default 0
+             */
+            plans_on_sale: number;
+            /**
+             * Areas On Sale
+             * @default 0
+             */
+            areas_on_sale: number;
+            /**
              * Extras Blocked
              * @default 0
              */
@@ -10731,6 +10743,16 @@ export interface components {
             below_cost: number;
             /** Cost Changes */
             cost_changes: number;
+            /**
+             * Plans On Sale
+             * @default 0
+             */
+            plans_on_sale: number;
+            /**
+             * Areas On Sale
+             * @default 0
+             */
+            areas_on_sale: number;
             /**
              * Extras Blocked
              * @default 0

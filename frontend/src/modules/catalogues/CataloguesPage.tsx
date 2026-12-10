@@ -336,7 +336,9 @@ function CatalogueTile({ c }: { c: CatalogueSummary }) {
           </div>
           <div className="text-right text-xs text-slate-500">
             {killed ? <p className="font-medium text-red-700">{t("catalogues.kill.killedOn", { when: killedOn(c.updated_at) })}</p>
-              : <p>{t("catalogues.bundlesOnSale", { count: c.active_bundles })}</p>}
+              : c.areas.some((x) => x.key) ? (
+                <p data-testid="tile-plans">{t("catalogues.perArea.onSaleShort", { plans: c.plans_on_sale, areas: t(`catalogues.perArea.areasN.${c.kind === "single" ? "single" : c.kind === "custom" ? "group" : "region"}`, { count: c.areas_on_sale }) })}</p>
+              ) : <p>{t("catalogues.bundlesOnSale", { count: c.active_bundles })}</p>}
             {c.below_cost > 0 && <p className="font-medium text-red-700">{t("catalogues.belowCount", { count: c.below_cost })}</p>}
             {c.cost_changes > 0 && !killed && <p className="font-medium text-amber-700">{t("catalogues.costChanged", { count: c.cost_changes })}</p>}
             {c.extras_blocked > 0 && <p className="font-medium text-red-700">{t("catalogues.extrasBlocked", { count: c.extras_blocked })}</p>}

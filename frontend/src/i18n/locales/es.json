@@ -5489,6 +5489,78 @@
       "killedHint": "Los catálogos eliminados están retirados para siempre. No están a la venta y son solo de lectura; abre uno para verlo o copiarlo como un nuevo borrador.",
       "noneKilled": "No hay catálogos eliminados.",
       "killedOn": "Eliminado {when}"
+    },
+    "perArea": {
+      "plansN_one": "{count} plan",
+      "plansN_other": "{count} planes",
+      "plansTile": "Planes a la venta",
+      "bundleRule": "Paquete · margen para cada país",
+      "bundlesHint": {
+        "single": "Elige los tamaños y validez a vender. Cada paquete se vende en cada país por separado, con el coste de la tarifa de ese país.",
+        "region": "Elige los tamaños y validez a vender. Cada paquete se vende en cada región por separado, con el coste medio de las tarifas de sus países.",
+        "group": "Elige los tamaños y validez a vender. Cada paquete se vende en cada grupo por separado, con el coste medio de las tarifas de sus países."
+      },
+      "spread": {
+        "single": "{bundles} paquetes × {areas} países = {plans} planes. Cada país recibe todos los paquetes, con su propio coste y precio.",
+        "region": "{bundles} paquetes × {areas} regiones = {plans} planes. Cada región recibe todos los paquetes, con el coste medio de las tarifas de sus países.",
+        "group": "{bundles} paquetes × {areas} grupos = {plans} planes. Cada grupo recibe todos los paquetes, con el coste medio de las tarifas de sus países."
+      },
+      "pricingHint": {
+        "single": "Fija un margen por paquete; cada país lo aplica a su propio coste. Abajo, cada país con sus planes: escribe un precio para fijarlo a mano o desactiva planes.",
+        "region": "Fija un margen por paquete; cada región lo aplica a su propio coste (la media de sus países). Abajo, cada región con sus planes.",
+        "group": "Fija un margen por paquete; cada grupo lo aplica a su propio coste (la media de sus países). Abajo, cada grupo con sus planes."
+      },
+      "tableHint": {
+        "single": "{plans} planes a la venta en {on} de {areas} países ({bundles} paquetes en cada uno). Haz clic en un país para ver sus planes y tarifas en la vista previa.",
+        "region": "{plans} planes a la venta en {on} de {areas} regiones ({bundles} paquetes en cada una). El coste de una región es la media de las tarifas de sus países. Haz clic en una para verla en la vista previa.",
+        "group": "{plans} planes a la venta en {on} de {areas} grupos ({bundles} paquetes en cada uno). El coste de un grupo es la media de las tarifas de sus países. Haz clic en uno para verlo en la vista previa."
+      },
+      "countryPlan": "País · plan",
+      "areaPlan": "Región · plan",
+      "offFilter": "Desactivados",
+      "avgShort": "media de sus países",
+      "areaOff": "No se vende aquí",
+      "onOf": "{on} de {total} a la venta",
+      "bundleOff": "paquete no a la venta",
+      "areaSwitch": {
+        "single": "Vender en {name}",
+        "region": "Vender en {name}",
+        "group": "Vender en {name}"
+      },
+      "planSwitch": "{bundle} a la venta en {name}",
+      "remove": {
+        "single": "Quitar {name}",
+        "region": "Quitar {name}",
+        "group": "Quitar {name}"
+      },
+      "removeBody": {
+        "single": "{name} y sus planes salen de este catálogo al guardar. Los planes ya vendidos siguen funcionando. Para dejar de vender un tiempo, desactívalo.",
+        "region": "{name} y sus planes salen de este catálogo al guardar. Los planes ya vendidos siguen funcionando. Para dejar de vender un tiempo, desactívala.",
+        "group": "{name} y sus planes salen de este catálogo al guardar. Los planes ya vendidos siguen funcionando. Para dejar de vender un tiempo, desactívalo."
+      },
+      "removeGo": "Quitar",
+      "help": "Los precios vacíos siguen el margen del paquete sobre ese coste. Los precios en ámbar se escribieron a mano; ↺ los devuelve al margen. Los cambios se aplican al guardar.",
+      "soldIn": {
+        "single": "Países",
+        "region": "Regiones",
+        "group": "Grupos"
+      },
+      "ratesIn": "Tarifas en {name}",
+      "eachOwn_one": "Cada país se vende con su propia tarifa. Se muestra la media de {count} país, como guía.",
+      "eachOwn_other": "Cada país se vende con su propia tarifa. Se muestra la media de {count} países, como guía.",
+      "previewIn": "Ver la vista previa de",
+      "onSaleShort": "{plans} planes en {areas}",
+      "areasN": {
+        "single_one": "{count} país",
+        "single_other": "{count} países",
+        "region_one": "{count} región",
+        "region_other": "{count} regiones",
+        "group_one": "{count} grupo",
+        "group_other": "{count} grupos"
+      },
+      "upTo": "hasta {value}",
+      "avgOver_one": "media de {count} plan",
+      "avgOver_other": "media de {count} planes"
     }
   },
   "promos": {

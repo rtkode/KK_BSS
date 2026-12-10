@@ -31902,6 +31902,21 @@
               }
             ],
             "title": "Area Prices"
+          },
+          "area_off": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 400
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Off"
           }
         },
         "type": "object",
@@ -34585,6 +34600,16 @@
             "type": "integer",
             "title": "Cost Changes"
           },
+          "plans_on_sale": {
+            "type": "integer",
+            "title": "Plans On Sale",
+            "default": 0
+          },
+          "areas_on_sale": {
+            "type": "integer",
+            "title": "Areas On Sale",
+            "default": 0
+          },
           "extras_blocked": {
             "type": "integer",
             "title": "Extras Blocked",
@@ -35080,6 +35105,16 @@
           "cost_changes": {
             "type": "integer",
             "title": "Cost Changes"
+          },
+          "plans_on_sale": {
+            "type": "integer",
+            "title": "Plans On Sale",
+            "default": 0
+          },
+          "areas_on_sale": {
+            "type": "integer",
+            "title": "Areas On Sale",
+            "default": 0
           },
           "extras_blocked": {
             "type": "integer",

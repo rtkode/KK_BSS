@@ -5221,6 +5221,78 @@
       "killedHint": "Killed catalogues are retired for good. They are off sale and view only; open one to look at it or copy it as a new draft.",
       "noneKilled": "No killed catalogues.",
       "killedOn": "Killed {when}"
+    },
+    "perArea": {
+      "plansN_one": "{count} plan",
+      "plansN_other": "{count} plans",
+      "plansTile": "Plans on sale",
+      "bundleRule": "Bundle · margin for every country",
+      "bundlesHint": {
+        "single": "Pick the sizes and validities to sell. Every bundle is sold in each country on its own, costed from that country's own rate.",
+        "region": "Pick the sizes and validities to sell. Every bundle is sold in each region on its own, costed from the average rate of the region's countries.",
+        "group": "Pick the sizes and validities to sell. Every bundle is sold in each group on its own, costed from the average rate of the group's countries."
+      },
+      "spread": {
+        "single": "{bundles} bundles × {areas} countries = {plans} plans. Each country gets every bundle, at its own cost and price.",
+        "region": "{bundles} bundles × {areas} regions = {plans} plans. Each region gets every bundle, costed on the average of its countries' rates.",
+        "group": "{bundles} bundles × {areas} groups = {plans} plans. Each group gets every bundle, costed on the average of its countries' rates."
+      },
+      "pricingHint": {
+        "single": "Set one margin per bundle; every country applies it to its own cost. Below, every country with its own plans: type a price to set one by hand, or switch plans off.",
+        "region": "Set one margin per bundle; every region applies it to its own cost (the average of its countries). Below, every region with its own plans.",
+        "group": "Set one margin per bundle; every group applies it to its own cost (the average of its countries). Below, every group with its own plans."
+      },
+      "tableHint": {
+        "single": "{plans} plans on sale in {on} of {areas} countries ({bundles} bundles each). Click a country to see its plans and rates in the preview.",
+        "region": "{plans} plans on sale in {on} of {areas} regions ({bundles} bundles each). A region's cost is the average of its countries' rates. Click one to see it in the preview.",
+        "group": "{plans} plans on sale in {on} of {areas} groups ({bundles} bundles each). A group's cost is the average of its countries' rates. Click one to see it in the preview."
+      },
+      "countryPlan": "Country · plan",
+      "areaPlan": "Region · plan",
+      "offFilter": "Switched off",
+      "avgShort": "average of its countries",
+      "areaOff": "Off sale here",
+      "onOf": "{on} of {total} on sale",
+      "bundleOff": "bundle off sale",
+      "areaSwitch": {
+        "single": "Sell in {name}",
+        "region": "Sell in {name}",
+        "group": "Sell in {name}"
+      },
+      "planSwitch": "{bundle} on sale in {name}",
+      "remove": {
+        "single": "Remove {name}",
+        "region": "Remove {name}",
+        "group": "Remove {name}"
+      },
+      "removeBody": {
+        "single": "{name} and its plans leave this catalogue when you save. Plans already sold keep working. To stop selling for a while, switch it off instead.",
+        "region": "{name} and its plans leave this catalogue when you save. Plans already sold keep working. To stop selling for a while, switch it off instead.",
+        "group": "{name} and its plans leave this catalogue when you save. Plans already sold keep working. To stop selling for a while, switch it off instead."
+      },
+      "removeGo": "Remove",
+      "help": "Empty prices follow the bundle's margin on that cost. Amber prices were typed by hand; ↺ puts them back on the margin. Changes apply when you save.",
+      "soldIn": {
+        "single": "Countries",
+        "region": "Regions",
+        "group": "Groups"
+      },
+      "ratesIn": "Rates in {name}",
+      "eachOwn_one": "Each country sells on its own rate. Shown: the average of {count} country, as a guide.",
+      "eachOwn_other": "Each country sells on its own rate. Shown: the average of {count} countries, as a guide.",
+      "previewIn": "Show the preview for",
+      "onSaleShort": "{plans} plans in {areas}",
+      "areasN": {
+        "single_one": "{count} country",
+        "single_other": "{count} countries",
+        "region_one": "{count} region",
+        "region_other": "{count} regions",
+        "group_one": "{count} group",
+        "group_other": "{count} groups"
+      },
+      "upTo": "up to {value}",
+      "avgOver_one": "avg of {count} plan",
+      "avgOver_other": "avg of {count} plans"
     }
   },
   "promos": {

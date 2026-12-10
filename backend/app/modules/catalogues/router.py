@@ -194,6 +194,10 @@ class CatalogueSummary(BaseModel):
     price_from: float | None
     below_cost: int
     cost_changes: int
+    # Plans on sale: each bundle in each country or region it is on in (a one-area catalogue:
+    # its bundles), and the countries or regions with at least one plan on sale.
+    plans_on_sale: int = 0
+    areas_on_sale: int = 0
     # Bundles with voice minutes or SMS the supplier has no rate for (say a data-only supplier):
     # they can't go on sale and the catalogue can't be saved until they are changed.
     extras_blocked: int = 0
@@ -279,6 +283,9 @@ class BundleIn(BaseModel):
     # Prices typed for single areas ({country or region id: price}); the others follow the
     # bundle's rule or typed price. Left out: the prices typed before stay.
     area_prices: dict[str, float] | None = None
+    # The countries or regions where this bundle is switched off (it stays on sale in the
+    # others). Left out: the switches set before stay.
+    area_off: list[str] | None = Field(default=None, max_length=400)
 
 
 class AreaIn(BaseModel):
@@ -565,8 +572,10 @@ def _summary(
         items = [_bundle_out(b, avg, avgs) for b in c.bundles]
     live = [i for i in items if i.is_active]
     # Each bundle in each area is a plan on its own (a one-area catalogue: the bundle itself).
-    plans: list[Any] = [a for i in live for a in i.areas] or live
-    every: list[Any] = [a for i in items for a in i.areas] or items
+    multi = any(i.areas for i in items)
+    plans: list[Any] = ([a for i in live for a in i.areas if not (a.off or a.gone)] if multi
+                        else live)  # fmt: skip
+    every: list[Any] = [a for i in items for a in i.areas] if multi else items
     prices = [p.price for p in plans if p.price is not None]
     below = sum(1 for p in plans if p.price is not None and p.cost_now is not None
                 and p.price < p.cost_now - 1e-9)  # fmt: skip
@@ -582,6 +591,8 @@ def _summary(
                        region_id=_region_of(c, a.key)) for a in svc.areas_of(c)],
         sort_order=c.sort_order, bundles=len(items),
         active_bundles=len(live), price_from=min(prices, default=None), below_cost=below,
+        plans_on_sale=len(plans),
+        areas_on_sale=len({a.key for a in plans}) if multi else (1 if plans else 0),
         cost_changes=changes, extras_blocked=_blocked(c, rc),
         currency=rc.card.currency if rc.card else None,
         created_by=c.created_by, updated_by=c.updated_by, created_at=c.created_at,
@@ -757,6 +768,16 @@ def _apply(db: Session, c: PartnerCatalogue, body: CatalogueIn, rc: _Ctx) -> Non
                     b.area_prices.setdefault(ak, {}).update(flags[ak])
         else:
             b.area_prices = {k: v for k, v in (b.area_prices or {}).items() if k in keys}
+        if bi.area_off is not None:
+            off = set(bi.area_off)
+            prices = {k: dict(v) for k, v in (b.area_prices or {}).items()}
+            for ak in keys:
+                row = prices.get(ak)
+                if ak in off:
+                    prices.setdefault(ak, {})["off"] = True
+                elif row is not None and row.get("off") and not row.get("gone"):
+                    row["off"] = False
+            b.area_prices = prices or None
         svc.reprice(b, table, sold)
         if b.price_rule and b.cost is None:
             raise _bad("A margin needs a cost: this bundle can't be costed from the rate card.")
