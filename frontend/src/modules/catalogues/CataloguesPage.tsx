@@ -334,7 +334,7 @@ function CatalogueTile({ c }: { c: CatalogueSummary }) {
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <h3 className="truncate font-semibold text-slate-900 group-hover:text-brand">{c.name}</h3>
-            <p className="text-xs text-slate-500">{t(`catalogues.kind.${c.kind}`)} · {t("catalogues.countries", { count: c.countries.length })}{c.supplier_name ? ` · ${c.supplier_name}` : ""}</p>
+            <p className="text-xs text-slate-500">{t(`catalogues.kind.${c.kind}`)} · {t("catalogues.countries", { count: c.countries.length })}{c.supplier_name ? ` · ${c.supplier_name}` : ""}{c.supply_type && c.supply_type !== "travel" ? ` · ${t(`supply.types.${c.supply_type}`)}` : ""}</p>
           </div>
           <CatalogueStatus status={c.status} />
         </div>

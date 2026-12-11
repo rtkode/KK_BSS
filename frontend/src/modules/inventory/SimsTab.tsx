@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useT } from "@/i18n";
 import { Alert, Button, Card, Spinner, cx } from "@/ui";
 import { DownloadMenu, fmtDay } from "@/modules/suppliers/rates";
+import { SUPPLY_TYPES, SupplyBadge } from "@/modules/suppliers/suppliers";
 import { BulkDialog } from "./SimDialogs";
 import {
   FormChip, Iccid, MoreIccids, S2PMark, STATUSES, SimStatusBadge, exportUrl, fmtNum, useInventoryRights, useOptions, useServiceName, useSims,
@@ -11,7 +12,7 @@ import {
 } from "./inventory";
 
 const SIZE = 50;
-const FILTER_KEYS = ["q", "supplier_id", "status", "form_factor", "service_type", "batch_id", "tenant_id", "expiring", "lot", "partner_id", "source"] as const;
+const FILTER_KEYS = ["q", "supplier_id", "status", "form_factor", "service_type", "batch_id", "tenant_id", "expiring", "lot", "partner_id", "source", "supply_type"] as const;
 const SOURCES = ["", "direct", "s2p"] as const;
 
 /** Every SIM, with search, filters, selection for bulk changes, and downloads. */
@@ -29,7 +30,11 @@ export function SimsTab() {
     tenant_id: params.get("tenant_id") ?? undefined, expiring: params.get("expiring") === "1", lot: params.get("lot") ?? undefined,
     partner_id: params.get("partner_id") ?? undefined,
     source: (params.get("source") as "s2p" | "direct") || undefined,
+    supply_type: params.get("supply_type") ?? undefined,
   }), [params]);
+  // The type filter and labels only matter once a supplier has more than one type.
+  const supplyTypes = [...new Set((options.data?.suppliers ?? []).flatMap((s) => s.supply_types ?? []))];
+  const typed = (options.data?.suppliers ?? []).some((s) => (s.supply_types ?? []).length > 1);
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState("received");
   const [q, setQ] = useState(filters.q ?? "");
@@ -95,6 +100,12 @@ export function SimsTab() {
           <option value="">{t("inventory.sims.allServices")}</option>
           <option value="F">{serviceName("F")}</option><option value="D">{serviceName("D")}</option>
         </select>
+        {typed && (
+          <select aria-label={t("supply.label")} value={filters.supply_type ?? ""} onChange={(e) => set({ supply_type: e.target.value || null })} className={sel}>
+            <option value="">{t("supply.all")}</option>
+            {SUPPLY_TYPES.filter((x) => supplyTypes.includes(x)).map((x) => <option key={x} value={x}>{t(`supply.types.${x}`)}</option>)}
+          </select>
+        )}
         <select aria-label={t("inventory.sims.sort")} value={sort} onChange={(e) => setSort(e.target.value)} className={sel}>
           {["received", "iccid", "status", "updated", "expires"].map((s) => <option key={s} value={s}>{t(`inventory.sims.sortBy.${s}`)}</option>)}
         </select>
@@ -121,7 +132,7 @@ export function SimsTab() {
           <span key={k} className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2.5 py-1 text-xs font-medium text-brand-ink">
             {k === "supplier_id" ? supplierName(params.get(k)!) : k === "batch_id" ? t("inventory.sims.oneLoad") :
              k === "form_factor" ? t(`inventory.form.${params.get(k)}`) : k === "service_type" ? serviceName(params.get(k)!) :
-             k === "expiring" ? t("inventory.sims.expiring") :
+             k === "expiring" ? t("inventory.sims.expiring") : k === "supply_type" ? t(`supply.types.${params.get(k)}`) :
              k === "partner_id" ? `${t("inventory.sims.filter.partner_id")}: ${list.data?.items[0]?.partner_name ?? "…"}` : `${t(`inventory.sims.filter.${k}`)}: ${params.get(k)}`}
             <button type="button" aria-label={t("inventory.sims.clearFilter")} onClick={() => set({ [k]: null })}><X className="h-3 w-3" /></button>
           </span>
@@ -174,6 +185,7 @@ export function SimsTab() {
                         <MoreIccids iccids={s.iccids} />
                       </div>
                       <div className="mt-0.5 flex items-center gap-1.5"><FormChip form={s.form_factor} /><span className="text-[0.7rem] text-slate-500">{serviceName(s.service_type)}</span>
+                        <SupplyBadge type={s.supply_type} show={typed} />
                         {s.secret_fields.includes("activation_code") && <span className="text-[0.7rem] text-slate-400">· QR</span>}</div>
                     </td>
                     <td className="px-2 py-2">

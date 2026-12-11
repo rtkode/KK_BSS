@@ -130,6 +130,8 @@ class CatalogueSupplier(BaseModel):
     sms: bool = True
     # A catalogue can be built on it: tied to a supplier, and given to the account (partners).
     can_use: bool = True
+    # travel, local, iot: with more than one, a catalogue on it says which it sells.
+    supply_types: list[str] = ["travel"]
 
 
 class AreaPriceOut(BaseModel):
@@ -186,6 +188,8 @@ class CatalogueSummary(BaseModel):
     region_id: uuid.UUID | None
     supplier_id: str | None
     supplier_name: str | None
+    # travel, local or iot: plans sold from it get eSIMs of this type.
+    supply_type: str = "travel"
     countries: list[str]
     areas: list[AreaOut]
     sort_order: int
@@ -318,6 +322,9 @@ class CatalogueIn(BaseModel):
     kind: Kind = "regional"
     region_id: uuid.UUID | None = None
     supplier_id: str = ""
+    # travel, local or iot. Needed when the supplier has more than one type; otherwise its
+    # only type is used.
+    supply_type: str | None = Field(default=None, max_length=10)
     countries: list[str] = Field(default_factory=list, max_length=300)
     # Regional and global catalogues: the regions sold, each at its own price. Left empty, the
     # countries above are sold as one area (as before regions).
@@ -427,12 +434,12 @@ class _Ctx:
         self.card = svc.active_rate_card(db, t.id)
         self.table = svc.base_rates(self.card) if self.card else {}
         self.names = pr.supplier_names(db, {s for s in self.table if s})
-        self.plans = {
-            x.id: supplier_svc.plan_types(x)
-            for x in db.scalars(
-                select(Supplier).where(Supplier.id.in_([s for s in self.table if s] or [""]))
-            )
-        }
+        sups = list(db.scalars(
+            select(Supplier).where(Supplier.id.in_([s for s in self.table if s] or [""]))
+        ))  # fmt: skip
+        self.plans = {x.id: supplier_svc.plan_types(x) for x in sups}
+        self.supply = {x.id: supplier_svc.supply_types(x) for x in sups}
+        self.sups = {x.id: x for x in sups}
 
     def plan_types(self, sid: str | None) -> list[str]:
         """The bundle services a supplier offers; any for lines not tied to a supplier. One with
@@ -586,7 +593,7 @@ def _summary(
         image_url=c.image_url, icon=c.icon, is_popular=c.is_popular, is_favorite=c.is_favorite,
         status=c.status, kind=c.kind, region_id=c.region_id,
         supplier_id=c.supplier_id, supplier_name=rc.supplier_name(c.supplier_id),
-        countries=list(c.countries or []),
+        supply_type=c.supply_type or "travel", countries=list(c.countries or []),
         areas=[AreaOut(key=a.key, name=a.name, countries=a.countries,
                        region_id=_region_of(c, a.key)) for a in svc.areas_of(c)],
         sort_order=c.sort_order, bundles=len(items),
@@ -642,6 +649,7 @@ def _record(db: Session, meta: MetaDep, ctx: SessionContext, c: PartnerCatalogue
 def _snap(c: PartnerCatalogue) -> dict[str, Any]:
     return {
         "name": c.name, "status": c.status, "kind": c.kind, "supplier_id": c.supplier_id,
+        "supply_type": c.supply_type,
         "countries": list(c.countries or []), "bundles": len(c.bundles),
         "regions": [a.get("name") for a in c.areas or []],
         "prices": [_f(b.price) for b in c.bundles],
@@ -674,6 +682,17 @@ def _apply(db: Session, c: PartnerCatalogue, body: CatalogueIn, rc: _Ctx) -> Non
     table = rc.table.get(body.supplier_id)
     if table is None:
         raise _bad("Pick a supplier on this account's active rate card.")
+    sup = rc.sups.get(body.supplier_id)
+    try:
+        supply = supplier_svc.supply_type_for(sup, body.supply_type) if sup is not None \
+            else (body.supply_type or "travel")  # fmt: skip
+    except ValueError as exc:
+        # A catalogue already tagged keeps its type when the form doesn't say.
+        if body.supply_type is None and c.supply_type and sup is not None and \
+                c.supply_type in supplier_svc.supply_types(sup):  # fmt: skip
+            supply = c.supply_type
+        else:
+            raise _bad(str(exc)) from None
 
     def priced(iso: str) -> bool:
         return table.get(iso) is not None and table[iso].rates.get("data_per_mb") is not None
@@ -733,6 +752,7 @@ def _apply(db: Session, c: PartnerCatalogue, body: CatalogueIn, rc: _Ctx) -> Non
     c.description, c.image_url, c.icon = body.description, body.image_url, body.icon
     c.is_popular, c.is_favorite, c.kind = body.is_popular, body.is_favorite, body.kind
     c.region_id, c.supplier_id = body.region_id, body.supplier_id or None
+    c.supply_type = supply
     c.countries, c.areas, c.sort_order = countries, areas, body.sort_order
     sold = svc.areas_of(c)
     keys = {a.key for a in sold}
@@ -951,6 +971,7 @@ def list_all(db: DbDep, ctx: ViewCtx, tenant_id: uuid.UUID | None = None) -> Cat
             id=sid, name=rc.names.get(sid, "") if sid else "", countries=len(table),
             plan_types=rc.plan_types(sid), voice="voice" in extras, sms="sms" in extras,
             can_use=bool(sid) and (given is None or sid in given),
+            supply_types=rc.supply.get(sid, ["travel"]),
         ))  # fmt: skip
     sups.sort(key=lambda s: (s.id == "", s.name.lower()))
     return CataloguesOut(
@@ -1382,6 +1403,7 @@ def copy(catalogue_id: str, db: DbDep, ctx: ManageCtx, meta: MetaDep) -> Catalog
         tenant_id=c.tenant_id, name=f"{c.name} (copy)"[:120], description=c.description,
         image_url=c.image_url, icon=c.icon, is_popular=False, is_favorite=False, status="draft",
         kind=c.kind, region_id=c.region_id, supplier_id=c.supplier_id,
+        supply_type=c.supply_type,
         countries=list(c.countries or []), areas=list(c.areas or []), sort_order=c.sort_order,
         created_by=ctx.user.email,
         updated_by=ctx.user.email,

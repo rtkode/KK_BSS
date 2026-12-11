@@ -186,10 +186,18 @@ def _owners(db: Session, tenant_id: uuid.UUID) -> list[uuid.UUID | None]:
     return [tenant_id, *ancestor_ids(db, tenant_id), None]
 
 
+def supply_type_of(db: Session, catalogue_id: str | None) -> str | None:
+    """The type (travel, local, iot) of the catalogue a plan was sold from: its eSIM must be
+    stock of that type."""
+    c = db.get(PartnerCatalogue, catalogue_id) if catalogue_id else None
+    return c.supply_type if c is not None else None
+
+
 def find_sim(db: Session, supplier_id: str | None, service: str,
-             tenant_id: uuid.UUID) -> SimCard | None:  # fmt: skip
-    """The eSIM to give: matching supplier and kind (a full-service SIM can carry a data plan
-    when no data-only SIM is left), soonest to expire first. Locked until the sale commits."""
+             tenant_id: uuid.UUID, supply_type: str | None = None) -> SimCard | None:  # fmt: skip
+    """The eSIM to give: matching supplier, type (travel, local, iot) and kind (a full-service
+    SIM can carry a data plan when no data-only SIM is left), soonest to expire first. Locked
+    until the sale commits."""
     if not supplier_id:
         return None
     kinds = ("F",) if service == "full" else ("D", "F")
@@ -203,6 +211,7 @@ def find_sim(db: Session, supplier_id: str | None, service: str,
                 func.json_contains(SimCard.secret_fields, '"activation_code"') == 1,
                 or_(SimCard.expires_on.is_(None), SimCard.expires_on >= today),
                 SimCard.partner_id == owner if owner is not None else SimCard.partner_id.is_(None),
+                *([SimCard.supply_type == supply_type] if supply_type else []),
             ).order_by(SimCard.expires_on.is_(None), SimCard.expires_on, SimCard.received_on,
                        SimCard.iccid)  # fmt: skip
             sim = db.scalar(stmt.limit(1).with_for_update(skip_locked=True))
@@ -227,7 +236,8 @@ def issue(db: Session, settings: Settings, service: CustomerService, order: Stor
     now = utcnow()
     sim = None
     for _ in range(5):
-        sim = find_sim(db, service.supplier_id, service.service, service.tenant_id)
+        sim = find_sim(db, service.supplier_id, service.service, service.tenant_id,
+                       supply_type_of(db, service.catalogue_id))  # fmt: skip
         if sim is None:
             break
         claimed = db.execute(
@@ -286,7 +296,7 @@ IN_USE = ("assigned", "active")
 
 
 def reusable(db: Session, tenant_id: uuid.UUID, email: str, supplier_id: str | None,
-             service: str) -> list[SimCard]:  # fmt: skip
+             service: str, supply_type: str | None = None) -> list[SimCard]:  # fmt: skip
     """The eSIMs a customer of this shop already holds that a new plan can go on: from the
     plan's supplier (an eSIM only works on its own supplier's network), still in use, and able
     to carry the plan (a plan with calls and texts needs a full-service eSIM). Oldest first.
@@ -309,6 +319,8 @@ def reusable(db: Session, tenant_id: uuid.UUID, email: str, supplier_id: str | N
     )  # fmt: skip
     if service == "full":
         stmt = stmt.where(SimCard.service_type == "F")
+    if supply_type:
+        stmt = stmt.where(SimCard.supply_type == supply_type)
     return list(db.scalars(stmt))
 
 
@@ -350,7 +362,14 @@ def _target(db: Session, order: StoreOrder, customer: Customer,
         return None
     if service.sim_id:
         return db.get(SimCard, service.sim_id)
-    ok = reusable(db, order.tenant_id, customer.email, service.supplier_id, service.service)
+    ok = reusable(
+        db,
+        order.tenant_id,
+        customer.email,
+        service.supplier_id,
+        service.service,
+        supply_type_of(db, service.catalogue_id),
+    )
     sim = next((x for x in ok if x.id == order.target_sim_id), None)
     if sim is None:
         log.info("Order %s: the chosen eSIM can't take the plan; a new one is issued",

@@ -52,6 +52,9 @@ class SupplierRateCard(TimestampMixin, Base):
     # draft, published, withdrawn (a published version taken back before its date)
     status: Mapped[str] = mapped_column(String(12), nullable=False, default="draft", index=True)
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="USD")
+    # travel, local or iot (SUPPLY_TYPES): a supplier of several types keeps one line of
+    # versions per type (one live version per type at a time).
+    supply_type: Mapped[str] = mapped_column(String(10), nullable=False, default="travel")
     effective_from: Mapped[date] = mapped_column(Date, nullable=False, index=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     # upload, manual, copy, legacy

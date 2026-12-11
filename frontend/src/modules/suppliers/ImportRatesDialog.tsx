@@ -7,7 +7,7 @@ import { useT } from "@/i18n";
 import { Alert, Button, Modal, cx } from "@/ui";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
 import { ChangeChip, ModeChoice, RATE_FIELDS, RateCell, fmtDay, rateKeys, supplierTemplateUrl, today, type ImportResult, type RateCardDetail } from "./rates";
-import type { Supplier } from "./suppliers";
+import { SupplyTypePicker, firstSupply, mainSupply, type Supplier } from "./suppliers";
 
 const FIELD_BY_LABEL: Record<string, string> = { "Data/MB": "data_per_mb", SMS: "sms", "Voice MO": "voice_mo", "Voice MT": "voice_mt" };
 const REASON: Record<string, string> = { "not a number": "notNumber", "can't be below 0": "negative", "too large": "tooLarge" };
@@ -34,7 +34,7 @@ export function useRowMessage() {
 
 /** Upload a CSV / Excel rate file: check it, see what it changes, then save it as a draft.
  *  With `draft`, the file goes into that draft version instead (replacing or updating its lines). */
-export function ImportRatesDialog({ supplier, draft, onClose }: { supplier: Supplier; draft?: RateCardDetail; onClose: () => void }) {
+export function ImportRatesDialog({ supplier, draft, supplyType, onClose }: { supplier: Supplier; draft?: RateCardDetail; supplyType?: string; onClose: () => void }) {
   const t = useT();
   const nav = useNavigate();
   const qc = useQueryClient();
@@ -50,6 +50,9 @@ export function ImportRatesDialog({ supplier, draft, onClose }: { supplier: Supp
     how: (draft?.mode === "partial" ? "update" : "replace") as "replace" | "update",
   });
   const [result, setResult] = useState<ImportResult | null>(null);
+  // A new version from a file is for one of the supplier's types: the one the page shows, which
+  // can be changed here when the supplier has several.
+  const [supply, setSupply] = useState(supplyType || firstSupply(supplier.supply_types) || mainSupply(supplier.supply_types));
   const [skip, setSkip] = useState(false);
   // What to take from the file: the rate columns (a data-only supplier starts with data alone),
   // whether rates that aren't numbers are left empty, and the file rows left out.
@@ -75,6 +78,7 @@ export function ImportRatesDialog({ supplier, draft, onClose }: { supplier: Supp
         }));
       }
       body.append("mode", form.mode);
+      if (supply) body.append("supply_type", supply);
       if (form.effective_from) body.append("effective_from", form.effective_from);
       if (form.currency) body.append("currency", form.currency);
       if (form.name.trim()) body.append("name", form.name.trim());
@@ -168,6 +172,7 @@ export function ImportRatesDialog({ supplier, draft, onClose }: { supplier: Supp
               </fieldset>
             </>
           ) : (<>
+          <SupplyTypePicker types={supplier.supply_types} value={supply} onChange={(v) => { setSupply(v); setResult(null); send.reset(); }} />
           <ModeChoice value={form.mode} onChange={(m) => change("mode", m)} />
           <div className="grid grid-cols-2 gap-3">
             <label className="text-sm"><span className="mb-1 block font-medium text-slate-700">{t("suppliers.rates.effective")}</span>

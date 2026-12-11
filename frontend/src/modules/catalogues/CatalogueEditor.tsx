@@ -12,6 +12,7 @@ import { TokenPrice, TokenRateProvider } from "@/modules/tokens/tokens";
 import { Flag, useGeoNames } from "@/modules/geo/geo";
 import { readCell } from "@/modules/network/rates";
 import { Segmented } from "./CataloguesPage";
+import { SupplyTypePicker, firstSupply } from "@/modules/suppliers/suppliers";
 import {
   CAT_ICONS, CatalogueStatus, KINDS, MB_PER_GB, MarginChip, fmtMargin, averages, bundleCost, catIcon, catKeys, marginOf, megabytes, money, priceBy, rate,
   sizeLabel, useBaseRates, useCatalogue, useCatalogues, type Avgs, type CatalogueDetail, type CountryRate, type Kind, type PriceRule,
@@ -23,6 +24,8 @@ import { LiveConfirm, liveChanges, type LiveKind } from "./LiveConfirm";
 type Form = {
   name: string; description: string; image_url: string; icon: string; is_popular: boolean; is_favorite: boolean;
   kind: Kind; region_id: string | null; supplier_id: string | null; countries: string[]; sort_order: number;
+  /** travel, local or iot: picked when the supplier has more than one type ("" until then). */
+  supply_type: string;
   /** Regional, global and custom catalogues: the regions or named groups sold, each at its own price. */
   groups: Group[];
 };
@@ -49,8 +52,11 @@ let seq = 0;
 const newKey = () => `n${++seq}`;
 const blankForm = (supplier: string | null): Form => ({
   name: "", description: "", image_url: "", icon: "globe", is_popular: false, is_favorite: false, kind: "single",
-  region_id: null, supplier_id: supplier, countries: [], sort_order: 0, groups: [],
+  region_id: null, supplier_id: supplier, countries: [], sort_order: 0, groups: [], supply_type: "",
 });
+/** The type a catalogue is for: the one picked when it is one of the supplier's, else the supplier's only type. */
+const supplyOf = (form: Form, types: readonly string[] | null | undefined) =>
+  form.supply_type && (types ?? []).includes(form.supply_type) ? form.supply_type : firstSupply(types);
 const SIZES_GB = [1, 2, 3, 5, 10, 20];
 const VALIDITIES = [1, 2, 3, 5, 7, 10, 15, 30];
 
@@ -59,7 +65,7 @@ function fromDetail(c: CatalogueDetail): { form: Form; rows: Row[] } {
     form: {
       name: c.name, description: c.description ?? "", image_url: c.image_url ?? "", icon: c.icon ?? "globe", is_popular: c.is_popular,
       is_favorite: c.is_favorite, kind: c.kind, region_id: c.region_id ?? null, supplier_id: c.supplier_id ?? "", countries: c.countries,
-      sort_order: c.sort_order,
+      sort_order: c.sort_order, supply_type: c.supply_type ?? "travel",
       groups: c.kind !== "single" && c.areas.some((a) => a.key)
         ? c.areas.map((a) => ({ key: a.key, region_id: a.region_id ?? (c.kind === "custom" ? null : a.key), name: a.name ?? "", countries: a.countries }))
         : [],
@@ -214,6 +220,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
     name: form.name, description: form.description || null, image_url: form.image_url || null, icon: form.icon || null,
     is_popular: form.is_popular, is_favorite: form.is_favorite, kind: form.kind, region_id: form.region_id,
     supplier_id: form.supplier_id ?? "", countries: byRegion ? [] : form.countries, regions: [],
+    supply_type: supplyOf(form, supplier?.supply_types) || null,
     areas: byRegion ? form.groups.map((g) => ({ id: g.key, region_id: g.region_id, name: g.name, countries: g.countries })) : null,
     sort_order: form.sort_order, confirm_live: false,
     bundles: costed.map((r, i) => ({
@@ -347,6 +354,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
   // What each step needs before the next one makes sense.
   const continents = new Set(form.countries.map((i) => table.get(i)?.continent).filter(Boolean));
   const countryProblem = form.supplier_id == null ? t("catalogues.steps.needSupplier")
+    : !supplyOf(form, supplier?.supply_types) ? t("supply.hint")
     : form.kind === "single" ? (form.countries.length < 1 ? t("catalogues.rule.single") : null)
     : byRegion ? groupProblem(t, form)
     : form.kind === "regional" ? (form.countries.length < 2 ? t("catalogues.rule.regional") : null)
@@ -877,6 +885,10 @@ function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disable
           </select>
           <span className="mt-1 block text-xs text-slate-500">{t("catalogues.oneSupplierHint")}</span>
         </label>
+      </div>
+      <div className="mt-3">
+        <SupplyTypePicker types={usable.find((s) => s.id === form.supplier_id)?.supply_types} disabled={disabled}
+          value={supplyOf(form, usable.find((s) => s.id === form.supplier_id)?.supply_types)} onChange={(v) => setForm({ ...form, supply_type: v })} />
       </div>
       <p className="mt-2 text-xs text-slate-500">{t(byRegion ? `catalogues.kindHint.${form.kind}Regions` : `catalogues.kindHint.${form.kind}`)}</p>
 

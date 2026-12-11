@@ -36,6 +36,8 @@ export type SimFilters = {
   batch_id?: string; tenant_id?: string; expiring?: boolean; lot?: string; partner_id?: string;
   /** "s2p": SIMs of SIM service providers; "direct": suppliers' own SIMs. */
   source?: "s2p" | "direct";
+  /** travel, local or iot. */
+  supply_type?: string;
 };
 
 export function useInventoryRights() {

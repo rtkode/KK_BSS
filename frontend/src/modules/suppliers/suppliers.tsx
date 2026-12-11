@@ -16,6 +16,79 @@ export const supplierKeys = {
   legacy: ["suppliers", "legacy"] as const,
 };
 
+/** What a supplier's SIMs are sold for. A supplier can have more than one; stock, rate cards
+ *  and catalogues each carry one. Everything from before types existed is travel. */
+export const SUPPLY_TYPES = ["travel", "local", "iot"] as const;
+export type SupplyType = (typeof SUPPLY_TYPES)[number];
+
+/** Which type something of this supplier is for. Shown only when the supplier has more than
+ *  one type: with one, that type is used and nothing is asked. */
+export function SupplyTypePicker({ types, value, onChange, disabled, label }: {
+  types: readonly string[] | null | undefined; value: string; onChange: (v: string) => void; disabled?: boolean; label?: string;
+}) {
+  const t = useT();
+  if (!types || types.length < 2) return null;
+  return (
+    <div className="space-y-1.5" data-tour="supply-type">
+      <div className="text-sm font-medium text-slate-700">{label ?? t("supply.label")} <span className="text-rose-500">*</span></div>
+      <div role="radiogroup" className="flex flex-wrap gap-1.5">
+        {types.map((o) => {
+          const on = value === o;
+          return (
+            <button key={o} type="button" role="radio" aria-checked={on} disabled={disabled} onClick={() => onChange(o)}
+              className={cx("rounded-lg px-3 py-1.5 text-sm font-medium ring-1 transition disabled:cursor-not-allowed disabled:opacity-60",
+                on ? "bg-brand text-white ring-brand" : "bg-white text-slate-700 ring-slate-200 hover:ring-slate-300")}>
+              {t(`supply.long.${o}`)}
+            </button>
+          );
+        })}
+      </div>
+      {!value && <p className="text-xs text-amber-700">{t("supply.hint")}</p>}
+    </div>
+  );
+}
+
+/** A small label for a type; nothing for travel when the supplier has only travel. */
+export function SupplyBadge({ type, show = true }: { type: string | null | undefined; show?: boolean }) {
+  const t = useT();
+  if (!type || !show) return null;
+  const tone = type === "local" ? "bg-violet-50 text-violet-700 ring-violet-200" : type === "iot" ? "bg-teal-50 text-teal-700 ring-teal-200" : "bg-sky-50 text-sky-700 ring-sky-200";
+  return <span className={cx("inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ring-1", tone)}>{t(`supply.types.${type}`)}</span>;
+}
+
+/** The type that stands for a supplier where none is picked: travel when it has it, else its first. */
+export function mainSupply(types: readonly string[] | null | undefined): string {
+  return types?.includes("travel") || !types?.length ? "travel" : (types[0] ?? "travel");
+}
+
+/** Tabs for a supplier's types (travel, local, ...): nothing when it has only one. */
+export function SupplyTabs({ types, value, onChange }: { types: readonly string[] | null | undefined; value: string; onChange: (v: string) => void }) {
+  const t = useT();
+  if (!types || types.length < 2) return null;
+  return (
+    <div role="tablist" aria-label={t("supply.label")} className="mb-4 inline-flex gap-1 rounded-xl bg-slate-100 p-1" data-tour="supply-tabs">
+      {types.map((o) => (
+        <button key={o} type="button" role="tab" aria-selected={value === o} onClick={() => onChange(o)}
+          className={cx("rounded-lg px-3 py-1.5 text-sm font-medium transition", value === o ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900")}>
+          {t(`supply.long.${o}`)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** " · Local (MVNO)" after a title, for a supplier of several types; nothing otherwise. */
+export function useSupplyLabel() {
+  const t = useT();
+  return (types: readonly string[] | null | undefined, type: string | null | undefined) =>
+    types && types.length > 1 && type ? ` · ${t(`supply.types.${type}`)}` : "";
+}
+
+/** The type a form starts on: the supplier's only type, else nothing (the user picks). */
+export function firstSupply(types: readonly string[] | null | undefined): string {
+  return types?.length === 1 ? (types[0] ?? "") : "";
+}
+
 export const KINDS = ["mno", "mvno", "mvne", "aggregator", "hub", "other"] as const;
 export const SERVICES = ["data", "voice", "sms"] as const;
 /** The plans a supplier offers: data only, full service (data, voice and SMS), or both. */

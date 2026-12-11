@@ -35,9 +35,11 @@ from app.models import (
     SupplierRateCard,
     Tenant,
 )
+from app.models.supplier import DEFAULT_SUPPLY_TYPE
 from app.modules.suppliers.router import ViewCtx, _platform
 from app.services import audit, geo_legacy
 from app.services import supplier_rates as svc
+from app.services import suppliers as supplier_svc
 
 router = APIRouter(prefix="/suppliers", tags=["supplier rates"])
 
@@ -91,6 +93,8 @@ class RateCardSummary(BaseModel):
     status: str
     # draft, withdrawn, scheduled, current, superseded
     state: str
+    # travel, local or iot: each type has its own line of versions.
+    supply_type: str = "travel"
     currency: str
     effective_from: date
     notes: str | None
@@ -125,6 +129,7 @@ class EffectiveLine(RateValues):
 
 class EffectiveRates(BaseModel):
     on: date
+    supply_type: str = "travel"
     lines: list[EffectiveLine]
     currencies: list[str]
     next_change: RateCardSummary | None
@@ -235,6 +240,8 @@ class CardCreate(CardHeader):
     copy_from: str = "current"
     # Rates typed in by hand: used instead of copy_from.
     lines: list[LineForm] | None = Field(None, max_length=svc.MAX_ROWS)
+    # travel, local or iot: needed when the supplier has more than one type.
+    supply_type: str | None = None
     # Publish straight away (only with lines).
     publish: bool = False
     # Publishing reaches the running system (partner rate cards, catalogues on sale), so it has
@@ -412,11 +419,12 @@ def _cards(db: DbDep, supplier_id: str) -> list[SupplierRateCard]:
     return cards
 
 
-def _no_later(cards: list[SupplierRateCard], day: date, card_id: str | None = None) -> None:
-    """A version only goes live if no published version dated after it would replace it
-    straight away (or later drop its rates): withdraw a scheduled version first."""
+def _no_later(cards: list[SupplierRateCard], day: date, card_id: str | None = None,
+              supply_type: str | None = None) -> None:  # fmt: skip
+    """A version only goes live if no published version of its type dated after it would
+    replace it straight away (or later drop its rates): withdraw a scheduled version first."""
     if any(c.status == "published" and c.id != card_id and c.effective_from > day
-           for c in cards):  # fmt: skip
+           for c in svc.of_type(cards, supply_type)):  # fmt: skip
         raise HTTPException(status.HTTP_409_CONFLICT, "rate_card_later_version")
 
 
@@ -433,9 +441,19 @@ def _next_version(db: DbDep, supplier_id: str) -> int:
     return (top or 0) + 1
 
 
+def _supply(sup: Supplier, given: str | None) -> str:
+    """The type a new version is for: one of the supplier's (it must say which when it has
+    more than one)."""
+    try:
+        return supplier_svc.supply_type_for(sup, given)
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, [str(exc)]) from None
+
+
 def _summary(c: SupplierRateCard, cards: list[SupplierRateCard], today: date) -> RateCardSummary:
     return RateCardSummary(
         id=c.id, supplier_id=c.supplier_id, version=c.version, name=c.name, mode=c.mode,
+        supply_type=c.supply_type or DEFAULT_SUPPLY_TYPE,
         status=c.status, state=svc.card_state(c, cards, today), currency=c.currency,
         effective_from=c.effective_from, notes=c.notes, source=c.source,
         source_file=c.source_file, lines=len(c.lines),
@@ -571,7 +589,7 @@ def _record(db: DbDep, meta: MetaDep, ctx: SessionContext, action: str, entity_i
 def _snap(c: SupplierRateCard) -> dict[str, Any]:
     return {
         "supplier_id": c.supplier_id, "version": c.version, "name": c.name, "mode": c.mode,
-        "status": c.status, "currency": c.currency,
+        "status": c.status, "currency": c.currency, "supply_type": c.supply_type,
         "effective_from": c.effective_from.isoformat(), "lines": len(c.lines),
         "source": c.source, "source_file": c.source_file,
     }  # fmt: skip
@@ -781,11 +799,18 @@ async def legacy_rates_import(
 
 @router.get("/{supplier_id}/rates", response_model=EffectiveRates)
 def effective_rates(
-    supplier_id: str, db: DbDep, ctx: ViewCtx, on: Annotated[date | None, Query()] = None
+    supplier_id: str,
+    db: DbDep,
+    ctx: ViewCtx,
+    on: Annotated[date | None, Query()] = None,
+    supply_type: Annotated[str | None, Query(max_length=10)] = None,
 ) -> EffectiveRates:
-    """The rates in force on a day (today by default), each with the version it comes from."""
+    """The rates in force on a day (today by default), each with the version it comes from.
+    A supplier of several types: those of supply_type (left out: travel, else its first)."""
     sup = _supplier(db, supplier_id)
-    cards = _cards(db, sup.id)
+    every = _cards(db, sup.id)
+    cards = svc.of_type(every, supply_type)
+    kind = supply_type or svc.main_type(every)
     day = on or _today()
     state = svc.effective(cards, day)
     lines = sorted((EffectiveLine(
@@ -798,7 +823,7 @@ def effective_rates(
     priced = {ln.country_iso2 for ln in lines}
     covered = {c.country_iso2 for c in sup.coverage if c.is_active}
     return EffectiveRates(
-        on=day, lines=lines, currencies=sorted({ln.currency for ln in lines}),
+        on=day, supply_type=kind, lines=lines, currencies=sorted({ln.currency for ln in lines}),
         next_change=_summary(upcoming[0], cards, _today()) if upcoming else None,
         coverage_missing=sorted(covered - priced),
         not_in_coverage=sorted(priced - covered) if covered else [],
@@ -967,7 +992,9 @@ def create_card(
     """A new version: rates typed in (`lines`, published at once with `publish`), or a draft
     copied from the rates in force on its date, from another version, or empty."""
     sup = _supplier(db, supplier_id)
-    cards = _cards(db, sup.id)
+    kind = _supply(sup, form.supply_type)
+    every = _cards(db, sup.id)
+    cards = svc.of_type(every, kind)
     if form.publish and form.lines:
         _need_live_confirm(form.confirm_live)
     lines: list[SupplierRate] = []
@@ -987,7 +1014,7 @@ def create_card(
     elif form.copy_from == "none":
         src = []
     else:
-        src = list(_card(cards, form.copy_from).lines)
+        src = list(_card(every, form.copy_from).lines)
     cov = _coverage(sup)
     for ln in src:
         if cov is not None and ln.country_iso2 not in cov:
@@ -998,7 +1025,8 @@ def create_card(
     svc.remember_networks(db, [(x.country_iso2, x.network, x.mccmnc) for x in lines])
     card = SupplierRateCard(
         supplier_id=sup.id, version=_next_version(db, sup.id), name=form.name, mode=form.mode,
-        status="draft", currency=form.currency, effective_from=form.effective_from,
+        supply_type=kind, status="draft", currency=form.currency,
+        effective_from=form.effective_from,
         notes=form.notes, source="copy" if src else "manual", created_by=ctx.user.email,
         lines=lines,
     )  # fmt: skip
@@ -1006,7 +1034,7 @@ def create_card(
     db.flush()
     _record(db, meta, ctx, "supplier.rates.created", card.id, None, _snap(card))
     if form.publish:
-        _no_later(cards, card.effective_from)
+        _no_later(cards, card.effective_from, supply_type=kind)
         before = _snap(card)
         svc.make_full(cards, card)
         card.status = "published"
@@ -1153,6 +1181,7 @@ def import_cards(
     exclude: Annotated[str | None, Form(max_length=200_000)] = None,
     columns: Annotated[str | None, Form(max_length=500)] = None,
     any_country: Annotated[bool, Form()] = False,
+    supply_type: Annotated[str | None, Form(max_length=10)] = None,
 ) -> RateImportResult:
     """Check a CSV / Excel file and show what it would change (apply=false), or save it as
     draft version(s) (apply=true). While any row has an error nothing is saved, unless
@@ -1164,6 +1193,7 @@ def import_cards(
     a skipped one. any_country (checking only): rows for countries the supplier doesn't serve
     yet are fine; supplier setup picks its countries from the file and saves them first."""
     sup = _supplier(db, supplier_id)
+    kind = _supply(sup, supply_type)
     if apply and any_country:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "any_country_check_only")
     ccy = (currency or sup.currency or "USD").strip().upper()
@@ -1173,7 +1203,7 @@ def import_cards(
         any_country=any_country,
     )  # fmt: skip
 
-    cards = _cards(db, sup.id)
+    cards = svc.of_type(_cards(db, sup.id), kind)
     groups: dict[date, list[svc.ParsedLine]] = {}
     for ln in parsed:
         if ln.effective_from and _usable(ln, mode):
@@ -1187,7 +1217,7 @@ def import_cards(
     kept: dict[date, list[tuple[svc.Key, svc.Effective]]] = {}
     for d in sorted(groups):
         probe = SupplierRateCard(id="probe", status="draft", mode=mode, effective_from=d,
-                                 currency=ccy, lines=[])  # fmt: skip
+                                 currency=ccy, supply_type=kind, lines=[])  # fmt: skip
         prior = svc.before(cards, probe)
         outs = _left_out_items(sup, [ln for ln in parsed if ln.left_out and ln.iso2
                                      and ln.effective_from == d], prior)  # fmt: skip
@@ -1235,7 +1265,8 @@ def import_cards(
                 continue
             card = SupplierRateCard(
                 supplier_id=sup.id, version=_next_version(db, sup.id), name=name, mode=mode,
-                status="draft", currency=ccy, effective_from=d, notes=notes, source="upload",
+                supply_type=kind, status="draft", currency=ccy, effective_from=d, notes=notes,
+                source="upload",
                 source_file=(file.filename or "")[:255] or None, created_by=ctx.user.email,
                 lines=[SupplierRate(country_iso2=ln.iso2, network=ln.network, mccmnc=ln.mccmnc,
                                     notes=ln.notes, **ln.rates) for ln in groups[d]] + [
@@ -1464,7 +1495,7 @@ def publish_card(
     if not card.lines:
         raise HTTPException(status.HTTP_409_CONFLICT, "rate_card_empty")
     _outside(sup, (x.country_iso2 for x in card.lines))
-    _no_later(cards, card.effective_from, card.id)
+    _no_later(cards, card.effective_from, card.id, card.supply_type)
     _need_live_confirm(bool(body and body.confirm_live))
     before = _snap(card)
     # The published version is the whole price list: it alone is live from its date.
@@ -1495,13 +1526,14 @@ def make_live(
     today = _today()
     if card.status != "published" or svc.card_state(card, cards, today) != "superseded":
         raise HTTPException(status.HTTP_409_CONFLICT, "rate_card_not_offline")
-    _no_later(cards, today)
+    _no_later(cards, today, supply_type=card.supply_type)
     _outside(sup, (x.country_iso2 for x in card.lines))
     _need_live_confirm(bool(body and body.confirm_live))
     now = datetime.now(UTC)
     new = SupplierRateCard(
         supplier_id=sup.id, version=_next_version(db, sup.id), name=card.name, mode="full",
-        status="published", currency=card.currency, effective_from=today,
+        supply_type=card.supply_type, status="published", currency=card.currency,
+        effective_from=today,
         notes=f"Made live again from v{card.version}.", source="copy",
         created_by=ctx.user.email, published_at=now, published_by=ctx.user.email,
         lines=[SupplierRate(country_iso2=x.country_iso2, network=x.network, mccmnc=x.mccmnc,

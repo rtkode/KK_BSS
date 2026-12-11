@@ -5623,7 +5623,7 @@
           "supplier rates"
         ],
         "summary": "Effective Rates",
-        "description": "The rates in force on a day (today by default), each with the version it comes from.",
+        "description": "The rates in force on a day (today by default), each with the version it comes from.\nA supplier of several types: those of supply_type (left out: travel, else its first).",
         "operationId": "effective_rates_api_v1_suppliers__supplier_id__rates_get",
         "parameters": [
           {
@@ -5650,6 +5650,23 @@
                 }
               ],
               "title": "On"
+            }
+          },
+          {
+            "name": "supply_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 10
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Supply Type"
             }
           }
         ],
@@ -13845,7 +13862,7 @@
           "partners"
         ],
         "summary": "Upload Logo",
-        "description": "Set the partner's logo (PNG, JPG or WebP).\n\nWhile the partner's sign-in page still shows the logo it was given from the account above\n(or none), the new logo goes on its sign-in page too.",
+        "description": "Set the partner's logo (PNG, JPG or WebP).\n\nUnless the partner has set its own logo under Branding, this becomes the logo of its admin\nand sign-in page too. Logos it only copied from the account above (also an older logo of the\naccount above, and the dark-theme logo) make way, so the partner's own logo shows everywhere.",
         "operationId": "upload_logo_api_v1_partners__tenant_id__logo_post",
         "parameters": [
           {
@@ -15937,6 +15954,23 @@
               ],
               "title": "Source"
             }
+          },
+          {
+            "name": "supply_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 10
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Supply Type"
+            }
           }
         ],
         "responses": {
@@ -16231,6 +16265,23 @@
                 }
               ],
               "title": "Source"
+            }
+          },
+          {
+            "name": "supply_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 10
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Supply Type"
             }
           }
         ],
@@ -16609,7 +16660,7 @@
           "inventory"
         ],
         "summary": "Import File",
-        "description": "Check a supplier's file (apply=false: nothing is saved) or load it (apply=true).\n\nEvery row is checked: ICCID format and check digit, numbers, PIN / PUK, service type,\nrepeats in the file, and SIMs already in stock (skipped, or updated with on_duplicate=update\nwhen they are still untouched in stock from the same supplier). Rows with errors stop the\nload unless skip_errors is set, in which case only the good rows are loaded.",
+        "description": "Check a supplier's file (apply=false: nothing is saved) or load it (apply=true).\n\nEvery row is checked: ICCID format and check digit, numbers, PIN / PUK, service type,\nrepeats in the file, and SIMs already in stock (skipped, or updated with on_duplicate=update\nwhen they are still untouched in stock from the same supplier). Rows with errors stop the\nload unless skip_errors is set, in which case only the good rows are loaded.\n\nsupply_type (travel, local, iot) tags every SIM of the file; a supplier of several types\nmust be given one, a supplier of one type needs none. SIMs updated from the file take it\ntoo (how stock loaded under the wrong type is put right).",
         "operationId": "import_file_api_v1_inventory_imports_post",
         "requestBody": {
           "required": true,
@@ -30110,6 +30161,11 @@
             ],
             "title": "Service Type"
           },
+          "supply_type": {
+            "type": "string",
+            "title": "Supply Type",
+            "default": "travel"
+          },
           "reference": {
             "anyOf": [
               {
@@ -30406,6 +30462,18 @@
             "type": "boolean",
             "title": "Any Country",
             "default": false
+          },
+          "supply_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supply Type"
           }
         },
         "type": "object",
@@ -30447,6 +30515,18 @@
               }
             ],
             "title": "Service Type"
+          },
+          "supply_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supply Type"
           },
           "reference": {
             "anyOf": [
@@ -34240,6 +34320,17 @@
             ],
             "title": "Lines"
           },
+          "supply_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supply Type"
+          },
           "publish": {
             "type": "boolean",
             "title": "Publish",
@@ -34865,6 +34956,11 @@
             ],
             "title": "Supplier Name"
           },
+          "supply_type": {
+            "type": "string",
+            "title": "Supply Type",
+            "default": "travel"
+          },
           "countries": {
             "items": {
               "type": "string"
@@ -35115,6 +35211,18 @@
             "type": "string",
             "title": "Supplier Id",
             "default": ""
+          },
+          "supply_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supply Type"
           },
           "countries": {
             "items": {
@@ -35371,6 +35479,11 @@
             ],
             "title": "Supplier Name"
           },
+          "supply_type": {
+            "type": "string",
+            "title": "Supply Type",
+            "default": "travel"
+          },
           "countries": {
             "items": {
               "type": "string"
@@ -35545,6 +35658,16 @@
             "type": "boolean",
             "title": "Can Use",
             "default": true
+          },
+          "supply_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Supply Types",
+            "default": [
+              "travel"
+            ]
           }
         },
         "type": "object",
@@ -37036,6 +37159,20 @@
             "type": "string",
             "title": "Kind",
             "default": "mvno"
+          },
+          "supply_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supply Types"
           },
           "website": {
             "anyOf": [
@@ -43777,6 +43914,11 @@
             "format": "date",
             "title": "On"
           },
+          "supply_type": {
+            "type": "string",
+            "title": "Supply Type",
+            "default": "travel"
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/EffectiveLine"
@@ -50265,6 +50407,16 @@
             "title": "Plan Types",
             "default": []
           },
+          "supply_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Supply Types",
+            "default": [
+              "travel"
+            ]
+          },
           "currency": {
             "anyOf": [
               {
@@ -54780,6 +54932,11 @@
             "type": "string",
             "title": "State"
           },
+          "supply_type": {
+            "type": "string",
+            "title": "Supply Type",
+            "default": "travel"
+          },
           "currency": {
             "type": "string",
             "title": "Currency"
@@ -55007,6 +55164,11 @@
           "state": {
             "type": "string",
             "title": "State"
+          },
+          "supply_type": {
+            "type": "string",
+            "title": "Supply Type",
+            "default": "travel"
           },
           "currency": {
             "type": "string",
@@ -61268,6 +61430,18 @@
             "title": "Service Type",
             "default": "D"
           },
+          "supply_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supply Type"
+          },
           "smdp_address": {
             "anyOf": [
               {
@@ -61517,6 +61691,11 @@
           "service_type": {
             "type": "string",
             "title": "Service Type"
+          },
+          "supply_type": {
+            "type": "string",
+            "title": "Supply Type",
+            "default": "travel"
           },
           "status": {
             "type": "string",
@@ -62053,6 +62232,11 @@
             "type": "string",
             "title": "Service Type"
           },
+          "supply_type": {
+            "type": "string",
+            "title": "Supply Type",
+            "default": "travel"
+          },
           "status": {
             "type": "string",
             "title": "Status"
@@ -62475,6 +62659,18 @@
             ],
             "title": "Service Type",
             "default": "D"
+          },
+          "supply_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supply Type"
           },
           "smdp_address": {
             "anyOf": [
@@ -64500,6 +64696,16 @@
             "type": "array",
             "title": "Sim Types"
           },
+          "supply_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Supply Types",
+            "default": [
+              "travel"
+            ]
+          },
           "technologies": {
             "items": {
               "type": "string"
@@ -64987,6 +65193,16 @@
             },
             "type": "array",
             "title": "Sim Types"
+          },
+          "supply_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Supply Types",
+            "default": [
+              "travel"
+            ]
           },
           "country_iso2": {
             "anyOf": [

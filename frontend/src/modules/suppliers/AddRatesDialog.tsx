@@ -29,8 +29,8 @@ export function servedBy(s: { kind?: string | null; coverage: { country_iso2: st
  * only" version so everything else stays as it is. Publish straight away or keep it as a draft.
  * `start` prefills rows (e.g. a country's current lines, to change them).
  */
-export function AddRatesDialog({ supplierId, supplierName, currency, current, start, coverage, onClose }: {
-  supplierId: string; supplierName: string; currency: string; current: EffectiveLine[];
+export function AddRatesDialog({ supplierId, supplyType, supplierName, currency, current, start, coverage, onClose }: {
+  supplierId: string; supplyType?: string; supplierName: string; currency: string; current: EffectiveLine[];
   start?: EffectiveLine[]; coverage: string[] | null; onClose: () => void;
 }) {
   const t = useT();
@@ -56,7 +56,7 @@ export function AddRatesDialog({ supplierId, supplierName, currency, current, st
     mutationFn: (publish: boolean) => call(api.POST("/api/v1/suppliers/{supplier_id}/rate-cards", {
       params: { path: { supplier_id: supplierId } },
       body: {
-        mode: "partial", copy_from: "none", publish, confirm_live: publish, effective_from: head.effective_from, currency: head.currency,
+        mode: "partial", copy_from: "none", publish, confirm_live: publish, supply_type: supplyType ?? null, effective_from: head.effective_from, currency: head.currency,
         name: head.name.trim() || null, notes: null,
         lines: rows.filter((r) => r.country_iso2).map((r) => ({
           country_iso2: r.country_iso2, network: r.network.trim(), mccmnc: r.mccmnc,

@@ -14,7 +14,7 @@ import {
   DownloadMenu, ModeChoice, supplierTemplateUrl, RATE_FIELDS, Segmented, StateBadge, cardExportUrl, exportUrl, fmtDay, fmtRate, rateKeys, today,
   useEffectiveRates, useRateCards, useRateRights, type EffectiveLine, type RateField,
 } from "./rates";
-import { StatusBadge, useSupplier } from "./suppliers";
+import { StatusBadge, SupplyTabs, SupplyTypePicker, mainSupply, useSupplier } from "./suppliers";
 
 /** One supplier's rate card: the rates in force on a day (table or map), and its versions. */
 export function SupplierRatesPage() {
@@ -28,8 +28,12 @@ export function SupplierRatesPage() {
   const set = (k: string, v: string | null) => setParams((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); return n; }, { replace: true });
   const rights = useRateRights();
   const sup = useSupplier(supplierId);
-  const eff = useEffectiveRates(supplierId, on);
-  const cards = useRateCards(supplierId);
+  // A supplier of several types (travel, local, ...) keeps rates per type: ?type= picks one.
+  const types = sup.data?.supply_types ?? [];
+  const supply = params.get("type") && types.includes(params.get("type")!) ? params.get("type")! : mainSupply(types);
+  const eff = useEffectiveRates(supplierId, on, types.length > 1 ? supply : undefined);
+  const allCards = useRateCards(supplierId);
+  const cards = { ...allCards, data: allCards.data?.filter((c) => (c.supply_type ?? "travel") === supply) };
   const countries = useCountries();
   const names = useGeoNames();
   const [q, setQ] = useState("");
@@ -124,6 +128,7 @@ export function SupplierRatesPage() {
           </>
         )}
       />
+      <SupplyTabs types={types} value={supply} onChange={(v) => set("type", v === mainSupply(types) ? null : v)} />
       <div className="mb-5 flex flex-wrap items-center gap-2 text-sm text-slate-600">
         <StatusBadge status={s.status} />
         <span className="font-mono text-xs text-slate-500">{s.code}</span>
@@ -336,24 +341,24 @@ export function SupplierRatesPage() {
         </Card>
       </div>
 
-      {importing && <ImportRatesDialog supplier={s} onClose={() => setImporting(false)} />}
-      {creating && <NewVersionDialog supplierId={s.id} currency={currency} on={on} onClose={() => setCreating(false)} />}
+      {importing && <ImportRatesDialog supplier={s} supplyType={supply} onClose={() => setImporting(false)} />}
+      {creating && <NewVersionDialog supplierId={s.id} currency={currency} on={on} supplyType={supply} types={types} onClose={() => setCreating(false)} />}
       {country && <CountryHistory supplierId={s.id} iso2={country} name={nameOf(country)} onClose={() => setCountry(null)}
         onChange={rights.manage ? () => {
           const ls = perCountry[country];
           setAdding(ls?.length ? ls : [{ country_iso2: country, network: "", mccmnc: "", notes: null, card_id: "", version: 0, effective_from: on, currency }]);
           setCountry(null);
         } : undefined} />}
-      {adding && <AddRatesDialog supplierId={s.id} supplierName={s.name} currency={currency} current={lines} start={adding} coverage={servedBy(s)} onClose={() => setAdding(null)} />}
+      {adding && <AddRatesDialog supplierId={s.id} supplyType={supply} supplierName={s.name} currency={currency} current={lines} start={adding} coverage={servedBy(s)} onClose={() => setAdding(null)} />}
     </>
   );
 }
 
-function NewVersionDialog({ supplierId, currency, on, onClose }: { supplierId: string; currency: string; on: string; onClose: () => void }) {
+function NewVersionDialog({ supplierId, currency, on, supplyType, types, onClose }: { supplierId: string; currency: string; on: string; supplyType: string; types: string[]; onClose: () => void }) {
   const t = useT();
   const nav = useNavigate();
   const qc = useQueryClient();
-  const [form, setForm] = useState({ name: "", mode: "full" as "full" | "partial", effective_from: on > today() ? on : today(), currency, copy_from: "current" });
+  const [form, setForm] = useState({ name: "", mode: "full" as "full" | "partial", effective_from: on > today() ? on : today(), currency, copy_from: "current", supply_type: supplyType });
   const create = useMutation({
     mutationFn: () => call(api.POST("/api/v1/suppliers/{supplier_id}/rate-cards", { params: { path: { supplier_id: supplierId } }, body: { ...form, publish: false, confirm_live: false, copy_from: form.mode === "partial" || form.copy_from === "file" ? "none" : form.copy_from } })),
     onSuccess: (c) => {
@@ -364,6 +369,7 @@ function NewVersionDialog({ supplierId, currency, on, onClose }: { supplierId: s
   return (
     <Modal title={t("suppliers.rates.newVersion")} onClose={onClose}>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
+        <SupplyTypePicker types={types} value={form.supply_type} onChange={(v) => setForm({ ...form, supply_type: v })} />
         <ModeChoice value={form.mode} onChange={(mode) => setForm({ ...form, mode })} />
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-sm"><span className="mb-1 block font-medium text-slate-700">{t("suppliers.rates.effective")}</span>

@@ -37,6 +37,7 @@ from app.core.config import Settings
 from app.core.crypto import Encryptor
 from app.core.instance import DatabaseConfig
 from app.models import GeoCountry, Supplier, SupplierConnection, SupplierContact, SupplierCountry
+from app.models.supplier import DEFAULT_SUPPLY_TYPE, SUPPLY_TYPES
 from app.services import geo_legacy
 from app.services.geo_legacy import LegacyUnavailable
 
@@ -87,6 +88,39 @@ def clean_plan_types(plans: list[str], services: list[str]) -> tuple[list[str], 
             raise ValueError("Full service plans need voice or SMS (or both).")
         return out, services
     return out, ["data"]
+
+
+def supply_types(s: Any) -> list[str]:
+    """The types a supplier's SIMs are sold for (travel, local, iot), in that order; travel
+    when none are set."""
+    have = set(getattr(s, "supply_types", None) or [])
+    out = [t for t in SUPPLY_TYPES if t in have]
+    return out or [DEFAULT_SUPPLY_TYPE]
+
+
+def clean_supply_types(types: list[str]) -> list[str]:
+    have = set(types)
+    if not have or have - set(SUPPLY_TYPES):
+        raise ValueError("Pick travel, local (MVNO), IoT or more than one.")
+    return [t for t in SUPPLY_TYPES if t in have]
+
+
+def supply_type_for(s: Any, given: str | None) -> str:
+    """The type something of this supplier is tagged with: the one given, which must be one
+    of the supplier's, or its only one. A supplier of several types must be told which.
+    ValueError with the message to show otherwise."""
+    have = supply_types(s)
+    if given:
+        if given not in have:
+            raise ValueError(f"{s.name} isn't set up as a {SUPPLY_LABELS.get(given, given)} "
+                             "supplier.")  # fmt: skip
+        return given
+    if len(have) == 1:
+        return have[0]
+    raise ValueError(f"{s.name} supplies more than one type: pick travel, local or IoT.")
+
+
+SUPPLY_LABELS = {"travel": "travel", "local": "local (MVNO)", "iot": "IoT"}
 
 
 TECHNOLOGIES = ("2g", "3g", "4g", "5g", "lte_m", "nb_iot")

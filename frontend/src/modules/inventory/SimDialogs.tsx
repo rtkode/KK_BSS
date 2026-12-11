@@ -5,7 +5,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { useT } from "@/i18n";
 import { Alert, Button, Modal, cx } from "@/ui";
-import { supplierKeys } from "@/modules/suppliers/suppliers";
+import { SupplyTypePicker, firstSupply, supplierKeys } from "@/modules/suppliers/suppliers";
 import { Segmented, today } from "@/modules/suppliers/rates";
 import { STATUSES, SimStatusBadge, fmtNum, invKeys, offeredServices, useOptions, useServiceName, type Form, type SimDetail, type SimStatus } from "./inventory";
 
@@ -16,7 +16,7 @@ function Lbl({ label, children, className }: { label: string; children: React.Re
 }
 
 type SimForm = {
-  iccid: string; supplier_id: string; form_factor: Form; service_type: "F" | "D"; status: SimStatus;
+  iccid: string; supplier_id: string; form_factor: Form; service_type: "F" | "D"; supply_type: string; status: SimStatus;
   msisdn: string; msisdn2: string; msisdn3: string; imsi: string; imsi2: string; imsi3: string; subscription_id: string;
   smdp_address: string; eid: string; lot: string; unit_cost: string; currency: string; received_on: string; expires_on: string;
   assigned_to: string; tenant_id: string; subscriber_id: string; order_ref: string; notes: string;
@@ -28,7 +28,7 @@ const nul = (s: string) => (s.trim() === "" ? null : s.trim());
 function fromSim(s?: SimDetail): SimForm {
   return {
     iccid: s?.iccid ?? "", supplier_id: s?.supplier_id ?? "", form_factor: (s?.form_factor as Form) ?? "esim",
-    service_type: (s?.service_type as "F" | "D") ?? "D", status: "available",
+    service_type: (s?.service_type as "F" | "D") ?? "D", supply_type: s?.supply_type ?? "", status: "available",
     msisdn: s?.msisdn ?? "", msisdn2: s?.msisdn2 ?? "", msisdn3: s?.msisdn3 ?? "", imsi: s?.imsi ?? "", imsi2: s?.imsi2 ?? "",
     imsi3: s?.imsi3 ?? "", subscription_id: s?.subscription_id ?? "", smdp_address: s?.smdp_address ?? "", eid: s?.eid ?? "",
     lot: s?.lot ?? "", unit_cost: s?.unit_cost != null ? String(s.unit_cost) : "", currency: s?.currency ?? "",
@@ -87,6 +87,8 @@ function SimEditor({ sim, onClose }: { sim?: SimDetail; onClose: () => void }) {
   // choice it doesn't offer falls back to the one it does.
   const offered = offeredServices(supplier);
   const serviceType = sim || offered.includes(f.service_type) ? f.service_type : offered[0] ?? "D";
+  // A supplier of several types (travel, local, ...): the SIM says which; one type is used as is.
+  const supply = f.supply_type && (supplier?.supply_types ?? []).includes(f.supply_type) ? f.supply_type : firstSupply(supplier?.supply_types);
   const slots = supplier?.slots ?? [];
   const otherIccids = slots.slice(1).map((_, i) => cleanIccid(others[i] ?? ""));
   const othersOk = otherIccids.every((x) => /^\d{18,22}$/.test(x)) && new Set([cleanIccid(f.iccid), ...otherIccids]).size === slots.length || slots.length < 2;
@@ -113,7 +115,7 @@ function SimEditor({ sim, onClose }: { sim?: SimDetail; onClose: () => void }) {
       for (const k of SECRET_KEYS) { if (f[k].trim()) secrets[k] = f[k].trim(); else if (clear.has(k)) secrets[k] = ""; }
       const holder = sim || HOLDER_STATUSES.includes(f.status);
       const body = {
-        form_factor: f.form_factor, service_type: serviceType, msisdn: nul(f.msisdn), msisdn2: nul(f.msisdn2), msisdn3: nul(f.msisdn3),
+        form_factor: f.form_factor, service_type: serviceType, supply_type: supply || null, msisdn: nul(f.msisdn), msisdn2: nul(f.msisdn2), msisdn3: nul(f.msisdn3),
         imsi: nul(f.imsi), imsi2: nul(f.imsi2), imsi3: nul(f.imsi3), subscription_id: nul(f.subscription_id),
         smdp_address: f.form_factor === "esim" ? nul(f.smdp_address) : null, eid: f.form_factor === "esim" ? nul(f.eid) : null,
         lot: nul(f.lot), unit_cost: nul(f.unit_cost.replace(",", ".")), currency: nul(currency),
@@ -129,7 +131,7 @@ function SimEditor({ sim, onClose }: { sim?: SimDetail; onClose: () => void }) {
   });
 
   const stepOk = [
-    !!sim || (iccidShape && !!f.supplier_id && !duplicate && !existing.isFetching && othersOk),
+    (!!sim || (iccidShape && !!f.supplier_id && !duplicate && !existing.isFetching && othersOk)) && !!supply,
     true, true,
     !!f.received_on,
     true,
@@ -235,6 +237,7 @@ function SimEditor({ sim, onClose }: { sim?: SimDetail; onClose: () => void }) {
                     }} className={input} suppliers={(options.data?.suppliers ?? []).filter((x) => x.kind !== "s2p_profile")} />
                     {(options.data?.suppliers ?? []).some((x) => x.kind === "s2p_profile") && <span className="mt-1 block text-xs text-slate-500">{t("inventory.s2pAdd.useOther")}</span>}
                   </Lbl>
+                  <SupplyTypePicker types={supplier?.supply_types} value={supply} onChange={(v) => set("supply_type", v)} />
                   {slots.length > 1 && (
                     <div className="space-y-3 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
                       <p className="text-xs text-slate-600">{t("inventory.add.s2pHint", { count: slots.length })}</p>
@@ -258,6 +261,7 @@ function SimEditor({ sim, onClose }: { sim?: SimDetail; onClose: () => void }) {
                   <div className="font-mono text-base">{sim.iccid}</div>
                 </div>
               )}
+              {sim && <SupplyTypePicker types={supplier?.supply_types} value={supply} onChange={(v) => set("supply_type", v)} />}
               <div>
                 <span className="mb-1.5 block text-xs font-medium text-slate-600">{t("inventory.import.simType")}</span>
                 <div className="grid grid-cols-2 gap-3">

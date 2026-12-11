@@ -376,7 +376,7 @@ def esim_choice(slug: str, body: EsimChoiceIn, request: Request, db: DbDep, sett
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
     email = str(body.email).strip().lower()
     sims = fulfilment.reusable(db, shop.tenant.id, email, o.catalogue.supplier_id,
-                               o.bundle.service)  # fmt: skip
+                               o.bundle.service, o.catalogue.supply_type)  # fmt: skip
     me = customer_auth.current(db, shop.tenant.id, _bearer(request)) if _bearer(request) else None
     full = me is not None and me.email == email
     out = []
@@ -477,7 +477,7 @@ def checkout(slug: str, body: StoreCheckoutIn, request: Request, db: DbDep,
     target: str | None = None
     if body.esim and body.esim != "new":
         ok = fulfilment.reusable(db, shop.tenant.id, email, o.catalogue.supplier_id,
-                                 o.bundle.service)  # fmt: skip
+                                 o.bundle.service, o.catalogue.supply_type)  # fmt: skip
         if body.esim not in {x.id for x in ok}:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
                                 ["That eSIM can't take this plan. Choose a new eSIM."])  # fmt: skip

@@ -64,6 +64,8 @@ class PartnerCatalogue(TimestampMixin, Base):
     supplier_id: Mapped[str | None] = mapped_column(
         SupplierId, ForeignKey("suppliers.id", ondelete="SET NULL"), nullable=True
     )
+    # travel, local or iot (SUPPLY_TYPES): plans sold from it get eSIMs of this type.
+    supply_type: Mapped[str] = mapped_column(String(10), nullable=False, default="travel")
     countries: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     # Regional, global and custom: [{"id": region id (custom: "c..."), "name": ...,
     # "countries": [iso2, ...], "region_id": region id or None}].

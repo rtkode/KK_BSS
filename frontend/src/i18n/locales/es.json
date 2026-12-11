@@ -2159,7 +2159,7 @@
       "codeHint": "De 2 a 20 letras, dígitos o _. Debe ser único.",
       "aliases": "Otros nombres",
       "aliasesHint": "Nombres que aparecen en facturas o ficheros de uso, separados por comas.",
-      "kind": "Tipo de proveedor",
+      "kind": "Tipo de operador",
       "address": "Dirección",
       "country": "País",
       "website": "Sitio web",
@@ -2171,7 +2171,9 @@
       "registration": "Registro",
       "registrationNumber": "Número de registro mercantil",
       "taxId": "NIF / número de IVA",
-      "notes": "Notas"
+      "notes": "Notas",
+      "supplyTypes": "Tipos de proveedor",
+      "supplyTypesHint": "Para qué se venden sus SIM. Si eliges más de uno, cada importación de ICCID, tarifa y catálogo pregunta para qué tipo es."
     },
     "kind": {
       "mno": "Operador de red móvil (MNO)",
@@ -12114,5 +12116,21 @@
     "loading": "Cargando los datos más recientes…",
     "updated": "actualizado {when}",
     "justNow": "ahora mismo"
+  },
+  "supply": {
+    "label": "Tipo de proveedor",
+    "pick": "Elige un tipo",
+    "hint": "Este proveedor tiene más de un tipo: indica para cuál es.",
+    "all": "Todos los tipos",
+    "types": {
+      "travel": "Viajes",
+      "local": "Local (OMV)",
+      "iot": "IoT / M2M"
+    },
+    "long": {
+      "travel": "eSIM de viaje (hub de roaming)",
+      "local": "Planes mensuales locales (OMV)",
+      "iot": "Conectividad IoT / M2M"
+    }
   }
 }

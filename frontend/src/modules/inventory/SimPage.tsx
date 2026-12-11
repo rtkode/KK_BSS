@@ -29,7 +29,7 @@ export function SimPage() {
       <Link to="/inventory?tab=sims" className="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800"><ArrowLeft className="h-4 w-4" /> {t("inventory.detail.back")}</Link>
       <PageHeader refresh
         title={s.iccid.replace(/(\d{4})(?=\d)/g, "$1 ")}
-        subtitle={`${s.supplier_name} · ${t(`inventory.form.${s.form_factor}`)} · ${serviceName(s.service_type)}`}
+        subtitle={`${s.supplier_name} · ${t(`inventory.form.${s.form_factor}`)} · ${serviceName(s.service_type)} · ${t(`supply.types.${s.supply_type ?? "travel"}`)}`}
         actions={rights.manage && s.status !== "terminated" && (
           <>
             <Button variant="secondary" onClick={() => setDialog("edit")}><Pencil className="h-4 w-4" /> {t("inventory.detail.edit")}</Button>

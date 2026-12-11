@@ -7,7 +7,7 @@ import { Alert, Button, Check, Field, Modal, cx } from "@/ui";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
 import { IssueTable, defaultFields, useRowMessage, type Pick } from "./ImportRatesDialog";
 import { ChangeChip, RATE_FIELDS, RateCell, fmtDay, supplierTemplateUrl, today, useRateCards, type ImportResult } from "./rates";
-import type { Supplier } from "./suppliers";
+import { mainSupply, type Supplier } from "./suppliers";
 
 /** A rate sheet checked during supplier setup, saved as the supplier's rate card when the
  *  countries step is saved. */
@@ -61,7 +61,8 @@ export function sheetForm(p: Pick, skip: boolean, card: PendingImport["card"], f
   return body;
 }
 
-export function postSheet(supplierId: string, body: FormData) {
+export function postSheet(supplierId: string, body: FormData, supplyType?: string) {
+  if (supplyType) body.append("supply_type", supplyType);
   return call(api.POST("/api/v1/suppliers/{supplier_id}/rate-cards/import", {
     params: { path: { supplier_id: supplierId } }, body: body as never, bodySerializer: (b) => b as unknown as FormData,
   }));
@@ -99,7 +100,7 @@ export function SetupRateImport({ supplier, initial, selected = [], onClose, onD
   const goTo = (s: Step) => { setStep(s); setFurthest((f) => Math.max(f, STEPS.indexOf(s))); };
 
   const check = useMutation({
-    mutationFn: ({ p, c }: { p: Pick; c: typeof card; next?: Step }) => postSheet(supplier.id, sheetForm(p, false, c, file!, false)),
+    mutationFn: ({ p, c }: { p: Pick; c: typeof card; next?: Step }) => postSheet(supplier.id, sheetForm(p, false, c, file!, false), mainSupply(supplier.supply_types)),
     onSuccess: (r, v) => { setResult(r); if (v.next) goTo(v.next); },
   });
   const recheck = (next: Partial<Pick>, c = card) => {

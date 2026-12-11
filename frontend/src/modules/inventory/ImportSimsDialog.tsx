@@ -5,6 +5,7 @@ import { api, call } from "@/api/client";
 import { useT } from "@/i18n";
 import { Alert, Button, Check, Modal, cx } from "@/ui";
 import { Segmented, today } from "@/modules/suppliers/rates";
+import { SupplyTypePicker, firstSupply } from "@/modules/suppliers/suppliers";
 import { SupplierSelect } from "./SimDialogs";
 import { FormChip, Iccid, fmtNum, invKeys, offeredServices, templateUrl, useOptions, useRowMessage, useServiceName, type Batch, type Form, type ImportCheck } from "./inventory";
 
@@ -33,7 +34,7 @@ export function ImportSimsDialog({ onClose, onLoaded, supplierId }: { onClose: (
   const [file, setFile] = useState<File | null>(null);
   const [over, setOver] = useState(false);
   const [form, setForm] = useState({
-    supplier_id: supplierId ?? "", form_factor: "esim" as Form, service_type: "" as "" | "F" | "D", reference: "",
+    supplier_id: supplierId ?? "", form_factor: "esim" as Form, service_type: "" as "" | "F" | "D", supply_type: "", reference: "",
     received_on: today(), expires_on: "", unit_cost: "", on_duplicate: "skip" as "skip" | "update", skip_errors: false,
   });
   const [result, setResult] = useState<ImportCheck | null>(null);
@@ -41,6 +42,8 @@ export function ImportSimsDialog({ onClose, onLoaded, supplierId }: { onClose: (
   // A supplier with one kind of plan loads every SIM as that kind; with both, each row or the
   // whole file says which.
   const offered = offeredServices(supplier);
+  // A supplier of several types (travel, local, ...) needs one picked for the whole file.
+  const supply = form.supply_type || firstSupply(supplier?.supply_types);
 
   const send = useMutation({
     mutationFn: (apply: boolean) => {
@@ -52,6 +55,7 @@ export function ImportSimsDialog({ onClose, onLoaded, supplierId }: { onClose: (
       body.append("on_duplicate", form.on_duplicate);
       body.append("skip_errors", String(form.skip_errors));
       if (form.service_type) body.append("service_type", form.service_type);
+      if (supply) body.append("supply_type", supply);
       if (form.reference.trim()) body.append("reference", form.reference.trim());
       if (form.received_on) body.append("received_on", form.received_on);
       if (form.expires_on) body.append("expires_on", form.expires_on);
@@ -71,7 +75,7 @@ export function ImportSimsDialog({ onClose, onLoaded, supplierId }: { onClose: (
   const r = result;
   const toLoad = r ? r.new + r.update : 0;
   const canLoad = !!r && !r.applied && toLoad > 0 && (r.error_rows === 0 || form.skip_errors);
-  const ready = !!file && !!form.supplier_id;
+  const ready = !!file && !!form.supplier_id && !!supply;
   const field = "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/30";
 
   if (r?.applied && r.batch) {
@@ -92,7 +96,7 @@ export function ImportSimsDialog({ onClose, onLoaded, supplierId }: { onClose: (
       <div className="grid gap-6 lg:grid-cols-[21rem_1fr]">
         <div className="space-y-4">
           <label className="block text-sm"><span className="mb-1 block font-medium text-slate-700">{t("inventory.import.supplier")} *</span>
-            <SupplierSelect value={form.supplier_id} onChange={(v) => { setForm({ ...form, supplier_id: v, service_type: "" }); setResult(null); send.reset(); }} className={field} suppliers={options.data?.suppliers ?? []} />
+            <SupplierSelect value={form.supplier_id} onChange={(v) => { setForm({ ...form, supplier_id: v, service_type: "", supply_type: "" }); setResult(null); send.reset(); }} className={field} suppliers={options.data?.suppliers ?? []} />
           </label>
           {supplier && supplier.slots.length > 1 && (
             <div className="-mt-2 rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900 ring-1 ring-sky-200">
@@ -101,6 +105,7 @@ export function ImportSimsDialog({ onClose, onLoaded, supplierId }: { onClose: (
               <p className="mt-1 text-sky-800">{t("inventory.import.s2pHint")}</p>
             </div>
           )}
+          <SupplyTypePicker types={supplier?.supply_types} value={supply} onChange={(v) => change("supply_type", v)} />
           <Segmented label={t("inventory.import.simType")} value={form.form_factor} onChange={(v) => change("form_factor", v)}
             options={[{ value: "esim", label: t("inventory.form.esim") }, { value: "psim", label: t("inventory.form.psim") }]} />
           {supplier && supplier.sim_types.length > 0 && !supplier.sim_types.includes(form.form_factor) && (

@@ -12,7 +12,7 @@ import {
   ChangeChip, DownloadMenu, ModeChoice, RATE_FIELDS, RateCell, StateBadge, cardExportUrl, fmtDay, fmtRate, rateKeys,
   today, useEffectiveRates, useRateCard, useRateRights, type RateCardDetail, type RateField, type RateLine,
 } from "./rates";
-import { Facts, useSupplier } from "./suppliers";
+import { Facts, useSupplier, useSupplyLabel } from "./suppliers";
 import { servedBy } from "./AddRatesDialog";
 import { ImportRatesDialog } from "./ImportRatesDialog";
 import { RateLiveConfirm } from "./RateLiveConfirm";
@@ -22,6 +22,7 @@ const KINDS = ["all", "new", "up", "down", "mixed", "removed", "same"] as const;
 /** One version of a rate card: what it changes, and (while a draft) editing and publishing. */
 export function RateCardPage() {
   const t = useT();
+  const supplyLabel = useSupplyLabel();
   const nav = useNavigate();
   const qc = useQueryClient();
   const { supplierId, cardId } = useParams();
@@ -34,7 +35,7 @@ export function RateCardPage() {
   const [editing, setEditing] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [reviving, setReviving] = useState(false);
-  const live = useEffectiveRates(supplierId, today());
+  const live = useEffectiveRates(supplierId, today(), q.data?.supply_type ?? undefined);
   const [confirmDelete, setConfirmDelete] = useState(false);
   // ?import=1 (from "Start from: a rate file") opens the import straight away.
   const [params, setParams] = useSearchParams();
@@ -101,7 +102,7 @@ export function RateCardPage() {
       <Link to={`/suppliers/${s.id}/rates`} className="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800"><ArrowLeft className="h-4 w-4" />{t("suppliers.rates.back", { name: s.short_name || s.name })}</Link>
       <PageHeader refresh
         title={`${t("suppliers.rates.version")} ${c.version}${c.name ? ` · ${c.name}` : ""}`}
-        subtitle={t("suppliers.rates.cardSubtitle", { supplier: s.name, date: fmtDay(c.effective_from) })}
+        subtitle={`${t("suppliers.rates.cardSubtitle", { supplier: s.name, date: fmtDay(c.effective_from) })}${supplyLabel(s.supply_types, c.supply_type)}`}
         actions={!editing && (
           <>
             <DownloadMenu href={cardExportUrl(s.id, c.id)} />

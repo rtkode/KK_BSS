@@ -70,6 +70,8 @@ class SimImportBatch(TimestampMixin, Base):
     filename: Mapped[str | None] = mapped_column(String(255), nullable=True)
     form_factor: Mapped[str] = mapped_column(String(5), nullable=False)
     service_type: Mapped[str | None] = mapped_column(String(1), nullable=True)
+    # travel, local or iot (SUPPLY_TYPES): what every SIM of the file was loaded as.
+    supply_type: Mapped[str] = mapped_column(String(10), nullable=False, default="travel")
     # The supplier's order / delivery reference, so a batch can be matched to their invoice.
     reference: Mapped[str | None] = mapped_column(String(100), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -101,6 +103,10 @@ class SimCard(TimestampMixin, Base):
     )  # fmt: skip
     form_factor: Mapped[str] = mapped_column(String(5), nullable=False, index=True)
     service_type: Mapped[str] = mapped_column(String(1), nullable=False, default="D")
+    # travel, local or iot (SUPPLY_TYPES): a plan sold from a catalogue of one type is only
+    # given a SIM of that type.
+    supply_type: Mapped[str] = mapped_column(String(10), nullable=False, default="travel",
+                                             index=True)  # fmt: skip
     status: Mapped[str] = mapped_column(String(12), nullable=False, default="available",
                                         index=True)  # fmt: skip
 

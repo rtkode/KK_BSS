@@ -23,7 +23,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
-from sqlalchemy import select
+from sqlalchemy import func, select
 from starlette.concurrency import run_in_threadpool
 
 from app.core.deps import DbDep, MetaDep, SessionContext, SettingsDep, require
@@ -40,7 +40,10 @@ from app.models import (
     TenantType,
 )
 from app.models.base import utcnow
-from app.models.supplier import new_id
+from app.models.catalogue import PartnerCatalogue
+from app.models.sim_inventory import SimCard
+from app.models.supplier import DEFAULT_SUPPLY_TYPE, new_id
+from app.models.supplier_rate import SupplierRateCard
 from app.services import audit, geo_legacy, supplier_api, supplier_env, supplier_offline
 from app.services import suppliers as svc
 
@@ -148,6 +151,7 @@ class SupplierSummary(BaseModel):
     services: list[str]
     plan_types: list[str]
     sim_types: list[str]
+    supply_types: list[str] = ["travel"]
     country_iso2: str | None
     countries: int
     connections: int
@@ -280,6 +284,7 @@ class SupplierDetail(BaseModel):
     services: list[str]
     plan_types: list[str]
     sim_types: list[str]
+    supply_types: list[str] = ["travel"]
     technologies: list[str]
     smdp_address: str | None
     default_apn: str | None
@@ -308,6 +313,8 @@ class CompanyForm(BaseModel):
     code: str = Field(min_length=1, max_length=20)
     aliases: list[str] = Field(default_factory=list, max_length=20)
     kind: str = "mvno"
+    # travel, local, iot: one or more. Left out: kept as it is (travel for a new supplier).
+    supply_types: list[str] | None = None
     website: str | None = Field(default=None, max_length=255)
     country_iso2: str | None = None
     address_line1: str | None = Field(default=None, max_length=200)
@@ -343,6 +350,11 @@ class CompanyForm(BaseModel):
     @classmethod
     def _kind(cls, v: str) -> str:
         return _one_of(v, KINDS, "supplier type")
+
+    @field_validator("supply_types")
+    @classmethod
+    def _supply(cls, v: list[str] | None) -> list[str] | None:
+        return None if v is None else svc.clean_supply_types(v)
 
     @field_validator("website")
     @classmethod
@@ -739,7 +751,7 @@ def _summary(s: Supplier) -> SupplierSummary:
         id=s.id, code=s.code, name=s.name, short_name=s.short_name, kind=s.kind,
         status=s.status, setup_step=s.setup_step, services=s.services or [],
         plan_types=svc.plan_types(s) if s.services else [], sim_types=s.sim_types or [],
-        country_iso2=s.country_iso2,
+        supply_types=svc.supply_types(s), country_iso2=s.country_iso2,
         countries=sum(1 for c in s.coverage if c.is_active), connections=len(s.connections),
         portals=len(s.portals), primary_contact=primary.name if primary else None,
         email=s.email, updated_at=s.updated_at, parent_id=s.parent_id,
@@ -778,7 +790,8 @@ def _detail(s: Supplier) -> SupplierDetail:
         phone=s.phone, support_email=s.support_email, support_phone=s.support_phone,
         support_hours=s.support_hours, services=s.services or [],
         plan_types=svc.plan_types(s) if s.services else [], sim_types=s.sim_types or [],
-        technologies=s.technologies or [], smdp_address=s.smdp_address,
+        supply_types=svc.supply_types(s), technologies=s.technologies or [],
+        smdp_address=s.smdp_address,
         default_apn=s.default_apn, currency=s.currency, billing_model=s.billing_model,
         payment_terms_days=s.payment_terms_days, contract_start=s.contract_start,
         contract_end=s.contract_end, notes=s.notes, activated_at=s.activated_at,
@@ -859,6 +872,28 @@ def _apply_company(db: DbDep, s: Supplier, form: CompanyForm) -> None:
               "postal_code", "registration_number", "tax_id", "notes"):  # fmt: skip
         setattr(s, k, getattr(form, k))
     s.name = form.name.strip()
+    if form.supply_types is not None:
+        gone = set(svc.supply_types(s)) - set(form.supply_types) if s.created_at else set()
+        if gone and (used := _types_in_use(db, s.id, gone)):
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, used)
+        s.supply_types = form.supply_types
+    elif not s.supply_types:
+        s.supply_types = [DEFAULT_SUPPLY_TYPE]
+
+
+def _types_in_use(db: DbDep, supplier_id: str, types: set[str]) -> list[str]:
+    """Why these types can't be taken off the supplier: stock, rate cards or catalogues of
+    that type still exist."""
+    out = []
+    for t in sorted(types):
+        label = svc.SUPPLY_LABELS.get(t, t)
+        for model, what in ((SimCard, "SIMs"), (SupplierRateCard, "rate cards"),
+                            (PartnerCatalogue, "catalogues")):  # fmt: skip
+            n = db.scalar(select(func.count()).select_from(model).where(
+                model.supplier_id == supplier_id, model.supply_type == t))  # fmt: skip
+            if n:
+                out.append(f"{n} {what} are tagged {label}: the {label} type can't be removed.")
+    return out
 
 
 # ---------------------------------------------------------------- list, create, read

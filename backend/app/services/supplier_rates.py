@@ -31,6 +31,7 @@ from sqlalchemy.orm import Session
 
 from app.core.instance import DatabaseConfig
 from app.models import GeoCountry, GeoNetwork, Supplier, SupplierRate, SupplierRateCard
+from app.models.supplier import DEFAULT_SUPPLY_TYPE, SUPPLY_TYPES
 from app.services import geo_legacy
 from app.services.geo_legacy import LegacyUnavailable
 
@@ -327,14 +328,35 @@ def ordered(cards: Iterable[SupplierRateCard]) -> list[SupplierRateCard]:
     return sorted(pub, key=lambda c: (c.effective_from, c.published_at or far, c.version))
 
 
+def main_type(cards: Iterable[SupplierRateCard]) -> str:
+    """The type whose rates stand for the supplier where no type is asked for (partner rate
+    cards, the rate master): travel when it has travel cards (or none), else its first type."""
+    have = {c.supply_type or DEFAULT_SUPPLY_TYPE for c in cards}
+    if not have or DEFAULT_SUPPLY_TYPE in have:
+        return DEFAULT_SUPPLY_TYPE
+    return next((t for t in SUPPLY_TYPES if t in have), sorted(have)[0])
+
+
+def of_type(cards: Iterable[SupplierRateCard], supply_type: str | None) -> list[SupplierRateCard]:
+    """The versions of one type: each type is its own line of versions. None: the main type."""
+    cards = list(cards)
+    t = supply_type or main_type(cards)
+    return [c for c in cards if (c.supply_type or DEFAULT_SUPPLY_TYPE) == t]
+
+
 def effective(
     cards: Iterable[SupplierRateCard],
     on: date,
     *,
     extra: SupplierRateCard | None = None,
     exclude: str | None = None,
+    supply_type: str | None = None,
 ) -> dict[Key, Effective]:
-    """The lines in force on a day. `extra` (a draft) is applied as if published last."""
+    """The lines in force on a day, for one type (None: the extra's type, else the main one).
+    `extra` (a draft) is applied as if published last."""
+    if supply_type is None and extra is not None:
+        supply_type = extra.supply_type or DEFAULT_SUPPLY_TYPE
+    cards = of_type(cards, supply_type)
     chain = [c for c in ordered(cards) if c.effective_from <= on and c.id != exclude]
     if extra is not None:
         chain.append(extra)
@@ -357,6 +379,7 @@ def _apply(chain: list[SupplierRateCard]) -> dict[Key, Effective]:
 
 def before(cards: Iterable[SupplierRateCard], card: SupplierRateCard) -> dict[Key, Effective]:
     """What was in force just before this version applied (a draft: as if published now)."""
+    cards = of_type(cards, card.supply_type or DEFAULT_SUPPLY_TYPE)
     chain = ordered(c for c in cards if c.id != card.id)
     if card.status == "published":
         full = ordered(cards)
@@ -399,9 +422,11 @@ def fold_published(cards: list[SupplierRateCard]) -> list[SupplierRateCard]:
     only" version becomes the full price list it resulted in, oldest first. The rates in force
     on every day stay exactly as they were; only the newest version in force is now live."""
     changed = []
-    for c in ordered(cards):
-        if make_full(cards, c):
-            changed.append(c)
+    for t in {c.supply_type or DEFAULT_SUPPLY_TYPE for c in cards}:
+        same = of_type(cards, t)
+        for c in ordered(same):
+            if make_full(same, c):
+                changed.append(c)
     return changed
 
 
@@ -412,7 +437,7 @@ def card_state(card: SupplierRateCard, cards: list[SupplierRateCard], today: dat
         return card.status
     if card.effective_from > today:
         return "scheduled"
-    now = effective(cards, today)
+    now = effective(cards, today, supply_type=card.supply_type or DEFAULT_SUPPLY_TYPE)
     return "current" if any(e.card.id == card.id for e in now.values()) else "superseded"
 
 

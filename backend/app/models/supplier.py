@@ -31,6 +31,16 @@ def new_id() -> str:
 
 SupplierId = String(36)
 
+# What a supplier's SIMs are sold for (a supplier can be more than one):
+#   travel  roaming hub / travel eSIMs: data plans abroad (what the platform was built for)
+#   local   MVNO: monthly plans on local SIMs for people living in the country
+#   iot     IoT / M2M connectivity
+# Stock (sim_cards), supplier rate cards and catalogues carry one of these, so 100 eSIMs can be
+# loaded as travel and 100 as local from the same supplier. Everything before types existed is
+# travel.
+SUPPLY_TYPES = ("travel", "local", "iot")
+DEFAULT_SUPPLY_TYPE = "travel"
+
 
 class Supplier(TimestampMixin, Base):
     __tablename__ = "suppliers"
@@ -82,6 +92,10 @@ class Supplier(TimestampMixin, Base):
     # through to SIM stock (service type D / F), catalogue bundles and the shop.
     plan_types: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     sim_types: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)  # esim, psim
+    # One or more of SUPPLY_TYPES (travel, local, iot), in that order.
+    supply_types: Mapped[list[str]] = mapped_column(
+        JSON, nullable=False, default=lambda: [DEFAULT_SUPPLY_TYPE]
+    )
     technologies: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     smdp_address: Mapped[str | None] = mapped_column(String(255), nullable=True)  # eSIM SM-DP+
     default_apn: Mapped[str | None] = mapped_column(String(100), nullable=True)

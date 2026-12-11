@@ -141,6 +141,7 @@ class SimOut(BaseModel):
     supplier_name: str
     form_factor: str
     service_type: str
+    supply_type: str = "travel"
     status: str
     msisdn: str | None
     imsi: str | None
@@ -184,6 +185,7 @@ class BatchOut(BaseModel):
     filename: str | None
     form_factor: str
     service_type: str | None
+    supply_type: str = "travel"
     reference: str | None
     notes: str | None
     rows: int
@@ -250,6 +252,9 @@ class SimFields(BaseModel):
     imsi3: str | None = Field(None, max_length=15)
     subscription_id: str | None = Field(None, max_length=100)
     service_type: Service = "D"
+    # travel, local or iot. Left out: the supplier's only type (one of several must be picked);
+    # on an edit, left as it is.
+    supply_type: str | None = Field(None, max_length=10)
     smdp_address: str | None = Field(None, max_length=255)
     eid: str | None = Field(None, max_length=32)
     lot: str | None = Field(None, max_length=100)
@@ -515,6 +520,7 @@ class OptionSupplier(BaseModel):
     sim_types: list[str]
     services: list[str]
     plan_types: list[str] = []
+    supply_types: list[str] = ["travel"]
     currency: str | None
     kind: str = "mno"
     # An S2P profile: its suppliers in ICCID order (one ICCID each on every SIM).
@@ -589,6 +595,7 @@ def _out(s: SimCard, sup: Supplier, tenants: dict[uuid.UUID, str]) -> SimOut:
     return SimOut(
         id=s.id, iccid=s.iccid, supplier_id=s.supplier_id, supplier_code=sup.code,
         supplier_name=sup.name, form_factor=s.form_factor, service_type=s.service_type,
+        supply_type=s.supply_type,
         status=s.status, msisdn=s.msisdn, imsi=s.imsi, subscription_id=s.subscription_id,
         assigned_to=s.assigned_to, tenant_id=s.tenant_id,
         tenant_name=tenants.get(s.tenant_id) if s.tenant_id else None,
@@ -623,7 +630,8 @@ def _batch_out(db: Session, b: SimImportBatch, in_stock: int | None = None) -> B
     return BatchOut(
         id=b.id, supplier_id=b.supplier_id, supplier_code=b.supplier.code,
         supplier_name=b.supplier.name, source=b.source, filename=b.filename,
-        form_factor=b.form_factor, service_type=b.service_type, reference=b.reference,
+        form_factor=b.form_factor, service_type=b.service_type, supply_type=b.supply_type,
+        reference=b.reference,
         notes=b.notes, rows=b.rows, loaded=b.loaded, updated=b.updated, skipped=b.skipped,
         status=b.status, in_stock=in_stock, created_by=b.created_by, created_at=b.created_at,
         undone_at=b.undone_at, undone_by=b.undone_by,
@@ -693,8 +701,11 @@ def _filtered(
     lot: str | None,
     partner_id: uuid.UUID | None = None,
     source: str | None = None,
+    supply_type: str | None = None,
 ) -> Select[tuple[SimCard]]:
     stmt = select(SimCard)
+    if supply_type:
+        stmt = stmt.where(SimCard.supply_type == supply_type)
     if source:
         profiles = select(Supplier.id).where(Supplier.kind == PROFILE)
         stmt = stmt.where(SimCard.supplier_id.in_(profiles) if source == "s2p"
@@ -760,13 +771,14 @@ class Filters:
         lot: Annotated[str | None, Query(max_length=100)] = None,
         partner_id: uuid.UUID | None = None,
         source: Literal["s2p", "direct"] | None = None,
+        supply_type: Annotated[str | None, Query(max_length=10)] = None,
     ) -> None:
         statuses = [str(x) for x in status or []]
         self.args = (q, supplier_id, statuses, form_factor, service_type, batch_id,
-                     tenant_id, expiring, lot, partner_id, source)  # fmt: skip
+                     tenant_id, expiring, lot, partner_id, source, supply_type)  # fmt: skip
 
     def stmt(self, *, with_status: bool = True) -> Select[tuple[SimCard]]:
-        q, sup, st, form, service, batch, tenant, expiring, lot, partner, source = self.args
+        q, sup, st, form, service, batch, tenant, expiring, lot, partner, source, kind = self.args
         return _filtered(
             q,
             sup,
@@ -779,6 +791,7 @@ class Filters:
             lot,
             partner,
             source,
+            kind,
         )
 
 
@@ -815,7 +828,8 @@ def options(db: DbDep, view: StockCtx) -> InventoryOptions:
         suppliers=[OptionSupplier(id=s.id, code=s.code, name=s.name, status=s.status,
                                   sim_types=list(s.sim_types or []),
                                   services=list(s.services or []),
-                                  plan_types=supplier_svc.plan_types(s), currency=s.currency,
+                                  plan_types=supplier_svc.plan_types(s),
+                                  supply_types=supplier_svc.supply_types(s), currency=s.currency,
                                   kind=s.kind, slots=[x.name for _, x in profile_slots(db, s.id)]
                                   if s.kind == PROFILE else [])
                    for s in sups],
@@ -1049,7 +1063,8 @@ EXPORT_HEADS = ["ICCID", "Supplier", "Supplier Code", "SIM Type", "Service Type"
                 "MSISDN", "MSISDN2", "MSISDN3", "IMSI", "IMSI2", "IMSI3", "Subscription ID",
                 "SM-DP+ Address", "EID", "Lot / Order Ref", "Received Date", "Expiry Date",
                 "Unit Cost", "Currency", "Assigned To", "Partner", "Subscriber ID", "Order Ref",
-                "Assigned At", "Activated At", "Notes"]  # fmt: skip
+                "Assigned At", "Activated At", "Notes", "Supplier Type"]  # fmt: skip
+SUPPLY_NAMES = {"travel": "Travel", "local": "Local (MVNO)", "iot": "IoT"}
 SECRET_HEADS = ["Activation Code", "Confirmation Code", "PIN1", "PUK1", "PIN2", "PUK2"]
 
 
@@ -1090,6 +1105,7 @@ def export_sims(
                 s.currency,
                 s.assigned_to, tenants.get(s.tenant_id) if s.tenant_id else None,
                 s.subscriber_id, s.order_ref, dt(s.assigned_at), dt(s.activated_at), s.notes,
+                SUPPLY_NAMES.get(s.supply_type, s.supply_type),
             ]  # fmt: skip
             if box is not None:
                 sec = svc.unseal(box, s.secrets_enc)
@@ -1164,9 +1180,9 @@ def _apply_secrets(box: Any, s: SimCard, given: SecretFields | None) -> list[str
     return changed
 
 
-SNAP = ("form_factor", "service_type", "msisdn", "msisdn2", "msisdn3", "imsi", "imsi2", "imsi3",
-        "subscription_id", "smdp_address", "eid", "lot", "unit_cost", "currency", "received_on",
-        "expires_on", "assigned_to", "tenant_id", "subscriber_id", "order_ref",
+SNAP = ("form_factor", "service_type", "supply_type", "msisdn", "msisdn2", "msisdn3", "imsi",
+        "imsi2", "imsi3", "subscription_id", "smdp_address", "eid", "lot", "unit_cost", "currency",
+        "received_on", "expires_on", "assigned_to", "tenant_id", "subscriber_id", "order_ref",
         "notes")  # fmt: skip
 
 
@@ -1177,6 +1193,15 @@ def _snap(s: SimCard) -> dict[str, Any]:
 def _not_offered(sup: Supplier, service_type: str) -> str:
     what = "full service" if service_type == "F" else "data-only plans"
     return f"{sup.name} doesn't offer {what}."
+
+
+def _supply(sup: Supplier, given: str | None) -> str:
+    """The type SIMs of this supplier are loaded as: the one picked (one of the supplier's), or
+    its only type. A supplier of several types needs one picked (422 with the reason)."""
+    try:
+        return supplier_svc.supply_type_for(sup, given)
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, [str(exc)]) from None
 
 
 def _check_service(sup: Supplier, service_type: str) -> None:
@@ -1191,6 +1216,7 @@ def create_sim(form: SimCreate, db: DbDep, meta: MetaDep, settings: SettingsDep,
                ctx: ManageCtx) -> SimDetail:  # fmt: skip
     sup = _supplier(db, form.supplier_id)
     _check_service(sup, form.service_type)
+    kind = _supply(sup, form.supply_type)
     _check_tenant(db, form.tenant_id)
     slots = _slots(db, sup)
     all_iccids = [form.iccid, *form.more_iccids]
@@ -1217,6 +1243,7 @@ def create_sim(form: SimCreate, db: DbDep, meta: MetaDep, settings: SettingsDep,
                                     "status", "received_on"})  # fmt: skip
     if not data.get("imsi") and form.slot_imsis and form.slot_imsis[0]:
         data["imsi"] = form.slot_imsis[0]
+    data["supply_type"] = kind
     s = SimCard(id=str(uuid.uuid4()), iccid=form.iccid, supplier_id=sup.id, status="available",
                 received_on=form.received_on or date.today(), status_changed_at=now,
                 currency=form.currency or (sup.currency if form.unit_cost is not None else None),
@@ -1288,8 +1315,12 @@ def update_sim(sim_id: str, form: SimUpdate, db: DbDep, meta: MetaDep, settings:
     _check_tenant(db, form.tenant_id)
     if form.service_type != s.service_type:
         _check_service(_supplier(db, s.supplier_id), form.service_type)
+    if form.supply_type is not None and form.supply_type != s.supply_type:
+        _supply(_supplier(db, s.supplier_id), form.supply_type)
     before = _snap(s)
     for k, v in form.model_dump(exclude={"secrets"}).items():
+        if k == "supply_type" and v is None:
+            continue
         setattr(s, k, v)
     secret_changes = _apply_secrets(svc.crypto(settings), s, form.secrets)
     after = _snap(s)
@@ -1446,6 +1477,7 @@ def import_file(
     supplier_id: Annotated[str, Form()],
     form_factor: Annotated[Form_, Form()],
     service_type: Annotated[Service | None, Form()] = None,
+    supply_type: Annotated[str | None, Form(max_length=10)] = None,
     reference: Annotated[str | None, Form(max_length=100)] = None,
     notes: Annotated[str | None, Form(max_length=2000)] = None,
     received_on: Annotated[date | None, Form()] = None,
@@ -1461,8 +1493,13 @@ def import_file(
     Every row is checked: ICCID format and check digit, numbers, PIN / PUK, service type,
     repeats in the file, and SIMs already in stock (skipped, or updated with on_duplicate=update
     when they are still untouched in stock from the same supplier). Rows with errors stop the
-    load unless skip_errors is set, in which case only the good rows are loaded."""
+    load unless skip_errors is set, in which case only the good rows are loaded.
+
+    supply_type (travel, local, iot) tags every SIM of the file; a supplier of several types
+    must be given one, a supplier of one type needs none. SIMs updated from the file take it
+    too (how stock loaded under the wrong type is put right)."""
     sup = _supplier(db, supplier_id)
+    kind = _supply(sup, supply_type)
     offered = supplier_svc.sim_service_types(sup)
     if service_type is not None and service_type not in offered:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -1603,7 +1640,8 @@ def import_file(
         batch = SimImportBatch(
             id=str(uuid.uuid4()), supplier_id=sup.id, source="upload",
             filename=(file.filename or "")[:255] or None, form_factor=form_factor,
-            service_type=service_type, reference=reference, notes=notes, rows=len(parsed),
+            service_type=service_type, supply_type=kind, reference=reference, notes=notes,
+            rows=len(parsed),
             loaded=count["new"], updated=count["update"],
             skipped=count["skip"] + len(errors), status="loaded", created_by=ctx.user.email,
         )  # fmt: skip
@@ -1647,7 +1685,7 @@ def import_file(
                     "id": sim_id, "iccid": p.iccid, "supplier_id": sup.id,
                     "batch_id": batch.id, "form_factor": v.get("form_factor", form_factor),
                     "service_type": v.get("service_type", service_type)
-                    or supplier_svc.default_sim_service(sup), "status": st,
+                    or supplier_svc.default_sim_service(sup), "supply_type": kind, "status": st,
                     **{k: v.get(k) for k in ("msisdn", "msisdn2", "msisdn3", "imsi", "imsi2",
                                              "imsi3", "subscription_id", "eid", "lot", "notes",
                                              "assigned_to")},
@@ -1673,6 +1711,7 @@ def import_file(
                           "service_type", "form_factor", "expires_on", "unit_cost"):  # fmt: skip
                     if v.get(k) is not None:
                         setattr(s, k, v[k])
+                s.supply_type = kind
                 if p.secrets:
                     cur = svc.unseal(box, s.secrets_enc)
                     cur.update(p.secrets)
@@ -1693,7 +1732,8 @@ def import_file(
         _record(db, meta, ctx, "inventory.imported", "sim_import_batch", batch.id, None,
                 {"supplier": sup.code, "file": batch.filename, "rows": batch.rows,
                  "loaded": batch.loaded, "updated": batch.updated, "skipped": batch.skipped,
-                 "form_factor": form_factor, "reference": reference})  # fmt: skip
+                 "form_factor": form_factor, "supply_type": kind,
+                 "reference": reference})  # fmt: skip
         db.commit()
         batch_out = _batch_out(db, batch)
     return ImportCheck(

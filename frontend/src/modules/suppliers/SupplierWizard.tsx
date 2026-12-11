@@ -8,7 +8,7 @@ import { useT } from "@/i18n";
 import { Alert, Button, Card, Check, Field, Select, Spinner, cx, fmtDate } from "@/ui";
 import { CONTINENTS, Flag, useCountries, useGeoNames, useRegions, type Country } from "@/modules/geo/geo";
 import {
-  AUTH_TYPES, BILLING, CONTACT_ROLES, Chips, ENVIRONMENTS, KINDS, MaskedSecret, PORTAL_PURPOSES, PROTOCOLS, PURPOSES,
+  AUTH_TYPES, BILLING, CONTACT_ROLES, Chips, ENVIRONMENTS, KINDS, SUPPLY_TYPES, mainSupply, MaskedSecret, PORTAL_PURPOSES, PROTOCOLS, PURPOSES,
   PLAN_TYPES, SERVICES, SIM_TYPES, STEPS, TECHNOLOGIES, networksToText, revealer, splitList, supplierKeys, textToNetworks,
   useSupplier, useSupplierRights, type PlanType, type StepKey, type Supplier,
 } from "./suppliers";
@@ -180,6 +180,7 @@ function CompanyStep({ s, index, onNext, onBack }: { s: Supplier | undefined; in
     kind: s?.kind ?? "mvno", website: v(s?.website), country_iso2: v(s?.country_iso2), address_line1: v(s?.address_line1),
     address_line2: v(s?.address_line2), city: v(s?.city), state: v(s?.state), postal_code: v(s?.postal_code),
     registration_number: v(s?.registration_number), tax_id: v(s?.tax_id), notes: v(s?.notes),
+    supply_types: (s?.supply_types ?? ["travel"]) as string[],
   });
   const [codeTouched, setCodeTouched] = useState(!!s);
   const set = <K extends keyof typeof f>(k: K, val: (typeof f)[K]) => setF((x) => ({ ...x, [k]: val }));
@@ -213,6 +214,12 @@ function CompanyStep({ s, index, onNext, onBack }: { s: Supplier | undefined; in
             onChange={(e) => { setCodeTouched(true); set("code", e.target.value.toUpperCase()); }} />
           <Field label={t("suppliers.company.aliases")} hint={t("suppliers.company.aliasesHint")} value={f.aliases} onChange={(e) => set("aliases", e.target.value)} />
           <Select label={t("suppliers.company.kind")} value={f.kind} onChange={(e) => set("kind", e.target.value)} options={opts(KINDS, (k) => t(`suppliers.kind.${k}`))} />
+        </div>
+        <div className="mt-3 space-y-1.5" data-tour="supplier-supply-types">
+          <div className="text-sm font-medium text-slate-700">{t("suppliers.company.supplyTypes")}</div>
+          <Chips options={SUPPLY_TYPES} value={f.supply_types} label={(o) => t(`supply.long.${o}`)}
+            onChange={(x) => x.length && set("supply_types", x)} />
+          <p className="text-xs text-slate-500">{t("suppliers.company.supplyTypesHint")}</p>
         </div>
       </Section>
       <Section title={t("suppliers.company.address")}>
@@ -464,7 +471,7 @@ function CoverageStep({ s, index, onNext, onBack }: StepProps) {
     if (sheet) {
       // Rows for countries taken off the list since the import are left out of the rate card.
       const gone = importedLines(sheet.result).filter((l) => !picked.has(l.country_iso2)).map((l) => l.row!);
-      await postSheet(s.id, sheetForm(sheet.opts, sheet.skip, sheet.card, sheet.file, true, gone));
+      await postSheet(s.id, sheetForm(sheet.opts, sheet.skip, sheet.card, sheet.file, true, gone), mainSupply(s.supply_types));
       setSheet(null);
       void qc.invalidateQueries({ queryKey: rateKeys.all });
     }

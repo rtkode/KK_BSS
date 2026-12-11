@@ -1998,6 +1998,7 @@ export interface paths {
         /**
          * Effective Rates
          * @description The rates in force on a day (today by default), each with the version it comes from.
+         *     A supplier of several types: those of supply_type (left out: travel, else its first).
          */
         get: operations["effective_rates_api_v1_suppliers__supplier_id__rates_get"];
         put?: never;
@@ -4398,8 +4399,9 @@ export interface paths {
          * Upload Logo
          * @description Set the partner's logo (PNG, JPG or WebP).
          *
-         *     While the partner's sign-in page still shows the logo it was given from the account above
-         *     (or none), the new logo goes on its sign-in page too.
+         *     Unless the partner has set its own logo under Branding, this becomes the logo of its admin
+         *     and sign-in page too. Logos it only copied from the account above (also an older logo of the
+         *     account above, and the dark-theme logo) make way, so the partner's own logo shows everywhere.
          */
         post: operations["upload_logo_api_v1_partners__tenant_id__logo_post"];
         /**
@@ -5208,6 +5210,10 @@ export interface paths {
          *     repeats in the file, and SIMs already in stock (skipped, or updated with on_duplicate=update
          *     when they are still untouched in stock from the same supplier). Rows with errors stop the
          *     load unless skip_errors is set, in which case only the good rows are loaded.
+         *
+         *     supply_type (travel, local, iot) tags every SIM of the file; a supplier of several types
+         *     must be given one, a supplier of one type needs none. SIMs updated from the file take it
+         *     too (how stock loaded under the wrong type is put right).
          */
         post: operations["import_file_api_v1_inventory_imports_post"];
         delete?: never;
@@ -9174,6 +9180,11 @@ export interface components {
             form_factor: string;
             /** Service Type */
             service_type: string | null;
+            /**
+             * Supply Type
+             * @default travel
+             */
+            supply_type: string;
             /** Reference */
             reference: string | null;
             /** Notes */
@@ -9264,6 +9275,8 @@ export interface components {
              * @default false
              */
             any_country: boolean;
+            /** Supply Type */
+            supply_type?: string | null;
         };
         /** Body_import_file_api_v1_inventory_imports_post */
         Body_import_file_api_v1_inventory_imports_post: {
@@ -9278,6 +9291,8 @@ export interface components {
             form_factor: "esim" | "psim";
             /** Service Type */
             service_type?: ("F" | "D") | null;
+            /** Supply Type */
+            supply_type?: string | null;
             /** Reference */
             reference?: string | null;
             /** Notes */
@@ -10471,6 +10486,8 @@ export interface components {
             copy_from: string;
             /** Lines */
             lines?: components["schemas"]["LineForm"][] | null;
+            /** Supply Type */
+            supply_type?: string | null;
             /**
              * Publish
              * @default false
@@ -10671,6 +10688,11 @@ export interface components {
             supplier_id: string | null;
             /** Supplier Name */
             supplier_name: string | null;
+            /**
+             * Supply Type
+             * @default travel
+             */
+            supply_type: string;
             /** Countries */
             countries: string[];
             /** Areas */
@@ -10758,6 +10780,8 @@ export interface components {
              * @default
              */
             supplier_id: string;
+            /** Supply Type */
+            supply_type?: string | null;
             /** Countries */
             countries?: string[];
             /** Regions */
@@ -10851,6 +10875,11 @@ export interface components {
             supplier_id: string | null;
             /** Supplier Name */
             supplier_name: string | null;
+            /**
+             * Supply Type
+             * @default travel
+             */
+            supply_type: string;
             /** Countries */
             countries: string[];
             /** Areas */
@@ -10930,6 +10959,13 @@ export interface components {
              * @default true
              */
             can_use: boolean;
+            /**
+             * Supply Types
+             * @default [
+             *       "travel"
+             *     ]
+             */
+            supply_types: string[];
         };
         /** CataloguesOut */
         CataloguesOut: {
@@ -11389,6 +11425,8 @@ export interface components {
              * @default mvno
              */
             kind: string;
+            /** Supply Types */
+            supply_types?: string[] | null;
             /** Website */
             website?: string | null;
             /** Country Iso2 */
@@ -13397,6 +13435,11 @@ export interface components {
              * Format: date
              */
             on: string;
+            /**
+             * Supply Type
+             * @default travel
+             */
+            supply_type: string;
             /** Lines */
             lines: components["schemas"]["EffectiveLine"][];
             /** Currencies */
@@ -15509,6 +15552,13 @@ export interface components {
              * @default []
              */
             plan_types: string[];
+            /**
+             * Supply Types
+             * @default [
+             *       "travel"
+             *     ]
+             */
+            supply_types: string[];
             /** Currency */
             currency: string | null;
             /**
@@ -16864,6 +16914,11 @@ export interface components {
             status: string;
             /** State */
             state: string;
+            /**
+             * Supply Type
+             * @default travel
+             */
+            supply_type: string;
             /** Currency */
             currency: string;
             /**
@@ -16934,6 +16989,11 @@ export interface components {
             status: string;
             /** State */
             state: string;
+            /**
+             * Supply Type
+             * @default travel
+             */
+            supply_type: string;
             /** Currency */
             currency: string;
             /**
@@ -18724,6 +18784,8 @@ export interface components {
              * @enum {string}
              */
             service_type: "F" | "D";
+            /** Supply Type */
+            supply_type?: string | null;
             /** Smdp Address */
             smdp_address?: string | null;
             /** Eid */
@@ -18785,6 +18847,11 @@ export interface components {
             form_factor: string;
             /** Service Type */
             service_type: string;
+            /**
+             * Supply Type
+             * @default travel
+             */
+            supply_type: string;
             /** Status */
             status: string;
             /** Msisdn */
@@ -18915,6 +18982,11 @@ export interface components {
             form_factor: string;
             /** Service Type */
             service_type: string;
+            /**
+             * Supply Type
+             * @default travel
+             */
+            supply_type: string;
             /** Status */
             status: string;
             /** Msisdn */
@@ -19015,6 +19087,8 @@ export interface components {
              * @enum {string}
              */
             service_type: "F" | "D";
+            /** Supply Type */
+            supply_type?: string | null;
             /** Smdp Address */
             smdp_address?: string | null;
             /** Eid */
@@ -19625,6 +19699,13 @@ export interface components {
             plan_types: string[];
             /** Sim Types */
             sim_types: string[];
+            /**
+             * Supply Types
+             * @default [
+             *       "travel"
+             *     ]
+             */
+            supply_types: string[];
             /** Technologies */
             technologies: string[];
             /** Smdp Address */
@@ -19764,6 +19845,13 @@ export interface components {
             plan_types: string[];
             /** Sim Types */
             sim_types: string[];
+            /**
+             * Supply Types
+             * @default [
+             *       "travel"
+             *     ]
+             */
+            supply_types: string[];
             /** Country Iso2 */
             country_iso2: string | null;
             /** Countries */
@@ -26128,6 +26216,7 @@ export interface operations {
         parameters: {
             query?: {
                 on?: string | null;
+                supply_type?: string | null;
             };
             header?: never;
             path: {
@@ -32166,6 +32255,7 @@ export interface operations {
                 lot?: string | null;
                 partner_id?: string | null;
                 source?: ("s2p" | "direct") | null;
+                supply_type?: string | null;
             };
             header?: never;
             path?: never;
@@ -32242,6 +32332,7 @@ export interface operations {
                 lot?: string | null;
                 partner_id?: string | null;
                 source?: ("s2p" | "direct") | null;
+                supply_type?: string | null;
             };
             header?: never;
             path?: never;

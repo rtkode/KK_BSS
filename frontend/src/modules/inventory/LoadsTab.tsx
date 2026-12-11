@@ -6,6 +6,7 @@ import { api, call } from "@/api/client";
 import { useT } from "@/i18n";
 import { Alert, Badge, Button, Card, Modal, Spinner, fmtDate } from "@/ui";
 import { FormChip, fmtNum, invKeys, useImports, useInventoryRights, useServiceName, type Batch } from "./inventory";
+import { SupplyBadge } from "@/modules/suppliers/suppliers";
 
 /** Every file (and manual or old-system load) that brought SIMs in, with undo. */
 export function LoadsTab() {
@@ -39,7 +40,7 @@ export function LoadsTab() {
                 <tr key={b.id} className="align-top">
                   <td className="whitespace-nowrap px-2 py-2.5 text-xs text-slate-600">{fmtDate(b.created_at)}<div className="text-slate-400">{b.created_by}</div></td>
                   <td className="px-2 py-2.5"><div className="font-medium text-slate-900">{b.supplier_name}</div>
-                    <div className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500"><FormChip form={b.form_factor} />{b.service_type && serviceName(b.service_type)}</div></td>
+                    <div className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500"><FormChip form={b.form_factor} />{b.service_type && serviceName(b.service_type)}<SupplyBadge type={b.supply_type} show={b.supply_type !== "travel"} /></div></td>
                   <td className="max-w-[16rem] px-2 py-2.5">
                     <div className="truncate text-slate-800">{b.filename ?? t(`inventory.source.${b.source}`)}</div>
                     {b.reference && <div className="font-mono text-xs text-slate-500">{b.reference}</div>}

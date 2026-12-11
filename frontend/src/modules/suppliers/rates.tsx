@@ -19,7 +19,7 @@ export type RateValues = Partial<Record<RateField, number | null>>;
 
 export const rateKeys = {
   all: ["supplier-rates"] as const,
-  effective: (id: string, on: string) => ["supplier-rates", id, "effective", on] as const,
+  effective: (id: string, on: string, type = "") => ["supplier-rates", id, "effective", on, type] as const,
   cards: (id: string) => ["supplier-rates", id, "cards"] as const,
   card: (id: string, cardId: string) => ["supplier-rates", id, "card", cardId] as const,
   history: (id: string, iso2: string) => ["supplier-rates", id, "history", iso2] as const,
@@ -36,11 +36,11 @@ export function useRateRights() {
   return { manage: !!me && me.tenant_type === "platform" && me.permissions.includes("suppliers.rates") };
 }
 
-export function useEffectiveRates(supplierId: string | undefined, on: string) {
+export function useEffectiveRates(supplierId: string | undefined, on: string, supplyType?: string) {
   return useQuery({
-    queryKey: rateKeys.effective(supplierId ?? "", on),
+    queryKey: rateKeys.effective(supplierId ?? "", on, supplyType ?? ""),
     enabled: !!supplierId,
-    queryFn: () => call(api.GET("/api/v1/suppliers/{supplier_id}/rates", { params: { path: { supplier_id: supplierId! }, query: { on } } })),
+    queryFn: () => call(api.GET("/api/v1/suppliers/{supplier_id}/rates", { params: { path: { supplier_id: supplierId! }, query: { on, ...(supplyType ? { supply_type: supplyType } : {}) } } })),
   });
 }
 

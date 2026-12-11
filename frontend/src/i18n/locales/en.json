@@ -1891,7 +1891,7 @@
       "codeHint": "2 to 20 letters, digits or _. Must be unique.",
       "aliases": "Other names",
       "aliasesHint": "Names that appear on invoices or usage files, separated by commas.",
-      "kind": "Supplier type",
+      "kind": "Operator type",
       "address": "Address",
       "country": "Country",
       "website": "Website",
@@ -1903,7 +1903,9 @@
       "registration": "Registration",
       "registrationNumber": "Company registration number",
       "taxId": "Tax or VAT number",
-      "notes": "Notes"
+      "notes": "Notes",
+      "supplyTypes": "Supplier types",
+      "supplyTypesHint": "What its SIMs are sold for. Pick more than one and every ICCID import, rate card and catalogue asks which type it is for."
     },
     "kind": {
       "mno": "Mobile network operator (MNO)",
@@ -11545,5 +11547,21 @@
     "loading": "Loading the latest data…",
     "updated": "updated {when}",
     "justNow": "just now"
+  },
+  "supply": {
+    "label": "Supplier type",
+    "pick": "Pick a type",
+    "hint": "This supplier has more than one type: say which one this is for.",
+    "all": "All types",
+    "types": {
+      "travel": "Travel",
+      "local": "Local (MVNO)",
+      "iot": "IoT / M2M"
+    },
+    "long": {
+      "travel": "Travel eSIMs (roaming hub)",
+      "local": "Local monthly plans (MVNO)",
+      "iot": "IoT / M2M connectivity"
+    }
   }
 }
