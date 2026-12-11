@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+
 from app.services import business_types as bt
 from tests.conftest import Session
 from tests.test_payments import FakeStripe, stripe  # noqa: F401
