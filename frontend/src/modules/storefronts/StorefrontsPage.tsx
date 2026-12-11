@@ -8,6 +8,7 @@ import { useMe } from "@/app/queries";
 import { useT } from "@/i18n";
 import { Alert, Badge, Button, Check, Field, Modal, Spinner, cx, fmtDate } from "@/ui";
 import { PartnerLogo } from "@/modules/network/partners";
+import { NoStorefrontTag } from "@/modules/network/BusinessTypes";
 import { Segmented } from "@/modules/catalogues/CataloguesPage";
 import { CustomerDataSettings } from "./CustomerData";
 import { ShopChatRow } from "./ShopChat";
@@ -82,7 +83,7 @@ function ShopCard({ a }: { a: ShopAccount }) {
             {a.newer_version && <span className="text-amber-700"> · {t("storefronts.newer", { version: a.newer_version })}</span>}
           </p>
         </div>
-        {a.open ? <Badge tone="green">{t("storefronts.open")}</Badge> : <Badge>{t("storefronts.closed")}</Badge>}
+        {!a.retail ? <NoStorefrontTag /> : a.open ? <Badge tone="green">{t("storefronts.open")}</Badge> : <Badge>{t("storefronts.closed")}</Badge>}
       </Link>
       <ShopChatRow a={a} />
       <Link to={`/storefronts/${a.id}`} className="mt-auto flex items-center justify-between gap-2 border-t border-slate-100 px-3.5 py-2 text-xs">

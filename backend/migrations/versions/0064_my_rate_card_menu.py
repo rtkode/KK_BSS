@@ -5,8 +5,8 @@ had no page the partner itself could open. The page /my-rate-card shows the pric
 pays, view only (GET /partners/me/rate-card). Menu only: added next to Partner network, visible
 with tenants.view; the platform never sees it (it has no account above, see menu_router).
 
-Revision ID: 0062
-Revises: 0061
+Revision ID: 0064
+Revises: 0063
 Create Date: 2026-12-11 18:00:00
 """
 
@@ -17,8 +17,8 @@ from datetime import UTC, datetime
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0062"
-down_revision: str | None = "0061"
+revision: str = "0064"
+down_revision: str | None = "0063"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

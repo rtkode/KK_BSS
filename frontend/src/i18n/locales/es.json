@@ -1668,7 +1668,9 @@
     "Destination rates": "Tarifas por destino",
     "Every country with the suppliers that serve it and their rates": "Cada país con los proveedores que lo cubren y sus tarifas",
     "My rate card": "Mi tarifa",
-    "The prices you pay for data, SMS and voice": "Los precios que pagas por datos, SMS y voz"
+    "The prices you pay for data, SMS and voice": "Los precios que pagas por datos, SMS y voz",
+    "Invoices": "Facturas",
+    "Invoices to the partners below you, from their rate cards and fixed charges, and the invoices you received": "Facturas a tus socios, según sus tarifas y cargos fijos, y las facturas que recibiste"
   },
   "server": {
     "Unknown language.": "Idioma desconocido.",
@@ -3663,8 +3665,8 @@
       "under": "Debajo de {name}",
       "partnerText": "Puede tener sus propios sub-partners y revendedores.",
       "resellerText": "Vende a clientes. No puede tener cuentas por debajo.",
-      "business": "Tipo de negocio",
-      "businessHint": "A qué se dedica el partner. Se usa en informes y para proponer valores por defecto.",
+      "business": "Tipos de negocio",
+      "businessHint": "Lo que hace el socio, en hasta tres capas. Decide lo que puede usar, como la tienda.",
       "identity": "Nombre y código",
       "name": "Nombre comercial",
       "nameHint": "El nombre por el que se le conoce.",
@@ -3798,7 +3800,8 @@
       "wallet": "Monedero",
       "tokens": "Tokens",
       "details": "Datos",
-      "customers": "Clientes"
+      "customers": "Clientes",
+      "invoices": "Facturas"
     },
     "page": {
       "continue": "Seguir con el alta",
@@ -4102,11 +4105,101 @@
       "api": {
         "live": "API en vivo aprobada",
         "test": "Solo claves de prueba"
+      },
+      "invoices": {
+        "clear": "Nada pendiente",
+        "sub": "Facturas mensuales",
+        "due_one": "{count} factura pendiente",
+        "due_other": "{count} facturas pendientes",
+        "drafts_one": "{count} borrador por emitir",
+        "drafts_other": "{count} borradores por emitir"
       }
     },
     "across": {
       "title": "Todos los socios",
       "own": "Tu propia cuenta"
+    },
+    "btype": {
+      "layer": {
+        "top": "Negocio principal",
+        "second": "Canal",
+        "third": "Tienda"
+      },
+      "layerRule": {
+        "top": "Elige uno o ambos",
+        "second": "Elige uno o ninguno",
+        "third": "Opcional"
+      },
+      "short": {
+        "mvno": "Planes mensuales locales",
+        "travel": "eSIM/pSIM por país, recargas",
+        "mvne": "Proveedor que vende su inventario",
+        "wholesale": "Tiene inventario, vende a subsocios",
+        "distributor": "Muchos revendedores venden su inventario",
+        "enterprise": "Plataforma propia para empleados",
+        "retail": "Habilita la tienda del socio",
+        "affiliate": "Refiere clientes por comisión"
+      },
+      "long": {
+        "mvno": "MVNO permite que los usuarios del socio tengan planes mensuales locales: una línea del país con un paquete mensual que se renueva cada mes.",
+        "travel": "Viajes es lo que vende hoy la plataforma: eSIM y pSIM por países y regiones, más paquetes de recarga y planes para viajeros. Sin Minorista no tiene tienda.",
+        "mvne": "MVNE es para un proveedor: obtiene una plataforma para vender su propio inventario (SIM, redes y tarifas) como socio de la red.",
+        "wholesale": "Mayorista permite que el socio tenga su propio inventario y lo venda a los subsocios que tiene debajo.",
+        "distributor": "Distribuidor permite que el socio tenga muchos revendedores debajo que venden su inventario a los clientes.",
+        "enterprise": "Empresa es para corporaciones y grandes firmas: su propia plataforma para dar líneas y planes a sus empleados.",
+        "retail": "Minorista se puede añadir a cualquier combinación. Habilita la tienda: la tienda en línea del socio. Sin Minorista la tienda queda desactivada y se marca \"Tienda no habilitada\".",
+        "affiliate": "Los afiliados refieren clientes y cobran comisión. Próximamente: aún no se puede elegir."
+      },
+      "gives": {
+        "mvno": "planes mensuales locales",
+        "travel": "eSIM/pSIM por país, recargas y planes",
+        "mvne": "vende su inventario de proveedor",
+        "wholesale": "inventario para vender a subsocios",
+        "distributor": "revendedores que venden su inventario",
+        "enterprise": "una plataforma para sus empleados",
+        "retail": "su propia tienda",
+        "affiliate": "referidos por comisión"
+      },
+      "soon": "Próximamente",
+      "notReseller": "No para revendedores",
+      "storefrontOn": "La tienda se habilitará para este socio.",
+      "storefrontOff": "Sin tienda: marca Minorista para habilitarla.",
+      "storefrontYes": "Tienda habilitada",
+      "noStorefront": "Tienda no habilitada",
+      "noStorefrontHint": "Minorista no es uno de los tipos de negocio de este socio, así que no puede tener tienda.",
+      "noStorefrontNote": "Los tipos de negocio de esta cuenta no incluyen Minorista, así que su tienda no se puede abrir. Añade Minorista a sus tipos de negocio para habilitarla.",
+      "editTypes": "Editar tipos de negocio",
+      "mix": "Este socio obtiene",
+      "needTop": "Elige MVNO, Viajes o ambos.",
+      "noSecond": "Sin canal: vende directamente.",
+      "closeShop": "Quitar Minorista cierra la tienda de este socio si está abierta. Marca para confirmar."
+    },
+    "billFlow": {
+      "node": {
+        "customer": "Cliente",
+        "systemGateway": "Pasarela del sistema",
+        "parent": "Cuenta superior",
+        "sales": "Ventas",
+        "invoice": "Factura",
+        "paysOnTerms": "Pago a plazo",
+        "partnerGateway": "Pasarela del socio",
+        "wallet": "Monedero del socio"
+      },
+      "text": {
+        "prepaid": "Los clientes pagan con la pasarela del sistema, así que todo el dinero llega a la cuenta superior. Sin monedero.",
+        "postpaid": "Se emiten facturas por lo vendido y se pagan según el plazo. Aplica límite de crédito. Sin monedero.",
+        "wallet": "El socio cobra con su propia pasarela; cada venta se descuenta del monedero del socio, que recarga la cuenta superior."
+      },
+      "fact": {
+        "gatewaySystem": "Pasarela del sistema",
+        "gatewayPartner": "Pasarela del socio",
+        "wallet": "Monedero",
+        "credit": "Límite de crédito",
+        "invoices": "Facturas"
+      },
+      "off": "no",
+      "walletKept": "El monedero del socio se conserva por su historial, pero no se puede recargar ni usar fuera de la facturación por monedero.",
+      "creditPostpaidOnly": "Solo para pospago"
     }
   },
   "dbp": {
@@ -7428,6 +7521,10 @@
           "import": {
             "title": "Importar un archivo",
             "body": "Carga una hoja de cálculo. Las filas con errores se pueden saltar o dejar en blanco, tú eliges qué columnas usar y un proveedor solo de datos deja voz y SMS vacíos."
+          },
+          "charges": {
+            "title": "Cargos fijos",
+            "body": "Activación de eSIM y pSIM, cargos por plan y mensual de recarga y tarifas de red del proveedor, desde un día. Pasan a las tarifas de socios y a sus facturas."
           }
         }
       },
@@ -9106,6 +9203,46 @@
           "lines": {
             "title": "Las líneas",
             "body": "Coste y precio por servicio. Escribe un precio, o filtra por región, proveedor y margen."
+          },
+          "charges": {
+            "title": "Cargos fijos",
+            "body": "Los cargos fijos de los proveedores que paga este socio: al costo, o con el margen que definas en un borrador."
+          }
+        }
+      },
+      "partnerInvoices": {
+        "title": "Facturar a un socio",
+        "summary": "Facturas mensuales a partir de la tarifa del socio y sus cargos fijos.",
+        "steps": {
+          "intro": {
+            "title": "Pestaña Facturas",
+            "body": "Abre Facturas para facturar a este socio un mes."
+          },
+          "list": {
+            "title": "Sus facturas",
+            "body": "La factura de cada mes con su estado, total y tu margen. Ábrela para emitirla, marcarla pagada o anularla."
+          },
+          "make": {
+            "title": "Crear una factura",
+            "body": "Elige un mes: los planes vendidos por el socio y sus cuentas inferiores se valoran a su tarifa, con sus cargos fijos. Emítela cuando el mes termine."
+          }
+        }
+      },
+      "invoices": {
+        "title": "Facturas",
+        "summary": "Facturas enviadas a socios y facturas recibidas.",
+        "steps": {
+          "intro": {
+            "title": "Facturas",
+            "body": "Facturas mensuales calculadas con las tarifas y los cargos fijos."
+          },
+          "tabs": {
+            "title": "Enviadas y recibidas",
+            "body": "Enviadas: lo que facturaste a tus socios. Recibidas: lo que te facturó la cuenta superior."
+          },
+          "list": {
+            "title": "La lista",
+            "body": "Abre una factura para ver cada concepto, su detalle y, en las enviadas, tu margen."
           }
         }
       },
@@ -12178,6 +12315,164 @@
       "travel": "eSIM de viaje (hub de roaming)",
       "local": "Planes mensuales locales (OMV)",
       "iot": "Conectividad IoT / M2M"
+    }
+  },
+  "charges": {
+    "title": "Cargos fijos",
+    "since": "Vigentes desde {date} · {currency}",
+    "none": "Sin cargos fijos: solo se cobran las tarifas de uso de abajo.",
+    "history": "Historial",
+    "edit": "Cambiar cargos",
+    "set": "Definir cargos fijos",
+    "group": {
+      "sim": "Activación de SIM",
+      "recharge": "Planes y recargas",
+      "network": "Tarifas de red"
+    },
+    "name": {
+      "esim_activation": "Activación de eSIM",
+      "psim_activation": "Activación de pSIM",
+      "psim_delivery": "Envío de pSIM",
+      "plan_charge": "Cargo por plan",
+      "monthly_recharge": "Cargo mensual de recarga",
+      "network_fee_esim": "Tarifa de red por compra de eSIM",
+      "network_fee_recharge": "Tarifa de red por recarga"
+    },
+    "hint": {
+      "esim_activation": "Una vez, cuando se emite una eSIM con su primer plan.",
+      "psim_activation": "Una vez, cuando se emite una SIM física con su primer plan.",
+      "psim_delivery": "Una vez por cada SIM física enviada.",
+      "plan_charge": "Cada plan vendido: el primero y cada recarga.",
+      "monthly_recharge": "Una vez al mes por SIM con un plan vigente, sean cuantos sean los planes. Un plan que abarca dos meses se cobra en ambos.",
+      "network_fee_esim": "Fija, con cada eSIM comprada.",
+      "network_fee_recharge": "Fija, con cada recarga."
+    },
+    "short": {
+      "esim_activation": "Act. eSIM",
+      "psim_activation": "Act. pSIM",
+      "psim_delivery": "Envío",
+      "plan_charge": "Por plan",
+      "monthly_recharge": "Mensual",
+      "network_fee_esim": "Red eSIM",
+      "network_fee_recharge": "Red recarga"
+    },
+    "notCharged": "No se cobra",
+    "passDown": "Estos cargos pasan a cada tarifa de socio creada con este proveedor (al costo salvo que la cuenta superior añada margen) y se facturan en las facturas de socios.",
+    "scheduled": "Nuevos cargos desde {date}:",
+    "from": "Desde",
+    "state": {
+      "current": "Vigente",
+      "scheduled": "Programado",
+      "past": "Anterior"
+    },
+    "remove": "Quitar estos cargos programados",
+    "editTitle": "Cargos fijos",
+    "editIntro": "Importes que el proveedor cobra además de sus tarifas de datos, SMS y voz. Deja vacío lo que no se cobra; 0 significa gratis.",
+    "currency": "Moneda",
+    "notes": "Notas",
+    "notesPlaceholder": "p. ej. anexo 3 del contrato",
+    "fromHint": "Los nuevos cargos se aplican desde este día. Los días anteriores conservan sus cargos, así que las facturas pasadas no cambian. Las tarifas de socios en uso se marcan para actualizar.",
+    "save": "Guardar cargos",
+    "card": {
+      "title": "Cargos fijos",
+      "none": "Los proveedores de esta tarifa no tienen cargos fijos.",
+      "subtitle": "Vienen de la política de precios de los proveedores. El precio es lo que este socio paga por unidad en su factura.",
+      "atCost": "Pasar todo al costo",
+      "margin": "Margen en todos los cargos",
+      "applyMargin": "Añadir margen a todos",
+      "charge": "Cargo",
+      "price": "Paga el socio",
+      "now": "ahora {cost}",
+      "notPassed": "No se traslada",
+      "passedAtCost": "Al costo"
+    }
+  },
+  "invoices": {
+    "status": {
+      "draft": "Borrador",
+      "issued": "Emitida",
+      "paid": "Pagada",
+      "void": "Anulada"
+    },
+    "tiles": {
+      "count": "Facturas",
+      "due": "Pendiente",
+      "paid": "Pagado",
+      "margin": "Tu margen"
+    },
+    "partner": {
+      "title": "Facturas a {name}",
+      "subtitle": "Los planes de cada mes a la tarifa del socio, más sus cargos fijos. Incluye todo lo vendido por el socio y las cuentas que dependen de él.",
+      "empty": "Aún no hay facturas. Crea una para un mes ya cerrado."
+    },
+    "month": "Mes",
+    "make": "Crear factura",
+    "col": {
+      "number": "Número",
+      "partner": "Socio",
+      "from": "De",
+      "month": "Mes",
+      "status": "Estado",
+      "due": "Vence",
+      "total": "Total",
+      "margin": "Margen"
+    },
+    "draftNumber": "Borrador",
+    "draftTitle": "Factura borrador · {month}",
+    "loading": "Factura",
+    "refresh": "Volver a calcular",
+    "delete": "Borrar borrador",
+    "dueOn": "Vence el (por defecto 15 días)",
+    "issue": "Emitir factura",
+    "notOver": "El mes aún no ha terminado: el borrador sigue sumando lo vendido y se puede emitir a partir del día 1 del mes siguiente.",
+    "markPaid": "Marcar pagada",
+    "void": "Anular",
+    "print": "Imprimir",
+    "voidReason": "¿Por qué se anula? (se guarda con la factura)",
+    "voidGo": "Anular factura",
+    "doc": {
+      "from": "De",
+      "to": "Facturado a",
+      "period": "Periodo",
+      "issued": "Emitida",
+      "voided": "Anulada: {reason}",
+      "charge": "Concepto",
+      "qty": "Cantidad",
+      "unit": "Precio unitario",
+      "cost": "Tu costo",
+      "amount": "Importe",
+      "noSupplier": "Otros",
+      "nothing": "No se vendió nada este mes.",
+      "total": "Total",
+      "margin": "Tu margen",
+      "hideItems": "Ocultar el detalle",
+      "showItems_one": "Ver el {count} movimiento",
+      "showItems_other": "Ver los {count} movimientos",
+      "when": "Cuándo",
+      "account": "Vendido por",
+      "plan": "Plan"
+    },
+    "kind": {
+      "esim_activation": "Activación de eSIM",
+      "psim_activation": "Activación de pSIM",
+      "psim_delivery": "Envío de pSIM",
+      "plan_charge": "Cargo por plan",
+      "monthly_recharge": "Cargo mensual de recarga",
+      "network_fee_esim": "Tarifa de red por compra de eSIM",
+      "network_fee_recharge": "Tarifa de red por recarga",
+      "plan_data": "Datos de planes",
+      "plan_voice": "Minutos de voz de planes",
+      "plan_sms": "SMS de planes"
+    },
+    "page": {
+      "title": "Facturas",
+      "subtitle": "Lo que facturas cada mes a los socios por debajo de ti, y lo que te facturaron.",
+      "sent": "Enviadas",
+      "received": "Recibidas",
+      "sentHint": "Facturas que hiciste para los socios directamente debajo de ti. Abre una para emitirla, marcarla pagada o anularla.",
+      "receivedHint": "Facturas que te envió la cuenta superior.",
+      "sentEmpty": "Aún no has hecho facturas. Abre la pestaña Facturas de un socio para crear una.",
+      "receivedEmpty": "Aún no has recibido facturas."
     }
   }
 }

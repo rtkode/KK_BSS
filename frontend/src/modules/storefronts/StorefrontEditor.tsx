@@ -8,6 +8,7 @@ import { useMe } from "@/app/queries";
 import { useT } from "@/i18n";
 import { Alert, Badge, Button, Card, Check, Field, Select, Spinner, cx, fmtDate } from "@/ui";
 import { PartnerLogo } from "@/modules/network/partners";
+import { NoStorefrontTag } from "@/modules/network/BusinessTypes";
 import { Segmented } from "@/modules/catalogues/CataloguesPage";
 import { CustomerDataSettings } from "./CustomerData";
 import { ShopChatRow } from "./ShopChat";
@@ -125,6 +126,13 @@ export function ShopSetup({ tenantId }: { tenantId: string }) {
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="min-w-0 space-y-5">
+        {!s.account.retail && (
+          <div role="status" className="flex flex-wrap items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-sm text-amber-900">
+            <NoStorefrontTag />
+            <p className="min-w-0 flex-1">{t("partners.btype.noStorefrontNote")}</p>
+            {!s.account.own && <Link to={`/network/${s.account.id}/setup?step=basics`} className="text-sm font-medium text-brand hover:underline">{t("partners.btype.editTypes")}</Link>}
+          </div>
+        )}
         {s.builder && s.template_id && !switched && <BuilderCard s={s} tenantId={tenantId} />}
         <Card title={t("storefronts.template")}>
           {templates.length === 0 ? <p className="text-sm text-slate-500">{t("storefronts.noTemplates")}</p> : (

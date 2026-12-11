@@ -154,7 +154,7 @@ def test_shop_setup_preview_open_and_store_api(admin: Session) -> None:
     assert shop["template_id"] is None and not shop["enabled"]
     assert shop["addresses"][-1].endswith(f"/s/{slug}/")
     assert {c["key"]: c["done"] for c in shop["checks"]} == {
-        "template": False, "catalogues": True, "account": False, "module": True,
+        "retail": True, "template": False, "catalogues": True, "account": False, "module": True,
         "catalogue_module": True,
     }  # fmt: skip
 

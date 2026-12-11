@@ -193,7 +193,7 @@ export function NetworkPage() {
                               <span className="block truncate text-xs text-slate-500">
                                 {t(`partners.tier.${n.tier}`)}
                                 {n.code && <> · <span className="font-mono">{n.code}</span></>}
-                                {n.segment && <> · {t(`partners.segment.${n.segment}`)}</>}
+                                {(n.business_types ?? []).length > 0 && <> · {(n.business_types ?? []).map((x) => t(`partners.segment.${x}`)).join(" + ")}</>}
                               </span>
                             </span>
                           </Link>
@@ -320,7 +320,7 @@ function BranchCard({ n, visible, filtering, countryName }: { n: Node; visible: 
             <h3 className="truncate text-[0.95rem] font-semibold leading-tight text-slate-900 group-hover/card:text-brand">{n.name}</h3>
             <p className="mt-0.5 truncate text-xs text-slate-500">
               <span className="font-mono text-[11px] text-slate-600">{n.code}</span>
-              {n.segment && <> · {t(`partners.segment.${n.segment}`)}</>}
+              {(n.business_types ?? []).length > 0 && <> · {(n.business_types ?? []).map((x) => t(`partners.segment.${x}`)).join(" + ")}</>}
               {n.status !== "active" && <> · <span className={n.status === "onboarding" ? "text-amber-700" : "text-red-700"}>{t(`partners.status.${n.status}`)}</span></>}
             </p>
           </div>

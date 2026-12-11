@@ -171,7 +171,8 @@ def _out(db: Session, ctx: SessionContext, t: Tenant, w: Wallet,
     parent = (parents or {}).get(t.parent_id) if t.parent_id else None
     if parent is None and t.parent_id:
         parent = db.get(Tenant, t.parent_id)
-    manage = "wallet.manage" in ctx.permissions and _holds_with_caller(db, ctx, t)
+    manage = ("wallet.manage" in ctx.permissions and _holds_with_caller(db, ctx, t)
+              and svc.on_wallet(db, t.id))  # fmt: skip
     return WalletOut(
         tenant_id=t.id, name=t.name, type=t.type.value, logo_url=media_url(t.logo_file),
         parent_name=parent.name if parent and parent.type is not TenantType.PLATFORM else None,
@@ -203,6 +204,10 @@ def _manageable(db: Session, ctx: SessionContext, tenant_id: uuid.UUID) -> tuple
     t, w = _wallet_tenant(db, ctx, tenant_id)
     if t.id == ctx.user.tenant_id:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "own_account")
+    # Prepaid (the platform's payment gateway) and postpaid (invoices) accounts have no wallet
+    # in use: what's left of an old one is kept for its history but can't be topped up.
+    if not svc.on_wallet(db, t.id):
+        raise HTTPException(status.HTTP_409_CONFLICT, ["not_on_wallet"])
     if not _holds_with_caller(db, ctx, t):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "not_held_here")
     return t, w

@@ -3393,8 +3393,8 @@
       "under": "Under {name}",
       "partnerText": "Can have its own sub-partners and resellers below it.",
       "resellerText": "Sells to customers. Can't have accounts below it.",
-      "business": "Business type",
-      "businessHint": "What the partner does. Used in reports and to suggest sensible defaults.",
+      "business": "Business types",
+      "businessHint": "What the partner does, in up to three layers. It decides what the partner can use, such as the storefront.",
       "identity": "Name and code",
       "name": "Trading name",
       "nameHint": "The name people know it by.",
@@ -3528,7 +3528,8 @@
       "wallet": "Wallet",
       "tokens": "Tokens",
       "details": "Details",
-      "customers": "Customers"
+      "customers": "Customers",
+      "invoices": "Invoices"
     },
     "page": {
       "continue": "Continue setup",
@@ -3832,11 +3833,101 @@
       "api": {
         "live": "Live API approved",
         "test": "Test keys only"
+      },
+      "invoices": {
+        "clear": "Nothing due",
+        "sub": "Monthly invoices",
+        "due_one": "{count} invoice due",
+        "due_other": "{count} invoices due",
+        "drafts_one": "{count} draft to issue",
+        "drafts_other": "{count} drafts to issue"
       }
     },
     "across": {
       "title": "Across all partners",
       "own": "Your own account"
+    },
+    "btype": {
+      "layer": {
+        "top": "Core business",
+        "second": "Channel",
+        "third": "Storefront"
+      },
+      "layerRule": {
+        "top": "Pick one or both",
+        "second": "Pick one, or none",
+        "third": "Optional"
+      },
+      "short": {
+        "mvno": "Local monthly plans",
+        "travel": "eSIMs/pSIMs for countries, recharges",
+        "mvne": "Supplier selling its own inventory",
+        "wholesale": "Holds inventory, sells to sub-partners",
+        "distributor": "Many resellers sell its inventory",
+        "enterprise": "Own platform for employees",
+        "retail": "Enables the partner's storefront",
+        "affiliate": "Refers customers for a commission"
+      },
+      "long": {
+        "mvno": "MVNO lets the partner's users have local monthly plans: a home-country mobile line with a monthly bundle, renewed every month.",
+        "travel": "Travel is what the platform sells today: eSIMs and pSIMs for countries and regions, plus recharge packages and plans for travellers. Without Retail it has no storefront.",
+        "mvne": "MVNE is for a supplier: it gets a platform to sell its own inventory (SIMs, networks and rates) as a partner on the network.",
+        "wholesale": "Wholesale lets the partner hold its own inventory and sell it on to the sub-partners below it.",
+        "distributor": "Distributor lets the partner have many resellers below it, who sell its inventory to customers.",
+        "enterprise": "Enterprise is for corporates and big firms: their own platform to give lines and plans to their employees.",
+        "retail": "Retail can be added to any mix above. It enables the storefront: the partner's own online shop. Without Retail the storefront stays switched off and is tagged \"Not enabled for storefront\".",
+        "affiliate": "Affiliate partners refer customers and earn a commission. Coming soon: it can't be picked yet."
+      },
+      "gives": {
+        "mvno": "local monthly plans",
+        "travel": "country eSIMs/pSIMs, recharges and plans",
+        "mvne": "sells its own supplier inventory",
+        "wholesale": "inventory to sell on to sub-partners",
+        "distributor": "resellers selling its inventory",
+        "enterprise": "a platform for its employees",
+        "retail": "its own storefront",
+        "affiliate": "referrals for a commission"
+      },
+      "soon": "Coming soon",
+      "notReseller": "Not for resellers",
+      "storefrontOn": "Storefront will be enabled for this partner.",
+      "storefrontOff": "No storefront: tick Retail to enable it.",
+      "storefrontYes": "Storefront enabled",
+      "noStorefront": "Not enabled for storefront",
+      "noStorefrontHint": "Retail isn't one of this partner's business types, so it can't have a shop.",
+      "noStorefrontNote": "This account's business types don't include Retail, so its storefront can't be opened. Add Retail to its business types to enable it.",
+      "editTypes": "Edit business types",
+      "mix": "This partner gets",
+      "needTop": "Pick MVNO, Travel or both.",
+      "noSecond": "No channel picked: sells directly.",
+      "closeShop": "Taking Retail away closes this partner's storefront if it is open. Tick to confirm."
+    },
+    "billFlow": {
+      "node": {
+        "customer": "Customer",
+        "systemGateway": "System gateway",
+        "parent": "Parent account",
+        "sales": "Sales",
+        "invoice": "Invoice",
+        "paysOnTerms": "Paid on terms",
+        "partnerGateway": "Partner's gateway",
+        "wallet": "Partner wallet"
+      },
+      "text": {
+        "prepaid": "Customers pay through the system's payment gateway, so all money comes into the parent account. No wallet.",
+        "postpaid": "Invoices are raised for what the partner sold and paid on its payment terms. Credit limit applies. No wallet.",
+        "wallet": "The partner takes payments with its own gateway; each sale is drawn from the partner's wallet, topped up by the account above."
+      },
+      "fact": {
+        "gatewaySystem": "System gateway",
+        "gatewayPartner": "Partner gateway",
+        "wallet": "Wallet",
+        "credit": "Credit limit",
+        "invoices": "Invoices"
+      },
+      "off": "off",
+      "walletKept": "The partner's wallet is kept for its history but can't be topped up or used once it leaves wallet billing.",
+      "creditPostpaidOnly": "Only for postpaid"
     }
   },
   "dbp": {
@@ -7158,6 +7249,10 @@
           "import": {
             "title": "Import a file",
             "body": "Load a spreadsheet. Rows with errors can be skipped or left blank, you choose which columns to use, and a data-only supplier keeps voice and SMS empty."
+          },
+          "charges": {
+            "title": "Fixed charges",
+            "body": "The supplier's eSIM and pSIM activation, plan and monthly recharge charges and network fees, from a day on. They pass down partner rate cards and onto partner invoices."
           }
         }
       },
@@ -8836,6 +8931,46 @@
           "lines": {
             "title": "The lines",
             "body": "Cost and price per service. Type a price, or filter by region, supplier and margin."
+          },
+          "charges": {
+            "title": "Fixed charges",
+            "body": "The suppliers' fixed charges this partner pays: passed on at cost, or with a margin you set on a draft."
+          }
+        }
+      },
+      "partnerInvoices": {
+        "title": "Bill a partner",
+        "summary": "Monthly invoices from the partner's rate card and fixed charges.",
+        "steps": {
+          "intro": {
+            "title": "Invoices tab",
+            "body": "Open Invoices to bill this partner for a month."
+          },
+          "list": {
+            "title": "Its invoices",
+            "body": "Every month's invoice with its status, total and your margin. Open one to issue it, mark it paid or void it."
+          },
+          "make": {
+            "title": "Make an invoice",
+            "body": "Pick a month: the plans sold by the partner and the accounts below it are priced at its rate card, with its fixed charges added. Issue it once the month is over."
+          }
+        }
+      },
+      "invoices": {
+        "title": "Invoices",
+        "summary": "Invoices you sent to partners and invoices you received.",
+        "steps": {
+          "intro": {
+            "title": "Invoices",
+            "body": "Monthly invoices worked out from rate cards and fixed charges."
+          },
+          "tabs": {
+            "title": "Sent and received",
+            "body": "Sent: what you billed the partners below you. Received: what the account above billed you."
+          },
+          "list": {
+            "title": "The list",
+            "body": "Open an invoice to see each charge, the items behind it and, on the ones you sent, your margin."
           }
         }
       },
@@ -11607,6 +11742,164 @@
       "travel": "Travel eSIMs (roaming hub)",
       "local": "Local monthly plans (MVNO)",
       "iot": "IoT / M2M connectivity"
+    }
+  },
+  "charges": {
+    "title": "Fixed charges",
+    "since": "In force since {date} · {currency}",
+    "none": "No fixed charges set: only the usage rates below are charged.",
+    "history": "History",
+    "edit": "Change charges",
+    "set": "Set fixed charges",
+    "group": {
+      "sim": "SIM activation",
+      "recharge": "Plans and recharges",
+      "network": "Network fees"
+    },
+    "name": {
+      "esim_activation": "eSIM activation",
+      "psim_activation": "pSIM activation",
+      "psim_delivery": "pSIM delivery",
+      "plan_charge": "Plan charge",
+      "monthly_recharge": "Monthly recharge charge",
+      "network_fee_esim": "Network fee on eSIM purchase",
+      "network_fee_recharge": "Network fee on recharge"
+    },
+    "hint": {
+      "esim_activation": "One time, when an eSIM is first issued with a plan.",
+      "psim_activation": "One time, when a physical SIM is first issued with a plan.",
+      "psim_delivery": "One time per physical SIM sent out.",
+      "plan_charge": "Every plan sold: the first one and every recharge.",
+      "monthly_recharge": "Once a month per SIM with a plan in force, however many plans. A plan running over two months is charged in both.",
+      "network_fee_esim": "Fixed, with every eSIM bought.",
+      "network_fee_recharge": "Fixed, with every recharge."
+    },
+    "short": {
+      "esim_activation": "eSIM act.",
+      "psim_activation": "pSIM act.",
+      "psim_delivery": "Delivery",
+      "plan_charge": "Per plan",
+      "monthly_recharge": "Monthly",
+      "network_fee_esim": "Net fee eSIM",
+      "network_fee_recharge": "Net fee recharge"
+    },
+    "notCharged": "Not charged",
+    "passDown": "These charges are passed down every partner rate card built on this supplier (at cost unless the account above adds a margin) and billed on partner invoices.",
+    "scheduled": "New charges from {date}:",
+    "from": "From",
+    "state": {
+      "current": "In force",
+      "scheduled": "Scheduled",
+      "past": "Past"
+    },
+    "remove": "Remove these scheduled charges",
+    "editTitle": "Fixed charges",
+    "editIntro": "Amounts the supplier charges on top of its data, SMS and voice rates. Leave a box empty when it isn't charged; 0 means free.",
+    "currency": "Currency",
+    "notes": "Notes",
+    "notesPlaceholder": "e.g. contract addendum 3",
+    "fromHint": "The new charges apply from this day. Earlier days keep the charges they had, so past invoices don't change. Partner rate cards in use are flagged to update.",
+    "save": "Save charges",
+    "card": {
+      "title": "Fixed charges",
+      "none": "The suppliers on this card have no fixed charges.",
+      "subtitle": "Passed down from the suppliers' pricing policy. The price is what this partner pays per item on its invoice.",
+      "atCost": "Pass all at cost",
+      "margin": "Margin on all charges",
+      "applyMargin": "Add margin to all",
+      "charge": "Charge",
+      "price": "Partner pays",
+      "now": "now {cost}",
+      "notPassed": "Not passed on",
+      "passedAtCost": "Passed on at cost"
+    }
+  },
+  "invoices": {
+    "status": {
+      "draft": "Draft",
+      "issued": "Issued",
+      "paid": "Paid",
+      "void": "Void"
+    },
+    "tiles": {
+      "count": "Invoices",
+      "due": "Due now",
+      "paid": "Paid",
+      "margin": "Your margin"
+    },
+    "partner": {
+      "title": "Invoices to {name}",
+      "subtitle": "Each month's plans at the partner's rate card, plus its fixed charges. Covers everything sold by the partner and the accounts below it.",
+      "empty": "No invoices yet. Make one for a month that is over."
+    },
+    "month": "Month",
+    "make": "Make invoice",
+    "col": {
+      "number": "Number",
+      "partner": "Partner",
+      "from": "From",
+      "month": "Month",
+      "status": "Status",
+      "due": "Due",
+      "total": "Total",
+      "margin": "Margin"
+    },
+    "draftNumber": "Draft",
+    "draftTitle": "Draft invoice · {month}",
+    "loading": "Invoice",
+    "refresh": "Work it out again",
+    "delete": "Delete draft",
+    "dueOn": "Due on (default 15 days)",
+    "issue": "Issue invoice",
+    "notOver": "The month isn't over yet: the draft keeps adding what is sold, and can be issued from the 1st of next month.",
+    "markPaid": "Mark paid",
+    "void": "Void",
+    "print": "Print",
+    "voidReason": "Why is it voided? (kept with the invoice)",
+    "voidGo": "Void invoice",
+    "doc": {
+      "from": "From",
+      "to": "Billed to",
+      "period": "Period",
+      "issued": "Issued",
+      "voided": "Voided: {reason}",
+      "charge": "Charge",
+      "qty": "Quantity",
+      "unit": "Unit price",
+      "cost": "Your cost",
+      "amount": "Amount",
+      "noSupplier": "Other",
+      "nothing": "Nothing was sold in this month.",
+      "total": "Total",
+      "margin": "Your margin",
+      "hideItems": "Hide the items",
+      "showItems_one": "Show the {count} item behind it",
+      "showItems_other": "Show the {count} items behind it",
+      "when": "When",
+      "account": "Sold by",
+      "plan": "Plan"
+    },
+    "kind": {
+      "esim_activation": "eSIM activation",
+      "psim_activation": "pSIM activation",
+      "psim_delivery": "pSIM delivery",
+      "plan_charge": "Plan charge",
+      "monthly_recharge": "Monthly recharge charge",
+      "network_fee_esim": "Network fee on eSIM purchase",
+      "network_fee_recharge": "Network fee on recharge",
+      "plan_data": "Plan data",
+      "plan_voice": "Plan voice minutes",
+      "plan_sms": "Plan SMS"
+    },
+    "page": {
+      "title": "Invoices",
+      "subtitle": "What you bill the partners below you each month, and what you were billed.",
+      "sent": "Sent",
+      "received": "Received",
+      "sentHint": "Invoices you made for the partners straight below you. Open one to issue it, mark it paid or void it.",
+      "receivedHint": "Invoices the account above you sent you.",
+      "sentEmpty": "You haven't made any invoices yet. Open a partner's Invoices tab to make one.",
+      "receivedEmpty": "No invoices received yet."
     }
   }
 }

@@ -12,6 +12,7 @@ import { UsersPanel } from "@/modules/iam/UsersPanel";
 import { getLanguage, useT } from "@/i18n";
 import { useCatalog } from "@/i18n/catalog";
 import { Alert, Button, Card, Modal, Spinner, cx, fmtDate } from "@/ui";
+import { BusinessTypeChips, NoStorefrontTag } from "./BusinessTypes";
 import { MarketsLine } from "./MarketsPicker";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
 import { offeredServices, useServiceName } from "@/modules/inventory/inventory";
@@ -19,6 +20,7 @@ import { AccessEditor, SupplierPicker, accessDirty, accessOf, type AccessValue }
 import { PartnerLogo, PartnerStatus, partnerKeys, tierOf, usePartner, type Partner } from "./partners";
 import { OnboardingPanel } from "./OnboardingPanel";
 import { useSupplierSave } from "./supplierRemoval";
+import { PartnerInvoices } from "./PartnerInvoices";
 import { PartnerRatesPanel } from "./PartnerRatesPanel";
 import { HUB_GROUPS, PartnerHub } from "./PartnerHub";
 import { AccountCustomers } from "@/modules/customers/CustomersPage";
@@ -29,7 +31,7 @@ import { PaymentSettings } from "@/modules/payments/PaymentsPage";
 import { WalletPanel } from "@/modules/wallets/WalletsPage";
 import { TokenPanel } from "@/modules/tokens/TokensPage";
 
-const TABS = ["overview", "details", "access", "suppliers", "rates", "catalogues", "promotions", "storefront", "customers", "payments", "wallet", "tokens", "stock", "network", "users", "api"] as const;
+const TABS = ["overview", "details", "access", "suppliers", "rates", "invoices", "catalogues", "promotions", "storefront", "customers", "payments", "wallet", "tokens", "stock", "network", "users", "api"] as const;
 type Tab = (typeof TABS)[number];
 
 export function PartnerPage() {
@@ -62,7 +64,7 @@ export function PartnerPage() {
   if (!p) return null;
   const parentType = p.path.length > 1 ? undefined : null;
   const tier = p.type === "platform" ? "platform" : tierOf(p.type, p.parent_name && parentType === undefined ? guessParentType(p) : null);
-  const tabs = TABS.filter((x) => (x !== "stock" || p.rights.allocate || p.stock.length > 0) && (x !== "network" || p.type !== "reseller") && (x !== "access" && x !== "suppliers" && x !== "rates" ? true : p.type !== "platform") && (x !== "rates" || p.depth > 0) && (x !== "catalogues" || (p.type !== "platform" && !!me?.permissions.includes("catalogue.view"))) && (x !== "promotions" || (p.type !== "platform" && !!me?.permissions.includes("promo.view"))) && (x !== "storefront" || (p.type !== "platform" && !!me?.permissions.includes("storefront.view"))) && (x !== "customers" || (p.type !== "platform" && !!me?.permissions.includes("customers.view"))) && (x !== "payments" || (p.type !== "platform" && !!me?.permissions.includes("payments.view"))) && (x !== "wallet" || (p.type !== "platform" && p.profile?.billing_model === "wallet" && !!me?.permissions.includes("wallet.view"))) && (x !== "tokens" || (p.type !== "platform" && !!me?.permissions.includes("tokens.view"))));
+  const tabs = TABS.filter((x) => (x !== "stock" || p.rights.allocate || p.stock.length > 0) && (x !== "network" || p.type !== "reseller") && (x !== "access" && x !== "suppliers" && x !== "rates" ? true : p.type !== "platform") && (x !== "rates" || p.depth > 0) && (x !== "invoices" || (p.depth > 0 && p.type !== "platform")) && (x !== "catalogues" || (p.type !== "platform" && !!me?.permissions.includes("catalogue.view"))) && (x !== "promotions" || (p.type !== "platform" && !!me?.permissions.includes("promo.view"))) && (x !== "storefront" || (p.type !== "platform" && !!me?.permissions.includes("storefront.view"))) && (x !== "customers" || (p.type !== "platform" && !!me?.permissions.includes("customers.view"))) && (x !== "payments" || (p.type !== "platform" && !!me?.permissions.includes("payments.view"))) && (x !== "wallet" || (p.type !== "platform" && p.profile?.billing_model === "wallet" && !!me?.permissions.includes("wallet.view"))) && (x !== "tokens" || (p.type !== "platform" && !!me?.permissions.includes("tokens.view"))));
   const tab: Tab = (tabs as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "overview";
   const pr = p.profile;
 
@@ -73,7 +75,7 @@ export function PartnerPage() {
         {p.path.slice(0, -1).map((c) => <span key={c.id}> / <Link to={`/network/${c.id}`} className="hover:text-slate-800">{c.name}</Link></span>)}
       </nav>
       <PageHeader refresh title={p.name} icon={<PartnerLogo name={p.name} url={p.logo_url} tier={tier} className="size-12 rounded-2xl text-base sm:size-14" />}
-        subtitle={[t(`partners.tier.${tier}`), pr.code, pr.segment ? t(`partners.segment.${pr.segment}`) : null].filter(Boolean).join(" · ")}
+        subtitle={[t(`partners.tier.${tier}`), pr.code, (pr.business_types ?? []).map((x) => t(`partners.segment.${x}`)).join(" + ") || null].filter(Boolean).join(" · ")}
         actions={p.rights.manage || canViewAs(me, p.id, p.type) ? (
           <div className="flex flex-wrap gap-2">
             <ViewAsButton tenantId={p.id} tenantName={p.name} tenantType={p.type} />
@@ -151,6 +153,7 @@ export function PartnerPage() {
       {tab === "access" && <AccessTab p={p} onSaved={onSaved} />}
       {tab === "suppliers" && <SuppliersTab p={p} onSaved={onSaved} />}
       {tab === "rates" && <PartnerRatesPanel p={p} />}
+      {tab === "invoices" && <PartnerInvoices tenantId={p.id} name={p.name} />}
       {tab === "catalogues" && <AccountCatalogues tenantId={p.id} embedded />}
       {tab === "promotions" && <AccountPromotions tenantId={p.id} />}
       {tab === "storefront" && <ShopPanels tenantId={p.id} />}
@@ -221,7 +224,7 @@ function Details({ p }: { p: Partner }) {
         <Card title={t("partners.page.business")}>
           <Facts rows={[
             [t("partners.basics.legalName"), pr.legal_name], [t("partners.basics.code"), pr.code ? <span className="font-mono">{pr.code}</span> : null],
-            [t("partners.review.segment"), pr.segment ? t(`partners.segment.${pr.segment}`) : null], [t("partners.basics.parent"), p.parent_name],
+            [t("partners.review.segment"), pr.business_types?.length ? <span className="inline-flex flex-wrap justify-end gap-1"><BusinessTypeChips types={pr.business_types} />{!pr.business_types.includes("retail") && <NoStorefrontTag />}</span> : null], [t("partners.basics.parent"), p.parent_name],
             [t("partners.company.registration"), pr.registration_number], [t("partners.company.taxId"), pr.tax_id],
             [t("partners.company.address"), [pr.address_line1, pr.address_line2, [pr.postal_code, pr.city].filter(Boolean).join(" "), pr.state].filter(Boolean).join(", ")],
             [t("partners.company.website"), pr.website ? <a href={pr.website} target="_blank" rel="noreferrer" className="text-brand hover:underline">{pr.website}</a> : null],

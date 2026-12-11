@@ -18,7 +18,7 @@ API = "/api/v1/partners"
 def _start(
     s: Session, name: str = "Nova Mobile", code: str = "NOVA", **extra: Any
 ) -> dict[str, Any]:
-    body = {"segment": "mvno", "name": name, "code": code, **extra}
+    body = {"business_types": ["travel", "retail"], "name": name, "code": code, **extra}
     r = s.post(API, json=body)
     assert r.status_code == 201, r.text
     return dict(r.json())

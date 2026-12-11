@@ -1,4 +1,4 @@
-import { Coins, FileSpreadsheet, Receipt, Handshake, KeyRound, LayoutGrid, Lock, Network, Package, Store, UserPlus } from "lucide-react";
+import { Coins, FileSpreadsheet, FileText, Handshake, KeyRound, LayoutGrid, Lock, Network, Package, Receipt, Store, UserPlus } from "lucide-react";
 import type { Place, Tour } from "../types";
 import { ACTIONS, BODY, HEADER, TAB_BODY, btn, examplePartner, exampleSetUpPartner, field, group, input, pageTour, partnerTab, twin } from "./kit";
 
@@ -117,6 +117,11 @@ export const partnerRates = partnerTabTour("partnerRates", Coins, "rates", ["ten
   { id: "rules", target: { text: "prates.panel.rules", sel: "p", exact: false }, optional: true },
 ], ["show", "do"]);
 
+export const partnerInvoices = partnerTabTour("partnerInvoices", FileText, "invoices", ["tenants.view"], [
+  { id: "list", target: TAB_BODY },
+  { id: "make", target: btn("invoices.make"), optional: true },
+], ["show", "do"]);
+
 export const partnerCatalogues = partnerTabTour("partnerCatalogues", Package, "catalogues", ["catalogue.view"], [
   { id: "list", target: TAB_BODY },
   { id: "new", target: btn("catalogues.new"), optional: true },
@@ -152,6 +157,7 @@ export const partnerRateCard = pageTour({
     { id: "status", target: pc("status"), optional: true },
     { id: "costs", target: pc("costs"), optional: true },
     { id: "margins", target: pc("margins"), optional: true },
+    { id: "charges", target: pc("charges"), optional: true },
     { id: "bulk", target: pc("bulk"), optional: true },
     { id: "lines", target: [pc("lines"), ...BODY] },
   ],

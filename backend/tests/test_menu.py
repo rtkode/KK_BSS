@@ -24,7 +24,8 @@ def test_seeded_menu_follows_permissions(admin: Session) -> None:
     ]  # fmt: skip
     assert [p["route_path"] for p in _by_label(menu)["Reports"]["pages"]] == ["/reports"]
     assert [p["route_path"] for p in _by_label(menu)["Accounts"]["pages"]] == [
-        "/accounts/transactions"
+        "/accounts/transactions",
+        "/accounts/invoices",
     ]
     settings = _by_label(menu)["Settings"]
     assert [p["route_path"] for p in settings["pages"]][:4] == [

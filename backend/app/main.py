@@ -44,6 +44,7 @@ from app.modules.partner_api.router import (
 )
 from app.modules.partner_api.router import router as partner_api_router
 from app.modules.partners.hub import router as partner_hub_router
+from app.modules.partners.invoices import router as partner_invoices_router
 from app.modules.partners.rates import router as partner_rates_router
 from app.modules.partners.router import router as partners_router
 from app.modules.payments.router import router as payments_router
@@ -62,6 +63,7 @@ from app.modules.storefronts.builder import router as storefront_builder_router
 from app.modules.storefronts.public import router as store_public_router
 from app.modules.storefronts.router import router as storefronts_router
 from app.modules.suppliers.api_console import router as supplier_api_router
+from app.modules.suppliers.charges import router as supplier_charges_router
 from app.modules.suppliers.rates import router as supplier_rates_router
 from app.modules.suppliers.router import router as suppliers_router
 from app.modules.suppliers.s2p import router as s2p_router
@@ -288,8 +290,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         menu_router,
         geo_router,
         geo_networks_router,
+        supplier_charges_router,
         supplier_rates_router,
         partner_rates_router,
+        partner_invoices_router,
         catalogues_router,
         promotions_router,
         storefront_builder_router,
