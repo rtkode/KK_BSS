@@ -981,6 +981,33 @@
     "title": "No puedes abrir esta página",
     "body": "Tu rol no incluye esta página o está desactivada para tu cuenta. Pide acceso a tu administrador si lo necesitas."
   },
+  "myRateCard": {
+    "title": "Mi tarifa",
+    "subtitle": "Los precios que pagas por datos, SMS y voz, fijados por la cuenta superior",
+    "card": "Tarifa",
+    "inUseSince": "En uso desde",
+    "currency": "Moneda",
+    "countries": "Países",
+    "viewOnly": "Solo lectura. Esta tarifa la fija la cuenta superior; pídele a ella que cambie un precio.",
+    "search": "Busca un país o una red",
+    "count_one": "{count} tarifa",
+    "count_other": "{count} tarifas",
+    "col": {
+      "where": "País / red"
+    },
+    "rate": {
+      "data_per_mb": "Datos / MB",
+      "sms": "SMS",
+      "voice_mo": "Voz saliente / min",
+      "voice_mt": "Voz entrante / min"
+    },
+    "notSold": "No se vende",
+    "noMatch": "Ningún país coincide con la búsqueda.",
+    "units": "Datos por MB, SMS por mensaje, voz por minuto. Un guion significa que el servicio no se vende allí.",
+    "none": "Aún no hay tarifa en uso",
+    "noneHint": "La cuenta superior aún no ha puesto una tarifa en uso para ti. Tus precios aparecerán aquí en cuanto lo haga.",
+    "platform": "La plataforma compra a sus proveedores: no tiene tarifa de una cuenta superior."
+  },
   "comingSoon": {
     "onItsWay": "{page} llegará pronto",
     "notYet": "Esta página aún no existe",
@@ -1639,7 +1666,9 @@
     "Expenses and extra income booked outside the shop's sales": "Gastos e ingresos adicionales registrados fuera de las ventas de la tienda",
     "Book expenses and extra income so the profit and loss shows the net profit": "Registra gastos e ingresos adicionales para que la cuenta de resultados muestre el beneficio neto",
     "Destination rates": "Tarifas por destino",
-    "Every country with the suppliers that serve it and their rates": "Cada país con los proveedores que lo cubren y sus tarifas"
+    "Every country with the suppliers that serve it and their rates": "Cada país con los proveedores que lo cubren y sus tarifas",
+    "My rate card": "Mi tarifa",
+    "The prices you pay for data, SMS and voice": "Los precios que pagas por datos, SMS y voz"
   },
   "server": {
     "Unknown language.": "Idioma desconocido.",
@@ -9077,6 +9106,24 @@
           "lines": {
             "title": "Las líneas",
             "body": "Coste y precio por servicio. Escribe un precio, o filtra por región, proveedor y margen."
+          }
+        }
+      },
+      "myRateCard": {
+        "title": "Mi tarifa",
+        "summary": "Los precios que pagas a la cuenta superior, solo lectura.",
+        "steps": {
+          "intro": {
+            "title": "Mi tarifa",
+            "body": "La tarifa que la cuenta superior ha puesto en uso para ti: lo que pagas por datos, SMS y voz en cada país. Tus catálogos se calculan a partir de ella."
+          },
+          "facts": {
+            "title": "La tarifa en uso",
+            "body": "Su versión, desde cuándo está en uso, su moneda y cuántos países cubre."
+          },
+          "list": {
+            "title": "Cada tarifa",
+            "body": "Una fila por país o red. Busca una o descarga la tarifa en Excel o CSV. Solo la cuenta superior puede cambiarla."
           }
         }
       }

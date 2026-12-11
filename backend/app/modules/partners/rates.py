@@ -7,6 +7,10 @@ change prices. Costs are never taken from the browser: they are always looked up
 
 Viewing needs tenants.view; building, importing and activating need tenants.rates. Only cards
 of accounts below the caller's own are reachable (a partner never sees what it costs above).
+
+The account's own card (the one the account above built for it) is shown to the account itself
+by GET /partners/me/rate-card, view only, with the prices it pays and nothing else: no costs,
+margins or suppliers from above.
 """
 
 from __future__ import annotations
@@ -22,7 +26,15 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.deps import DbDep, MetaDep, SessionContext, SettingsDep, require, tenant_in_scope
+from app.core.deps import (
+    DbDep,
+    MetaDep,
+    SessionContext,
+    SettingsDep,
+    require,
+    require_any,
+    tenant_in_scope,
+)
 from app.models import (
     GeoCountry,
     PartnerRate,
@@ -41,6 +53,11 @@ router = APIRouter(prefix="/partners", tags=["partner rates"])
 
 ViewCtx = Annotated[SessionContext, Depends(require("tenants.view"))]
 RatesCtx = Annotated[SessionContext, Depends(require("tenants.rates"))]
+# The account's own card: anyone who works with partners, rate cards or catalogues may read it.
+# (Same rights as the menu row, menu_router.BELOW_ONLY_ROUTES.)
+OwnCtx = Annotated[
+    SessionContext, Depends(require_any("tenants.view", "tenants.rates", "catalogue.view"))
+]
 CURRENCY = re.compile(r"^[A-Z]{3}$")
 MCCMNC = re.compile(r"^\d{5,6}$")
 Format = Literal["csv", "xlsx"]
@@ -667,6 +684,99 @@ def delete_card(
     _record(db, meta, ctx, t, "partner.rates.deleted", card, before=_snap(card))
     db.delete(card)
     db.flush()
+
+
+# ---------------------------------------------------------------- the account's own card
+
+
+class OwnLine(BaseModel):
+    country_iso2: str
+    country: str
+    network: str
+    mccmnc: str
+    rates: RateValues
+
+
+class OwnCard(BaseModel):
+    id: str
+    version: int
+    name: str | None
+    currency: str
+    activated_at: datetime | None
+    countries: int
+    lines: list[OwnLine]
+
+
+class OwnCardOut(BaseModel):
+    # False for the platform: it buys from suppliers, nobody builds it a card.
+    has_parent: bool
+    card: OwnCard | None
+
+
+def _own(db: Session, ctx: SessionContext) -> tuple[Tenant | None, PartnerRateCard | None]:
+    t = db.get(Tenant, ctx.user.tenant_id) if ctx.user.tenant_id else None
+    if t is None or t.parent_id is None:
+        return t, None
+    return t, pr.active_card(db, t.id)
+
+
+def _priced(card: PartnerRateCard) -> list[PartnerRate]:
+    return [ln for ln in card.lines if any(v is not None for v in pr.sells_of(ln).values())]
+
+
+def _own_lines(db: Session, card: PartnerRateCard) -> list[OwnLine]:
+    names = {c.iso2: c.name for c in db.scalars(select(GeoCountry))}
+    out = [OwnLine(country_iso2=ln.country_iso2,
+                   country=names.get(ln.country_iso2, ln.country_iso2),
+                   network=ln.network, mccmnc=ln.mccmnc, rates=_values(pr.sells_of(ln)))
+           for ln in _priced(card)]  # fmt: skip
+    out.sort(key=lambda x: (x.country, x.network))
+    return out
+
+
+@router.get("/me/rate-card", response_model=OwnCardOut)
+def own_card(db: DbDep, ctx: OwnCtx) -> OwnCardOut:
+    """The rate card in use for the caller's own account: the prices it pays the account above.
+    Only the selling prices of the active card; never its costs, margins or suppliers."""
+    t, card = _own(db, ctx)
+    if t is None or t.parent_id is None:
+        return OwnCardOut(has_parent=False, card=None)
+    if card is None:
+        return OwnCardOut(has_parent=True, card=None)
+    lines = _own_lines(db, card)
+    return OwnCardOut(has_parent=True, card=OwnCard(
+        id=card.id, version=card.version, name=card.name, currency=card.currency,
+        activated_at=card.activated_at, countries=len({ln.country_iso2 for ln in lines}),
+        lines=lines,
+    ))  # fmt: skip
+
+
+@router.get("/me/rate-card/export")
+def export_own_card(
+    db: DbDep, ctx: OwnCtx, format: Annotated[Format, Query()] = "xlsx"
+) -> Response:
+    """The caller's own rate card as a file: prices only, as on the page."""
+    t, card = _own(db, ctx)
+    if t is None or card is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    names = {c.iso2: c.name for c in db.scalars(select(GeoCountry))}
+    lines = [svc.OutLine(names.get(ln.country_iso2, ln.country_iso2), ln.country_iso2,
+                         ln.network, ln.mccmnc, pr.sells_of(ln), None, card.currency, None)
+             for ln in _priced(card)]  # fmt: skip
+    lines.sort(key=lambda x: (x.country, x.network))
+    label = f"v{card.version}" + (f" {card.name}" if card.name else "")
+    facts = [("Account", t.name), ("Rate card", label), ("Currency", card.currency),
+             ("Units", "Data per MB, SMS per message, voice per minute")]  # fmt: skip
+    if format == "csv":
+        data, media, ext = svc.to_csv(lines), "text/csv; charset=utf-8", "csv"
+    else:
+        data = svc.to_xlsx(lines, f"{t.name} rate card", facts)
+        media = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        ext = "xlsx"
+    slug = re.sub(r"[^A-Za-z0-9_-]+", "-", t.slug)
+    return Response(data, media_type=media, headers={
+        "Content-Disposition": f'attachment; filename="{slug}-rate-card-v{card.version}.{ext}"'
+    })  # fmt: skip
 
 
 # ---------------------------------------------------------------- files

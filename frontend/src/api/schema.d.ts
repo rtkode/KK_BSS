@@ -2419,6 +2419,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/partners/me/rate-card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Own Card
+         * @description The rate card in use for the caller's own account: the prices it pays the account above.
+         *     Only the selling prices of the active card; never its costs, margins or suppliers.
+         */
+        get: operations["own_card_api_v1_partners_me_rate_card_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partners/me/rate-card/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Own Card
+         * @description The caller's own rate card as a file: prices only, as on the page.
+         */
+        get: operations["export_own_card_api_v1_partners_me_rate_card_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partners/{tenant_id}/rate-cards/{card_id}/export": {
         parameters: {
             query?: never;
@@ -15687,6 +15728,41 @@ export interface components {
             /** Updated At */
             updated_at: string | null;
         };
+        /** OwnCard */
+        OwnCard: {
+            /** Id */
+            id: string;
+            /** Version */
+            version: number;
+            /** Name */
+            name: string | null;
+            /** Currency */
+            currency: string;
+            /** Activated At */
+            activated_at: string | null;
+            /** Countries */
+            countries: number;
+            /** Lines */
+            lines: components["schemas"]["OwnLine"][];
+        };
+        /** OwnCardOut */
+        OwnCardOut: {
+            /** Has Parent */
+            has_parent: boolean;
+            card: components["schemas"]["OwnCard"] | null;
+        };
+        /** OwnLine */
+        OwnLine: {
+            /** Country Iso2 */
+            country_iso2: string;
+            /** Country */
+            country: string;
+            /** Network */
+            network: string;
+            /** Mccmnc */
+            mccmnc: string;
+            rates: components["schemas"]["RateValues"];
+        };
         /** ParamOut */
         ParamOut: {
             /** Name */
@@ -27075,6 +27151,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Refreshed"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    own_card_api_v1_partners_me_rate_card_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnCardOut"];
+                };
+            };
+        };
+    };
+    export_own_card_api_v1_partners_me_rate_card_export_get: {
+        parameters: {
+            query?: {
+                format?: "csv" | "xlsx";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

@@ -49,6 +49,7 @@ import { NetworkPage } from "@/modules/network/NetworkPage";
 import { PartnerPage } from "@/modules/network/PartnerPage";
 import { PartnerWizard } from "@/modules/network/PartnerWizard";
 import { PartnerRateCardPage } from "@/modules/network/PartnerRateCardPage";
+import { MyRateCardPage } from "@/modules/network/MyRateCardPage";
 import { SetupPage } from "@/modules/setup/SetupPage";
 import { DatabasePage } from "@/modules/system/database/DatabasePage";
 import { SecurityPage } from "@/modules/system/SecurityPage";
@@ -102,6 +103,7 @@ export function App() {
         <Route path="network/new" element={<Need any={["tenants.manage"]}><PartnerWizard /></Need>} />
         <Route path="network/:tenantId" element={<Need any={["tenants.view"]}><PartnerPage /></Need>} />
         <Route path="network/:tenantId/setup" element={<Need any={["tenants.manage"]}><PartnerWizard /></Need>} />
+        <Route path="my-rate-card" element={<Need any={["tenants.view", "tenants.rates", "catalogue.view"]}><MyRateCardPage /></Need>} />
         <Route path="network/:tenantId/rate-cards/:cardId" element={<Need any={["tenants.view"]}><PartnerRateCardPage /></Need>} />
         <Route path="catalogues" element={<Need any={["catalogue.view"]}><CataloguesPage /></Need>} />
         <Route path="catalogues/plans" element={<Need any={["catalogue.view"]}><AllPlansPage /></Need>} />

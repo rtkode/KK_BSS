@@ -15,7 +15,7 @@ from sqlalchemy import select
 
 from app.core.catalog import PERMISSIONS
 from app.core.deps import CurrentDep, DbDep, MetaDep
-from app.models import MenuItem
+from app.models import MenuItem, Tenant
 from app.modules.system.database_router import AdminCtx
 from app.services import audit
 
@@ -24,6 +24,20 @@ router = APIRouter(tags=["menu"])
 ROUTE = r"^/[A-Za-z0-9/_\-]*$"
 ICON = r"^[a-z0-9\-]{1,40}$"
 PERMISSION_KEYS = frozenset(p.key for p in PERMISSIONS)
+# Pages about the account's own place below another account: left out of the platform's menu,
+# and shown to anyone holding one of these rights (the row's own permission is one of them).
+BELOW_ONLY_ROUTES: dict[str, frozenset[str]] = {
+    "/my-rate-card": frozenset({"tenants.view", "tenants.rates", "catalogue.view"}),
+}
+
+
+def _visible(m: MenuItem, perms: set[str], below: bool) -> bool:
+    if not m.is_active:
+        return False
+    any_of = BELOW_ONLY_ROUTES.get(m.route_path or "")
+    if any_of is not None:
+        return below and bool(any_of & perms)
+    return not m.permission or m.permission in perms
 
 
 class MenuPage(BaseModel):
@@ -117,9 +131,9 @@ def my_menu(db: DbDep, ctx: CurrentDep) -> list[MenuModule]:
     """The menu for the signed-in user: active items they have permission for, in order.
     A module with no page of its own and no visible pages is left out, except for a Super
     Admin, who sees it marked `empty` so a module just added in Settings > Menu appears."""
-    items = [
-        m for m in _all(db) if m.is_active and (not m.permission or m.permission in ctx.permissions)
-    ]
+    tenant = db.get(Tenant, ctx.user.tenant_id) if ctx.user.tenant_id else None
+    below = tenant is not None and tenant.parent_id is not None
+    items = [m for m in _all(db) if _visible(m, ctx.permissions, below)]
     pages: dict[uuid.UUID, list[MenuPage]] = {}
     for m in items:
         if m.parent_id is not None and m.route_path:

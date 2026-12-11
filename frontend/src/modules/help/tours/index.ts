@@ -13,7 +13,7 @@ import * as A from "./automation";
 export const TOURS: Tour[] = [
   P.gettingStarted, P.dashboard,
   N.createPartner, N.networkPage, N.partnerPage, N.partnerAccess, N.partnerSuppliers, N.partnerRates, N.partnerCatalogues,
-  N.partnerUsers, N.partnerApi, N.partnerSelling, N.partnerRateCard,
+  N.partnerUsers, N.partnerApi, N.partnerSelling, N.partnerRateCard, N.myRateCard,
   P.catalogues, P.allPlans, P.catalogueEditor, P.promotions, P.promotionEditor, P.storefronts, P.storefrontStudio, P.customers, P.payments, P.wallets, P.tokens,
   S.reportsPage,
   P.transactions,

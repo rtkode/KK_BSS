@@ -7103,6 +7103,74 @@
         }
       }
     },
+    "/api/v1/partners/me/rate-card": {
+      "get": {
+        "tags": [
+          "partner rates"
+        ],
+        "summary": "Own Card",
+        "description": "The rate card in use for the caller's own account: the prices it pays the account above.\nOnly the selling prices of the active card; never its costs, margins or suppliers.",
+        "operationId": "own_card_api_v1_partners_me_rate_card_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnCardOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partners/me/rate-card/export": {
+      "get": {
+        "tags": [
+          "partner rates"
+        ],
+        "summary": "Export Own Card",
+        "description": "The caller's own rate card as a file: prices only, as on the page.",
+        "operationId": "export_own_card_api_v1_partners_me_rate_card_export_get",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "csv",
+                "xlsx"
+              ],
+              "type": "string",
+              "default": "xlsx",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/partners/{tenant_id}/rate-cards/{card_id}/export": {
       "get": {
         "tags": [
@@ -50822,6 +50890,123 @@
         ],
         "title": "OverviewItem",
         "description": "One supplier's rate card at a glance."
+      },
+      "OwnCard": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "activated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          },
+          "countries": {
+            "type": "integer",
+            "title": "Countries"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/OwnLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "name",
+          "currency",
+          "activated_at",
+          "countries",
+          "lines"
+        ],
+        "title": "OwnCard"
+      },
+      "OwnCardOut": {
+        "properties": {
+          "has_parent": {
+            "type": "boolean",
+            "title": "Has Parent"
+          },
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnCard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "has_parent",
+          "card"
+        ],
+        "title": "OwnCardOut"
+      },
+      "OwnLine": {
+        "properties": {
+          "country_iso2": {
+            "type": "string",
+            "title": "Country Iso2"
+          },
+          "country": {
+            "type": "string",
+            "title": "Country"
+          },
+          "network": {
+            "type": "string",
+            "title": "Network"
+          },
+          "mccmnc": {
+            "type": "string",
+            "title": "Mccmnc"
+          },
+          "rates": {
+            "$ref": "#/components/schemas/RateValues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "country_iso2",
+          "country",
+          "network",
+          "mccmnc",
+          "rates"
+        ],
+        "title": "OwnLine"
       },
       "ParamOut": {
         "properties": {

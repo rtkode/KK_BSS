@@ -276,3 +276,68 @@ def test_starting_card_needs_rates_in_force(admin: Session) -> None:
     other = _supplier(admin, code="other-sup", name="Other Net")
     r = admin.post(f"{API}/{pid}/rate-cards", json={"supplier_ids": [other]})
     assert r.status_code == 422  # not given to this partner
+
+
+def test_partner_sees_its_own_card_prices_only(admin: Session) -> None:
+    """The card the account above built (supplier rates + margins) shows to the partner itself,
+    view only: the prices it pays, never the costs, margins or suppliers behind them."""
+    sid = _priced_supplier(admin)
+    acme_id, acme = partner_with_admin(admin, "Acme")
+    assert admin.put(f"{API}/{acme_id}/suppliers", json={"supplier_ids": [sid]}).status_code == 200
+
+    # The page is in the partner's menu, never in the platform's (nobody builds it a card).
+    def routes(s: Session) -> set[str]:
+        return {p["route_path"] for m in s.get("/api/v1/menu").json() for p in m["pages"]}
+
+    assert "/my-rate-card" in routes(acme)
+    assert "/my-rate-card" not in routes(admin)
+    assert admin.get(f"{API}/me/rate-card").json() == {"has_parent": False, "card": None}
+
+    # No card in use yet.
+    assert acme.get(f"{API}/me/rate-card").json() == {"has_parent": True, "card": None}
+    assert acme.get(f"{API}/me/rate-card/export").status_code == 404
+
+    card = _create(admin, acme_id, name="Launch", margin={"kind": "pct", "value": 20})
+    # A draft is not the partner's price yet.
+    assert acme.get(f"{API}/me/rate-card").json()["card"] is None
+    r = admin.post(f"{API}/{acme_id}/rate-cards/{card['id']}/activate", json={})
+    assert r.status_code == 200, r.text
+
+    own = acme.get(f"{API}/me/rate-card").json()["card"]
+    assert (own["id"], own["version"], own["name"], own["currency"], own["countries"]) == (
+        card["id"], 1, "Launch", "USD", 3,
+    )  # fmt: skip
+    lines = {ln["country_iso2"] + (":" + ln["network"] if ln["network"] else ""): ln
+             for ln in own["lines"]}  # fmt: skip
+    assert lines["US"]["country"] == "United States"
+    assert lines["US"]["rates"] == {"data_per_mb": 0.006, "sms": 0.0012, "voice_mo": 0.024,
+                                    "voice_mt": 0.018}  # fmt: skip
+    assert lines["DE:Vodafone"]["mccmnc"] == "26202"
+    text = str(own)
+    assert "cost" not in text and "rules" not in text and "supplier" not in text
+
+    # The download has the same prices and no costs.
+    csv = acme.get(f"{API}/me/rate-card/export", params={"format": "csv"})
+    assert csv.status_code == 200 and "acme-rate-card-v1.csv" in csv.headers["content-disposition"]
+    assert "0.006" in csv.text and "0.005," not in csv.text
+    assert acme.get(f"{API}/me/rate-card/export").status_code == 200
+
+    # The full card (costs and margins) stays out of reach, as before.
+    assert acme.get(f"{API}/{acme_id}/rate-cards").status_code == 403
+
+    # A sub-partner below Acme sees the card Acme built for it: Acme's prices plus its margin.
+    shop = make_tenant(acme, "Acme North", admin_email="boss@shopone.example.com",
+                       admin_name="North Boss")  # fmt: skip
+    shop_id = shop["tenant"]["id"]
+    assert acme.put(f"{API}/{shop_id}/suppliers", json={"supplier_ids": [sid]}).status_code == 200
+    sc = _create(acme, shop_id, margin={"kind": "pct", "value": 10})
+    assert acme.post(f"{API}/{shop_id}/rate-cards/{sc['id']}/activate", json={}).status_code == 200
+    from tests.conftest import sign_in_new_user
+
+    boss = sign_in_new_user(admin.client, "boss@shopone.example.com",
+                            shop["admin_temporary_password"])  # fmt: skip
+    r = boss.get(f"{API}/me/rate-card")
+    assert r.status_code == 200, (r.text, boss.get("/api/v1/auth/me").json().get("permissions"))
+    mine = r.json()["card"]
+    us = next(ln for ln in mine["lines"] if ln["country_iso2"] == "US")
+    assert us["rates"]["data_per_mb"] == 0.0066

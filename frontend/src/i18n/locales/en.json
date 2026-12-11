@@ -981,6 +981,33 @@
     "title": "You can't open this page",
     "body": "Your role doesn't include this page, or it's switched off for your account. Ask your administrator if you need it."
   },
+  "myRateCard": {
+    "title": "My rate card",
+    "subtitle": "The prices you pay for data, SMS and voice, set by the account above you",
+    "card": "Rate card",
+    "inUseSince": "In use since",
+    "currency": "Currency",
+    "countries": "Countries",
+    "viewOnly": "View only. This card is set by the account above you; ask them to change a price.",
+    "search": "Search a country or network",
+    "count_one": "{count} rate",
+    "count_other": "{count} rates",
+    "col": {
+      "where": "Country / network"
+    },
+    "rate": {
+      "data_per_mb": "Data / MB",
+      "sms": "SMS",
+      "voice_mo": "Voice out / min",
+      "voice_mt": "Voice in / min"
+    },
+    "notSold": "Not sold",
+    "noMatch": "No country matches the search.",
+    "units": "Data per MB, SMS per message, voice per minute. A dash means the service isn't sold there.",
+    "none": "No rate card in use yet",
+    "noneHint": "The account above you hasn't put a rate card in use for you. Your prices show here as soon as they do.",
+    "platform": "The platform buys from its suppliers: it has no rate card from an account above."
+  },
   "comingSoon": {
     "onItsWay": "{page} is on its way",
     "notYet": "This page doesn't exist yet",
@@ -8809,6 +8836,24 @@
           "lines": {
             "title": "The lines",
             "body": "Cost and price per service. Type a price, or filter by region, supplier and margin."
+          }
+        }
+      },
+      "myRateCard": {
+        "title": "My rate card",
+        "summary": "The prices you pay the account above you, view only.",
+        "steps": {
+          "intro": {
+            "title": "My rate card",
+            "body": "The rate card the account above you put in use for you: what you pay for data, SMS and voice in every country. Your catalogues are priced from it."
+          },
+          "facts": {
+            "title": "The card in use",
+            "body": "Its version, since when it is in use, its currency and how many countries it covers."
+          },
+          "list": {
+            "title": "Every rate",
+            "body": "One row per country or network. Search to find one, or download the card as Excel or CSV. Only the account above you can change it."
           }
         }
       }

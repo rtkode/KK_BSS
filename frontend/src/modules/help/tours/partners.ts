@@ -1,4 +1,4 @@
-import { Coins, FileSpreadsheet, Handshake, KeyRound, LayoutGrid, Lock, Network, Package, Store, UserPlus } from "lucide-react";
+import { Coins, FileSpreadsheet, Receipt, Handshake, KeyRound, LayoutGrid, Lock, Network, Package, Store, UserPlus } from "lucide-react";
 import type { Place, Tour } from "../types";
 import { ACTIONS, BODY, HEADER, TAB_BODY, btn, examplePartner, exampleSetUpPartner, field, group, input, pageTour, partnerTab, twin } from "./kit";
 
@@ -154,5 +154,15 @@ export const partnerRateCard = pageTour({
     { id: "margins", target: pc("margins"), optional: true },
     { id: "bulk", target: pc("bulk"), optional: true },
     { id: "lines", target: [pc("lines"), ...BODY] },
+  ],
+});
+
+/** The account's own rate card, set by the account above: view only. */
+export const myRateCard = pageTour({
+  id: "myRateCard", module: "partners", icon: Receipt, pages: ["/my-rate-card"], need: ["tenants.view", "tenants.rates", "catalogue.view"],
+  at: { path: "/my-rate-card" },
+  steps: [
+    { id: "facts", target: '[data-tour="my-rates-facts"]', optional: true },
+    { id: "list", target: ['[data-tour="my-rates-list"]', ...BODY] },
   ],
 });
