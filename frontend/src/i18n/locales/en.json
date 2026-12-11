@@ -3501,7 +3501,8 @@
       "wallet": "Wallet",
       "tokens": "Tokens",
       "details": "Details",
-      "customers": "Customers"
+      "customers": "Customers",
+      "invoices": "Invoices"
     },
     "page": {
       "continue": "Continue setup",
@@ -3805,6 +3806,14 @@
       "api": {
         "live": "Live API approved",
         "test": "Test keys only"
+      },
+      "invoices": {
+        "clear": "Nothing due",
+        "sub": "Monthly invoices",
+        "due_one": "{count} invoice due",
+        "due_other": "{count} invoices due",
+        "drafts_one": "{count} draft to issue",
+        "drafts_other": "{count} drafts to issue"
       }
     },
     "across": {
@@ -7131,6 +7140,10 @@
           "import": {
             "title": "Import a file",
             "body": "Load a spreadsheet. Rows with errors can be skipped or left blank, you choose which columns to use, and a data-only supplier keeps voice and SMS empty."
+          },
+          "charges": {
+            "title": "Fixed charges",
+            "body": "The supplier's eSIM and pSIM activation, plan and monthly recharge charges and network fees, from a day on. They pass down partner rate cards and onto partner invoices."
           }
         }
       },
@@ -8809,6 +8822,46 @@
           "lines": {
             "title": "The lines",
             "body": "Cost and price per service. Type a price, or filter by region, supplier and margin."
+          },
+          "charges": {
+            "title": "Fixed charges",
+            "body": "The suppliers' fixed charges this partner pays: passed on at cost, or with a margin you set on a draft."
+          }
+        }
+      },
+      "partnerInvoices": {
+        "title": "Bill a partner",
+        "summary": "Monthly invoices from the partner's rate card and fixed charges.",
+        "steps": {
+          "intro": {
+            "title": "Invoices tab",
+            "body": "Open Invoices to bill this partner for a month."
+          },
+          "list": {
+            "title": "Its invoices",
+            "body": "Every month's invoice with its status, total and your margin. Open one to issue it, mark it paid or void it."
+          },
+          "make": {
+            "title": "Make an invoice",
+            "body": "Pick a month: the plans sold by the partner and the accounts below it are priced at its rate card, with its fixed charges added. Issue it once the month is over."
+          }
+        }
+      },
+      "invoices": {
+        "title": "Invoices",
+        "summary": "Invoices you sent to partners and invoices you received.",
+        "steps": {
+          "intro": {
+            "title": "Invoices",
+            "body": "Monthly invoices worked out from rate cards and fixed charges."
+          },
+          "tabs": {
+            "title": "Sent and received",
+            "body": "Sent: what you billed the partners below you. Received: what the account above billed you."
+          },
+          "list": {
+            "title": "The list",
+            "body": "Open an invoice to see each charge, the items behind it and, on the ones you sent, your margin."
           }
         }
       }
@@ -11562,6 +11615,164 @@
       "travel": "Travel eSIMs (roaming hub)",
       "local": "Local monthly plans (MVNO)",
       "iot": "IoT / M2M connectivity"
+    }
+  },
+  "charges": {
+    "title": "Fixed charges",
+    "since": "In force since {date} · {currency}",
+    "none": "No fixed charges set: only the usage rates below are charged.",
+    "history": "History",
+    "edit": "Change charges",
+    "set": "Set fixed charges",
+    "group": {
+      "sim": "SIM activation",
+      "recharge": "Plans and recharges",
+      "network": "Network fees"
+    },
+    "name": {
+      "esim_activation": "eSIM activation",
+      "psim_activation": "pSIM activation",
+      "psim_delivery": "pSIM delivery",
+      "plan_charge": "Plan charge",
+      "monthly_recharge": "Monthly recharge charge",
+      "network_fee_esim": "Network fee on eSIM purchase",
+      "network_fee_recharge": "Network fee on recharge"
+    },
+    "hint": {
+      "esim_activation": "One time, when an eSIM is first issued with a plan.",
+      "psim_activation": "One time, when a physical SIM is first issued with a plan.",
+      "psim_delivery": "One time per physical SIM sent out.",
+      "plan_charge": "Every plan sold: the first one and every recharge.",
+      "monthly_recharge": "Once a month per SIM with a plan in force, however many plans. A plan running over two months is charged in both.",
+      "network_fee_esim": "Fixed, with every eSIM bought.",
+      "network_fee_recharge": "Fixed, with every recharge."
+    },
+    "short": {
+      "esim_activation": "eSIM act.",
+      "psim_activation": "pSIM act.",
+      "psim_delivery": "Delivery",
+      "plan_charge": "Per plan",
+      "monthly_recharge": "Monthly",
+      "network_fee_esim": "Net fee eSIM",
+      "network_fee_recharge": "Net fee recharge"
+    },
+    "notCharged": "Not charged",
+    "passDown": "These charges are passed down every partner rate card built on this supplier (at cost unless the account above adds a margin) and billed on partner invoices.",
+    "scheduled": "New charges from {date}:",
+    "from": "From",
+    "state": {
+      "current": "In force",
+      "scheduled": "Scheduled",
+      "past": "Past"
+    },
+    "remove": "Remove these scheduled charges",
+    "editTitle": "Fixed charges",
+    "editIntro": "Amounts the supplier charges on top of its data, SMS and voice rates. Leave a box empty when it isn't charged; 0 means free.",
+    "currency": "Currency",
+    "notes": "Notes",
+    "notesPlaceholder": "e.g. contract addendum 3",
+    "fromHint": "The new charges apply from this day. Earlier days keep the charges they had, so past invoices don't change. Partner rate cards in use are flagged to update.",
+    "save": "Save charges",
+    "card": {
+      "title": "Fixed charges",
+      "none": "The suppliers on this card have no fixed charges.",
+      "subtitle": "Passed down from the suppliers' pricing policy. The price is what this partner pays per item on its invoice.",
+      "atCost": "Pass all at cost",
+      "margin": "Margin on all charges",
+      "applyMargin": "Add margin to all",
+      "charge": "Charge",
+      "price": "Partner pays",
+      "now": "now {cost}",
+      "notPassed": "Not passed on",
+      "passedAtCost": "Passed on at cost"
+    }
+  },
+  "invoices": {
+    "status": {
+      "draft": "Draft",
+      "issued": "Issued",
+      "paid": "Paid",
+      "void": "Void"
+    },
+    "tiles": {
+      "count": "Invoices",
+      "due": "Due now",
+      "paid": "Paid",
+      "margin": "Your margin"
+    },
+    "partner": {
+      "title": "Invoices to {name}",
+      "subtitle": "Each month's plans at the partner's rate card, plus its fixed charges. Covers everything sold by the partner and the accounts below it.",
+      "empty": "No invoices yet. Make one for a month that is over."
+    },
+    "month": "Month",
+    "make": "Make invoice",
+    "col": {
+      "number": "Number",
+      "partner": "Partner",
+      "from": "From",
+      "month": "Month",
+      "status": "Status",
+      "due": "Due",
+      "total": "Total",
+      "margin": "Margin"
+    },
+    "draftNumber": "Draft",
+    "draftTitle": "Draft invoice · {month}",
+    "loading": "Invoice",
+    "refresh": "Work it out again",
+    "delete": "Delete draft",
+    "dueOn": "Due on (default 15 days)",
+    "issue": "Issue invoice",
+    "notOver": "The month isn't over yet: the draft keeps adding what is sold, and can be issued from the 1st of next month.",
+    "markPaid": "Mark paid",
+    "void": "Void",
+    "print": "Print",
+    "voidReason": "Why is it voided? (kept with the invoice)",
+    "voidGo": "Void invoice",
+    "doc": {
+      "from": "From",
+      "to": "Billed to",
+      "period": "Period",
+      "issued": "Issued",
+      "voided": "Voided: {reason}",
+      "charge": "Charge",
+      "qty": "Quantity",
+      "unit": "Unit price",
+      "cost": "Your cost",
+      "amount": "Amount",
+      "noSupplier": "Other",
+      "nothing": "Nothing was sold in this month.",
+      "total": "Total",
+      "margin": "Your margin",
+      "hideItems": "Hide the items",
+      "showItems_one": "Show the {count} item behind it",
+      "showItems_other": "Show the {count} items behind it",
+      "when": "When",
+      "account": "Sold by",
+      "plan": "Plan"
+    },
+    "kind": {
+      "esim_activation": "eSIM activation",
+      "psim_activation": "pSIM activation",
+      "psim_delivery": "pSIM delivery",
+      "plan_charge": "Plan charge",
+      "monthly_recharge": "Monthly recharge charge",
+      "network_fee_esim": "Network fee on eSIM purchase",
+      "network_fee_recharge": "Network fee on recharge",
+      "plan_data": "Plan data",
+      "plan_voice": "Plan voice minutes",
+      "plan_sms": "Plan SMS"
+    },
+    "page": {
+      "title": "Invoices",
+      "subtitle": "What you bill the partners below you each month, and what you were billed.",
+      "sent": "Sent",
+      "received": "Received",
+      "sentHint": "Invoices you made for the partners straight below you. Open one to issue it, mark it paid or void it.",
+      "receivedHint": "Invoices the account above you sent you.",
+      "sentEmpty": "You haven't made any invoices yet. Open a partner's Invoices tab to make one.",
+      "receivedEmpty": "No invoices received yet."
     }
   }
 }

@@ -14,6 +14,7 @@ import {
   DownloadMenu, ModeChoice, supplierTemplateUrl, RATE_FIELDS, Segmented, StateBadge, cardExportUrl, exportUrl, fmtDay, fmtRate, rateKeys, today,
   useEffectiveRates, useRateCards, useRateRights, type EffectiveLine, type RateField,
 } from "./rates";
+import { SupplierCharges } from "./SupplierCharges";
 import { StatusBadge, SupplyTabs, SupplyTypePicker, mainSupply, useSupplier } from "./suppliers";
 
 /** One supplier's rate card: the rates in force on a day (table or map), and its versions. */
@@ -165,6 +166,8 @@ export function SupplierRatesPage() {
           );
         })}
       </div>
+
+      <SupplierCharges supplierId={s.id} supplyType={supply} canManage={rights.manage} />
 
       <Card>
         <div className="mb-4 flex flex-wrap items-end gap-3">

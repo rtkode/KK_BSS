@@ -26,7 +26,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Date, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Date, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UTCDateTime
@@ -95,3 +95,37 @@ class SupplierRate(Base):
     notes: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
     card: Mapped[SupplierRateCard] = relationship(back_populates="lines")
+
+
+# Fixed charges a supplier makes on top of its usage rates (a pricing policy kept with the rate
+# card). Amounts are in the policy's currency; an empty amount means the supplier doesn't charge
+# it. See app/services/charges.py for how each is counted on an invoice.
+CHARGES = (
+    "esim_activation",  # once per eSIM, when it is first issued with a plan
+    "psim_activation",  # once per physical SIM, when it is first issued with a plan
+    "psim_delivery",  # once per physical SIM sent out (if the supplier charges delivery)
+    "plan_charge",  # every plan sold, the first one and every recharge
+    "monthly_recharge",  # once per SIM per calendar month with a plan in force (any number)
+    "network_fee_esim",  # network fee with every eSIM bought
+    "network_fee_recharge",  # network fee with every recharge (plan added to a SIM)
+)
+
+
+class SupplierChargePolicy(TimestampMixin, Base):
+    """The fixed charges of one supplier type, from a day on. Never edited once in force: a
+    change is a new row from its own date, so what was charged on any day is known."""
+
+    __tablename__ = "supplier_charge_policies"
+    __table_args__ = (UniqueConstraint("supplier_id", "supply_type", "effective_from"),)
+
+    id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
+    supplier_id: Mapped[str] = mapped_column(
+        SupplierId, ForeignKey("suppliers.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    supply_type: Mapped[str] = mapped_column(String(10), nullable=False, default="travel")
+    effective_from: Mapped[date] = mapped_column(Date, nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False, default="USD")
+    # {charge: "0.50"}; keys from CHARGES, empty ones left out
+    charges: Mapped[dict[str, str]] = mapped_column(JSON, nullable=False, default=dict)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str | None] = mapped_column(String(254), nullable=True)

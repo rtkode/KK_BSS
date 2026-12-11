@@ -10,6 +10,7 @@ import { useT } from "@/i18n";
 import { Alert, Button, Card, Check, Modal, Spinner, cx, fmtDate } from "@/ui";
 import { Flag, useCountries, useGeoNames, useRegions } from "@/modules/geo/geo";
 import { DownloadMenu } from "@/modules/suppliers/rates";
+import { CardCharges, chargeState, chargesBelowCost, type ChargeEdits } from "./CardCharges";
 import { partnerKeys, usePartner } from "./partners";
 import {
   BANDS, BAND_STYLE, CardStatus, MarkupChip, RATE_FIELDS, bandOf, cardFileUrl, fmtMarkup, fmtNum, markupOf, prKeys, priceOf,
@@ -143,6 +144,7 @@ export function PartnerRateCardPage() {
   const [history, setHistory] = useState<Line[][]>([]);
   const [dirty, setDirty] = useState(false);
   const [meta, setMeta] = useState({ name: "", notes: "" });
+  const [charges, setCharges] = useState<ChargeEdits>({});
   const [focus, setFocus] = useState<"all" | RateField>("all");
   const [search, setSearch] = useState("");
   const [region, setRegion] = useState("");
@@ -157,7 +159,7 @@ export function PartnerRateCardPage() {
 
   const c = q.data;
   useEffect(() => {
-    if (c) { setLines(toLines(c)); setHistory([]); setDirty(false); setMeta({ name: c.name ?? "", notes: c.notes ?? "" }); setSelected(new Set()); }
+    if (c) { setLines(toLines(c)); setHistory([]); setDirty(false); setMeta({ name: c.name ?? "", notes: c.notes ?? "" }); setCharges(chargeState(c.charges ?? [])); setSelected(new Set()); }
   }, [c]);
   useEffect(() => {
     if (!dirty) return;
@@ -183,6 +185,7 @@ export function PartnerRateCardPage() {
       body: {
         name: meta.name.trim() || null, notes: meta.notes.trim() || null,
         lines: lines.map((l) => ({ country_iso2: l.country_iso2, network: l.network, mccmnc: l.mccmnc, sell: l.sell, rules: l.rules, notes: l.notes })),
+        charges,
       },
     })),
     onSuccess: (x) => { done(x); setNotice(t("prates.editor.saved")); },
@@ -307,6 +310,9 @@ export function PartnerRateCardPage() {
       )}
 
       <div data-tour="prc-margins"><MarginOverview all={all} view={view} focus={focus} band={band} onBand={(b) => setBand(band === b ? "" : b)} currency={c.currency} /></div>
+
+      <CardCharges groups={c.charges ?? []} edits={charges} editable={editable}
+        onChange={(k, ch, v) => { setCharges((cur) => ({ ...cur, [k]: { ...cur[k], [ch]: v } })); setDirty(true); }} />
 
       {editable && (
         <BulkBar selected={selected} shown={rows.map((r) => r.key)} focus={focus} lines={lines} currency={c.currency}
@@ -630,7 +636,7 @@ function ActivateDialog({ c, stats: s, replaces, partnerStatus, tenantId, onClos
 }) {
   const t = useT();
   const [accept, setAccept] = useState(false);
-  const below = c.health.below_cost;
+  const below = c.health.below_cost + chargesBelowCost(c.charges ?? []);
   const go = useMutation({
     mutationFn: () => call(api.POST("/api/v1/partners/{tenant_id}/rate-cards/{card_id}/activate", { params: { path: { tenant_id: tenantId, card_id: c.id } }, body: { accept_below_cost: accept } })),
     onSuccess: onDone,

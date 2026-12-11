@@ -33,7 +33,9 @@ from app.models import (
     TenantStatus,
 )
 from app.models.base import utcnow
+from app.models.supplier_rate import CHARGES
 from app.services import audit, partners
+from app.services import charges as chg
 from app.services import partner_rates as pr
 from app.services import supplier_rates as svc
 
@@ -114,8 +116,28 @@ class LineOut(BaseModel):
     cost_now: RateValues | None = None
 
 
+class ChargeOut(BaseModel):
+    charge: str
+    cost: float | None
+    price: float | None
+    rule: Rule | None
+    # Today's cost when it is no longer what the card was built on.
+    cost_now: float | None = None
+    cost_moved: bool = False
+
+
+class ChargeGroupOut(BaseModel):
+    key: str
+    supplier_id: str
+    supplier_name: str | None
+    supply_type: str
+    currency: str
+    items: list[ChargeOut]
+
+
 class CardDetail(CardSummary):
     lines: list[LineOut]
+    charges: list[ChargeGroupOut] = Field(default_factory=list)
     editable: bool
 
 
@@ -147,6 +169,9 @@ class CreateIn(BaseModel):
     margin: Rule = Field(default_factory=lambda: Rule(kind="pct", value=0))
     rates: list[RateKey] = Field(default_factory=_all_rates)
     notes: str | None = Field(default=None, max_length=2000)
+    # Margin on the fixed charges (eSIM activation, network fees, ...): none passes them on at
+    # cost, the usual way.
+    charge_margin: Rule | None = None
     # Make it the partner's card straight away, replacing the one in use (new margins).
     activate: bool = False
     accept_below_cost: bool = False
@@ -161,10 +186,17 @@ class LineIn(BaseModel):
     notes: str | None = Field(default=None, max_length=255)
 
 
+class ChargeIn(BaseModel):
+    price: float | None = None
+    rule: Rule | None = None
+
+
 class SaveIn(BaseModel):
     name: str | None = Field(default=None, max_length=120)
     notes: str | None = Field(default=None, max_length=2000)
     lines: list[LineIn] = Field(max_length=svc.MAX_ROWS)
+    # {"<supplier_id>/<type>": {charge: {price, rule}}}; left out keeps the charges as they are.
+    charges: dict[str, dict[str, ChargeIn]] | None = None
 
 
 class ActivateIn(BaseModel):
@@ -285,6 +317,51 @@ def _rules_out(raw: dict[str, Any] | None) -> dict[str, Rule]:
     return out
 
 
+def _charges_out(db: Session, t: Tenant, c: PartnerRateCard) -> list[ChargeGroupOut]:
+    moved = set(chg.drift(db, t, c, _today())) if c.charges else set()
+    now: dict[str, chg.Costs] = {}
+    if moved:
+        try:
+            now = chg.costs(db, t, c.supplier_ids or None, _today())
+        except pr.PartnerRatesError:
+            now = {}
+    groups = c.charges or {}
+    names = pr.supplier_names(db, {k.split("/")[0] for k in groups})
+    out: list[ChargeGroupOut] = []
+    for key, g in groups.items():
+        sid, _, typ = key.partition("/")
+        items = []
+        for k in CHARGES:
+            v = (g.get("items") or {}).get(k)
+            if v is None:
+                continue
+            r = v.get("rule")
+            cur = now[key].amounts.get(k) if key in now else None
+            items.append(ChargeOut(
+                charge=k, cost=_fv(v.get("cost")), price=_fv(v.get("price")),
+                rule=Rule(kind=r["kind"], value=float(r["value"]), round=r.get("round"))
+                if r else None,
+                cost_now=float(cur) if f"{key}:{k}" in moved and cur is not None else None,
+                cost_moved=f"{key}:{k}" in moved,
+            ))  # fmt: skip
+        out.append(
+            ChargeGroupOut(
+                key=key,
+                supplier_id=sid,
+                supplier_name=names.get(sid),
+                supply_type=typ or "travel",
+                currency=g.get("currency") or c.currency,
+                items=items,
+            )
+        )
+    out.sort(key=lambda x: ((x.supplier_name or "").lower(), x.supply_type))
+    return out
+
+
+def _fv(v: Any) -> float | None:
+    return None if v is None else float(v)
+
+
 def _detail(db: Session, t: Tenant, c: PartnerRateCard) -> CardDetail:
     moved = pr.drift(db, t, c, _today())
     lines = [LineOut(
@@ -295,7 +372,9 @@ def _detail(db: Session, t: Tenant, c: PartnerRateCard) -> CardDetail:
     ) for ln in c.lines]  # fmt: skip
     s = _summary(db, c)
     return CardDetail(**s.model_dump(exclude={"cost_changes"}), lines=lines,
-                      cost_changes=len(moved), editable=c.status == "draft")  # fmt: skip
+                      charges=_charges_out(db, t, c),
+                      cost_changes=len(moved) + len(chg.drift(db, t, c, _today())),
+                      editable=c.status == "draft")  # fmt: skip
 
 
 def _record(db: Session, meta: MetaDep, ctx: SessionContext, t: Tenant, action: str,
@@ -353,7 +432,7 @@ def list_cards(tenant_id: uuid.UUID, db: DbDep, ctx: ViewCtx) -> RateCardsOut:
     for c in cards:
         sm = _summary(db, c, names)
         if c.status != "inactive":
-            sm.cost_changes = len(pr.drift(db, t, c, _today()))
+            sm.cost_changes = len(pr.drift(db, t, c, _today())) + len(chg.drift(db, t, c, _today()))
         summaries.append(sm)
     return RateCardsOut(
         cards=summaries, source=kind, suppliers=sources,
@@ -375,8 +454,10 @@ def create_card(
     t = _partner(db, ctx, tenant_id)
     try:
         rule = pr.clean_rule(form.margin.model_dump())
+        charge_rule = pr.clean_rule(form.charge_margin.model_dump()) if form.charge_margin else None
         table = pr.costs(db, t, form.supplier_ids or None, _today())
         currency = pr.one_currency(table)
+        fixed = chg.costs(db, t, form.supplier_ids or None, _today())
     except pr.PartnerRatesError as exc:
         raise _bad(str(exc)) from None
     if not table:
@@ -404,6 +485,7 @@ def create_card(
                 rules[r] = rule
         ln.rules = rules or None
         card.lines.append(ln)
+    card.charges = chg.build(fixed, charge_rule)
     db.flush()
     _record(db, meta, ctx, t, "partner.rates.created", card, _snap(card))
     if form.activate:
@@ -472,6 +554,12 @@ def save_card(
         ln.notes = (row.notes or "").strip() or None
         keep.append(ln)
     card.lines[:] = keep
+    if form.charges is not None:
+        try:
+            chg.set_prices(card, {k: {c: v.model_dump() for c, v in items.items()}
+                                  for k, items in form.charges.items()})  # fmt: skip
+        except (pr.PartnerRatesError, chg.ChargesError) as exc:
+            raise _bad(str(exc)) from None
     card.name = (form.name or "").strip() or None
     card.notes = (form.notes or "").strip() or None
     card.updated_at = utcnow()
@@ -502,11 +590,12 @@ def _make_active(db: Session, meta: MetaDep, ctx: SessionContext, t: Tenant,
     h = pr.health(card.lines)
     if h.priced == 0:
         raise _bad("The card has no selling prices yet.")
-    if h.below_cost and not accept_below_cost:
+    below = h.below_cost + chg.below_cost(card)
+    if below and not accept_below_cost:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
-            [f"below_cost:{h.below_cost}",
-             f"{h.below_cost} line(s) sell below cost. Confirm to activate anyway."],
+            [f"below_cost:{below}",
+             f"{below} line(s) or charge(s) sell below cost. Confirm to activate anyway."],
         )  # fmt: skip
     old = pr.active_card(db, t.id)
     now = utcnow()
@@ -519,7 +608,7 @@ def _make_active(db: Session, meta: MetaDep, ctx: SessionContext, t: Tenant,
     db.flush()
     _record(db, meta, ctx, t, "partner.rates.activated", card,
             {**_snap(card), "replaced": old.id if old else None,
-             "accepted_below_cost": h.below_cost if h.below_cost else None})  # fmt: skip
+             "accepted_below_cost": below or None})  # fmt: skip
 
 
 class UpdateRatesIn(BaseModel):
@@ -539,12 +628,13 @@ def update_rates(
     src = _card(db, t.id, card_id)
     if src.status != "active":
         raise HTTPException(status.HTTP_409_CONFLICT, ["Only the card in use is updated."])
-    if not pr.drift(db, t, src, _today()):
+    if not pr.drift(db, t, src, _today()) and not chg.drift(db, t, src, _today()):
         raise HTTPException(status.HTTP_409_CONFLICT, ["The card already has today's costs."])
     card = _new_card(
         db, t, ctx, name=src.name, currency=src.currency, source=src.source,
         supplier_ids=list(src.supplier_ids or []), copied_from=src.id,
         source_file=src.source_file, costs_on=_today(), notes=src.notes,
+        charges=src.charges,
     )  # fmt: skip
     for s in src.lines:
         ln = PartnerRate(country_iso2=s.country_iso2, network=s.network, mccmnc=s.mccmnc,
@@ -594,7 +684,7 @@ def copy_card(
         db, t, ctx, name=(form.name or "").strip() or src.name, currency=src.currency,
         source="copy", supplier_ids=list(src.supplier_ids or []), copied_from=src.id,
         source_file=src.source_file, costs_on=_today() if form.refresh_costs else src.costs_on,
-        notes=src.notes,
+        notes=src.notes, charges=src.charges,
     )  # fmt: skip
     for s in src.lines:
         ln = PartnerRate(country_iso2=s.country_iso2, network=s.network, mccmnc=s.mccmnc,
@@ -634,6 +724,11 @@ def _refresh(db: Session, t: Tenant, card: PartnerRateCard) -> tuple[int, int, i
             ln.supplier_id = cost.supplier_id
             pr.reprice(ln)
             repriced += before != pr.sells_of(ln)
+    try:
+        fixed = chg.costs(db, t, card.supplier_ids or None, _today())
+    except pr.PartnerRatesError:
+        fixed = {}
+    card.charges = chg.build(fixed, None, card.charges)
     card.costs_on = _today()
     return changed, repriced, lost
 
