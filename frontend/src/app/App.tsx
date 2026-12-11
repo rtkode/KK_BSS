@@ -37,6 +37,7 @@ import { PromotionsPage } from "@/modules/promotions/PromotionsPage";
 import { GatewaysPage, GatewayWizard } from "@/modules/payments/GatewaysPage";
 import { AccountPaymentsPage, PaymentsPage } from "@/modules/payments/PaymentsPage";
 import { ReportsPage } from "@/modules/reports/ReportsPage";
+import { InvoicesPage } from "@/modules/accounts/InvoicesPage";
 import { TransactionsPage } from "@/modules/accounts/TransactionsPage";
 import { WalletPage, WalletsPage } from "@/modules/wallets/WalletsPage";
 import { AccountTokensPage, TokensPage } from "@/modules/tokens/TokensPage";
@@ -144,6 +145,7 @@ export function App() {
         <Route path="tokens/:tenantId" element={<Need any={["tokens.view"]}><AccountTokensPage /></Need>} />
         <Route path="reports" element={<Need any={["reports.view"]}><ReportsPage /></Need>} />
         <Route path="accounts/transactions" element={<Need any={["accounts.view"]}><TransactionsPage /></Need>} />
+        <Route path="accounts/invoices" element={<Need any={["tenants.view"]}><InvoicesPage /></Need>} />
         <Route path="users" element={<Need any={["users.view"]}><UsersPage /></Need>} />
         <Route path="roles" element={<Need any={["users.view"]}><RolesPage /></Need>} />
         <Route path="api-keys" element={<Need any={["api.credentials.view"]}><ApiKeysPage /></Need>} />

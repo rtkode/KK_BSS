@@ -21,6 +21,7 @@ from app.models import (
     CustomerService,
     CustomerWallet,
     PartnerCatalogue,
+    PartnerInvoice,
     Promotion,
     Storefront,
     StoreOrder,
@@ -86,6 +87,13 @@ class HubTokens(BaseModel):
     balance: Decimal
 
 
+class HubInvoices(BaseModel):
+    issued: int  # issued, not paid yet
+    due: Decimal
+    currency: str | None
+    drafts: int
+
+
 class PartnerHub(BaseModel):
     catalogues: HubCount | None = None
     promotions: HubCount | None = None
@@ -94,6 +102,7 @@ class PartnerHub(BaseModel):
     payments: HubPayments | None = None
     wallet: HubWallet | None = None
     tokens: HubTokens | None = None
+    invoices: HubInvoices | None = None
 
 
 @router.get("/{tenant_id}/hub", response_model=PartnerHub)
@@ -176,4 +185,19 @@ def partner_hub(tenant_id: uuid.UUID, db: DbDep, ctx: ViewCtx) -> PartnerHub:
             holders=holders or 0,
             balance=Decimal(balance or 0),
         )
+    if t.id != ctx.user.tenant_id and t.parent_id is not None:
+        rows = list(
+            db.scalars(
+                select(PartnerInvoice).where(
+                    PartnerInvoice.partner_id == t.id,
+                    PartnerInvoice.status.in_(("draft", "issued")),
+                )
+            )
+        )
+        out.invoices = HubInvoices(
+            issued=sum(r.status == "issued" for r in rows),
+            due=sum((r.total for r in rows if r.status == "issued"), Decimal(0)),
+            currency=next((r.currency for r in rows), None),
+            drafts=sum(r.status == "draft" for r in rows),
+        )  # fmt: skip
     return out

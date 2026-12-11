@@ -27,6 +27,7 @@ from app.models.customer import (
 from app.models.db_monitor import DbAlert, DbBackup, DbMetricSample
 from app.models.geo import GeoCountry, GeoNetwork, GeoRegion, GeoRegionCountry
 from app.models.partner import TenantProfile, TenantSupplier
+from app.models.partner_invoice import PartnerInvoice
 from app.models.partner_rate import PartnerRate, PartnerRateCard
 from app.models.payment import PaymentGateway, SaleShare, StoreOrder, TenantPaymentGateway
 from app.models.platform import (
@@ -92,7 +93,7 @@ from app.models.supplier import (
     SupplierCountry,
     SupplierPortal,
 )
-from app.models.supplier_rate import SupplierRate, SupplierRateCard
+from app.models.supplier_rate import SupplierChargePolicy, SupplierRate, SupplierRateCard
 from app.models.support import (
     SupportCategory,
     SupportSettings,
@@ -153,6 +154,7 @@ __all__ = [
     "MenuItem",
     "Module",
     "PartnerCatalogue",
+    "PartnerInvoice",
     "PartnerRate",
     "PartnerRateCard",
     "PaymentGateway",
@@ -183,6 +185,7 @@ __all__ = [
     "StorefrontTemplateVersion",
     "Supplier",
     "SupplierApiCall",
+    "SupplierChargePolicy",
     "SupplierConnection",
     "SupplierContact",
     "SupplierCountry",

@@ -29,6 +29,7 @@ const WRITE_RIGHTS: [prefix: string, any: string[]][] = [
   ["/wallets", ["wallet.manage"]],
   ["/tokens", ["tokens.manage"]],
   ["/accounts/transactions", ["accounts.manage"]],
+  ["/accounts/invoices", ["tenants.rates"]],
   ["/users", ["users.manage"]],
   ["/roles", ["roles.manage"]],
   ["/api-keys", ["api.credentials.manage"]],

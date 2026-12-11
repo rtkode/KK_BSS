@@ -1,5 +1,5 @@
 import {
-  ArrowRightLeft, Brush, Coins, Compass, Layers, Route, Wand2, CreditCard, Database, Eye, Globe, KeyRound, LayoutDashboard, ListTree, Mail, Map, Package, Palette, Percent, Receipt,
+  ArrowRightLeft, Brush, Coins, Compass, Layers, Route, Wand2, CreditCard, Database, Eye, FileText, Globe, KeyRound, LayoutDashboard, ListTree, Mail, Map, Package, Palette, Percent, Receipt,
   ScrollText, Settings, ShieldCheck, Store, UserCog, Users, Wallet,
 } from "lucide-react";
 import type { Tour } from "../types";
@@ -173,6 +173,15 @@ export const transactions = pageTour({
     { id: "summary", target: tg("tx-summary"), optional: true },
     { id: "breakdown", target: tg("tx-breakdown"), optional: true },
     { id: "table", target: [tg("tx-table"), ...BODY] },
+  ],
+});
+
+export const invoices = pageTour({
+  id: "invoices", module: "accounts", icon: FileText, pages: ["/accounts/invoices"], need: ["tenants.view"],
+  at: { path: "/accounts/invoices" },
+  steps: [
+    { id: "tabs", target: tg("inv-tabs"), optional: true },
+    { id: "list", target: [tg("inv-list"), ...BODY] },
   ],
 });
 

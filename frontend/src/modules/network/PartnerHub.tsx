@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import {
-  ArrowRight, BadgePercent, BookOpen, Building2, CardSim, Coins, CreditCard, KeyRound, Network, Plus, ReceiptText,
+  ArrowRight, BadgePercent, BookOpen, Building2, CardSim, Coins, CreditCard, FileText, KeyRound, Network, Plus, ReceiptText,
   ShieldCheck, Store, Truck, UserCog, Users, Wallet, type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -23,7 +23,7 @@ export function usePartnerHub(id: string) {
 /** The hub's widgets in the order they show, in three labelled rows. */
 export const HUB_GROUPS: { key: string; tabs: string[] }[] = [
   { key: "selling", tabs: ["catalogues", "promotions", "storefront", "customers", "payments", "tokens"] },
-  { key: "commercial", tabs: ["wallet", "rates", "suppliers", "stock"] },
+  { key: "commercial", tabs: ["wallet", "rates", "invoices", "suppliers", "stock"] },
   { key: "account", tabs: ["details", "access", "users", "network", "api"] },
 ];
 
@@ -36,6 +36,7 @@ const LOOK: Record<string, { icon: LucideIcon; hue: KpiHue }> = {
   tokens: { icon: Coins, hue: "amber" },
   wallet: { icon: Wallet, hue: "teal" },
   rates: { icon: ReceiptText, hue: "blue" },
+  invoices: { icon: FileText, hue: "emerald" },
   suppliers: { icon: Truck, hue: "orange" },
   stock: { icon: CardSim, hue: "sky" },
   details: { icon: Building2, hue: "indigo" },
@@ -151,6 +152,14 @@ export function PartnerHub({ p, tabs, goTab }: { p: Partner; tabs: readonly stri
         return p.rate_card
           ? { value: `v${p.rate_card.version}`, sub: t("partners.hub.rates.sub", { lines: p.rate_card.lines, currency: p.rate_card.currency }) }
           : { value: t("partners.hub.rates.none"), sub: t("partners.hub.rates.noneSub"), warn: true };
+      case "invoices": {
+        const v = h?.invoices;
+        return {
+          value: !v ? "—" : v.issued ? money(Number(v.due), v.currency) : t("partners.hub.invoices.clear"),
+          sub: !v ? t("partners.hub.loading") : v.issued ? t("partners.hub.invoices.due", { count: v.issued }) : v.drafts ? t("partners.hub.invoices.drafts", { count: v.drafts }) : t("partners.hub.invoices.sub"),
+          warn: !!v && v.issued > 0,
+        };
+      }
       case "suppliers":
         return { value: fmt.num(assigned.length), sub: assigned.length ? assigned.slice(0, 2).map((s) => s.name).join(", ") + (assigned.length > 2 ? ` +${assigned.length - 2}` : "") : t("partners.hub.suppliers.none"), warn: !assigned.length };
       case "stock":

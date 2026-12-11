@@ -60,6 +60,11 @@ class PartnerRateCard(TimestampMixin, Base):
     activated_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     activated_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
     retired_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    # Fixed charges (eSIM / pSIM activation, plan and monthly recharge charges, network fees),
+    # per supplier and type: {"<supplier_id>/<type>": {charge: {"cost": "0.5", "price": "0.6",
+    # "rule": {...} | None}}}. Costs come from the supplier's charge policy (or the parent's
+    # card); prices are passed on at cost unless a margin is set. See services/charges.py.
+    charges: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
 
     lines: Mapped[list[PartnerRate]] = relationship(
         back_populates="card", cascade="all, delete-orphan", lazy="selectin",

@@ -90,6 +90,7 @@ export const supplierRates: Tour = {
       { id: "actions", target: ACTIONS, optional: true },
       { id: "newVersion", target: btn("suppliers.rates.newVersion"), optional: true },
       { id: "import", target: btn("suppliers.rates.import"), optional: true },
+      { id: "charges", target: '[data-tour="sr-charges"]', optional: true },
       { id: "cards", target: BODY },
     ],
   }),

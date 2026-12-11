@@ -23,6 +23,7 @@ WRITES = {"POST", "PUT", "PATCH", "DELETE"}
 READ_ONLY_POSTS = {
     f"{API}/campaigns/estimate",
     f"{API}/campaigns/templates/preview",
+    f"{API}/partners/{{tenant_id}}/invoices/preview",
     f"{API}/promotions/preview",
     f"{API}/promotions/quote",
     f"{API}/service/knowledge/try",
