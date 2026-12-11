@@ -9150,11 +9150,15 @@ export interface components {
              * @enum {string}
              */
             type: "partner" | "reseller";
+            /** Business Types */
+            business_types?: string[] | null;
+            /** Segment */
+            segment?: ("mvno" | "mvne" | "wholesale" | "distributor" | "retail" | "travel" | "enterprise" | "affiliate") | null;
             /**
-             * Segment
-             * @enum {string}
+             * Confirm Storefront Off
+             * @default false
              */
-            segment: "mvno" | "mvne" | "wholesale" | "distributor" | "retail" | "travel" | "enterprise" | "affiliate";
+            confirm_storefront_off: boolean;
             /** Name */
             name: string;
             /** Code */
@@ -9897,6 +9901,16 @@ export interface components {
              * @default false
              */
             charm: boolean;
+        };
+        /** BusinessLayer */
+        BusinessLayer: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "top" | "second" | "third";
+            /** Types */
+            types: string[];
         };
         /** CallDetail */
         CallDetail: {
@@ -15864,6 +15878,21 @@ export interface components {
             parents: components["schemas"]["ParentChoice"][];
             /** Segments */
             segments: string[];
+            /**
+             * Business Layers
+             * @default []
+             */
+            business_layers: components["schemas"]["BusinessLayer"][];
+            /**
+             * Business Soon
+             * @default []
+             */
+            business_soon: string[];
+            /**
+             * Not For Resellers
+             * @default []
+             */
+            not_for_resellers: string[];
             /** Billing Models */
             billing_models: string[];
             /** Contact Roles */
@@ -15877,6 +15906,11 @@ export interface components {
             legal_name: string | null;
             /** Segment */
             segment: string | null;
+            /**
+             * Business Types
+             * @default []
+             */
+            business_types: string[];
             /** Country Iso2 */
             country_iso2: string | null;
             /** Markets */
@@ -15970,6 +16004,11 @@ export interface components {
             code: string | null;
             /** Segment */
             segment: string | null;
+            /**
+             * Business Types
+             * @default []
+             */
+            business_types: string[];
             /** Country Iso2 */
             country_iso2: string | null;
             /** Currency */
@@ -18678,6 +18717,11 @@ export interface components {
              */
             customer_data: "own" | "inherited" | "default";
             chat: components["schemas"]["ShopChat"];
+            /**
+             * Retail
+             * @default true
+             */
+            retail: boolean;
         };
         /** ShopChat */
         ShopChat: {

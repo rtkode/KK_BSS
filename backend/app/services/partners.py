@@ -42,6 +42,7 @@ from app.models import (
     User,
 )
 from app.models.supplier import new_id
+from app.services import business_types as btypes
 
 LEVELS = ("off", "view", "full")
 RANK = {"off": 0, "view": 1, "full": 2}
@@ -414,7 +415,7 @@ def onboarding(db: Session, tenant: Tenant, p: TenantProfile | None) -> list[Onb
             .limit(1)
         )
         items.append(OnboardItem("catalogue", "live", selling is not None, False, "tab:catalogues"))
-    if "storefront" in on:
+    if "storefront" in on and (p is None or "retail" in btypes.types_of(p)):
         sf = db.get(Storefront, tenant.id)
         shop_open = bool(sf and sf.enabled and sf.version_id)
         items.append(OnboardItem("shop", "live", shop_open, False, "tab:storefront"))

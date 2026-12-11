@@ -158,7 +158,7 @@ export function PartnerHub({ p, tabs, goTab }: { p: Partner; tabs: readonly stri
       case "details":
         return {
           value: pr.legal_name || p.name,
-          sub: [t(`partners.billing.${pr.billing_model}`), pr.currency, pr.segment ? t(`partners.segment.${pr.segment}`) : null].filter(Boolean).join(" · "),
+          sub: [t(`partners.billing.${pr.billing_model}`), pr.currency, (pr.business_types ?? []).map((x) => t(`partners.segment.${x}`)).join(" + ") || null].filter(Boolean).join(" · "),
           action: p.rights.manage && p.status !== "onboarding" ? { label: t("partners.page.edit"), to: `/network/${p.id}/setup?step=basics` } : undefined,
         };
       case "access":

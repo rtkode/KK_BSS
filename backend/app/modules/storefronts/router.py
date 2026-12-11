@@ -35,6 +35,7 @@ from app.models import (
 )
 from app.models.base import utcnow
 from app.services import audit, customers, partners
+from app.services import business_types as btypes
 from app.services import partner_rates as pr
 from app.services import storefront_templates as tpl
 from app.services import storefronts as svc
@@ -158,6 +159,9 @@ class ShopAccount(BaseModel):
     customer_data: Literal["own", "inherited", "default"]
     # The account's chatbot on the shop's pages (the switch on the shop's card).
     chat: ShopChat
+    # Retail is one of the account's business types: without it the account can't have a shop
+    # (the page shows "not enabled for storefront").
+    retail: bool = True
 
 
 class ShopCheckOut(BaseModel):
@@ -318,6 +322,7 @@ def _shop_account(
         address=svc.addresses(settings, shop, _fallback(request))[0] if shop else None,
         customer_data="default" if owner is None else "own" if owner == t.id else "inherited",
         chat=_chat(db, t, sf),
+        retail=btypes.storefront_allowed(db, t.id),
     )  # fmt: skip
 
 
@@ -334,6 +339,8 @@ def _chat(db: Session, t: Tenant, sf: Storefront | None) -> ShopChat:
 
 def _checks(db: Session, t: Tenant, sf: Storefront | None, on_sale: int) -> list[ShopCheckOut]:
     return [
+        ShopCheckOut(key="retail", label="Retail is one of the account's business types",
+                     done=btypes.storefront_allowed(db, t.id)),
         ShopCheckOut(key="template", label="A template is picked", done=bool(sf and sf.version_id)),
         ShopCheckOut(key="catalogues", label="At least one catalogue is on sale", done=on_sale > 0),
         ShopCheckOut(key="account", label="The account is active", done=is_active_chain(db, t.id)),

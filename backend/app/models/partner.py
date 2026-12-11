@@ -40,6 +40,8 @@ class TenantProfile(TimestampMixin, Base):
     code: Mapped[str] = mapped_column(String(20), nullable=False, unique=True)
     legal_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
     segment: Mapped[str] = mapped_column(String(20), nullable=False, default="retail")
+    # Business types in three layers (services/business_types.py); segment follows them.
+    business_types: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
 
     # Where it operates from, and the markets (countries) it sells in.
     country_iso2: Mapped[str | None] = mapped_column(

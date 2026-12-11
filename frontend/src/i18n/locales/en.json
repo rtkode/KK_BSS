@@ -3366,8 +3366,8 @@
       "under": "Under {name}",
       "partnerText": "Can have its own sub-partners and resellers below it.",
       "resellerText": "Sells to customers. Can't have accounts below it.",
-      "business": "Business type",
-      "businessHint": "What the partner does. Used in reports and to suggest sensible defaults.",
+      "business": "Business types",
+      "businessHint": "What the partner does, in up to three layers. It decides what the partner can use, such as the storefront.",
       "identity": "Name and code",
       "name": "Trading name",
       "nameHint": "The name people know it by.",
@@ -3810,6 +3810,88 @@
     "across": {
       "title": "Across all partners",
       "own": "Your own account"
+    },
+    "btype": {
+      "layer": {
+        "top": "Core business",
+        "second": "Channel",
+        "third": "Storefront"
+      },
+      "layerRule": {
+        "top": "Pick one or both",
+        "second": "Pick one, or none",
+        "third": "Optional"
+      },
+      "short": {
+        "mvno": "Local monthly plans",
+        "travel": "eSIMs/pSIMs for countries, recharges",
+        "mvne": "Supplier selling its own inventory",
+        "wholesale": "Holds inventory, sells to sub-partners",
+        "distributor": "Many resellers sell its inventory",
+        "enterprise": "Own platform for employees",
+        "retail": "Enables the partner's storefront",
+        "affiliate": "Refers customers for a commission"
+      },
+      "long": {
+        "mvno": "MVNO lets the partner's users have local monthly plans: a home-country mobile line with a monthly bundle, renewed every month.",
+        "travel": "Travel is what the platform sells today: eSIMs and pSIMs for countries and regions, plus recharge packages and plans for travellers. Without Retail it has no storefront.",
+        "mvne": "MVNE is for a supplier: it gets a platform to sell its own inventory (SIMs, networks and rates) as a partner on the network.",
+        "wholesale": "Wholesale lets the partner hold its own inventory and sell it on to the sub-partners below it.",
+        "distributor": "Distributor lets the partner have many resellers below it, who sell its inventory to customers.",
+        "enterprise": "Enterprise is for corporates and big firms: their own platform to give lines and plans to their employees.",
+        "retail": "Retail can be added to any mix above. It enables the storefront: the partner's own online shop. Without Retail the storefront stays switched off and is tagged \"Not enabled for storefront\".",
+        "affiliate": "Affiliate partners refer customers and earn a commission. Coming soon: it can't be picked yet."
+      },
+      "gives": {
+        "mvno": "local monthly plans",
+        "travel": "country eSIMs/pSIMs, recharges and plans",
+        "mvne": "sells its own supplier inventory",
+        "wholesale": "inventory to sell on to sub-partners",
+        "distributor": "resellers selling its inventory",
+        "enterprise": "a platform for its employees",
+        "retail": "its own storefront",
+        "affiliate": "referrals for a commission"
+      },
+      "soon": "Coming soon",
+      "notReseller": "Not for resellers",
+      "storefrontOn": "Storefront will be enabled for this partner.",
+      "storefrontOff": "No storefront: tick Retail to enable it.",
+      "storefrontYes": "Storefront enabled",
+      "noStorefront": "Not enabled for storefront",
+      "noStorefrontHint": "Retail isn't one of this partner's business types, so it can't have a shop.",
+      "noStorefrontNote": "This account's business types don't include Retail, so its storefront can't be opened. Add Retail to its business types to enable it.",
+      "editTypes": "Edit business types",
+      "mix": "This partner gets",
+      "needTop": "Pick MVNO, Travel or both.",
+      "noSecond": "No channel picked: sells directly.",
+      "closeShop": "Taking Retail away closes this partner's storefront if it is open. Tick to confirm."
+    },
+    "billFlow": {
+      "node": {
+        "customer": "Customer",
+        "systemGateway": "System gateway",
+        "parent": "Parent account",
+        "sales": "Sales",
+        "invoice": "Invoice",
+        "paysOnTerms": "Paid on terms",
+        "partnerGateway": "Partner's gateway",
+        "wallet": "Partner wallet"
+      },
+      "text": {
+        "prepaid": "Customers pay through the system's payment gateway, so all money comes into the parent account. No wallet.",
+        "postpaid": "Invoices are raised for what the partner sold and paid on its payment terms. Credit limit applies. No wallet.",
+        "wallet": "The partner takes payments with its own gateway; each sale is drawn from the partner's wallet, topped up by the account above."
+      },
+      "fact": {
+        "gatewaySystem": "System gateway",
+        "gatewayPartner": "Partner gateway",
+        "wallet": "Wallet",
+        "credit": "Credit limit",
+        "invoices": "Invoices"
+      },
+      "off": "off",
+      "walletKept": "The partner's wallet is kept for its history but can't be topped up or used once it leaves wallet billing.",
+      "creditPostpaidOnly": "Only for postpaid"
     }
   },
   "dbp": {

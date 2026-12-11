@@ -3634,8 +3634,8 @@
       "under": "Debajo de {name}",
       "partnerText": "Puede tener sus propios sub-partners y revendedores.",
       "resellerText": "Vende a clientes. No puede tener cuentas por debajo.",
-      "business": "Tipo de negocio",
-      "businessHint": "A qué se dedica el partner. Se usa en informes y para proponer valores por defecto.",
+      "business": "Tipos de negocio",
+      "businessHint": "Lo que hace el socio, en hasta tres capas. Decide lo que puede usar, como la tienda.",
       "identity": "Nombre y código",
       "name": "Nombre comercial",
       "nameHint": "El nombre por el que se le conoce.",
@@ -4078,6 +4078,88 @@
     "across": {
       "title": "Todos los socios",
       "own": "Tu propia cuenta"
+    },
+    "btype": {
+      "layer": {
+        "top": "Negocio principal",
+        "second": "Canal",
+        "third": "Tienda"
+      },
+      "layerRule": {
+        "top": "Elige uno o ambos",
+        "second": "Elige uno o ninguno",
+        "third": "Opcional"
+      },
+      "short": {
+        "mvno": "Planes mensuales locales",
+        "travel": "eSIM/pSIM por país, recargas",
+        "mvne": "Proveedor que vende su inventario",
+        "wholesale": "Tiene inventario, vende a subsocios",
+        "distributor": "Muchos revendedores venden su inventario",
+        "enterprise": "Plataforma propia para empleados",
+        "retail": "Habilita la tienda del socio",
+        "affiliate": "Refiere clientes por comisión"
+      },
+      "long": {
+        "mvno": "MVNO permite que los usuarios del socio tengan planes mensuales locales: una línea del país con un paquete mensual que se renueva cada mes.",
+        "travel": "Viajes es lo que vende hoy la plataforma: eSIM y pSIM por países y regiones, más paquetes de recarga y planes para viajeros. Sin Minorista no tiene tienda.",
+        "mvne": "MVNE es para un proveedor: obtiene una plataforma para vender su propio inventario (SIM, redes y tarifas) como socio de la red.",
+        "wholesale": "Mayorista permite que el socio tenga su propio inventario y lo venda a los subsocios que tiene debajo.",
+        "distributor": "Distribuidor permite que el socio tenga muchos revendedores debajo que venden su inventario a los clientes.",
+        "enterprise": "Empresa es para corporaciones y grandes firmas: su propia plataforma para dar líneas y planes a sus empleados.",
+        "retail": "Minorista se puede añadir a cualquier combinación. Habilita la tienda: la tienda en línea del socio. Sin Minorista la tienda queda desactivada y se marca \"Tienda no habilitada\".",
+        "affiliate": "Los afiliados refieren clientes y cobran comisión. Próximamente: aún no se puede elegir."
+      },
+      "gives": {
+        "mvno": "planes mensuales locales",
+        "travel": "eSIM/pSIM por país, recargas y planes",
+        "mvne": "vende su inventario de proveedor",
+        "wholesale": "inventario para vender a subsocios",
+        "distributor": "revendedores que venden su inventario",
+        "enterprise": "una plataforma para sus empleados",
+        "retail": "su propia tienda",
+        "affiliate": "referidos por comisión"
+      },
+      "soon": "Próximamente",
+      "notReseller": "No para revendedores",
+      "storefrontOn": "La tienda se habilitará para este socio.",
+      "storefrontOff": "Sin tienda: marca Minorista para habilitarla.",
+      "storefrontYes": "Tienda habilitada",
+      "noStorefront": "Tienda no habilitada",
+      "noStorefrontHint": "Minorista no es uno de los tipos de negocio de este socio, así que no puede tener tienda.",
+      "noStorefrontNote": "Los tipos de negocio de esta cuenta no incluyen Minorista, así que su tienda no se puede abrir. Añade Minorista a sus tipos de negocio para habilitarla.",
+      "editTypes": "Editar tipos de negocio",
+      "mix": "Este socio obtiene",
+      "needTop": "Elige MVNO, Viajes o ambos.",
+      "noSecond": "Sin canal: vende directamente.",
+      "closeShop": "Quitar Minorista cierra la tienda de este socio si está abierta. Marca para confirmar."
+    },
+    "billFlow": {
+      "node": {
+        "customer": "Cliente",
+        "systemGateway": "Pasarela del sistema",
+        "parent": "Cuenta superior",
+        "sales": "Ventas",
+        "invoice": "Factura",
+        "paysOnTerms": "Pago a plazo",
+        "partnerGateway": "Pasarela del socio",
+        "wallet": "Monedero del socio"
+      },
+      "text": {
+        "prepaid": "Los clientes pagan con la pasarela del sistema, así que todo el dinero llega a la cuenta superior. Sin monedero.",
+        "postpaid": "Se emiten facturas por lo vendido y se pagan según el plazo. Aplica límite de crédito. Sin monedero.",
+        "wallet": "El socio cobra con su propia pasarela; cada venta se descuenta del monedero del socio, que recarga la cuenta superior."
+      },
+      "fact": {
+        "gatewaySystem": "Pasarela del sistema",
+        "gatewayPartner": "Pasarela del socio",
+        "wallet": "Monedero",
+        "credit": "Límite de crédito",
+        "invoices": "Facturas"
+      },
+      "off": "no",
+      "walletKept": "El monedero del socio se conserva por su historial, pero no se puede recargar ni usar fuera de la facturación por monedero.",
+      "creditPostpaidOnly": "Solo para pospago"
     }
   },
   "dbp": {

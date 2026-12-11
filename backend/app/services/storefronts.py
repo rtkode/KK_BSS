@@ -39,6 +39,7 @@ from app.models import (
     TenantType,
     TokenSettings,
 )
+from app.services import business_types as btypes
 from app.services import catalogues as cat
 from app.services import customers
 from app.services import storefront_builder as builder
@@ -91,13 +92,15 @@ def by_host(db: Session, settings: Settings, host: str | None) -> Shop | None:
 
 def is_open(db: Session, shop: Shop) -> bool:
     """Open to customers: switched on, has a template, the account and those above it are active,
-    and the Storefronts module is still on for the account (taking it away closes the shop)."""
+    and the Storefronts module is still on for the account (taking it away closes the shop), and
+    Retail is one of the account's business types."""
     sf = shop.storefront
     return bool(
         sf.enabled
         and sf.version_id
         and is_active_chain(db, shop.tenant.id)
         and module_enabled(db, shop.tenant.id, "storefront")
+        and btypes.storefront_allowed(db, shop.tenant.id)
     )
 
 

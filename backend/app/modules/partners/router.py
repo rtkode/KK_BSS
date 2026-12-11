@@ -37,6 +37,7 @@ from app.models import (
     GeoCountry,
     PartnerRateCard,
     SimCard,
+    Storefront,
     Supplier,
     Tenant,
     TenantModule,
@@ -59,6 +60,7 @@ from app.services import (
     tenants,
     wallets,
 )
+from app.services import business_types as btypes
 from app.services import suppliers as supplier_svc
 from app.services.media import MediaError, media_url, save_image
 from app.services.tenancy import TenantRuleError, ancestor_ids, can_access
@@ -119,6 +121,7 @@ class PartnerRow(BaseModel):
     name: str
     code: str | None
     segment: str | None
+    business_types: list[str] = []
     country_iso2: str | None
     currency: str | None
     status: TenantStatus
@@ -162,6 +165,7 @@ class PartnerProfile(BaseModel):
     code: str | None
     legal_name: str | None
     segment: str | None
+    business_types: list[str] = []
     country_iso2: str | None
     markets: list[str]
     currency: str | None
@@ -310,9 +314,18 @@ class ParentChoice(BaseModel):
     logo_url: str | None = None
 
 
+class BusinessLayer(BaseModel):
+    key: Literal["top", "second", "third"]
+    types: list[str]
+
+
 class PartnerOptions(BaseModel):
     parents: list[ParentChoice]
     segments: list[str]
+    # Business types by layer; "soon" ones are shown but can't be picked yet.
+    business_layers: list[BusinessLayer] = []
+    business_soon: list[str] = []
+    not_for_resellers: list[str] = []
     billing_models: list[str]
     contact_roles: list[str]
 
@@ -320,7 +333,12 @@ class PartnerOptions(BaseModel):
 class BasicsIn(BaseModel):
     parent_id: uuid.UUID | None = None  # creation only
     type: Literal["partner", "reseller"] = "partner"  # creation only
-    segment: Segment
+    # Business types in three layers (services/business_types.py). Left out: the old single
+    # segment is used instead (older clients).
+    business_types: list[str] | None = Field(default=None, max_length=10)
+    segment: Segment | None = None
+    # Taking Retail away closes the account's shop: 409 ["confirm_storefront_off"] until true.
+    confirm_storefront_off: bool = False
     name: str = Field(min_length=2, max_length=200)
     code: str = Field(min_length=2, max_length=20)
     legal_name: str | None = Field(default=None, max_length=200)
@@ -465,7 +483,8 @@ def _profile(db: Session, t: Tenant, *, create: bool = False) -> TenantProfile |
         p = TenantProfile(
             tenant_id=t.id,
             code=code,
-            segment="retail",
+            segment="travel",
+            business_types=["travel", "retail"],
             markets=[],
             contacts=[],
             billing_model="prepaid",
@@ -482,6 +501,7 @@ def _profile_out(p: TenantProfile | None) -> PartnerProfile:
             code=None,
             legal_name=None,
             segment=None,
+            business_types=[],
             country_iso2=None,
             markets=[],
             currency=None,
@@ -517,6 +537,7 @@ def _profile_out(p: TenantProfile | None) -> PartnerProfile:
         code=p.code,
         legal_name=p.legal_name,
         segment=p.segment,
+        business_types=btypes.types_of(p),
         country_iso2=p.country_iso2,
         markets=list(p.markets or []),
         currency=p.currency,
@@ -768,6 +789,18 @@ def _bad(msg: str) -> HTTPException:
     return HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, [msg])
 
 
+def _business_types(form: BasicsIn, *, reseller: bool) -> list[str]:
+    try:
+        if form.business_types is not None:
+            return btypes.clean(form.business_types, reseller=reseller)
+        if form.segment is None:
+            raise btypes.BusinessTypeError("Pick the partner's business types.")
+        return btypes.from_segment(form.segment, has_shop=form.segment == "retail",
+                                   reseller=reseller)  # fmt: skip
+    except btypes.BusinessTypeError as exc:
+        raise _bad(str(exc)) from None
+
+
 def _record(
     db: Session,
     meta: Any,
@@ -819,6 +852,12 @@ def options(db: DbDep, ctx: ViewCtx) -> PartnerOptions:
     return PartnerOptions(
         parents=parents,
         segments=list(SEGMENTS),
+        business_layers=[
+            BusinessLayer(key=k, types=list(v))
+            for k, v in btypes.LAYERS.items()
+        ],
+        business_soon=list(btypes.SOON),
+        not_for_resellers=list(btypes.NOT_FOR_RESELLERS),
         billing_models=list(BILLING_MODELS),
         contact_roles=list(CONTACT_ROLES),
     )
@@ -888,6 +927,7 @@ def list_partners(db: DbDep, ctx: ViewCtx) -> PartnerList:
                 name=t.name,
                 code=p.code if p else None,
                 segment=p.segment if p else None,
+                business_types=btypes.types_of(p),
                 country_iso2=p.country_iso2 if p else None,
                 currency=p.currency if p else None,
                 status=t.status,
@@ -938,6 +978,7 @@ def list_partners(db: DbDep, ctx: ViewCtx) -> PartnerList:
 def start_partner(form: BasicsIn, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> PartnerDetail:
     """Step 1: create the account in onboarding status. Nobody can sign in to it yet."""
     parent = tenant_in_scope(db, ctx, form.parent_id)
+    types = _business_types(form, reseller=form.type == "reseller")
     if parent.status is TenantStatus.SUSPENDED:
         raise _bad("The account above is suspended.")
     if not tenants.module_enabled(db, parent.id, "tenants"):
@@ -963,7 +1004,8 @@ def start_partner(form: BasicsIn, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> P
             tenant_id=child.id,
             code=form.code,
             legal_name=form.legal_name,
-            segment=form.segment,
+            segment=btypes.segment_of(types),
+            business_types=types,
             # Start from the parent's country and currency: partners mostly sell where it does.
             country_iso2=pp.country_iso2 if pp else None,
             currency=pp.currency if pp else None,
@@ -987,6 +1029,7 @@ def start_partner(form: BasicsIn, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> P
             "code": form.code,
             "type": child.type.value,
             "parent_id": str(parent.id),
+            "business_types": types,
         },
     )
     return _detail(db, ctx, child)
@@ -1008,11 +1051,23 @@ def save_basics(
         select(TenantProfile.tenant_id).where(TenantProfile.code == form.code)
     ):
         raise HTTPException(status.HTTP_409_CONFLICT, ["That partner code is already used."])
-    t.name, p.code, p.segment = form.name.strip(), form.code, form.segment
+    types = _business_types(form, reseller=t.type is TenantType.RESELLER)
+    was = btypes.types_of(p)
+    shop = db.get(Storefront, t.id)
+    closing = "retail" in was and "retail" not in types and shop is not None and shop.enabled
+    if closing and not form.confirm_storefront_off:
+        raise HTTPException(status.HTTP_409_CONFLICT, ["confirm_storefront_off"])
+    t.name, p.code = form.name.strip(), form.code
+    p.business_types, p.segment = types, btypes.segment_of(types)
     if form.legal_name is not None:
         p.legal_name = form.legal_name
+    if closing and shop is not None:
+        shop.enabled = False
+        shop.updated_by = ctx.user.email
+        _record(db, meta, ctx, t, "storefront.close", {"reason": "retail_removed"})
     _bump(p, "basics")
-    _record(db, meta, ctx, t, "partner.updated", {"step": "basics"})
+    _record(db, meta, ctx, t, "partner.updated",
+            {"step": "basics", "business_types": types, "previous": was})  # fmt: skip
     db.flush()
     return _detail(db, ctx, t)
 
@@ -1076,6 +1131,9 @@ def save_commercial(
     was = p.billing_model
     for k, v in form.model_dump().items():
         setattr(p, k, str(v) if k == "billing_email" and v else v)
+    # Only postpaid buys on credit: a credit limit means nothing for prepaid or wallet billing.
+    if p.billing_model != "postpaid":
+        p.credit_limit = None
     if p.billing_model == "wallet":
         _open_wallet(db, ctx, t)
         if was != "wallet":

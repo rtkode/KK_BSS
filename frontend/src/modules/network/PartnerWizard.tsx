@@ -9,12 +9,13 @@ import { PageHeader } from "@/app/AdminLayout";
 import { useCatalog } from "@/i18n/catalog";
 import { LANGUAGES, useT } from "@/i18n";
 import { Alert, Button, Card, Field, SecretOnce, Select, Spinner, cx } from "@/ui";
+import { BillingModelPicker, BusinessTypeChips, BusinessTypePicker, NOT_FOR_RESELLERS, NoStorefrontTag, typesProblem } from "./BusinessTypes";
 import { MarketsPicker, marketsSummary } from "./MarketsPicker";
 import { PartnerRatesPanel } from "./PartnerRatesPanel";
 import { useSupplierSave } from "./supplierRemoval";
 import { Flag, useCountries, useGeoNames, type Country } from "@/modules/geo/geo";
 import {
-  BILLING, CONTACT_ROLES, LevelPicker, PartnerLogo, PartnerLogoField, SEGMENTS, STEPS, nul, partnerKeys, uploadPartnerLogo, usePartner, usePartnerOptions, v,
+  BILLING, CONTACT_ROLES, LevelPicker, PartnerLogo, PartnerLogoField, STEPS, nul, partnerKeys, uploadPartnerLogo, usePartner, usePartnerOptions, v,
   type Level, type Partner, type StepKey,
 } from "./partners";
 
@@ -192,7 +193,12 @@ function BasicsStep({ p, index, onNext, onBack }: { p: Partner | undefined; inde
   const [search] = useSearchParams();
   const [parentId, setParentId] = useState(p?.parent_id ?? search.get("parent") ?? "");
   const [type, setType] = useState<"partner" | "reseller">(p?.type === "reseller" ? "reseller" : "partner");
-  const [f, setF] = useState({ name: v(p?.name), code: v(p?.profile.code), legal_name: v(p?.profile.legal_name), segment: p?.profile.segment ?? "mvno" });
+  const [f, setF] = useState({ name: v(p?.name), code: v(p?.profile.code), legal_name: v(p?.profile.legal_name) });
+  const [types, setTypes] = useState<string[]>(p?.profile.business_types?.length ? p.profile.business_types : ["travel", "retail"]);
+  const [closeShop, setCloseShop] = useState(false);
+  // Taking Retail away closes the partner's shop: ask for a tick first.
+  const shopClosing = !!p && (p.profile.business_types ?? []).includes("retail") && !types.includes("retail");
+  const problem = typesProblem(types);
   const [codeTouched, setCodeTouched] = useState(!!p);
   const [logo, setLogo] = useState<File | null>(null);
   const set = <K extends keyof typeof f>(k: K, val: (typeof f)[K]) => setF((x) => ({ ...x, [k]: val }));
@@ -200,7 +206,7 @@ function BasicsStep({ p, index, onNext, onBack }: { p: Partner | undefined; inde
   const parent = parents.find((x) => x.id === (parentId || parents[0]?.id));
   const save = useMutation({
     mutationFn: () => {
-      const body: Schemas["BasicsIn"] = { ...f, segment: f.segment as Schemas["BasicsIn"]["segment"], legal_name: nul(f.legal_name), type, parent_id: parentId || parents[0]?.id || null };
+      const body: Schemas["BasicsIn"] = { ...f, business_types: types, legal_name: nul(f.legal_name), type, parent_id: parentId || parents[0]?.id || null, confirm_storefront_off: closeShop };
       return p
         ? call(api.PUT("/api/v1/partners/{tenant_id}/basics", { params: { path: { tenant_id: p.id } }, body }))
         : call(api.POST("/api/v1/partners", { body })).then(async (made) => {
@@ -218,7 +224,7 @@ function BasicsStep({ p, index, onNext, onBack }: { p: Partner | undefined; inde
   });
 
   return (
-    <StepCard title={t("partners.steps.basics.title")} intro={t("partners.steps.basics.intro")} onSubmit={() => save.mutate()}
+    <StepCard title={t("partners.steps.basics.title")} intro={t("partners.steps.basics.intro")} onSubmit={() => { if (!problem) save.mutate(); }}
       footer={<Footer index={index} busy={save.isPending} error={save.error} onBack={onBack} label={p ? undefined : t("partners.wizard.start")} />}>
       <Section title={t("partners.basics.place")} hint={t("partners.basics.placeHint")}>
         {p ? (
@@ -230,22 +236,21 @@ function BasicsStep({ p, index, onNext, onBack }: { p: Partner | undefined; inde
             <div className="grid gap-3 sm:grid-cols-2">
               <ChoiceCard on={type === "partner"} onClick={() => setType("partner")} icon={<Building2 className="size-5" />}
                 title={parent && parent.type === "partner" ? t("partners.tier.sub_partner") : t("partners.tier.partner")} text={t("partners.basics.partnerText")} />
-              <ChoiceCard on={type === "reseller"} onClick={() => { setType("reseller"); if (f.segment === "mvno" || f.segment === "mvne") set("segment", "retail"); }}
+              <ChoiceCard on={type === "reseller"} onClick={() => { setType("reseller"); setTypes((x) => x.filter((k) => !NOT_FOR_RESELLERS.includes(k))); }}
                 icon={<Store className="size-5" />} title={t("partners.tier.reseller")} text={t("partners.basics.resellerText")} />
             </div>
           </>
         )}
       </Section>
       <Section title={t("partners.basics.business")} hint={t("partners.basics.businessHint")}>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {SEGMENTS.map((s) => (
-            <button key={s} type="button" aria-pressed={f.segment === s} onClick={() => set("segment", s)}
-              className={cx("rounded-xl border px-3 py-2 text-left transition", f.segment === s ? "border-brand bg-brand/5 ring-2 ring-brand/20" : "border-slate-200 hover:border-slate-300")}>
-              <span className="block text-sm font-semibold text-slate-900">{t(`partners.segment.${s}`)}</span>
-              <span className="block text-[11px] leading-snug text-slate-500">{t(`partners.segmentHint.${s}`)}</span>
-            </button>
-          ))}
-        </div>
+        <BusinessTypePicker value={types} onChange={setTypes} reseller={type === "reseller"} />
+        {problem && <Alert>{t(`partners.btype.${problem}`)}</Alert>}
+        {shopClosing && (
+          <label className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-900 ring-1 ring-amber-200">
+            <input type="checkbox" className="mt-0.5" required checked={closeShop} onChange={(e) => setCloseShop(e.target.checked)} />
+            <span>{t("partners.btype.closeShop")}</span>
+          </label>
+        )}
       </Section>
       <Section title={t("partners.basics.identity")}>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -400,7 +405,7 @@ function CommercialStep({ p, index, onNext, onBack }: StepProps) {
   const save = useSave(p, () => call(api.PUT("/api/v1/partners/{tenant_id}/commercial", {
     params: { path: { tenant_id: p.id } },
     body: {
-      billing_model: f.billing_model, billing_email: nul(f.billing_email), credit_limit: nul(f.credit_limit.replace(",", ".")),
+      billing_model: f.billing_model, billing_email: nul(f.billing_email), credit_limit: f.billing_model === "postpaid" ? nul(f.credit_limit.replace(",", ".")) : null,
       payment_terms_days: f.payment_terms_days ? Number(f.payment_terms_days) : null, commission_pct: nul(f.commission_pct.replace(",", ".")),
       contract_start: nul(f.contract_start), contract_end: nul(f.contract_end), notes: nul(f.notes),
     } as Schemas["CommercialIn"],
@@ -411,14 +416,12 @@ function CommercialStep({ p, index, onNext, onBack }: StepProps) {
     <StepCard title={t("partners.steps.commercial.title")} intro={t("partners.steps.commercial.intro")} onSubmit={() => save.mutate()}
       footer={<Footer index={index} busy={save.isPending} error={save.error} onBack={onBack} />}>
       <Section title={t("partners.commercial.billing")}>
+        <BillingModelPicker value={f.billing_model} onChange={(b) => set("billing_model", b)} />
+        {pr.billing_model === "wallet" && f.billing_model !== "wallet" && <Alert tone="info">{t("partners.billFlow.walletKept")}</Alert>}
         <div className="grid gap-3 sm:grid-cols-3">
-          {BILLING.map((b) => (
-            <ChoiceCard key={b} on={f.billing_model === b} onClick={() => set("billing_model", b)} title={t(`partners.billing.${b}`)} text={t(`partners.billingHint.${b}`)} />
-          ))}
-        </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Field label={t("partners.commercial.creditLimit")} hint={cur ? t("partners.commercial.inCurrency", { currency: cur }) : undefined} inputMode="decimal"
-            value={f.credit_limit} onChange={(e) => set("credit_limit", e.target.value)} placeholder="0.00" />
+          <Field label={t("partners.commercial.creditLimit")} inputMode="decimal" disabled={f.billing_model !== "postpaid"}
+            hint={f.billing_model !== "postpaid" ? t("partners.billFlow.creditPostpaidOnly") : cur ? t("partners.commercial.inCurrency", { currency: cur }) : undefined}
+            value={f.billing_model === "postpaid" ? f.credit_limit : ""} onChange={(e) => set("credit_limit", e.target.value)} placeholder="0.00" />
           <div>
             <Field label={`${t("partners.commercial.terms")}${f.billing_model === "postpaid" ? " *" : ""}`} inputMode="numeric" value={f.payment_terms_days}
               required={f.billing_model === "postpaid"} onChange={(e) => set("payment_terms_days", e.target.value.replace(/\D/g, ""))} />
@@ -802,7 +805,7 @@ function ReviewStep({ p, index, onBack, goTo }: StepProps) {
         </ul>
       </Card>
       {block("basics", [[t("partners.basics.name"), p.name], [t("partners.basics.code"), <span className="font-mono">{pr.code}</span>],
-        [t("partners.review.tier"), t(`partners.tier.${p.type === "reseller" ? "reseller" : "partner"}`)], [t("partners.review.segment"), pr.segment ? t(`partners.segment.${pr.segment}`) : ""],
+        [t("partners.review.tier"), t(`partners.tier.${p.type === "reseller" ? "reseller" : "partner"}`)], [t("partners.review.segment"), <span className="inline-flex flex-wrap justify-end gap-1"><BusinessTypeChips types={pr.business_types ?? []} />{!(pr.business_types ?? []).includes("retail") && <NoStorefrontTag />}</span>],
         [t("partners.basics.parent"), p.parent_name ?? ""]])}
       {block("market", [[t("partners.market.country"), country ? <span className="inline-flex items-center gap-1.5"><Flag iso2={country.iso2} className="h-3 w-4 rounded-[2px]" />{name(country)}</span> : ""],
         [t("partners.market.currency"), pr.currency ?? ""], [t("partners.market.timezone"), pr.timezone ?? ""],

@@ -30066,19 +30066,46 @@
             "title": "Type",
             "default": "partner"
           },
+          "business_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Types"
+          },
           "segment": {
-            "type": "string",
-            "enum": [
-              "mvno",
-              "mvne",
-              "wholesale",
-              "distributor",
-              "retail",
-              "travel",
-              "enterprise",
-              "affiliate"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "mvno",
+                  "mvne",
+                  "wholesale",
+                  "distributor",
+                  "retail",
+                  "travel",
+                  "enterprise",
+                  "affiliate"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ],
             "title": "Segment"
+          },
+          "confirm_storefront_off": {
+            "type": "boolean",
+            "title": "Confirm Storefront Off",
+            "default": false
           },
           "name": {
             "type": "string",
@@ -30107,7 +30134,6 @@
         },
         "type": "object",
         "required": [
-          "segment",
           "name",
           "code"
         ],
@@ -32521,6 +32547,32 @@
           "value"
         ],
         "title": "BundleRule"
+      },
+      "BusinessLayer": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "top",
+              "second",
+              "third"
+            ],
+            "title": "Key"
+          },
+          "types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Types"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "types"
+        ],
+        "title": "BusinessLayer"
       },
       "CallDetail": {
         "properties": {
@@ -51416,6 +51468,30 @@
             "type": "array",
             "title": "Segments"
           },
+          "business_layers": {
+            "items": {
+              "$ref": "#/components/schemas/BusinessLayer"
+            },
+            "type": "array",
+            "title": "Business Layers",
+            "default": []
+          },
+          "business_soon": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Business Soon",
+            "default": []
+          },
+          "not_for_resellers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Not For Resellers",
+            "default": []
+          },
           "billing_models": {
             "items": {
               "type": "string"
@@ -51474,6 +51550,14 @@
               }
             ],
             "title": "Segment"
+          },
+          "business_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Business Types",
+            "default": []
           },
           "country_iso2": {
             "anyOf": [
@@ -51904,6 +51988,14 @@
               }
             ],
             "title": "Segment"
+          },
+          "business_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Business Types",
+            "default": []
           },
           "country_iso2": {
             "anyOf": [
@@ -61059,6 +61151,11 @@
           },
           "chat": {
             "$ref": "#/components/schemas/ShopChat"
+          },
+          "retail": {
+            "type": "boolean",
+            "title": "Retail",
+            "default": true
           }
         },
         "type": "object",
