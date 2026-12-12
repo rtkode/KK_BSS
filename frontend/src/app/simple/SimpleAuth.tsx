@@ -29,10 +29,19 @@ export function SimpleAuthLayout({ branding, title, subtitle, children, dark }: 
   const th = dark ? themeDef(dark) : null;
   const brand = branding?.primary_color;
   const style = th && !(brand && visibleOnDark(brand)) ? ({ "--brand-primary": th.accent } as CSSProperties) : undefined;
+  // The account's sign-in changes (Settings > Appearance) apply here too: no box, the logo's
+  // place and size, and a heading or line left off (the form then passes none).
+  const c = branding?.login_custom;
+  const boxed = c?.frame !== "none";
+  const logo = c?.logo_position ?? "style";
+  const markSize = ({ style: "lg", small: "sm", medium: "md", large: "lg", xlarge: "xl" } as const)[c?.logo_size ?? "style"];
+  const mark = <BrandMark branding={branding} size={markSize} />;
   return (
     <div data-theme={th?.id} data-mode={th ? "dark" : undefined} style={style} className="text-slate-900">
       <div data-simple-auth className="simple-auth app-canvas simple-canvas relative flex min-h-dvh flex-col items-center overflow-hidden px-4 pb-6 pt-8 sm:px-6">
-        <header className="flex w-full max-w-[480px] justify-center pt-2 sm:pt-4"><BrandMark branding={branding} size="lg" /></header>
+        <header className={cx("flex min-h-[3rem] w-full pt-2 sm:pt-4", logo === "top_left" ? "max-w-6xl justify-start" : "max-w-[480px] justify-center")}>
+          {logo !== "hidden" && logo !== "above_form" && mark}
+        </header>
         <main className="flex w-full flex-1 flex-col items-center justify-center py-8">
           <div aria-hidden className="mb-7 flex items-end justify-center gap-2.5 sm:gap-3">
             {BADGES.map(({ icon: Icon, hue }, n) => (
@@ -42,11 +51,14 @@ export function SimpleAuthLayout({ branding, title, subtitle, children, dark }: 
               </span>
             ))}
           </div>
-          <div className="w-full max-w-[460px] text-center">
-            <h1 className="font-display text-[2.1rem] leading-tight tracking-tight text-slate-900 sm:text-[2.5rem]">{title ?? t("simple.signinTitle")}</h1>
-            {(subtitle ?? branding?.login_subtitle) && <p className="mx-auto mt-2.5 max-w-sm text-lg leading-snug text-slate-500">{subtitle ?? branding?.login_subtitle}</p>}
-          </div>
-          <div className="simple-auth-card mt-8 w-full max-w-[460px] p-6 sm:p-9">
+          {logo === "above_form" && <div className="mb-6 flex justify-center">{mark}</div>}
+          {(title || subtitle) && (
+            <div className="w-full max-w-[460px] text-center">
+              {title && <h1 className="font-display text-[2.1rem] leading-tight tracking-tight text-slate-900 sm:text-[2.5rem]">{title}</h1>}
+              {subtitle && <p className={cx("mx-auto max-w-sm text-lg leading-snug text-slate-500", title && "mt-2.5")}>{subtitle}</p>}
+            </div>
+          )}
+          <div className={cx("w-full max-w-[460px]", (title || subtitle) && "mt-8", boxed ? "simple-auth-card p-6 sm:p-9" : "simple-auth-bare")}>
             {children}
             <p className="mt-7 flex items-center justify-center gap-2 text-sm text-slate-500">
               <span aria-hidden className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_0_4px_color-mix(in_oklab,var(--color-emerald-500)_20%,transparent)]" />
