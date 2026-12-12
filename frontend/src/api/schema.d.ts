@@ -4680,6 +4680,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/billing/rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rate
+         * @description Rate a month's usage and fixed charges now (it also runs after every CDR import).
+         */
+        post: operations["rate_api_v1_billing_rate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Summary
+         * @description What the caller's account owes on usage and fixed charges for a month (to the account
+         *     above, or to suppliers for the platform), and what each account below owes it.
+         */
+        get: operations["summary_api_v1_billing_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exceptions
+         * @description What stops a month's invoices: usage with no rate, and (platform) unmatched usage.
+         */
+        get: operations["exceptions_api_v1_billing_exceptions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partners/{tenant_id}/hub": {
         parameters: {
             query?: never;
@@ -7771,6 +7832,26 @@ export interface paths {
         get: operations["get_customer_api_v1_customers__customer_id__get"];
         /** Update Customer */
         put: operations["update_customer_api_v1_customers__customer_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{customer_id}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Customer Usage
+         * @description The customer's usage per plan (supplier CDRs) and what the selling account owes on it.
+         */
+        get: operations["customer_usage_api_v1_customers__customer_id__usage_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -13144,6 +13225,31 @@ export interface components {
             /** Count */
             count: number;
         };
+        /** Counterparty */
+        Counterparty: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "payable" | "receivable";
+            /** Party Id */
+            party_id: string;
+            /** Party Name */
+            party_name: string;
+            /**
+             * Party Kind
+             * @enum {string}
+             */
+            party_kind: "account" | "supplier";
+            /** Currency */
+            currency: string;
+            /** Amount */
+            amount: number;
+            /** Missing */
+            missing: number;
+            /** Lines */
+            lines: components["schemas"]["Line"][];
+        };
         /** CountryDetail */
         CountryDetail: {
             /** Iso2 */
@@ -14389,6 +14495,17 @@ export interface components {
             /** Link */
             link?: string | null;
         };
+        /** ExceptionsOut */
+        ExceptionsOut: {
+            /** Period */
+            period: string;
+            /** Missing Rates */
+            missing_rates: components["schemas"]["MissingRate"][];
+            /** Unmatched */
+            unmatched: components["schemas"]["Unmatched"][];
+            /** Unrated */
+            unrated: number;
+        };
         /** ExchangeOut */
         ExchangeOut: {
             /** Label */
@@ -14539,6 +14656,17 @@ export interface components {
             downloaded_at: string | null;
             /** Imported At */
             imported_at: string | null;
+            /** Rated Cost */
+            rated_cost?: number | null;
+            /** Rated Billed */
+            rated_billed?: number | null;
+            /**
+             * Rated Missing
+             * @default 0
+             */
+            rated_missing: number;
+            /** Rated Currency */
+            rated_currency?: string | null;
         };
         /** FilesPage */
         FilesPage: {
@@ -16062,6 +16190,19 @@ export interface components {
             /** Users */
             users: number;
         };
+        /** Line */
+        Line: {
+            /** Kind */
+            kind: string;
+            /** Unit */
+            unit: string;
+            /** Quantity */
+            quantity: number;
+            /** Amount */
+            amount: number;
+            /** Missing */
+            missing: number;
+        };
         /** LineForm */
         LineForm: {
             /** Data Per Mb */
@@ -16547,6 +16688,23 @@ export interface components {
             secret: string;
             /** Otpauth Uri */
             otpauth_uri: string;
+        };
+        /** MissingRate */
+        MissingRate: {
+            /** Level */
+            level: number;
+            /** Payer Id */
+            payer_id: string;
+            /** Payer Name */
+            payer_name: string;
+            /** Kind */
+            kind: string;
+            /** Country Iso2 */
+            country_iso2: string | null;
+            /** Records */
+            records: number;
+            /** Note */
+            note: string | null;
         };
         /** ModuleAccess */
         ModuleAccess: {
@@ -17664,6 +17822,35 @@ export interface components {
             /** Currency */
             currency?: string | null;
         };
+        /** PlanUsageOut */
+        PlanUsageOut: {
+            /** Service Id */
+            service_id: string;
+            /** Plan */
+            plan: string;
+            /** Iccid */
+            iccid: string | null;
+            /** Status */
+            status: string;
+            /** Records */
+            records: number;
+            /** Mb */
+            mb: number;
+            /** Minutes */
+            minutes: number;
+            /** Sms */
+            sms: number;
+            /** Countries */
+            countries: string[];
+            /** Usage Amount */
+            usage_amount: number;
+            /** Fixed Amount */
+            fixed_amount: number;
+            /** Currency */
+            currency: string | null;
+            /** Last Used At */
+            last_used_at: string | null;
+        };
         /** PlansIn */
         PlansIn: {
             /** Changes */
@@ -18586,22 +18773,6 @@ export interface components {
             /** Columns */
             columns?: components["schemas"]["FileColumn"][];
         };
-        /** RateIn */
-        RateIn: {
-            /** Token */
-            token: string;
-            /** Preview */
-            preview?: string | null;
-            /**
-             * After
-             * @default 0
-             */
-            after: number;
-            /** Rating */
-            rating: number;
-            /** Comment */
-            comment?: string | null;
-        };
         /** RateLineOut */
         RateLineOut: {
             /** Data Per Mb */
@@ -18638,6 +18809,23 @@ export interface components {
              * @default false
              */
             left_out: boolean;
+        };
+        /** RateOut */
+        RateOut: {
+            /** Usage Rated */
+            usage_rated: number;
+            /** Rows */
+            rows: number;
+            /** Missing */
+            missing: number;
+            /** Unattributed */
+            unattributed: number;
+            /** Voided */
+            voided: number;
+            /** Adjustments */
+            adjustments: number;
+            /** Fixed Rows */
+            fixed_rows: number;
         };
         /** RateValues */
         RateValues: {
@@ -18691,6 +18879,15 @@ export interface components {
         };
         /** RecordOut */
         RecordOut: {
+            /** Rated Cost */
+            rated_cost?: number | null;
+            /** Rated Billed */
+            rated_billed?: number | null;
+            /**
+             * Rated Missing
+             * @default 0
+             */
+            rated_missing: number;
             /** Id */
             id: string;
             /** Supplier Id */
@@ -21196,6 +21393,13 @@ export interface components {
             /** Fixed Rating */
             fixed_rating: number | null;
         };
+        /** SummaryOut */
+        SummaryOut: {
+            /** Period */
+            period: string;
+            /** Counterparties */
+            counterparties: components["schemas"]["Counterparty"][];
+        };
         /** SupplierCheck */
         SupplierCheck: {
             /** Key */
@@ -23003,6 +23207,17 @@ export interface components {
             /** Voice Mt */
             voice_mt?: number | null;
         };
+        /** Unmatched */
+        Unmatched: {
+            /** Supplier Id */
+            supplier_id: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Records */
+            records: number;
+            /** Mb */
+            mb: number;
+        };
         /** UnsubscribeRow */
         UnsubscribeRow: {
             /**
@@ -23782,6 +23997,11 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** RateIn */
+        app__modules__billing__router__RateIn: {
+            /** Period */
+            period: string;
+        };
         /** KillIn */
         app__modules__catalogues__router__KillIn: {
             /** Name */
@@ -23983,6 +24203,22 @@ export interface components {
             totals: components["schemas"]["Totals"];
             /** Currency */
             currency: string | null;
+        };
+        /** RateIn */
+        app__modules__service__public__RateIn: {
+            /** Token */
+            token: string;
+            /** Preview */
+            preview?: string | null;
+            /**
+             * After
+             * @default 0
+             */
+            after: number;
+            /** Rating */
+            rating: number;
+            /** Comment */
+            comment?: string | null;
         };
         /** CategoryIn */
         app__modules__service__tickets__CategoryIn: {
@@ -33190,6 +33426,101 @@ export interface operations {
             };
         };
     };
+    rate_api_v1_billing_rate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__billing__router__RateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    summary_api_v1_billing_summary_get: {
+        parameters: {
+            query: {
+                period: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exceptions_api_v1_billing_exceptions_get: {
+        parameters: {
+            query: {
+                period: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExceptionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     partner_hub_api_v1_partners__tenant_id__hub_get: {
         parameters: {
             query?: never;
@@ -39782,6 +40113,37 @@ export interface operations {
             };
         };
     };
+    customer_usage_api_v1_customers__customer_id__usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanUsageOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     review_kyc_api_v1_customers__customer_id__kyc_post: {
         parameters: {
             query?: never;
@@ -41263,7 +41625,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RateIn"];
+                "application/json": components["schemas"]["app__modules__service__public__RateIn"];
             };
         };
         responses: {

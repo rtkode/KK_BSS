@@ -6,6 +6,7 @@ from app.models.automation import (
     AutomationSettings,
 )
 from app.models.base import Base
+from app.models.billing import RatedCharge
 from app.models.campaign import (
     Campaign,
     CampaignAsset,
@@ -166,6 +167,7 @@ __all__ = [
     "PromoCode",
     "PromoRedemption",
     "Promotion",
+    "RatedCharge",
     "Role",
     "RolePermission",
     "S2PProfileCountry",

@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Ban, Eye, Pencil, ShieldCheck, ShieldX } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -39,6 +39,7 @@ export function CustomerPage() {
             <h2 className="mb-2 text-sm font-semibold text-slate-800">{t("customers.servicesTitle")}</h2>
             <ServiceTable rows={c.services} />
           </div>
+          <Usage customerId={c.id} />
           <Orders c={c} />
           <CustomerTokensCard customerId={c.id} />
           <Emails c={c} />
@@ -145,6 +146,47 @@ function Orders({ c }: { c: CustomerDetail }) {
               <td className="py-2 pr-4"><Badge tone={o.status === "paid" ? "green" : o.status === "pending" ? "slate" : "amber"}>{o.status}</Badge></td>
               <td className="py-2">{o.fulfilment ? <Badge tone={o.fulfilment === "delivered" ? "green" : o.fulfilment === "cancelled" ? "red" : "amber"}>{t(`customers.fulfilment.${o.fulfilment}`)}</Badge> : "—"}
                 {o.fulfilment_note && <div className="mt-1 text-xs text-slate-500">{o.fulfilment_note}</div>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Card>
+  );
+}
+
+/** Usage per plan from the supplier's CDRs, and what the selling account owes on it. */
+function Usage({ customerId }: { customerId: string }) {
+  const t = useT();
+  const q = useQuery({
+    queryKey: ["customers", customerId, "usage"],
+    queryFn: () => call(api.GET("/api/v1/customers/{customer_id}/usage", { params: { path: { customer_id: customerId } } })),
+  });
+  const rows = (q.data ?? []).filter((u) => u.records > 0 || u.fixed_amount > 0);
+  const amt = (v: number, cur: string | null | undefined) => `${v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 })}${cur ? ` ${cur}` : ""}`;
+  return (
+    <Card title={t("customers.usage.title")}>
+      <p className="mb-3 text-xs text-slate-500">{t("customers.usage.hint")}</p>
+      <table className="w-full text-sm">
+        <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+          <tr>
+            <th className="py-2 pr-4">{t("customers.col.plan")}</th>
+            <th className="py-2 pr-4 text-right">{t("customers.usage.data")}</th>
+            <th className="py-2 pr-4 text-right">{t("customers.usage.voiceSms")}</th>
+            <th className="py-2 pr-4">{t("customers.usage.where")}</th>
+            <th className="py-2 pr-4 text-right">{t("customers.usage.usageAmount")}</th>
+            <th className="py-2 text-right">{t("customers.usage.fixedAmount")}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100">
+          {q.isPending ? <EmptyRow cols={6}><Spinner /></EmptyRow> : rows.length === 0 ? <EmptyRow cols={6}>{t("customers.usage.none")}</EmptyRow> : rows.map((u) => (
+            <tr key={u.service_id}>
+              <td className="py-2 pr-4"><div className="font-medium text-slate-800">{u.plan}</div><div className="font-mono text-xs text-slate-500">{u.iccid ?? "—"}</div></td>
+              <td className="py-2 pr-4 text-right tabular-nums">{u.mb >= 1024 ? `${(u.mb / 1024).toFixed(2)} GB` : `${u.mb.toFixed(1)} MB`}
+                {u.last_used_at && <div className="text-xs text-slate-500">{fmtDate(u.last_used_at)}</div>}</td>
+              <td className="py-2 pr-4 text-right tabular-nums text-slate-700">{t("customers.usage.minSms", { min: u.minutes, sms: u.sms })}</td>
+              <td className="py-2 pr-4 text-slate-700">{u.countries.join(", ") || "—"}</td>
+              <td className="py-2 pr-4 text-right tabular-nums text-slate-800">{amt(u.usage_amount, u.currency)}</td>
+              <td className="py-2 text-right tabular-nums text-slate-600">{amt(u.fixed_amount, u.currency)}</td>
             </tr>
           ))}
         </tbody>

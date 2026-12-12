@@ -211,6 +211,10 @@ class CustomerService(TimestampMixin, Base):
     # The id the supplier gave this plan when it was put on the SIM (ActiveAddonID in its
     # CDRs): ICCID + this is unique, and links usage records to the plan.
     supplier_addon_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    # The commercial chain when the plan was sold: the selling account first, then every account
+    # above it up to (not including) the platform, as id strings. Usage on the plan is billed
+    # along this chain, so moving a partner later never changes who paid whom (services/rating).
+    chain: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     # Usage, once a supplier's usage feed reports it.
     data_used_mb: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
     voice_used_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)

@@ -43,7 +43,7 @@ from app.models import Customer, CustomerService, MailLog, StoreOrder, Tenant
 from app.models.base import utcnow
 from app.models.customer import CUSTOMER_FIELDS, KYC_DOCUMENTS, SERVICE_STATUSES
 from app.models.platform import TenantType
-from app.services import audit, customer_auth, geoip, partners
+from app.services import audit, customer_auth, geoip, partners, rating
 from app.services import customers as svc
 from app.services import fulfilment as ful
 
@@ -659,6 +659,37 @@ def get_customer(customer_id: str, db: DbDep, ctx: ViewCtx) -> CustomerDetail:
     c = _customer(db, ctx, customer_id)
     ful.refresh_expired(db, [c.tenant_id])
     return _detail(db, c)
+
+
+class PlanUsageOut(BaseModel):
+    service_id: str
+    plan: str
+    iccid: str | None
+    status: str
+    records: int
+    mb: float
+    minutes: float
+    sms: float
+    countries: list[str]
+    usage_amount: float  # what the selling account owes the account above for the usage
+    fixed_amount: float  # its fixed charges (activation, plan charge, monthly charge ...)
+    currency: str | None
+    last_used_at: datetime | None
+
+
+@router.get("/{customer_id}/usage", response_model=list[PlanUsageOut])
+def customer_usage(customer_id: str, db: DbDep, ctx: ViewCtx) -> list[PlanUsageOut]:
+    """The customer's usage per plan (supplier CDRs) and what the selling account owes on it."""
+    c = _customer(db, ctx, customer_id)
+    return [
+        PlanUsageOut(
+            service_id=u.service_id, plan=u.plan, iccid=u.iccid, status=u.status,
+            records=u.records, mb=float(u.mb), minutes=float(u.minutes), sms=float(u.sms),
+            countries=u.countries, usage_amount=float(u.usage_amount),
+            fixed_amount=float(u.fixed_amount), currency=u.currency, last_used_at=u.last_used_at,
+        )
+        for u in rating.customer_usage(db, c.id)
+    ]  # fmt: skip
 
 
 @router.put("/{customer_id}", response_model=CustomerDetail)

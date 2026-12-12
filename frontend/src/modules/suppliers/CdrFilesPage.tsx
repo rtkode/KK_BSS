@@ -186,13 +186,14 @@ function FilesTable({ connectionId, onRecords }: { connectionId: string; onRecor
               <th className="px-2 py-2 font-medium">{t("cdrFiles.status")}</th>
               <th className="px-2 py-2 text-right font-medium">{t("cdrFiles.records")}</th>
               <th className="px-2 py-2 text-right font-medium">{t("cdrFiles.bad")}</th>
+              <th className="px-2 py-2 text-right font-medium">{t("cdrFiles.rated")}</th>
               <th className="px-2 py-2 font-medium">{t("cdrFiles.fetched")}</th>
               <th className="px-6 py-2" />
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {files.isPending ? <EmptyRow cols={7}><Spinner /></EmptyRow> : !files.data?.items.length ? (
-              <EmptyRow cols={6}>{t("cdrFiles.noFiles")}</EmptyRow>
+              <EmptyRow cols={7}>{t("cdrFiles.noFiles")}</EmptyRow>
             ) : files.data.items.map((f) => (
               <tr key={f.id} className="align-top">
                 <td className="px-6 py-2">
@@ -209,6 +210,15 @@ function FilesTable({ connectionId, onRecords }: { connectionId: string; onRecor
                   {f.rows_unmatched > 0 && <p className="text-xs text-amber-700">{t("cdrFiles.unmatchedN", { n: f.rows_unmatched })}</p>}
                 </td>
                 <td className={cx("px-2 py-2 text-right tabular-nums", f.rows_bad ? "text-red-700" : "text-slate-400")}>{f.rows_bad}</td>
+                <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums">
+                  {f.rated_cost != null ? (
+                    <>
+                      <p className="text-slate-800" title={t("cdrFiles.ratedCostHint")}>{money(f.rated_cost, f.rated_currency)}</p>
+                      <p className="text-xs text-emerald-700" title={t("cdrFiles.ratedBilledHint")}>{t("cdrFiles.ratedBilled", { n: money(f.rated_billed ?? 0, f.rated_currency) })}</p>
+                      {f.rated_missing > 0 && <p className="text-xs text-amber-700">{t("cdrFiles.ratedMissing", { n: f.rated_missing })}</p>}
+                    </>
+                  ) : <span className="text-slate-400">—</span>}
+                </td>
                 <td className="whitespace-nowrap px-2 py-2 text-slate-600">{fmtDate(f.downloaded_at)}</td>
                 <td className="whitespace-nowrap px-6 py-2 text-right">
                   {f.rows_imported > 0 && <button type="button" className="text-xs font-medium text-brand-ink hover:underline" onClick={() => onRecords(f.id)}>{t("cdrFiles.seeRecords")}</button>}
@@ -296,12 +306,13 @@ function RecordsTable({ supplierId, fileId, onClearFile }: { supplierId: string;
               <th className="px-2 py-2 text-right font-medium">{t("cdrFiles.usageCol")}</th>
               <th className="px-2 py-2 font-medium">{t("cdrFiles.where")}</th>
               <th className="px-2 py-2 font-medium">{t("cdrFiles.plan")}</th>
+              <th className="px-2 py-2 text-right font-medium">{t("cdrFiles.rated")}</th>
               <th className="px-6 py-2 font-medium">{t("cdrFiles.recordId")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {recs.isPending ? <EmptyRow cols={7}><Spinner /></EmptyRow> : !recs.data?.items.length ? (
-              <EmptyRow cols={7}>{t("cdrFiles.noRecords")}</EmptyRow>
+            {recs.isPending ? <EmptyRow cols={8}><Spinner /></EmptyRow> : !recs.data?.items.length ? (
+              <EmptyRow cols={8}>{t("cdrFiles.noRecords")}</EmptyRow>
             ) : recs.data.items.map((r) => (
               <tr key={r.id}>
                 <td className="whitespace-nowrap px-6 py-2 text-slate-600">{fmtDate(r.started_at)}</td>
@@ -326,6 +337,15 @@ function RecordsTable({ supplierId, fileId, onClearFile }: { supplierId: string;
                     </>
                   ) : "—"}
                 </td>
+                <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums">
+                  {r.rated_cost != null ? (
+                    <>
+                      <p className="text-slate-800">{money(r.rated_cost, null, 4)}</p>
+                      {!!r.rated_billed && <p className="text-xs text-emerald-700">{t("cdrFiles.ratedBilled", { n: money(r.rated_billed, null, 4) })}</p>}
+                      {r.rated_missing > 0 && <Badge tone="amber">{t("cdrFiles.noRate")}</Badge>}
+                    </>
+                  ) : <span className="text-slate-400">—</span>}
+                </td>
                 <td className="px-6 py-2 font-mono text-xs text-slate-500">{r.supplier_event_id ?? "—"}</td>
               </tr>
             ))}
@@ -347,4 +367,10 @@ function Pager({ offset, total, onPage }: { offset: number; total: number; onPag
       <Button type="button" variant="secondary" disabled={offset + PAGE >= total} onClick={() => onPage(offset + PAGE)}>{t("cdrFiles.next2")}</Button>
     </div>
   );
+}
+
+/** An amount with its currency, e.g. "2.4504 USD". */
+function money(v: number, currency?: string | null, digits = 2): string {
+  const n = v.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: Math.max(digits, 4) });
+  return currency ? `${n} ${currency}` : n;
 }

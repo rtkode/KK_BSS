@@ -7246,7 +7246,18 @@
     "save": "Guardar",
     "settingsMoved": "Los ajustes de datos ahora van por tienda: cada tienda de partner tiene los suyos, en Tiendas > la tienda > Datos de clientes.",
     "settingsMovedLink": "Abrir Tiendas",
-    "dataSettingsLink": "Los ajustes de datos de clientes están en Tiendas"
+    "dataSettingsLink": "Los ajustes de datos de clientes están en Tiendas",
+    "usage": {
+      "title": "Uso",
+      "hint": "Según los registros de uso del proveedor (CDR). Los importes son lo que la cuenta vendedora debe a la cuenta superior por el uso y los cargos fijos de este cliente.",
+      "data": "Datos",
+      "voiceSms": "Voz · SMS",
+      "where": "Dónde",
+      "usageAmount": "Cargo por uso",
+      "fixedAmount": "Cargos fijos",
+      "none": "Aún no hay uso reportado.",
+      "minSms": "{min} min · {sms} SMS"
+    }
   },
   "supplierApi": {
     "fromEnv": "Del .env del servidor",
@@ -12938,6 +12949,12 @@
     "noRecords": "No hay registros de uso.",
     "shown": "{from}–{to} de {total}",
     "prev": "Anterior",
-    "next2": "Siguiente"
+    "next2": "Siguiente",
+    "rated": "Tarificado",
+    "ratedCostHint": "Lo que se debe al proveedor por este uso",
+    "ratedBilledHint": "Facturado a los socios directamente bajo la plataforma",
+    "ratedBilled": "facturado {n}",
+    "ratedMissing": "{n} sin tarifa",
+    "noRate": "Sin tarifa"
   }
 }

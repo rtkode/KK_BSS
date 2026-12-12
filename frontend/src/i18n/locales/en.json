@@ -6972,7 +6972,18 @@
     "save": "Save",
     "settingsMoved": "Data settings are now set per shop: each partner's shop has its own, under Storefronts > the shop > Customer data.",
     "settingsMovedLink": "Open Storefronts",
-    "dataSettingsLink": "Customer data settings are in Storefronts"
+    "dataSettingsLink": "Customer data settings are in Storefronts",
+    "usage": {
+      "title": "Usage",
+      "hint": "From the supplier's usage records (CDRs). Amounts are what the selling account owes the account above for this customer's usage and fixed charges.",
+      "data": "Data",
+      "voiceSms": "Voice · SMS",
+      "where": "Where",
+      "usageAmount": "Usage charge",
+      "fixedAmount": "Fixed charges",
+      "none": "No usage reported yet.",
+      "minSms": "{min} min · {sms} SMS"
+    }
   },
   "supplierApi": {
     "fromEnv": "From server .env",
@@ -12363,6 +12374,12 @@
     "noRecords": "No usage records.",
     "shown": "{from}–{to} of {total}",
     "prev": "Previous",
-    "next2": "Next"
+    "next2": "Next",
+    "rated": "Rated",
+    "ratedCostHint": "Owed to the supplier for this usage",
+    "ratedBilledHint": "Billed to the partners straight under the platform",
+    "ratedBilled": "billed {n}",
+    "ratedMissing": "{n} without a rate",
+    "noRate": "No rate"
   }
 }

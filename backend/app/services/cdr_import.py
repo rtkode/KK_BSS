@@ -58,7 +58,7 @@ from app.models import (
 )
 from app.models.base import utcnow
 from app.models.supplier import new_id
-from app.services import supplier_api
+from app.services import rating, supplier_api
 
 log = logging.getLogger(__name__)
 
@@ -390,6 +390,8 @@ def import_file(
             return f
         _read_into(db, c, f, data)
         f.status, f.imported_at = "imported", utcnow()
+        db.flush()
+        rating.after_import(db, f.id)
         if run is not None:
             run.files_imported += 1
     except (CdrError, OSError, UnicodeError, csv.Error, zipfile.BadZipFile, EOFError) as exc:
@@ -904,16 +906,19 @@ def _match(
 # ---------------------------------------------------------------- partitions
 
 
-def ensure_partitions(db: Session, months_ahead: int = 3) -> int:
-    """Keep monthly partitions of usage_records ready for the coming months: split the
-    catch-all pmax. Returns how many were added. Does nothing if the table isn't partitioned."""
+def ensure_partitions(db: Session, months_ahead: int = 3, table: str = "usage_records") -> int:
+    """Keep monthly partitions of usage_records (or rated_charges) ready for the coming months:
+    split the catch-all pmax. Returns how many were added. Does nothing if the table isn't
+    partitioned."""
+    assert table in ("usage_records", "rated_charges")
     names = set(
         db.scalars(
             text(
                 "SELECT PARTITION_NAME FROM information_schema.PARTITIONS "
-                "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'usage_records' "
+                "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :t "
                 "AND PARTITION_NAME IS NOT NULL"
-            )
+            ),
+            {"t": table},
         )
     )
     if "pmax" not in names:
@@ -934,7 +939,7 @@ def ensure_partitions(db: Session, months_ahead: int = 3) -> int:
     todo = [t for t in todo if t.split()[1] > last]
     if todo:
         db.execute(text(
-            "ALTER TABLE usage_records REORGANIZE PARTITION pmax INTO ("
+            f"ALTER TABLE {table} REORGANIZE PARTITION pmax INTO ("
             + ", ".join([*todo, "PARTITION pmax VALUES LESS THAN MAXVALUE"]) + ")"
         ))  # fmt: skip
     return len(todo)
@@ -1008,6 +1013,7 @@ class Worker:
                 return
             try:
                 ensure_partitions(db)
+                ensure_partitions(db, table="rated_charges")
                 run_due(db, self.settings)
             finally:
                 db.execute(text("SELECT RELEASE_LOCK(:n)"), {"n": LOCK})

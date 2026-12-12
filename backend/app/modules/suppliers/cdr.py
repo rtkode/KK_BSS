@@ -14,6 +14,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel
 from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from app.core.deps import DbDep, MetaDep, SettingsDep
@@ -28,6 +29,7 @@ from app.models import (
 from app.models.base import utcnow
 from app.modules.suppliers.router import ManageCtx, ViewCtx, _record
 from app.services import cdr_import as svc
+from app.services import rating
 
 router = APIRouter(prefix="/supplier-cdr", tags=["supplier-cdr"])
 
@@ -100,6 +102,23 @@ class FileOut(BaseModel):
     error: str | None
     downloaded_at: datetime | None
     imported_at: datetime | None
+    # Rated usage of the file: owed to the supplier (level 0) and billed to the partners under
+    # the platform (level 1); records with no rate yet.
+    rated_cost: float | None = None
+    rated_billed: float | None = None
+    rated_missing: int = 0
+    rated_currency: str | None = None
+
+
+def _with_rated(db: Session, items: list[FileOut]) -> list[FileOut]:
+    got = rating.file_totals(db, [f.id for f in items])
+    return [
+        f.model_copy(update={
+            "rated_cost": float(r.cost), "rated_billed": float(r.billed),
+            "rated_missing": r.missing, "rated_currency": r.currency,
+        }) if (r := got.get(f.id)) is not None else f
+        for f in items
+    ]  # fmt: skip
 
 
 class FilesPage(BaseModel):
@@ -108,6 +127,10 @@ class FilesPage(BaseModel):
 
 
 class RecordOut(BaseModel):
+    # Rated: owed to the supplier (level 0), billed to the partner under the platform (level 1).
+    rated_cost: float | None = None
+    rated_billed: float | None = None
+    rated_missing: int = 0
     id: str
     supplier_id: str
     file_id: str | None
@@ -264,7 +287,7 @@ def list_files(
         FileOut.model_validate(f, from_attributes=True).model_copy(update={"supplier_name": n})
         for f, n in rows
     ]
-    return FilesPage(total=total, items=items)
+    return FilesPage(total=total, items=_with_rated(db, items))
 
 
 @router.post("/files/{file_id}/import", response_model=FileOut)
@@ -284,9 +307,8 @@ async def import_again(
             {"file": f.name, "status": f.status, "records": f.rows_imported})  # fmt: skip
     db.commit()
     name = c.supplier.name if c.supplier else None
-    return FileOut.model_validate(f, from_attributes=True).model_copy(
-        update={"supplier_name": name}
-    )
+    out = FileOut.model_validate(f, from_attributes=True).model_copy(update={"supplier_name": name})
+    return _with_rated(db, [out])[0]
 
 
 @router.get("/records", response_model=RecordsPage)
@@ -335,9 +357,16 @@ def list_records(
         .offset(offset)
         .limit(limit)
     ).all()
-    return RecordsPage(
-        total=total, items=[RecordOut.model_validate(r, from_attributes=True) for r in rows]
-    )
+    rated = rating.record_totals(db, [r.id for r in rows])
+    items = []
+    for r in rows:
+        out = RecordOut.model_validate(r, from_attributes=True)
+        if (x := rated.get(r.id)) is not None:
+            out = out.model_copy(update={"rated_cost": float(x.cost),
+                                         "rated_billed": float(x.billed),
+                                         "rated_missing": x.missing})  # fmt: skip
+        items.append(out)
+    return RecordsPage(total=total, items=items)
 
 
 @router.get("/daily", response_model=list[DailyOut])

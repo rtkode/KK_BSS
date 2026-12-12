@@ -24,6 +24,7 @@ from app.modules.api_access.router import router as api_access_router
 from app.modules.audit.router import router as audit_router
 from app.modules.auth.router import router as auth_router
 from app.modules.automation.router import router as automation_router
+from app.modules.billing.router import router as billing_router
 from app.modules.branding.router import router as branding_router
 from app.modules.campaigns.public import router as campaign_public_router
 from app.modules.campaigns.router import router as campaigns_router
@@ -318,6 +319,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         tokens_router,
         reports_router,
         accounts_router,
+        billing_router,
         partner_hub_router,
         partners_router,
         s2p_router,
