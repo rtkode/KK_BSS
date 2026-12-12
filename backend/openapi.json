@@ -16329,7 +16329,7 @@
           "partners"
         ],
         "summary": "Save Home View",
-        "description": "The screen a partner's people land on when they sign in: the full menu, or the simple\nview (big tiles for the modules they can use). Set by an account above it.",
+        "description": "The screen a partner's people land on when they sign in: the full menu, or the simple\nview (big tiles for the modules they can use) or the cockpit (one screen, no scrolling).\nSet by an account above it.",
         "operationId": "save_home_view_api_v1_partners__tenant_id__home_view_put",
         "parameters": [
           {
@@ -50580,7 +50580,8 @@
             "type": "string",
             "enum": [
               "full",
-              "simple"
+              "simple",
+              "cockpit"
             ],
             "title": "Home View"
           },
@@ -55217,7 +55218,8 @@
             "type": "string",
             "enum": [
               "full",
-              "simple"
+              "simple",
+              "cockpit"
             ],
             "title": "Home View",
             "default": "full"
@@ -56195,7 +56197,8 @@
                 "type": "string",
                 "enum": [
                   "full",
-                  "simple"
+                  "simple",
+                  "cockpit"
                 ]
               },
               {
@@ -58563,7 +58566,8 @@
             "type": "string",
             "enum": [
               "full",
-              "simple"
+              "simple",
+              "cockpit"
             ],
             "title": "Home View",
             "default": "full"

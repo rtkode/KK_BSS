@@ -3979,11 +3979,13 @@
     },
     "homeView": {
       "title": "Home screen",
-      "intro": "What this partner's people see when they sign in. The simple view shows big buttons only for the modules they have access to, with no menu to learn.",
+      "intro": "What this partner's people see when they sign in. The simple view shows big buttons only for the modules they have access to; the cockpit fits the whole system on one screen with no scrolling.",
       "full": "The usual menu on the left. People can still switch to the simple view in My appearance.",
       "simple": "Big buttons for their modules on the home page, a Home button on every page. Good for people who rarely use a computer.",
       "lock": "Keep everyone on the simple view",
-      "lockHint": "Hides the choice in My appearance, so nobody switches to the full menu by mistake."
+      "lockHint": "Hides the choice in My appearance, so nobody switches layout by mistake.",
+      "cockpit": "One screen, no scrolling: modules down the left, and a home page with sales numbers and every module's pages one click away.",
+      "lockLayout": "Keep everyone on the {view}"
     },
     "billingType": {
       "title": "Billing type",
@@ -4703,7 +4705,7 @@
     "menuSampleCustomers": "Customers",
     "menuSampleOrders": "Orders",
     "layout": "Layout",
-    "layoutIntro": "How the app is laid out for you. The simple view hides the menu and puts big buttons for everything you can use on the home page.",
+    "layoutIntro": "How the app is laid out for you. The simple view hides the menu and puts big buttons for everything you can use on the home page; the cockpit fits everything on one screen with no scrolling.",
     "layoutLocked": "Your account is set to the {view} by the account above, so it can't be changed here.",
     "layoutAccount": "Account default",
     "layouts": {
@@ -4714,6 +4716,10 @@
       "simple": {
         "name": "Simple view",
         "text": "No menu. Big, colourful buttons on the home page and a Home button on every page. Easy on phones and tablets."
+      },
+      "cockpit": {
+        "name": "Cockpit",
+        "text": "Everything on one screen with no scrolling: a rail of modules on the left, and a home page with your numbers, every module and its pages, and recent sales."
       }
     }
   },
@@ -12606,5 +12612,26 @@
     "unmatchedRow_other": "{count} usage records from {supplier} are not matched to a SIM ({mb} MB).",
     "unrated_one": "{count} usage record is not rated yet.",
     "unrated_other": "{count} usage records are not rated yet."
+  },
+  "cockpit": {
+    "home": "Home",
+    "title": "Cockpit",
+    "search": "Search pages",
+    "pages_one": "{count} page",
+    "pages_other": "{count} pages",
+    "find": "Find a page",
+    "findPlaceholder": "Find any page, e.g. customers, invoices, stock",
+    "fullDashboard": "Full dashboard",
+    "found": "Pages found",
+    "everything": "Everything you can open",
+    "counts": "{modules} modules · {pages} pages",
+    "today": "Today",
+    "todayOrders_one": "{count} order today",
+    "todayOrders_other": "{count} orders today",
+    "days30": "30 days",
+    "more": "{count} more",
+    "all": "All sales",
+    "ownShop": "Your shop",
+    "startHere": "Start here"
   }
 }

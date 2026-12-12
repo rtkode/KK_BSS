@@ -78,8 +78,8 @@ class Me(BaseModel):
     language_choice: str | None  # the user's own choice (None: follow the account)
     account_language: str  # the account's default language
     appearance: MyAppearance  # this person's own theme and fonts
-    # The layout the account above chose for this account's people (full menu or simple
-    # tiles). Locked: appearance.layout is ignored and nobody can switch.
+    # The layout the account above chose for this account's people (full menu, simple
+    # tiles or the one-screen cockpit). Locked: appearance.layout is ignored and nobody can switch.
     home_view: HomeView = "full"
     home_view_locked: bool = False
     login_url: str  # this person's sign-in page (where signing out goes)
@@ -95,7 +95,8 @@ class Me(BaseModel):
 
 DashboardStyle = Literal["ivory", "pearl", "sage", "rose", "midnight", "mono"]
 DashboardSize = Literal["full", "compact"]
-HomeView = Literal["full", "simple"]
+HomeView = Literal["full", "simple", "cockpit"]
+HOME_VIEWS = get_args(HomeView)
 # Dark themes are a personal choice only; an account's own look stays one of the light themes.
 DarkTheme = Literal[
     "navy", "royal", "graphite", "obsidian", "forest", "teal", "plum", "wine", "aurora"
@@ -126,8 +127,9 @@ class MyAppearance(BaseModel):
     dashboard_style: DashboardStyle | None = None
     # How tall that banner is (None: full).
     dashboard_size: DashboardSize | None = None
-    # The app's layout: "full" (menu on the left) or "simple" (big module tiles on the home
-    # page, no menu). None: the account's home view (Me.home_view).
+    # The app's layout: "full" (menu on the left), "simple" (big module tiles on the home
+    # page, no menu) or "cockpit" (one screen that never scrolls: a module rail, and a home
+    # page with numbers, every module and its pages). None: the account's home view (Me.home_view).
     layout: HomeView | None = None
 
 
@@ -379,9 +381,8 @@ def _home_view(db: Session, tenant_id: uuid.UUID) -> dict[str, Any]:
     p = db.get(TenantProfile, tenant_id)
     if p is None:
         return {"home_view": "full", "home_view_locked": False}
-    simple = p.home_view == "simple"
     return {
-        "home_view": "simple" if simple else "full",
+        "home_view": p.home_view if p.home_view in HOME_VIEWS else "full",
         "home_view_locked": bool(p.home_view_locked),
     }
 

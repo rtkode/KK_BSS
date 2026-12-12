@@ -20,7 +20,8 @@ import { HelpProvider, useHelp } from "@/modules/help/HelpProvider";
 import { HelpButton } from "@/modules/help/HelpCenter";
 import { AutomationButton } from "@/modules/automation/AutomationButton";
 import { DraftStage } from "./drafts/DraftStage";
-import { DASHBOARD_IN_SIMPLE, SimpleViewContext, layoutOf } from "./simple/simple";
+import { DASHBOARD_IN_SIMPLE, LayoutContext, SimpleViewContext, layoutOf } from "./simple/simple";
+import { CockpitBar, CockpitRail } from "./cockpit/CockpitShell";
 
 type Me = ReturnType<typeof useMe>["data"];
 
@@ -57,7 +58,10 @@ export function AdminLayout() {
   useEffect(() => { if (savedTheme !== undefined && !me?.view_as) rememberSigninLook(savedTheme); }, [savedTheme, me?.view_as]);
   const nav = themeDef(preview ? preview.theme : personal ? personal.theme : branding?.theme).nav;
   // Simple view: no menu at all, big tiles on the home page and a big Home button everywhere.
-  const simple = layoutOf(me) === "simple";
+  const layout = layoutOf(me);
+  const simple = layout === "simple";
+  // Cockpit: the whole app on one screen that never scrolls (a module rail, one-screen home).
+  const cockpit = layout === "cockpit";
   // The sign-in page matches next time: the simple view's own page, or the usual one.
   useEffect(() => { if (me && !me.view_as) rememberSigninLayout(simple ? "simple" : "full"); }, [me, simple]);
   const qc = useQueryClient();
@@ -103,7 +107,30 @@ export function AdminLayout() {
     <ThemePreviewContext.Provider value={setPreview}>
       <FocusLayoutContext.Provider value={setFocus}>
       <SimpleViewContext.Provider value={simple}>
+      <LayoutContext.Provider value={layout}>
       <HelpProvider>
+      {cockpit ? (
+      <div className="app-canvas cockpit-canvas flex h-dvh flex-col overflow-hidden" data-layout="cockpit">
+        <ViewAsBanner me={me} />
+        <CockpitBar branding={branding} onSearch={() => setPalette(true)} right={<>
+          <AutomationButton permissions={me?.permissions ?? []} />
+          <HelpButton />
+          <span data-tour="account-menu"><UserMenu me={me} account={navData.account} onSignOut={signOut} placement="down" compact /></span>
+        </>} />
+        <div className="relative flex min-h-0 flex-1">
+          <CockpitRail />
+          <main data-cockpit-main className="cockpit-main min-w-0 flex-1 overflow-y-auto">
+            <div className={cx("relative mx-auto w-full px-4 pt-5 sm:px-5 2xl:px-7", focus ? "max-w-none pb-4" : "max-w-[110rem] pb-5")}>
+              <TwoFactorOffBanner me={me} />
+              <WalletBanner me={me} />
+              <ViewOnlyBanner />
+              <DraftStage />
+            </div>
+          </main>
+        </div>
+        {palette && <CommandPalette pages={navData.pages} onClose={() => setPalette(false)} onSignOut={signOut} />}
+      </div>
+      ) : (
       <div className={cx("app-canvas min-h-screen", simple && "simple-canvas")} data-layout={simple ? "simple" : "full"}>
         <ViewAsBanner me={me} />
         {/* One tree for every theme, so switching menu styles never remounts the page. */}
@@ -138,7 +165,9 @@ export function AdminLayout() {
         )}
         {palette && <CommandPalette pages={navData.pages} onClose={() => setPalette(false)} onSignOut={signOut} />}
       </div>
+      )}
       </HelpProvider>
+      </LayoutContext.Provider>
       </SimpleViewContext.Provider>
       </FocusLayoutContext.Provider>
     </ThemePreviewContext.Provider>

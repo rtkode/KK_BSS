@@ -199,8 +199,9 @@ class PartnerProfile(BaseModel):
     notes: str | None
     setup_step: int
     activated_at: datetime | None
-    # The screen its people land on (full menu, or simple big tiles), and whether it's locked.
-    home_view: Literal["full", "simple"] = "full"
+    # The screen its people land on (full menu, simple big tiles or the one-screen cockpit),
+    # and whether it's locked.
+    home_view: Literal["full", "simple", "cockpit"] = "full"
     home_view_locked: bool = False
 
 
@@ -577,7 +578,7 @@ def _profile_out(p: TenantProfile | None) -> PartnerProfile:
         notes=p.notes,
         setup_step=p.setup_step,
         activated_at=p.activated_at,
-        home_view="simple" if p.home_view == "simple" else "full",
+        home_view=p.home_view if p.home_view in ("simple", "cockpit") else "full",
         home_view_locked=bool(p.home_view_locked),
     )
 
@@ -1203,7 +1204,7 @@ def save_access(
 
 
 class HomeViewIn(BaseModel):
-    home_view: Literal["full", "simple"]
+    home_view: Literal["full", "simple", "cockpit"]
     # True: its people stay on this view (My appearance can't switch it).
     locked: bool = False
 
@@ -1213,7 +1214,8 @@ def save_home_view(
     tenant_id: uuid.UUID, form: HomeViewIn, db: DbDep, meta: MetaDep, ctx: ManageCtx
 ) -> PartnerDetail:
     """The screen a partner's people land on when they sign in: the full menu, or the simple
-    view (big tiles for the modules they can use). Set by an account above it."""
+    view (big tiles for the modules they can use) or the cockpit (one screen, no scrolling).
+    Set by an account above it."""
     t = tenant_in_scope(db, ctx, tenant_id, below_only=True)
     p = _profile(db, t, create=True)
     assert p is not None

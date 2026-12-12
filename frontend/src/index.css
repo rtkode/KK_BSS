@@ -1067,3 +1067,193 @@ fieldset:disabled input[role="switch"] + * { opacity: 0.55; }
 .simple-auth-badge { animation: simple-float 5s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -0.9s); }
 @keyframes simple-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 @media (prefers-reduced-motion: reduce) { .simple-auth-badge { animation: none; } }
+
+/*
+ * Cockpit layout (app/cockpit): the whole app on one screen that never scrolls. A rail of
+ * modules down the left (a bar along the bottom on phones), a top bar with the module's pages as
+ * tabs, and a home page sized to the window. Pages taller than the window scroll inside <main>.
+ * Colours per module reuse the simple view's --hue-* set.
+ */
+@layer components {
+.cockpit-canvas {
+  background-image: radial-gradient(1100px 520px at 72% -22%, color-mix(in srgb, var(--brand-primary) 8%, transparent), transparent 70%);
+}
+.cockpit-bar {
+  background: color-mix(in oklab, var(--color-paper) 82%, transparent);
+  backdrop-filter: blur(16px) saturate(1.3);
+  border-bottom: 1px solid color-mix(in oklab, var(--color-slate-200) 75%, transparent);
+}
+.cockpit-home-dot {
+  display: flex; height: 2.25rem; width: 2.25rem; align-items: center; justify-content: center; border-radius: 0.8rem; color: #fff;
+  background: linear-gradient(135deg, var(--brand-primary), color-mix(in oklab, var(--brand-primary) 70%, black));
+  box-shadow: 0 8px 18px -10px color-mix(in oklab, var(--brand-primary) 80%, transparent);
+}
+.cockpit-tabs { scrollbar-width: none; }
+.cockpit-tabs::-webkit-scrollbar { display: none; }
+.cockpit-tab {
+  display: inline-flex; flex-shrink: 0; align-items: center; gap: 0.4rem; white-space: nowrap;
+  height: 2rem; padding: 0 0.75rem; border-radius: 0.6rem; font-size: 0.82rem; font-weight: 550;
+  color: var(--color-slate-500); transition: background 0.15s, color 0.15s;
+}
+.cockpit-tab:hover { color: var(--color-slate-900); background: color-mix(in oklab, var(--color-slate-900) 5%, transparent); }
+.cockpit-tab-on, .cockpit-tab-on:hover {
+  color: color-mix(in oklab, var(--hue) 78%, var(--color-slate-900));
+  background: color-mix(in oklab, var(--hue) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hue) 26%, transparent);
+}
+[data-mode="dark"] .cockpit-tab-on { color: color-mix(in oklab, var(--hue) 50%, white); }
+.cockpit-search {
+  display: inline-flex; align-items: center; gap: 0.5rem; height: 2.25rem; padding: 0 0.8rem; border-radius: 9999px;
+  font-size: 0.85rem; color: var(--color-slate-500); background: var(--simple-surface); box-shadow: inset 0 0 0 1px var(--color-slate-200);
+}
+.cockpit-search:hover { color: var(--color-slate-800); box-shadow: inset 0 0 0 1px var(--color-slate-300); }
+
+/* The page area: the only thing that may scroll, and the size the home page fits itself to. */
+.cockpit-main { container-type: size; }
+
+/* The rail. Each button is its own size container, so labels fold to one line, then away, as
+ * the window gets shorter and the buttons smaller. */
+.cockpit-rail {
+  position: relative; z-index: 20; display: flex; flex-direction: column; gap: 2px; flex-shrink: 0;
+  width: 5.25rem; padding: 0.5rem 0.4rem;
+  border-right: 1px solid color-mix(in oklab, var(--color-slate-200) 75%, transparent);
+  background: color-mix(in oklab, var(--color-paper) 55%, transparent);
+}
+.cockpit-rail-rule { flex-shrink: 0; height: 1px; margin: 0.2rem 0.7rem; background: var(--color-slate-200); }
+.cockpit-rail-btn {
+  container-type: size; position: relative; flex: 1 1 0; min-height: 2.5rem; max-height: 4.5rem;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem;
+  border-radius: 0.85rem; color: var(--color-slate-500); transition: background 0.15s, color 0.15s;
+}
+.cockpit-rail-btn:hover { color: var(--color-slate-900); background: color-mix(in oklab, var(--hue) 9%, transparent); }
+.cockpit-rail-btn:focus-visible, .cockpit-tab:focus-visible, .cockpit-mod a:focus-visible, .cockpit-num:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--brand-primary) 60%, transparent); outline-offset: 2px;
+}
+.cockpit-rail-icon {
+  display: flex; flex-shrink: 0; height: 2.1rem; width: 2.1rem; align-items: center; justify-content: center; border-radius: 0.7rem;
+  color: color-mix(in oklab, var(--hue) 85%, var(--color-slate-900)); background: color-mix(in oklab, var(--hue) 12%, transparent);
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+[data-mode="dark"] .cockpit-rail-icon { color: color-mix(in oklab, var(--hue) 60%, white); background: color-mix(in oklab, var(--hue) 20%, transparent); }
+.cockpit-rail-on { color: var(--color-slate-900); }
+.cockpit-rail-on .cockpit-rail-icon, [data-mode="dark"] .cockpit-rail-on .cockpit-rail-icon {
+  color: #fff;
+  background: linear-gradient(145deg, color-mix(in oklab, var(--hue) 82%, white), var(--hue) 45%, color-mix(in oklab, var(--hue) 72%, black));
+  box-shadow: 0 8px 16px -8px color-mix(in oklab, var(--hue) 90%, transparent);
+}
+.cockpit-rail-on::before {
+  content: ""; position: absolute; left: -0.4rem; top: 50%; height: 1.4rem; width: 3px; transform: translateY(-50%);
+  border-radius: 0 3px 3px 0; background: var(--hue);
+}
+.cockpit-rail-label {
+  max-width: 100%; padding: 0 0.15rem; font-size: 0.66rem; font-weight: 600; line-height: 1.12; text-align: center;
+  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere;
+}
+@container (max-height: 4rem) { .cockpit-rail-label { -webkit-line-clamp: 1; } }
+@container (max-height: 3.2rem) { .cockpit-rail-label { display: none; } }
+
+/* A module's pages beside the rail (a sheet from the bottom on phones). */
+.cockpit-panel-fly {
+  position: absolute; z-index: 25; left: 5.25rem; top: 0; bottom: 0; width: 21rem;
+  display: flex; flex-direction: column; background: var(--simple-surface);
+  border-right: 1px solid var(--color-slate-200); box-shadow: 24px 0 48px -24px rgba(15, 20, 35, 0.3);
+  animation: cockpit-slide 0.18s ease-out both;
+}
+@keyframes cockpit-slide { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+.cockpit-badge {
+  display: flex; flex-shrink: 0; align-items: center; justify-content: center; color: #fff;
+  background: linear-gradient(145deg, color-mix(in oklab, var(--hue) 82%, white), var(--hue) 45%, color-mix(in oklab, var(--hue) 72%, black));
+  box-shadow: 0 10px 18px -12px color-mix(in oklab, var(--hue) 90%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.cockpit-fly-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0.6rem; border-radius: 0.75rem; transition: background 0.15s; }
+.cockpit-fly-row:hover { background: color-mix(in oklab, var(--hue, var(--hue-slate)) 9%, transparent); }
+.cockpit-fly-on { background: color-mix(in oklab, var(--hue) 13%, transparent); }
+.cockpit-fly-icon {
+  display: flex; flex-shrink: 0; height: 2rem; width: 2rem; align-items: center; justify-content: center; border-radius: 0.6rem;
+  color: color-mix(in oklab, var(--hue, var(--hue-slate)) 85%, var(--color-slate-900));
+  background: color-mix(in oklab, var(--hue, var(--hue-slate)) 12%, transparent);
+}
+[data-mode="dark"] .cockpit-fly-icon { color: color-mix(in oklab, var(--hue, var(--hue-slate)) 60%, white); }
+
+/* Home */
+.cockpit-date {
+  display: inline-flex; border-radius: 9999px; padding: 0.2rem 0.7rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em;
+  color: color-mix(in oklab, var(--brand-primary) 75%, var(--color-slate-900)); background: color-mix(in oklab, var(--brand-primary) 10%, transparent);
+}
+[data-mode="dark"] .cockpit-date { color: color-mix(in oklab, var(--brand-primary) 40%, white); background: color-mix(in oklab, var(--brand-primary) 22%, transparent); }
+.cockpit-find {
+  display: flex; align-items: center; gap: 0.6rem; height: 2.75rem; padding: 0 0.7rem 0 1rem; border-radius: 0.9rem; cursor: text;
+  background: var(--simple-surface); box-shadow: 0 0 0 1px var(--color-slate-200), 0 10px 24px -18px rgba(20, 20, 40, 0.25);
+}
+.cockpit-find:focus-within { box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand-primary) 38%, transparent), 0 10px 24px -18px rgba(20, 20, 40, 0.25); }
+.cockpit-ghost {
+  display: inline-flex; flex-shrink: 0; align-items: center; gap: 0.45rem; height: 2.5rem; padding: 0 0.9rem; border-radius: 0.8rem;
+  font-size: 0.85rem; font-weight: 550; color: var(--color-slate-700); background: var(--simple-surface); box-shadow: inset 0 0 0 1px var(--color-slate-200);
+}
+.cockpit-ghost:hover { color: var(--color-slate-900); box-shadow: inset 0 0 0 1px var(--color-slate-300); }
+.cockpit-card {
+  border-radius: 1.1rem; background: var(--simple-surface);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-slate-200) 85%, transparent), 0 1px 2px rgba(20, 20, 30, 0.04), 0 18px 40px -30px rgba(20, 20, 40, 0.3);
+}
+.cockpit-num {
+  position: relative; display: flex; align-items: center; gap: 0.8rem; padding: 0.75rem 0.95rem; border-radius: 1.1rem;
+  background: var(--simple-surface);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--hue) 16%, var(--color-slate-200)), 0 14px 30px -26px rgba(20, 20, 40, 0.35);
+  transition: transform 0.18s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.18s;
+}
+.cockpit-num:hover { transform: translateY(-2px); box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--hue) 45%, transparent), 0 18px 30px -20px color-mix(in oklab, var(--hue) 50%, transparent); }
+.cockpit-spark-line { fill: none; stroke: var(--hue); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.cockpit-spark-fill { fill: color-mix(in oklab, var(--hue) 14%, transparent); stroke: none; }
+.cockpit-map > li { animation: simple-rise 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 22ms); }
+.cockpit-mod {
+  display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; padding: 0.75rem 0.85rem 0.55rem; border-radius: 0.95rem;
+  background: color-mix(in oklab, var(--hue) 4%, var(--simple-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hue) 15%, var(--color-slate-200)); transition: box-shadow 0.15s;
+}
+.cockpit-mod:hover { box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--hue) 42%, transparent); }
+[data-mode="dark"] .cockpit-mod { background: color-mix(in oklab, var(--hue) 7%, var(--simple-surface)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hue) 24%, rgba(255, 255, 255, 0.06)); }
+.cockpit-page-link {
+  display: flex; align-items: center; gap: 0.5rem; height: 28px; width: calc(100% + 0.8rem); margin: 0 -0.4rem; padding: 0 0.4rem; border-radius: 0.5rem;
+  font-size: 0.83rem; color: var(--color-slate-600); transition: background 0.12s, color 0.12s;
+}
+.cockpit-page-link:hover { color: var(--color-slate-900); background: color-mix(in oklab, var(--hue) 11%, transparent); }
+.cockpit-dot { height: 0.35rem; width: 0.35rem; flex-shrink: 0; border-radius: 9999px; background: color-mix(in oklab, var(--hue) 75%, transparent); }
+.cockpit-more, .cockpit-open { font-weight: 650; color: color-mix(in oklab, var(--hue) 78%, var(--color-slate-900)); }
+[data-mode="dark"] .cockpit-more, [data-mode="dark"] .cockpit-open { color: color-mix(in oklab, var(--hue) 55%, white); }
+.cockpit-open { display: inline-flex; align-items: center; gap: 0.3rem; padding-top: 0.5rem; font-size: 0.82rem; }
+.cockpit-all {
+  position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; padding: 1rem; border-radius: 0.95rem;
+  background: var(--simple-surface);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--hue) 30%, var(--color-slate-200)), 0 24px 50px -28px rgba(20, 20, 40, 0.4);
+  animation: simple-rise 0.2s ease-out both;
+}
+.cockpit-chip {
+  display: inline-flex; align-items: center; gap: 0.5rem; height: 2.25rem; padding: 0 0.85rem; border-radius: 9999px;
+  font-size: 0.84rem; font-weight: 550; color: var(--color-slate-700); box-shadow: inset 0 0 0 1px var(--color-slate-200);
+}
+.cockpit-chip:hover { color: var(--color-slate-900); box-shadow: inset 0 0 0 1px var(--color-slate-300); }
+[data-mode="dark"] .cockpit-card, [data-mode="dark"] .cockpit-num { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 22px 40px -28px rgba(0, 0, 0, 0.7); }
+
+/* Phones and small tablets: the rail becomes a bar along the bottom and the home page flows. */
+@media (max-width: 1023.98px) {
+  .cockpit-main { container-type: normal; padding-bottom: 4.5rem; }
+  .cockpit-rail {
+    position: fixed; inset: auto 0 0 0; z-index: 40; flex-direction: row; width: auto; height: 4.25rem;
+    padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom)); overflow-x: auto; scrollbar-width: none;
+    border-right: 0; border-top: 1px solid color-mix(in oklab, var(--color-slate-200) 80%, transparent);
+    background: color-mix(in oklab, var(--color-paper) 92%, transparent); backdrop-filter: blur(16px);
+  }
+  .cockpit-rail-btn { container-type: normal; flex: 0 0 4.4rem; max-height: none; }
+  .cockpit-rail-label { -webkit-line-clamp: 1; }
+  .cockpit-rail-rule { width: 1px; height: auto; margin: 0.6rem 0.2rem; }
+  .cockpit-rail-on::before { left: 50%; top: -0.35rem; width: 1.4rem; height: 3px; transform: translateX(-50%); border-radius: 0 0 3px 3px; }
+  .cockpit-panel-fly {
+    position: fixed; left: 0; right: 0; top: auto; bottom: 4.25rem; width: auto; max-height: 70dvh; z-index: 45;
+    border-right: 0; border-top: 1px solid var(--color-slate-200); border-radius: 1.25rem 1.25rem 0 0;
+    box-shadow: 0 -24px 48px -24px rgba(15, 20, 35, 0.3);
+  }
+  .cockpit-map { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
+  .cockpit-mod { min-height: 8.5rem; }
+}
+@media (prefers-reduced-motion: reduce) { .cockpit-map > li, .cockpit-panel-fly, .cockpit-all { animation: none; } }
+}

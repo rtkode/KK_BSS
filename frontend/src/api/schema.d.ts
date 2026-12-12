@@ -5286,7 +5286,8 @@ export interface paths {
         /**
          * Save Home View
          * @description The screen a partner's people land on when they sign in: the full menu, or the simple
-         *     view (big tiles for the modules they can use). Set by an account above it.
+         *     view (big tiles for the modules they can use) or the cockpit (one screen, no scrolling).
+         *     Set by an account above it.
          */
         put: operations["save_home_view_api_v1_partners__tenant_id__home_view_put"];
         post?: never;
@@ -15641,7 +15642,7 @@ export interface components {
              * Home View
              * @enum {string}
              */
-            home_view: "full" | "simple";
+            home_view: "full" | "simple" | "cockpit";
             /**
              * Locked
              * @default false
@@ -17178,7 +17179,7 @@ export interface components {
              * @default full
              * @enum {string}
              */
-            home_view: "full" | "simple";
+            home_view: "full" | "simple" | "cockpit";
             /**
              * Home View Locked
              * @default false
@@ -17437,7 +17438,7 @@ export interface components {
             /** Dashboard Size */
             dashboard_size?: ("full" | "compact") | null;
             /** Layout */
-            layout?: ("full" | "simple") | null;
+            layout?: ("full" | "simple" | "cockpit") | null;
         };
         /** NetworkForm */
         NetworkForm: {
@@ -18168,7 +18169,7 @@ export interface components {
              * @default full
              * @enum {string}
              */
-            home_view: "full" | "simple";
+            home_view: "full" | "simple" | "cockpit";
             /**
              * Home View Locked
              * @default false

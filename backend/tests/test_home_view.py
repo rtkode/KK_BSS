@@ -57,3 +57,28 @@ def test_partner_sign_in_page_follows_its_home_view(admin: Session) -> None:
     assert (r["portal"], r["home_view"]) == (slug, "simple")
     # The platform's own page stays the usual one.
     assert admin.client.get("/api/v1/branding/public").json()["home_view"] == "full"
+
+
+def test_cockpit_layout_can_be_the_default_locked_or_a_personal_choice(admin: Session) -> None:
+    """The third layout: one screen with no page scrolling (module rail + cockpit home)."""
+    pid, acme = partner_with_admin(admin, "Acme")
+    r = admin.put(f"/api/v1/partners/{pid}/home-view", json={"home_view": "cockpit"})
+    assert r.status_code == 200, r.text
+    assert r.json()["profile"]["home_view"] == "cockpit"
+    assert acme.get(ME).json()["home_view"] == "cockpit"
+
+    # Each person can pick it (or another layout) for themselves.
+    r = acme.put(f"{ME}/appearance", json={"layout": "simple"})
+    assert r.json()["appearance"]["layout"] == "simple"
+    r = acme.put(f"{ME}/appearance", json={"layout": "cockpit"})
+    assert r.json()["appearance"]["layout"] == "cockpit"
+
+    r = admin.put(
+        f"/api/v1/partners/{pid}/home-view", json={"home_view": "cockpit", "locked": True}
+    )
+    me = acme.get(ME).json()
+    assert (me["home_view"], me["home_view_locked"]) == ("cockpit", True)
+
+    # The sign-in page stays the usual one: only the simple view has its own.
+    slug = admin.get(f"/api/v1/partners/{pid}").json()["slug"]
+    assert admin.client.get(f"/api/v1/branding/public?portal={slug}").json()["home_view"] == "full"

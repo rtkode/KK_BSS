@@ -11,7 +11,7 @@ import { BANNER_SIZES, BANNER_STYLES, defaultBanner, type BannerSize, type Banne
 import { Check, LayoutDashboard, Moon, ShoppingBag, Sun, Users } from "lucide-react";
 import { Alert, Button, Card, Spinner, cx } from "@/ui";
 import { LayoutThumb } from "@/app/simple/LayoutThumb";
-import type { Layout } from "@/app/simple/simple";
+import { LAYOUTS, type Layout } from "@/app/simple/simple";
 
 type Mine = Schemas["MyAppearance"];
 type Font = NonNullable<Mine["font_body"]>;
@@ -277,8 +277,8 @@ function LayoutPicker({ value, onChange, accountView, locked }: { value: Layout 
       <p className="-mt-1 mb-5 text-sm text-slate-500">
         {locked ? t("myAppearance.layoutLocked", { view: t(`myAppearance.layouts.${accountView}.name`) }) : t("myAppearance.layoutIntro")}
       </p>
-      <div role="radiogroup" aria-label={t("myAppearance.layout")} className="grid gap-4 sm:grid-cols-2 lg:max-w-3xl">
-        {(["full", "simple"] as const).map((id) => {
+      <div role="radiogroup" aria-label={t("myAppearance.layout")} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:max-w-5xl">
+        {LAYOUTS.map((id) => {
           const on = shown === id;
           return (
             <button key={id} type="button" role="radio" aria-checked={on} disabled={locked} data-layout-choice={id}

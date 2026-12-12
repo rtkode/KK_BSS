@@ -5,20 +5,12 @@ import { useI18n, useT } from "@/i18n";
 import { cx } from "@/ui";
 import { useNav, type NavEntry, type NavGroup, type NavItem } from "../nav";
 import { useMe } from "../queries";
-import { DASHBOARD_IN_SIMPLE, hueFor, useSimpleView, type Hue } from "./simple";
+import { CockpitHome } from "../cockpit/CockpitHome";
+import { DASHBOARD_IN_SIMPLE, byPriority, hueFor, useLayout, type Hue } from "./simple";
 
 /** A tile's address: the dashboard moves off "/" in the simple view, since "/" is these tiles. */
 const linkOf = (to: string) => (to === "/" ? DASHBOARD_IN_SIMPLE : to);
 
-/** What partners in the simple view do most comes first: the dashboard, customers, stock,
- * reports and money. Everything else keeps the menu's order after them. */
-const FIRST = ["/", "/customers", "/inventory", "/reports", "/accounts", "/payments", "/wallets"];
-const rank = (e: NavEntry) => {
-  const tos = e.kind === "link" ? [e.item.to] : e.group.items.map((i) => i.to);
-  const n = FIRST.findIndex((p) => tos.some((to) => (p === "/" ? to === "/" : to === p || to.startsWith(`${p}/`))));
-  return n < 0 ? FIRST.length : n;
-};
-const byPriority = (entries: NavEntry[]) => entries.map((e, i) => ({ e, i })).sort((a, b) => rank(a.e) - rank(b.e) || a.i - b.i).map((x) => x.e);
 
 type Tile = { id: string; to: string; label: string; hint: string; icon: NavItem["icon"]; hue: Hue; count?: number };
 
@@ -164,10 +156,11 @@ function BigTile({ tile }: { tile: Tile }) {
   );
 }
 
-/** The home route: the tiles in the simple view (the dashboard opens from its own tile),
- * the dashboard otherwise. */
+/** The home route: the tiles in the simple view, the one-screen cockpit in the cockpit layout
+ * (in both the dashboard opens at /?view=dashboard), the dashboard otherwise. */
 export function HomeRoute({ dashboard }: { dashboard: React.ReactNode }) {
-  const simple = useSimpleView();
+  const layout = useLayout();
   const [params] = useSearchParams();
-  return simple && params.get("view") !== "dashboard" ? <SimpleHome /> : <>{dashboard}</>;
+  if (params.get("view") === "dashboard" || layout === "full") return <>{dashboard}</>;
+  return layout === "cockpit" ? <CockpitHome /> : <SimpleHome />;
 }

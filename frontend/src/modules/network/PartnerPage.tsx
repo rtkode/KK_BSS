@@ -33,7 +33,7 @@ import { PaymentSettings } from "@/modules/payments/PaymentsPage";
 import { WalletPanel } from "@/modules/wallets/WalletsPage";
 import { TokenPanel } from "@/modules/tokens/TokensPage";
 import { LayoutThumb } from "@/app/simple/LayoutThumb";
-import type { Layout } from "@/app/simple/simple";
+import { LAYOUTS, type Layout } from "@/app/simple/simple";
 
 const TABS = ["overview", "details", "access", "suppliers", "rates", "invoices", "usage", "catalogues", "promotions", "storefront", "customers", "payments", "wallet", "tokens", "stock", "network", "users", "api"] as const;
 type Tab = (typeof TABS)[number];
@@ -285,8 +285,9 @@ function Details({ p }: { p: Partner }) {
   );
 }
 
-/** The screen the partner's people land on: the full menu, or the simple view (big tiles for
- * the modules they can use, no menu). Locked keeps everyone on it. */
+/** The screen the partner's people land on: the full menu, the simple view (big tiles for the
+ * modules they can use, no menu) or the cockpit (one screen, no scrolling). Locked keeps
+ * everyone on it. */
 function PartnerHomeView({ p }: { p: Partner }) {
   const t = useT();
   const qc = useQueryClient();
@@ -295,17 +296,17 @@ function PartnerHomeView({ p }: { p: Partner }) {
   const [locked, setLocked] = useState(saved.locked);
   useEffect(() => { setView(saved.view); setLocked(saved.locked); }, [saved.view, saved.locked]);
   const save = useMutation({
-    mutationFn: () => call(api.PUT("/api/v1/partners/{tenant_id}/home-view", { params: { path: { tenant_id: p.id } }, body: { home_view: view, locked: view === "simple" && locked } })),
+    mutationFn: () => call(api.PUT("/api/v1/partners/{tenant_id}/home-view", { params: { path: { tenant_id: p.id } }, body: { home_view: view, locked: view !== "full" && locked } })),
     onSuccess: (x) => qc.setQueryData(partnerKeys.one(p.id), x),
   });
   const can = p.rights.manage;
-  const dirty = view !== saved.view || (view === "simple" && locked !== saved.locked);
+  const dirty = view !== saved.view || (view !== "full" && locked !== saved.locked);
   return (
     <div data-partner-home-view><Card title={t("partners.homeView.title")}
       actions={can && dirty ? <Button busy={save.isPending} onClick={() => save.mutate()}>{t("common.save")}</Button> : undefined}>
       <p className="-mt-1 mb-4 max-w-2xl text-sm text-slate-500">{t("partners.homeView.intro")}</p>
-      <div role="radiogroup" aria-label={t("partners.homeView.title")} className="grid gap-4 sm:grid-cols-2 lg:max-w-3xl">
-        {(["full", "simple"] as const).map((id) => (
+      <div role="radiogroup" aria-label={t("partners.homeView.title")} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:max-w-5xl">
+        {LAYOUTS.map((id) => (
           <button key={id} type="button" role="radio" aria-checked={view === id} disabled={!can} onClick={() => setView(id)}
             className={cx("rounded-xl border bg-white p-3 text-left transition disabled:cursor-default",
               view === id ? "border-brand ring-2 ring-brand/30" : "border-slate-200 hover:border-slate-300")}>
@@ -315,10 +316,10 @@ function PartnerHomeView({ p }: { p: Partner }) {
           </button>
         ))}
       </div>
-      {view === "simple" && (
+      {view !== "full" && (
         <label className="mt-4 flex max-w-2xl items-start gap-3 text-sm text-slate-700">
           <input type="checkbox" className="mt-0.5 h-4 w-4 rounded border-slate-300" checked={locked} disabled={!can} onChange={(e) => setLocked(e.target.checked)} />
-          <span><span className="font-medium text-slate-900">{t("partners.homeView.lock")}</span><br /><span className="text-slate-500">{t("partners.homeView.lockHint")}</span></span>
+          <span><span className="font-medium text-slate-900">{t("partners.homeView.lockLayout", { view: t(`myAppearance.layouts.${view}.name`) })}</span><br /><span className="text-slate-500">{t("partners.homeView.lockHint")}</span></span>
         </label>
       )}
       {save.error && <div className="mt-3"><Alert>{save.error.message}</Alert></div>}

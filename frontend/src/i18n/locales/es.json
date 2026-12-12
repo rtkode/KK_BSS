@@ -4253,11 +4253,13 @@
     },
     "homeView": {
       "title": "Pantalla de inicio",
-      "intro": "Lo que ven las personas de este socio al iniciar sesión. La vista sencilla muestra botones grandes solo para los módulos a los que tienen acceso, sin menú que aprender.",
+      "intro": "Lo que ven las personas de este socio al iniciar sesión. La vista sencilla muestra botones grandes solo para los módulos a los que tienen acceso; la cabina reúne todo el sistema en una sola pantalla, sin desplazarse.",
       "full": "El menú habitual a la izquierda. Cada persona puede pasar a la vista sencilla en Mi apariencia.",
       "simple": "Botones grandes para sus módulos en la página de inicio y un botón Inicio en cada página. Ideal para quien casi no usa el ordenador.",
       "lock": "Mantener a todos en la vista sencilla",
-      "lockHint": "Oculta la opción en Mi apariencia, para que nadie pase al menú completo por error."
+      "lockHint": "Oculta la opción en Mi apariencia, para que nadie cambie de vista por error.",
+      "cockpit": "Una sola pantalla, sin desplazarse: módulos a la izquierda y una página de inicio con las cifras de ventas y las páginas de cada módulo a un clic.",
+      "lockLayout": "Mantener a todos en la vista {view}"
     },
     "billingType": {
       "title": "Tipo de facturación",
@@ -4977,7 +4979,7 @@
     "menuSampleCustomers": "Clientes",
     "menuSampleOrders": "Pedidos",
     "layout": "Diseño",
-    "layoutIntro": "Cómo se organiza la aplicación para ti. La vista sencilla oculta el menú y pone botones grandes en la página de inicio para todo lo que puedes usar.",
+    "layoutIntro": "Cómo se organiza la aplicación para ti. La vista sencilla oculta el menú y pone botones grandes en la página de inicio para todo lo que puedes usar; la cabina reúne todo en una sola pantalla, sin desplazarse.",
     "layoutLocked": "La cuenta superior ha fijado tu cuenta en la {view}, así que no se puede cambiar aquí.",
     "layoutAccount": "Predeterminado de la cuenta",
     "layouts": {
@@ -4988,6 +4990,10 @@
       "simple": {
         "name": "Vista sencilla",
         "text": "Sin menú. Botones grandes y de colores en la página de inicio y un botón Inicio en cada página. Cómoda en móviles y tabletas."
+      },
+      "cockpit": {
+        "name": "Cabina",
+        "text": "Todo en una sola pantalla, sin desplazarse: una barra de módulos a la izquierda y una página de inicio con tus cifras, cada módulo con sus páginas y las ventas recientes."
       }
     }
   },
@@ -13181,5 +13187,26 @@
     "unmatchedRow_other": "{count} registros de uso de {supplier} no están asociados a una SIM ({mb} MB).",
     "unrated_one": "{count} registro de uso aún no está tarificado.",
     "unrated_other": "{count} registros de uso aún no están tarificados."
+  },
+  "cockpit": {
+    "home": "Inicio",
+    "title": "Cabina",
+    "search": "Buscar páginas",
+    "pages_one": "{count} página",
+    "pages_other": "{count} páginas",
+    "find": "Buscar una página",
+    "findPlaceholder": "Busca cualquier página, p. ej. clientes, facturas, stock",
+    "fullDashboard": "Panel completo",
+    "found": "Páginas encontradas",
+    "everything": "Todo lo que puedes abrir",
+    "counts": "{modules} módulos · {pages} páginas",
+    "today": "Hoy",
+    "todayOrders_one": "{count} pedido hoy",
+    "todayOrders_other": "{count} pedidos hoy",
+    "days30": "30 días",
+    "more": "{count} más",
+    "all": "Todas las ventas",
+    "ownShop": "Tu tienda",
+    "startHere": "Empieza aquí"
   }
 }
