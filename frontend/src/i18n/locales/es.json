@@ -4215,6 +4215,14 @@
       "off": "no",
       "walletKept": "El monedero del socio se conserva por su historial, pero no se puede recargar ni usar fuera de la facturación por monedero.",
       "creditPostpaidOnly": "Solo para pospago"
+    },
+    "homeView": {
+      "title": "Pantalla de inicio",
+      "intro": "Lo que ven las personas de este socio al iniciar sesión. La vista sencilla muestra botones grandes solo para los módulos a los que tienen acceso, sin menú que aprender.",
+      "full": "El menú habitual a la izquierda. Cada persona puede pasar a la vista sencilla en Mi apariencia.",
+      "simple": "Botones grandes para sus módulos en la página de inicio y un botón Inicio en cada página. Ideal para quien casi no usa el ordenador.",
+      "lock": "Mantener a todos en la vista sencilla",
+      "lockHint": "Oculta la opción en Mi apariencia, para que nadie pase al menú completo por error."
     }
   },
   "dbp": {
@@ -4838,7 +4846,21 @@
       "bold": "Negrita"
     },
     "menuSampleCustomers": "Clientes",
-    "menuSampleOrders": "Pedidos"
+    "menuSampleOrders": "Pedidos",
+    "layout": "Diseño",
+    "layoutIntro": "Cómo se organiza la aplicación para ti. La vista sencilla oculta el menú y pone botones grandes en la página de inicio para todo lo que puedes usar.",
+    "layoutLocked": "La cuenta superior ha fijado tu cuenta en la {view}, así que no se puede cambiar aquí.",
+    "layoutAccount": "Predeterminado de la cuenta",
+    "layouts": {
+      "full": {
+        "name": "Menú completo",
+        "text": "El menú a la izquierda, con cada página a un clic. Ideal para el trabajo diario y detallado."
+      },
+      "simple": {
+        "name": "Vista sencilla",
+        "text": "Sin menú. Botones grandes y de colores en la página de inicio y un botón Inicio en cada página. Cómoda en móviles y tabletas."
+      }
+    }
   },
   "s2p": {
     "countries_one": "{count} país",
@@ -12752,5 +12774,22 @@
     "doneSubtitle": "{name} está lista para usarse.",
     "parentPending": "El partner por encima de esta cuenta aún necesita su propia licencia. Podrás iniciar sesión cuando la tenga.",
     "signIn": "Ir a iniciar sesión"
+  },
+  "simple": {
+    "home": "Inicio",
+    "backHome": "Volver al inicio",
+    "morning": "Buenos días, {name}",
+    "afternoon": "Buenas tardes, {name}",
+    "evening": "Buenas noches, {name}",
+    "intro": "¿Qué quieres hacer hoy? Toca un botón grande para empezar.",
+    "search": "Buscar",
+    "searchPlaceholder": "Busca algo, como “clientes”",
+    "clear": "Borrar",
+    "nothingFound": "No hay nada llamado “{q}”. Prueba con otra palabra.",
+    "pickOne": "Elige lo que quieres hacer.",
+    "accountAndSettings": "Tu cuenta y ajustes",
+    "open": "Abrir",
+    "pages_one": "{count} opción dentro",
+    "pages_other": "{count} opciones dentro"
   }
 }

@@ -196,6 +196,9 @@ class PartnerProfile(BaseModel):
     notes: str | None
     setup_step: int
     activated_at: datetime | None
+    # The screen its people land on (full menu, or simple big tiles), and whether it's locked.
+    home_view: Literal["full", "simple"] = "full"
+    home_view_locked: bool = False
 
 
 class ModulePart(BaseModel):
@@ -568,6 +571,8 @@ def _profile_out(p: TenantProfile | None) -> PartnerProfile:
         notes=p.notes,
         setup_step=p.setup_step,
         activated_at=p.activated_at,
+        home_view="simple" if p.home_view == "simple" else "full",
+        home_view_locked=bool(p.home_view_locked),
     )
 
 
@@ -852,10 +857,7 @@ def options(db: DbDep, ctx: ViewCtx) -> PartnerOptions:
     return PartnerOptions(
         parents=parents,
         segments=list(SEGMENTS),
-        business_layers=[
-            BusinessLayer(key=k, types=list(v))
-            for k, v in btypes.LAYERS.items()
-        ],
+        business_layers=[BusinessLayer(key=k, types=list(v)) for k, v in btypes.LAYERS.items()],
         business_soon=list(btypes.SOON),
         not_for_resellers=list(btypes.NOT_FOR_RESELLERS),
         billing_models=list(BILLING_MODELS),
@@ -1188,6 +1190,36 @@ def save_access(
             t,
             "partner.access_changed",
             {k: f"{a} -> {b}" for k, (a, b) in changed.items()},
+        )
+    db.flush()
+    return _detail(db, ctx, t)
+
+
+class HomeViewIn(BaseModel):
+    home_view: Literal["full", "simple"]
+    # True: its people stay on this view (My appearance can't switch it).
+    locked: bool = False
+
+
+@router.put("/{tenant_id}/home-view", response_model=PartnerDetail)
+def save_home_view(
+    tenant_id: uuid.UUID, form: HomeViewIn, db: DbDep, meta: MetaDep, ctx: ManageCtx
+) -> PartnerDetail:
+    """The screen a partner's people land on when they sign in: the full menu, or the simple
+    view (big tiles for the modules they can use). Set by an account above it."""
+    t = tenant_in_scope(db, ctx, tenant_id, below_only=True)
+    p = _profile(db, t, create=True)
+    assert p is not None
+    before = (p.home_view, bool(p.home_view_locked))
+    p.home_view, p.home_view_locked = form.home_view, form.locked
+    if before != (form.home_view, form.locked):
+        _record(
+            db,
+            meta,
+            ctx,
+            t,
+            "partner.updated",
+            {"step": "home_view", "home_view": form.home_view, "locked": form.locked},
         )
     db.flush()
     return _detail(db, ctx, t)

@@ -10,6 +10,8 @@ import { FontPicker, FontSample, ThemeThumb } from "@/modules/branding/Appearanc
 import { BANNER_SIZES, BANNER_STYLES, defaultBanner, type BannerSize, type BannerStyle } from "@/modules/dashboard/NocHero";
 import { Check, LayoutDashboard, Moon, ShoppingBag, Sun, Users } from "lucide-react";
 import { Alert, Button, Card, Spinner, cx } from "@/ui";
+import { LayoutThumb } from "@/app/simple/LayoutThumb";
+import type { Layout } from "@/app/simple/simple";
 
 type Mine = Schemas["MyAppearance"];
 type Font = NonNullable<Mine["font_body"]>;
@@ -34,6 +36,7 @@ export function MyAppearancePage() {
   const [tab, setTab] = useState<ThemeMode>("light");
   const [look, setLook] = useState<BannerStyle | null>(null);
   const [size, setSize] = useState<BannerSize | null>(null);
+  const [layout, setLayout] = useState<Layout | null>(null);
   const reset = (m: Mine) => {
     setTheme(m.theme ? themeDef(m.theme).id : null);
     setFontBody(m.font_body ?? null);
@@ -44,6 +47,7 @@ export function MyAppearancePage() {
     setTab(themeMode(themeDef(m.theme)));
     setLook((m.dashboard_style as BannerStyle | null | undefined) ?? null);
     setSize((m.dashboard_size as BannerSize | null | undefined) ?? null);
+    setLayout(m.layout ?? null);
   };
   useEffect(() => { if (me && theme === undefined) reset(me.appearance ?? {}); }, [me, theme]);
 
@@ -78,9 +82,10 @@ export function MyAppearancePage() {
     || fontBody !== (saved.font_body ?? null) || fontHeading !== (saved.font_heading ?? null)
     || fontColor !== (saved.font_color ?? null)
     || menuColor !== (saved.menu_color ?? null) || menuWeight !== (saved.menu_weight ?? null)
-    || look !== (saved.dashboard_style ?? null) || size !== (saved.dashboard_size ?? null);
-  const following = theme === null && fontBody === null && fontHeading === null && fontColor === null && menuColor === null && menuWeight === null && look === null && size === null;
-  const body: Mine = { theme: theme as Mine["theme"], font_body: fontBody as Font | null, font_heading: fontHeading as Font | null, font_color: fontColor as FontColor | null, menu_color: menuColor as FontColor | null, menu_weight: menuWeight, dashboard_style: look, dashboard_size: size };
+    || look !== (saved.dashboard_style ?? null) || size !== (saved.dashboard_size ?? null)
+    || layout !== (saved.layout ?? null);
+  const following = theme === null && fontBody === null && fontHeading === null && fontColor === null && menuColor === null && menuWeight === null && look === null && size === null && layout === null;
+  const body: Mine = { theme: theme as Mine["theme"], font_body: fontBody as Font | null, font_heading: fontHeading as Font | null, font_color: fontColor as FontColor | null, menu_color: menuColor as FontColor | null, menu_weight: menuWeight, dashboard_style: look, dashboard_size: size, layout };
   const bannerDefault = defaultBanner(shownTheme);
   const themeCard = (th: ThemeDef) => (
     <button key={th.id} type="button" role="radio" aria-checked={theme === th.id} onClick={() => pickTheme(th.id)}
@@ -106,6 +111,10 @@ export function MyAppearancePage() {
       />
       {save.error && <div className="mb-4"><Alert>{save.error.message}</Alert></div>}
       {save.isSuccess && !dirty && <div className="mb-4"><Alert tone="success">{t("myAppearance.saved")}</Alert></div>}
+
+      <div className="mb-6">
+        <LayoutPicker value={layout} onChange={setLayout} accountView={me.home_view ?? "full"} locked={!!me.home_view_locked} />
+      </div>
 
       <Card title={t("appearance.theme")}>
         <div className="-mt-1 mb-5 flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -250,12 +259,43 @@ export function MyAppearancePage() {
       </div>
       {!following && (
         <p className="mt-4 text-sm text-slate-500">
-          <button type="button" className="font-medium text-brand-ink hover:underline" onClick={() => { setTheme(null); setFontBody(null); setFontHeading(null); setFontColor(null); setMenuColor(null); setMenuWeight(null); setTab("light"); setLook(null); setSize(null); }}>
+          <button type="button" className="font-medium text-brand-ink hover:underline" onClick={() => { setTheme(null); setFontBody(null); setFontHeading(null); setFontColor(null); setMenuColor(null); setMenuWeight(null); setTab("light"); setLook(null); setSize(null); setLayout(null); }}>
             {t("myAppearance.backToDefault")}
           </button>
         </p>
       )}
     </>
+  );
+}
+
+/** Full menu or simple view (big tiles, no menu). Locked by the account above: shown, not changeable. */
+function LayoutPicker({ value, onChange, accountView, locked }: { value: Layout | null; onChange: (v: Layout | null) => void; accountView: Layout; locked: boolean }) {
+  const t = useT();
+  const shown: Layout = locked ? accountView : value ?? accountView;
+  return (
+    <Card title={t("myAppearance.layout")}>
+      <p className="-mt-1 mb-5 text-sm text-slate-500">
+        {locked ? t("myAppearance.layoutLocked", { view: t(`myAppearance.layouts.${accountView}.name`) }) : t("myAppearance.layoutIntro")}
+      </p>
+      <div role="radiogroup" aria-label={t("myAppearance.layout")} className="grid gap-4 sm:grid-cols-2 lg:max-w-3xl">
+        {(["full", "simple"] as const).map((id) => {
+          const on = shown === id;
+          return (
+            <button key={id} type="button" role="radio" aria-checked={on} disabled={locked} data-layout-choice={id}
+              onClick={() => onChange(id === accountView ? null : id)}
+              className={cx("rounded-xl border bg-white p-3 text-left transition disabled:cursor-not-allowed",
+                on ? "border-brand ring-2 ring-brand/30" : "border-slate-200 hover:border-slate-300", locked && !on && "opacity-50")}>
+              <LayoutThumb layout={id} />
+              <div className="mt-3 flex items-center gap-2 font-medium text-slate-900">
+                {t(`myAppearance.layouts.${id}.name`)}
+                {id === accountView && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[0.7rem] font-medium text-slate-500">{t("myAppearance.layoutAccount")}</span>}
+              </div>
+              <p className="mt-1 text-xs leading-snug text-slate-500">{t(`myAppearance.layouts.${id}.text`)}</p>
+            </button>
+          );
+        })}
+      </div>
+    </Card>
   );
 }
 

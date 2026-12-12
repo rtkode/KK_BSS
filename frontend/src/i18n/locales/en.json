@@ -3943,6 +3943,14 @@
       "off": "off",
       "walletKept": "The partner's wallet is kept for its history but can't be topped up or used once it leaves wallet billing.",
       "creditPostpaidOnly": "Only for postpaid"
+    },
+    "homeView": {
+      "title": "Home screen",
+      "intro": "What this partner's people see when they sign in. The simple view shows big buttons only for the modules they have access to, with no menu to learn.",
+      "full": "The usual menu on the left. People can still switch to the simple view in My appearance.",
+      "simple": "Big buttons for their modules on the home page, a Home button on every page. Good for people who rarely use a computer.",
+      "lock": "Keep everyone on the simple view",
+      "lockHint": "Hides the choice in My appearance, so nobody switches to the full menu by mistake."
     }
   },
   "dbp": {
@@ -4566,7 +4574,21 @@
       "bold": "Bold"
     },
     "menuSampleCustomers": "Customers",
-    "menuSampleOrders": "Orders"
+    "menuSampleOrders": "Orders",
+    "layout": "Layout",
+    "layoutIntro": "How the app is laid out for you. The simple view hides the menu and puts big buttons for everything you can use on the home page.",
+    "layoutLocked": "Your account is set to the {view} by the account above, so it can't be changed here.",
+    "layoutAccount": "Account default",
+    "layouts": {
+      "full": {
+        "name": "Full menu",
+        "text": "The menu on the left, with every page one click away. Best for daily, detailed work."
+      },
+      "simple": {
+        "name": "Simple view",
+        "text": "No menu. Big, colourful buttons on the home page and a Home button on every page. Easy on phones and tablets."
+      }
+    }
   },
   "s2p": {
     "countries_one": "{count} country",
@@ -12179,5 +12201,22 @@
     "doneSubtitle": "{name} is ready to use.",
     "parentPending": "The partner above this account still needs its own license. Sign-in works once it has one.",
     "signIn": "Go to sign in"
+  },
+  "simple": {
+    "home": "Home",
+    "backHome": "Back to home",
+    "morning": "Good morning, {name}",
+    "afternoon": "Good afternoon, {name}",
+    "evening": "Good evening, {name}",
+    "intro": "What would you like to do today? Tap a big button to begin.",
+    "search": "Search",
+    "searchPlaceholder": "Find something, like “customers”",
+    "clear": "Clear",
+    "nothingFound": "Nothing called “{q}” here. Try another word.",
+    "pickOne": "Pick what you want to do.",
+    "accountAndSettings": "Your account and settings",
+    "open": "Open",
+    "pages_one": "{count} thing inside",
+    "pages_other": "{count} things inside"
   }
 }

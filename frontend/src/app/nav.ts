@@ -88,6 +88,9 @@ function toEntries(modules: MenuModule[], tr: (english: string) => string, overv
 export type Nav = {
   /** What the sidebar (or top bar) shows. */
   menu: NavEntry[];
+  /** The simple view's home tiles: every module the person can open except the admin ones,
+   * hub and header modules included (there is no partner hub or header button to reach them). */
+  tiles: NavEntry[];
   /** Admin modules shown in the account menu instead (Settings first). */
   account: NavGroup[];
   /** Every page, with the module it sits in. */
@@ -123,16 +126,26 @@ export function useNav(): Nav {
       return items.length ? { kind: "group", group: { ...e.group, items } } : null;
     };
     // A module left with a single page is just a link to it, to keep the menu short.
-    const menu = entries.filter((e) => !isAccount(e) && !isHeader(e)).map(withoutHub).filter((e): e is NavEntry => e !== null).map((e): NavEntry => {
+    const single = (e: NavEntry): NavEntry => {
       if (e.kind !== "group" || e.group.items.length !== 1 || e.group.items[0]!.setup) return e;
       const only = e.group.items[0]!;
       return { kind: "link", item: { ...only, label: e.group.label, icon: e.group.icon } };
-    });
+    };
+    const menu = entries.filter((e) => !isAccount(e) && !isHeader(e)).map(withoutHub).filter((e): e is NavEntry => e !== null).map(single);
+    // The pages a partner hub opens (customers, catalogues, shops, payments...) get tiles of their
+    // own there, right after their module, since the simple view has no hub to reach them by.
+    const tiles = entries.filter((e) => !isAccount(e)).flatMap((e): NavEntry[] => {
+      if (e.kind === "link") return [e];
+      const items = e.group.items.filter((i) => !i.setup);
+      const own = items.filter((i) => HUB_PREFIXES.includes(i.to));
+      const rest = items.filter((i) => !own.includes(i));
+      return [...(rest.length ? [{ kind: "group" as const, group: { ...e.group, items: rest } }] : []), ...own.map((item) => ({ kind: "link" as const, item }))];
+    }).map(single);
     // Quick search and page titles use every page under its module, and skip the "Add a page"
     // links of empty modules.
     const pages = entries.flatMap((e) => (e.kind === "link" ? [{ item: e.item }] : e.group.items.filter((item) => !item.setup).map((item) => ({ item, group: e.group }))));
     const byLength = [...pages].sort((a, b) => b.item.to.length - a.item.to.length);
-    return { menu, account, pages, loading: q.isPending, find: (pathname: string) => byLength.find((p) => matches(p.item.to, pathname)) };
+    return { menu, tiles, account, pages, loading: q.isPending, find: (pathname: string) => byLength.find((p) => matches(p.item.to, pathname)) };
   }, [q.data, q.isPending, tMenu, t]);
 }
 

@@ -55,6 +55,7 @@ import { ComingSoonPage } from "@/modules/system/ComingSoonPage";
 import { MailPage } from "@/modules/mail/MailPage";
 import { ViewAsPage } from "@/modules/viewAs/ViewAs";
 import { Need } from "./Need";
+import { HomeRoute } from "./simple/SimpleHome";
 import { CountriesPage } from "@/modules/geo/CountriesPage";
 import { RegionsPage } from "@/modules/geo/RegionsPage";
 import { DestinationRatesPage } from "@/modules/geo/DestinationRatesPage";
@@ -77,7 +78,7 @@ import { ProfileEditor } from "@/modules/s2p/ProfileEditor";
  * (app/drafts/DraftStage.tsx), so a page left unfinished can stay alive as a minimised draft. */
 export const adminRoutes = (
   <>
-    <Route index element={<DashboardPage />} />
+    <Route index element={<HomeRoute dashboard={<DashboardPage />} />} />
     <Route path="settings" element={<SettingsHomePage />} />
     <Route path="settings/appearance" element={<Need any={["branding.view"]}><AppearancePage /></Need>} />
     <Route path="settings/branding" element={<Need any={["branding.view"]}><BrandingPage /></Need>} />

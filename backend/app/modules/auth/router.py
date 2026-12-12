@@ -3,12 +3,14 @@ sent by email)."""
 
 from __future__ import annotations
 
+import uuid
 from datetime import timedelta
-from typing import Literal, get_args
+from typing import Any, Literal, get_args
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
 from app.core import i18n
 from app.core.config import Settings
@@ -32,6 +34,7 @@ from app.core.security import (
 )
 from app.models import AuthSession, Branding, User, UserStatus
 from app.models.base import utcnow
+from app.models.partner import TenantProfile
 from app.modules.branding.router import Font, Theme
 from app.modules.view_as.router import ViewAsState, state_of
 from app.services import audit, email_code, licensing, login_portal, security, sessions
@@ -75,6 +78,10 @@ class Me(BaseModel):
     language_choice: str | None  # the user's own choice (None: follow the account)
     account_language: str  # the account's default language
     appearance: MyAppearance  # this person's own theme and fonts
+    # The layout the account above chose for this account's people (full menu or simple
+    # tiles). Locked: appearance.layout is ignored and nobody can switch.
+    home_view: HomeView = "full"
+    home_view_locked: bool = False
     login_url: str  # this person's sign-in page (where signing out goes)
     status: AuthStep
     csrf_token: str
@@ -88,6 +95,7 @@ class Me(BaseModel):
 
 DashboardStyle = Literal["ivory", "pearl", "sage", "rose", "midnight", "mono"]
 DashboardSize = Literal["full", "compact"]
+HomeView = Literal["full", "simple"]
 # Dark themes are a personal choice only; an account's own look stays one of the light themes.
 DarkTheme = Literal[
     "navy", "royal", "graphite", "obsidian", "forest", "teal", "plum", "wine", "aurora"
@@ -118,6 +126,9 @@ class MyAppearance(BaseModel):
     dashboard_style: DashboardStyle | None = None
     # How tall that banner is (None: full).
     dashboard_size: DashboardSize | None = None
+    # The app's layout: "full" (menu on the left) or "simple" (big module tiles on the home
+    # page, no menu). None: the account's home view (Me.home_view).
+    layout: HomeView | None = None
 
 
 class LanguageForm(BaseModel):
@@ -356,11 +367,23 @@ def me(ctx: SessionDep, db: DbDep, settings: SettingsDep, request: Request) -> M
         language_choice=u.language if i18n.supported(u.language) else None,
         account_language=i18n.account_language(db, u.tenant_id),
         appearance=_my_appearance(u),
+        **_home_view(db, u.tenant_id),
         status=ctx.pending_step(settings) or "ok",
         csrf_token=ctx.session.csrf_token,
         view_as=state_of(ctx, db),
         view_only_permissions=sorted(sessions.view_only_permissions(db, u.tenant_id)),
     )
+
+
+def _home_view(db: Session, tenant_id: uuid.UUID) -> dict[str, Any]:
+    p = db.get(TenantProfile, tenant_id)
+    if p is None:
+        return {"home_view": "full", "home_view_locked": False}
+    simple = p.home_view == "simple"
+    return {
+        "home_view": "simple" if simple else "full",
+        "home_view_locked": bool(p.home_view_locked),
+    }
 
 
 def _my_appearance(u: User) -> MyAppearance:

@@ -17,7 +17,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import JSON, Date, ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy import JSON, Boolean, Date, ForeignKey, Integer, Numeric, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, TimestampMixin, UTCDateTime, UUIDBin, utcnow
@@ -83,6 +83,15 @@ class TenantProfile(TimestampMixin, Base):
     setup_step: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     activated_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     activated_by: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
+
+    # The screen this account's people land on: "full" (menu on the left) or "simple" (big
+    # module tiles, no menu). Set by the account above. Locked: nobody can switch it.
+    home_view: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="full", server_default="full"
+    )
+    home_view_locked: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("0")
+    )
 
 
 class TenantSupplier(Base):

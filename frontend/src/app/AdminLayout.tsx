@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, CircleHelp, CornerDownLeft, ExternalLink, Eye, KeyRound, Languages, LayoutDashboard, LogOut, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen, Palette, Search, ShieldAlert, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, House, ChevronLeft, ChevronRight, ChevronsUpDown, CircleHelp, CornerDownLeft, ExternalLink, Eye, KeyRound, Languages, LayoutDashboard, LogOut, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen, Palette, Search, ShieldAlert, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
@@ -20,6 +20,7 @@ import { HelpProvider, useHelp } from "@/modules/help/HelpProvider";
 import { HelpButton } from "@/modules/help/HelpCenter";
 import { AutomationButton } from "@/modules/automation/AutomationButton";
 import { DraftStage } from "./drafts/DraftStage";
+import { DASHBOARD_IN_SIMPLE, SimpleViewContext, layoutOf } from "./simple/simple";
 
 type Me = ReturnType<typeof useMe>["data"];
 
@@ -55,6 +56,8 @@ export function AdminLayout() {
   const savedTheme = me ? (personal?.theme ?? branding?.theme ?? null) : undefined;
   useEffect(() => { if (savedTheme !== undefined && !me?.view_as) rememberSigninLook(savedTheme); }, [savedTheme, me?.view_as]);
   const nav = themeDef(preview ? preview.theme : personal ? personal.theme : branding?.theme).nav;
+  // Simple view: no menu at all, big tiles on the home page and a big Home button everywhere.
+  const simple = layoutOf(me) === "simple";
   const qc = useQueryClient();
   const logout = useMutation({
     mutationFn: () => call(api.POST("/api/v1/auth/logout")),
@@ -97,19 +100,22 @@ export function AdminLayout() {
   return (
     <ThemePreviewContext.Provider value={setPreview}>
       <FocusLayoutContext.Provider value={setFocus}>
+      <SimpleViewContext.Provider value={simple}>
       <HelpProvider>
-      <div className="app-canvas min-h-screen">
+      <div className={cx("app-canvas min-h-screen", simple && "simple-canvas")} data-layout={simple ? "simple" : "full"}>
         <ViewAsBanner me={me} />
         {/* One tree for every theme, so switching menu styles never remounts the page. */}
-        <div className={cx("flex min-h-screen", nav === "topbar" && "flex-col")}>
-          {nav === "topbar" ? (
+        <div className={cx("flex min-h-screen", (nav === "topbar" || simple) && "flex-col")}>
+          {simple ? (
+            <SimpleBar account={navData.account} branding={branding} me={me} onSignOut={signOut} onSearch={() => setPalette(true)} />
+          ) : nav === "topbar" ? (
             <TopBar menu={menu} account={navData.account} branding={branding} me={me} onSignOut={signOut} onSearch={() => setPalette(true)} onMenu={() => setDrawer(true)} />
           ) : (
             <SideBar menu={menu} account={navData.account} branding={branding} me={me} onSignOut={signOut} style={nav}
               collapsed={menuFolded} onToggle={toggleMenu} onSearch={() => setPalette(true)} className="hidden lg:flex" />
           )}
           <div className="flex min-w-0 flex-1 flex-col">
-            {nav !== "topbar" && <HeaderBar me={me} account={navData.account} onSignOut={signOut} onSearch={() => setPalette(true)} onMenu={() => setDrawer(true)} />}
+            {nav !== "topbar" && !simple && <HeaderBar me={me} account={navData.account} onSignOut={signOut} onSearch={() => setPalette(true)} onMenu={() => setDrawer(true)} />}
             <main className="flex-1">
               <div className={cx(CONTAINER, "relative", focus ? "max-w-none pb-4 pt-4 2xl:px-8" : "pb-16 pt-6 lg:pt-8")}>
                 <TwoFactorOffBanner me={me} />
@@ -120,7 +126,7 @@ export function AdminLayout() {
             </main>
           </div>
         </div>
-        {drawer && (
+        {drawer && !simple && (
           <div className="fixed inset-0 z-50 lg:hidden">
             <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm" onClick={() => setDrawer(false)} />
             <SideBar menu={menu} account={navData.account} branding={branding} me={me} onSignOut={signOut} style={nav === "topbar" ? "sidebar" : nav}
@@ -131,6 +137,7 @@ export function AdminLayout() {
         {palette && <CommandPalette pages={navData.pages} onClose={() => setPalette(false)} onSignOut={signOut} />}
       </div>
       </HelpProvider>
+      </SimpleViewContext.Provider>
       </FocusLayoutContext.Provider>
     </ThemePreviewContext.Provider>
   );
@@ -486,6 +493,67 @@ function TopBar({ menu, account, branding, me, onSignOut, onSearch, onMenu }: Ba
           <span data-tour="account-menu"><UserMenu me={me} account={account} onSignOut={onSignOut} placement="down" compact /></span>
         </div>
       </div>
+    </header>
+  );
+}
+
+/* ───────────────────────────── Simple view bar ───────────────────────────── */
+
+/**
+ * The simple view's only bar: the logo, a big Home button (with where you are, and the other
+ * pages of the same module as large pills) and your account. No menu to learn.
+ */
+function SimpleBar({ account, branding, me, onSignOut, onSearch }: Omit<BarProps, "menu">) {
+  const t = useT();
+  const { pathname, search } = useLocation();
+  const nav = useNav();
+  const atHome = pathname === "/" && !new URLSearchParams(search).get("view");
+  const here = pathname === "/" ? undefined : nav.find(pathname);
+  // The module as the home tiles show it (a partner hub's pages are tiles of their own there).
+  const tile = here ? nav.tiles.find((e) => e.kind === "group" && e.group.items.some((i) => i.to === here.item.to)) : undefined;
+  const group = tile?.kind === "group" && tile.group.items.length > 1 ? tile.group : undefined;
+  const label = pathname === "/" ? (atHome ? null : t("layout.dashboard")) : here?.item.label ?? null;
+  // On a phone the pills scroll sideways: keep the page you're on in view.
+  useEffect(() => { document.querySelector(".simple-pill-on")?.scrollIntoView({ inline: "center", block: "nearest" }); }, [pathname]);
+  return (
+    <header data-simple-bar className="simple-bar sticky top-0 z-30">
+      <div className={cx(CONTAINER, "flex h-[4.5rem] items-center gap-3 sm:gap-4")}>
+        <Link to="/" aria-label={t("simple.home")} className={cx("shrink-0 whitespace-nowrap", !atHome && "hidden md:block")}><BrandMark branding={branding} /></Link>
+        {!atHome && (
+          <>
+            <Link to="/" data-simple-home-button className="simple-home-btn">
+              <House className="h-5 w-5" strokeWidth={2.3} /> <span>{t("simple.home")}</span>
+            </Link>
+            <nav aria-label={t("layout.breadcrumb")} className="flex min-w-0 flex-1 items-center gap-2 text-base sm:text-lg">
+              {group && (
+                <>
+                  <Link to={`/?open=${encodeURIComponent(group.id)}`} className="hidden truncate text-slate-500 hover:text-slate-900 sm:inline">{group.label}</Link>
+                  <ChevronRight className="hidden h-4 w-4 shrink-0 text-slate-300 sm:inline" />
+                </>
+              )}
+              {label && <span className="truncate font-semibold text-slate-900">{label}</span>}
+            </nav>
+          </>
+        )}
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <button type="button" data-tour="search" onClick={onSearch} aria-label={t("layout.search")} className="simple-round"><Search className="h-5 w-5" /></button>
+          <HelpButton />
+          <span data-tour="account-menu"><UserMenu me={me} account={account} onSignOut={onSignOut} placement="down" compact /></span>
+        </div>
+      </div>
+      {group && (
+        <div className={cx(CONTAINER, "simple-pills -mt-1 flex gap-2 overflow-x-auto pb-3")}>
+          <Link to={`/?open=${encodeURIComponent(group.id)}`} className="simple-pill sm:hidden"><ArrowLeft className="h-4 w-4" />{group.label}</Link>
+          {group.items.map((i) => {
+            const on = here?.item.to === i.to;
+            return (
+              <Link key={i.to} to={i.to === "/" ? DASHBOARD_IN_SIMPLE : i.to} aria-current={on ? "page" : undefined} className={cx("simple-pill", on && "simple-pill-on")}>
+                <i.icon className="h-4 w-4" />{i.label}
+              </Link>
+            );
+          })}
+        </div>
+      )}
     </header>
   );
 }

@@ -910,3 +910,145 @@ fieldset:disabled input[role="switch"] + * { opacity: 0.55; }
   90% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 6px); }
 }
 @media (prefers-reduced-motion: reduce) { .draft-dock, .draft-fab, .draft-sheet, .draft-toast { animation: none; } }
+
+/*
+ * Simple view (app/simple): no menu, big friendly module tiles on the home page and a big Home
+ * button on every page. Each tile carries one hue (--hue) for its icon badge, corner glow and
+ * "Open" line, so modules are found by colour as well as by word. Raw 500-ish colours read on
+ * paper and on every dark surface; the dark block only deepens the glow and the shadows.
+ */
+:root {
+  --hue-indigo: oklch(58.5% 0.233 277.117);
+  --hue-teal: oklch(66% 0.13 182.5);
+  --hue-amber: oklch(74% 0.17 64);
+  --hue-violet: oklch(60.6% 0.25 292.717);
+  --hue-sky: oklch(66% 0.16 237.3);
+  --hue-emerald: oklch(66% 0.16 162.5);
+  --hue-rose: oklch(64.5% 0.22 16.4);
+  --hue-orange: oklch(70.5% 0.19 47.6);
+  --hue-blue: oklch(62.3% 0.214 259.8);
+  --hue-pink: oklch(65.6% 0.241 354.3);
+  --hue-slate: oklch(55.4% 0.046 257.4);
+  --simple-surface: #fff;
+}
+[data-mode="dark"] { --simple-surface: var(--color-surface); }
+@layer components {
+.simple-canvas {
+  background-image:
+    radial-gradient(900px 480px at 50% -12%, color-mix(in srgb, var(--brand-primary) 9%, transparent), transparent 70%);
+}
+.simple-bar {
+  background: color-mix(in oklab, var(--color-paper) 78%, transparent);
+  backdrop-filter: blur(18px) saturate(1.4);
+  border-bottom: 1px solid color-mix(in oklab, var(--color-slate-200) 70%, transparent);
+}
+.simple-home-btn {
+  display: inline-flex; flex-shrink: 0; align-items: center; gap: 0.55rem;
+  height: 3rem; padding: 0 1.25rem 0 1.05rem; border-radius: 9999px;
+  font-size: 1.05rem; font-weight: 650; color: #fff;
+  background: linear-gradient(135deg, var(--brand-primary), color-mix(in oklab, var(--brand-primary) 70%, black));
+  box-shadow: 0 10px 22px -10px color-mix(in oklab, var(--brand-primary) 80%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.simple-home-btn:hover { transform: translateY(-1px); box-shadow: 0 14px 26px -10px color-mix(in oklab, var(--brand-primary) 85%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.simple-home-btn:focus-visible, .simple-tile:focus-visible, .simple-pill:focus-visible, .simple-chip:focus-visible, .simple-back:focus-visible {
+  outline: 3px solid color-mix(in oklab, var(--brand-primary) 55%, transparent); outline-offset: 3px;
+}
+.simple-round {
+  display: flex; height: 2.75rem; width: 2.75rem; align-items: center; justify-content: center; border-radius: 9999px;
+  color: var(--color-slate-500); background: var(--simple-surface); box-shadow: inset 0 0 0 1px var(--color-slate-200);
+}
+.simple-round:hover { color: var(--color-slate-800); }
+.simple-pills { scrollbar-width: none; }
+.simple-pills::-webkit-scrollbar { display: none; }
+.simple-pill {
+  display: inline-flex; flex-shrink: 0; align-items: center; gap: 0.45rem; white-space: nowrap;
+  height: 2.6rem; padding: 0 1rem; border-radius: 9999px; font-size: 0.95rem; font-weight: 550;
+  color: var(--color-slate-600); background: var(--simple-surface); box-shadow: inset 0 0 0 1px var(--color-slate-200);
+  transition: background 0.15s, color 0.15s;
+}
+.simple-pill:hover { color: var(--color-slate-900); box-shadow: inset 0 0 0 1px var(--color-slate-300); }
+.simple-pill-on, .simple-pill-on:hover {
+  color: #fff; background: var(--color-slate-900); box-shadow: none;
+}
+[data-mode="dark"] .simple-pill-on { color: var(--color-paper); background: var(--color-slate-900); }
+
+.simple-hero { padding-top: 1rem; text-align: center; display: flex; flex-direction: column; align-items: center; }
+.simple-hero-module { text-align: left; align-items: stretch; }
+.simple-date {
+  display: inline-flex; align-items: center; gap: 0.5rem; border-radius: 9999px; padding: 0.35rem 0.9rem;
+  font-size: 0.85rem; font-weight: 600; letter-spacing: 0.02em;
+  color: color-mix(in oklab, var(--brand-primary) 75%, var(--color-slate-900));
+  background: color-mix(in oklab, var(--brand-primary) 10%, transparent);
+}
+[data-mode="dark"] .simple-date { color: color-mix(in oklab, var(--brand-primary) 40%, white); background: color-mix(in oklab, var(--brand-primary) 22%, transparent); }
+.simple-search {
+  display: flex; width: 100%; max-width: 36rem; align-items: center; gap: 0.75rem;
+  height: 4rem; padding: 0 0.9rem 0 1.25rem; border-radius: 1.25rem; cursor: text;
+  background: var(--simple-surface);
+  box-shadow: 0 0 0 1px var(--color-slate-200), 0 14px 34px -18px rgba(20, 20, 40, 0.25);
+  transition: box-shadow 0.15s;
+}
+.simple-search:focus-within { box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand-primary) 40%, transparent), 0 14px 34px -18px rgba(20, 20, 40, 0.25); }
+.simple-back {
+  display: inline-flex; align-self: flex-start; align-items: center; gap: 0.5rem;
+  height: 3rem; padding: 0 1.25rem 0 1rem; border-radius: 9999px; font-size: 1.05rem; font-weight: 600;
+  color: var(--color-slate-800); background: var(--simple-surface); box-shadow: inset 0 0 0 1px var(--color-slate-200), 0 6px 18px -12px rgba(20, 20, 40, 0.3);
+}
+.simple-back:hover { box-shadow: inset 0 0 0 1px var(--color-slate-300), 0 8px 20px -12px rgba(20, 20, 40, 0.35); }
+.simple-empty { margin-top: 3rem; text-align: center; font-size: 1.1rem; color: var(--color-slate-500); }
+
+.simple-grid { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 768px) { .simple-grid { gap: 1.4rem; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .simple-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 768px) { .simple-grid-few { grid-template-columns: repeat(auto-fit, minmax(14rem, 17rem)); justify-content: center; } }
+.simple-grid > li { animation: simple-rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 35ms); }
+@keyframes simple-rise { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .simple-grid > li { animation: none; } }
+
+.simple-tile {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; flex-direction: column; align-items: flex-start; height: 100%; min-height: 12.5rem;
+  padding: 1.25rem; border-radius: 1.6rem;
+  background: var(--simple-surface);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--hue) 14%, var(--color-slate-200)), 0 1px 2px rgba(20, 20, 30, 0.04), 0 16px 34px -22px rgba(20, 20, 40, 0.28);
+  transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.2s;
+}
+@media (min-width: 640px) { .simple-tile { min-height: 14.5rem; padding: 1.6rem; border-radius: 1.85rem; } }
+.simple-tile:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--hue) 50%, transparent), 0 26px 44px -22px color-mix(in oklab, var(--hue) 55%, transparent);
+}
+.simple-tile:active { transform: translateY(-1px) scale(0.99); }
+.simple-glow {
+  position: absolute; z-index: -1; right: -3.5rem; top: -3.5rem; width: 11rem; height: 11rem; border-radius: 9999px;
+  background: radial-gradient(circle, color-mix(in oklab, var(--hue) 20%, transparent), transparent 70%);
+  transition: transform 0.35s ease;
+}
+.simple-tile:hover .simple-glow { transform: scale(1.25); }
+.simple-badge {
+  display: flex; flex-shrink: 0; align-items: center; justify-content: center; color: #fff;
+  background: linear-gradient(145deg, color-mix(in oklab, var(--hue) 82%, white), var(--hue) 45%, color-mix(in oklab, var(--hue) 72%, black));
+  box-shadow: 0 12px 22px -12px color-mix(in oklab, var(--hue) 90%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.08);
+}
+.simple-go {
+  margin-top: auto; padding-top: 1rem; display: inline-flex; align-items: center; gap: 0.35rem;
+  font-size: 0.9rem; font-weight: 650; color: color-mix(in oklab, var(--hue) 78%, var(--color-slate-900));
+}
+[data-mode="dark"] .simple-go { color: color-mix(in oklab, var(--hue) 55%, white); }
+[data-mode="dark"] .simple-tile {
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--hue) 22%, rgba(255, 255, 255, 0.06)), 0 22px 40px -24px rgba(0, 0, 0, 0.75);
+}
+[data-mode="dark"] .simple-glow { background: radial-gradient(circle, color-mix(in oklab, var(--hue) 32%, transparent), transparent 70%); }
+[data-mode="dark"] .simple-search, [data-mode="dark"] .simple-back { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 14px 34px -18px rgba(0, 0, 0, 0.6); }
+.simple-chip {
+  display: inline-flex; align-items: center; gap: 0.6rem; height: 3rem; padding: 0 1.2rem; border-radius: 9999px;
+  font-size: 0.98rem; font-weight: 550; color: var(--color-slate-700);
+  background: var(--simple-surface); box-shadow: inset 0 0 0 1px var(--color-slate-200);
+}
+.simple-chip:hover { color: var(--color-slate-900); box-shadow: inset 0 0 0 1px var(--color-slate-300), 0 8px 18px -12px rgba(20, 20, 40, 0.3); }
+
+}
+
+/* My appearance and the partner page: the two layouts drawn small. */
+.layout-thumb { position: relative; height: 7.5rem; overflow: hidden; border-radius: 0.75rem; background: var(--color-slate-50); box-shadow: inset 0 0 0 1px var(--color-slate-200); }

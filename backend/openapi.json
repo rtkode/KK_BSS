@@ -15176,6 +15176,60 @@
         }
       }
     },
+    "/api/v1/partners/{tenant_id}/home-view": {
+      "put": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "Save Home View",
+        "description": "The screen a partner's people land on when they sign in: the full menu, or the simple\nview (big tiles for the modules they can use). Set by an account above it.",
+        "operationId": "save_home_view_api_v1_partners__tenant_id__home_view_put",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HomeViewIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/partners/{tenant_id}/suppliers/impact": {
       "post": {
         "tags": [
@@ -47750,6 +47804,28 @@
         ],
         "title": "HoldingPartner"
       },
+      "HomeViewIn": {
+        "properties": {
+          "home_view": {
+            "type": "string",
+            "enum": [
+              "full",
+              "simple"
+            ],
+            "title": "Home View"
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "home_view"
+        ],
+        "title": "HomeViewIn"
+      },
       "HourPoint": {
         "properties": {
           "at": {
@@ -51779,6 +51855,20 @@
           "appearance": {
             "$ref": "#/components/schemas/MyAppearance"
           },
+          "home_view": {
+            "type": "string",
+            "enum": [
+              "full",
+              "simple"
+            ],
+            "title": "Home View",
+            "default": "full"
+          },
+          "home_view_locked": {
+            "type": "boolean",
+            "title": "Home View Locked",
+            "default": false
+          },
           "login_url": {
             "type": "string",
             "title": "Login Url"
@@ -52683,6 +52773,21 @@
               }
             ],
             "title": "Dashboard Size"
+          },
+          "layout": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "full",
+                  "simple"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layout"
           }
         },
         "type": "object",
@@ -55022,6 +55127,20 @@
               }
             ],
             "title": "Activated At"
+          },
+          "home_view": {
+            "type": "string",
+            "enum": [
+              "full",
+              "simple"
+            ],
+            "title": "Home View",
+            "default": "full"
+          },
+          "home_view_locked": {
+            "type": "boolean",
+            "title": "Home View Locked",
+            "default": false
           }
         },
         "type": "object",

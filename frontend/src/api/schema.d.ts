@@ -4861,6 +4861,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/partners/{tenant_id}/home-view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Home View
+         * @description The screen a partner's people land on when they sign in: the full menu, or the simple
+         *     view (big tiles for the modules they can use). Set by an account above it.
+         */
+        put: operations["save_home_view_api_v1_partners__tenant_id__home_view_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partners/{tenant_id}/suppliers/impact": {
         parameters: {
             query?: never;
@@ -14717,6 +14738,19 @@ export interface components {
             /** Logo Url */
             logo_url?: string | null;
         };
+        /** HomeViewIn */
+        HomeViewIn: {
+            /**
+             * Home View
+             * @enum {string}
+             */
+            home_view: "full" | "simple";
+            /**
+             * Locked
+             * @default false
+             */
+            locked: boolean;
+        };
         /** HourPoint */
         HourPoint: {
             /**
@@ -16057,6 +16091,17 @@ export interface components {
             /** Account Language */
             account_language: string;
             appearance: components["schemas"]["MyAppearance"];
+            /**
+             * Home View
+             * @default full
+             * @enum {string}
+             */
+            home_view: "full" | "simple";
+            /**
+             * Home View Locked
+             * @default false
+             */
+            home_view_locked: boolean;
             /** Login Url */
             login_url: string;
             /**
@@ -16292,6 +16337,8 @@ export interface components {
             dashboard_style?: ("ivory" | "pearl" | "sage" | "rose" | "midnight" | "mono") | null;
             /** Dashboard Size */
             dashboard_size?: ("full" | "compact") | null;
+            /** Layout */
+            layout?: ("full" | "simple") | null;
         };
         /** NetworkForm */
         NetworkForm: {
@@ -17004,6 +17051,17 @@ export interface components {
             setup_step: number;
             /** Activated At */
             activated_at: string | null;
+            /**
+             * Home View
+             * @default full
+             * @enum {string}
+             */
+            home_view: "full" | "simple";
+            /**
+             * Home View Locked
+             * @default false
+             */
+            home_view_locked: boolean;
         };
         /** PartnerRights */
         PartnerRights: {
@@ -33087,6 +33145,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AccessIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_home_view_api_v1_partners__tenant_id__home_view_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HomeViewIn"];
             };
         };
         responses: {
