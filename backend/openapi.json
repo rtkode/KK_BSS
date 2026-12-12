@@ -15392,6 +15392,210 @@
         }
       }
     },
+    "/api/v1/billing/balances": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Balances",
+        "description": "Open invoice balances by how long past due, both ways, with the ledger balance.",
+        "operationId": "balances_api_v1_billing_balances_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalancesOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/ledger": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Ledger View",
+        "description": "The caller's own books (with one counterparty when party is given).",
+        "operationId": "ledger_view_api_v1_billing_ledger_get",
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          },
+          {
+            "name": "party",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Party"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/settlement": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Settlement",
+        "description": "A month's statement with the account above or one straight below: retail money one\ncollected for the other (prepaid), invoices and payments, netted off.",
+        "operationId": "settlement_api_v1_billing_settlement_get",
+        "parameters": [
+          {
+            "name": "party",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Party"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "title": "Period"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettlementOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/margin": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Margin",
+        "description": "The caller's margin on rated usage and fixed charges for a month: what it billed the\naccounts below less what it was billed above (sales estimates are in Reports).",
+        "operationId": "margin_api_v1_billing_margin_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "title": "Period"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarginOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/partners/{tenant_id}/hub": {
       "get": {
         "tags": [
@@ -30025,6 +30229,78 @@
         ],
         "title": "AdjustIn"
       },
+      "AgeingRow": {
+        "properties": {
+          "party_id": {
+            "type": "string",
+            "title": "Party Id"
+          },
+          "party_name": {
+            "type": "string",
+            "title": "Party Name"
+          },
+          "party_kind": {
+            "type": "string",
+            "enum": [
+              "account",
+              "supplier"
+            ],
+            "title": "Party Kind"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "invoices": {
+            "type": "integer",
+            "title": "Invoices"
+          },
+          "current": {
+            "type": "number",
+            "title": "Current"
+          },
+          "d1_30": {
+            "type": "number",
+            "title": "D1 30"
+          },
+          "d31_60": {
+            "type": "number",
+            "title": "D31 60"
+          },
+          "d61_90": {
+            "type": "number",
+            "title": "D61 90"
+          },
+          "d90_plus": {
+            "type": "number",
+            "title": "D90 Plus"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "ledger_balance": {
+            "type": "number",
+            "title": "Ledger Balance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "party_id",
+          "party_name",
+          "party_kind",
+          "currency",
+          "invoices",
+          "current",
+          "d1_30",
+          "d31_60",
+          "d61_90",
+          "d90_plus",
+          "total",
+          "ledger_balance"
+        ],
+        "title": "AgeingRow"
+      },
       "AgentOut": {
         "properties": {
           "id": {
@@ -33149,6 +33425,36 @@
           "free_disk_bytes"
         ],
         "title": "BackupsOut"
+      },
+      "BalancesOut": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of"
+          },
+          "receivables": {
+            "items": {
+              "$ref": "#/components/schemas/AgeingRow"
+            },
+            "type": "array",
+            "title": "Receivables"
+          },
+          "payables": {
+            "items": {
+              "$ref": "#/components/schemas/AgeingRow"
+            },
+            "type": "array",
+            "title": "Payables"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "receivables",
+          "payables"
+        ],
+        "title": "BalancesOut"
       },
       "BaseRatesOut": {
         "properties": {
@@ -52650,6 +52956,105 @@
         ],
         "title": "LayoutOut"
       },
+      "LedgerOut": {
+        "properties": {
+          "opening": {
+            "type": "number",
+            "title": "Opening"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "opening",
+          "rows"
+        ],
+        "title": "LedgerOut"
+      },
+      "LedgerRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "entry_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Entry On"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "party_id": {
+            "type": "string",
+            "title": "Party Id"
+          },
+          "party_name": {
+            "type": "string",
+            "title": "Party Name"
+          },
+          "invoice_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Id"
+          },
+          "memo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memo"
+          },
+          "debit": {
+            "type": "number",
+            "title": "Debit"
+          },
+          "credit": {
+            "type": "number",
+            "title": "Credit"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "balance": {
+            "type": "number",
+            "title": "Balance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "entry_on",
+          "kind",
+          "party_id",
+          "party_name",
+          "invoice_id",
+          "memo",
+          "debit",
+          "credit",
+          "currency",
+          "balance"
+        ],
+        "title": "LedgerRow"
+      },
       "LegacyIn": {
         "properties": {
           "apply": {
@@ -52888,6 +53293,29 @@
           "min_available"
         ],
         "title": "LevelOut"
+      },
+      "LevelRow": {
+        "properties": {
+          "level": {
+            "type": "integer",
+            "title": "Level"
+          },
+          "billed": {
+            "type": "number",
+            "title": "Billed"
+          },
+          "relationships": {
+            "type": "integer",
+            "title": "Relationships"
+          }
+        },
+        "type": "object",
+        "required": [
+          "level",
+          "billed",
+          "relationships"
+        ],
+        "title": "LevelRow"
       },
       "LicenseEventOut": {
         "properties": {
@@ -54275,6 +54703,91 @@
           "month"
         ],
         "title": "MakeIn"
+      },
+      "MarginLine": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "revenue": {
+            "type": "number",
+            "title": "Revenue"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost"
+          },
+          "margin": {
+            "type": "number",
+            "title": "Margin"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "revenue",
+          "cost",
+          "margin"
+        ],
+        "title": "MarginLine"
+      },
+      "MarginOut": {
+        "properties": {
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "revenue": {
+            "type": "number",
+            "title": "Revenue"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost"
+          },
+          "margin": {
+            "type": "number",
+            "title": "Margin"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/MarginLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "by_account": {
+            "items": {
+              "$ref": "#/components/schemas/MarginLine"
+            },
+            "type": "array",
+            "title": "By Account"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/LevelRow"
+            },
+            "type": "array",
+            "title": "Levels"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "currency",
+          "revenue",
+          "cost",
+          "margin",
+          "lines",
+          "by_account",
+          "levels"
+        ],
+        "title": "MarginOut"
       },
       "MarketIn": {
         "properties": {
@@ -67545,6 +68058,69 @@
           "last_sent_at"
         ],
         "title": "SettingsOut"
+      },
+      "SettlementOut": {
+        "properties": {
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "party_id": {
+            "type": "string",
+            "title": "Party Id"
+          },
+          "party_name": {
+            "type": "string",
+            "title": "Party Name"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "retail_collected_by_you": {
+            "type": "number",
+            "title": "Retail Collected By You"
+          },
+          "retail_collected_by_them": {
+            "type": "number",
+            "title": "Retail Collected By Them"
+          },
+          "invoiced_to_them": {
+            "type": "number",
+            "title": "Invoiced To Them"
+          },
+          "invoiced_to_you": {
+            "type": "number",
+            "title": "Invoiced To You"
+          },
+          "paid_by_them": {
+            "type": "number",
+            "title": "Paid By Them"
+          },
+          "paid_by_you": {
+            "type": "number",
+            "title": "Paid By You"
+          },
+          "net": {
+            "type": "number",
+            "title": "Net"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "party_id",
+          "party_name",
+          "currency",
+          "retail_collected_by_you",
+          "retail_collected_by_them",
+          "invoiced_to_them",
+          "invoiced_to_you",
+          "paid_by_them",
+          "paid_by_you",
+          "net"
+        ],
+        "title": "SettlementOut"
       },
       "SetupStatus": {
         "properties": {

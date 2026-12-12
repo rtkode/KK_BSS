@@ -24,10 +24,10 @@ Partitioned by month of occurred_at like usage_records (migration 0070), so no f
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Index, Integer, Numeric, String, UniqueConstraint
+from sqlalchemy import Date, Index, Integer, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, UTCDateTime, UUIDBin, utcnow
@@ -85,4 +85,42 @@ class RatedCharge(Base):
     adjusts_id: Mapped[str | None] = mapped_column(SupplierId, nullable=True)
     idempotency_key: Mapped[str] = mapped_column(String(160), nullable=False)
     note: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
+
+
+# Ledger (migration 0072, services/ledger.py): each account's own books with every account and
+# supplier it deals with. debit = more owed to the book's owner (or less owed by it), credit =
+# the other way round, so sum(debit - credit) per counterparty > 0 means they owe the owner.
+LEDGER_KINDS = (
+    "invoice_out",  # an invoice the owner issued (receivable)
+    "invoice_in",  # an invoice the owner was sent (payable)
+    "invoice_cancelled",  # reverses one of the two above
+    "payment_in",  # money received against an invoice the owner issued
+    "payment_out",  # money paid against an invoice the owner was sent
+    "retail_collected",  # retail money one account collected for another's sale (prepaid)
+)
+
+
+class LedgerEntry(Base):
+    __tablename__ = "ledger_entries"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "idempotency_key", name="uq_ledger_key"),
+        Index("ix_ledger_books", "tenant_id", "entry_on"),
+        Index("ix_ledger_party", "tenant_id", "counterparty_id"),
+    )
+
+    id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(UUIDBin, nullable=False)  # whose books
+    entry_on: Mapped[date] = mapped_column(Date, nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    counterparty_id: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
+    counterparty_supplier_id: Mapped[str | None] = mapped_column(SupplierId, nullable=True)
+    invoice_id: Mapped[str | None] = mapped_column(SupplierId, nullable=True, index=True)
+    payment_id: Mapped[str | None] = mapped_column(SupplierId, nullable=True)
+    order_id: Mapped[str | None] = mapped_column(SupplierId, nullable=True)
+    debit: Mapped[Decimal] = mapped_column(Numeric(14, 4), nullable=False, default=Decimal(0))
+    credit: Mapped[Decimal] = mapped_column(Numeric(14, 4), nullable=False, default=Decimal(0))
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    memo: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    idempotency_key: Mapped[str] = mapped_column(String(120), nullable=False)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)

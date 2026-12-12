@@ -4931,6 +4931,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/billing/balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Balances
+         * @description Open invoice balances by how long past due, both ways, with the ledger balance.
+         */
+        get: operations["balances_api_v1_billing_balances_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ledger View
+         * @description The caller's own books (with one counterparty when party is given).
+         */
+        get: operations["ledger_view_api_v1_billing_ledger_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/settlement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Settlement
+         * @description A month's statement with the account above or one straight below: retail money one
+         *     collected for the other (prepaid), invoices and payments, netted off.
+         */
+        get: operations["settlement_api_v1_billing_settlement_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/margin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Margin
+         * @description The caller's margin on rated usage and fixed charges for a month: what it billed the
+         *     accounts below less what it was billed above (sales estimates are in Reports).
+         */
+        get: operations["margin_api_v1_billing_margin_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partners/{tenant_id}/hub": {
         parameters: {
             query?: never;
@@ -9184,6 +9266,36 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** AgeingRow */
+        AgeingRow: {
+            /** Party Id */
+            party_id: string;
+            /** Party Name */
+            party_name: string;
+            /**
+             * Party Kind
+             * @enum {string}
+             */
+            party_kind: "account" | "supplier";
+            /** Currency */
+            currency: string;
+            /** Invoices */
+            invoices: number;
+            /** Current */
+            current: number;
+            /** D1 30 */
+            d1_30: number;
+            /** D31 60 */
+            d31_60: number;
+            /** D61 90 */
+            d61_90: number;
+            /** D90 Plus */
+            d90_plus: number;
+            /** Total */
+            total: number;
+            /** Ledger Balance */
+            ledger_balance: number;
+        };
         /** AgentOut */
         AgentOut: {
             /**
@@ -10169,6 +10281,18 @@ export interface components {
             tools_ok: boolean;
             /** Free Disk Bytes */
             free_disk_bytes: number | null;
+        };
+        /** BalancesOut */
+        BalancesOut: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Receivables */
+            receivables: components["schemas"]["AgeingRow"][];
+            /** Payables */
+            payables: components["schemas"]["AgeingRow"][];
         };
         /** BaseRatesOut */
         BaseRatesOut: {
@@ -16308,6 +16432,41 @@ export interface components {
             /** Variables */
             variables: string[];
         };
+        /** LedgerOut */
+        LedgerOut: {
+            /** Opening */
+            opening: number;
+            /** Rows */
+            rows: components["schemas"]["LedgerRow"][];
+        };
+        /** LedgerRow */
+        LedgerRow: {
+            /** Id */
+            id: string;
+            /**
+             * Entry On
+             * Format: date
+             */
+            entry_on: string;
+            /** Kind */
+            kind: string;
+            /** Party Id */
+            party_id: string;
+            /** Party Name */
+            party_name: string;
+            /** Invoice Id */
+            invoice_id: string | null;
+            /** Memo */
+            memo: string | null;
+            /** Debit */
+            debit: number;
+            /** Credit */
+            credit: number;
+            /** Currency */
+            currency: string;
+            /** Balance */
+            balance: number;
+        };
         /** LegacyIn */
         LegacyIn: {
             /**
@@ -16387,6 +16546,15 @@ export interface components {
             service_type: string;
             /** Min Available */
             min_available: number;
+        };
+        /** LevelRow */
+        LevelRow: {
+            /** Level */
+            level: number;
+            /** Billed */
+            billed: number;
+            /** Relationships */
+            relationships: number;
         };
         /** LicenseEventOut */
         LicenseEventOut: {
@@ -16820,6 +16988,36 @@ export interface components {
             notes?: string | null;
             /** Tax Pct */
             tax_pct?: number | null;
+        };
+        /** MarginLine */
+        MarginLine: {
+            /** Kind */
+            kind: string;
+            /** Revenue */
+            revenue: number;
+            /** Cost */
+            cost: number;
+            /** Margin */
+            margin: number;
+        };
+        /** MarginOut */
+        MarginOut: {
+            /** Period */
+            period: string;
+            /** Currency */
+            currency: string;
+            /** Revenue */
+            revenue: number;
+            /** Cost */
+            cost: number;
+            /** Margin */
+            margin: number;
+            /** Lines */
+            lines: components["schemas"]["MarginLine"][];
+            /** By Account */
+            by_account: components["schemas"]["MarginLine"][];
+            /** Levels */
+            levels: components["schemas"]["LevelRow"][];
         };
         /** MarketIn */
         MarketIn: {
@@ -20742,6 +20940,31 @@ export interface components {
             effective_owner: string | null;
             /** Last Sent At */
             last_sent_at: string | null;
+        };
+        /** SettlementOut */
+        SettlementOut: {
+            /** Period */
+            period: string;
+            /** Party Id */
+            party_id: string;
+            /** Party Name */
+            party_name: string;
+            /** Currency */
+            currency: string;
+            /** Retail Collected By You */
+            retail_collected_by_you: number;
+            /** Retail Collected By Them */
+            retail_collected_by_them: number;
+            /** Invoiced To Them */
+            invoiced_to_them: number;
+            /** Invoiced To You */
+            invoiced_to_you: number;
+            /** Paid By Them */
+            paid_by_them: number;
+            /** Paid By You */
+            paid_by_you: number;
+            /** Net */
+            net: number;
         };
         /** SetupStatus */
         SetupStatus: {
@@ -34368,6 +34591,122 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExceptionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    balances_api_v1_billing_balances_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BalancesOut"];
+                };
+            };
+        };
+    };
+    ledger_view_api_v1_billing_ledger_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+                party?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    settlement_api_v1_billing_settlement_get: {
+        parameters: {
+            query: {
+                party: string;
+                period: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettlementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    margin_api_v1_billing_margin_get: {
+        parameters: {
+            query: {
+                period: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarginOut"];
                 };
             };
             /** @description Validation Error */

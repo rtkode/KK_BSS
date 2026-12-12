@@ -12625,7 +12625,10 @@
       "sentHint": "Facturas que hiciste a los socios directamente por debajo. Abre una para aprobarla, emitirla, registrar pagos o cancelarla.",
       "receivedHint": "Facturas que te envió la cuenta superior.",
       "sentEmpty": "Aún no has hecho facturas. Abre la pestaña Facturas de un socio para crear una.",
-      "receivedEmpty": "Aún no has recibido facturas."
+      "receivedEmpty": "Aún no has recibido facturas.",
+      "balances": "Saldos",
+      "ledger": "Libro",
+      "margin": "Margen"
     },
     "supplier": {
       "title": "Facturas de {name}",
@@ -13039,5 +13042,61 @@
     "ratedBilled": "facturado {n}",
     "ratedMissing": "{n} sin tarifa",
     "noRate": "Sin tarifa"
+  },
+  "billing": {
+    "receivables": "Por cobrar",
+    "payables": "Por pagar",
+    "receivablesHint": "Lo que las cuentas directamente por debajo aún deben en facturas emitidas, según el tiempo pasado del vencimiento.",
+    "payablesHint": "Lo que aún debes en facturas recibidas (y, para la plataforma, facturas de proveedores).",
+    "col": {
+      "party": "Con",
+      "invoices": "Facturas",
+      "total": "Pendiente",
+      "ledger": "Saldo contable",
+      "date": "Fecha",
+      "entry": "Asiento",
+      "debit": "Debe",
+      "credit": "Haber",
+      "balance": "Saldo"
+    },
+    "bucket": {
+      "current": "No vencido",
+      "d1_30": "1–30 días",
+      "d31_60": "31–60 días",
+      "d61_90": "61–90 días",
+      "d90_plus": "Más de 90 días"
+    },
+    "supplier": "proveedor",
+    "nothingOpen": "Nada pendiente.",
+    "ledgerHint": "Tus propios libros: facturas emitidas y recibidas, pagos, cancelaciones y dinero minorista cobrado para otras cuentas. Debe: te deben; haber: debes. Haz clic en un nombre para ver solo esa cuenta.",
+    "allParties": "Mostrar todos",
+    "ledgerEmpty": "Aún no hay asientos. Aparecen cuando se emiten o pagan facturas.",
+    "kind": {
+      "invoice_out": "Factura emitida",
+      "invoice_in": "Factura recibida",
+      "invoice_cancelled": "Factura cancelada",
+      "payment_in": "Pago recibido",
+      "payment_out": "Pago realizado",
+      "retail_collected": "Cobro minorista"
+    },
+    "marginHint": "Sobre el uso real y los cargos fijos, a las tarifas vigentes: lo que facturaste a las cuentas por debajo menos lo que te facturaron arriba. Los márgenes estimados en el momento de la venta están en Informes.",
+    "revenue": "Facturado abajo",
+    "cost": "Facturado a ti",
+    "margin": "Margen",
+    "byCharge": "Por cargo",
+    "byAccount": "Facturado por cuenta inferior",
+    "levels": "Facturado en cada nivel",
+    "level0": "Plataforma → proveedores",
+    "levelN": "Nivel {n} → cuenta superior",
+    "relationships_one": "{count} cuenta",
+    "relationships_other": "{count} cuentas",
+    "nothingRated": "Aún no hay nada tarificado este mes.",
+    "exceptions": "Revisar",
+    "missingRow_one": "{count} cargo de {kind} en {country} no tiene tarifa ({payer}).",
+    "missingRow_other": "{count} cargos de {kind} en {country} no tienen tarifa ({payer}).",
+    "unmatchedRow_one": "{count} registro de uso de {supplier} no está asociado a una SIM ({mb} MB).",
+    "unmatchedRow_other": "{count} registros de uso de {supplier} no están asociados a una SIM ({mb} MB).",
+    "unrated_one": "{count} registro de uso aún no está tarificado.",
+    "unrated_other": "{count} registros de uso aún no están tarificados."
   }
 }

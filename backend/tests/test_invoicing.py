@@ -9,16 +9,21 @@ from __future__ import annotations
 
 import csv
 import io
+import uuid
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import select
 
 from app.models import (
+    CustomerService,
     PartnerRateCard,
+    PaymentGateway,
     RatedCharge,
+    StoreOrder,
     SupplierChargePolicy,
     SupplierRateCard,
+    TenantPaymentGateway,
     UsageRecord,
 )
 from tests.conftest import Session
@@ -49,8 +54,6 @@ def _sold_last_month(db: Any, n: dict[str, Any], iccid: str, mb: int, key: str,
                      country: str = "JP") -> UsageRecord:  # fmt: skip
     _, at = _last_month()
     svc_id, sim_id = _sold(db, n["b"], n["sid"], iccid)
-    from app.models import CustomerService
-
     s = db.get(CustomerService, svc_id)
     s.issued_at = s.activated_at = at
     s.expires_at = at + timedelta(days=7)
@@ -201,3 +204,72 @@ def test_supplier_invoice_and_isolation(admin: Session) -> None:
     assert all(i.get("supplier_id") is None for i in admin.get("/api/v1/invoices/sent").json())
     assert admin.get("/api/v1/invoices/received").json() == []
     assert a_s.get(f"/api/v1/suppliers/{sid}/invoices").status_code == 403
+
+
+def _reporting(admin: Session, tenant_id: str) -> None:
+    r = admin.put(f"{API}/{tenant_id}/access", json={"modules": {"reporting": "full"}})
+    assert r.status_code == 200, r.text
+
+
+def test_ledger_balances_margin_and_settlement(admin: Session) -> None:
+    n = _setup(admin)
+    a, b, a_s = n["a"], n["b"], n["a_s"]
+    _reporting(admin, a)
+    month, at = _last_month()
+    # Beta's customer paid 20.00 retail through Alpha's gateway (Beta is prepaid, no gateway).
+    with _db(admin) as db:
+        gw = PaymentGateway(code="T-LEDGER", name="Test", provider="stripe", status="active")
+        db.add(gw)
+        db.flush()
+        tg = TenantPaymentGateway(tenant_id=uuid.UUID(a), gateway_id=gw.id, status="active")
+        db.add(tg)
+        db.flush()
+        db.add(StoreOrder(number="BETA-L1", tenant_id=uuid.UUID(b), access_key="k",
+                          status="paid", email="c@example.com", bundle_id="x", catalogue_id="y",
+                          plan_name="Japan 2 GB", currency="USD", price=20, total=20,
+                          gateway_id=tg.id, provider="stripe", mode="test",
+                          paid_at=at))  # fmt: skip
+        db.commit()
+
+    inv = admin.post(f"{API}/{a}/invoices", json={"month": month}).json()  # rates the month
+    past = (date.today() - timedelta(days=10)).isoformat()
+    admin.post(f"{API}/{a}/invoices/{inv['id']}/issue", json={"due_on": past})
+    admin.post(f"{API}/{a}/invoices/{inv['id']}/payments", json={"amount": 1})
+    bi = a_s.post(f"{API}/{b}/invoices", json={"month": month}).json()
+    a_s.post(f"{API}/{b}/invoices/{bi['id']}/issue", json={})
+
+    # The platform: Alpha owes 2.372, 1-30 days late; its ledger shows invoice and payment.
+    bal = admin.get("/api/v1/billing/balances").json()
+    rec = {r["party_id"]: r for r in bal["receivables"]}
+    assert rec[a]["d1_30"] == 2.372 and rec[a]["total"] == 2.372
+    assert rec[a]["ledger_balance"] == 2.372
+    led = admin.get("/api/v1/billing/ledger", params={"party": a}).json()
+    assert [(r["kind"], r["debit"], r["credit"]) for r in led["rows"]] == [
+        ("invoice_out", 3.372, 0), ("payment_in", 0, 1)]  # fmt: skip
+    assert led["rows"][-1]["balance"] == 2.372
+
+    # Alpha: owes the platform, is owed by Beta, and owes Beta the retail money it collected.
+    bal = a_s.get("/api/v1/billing/balances").json()
+    platform = admin_tenant(admin)
+    assert [(r["party_id"], r["total"]) for r in bal["payables"]] == [(platform, 2.372)]
+    assert {r["party_id"]: r["total"] for r in bal["receivables"]} == {b: 4.14}
+    st = a_s.get("/api/v1/billing/settlement", params={"party": b, "period": month}).json()
+    assert st["retail_collected_by_you"] == 20 and st["invoiced_to_them"] == 4.14
+    assert st["net"] == -15.86  # Alpha passes on 20.00 less Beta's 4.14 invoice
+    # Alpha never sees the platform's books with suppliers, nor Beta's.
+    rows = a_s.get("/api/v1/billing/ledger").json()["rows"]
+    assert {r["party_id"] for r in rows} == {b, platform}
+    assert a_s.get("/api/v1/billing/settlement",
+                   params={"party": a, "period": month}).status_code == 404  # fmt: skip
+
+    # Margin: Alpha bills Beta 4.14 and is billed 3.372; the platform sees every level.
+    m = a_s.get("/api/v1/billing/margin", params={"period": month}).json()
+    assert (m["revenue"], m["cost"], m["margin"]) == (4.14, 3.372, 0.768) and not m["levels"]
+    pm = admin.get("/api/v1/billing/margin", params={"period": month}).json()
+    assert (pm["revenue"], pm["cost"]) == (3.372, 2.4504)
+    assert [(lv["level"], lv["billed"]) for lv in pm["levels"]] == [
+        (0, 2.4504), (1, 3.372), (2, 4.14)]  # fmt: skip
+
+
+def admin_tenant(admin: Session) -> str:
+    return admin.get("/api/v1/auth/me").json()["tenant_id"]

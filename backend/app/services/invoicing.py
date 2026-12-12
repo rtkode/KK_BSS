@@ -36,7 +36,7 @@ from app.models import (
 from app.models.base import utcnow
 from app.models.partner_invoice import OPEN_STATUSES
 from app.services import charges as chg
-from app.services import rating
+from app.services import ledger, rating
 
 FOUR = Decimal("0.0001")
 KIND_ORDER = ["data", "voice", "sms", "esim_activation", "psim_activation", "psim_delivery",
@@ -289,6 +289,8 @@ def issue(db: Session, inv: PartnerInvoice, by: str, number: str, due_on: date) 
     inv.status, inv.issued_at, inv.issued_by = "issued", now, by
     inv.number, inv.due_on = number, due_on
     db.flush()
+    ledger.post_invoice(db, inv)
+    db.flush()
 
 
 def cancel(db: Session, inv: PartnerInvoice, reason: str) -> None:
@@ -296,6 +298,8 @@ def cancel(db: Session, inv: PartnerInvoice, reason: str) -> None:
         raise InvoiceError("Only an issued invoice is cancelled.")
     db.execute(update(RatedCharge).where(RatedCharge.invoice_id == inv.id).values(invoice_id=None))
     inv.status, inv.voided_at, inv.void_reason = "cancelled", utcnow(), reason.strip()[:500]
+    db.flush()
+    ledger.post_cancel(db, inv)
     db.flush()
 
 
@@ -317,6 +321,8 @@ def add_payment(db: Session, inv: PartnerInvoice, amount: Decimal, paid_on: date
         inv.status, inv.paid_at = "paid", utcnow()
     else:
         inv.status = "partially_paid"
+    db.flush()
+    ledger.post_payment(db, inv, p)
     db.flush()
     return p
 

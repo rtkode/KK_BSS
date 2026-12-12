@@ -17,8 +17,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import case, func, or_, select
 
 from app.core.deps import DbDep, MetaDep, SessionContext, require
-from app.models import RatedCharge, Supplier, Tenant, TenantType, UsageRecord
-from app.services import audit, rating
+from app.models import PartnerInvoice, RatedCharge, Supplier, Tenant, TenantType, UsageRecord
+from app.services import audit, ledger, rating
 
 router = APIRouter(prefix="/billing", tags=["billing"])
 
@@ -217,3 +217,247 @@ def exceptions(db: DbDep, ctx: ViewCtx, period: str = Query(pattern=PERIOD)) -> 
         unrated = rating.unrated_count(db, lo, hi)
     return ExceptionsOut(period=period, missing_rates=missing, unmatched=unmatched,
                          unrated=unrated)  # fmt: skip
+
+
+# ---------------------------------------------------------------- receivables and payables
+
+
+def _names(db: DbDep, ids: set[str]) -> dict[str, str]:
+    tids, sids = set(), set()
+    for i in ids:
+        try:
+            tids.add(uuid.UUID(i))
+        except ValueError:
+            sids.add(i)
+    out = {str(t.id): t.name for t in db.scalars(select(Tenant).where(
+        Tenant.id.in_(tids or {uuid.uuid4()})))}  # fmt: skip
+    out.update({s.id: s.name for s in db.scalars(select(Supplier).where(
+        Supplier.id.in_(sids or {""})))})  # fmt: skip
+    return out
+
+
+class AgeingRow(BaseModel):
+    party_id: str
+    party_name: str
+    party_kind: Literal["account", "supplier"]
+    currency: str
+    invoices: int
+    current: float
+    d1_30: float
+    d31_60: float
+    d61_90: float
+    d90_plus: float
+    total: float
+    ledger_balance: float  # the whole running balance with them (credit notes, retail, ...)
+
+
+class BalancesOut(BaseModel):
+    as_of: date
+    receivables: list[AgeingRow]  # what accounts below owe the caller
+    payables: list[AgeingRow]  # what the caller owes above (and suppliers, for the platform)
+
+
+@router.get("/balances", response_model=BalancesOut)
+def balances(db: DbDep, ctx: ViewCtx) -> BalancesOut:
+    """Open invoice balances by how long past due, both ways, with the ledger balance."""
+    me = _me(db, ctx)
+    today = date.today()
+    pi = PartnerInvoice
+    sent = db.scalars(select(pi).where(pi.tenant_id == me.id, pi.issuer_supplier_id.is_(None)))
+    got = list(db.scalars(select(pi).where(pi.partner_id == me.id,
+                                           pi.issuer_supplier_id.is_(None))))  # fmt: skip
+    if me.type is TenantType.PLATFORM:
+        got += list(db.scalars(select(pi).where(pi.tenant_id == me.id,
+                                                pi.issuer_supplier_id.is_not(None))))  # fmt: skip
+    rec = ledger.ageing(sent, lambda i: (str(i.partner_id), "account"), today)
+    pay = ledger.ageing(got, lambda i: (i.issuer_supplier_id, "supplier") if i.issuer_supplier_id
+                        else (str(i.tenant_id), "account"), today)  # fmt: skip
+    books = ledger.party_balances(db, me.id)
+    names = _names(db, {a.party for a in rec + pay})
+
+    def row(a: ledger.Ageing, sign: int) -> AgeingRow:
+        return AgeingRow(
+            party_id=a.party, party_name=names.get(a.party, ""),
+            party_kind="supplier" if a.party_kind == "supplier" else "account",
+            currency=a.currency, invoices=a.invoices,
+            **{k: float(v) for k, v in a.buckets.items()}, total=float(a.total),
+            ledger_balance=float(sign * books.get((a.party, a.currency), Decimal(0))),
+        )  # fmt: skip
+
+    return BalancesOut(as_of=today, receivables=[row(a, 1) for a in rec],
+                       payables=[row(a, -1) for a in pay])  # fmt: skip
+
+
+# ---------------------------------------------------------------- ledger
+
+
+class LedgerRow(BaseModel):
+    id: str
+    entry_on: date
+    kind: str
+    party_id: str
+    party_name: str
+    invoice_id: str | None
+    memo: str | None
+    debit: float
+    credit: float
+    currency: str
+    balance: float  # running, per currency
+
+
+class LedgerOut(BaseModel):
+    opening: float
+    rows: list[LedgerRow]
+
+
+@router.get("/ledger", response_model=LedgerOut)
+def ledger_view(db: DbDep, ctx: ViewCtx, start: date | None = None, end: date | None = None,
+                party: str | None = None) -> LedgerOut:  # fmt: skip
+    """The caller's own books (with one counterparty when party is given)."""
+    me = _me(db, ctx)
+    rows = ledger.entries(db, me.id, start=start, end=end, counterparty=party)
+    opening = ledger.opening(db, me.id, start, party) if start else Decimal(0)
+    names = _names(db, {str(r.counterparty_id) if r.counterparty_id else
+                        r.counterparty_supplier_id or "" for r in rows})  # fmt: skip
+    run: dict[str, Decimal] = {}
+    out = []
+    for r in rows:
+        pid = str(r.counterparty_id) if r.counterparty_id else r.counterparty_supplier_id or ""
+        run[r.currency] = run.get(r.currency, opening) + r.debit - r.credit
+        out.append(LedgerRow(id=r.id, entry_on=r.entry_on, kind=r.kind, party_id=pid,
+                             party_name=names.get(pid, ""), invoice_id=r.invoice_id, memo=r.memo,
+                             debit=float(r.debit), credit=float(r.credit), currency=r.currency,
+                             balance=float(run[r.currency])))  # fmt: skip
+    return LedgerOut(opening=float(opening), rows=out)
+
+
+# ---------------------------------------------------------------- settlement (prepaid)
+
+
+class SettlementOut(BaseModel):
+    period: str
+    party_id: str
+    party_name: str
+    currency: str
+    retail_collected_by_you: float  # money your gateway took for their sales
+    retail_collected_by_them: float  # money their gateway took for your sales
+    invoiced_to_them: float  # issued invoices for the month, you -> them
+    invoiced_to_you: float  # them -> you
+    paid_by_them: float
+    paid_by_you: float
+    net: float  # > 0: they owe you; < 0: you owe them
+
+
+@router.get("/settlement", response_model=SettlementOut)
+def settlement(db: DbDep, ctx: ViewCtx, party: uuid.UUID,
+               period: str = Query(pattern=PERIOD)) -> SettlementOut:  # fmt: skip
+    """A month's statement with the account above or one straight below: retail money one
+    collected for the other (prepaid), invoices and payments, netted off."""
+    me = _me(db, ctx)
+    other = db.get(Tenant, party)
+    if other is None or not (other.parent_id == me.id or me.parent_id == other.id):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    start, end = _bounds(period)
+    z = Decimal(0)
+    rb_you = rb_them = inv_them = inv_you = paid_them = paid_you = z
+    cur = None
+    for r in ledger.entries(db, me.id, start=start, end=end, counterparty=str(party)):
+        if r.kind == "retail_collected":
+            cur = cur or r.currency
+            rb_you += r.credit
+            rb_them += r.debit
+    pi = PartnerInvoice
+    for inv in db.scalars(select(pi).where(
+        pi.period_start == start, pi.issuer_supplier_id.is_(None), pi.issued_at.is_not(None),
+        pi.status != "cancelled",
+        or_((pi.tenant_id == me.id) & (pi.partner_id == party),
+            (pi.tenant_id == party) & (pi.partner_id == me.id)),
+    )):  # fmt: skip
+        cur = cur or inv.currency
+        if inv.tenant_id == me.id:
+            inv_them += inv.total
+            paid_them += inv.paid_total
+        else:
+            inv_you += inv.total
+            paid_you += inv.paid_total
+    net = (inv_them - paid_them) - (inv_you - paid_you) + rb_them - rb_you
+    return SettlementOut(
+        period=period, party_id=str(party), party_name=other.name, currency=cur or "USD",
+        retail_collected_by_you=float(rb_you), retail_collected_by_them=float(rb_them),
+        invoiced_to_them=float(inv_them), invoiced_to_you=float(inv_you),
+        paid_by_them=float(paid_them), paid_by_you=float(paid_you), net=float(net),
+    )  # fmt: skip
+
+
+# ---------------------------------------------------------------- margin per level
+
+
+class MarginLine(BaseModel):
+    kind: str
+    revenue: float  # billed to the accounts below (rated usage + fixed charges)
+    cost: float  # billed to you by the account above (or suppliers, for the platform)
+    margin: float
+
+
+class LevelRow(BaseModel):
+    level: int  # 0 = platform -> supplier, 1 = partners under the platform -> platform, ...
+    billed: float
+    relationships: int
+
+
+class MarginOut(BaseModel):
+    period: str
+    currency: str
+    revenue: float
+    cost: float
+    margin: float
+    lines: list[MarginLine]
+    by_account: list[MarginLine]  # revenue per account straight below (kind = account name)
+    levels: list[LevelRow]  # platform only: what is billed at every level of the network
+
+
+@router.get("/margin", response_model=MarginOut)
+def margin(db: DbDep, ctx: ViewCtx, period: str = Query(pattern=PERIOD)) -> MarginOut:
+    """The caller's margin on rated usage and fixed charges for a month: what it billed the
+    accounts below less what it was billed above (sales estimates are in Reports)."""
+    me = _me(db, ctx)
+    base = [RatedCharge.period == period, RatedCharge.status != "void"]
+    kinds: dict[str, list[Decimal]] = {}
+    accounts: dict[str, Decimal] = {}
+    cur = "USD"
+    for payer, payee, kind, c, amount in db.execute(
+        select(RatedCharge.payer_id, RatedCharge.payee_id, RatedCharge.kind, RatedCharge.currency,
+               func.sum(RatedCharge.amount))
+        .where(*base, or_(RatedCharge.payer_id == me.id, RatedCharge.payee_id == me.id))
+        .group_by(RatedCharge.payer_id, RatedCharge.payee_id, RatedCharge.kind,
+                  RatedCharge.currency)
+    ).all():  # fmt: skip
+        cur = c
+        v = Decimal(amount or 0)
+        k = kinds.setdefault(kind, [Decimal(0), Decimal(0)])
+        if payee == me.id:
+            k[0] += v
+            accounts[str(payer)] = accounts.get(str(payer), Decimal(0)) + v
+        else:
+            k[1] += v
+    names = _names(db, set(accounts))
+    lines = [MarginLine(kind=k, revenue=float(r), cost=float(c), margin=float(r - c))
+             for k, (r, c) in sorted(kinds.items())]  # fmt: skip
+    rev = sum((v[0] for v in kinds.values()), Decimal(0))
+    cost = sum((v[1] for v in kinds.values()), Decimal(0))
+    levels: list[LevelRow] = []
+    if me.type is TenantType.PLATFORM:
+        levels = [LevelRow(level=lv, billed=float(a or 0), relationships=int(n or 0))
+                  for lv, a, n in db.execute(
+                      select(RatedCharge.level, func.sum(RatedCharge.amount),
+                             func.count(func.distinct(RatedCharge.payer_id)))
+                      .where(*base).group_by(RatedCharge.level).order_by(RatedCharge.level)
+                  ).all()]  # fmt: skip
+    return MarginOut(
+        period=period, currency=cur, revenue=float(rev), cost=float(cost),
+        margin=float(rev - cost), lines=lines,
+        by_account=sorted([MarginLine(kind=names.get(a, a), revenue=float(v), cost=0,
+                                      margin=float(v)) for a, v in accounts.items()],
+                          key=lambda m: -m.revenue),
+        levels=levels,
+    )  # fmt: skip

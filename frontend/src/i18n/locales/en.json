@@ -12050,7 +12050,10 @@
       "sentHint": "Invoices you made for the partners straight below you. Open one to approve, issue, record payments or cancel it.",
       "receivedHint": "Invoices the account above you sent you.",
       "sentEmpty": "You haven't made any invoices yet. Open a partner's Invoices tab to make one.",
-      "receivedEmpty": "No invoices received yet."
+      "receivedEmpty": "No invoices received yet.",
+      "balances": "Balances",
+      "ledger": "Ledger",
+      "margin": "Margin"
     },
     "supplier": {
       "title": "Invoices from {name}",
@@ -12464,5 +12467,61 @@
     "ratedBilled": "billed {n}",
     "ratedMissing": "{n} without a rate",
     "noRate": "No rate"
+  },
+  "billing": {
+    "receivables": "Receivables",
+    "payables": "Payables",
+    "receivablesHint": "What the accounts straight below you still owe on issued invoices, by how long past the due date.",
+    "payablesHint": "What you still owe on invoices you were sent (and, for the platform, supplier invoices).",
+    "col": {
+      "party": "With",
+      "invoices": "Invoices",
+      "total": "Open",
+      "ledger": "Ledger balance",
+      "date": "Date",
+      "entry": "Entry",
+      "debit": "Debit",
+      "credit": "Credit",
+      "balance": "Balance"
+    },
+    "bucket": {
+      "current": "Not due",
+      "d1_30": "1–30 days",
+      "d31_60": "31–60 days",
+      "d61_90": "61–90 days",
+      "d90_plus": "Over 90 days"
+    },
+    "supplier": "supplier",
+    "nothingOpen": "Nothing open.",
+    "ledgerHint": "Your own books: invoices issued and received, payments, cancellations and retail money collected for other accounts. Debit: owed to you; credit: owed by you. Click a name to see only that account.",
+    "allParties": "Show everyone",
+    "ledgerEmpty": "No entries yet. Entries appear when invoices are issued or paid.",
+    "kind": {
+      "invoice_out": "Invoice issued",
+      "invoice_in": "Invoice received",
+      "invoice_cancelled": "Invoice cancelled",
+      "payment_in": "Payment received",
+      "payment_out": "Payment made",
+      "retail_collected": "Retail collected"
+    },
+    "marginHint": "On actual usage and fixed charges, at the rate cards in force: what you billed the accounts below less what you were billed above. Margins estimated at the time of sale are in Reports.",
+    "revenue": "Billed below",
+    "cost": "Billed to you",
+    "margin": "Margin",
+    "byCharge": "By charge",
+    "byAccount": "Billed per account below",
+    "levels": "Billed at each level",
+    "level0": "Platform → suppliers",
+    "levelN": "Level {n} → account above",
+    "relationships_one": "{count} account",
+    "relationships_other": "{count} accounts",
+    "nothingRated": "Nothing rated for this month yet.",
+    "exceptions": "Needs a look",
+    "missingRow_one": "{count} {kind} charge in {country} has no rate ({payer}).",
+    "missingRow_other": "{count} {kind} charges in {country} have no rate ({payer}).",
+    "unmatchedRow_one": "{count} usage record from {supplier} is not matched to a SIM ({mb} MB).",
+    "unmatchedRow_other": "{count} usage records from {supplier} are not matched to a SIM ({mb} MB).",
+    "unrated_one": "{count} usage record is not rated yet.",
+    "unrated_other": "{count} usage records are not rated yet."
   }
 }

@@ -51,6 +51,7 @@ from app.models.base import utcnow
 from app.models.billing import UNITS
 from app.models.supplier import DEFAULT_SUPPLY_TYPE
 from app.services import charges as ch
+from app.services import ledger
 from app.services import partner_rates as pr
 from app.services import supplier_rates as sr
 
@@ -507,6 +508,7 @@ def rate_period(db: Session, start: date, end: date) -> Result:
     res = rate_usage(db, start=lo, end=hi)
     fx = rate_fixed(db, start, end)
     res.fixed_rows = fx.fixed_rows
+    ledger.sync_retail(db, lo, hi)
     return res
 
 
