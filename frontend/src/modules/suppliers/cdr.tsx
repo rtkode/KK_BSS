@@ -45,7 +45,8 @@ export function useEveryLabel() {
   return (m: string | number) => {
     const n = Number(m || 0);
     if (!n) return t("suppliers.cdr.every.off");
-    if (n % 1440 === 0) return t("suppliers.cdr.every.days", { n: n / 1440 });
+    if (n === 1440) return t("suppliers.cdr.every.day");
+    if (n === 60) return t("suppliers.cdr.every.hour");
     if (n % 60 === 0) return t("suppliers.cdr.every.hours", { n: n / 60 });
     return t("suppliers.cdr.every.minutes", { n });
   };
@@ -67,7 +68,7 @@ export function CdrBox({ supplierId, connectionId, settings, onSetting, canSync 
       <p className="text-xs text-slate-600">{t("suppliers.cdr.intro")}</p>
       <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Field label={t("suppliers.cdr.localFolder")} value={String(settings.local_folder ?? "")} placeholder="/var/kkbss/cdr/supplier"
-          className="font-mono" spellCheck={false} hint={t("suppliers.cdr.localFolderHint")} onChange={(e) => onSetting("local_folder", e.target.value)} />
+          spellCheck={false} hint={t("suppliers.cdr.localFolderHint")} onChange={(e) => onSetting("local_folder", e.target.value)} />
         <Select label={t("suppliers.cdr.syncEvery")} value={String(settings.sync_every ?? "")} onChange={(e) => onSetting("sync_every", e.target.value)}
           options={SYNC_EVERY.map((x) => ({ value: x, label: every(x) }))} />
       </div>

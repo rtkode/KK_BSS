@@ -2645,8 +2645,9 @@
       "every": {
         "off": "Off (Sync now only)",
         "minutes": "Every {n} minutes",
+        "hour": "Every hour",
         "hours": "Every {n} hours",
-        "days": "Every {n} days"
+        "day": "Every day"
       },
       "saveFirst": "Save this step to see the folder and sync it.",
       "folder": "Folder:",
@@ -12287,7 +12288,7 @@
     },
     "readLocal": "Read local folder",
     "readLocalHint": "Read files already in the local folder (copied there by hand or another tool) without contacting the server.",
-    "history": "Last {n} syncs",
+    "history": "Sync history",
     "historyTitle": "Syncs of {name}",
     "tabs": {
       "files": "Files",
@@ -12328,7 +12329,7 @@
     "sim": "SIM",
     "matched": "Matched to a SIM",
     "unmatched": "No matching SIM",
-    "when": "Started (UTC)",
+    "when": "Started",
     "usageCol": "Usage",
     "where": "Country · network",
     "recordId": "Supplier record",

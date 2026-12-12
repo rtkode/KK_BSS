@@ -2919,8 +2919,9 @@
       "every": {
         "off": "Desactivado (solo Sincronizar ahora)",
         "minutes": "Cada {n} minutos",
+        "hour": "Cada hora",
         "hours": "Cada {n} horas",
-        "days": "Cada {n} días"
+        "day": "Cada día"
       },
       "saveFirst": "Guarda este paso para ver la carpeta y sincronizarla.",
       "folder": "Carpeta:",
@@ -12862,7 +12863,7 @@
     },
     "readLocal": "Leer carpeta local",
     "readLocalHint": "Lee los archivos que ya están en la carpeta local (copiados a mano o por otra herramienta) sin contactar con el servidor.",
-    "history": "Últimas {n} sincronizaciones",
+    "history": "Historial de sincronizaciones",
     "historyTitle": "Sincronizaciones de {name}",
     "tabs": {
       "files": "Archivos",
@@ -12903,7 +12904,7 @@
     "sim": "SIM",
     "matched": "Con SIM",
     "unmatched": "Sin SIM correspondiente",
-    "when": "Inicio (UTC)",
+    "when": "Inicio",
     "usageCol": "Uso",
     "where": "País · red",
     "recordId": "Registro del proveedor",

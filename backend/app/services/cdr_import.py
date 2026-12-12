@@ -248,7 +248,9 @@ def _download(
             select(SupplierCdrFile.name, SupplierCdrFile.size).where(
                 SupplierCdrFile.connection_id == c.id, SupplierCdrFile.source == "sftp"
             )
-        ).tuples().all()
+        )
+        .tuples()
+        .all()
     )
     error: str | None = None
     got: list[dict[str, Any]] = []
@@ -740,21 +742,24 @@ def status(db: Session, settings: Settings, c: SupplierConnection) -> dict[str, 
             select(SupplierCdrFile.status, func.count())
             .where(SupplierCdrFile.connection_id == c.id)
             .group_by(SupplierCdrFile.status)
-        ).tuples().all()
-    )
-    rec = db.execute(
-        select(func.count(), func.sum(UsageRecord.match_status == "unmatched")).where(
-            UsageRecord.connection_id == c.id
         )
-    ).one()
+        .tuples()
+        .all()
+    )
+    total = db.scalar(select(func.count()).where(UsageRecord.connection_id == c.id))
+    unmatched = db.scalar(
+        select(func.count()).where(
+            UsageRecord.connection_id == c.id, UsageRecord.match_status == "unmatched"
+        )
+    )
     return {
         "folder": folder_state(settings, c),
         "sync_every": every_minutes(c),
         "next_sync": next_due(db, c),
         "files": {s: int(counts.get(s, 0)) for s in
                   ("downloaded", "imported", "failed", "duplicate")},
-        "records": int(rec[0] or 0),
-        "unmatched": int(rec[1] or 0),
+        "records": int(total or 0),
+        "unmatched": int(unmatched or 0),
     }  # fmt: skip
 
 

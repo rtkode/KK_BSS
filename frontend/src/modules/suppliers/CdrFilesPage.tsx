@@ -133,7 +133,7 @@ function ConnectionCard({ c }: { c: CdrStatus }) {
           </>
         )}
         {c.runs.length > 0 && (
-          <button type="button" className="ml-auto text-xs font-medium text-brand-ink hover:underline" onClick={() => setRuns(true)}>{t("cdrFiles.history", { n: c.runs.length })}</button>
+          <button type="button" className="ml-auto text-xs font-medium text-brand-ink hover:underline" onClick={() => setRuns(true)}>{t("cdrFiles.history")}</button>
         )}
       </div>
       {runs && (
