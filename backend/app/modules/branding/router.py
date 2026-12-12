@@ -26,6 +26,7 @@ from app.core.deps import (
     tenant_in_scope,
 )
 from app.models import Branding, Tenant, TenantType
+from app.models.partner import TenantProfile
 from app.services import audit, branding_images, login_portal
 from app.services.media import MediaError, save_image
 from app.services.tenancy import platform_tenant
@@ -139,6 +140,9 @@ class BrandingOut(BaseModel):
     login_url: str | None = None
     login_addresses: list[str] = []
     portal: str | None = None
+    # On the public endpoint: the screen the page's account lands its people on (full menu or
+    # the simple view), so its sign-in page can match. Always "full" for the platform's page.
+    home_view: Literal["full", "simple"] = "full"
 
 
 class AppearanceUpdate(BaseModel):
@@ -188,6 +192,9 @@ def _out(
             )
     if public_portal is not None:
         extra["portal"] = public_portal.tenant.slug
+        profile = db.get(TenantProfile, public_portal.tenant.id)
+        if profile is not None and profile.home_view == "simple":
+            extra["home_view"] = "simple"
     return BrandingOut(
         own_login_page=is_partner and b.own_login_page,
         **extra,

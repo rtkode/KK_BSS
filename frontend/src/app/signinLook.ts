@@ -46,3 +46,28 @@ export function useSigninLook(): [SigninLook, (dark: boolean) => void] {
   if (look !== "light") lastDark = look;
   return [look, (dark) => setSigninLook(dark ? lastDark : "light")];
 }
+
+/**
+ * Which sign-in page to show: the usual one, or the simple view's (big, friendly, like the
+ * simple home page). This browser remembers the layout of whoever last signed in on it; before
+ * that, a partner's own sign-in page follows the home view its account above set for it.
+ */
+const LAYOUT_KEY = "kkbss.signin.layout";
+type SigninLayout = "full" | "simple";
+
+function readLayout(): SigninLayout | null {
+  try {
+    const v = localStorage.getItem(LAYOUT_KEY);
+    return v === "simple" || v === "full" ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export function rememberSigninLayout(layout: SigninLayout) {
+  try { if (readLayout() !== layout) localStorage.setItem(LAYOUT_KEY, layout); } catch { /* private window */ }
+}
+
+export function signinIsSimple(pageHomeView: string | null | undefined): boolean {
+  return (readLayout() ?? pageHomeView) === "simple";
+}

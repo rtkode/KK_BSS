@@ -33198,6 +33198,15 @@
               }
             ],
             "title": "Portal"
+          },
+          "home_view": {
+            "type": "string",
+            "enum": [
+              "full",
+              "simple"
+            ],
+            "title": "Home View",
+            "default": "full"
           }
         },
         "type": "object",

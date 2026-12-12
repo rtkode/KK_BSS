@@ -10199,6 +10199,12 @@ export interface components {
             login_addresses: string[];
             /** Portal */
             portal?: string | null;
+            /**
+             * Home View
+             * @default full
+             * @enum {string}
+             */
+            home_view: "full" | "simple";
         };
         /** BrandingUpdate */
         BrandingUpdate: {

@@ -12,7 +12,7 @@ import { useCurrentBranding, useMe } from "./queries";
 import { RefreshButton } from "./RefreshButton";
 import { ViewOnlyBanner } from "./ViewOnlyBanner";
 import { FocusLayoutContext } from "./focusLayout";
-import { rememberSigninLook } from "./signinLook";
+import { rememberSigninLayout, rememberSigninLook } from "./signinLook";
 import { ThemePreviewContext, themeDef, type AppearancePreview, type NavStyle } from "./themes";
 import { WalletBanner } from "@/modules/wallets/WalletBanner";
 import { VIEW_AS, ViewAsBanner } from "@/modules/viewAs/ViewAs";
@@ -58,6 +58,8 @@ export function AdminLayout() {
   const nav = themeDef(preview ? preview.theme : personal ? personal.theme : branding?.theme).nav;
   // Simple view: no menu at all, big tiles on the home page and a big Home button everywhere.
   const simple = layoutOf(me) === "simple";
+  // The sign-in page matches next time: the simple view's own page, or the usual one.
+  useEffect(() => { if (me && !me.view_as) rememberSigninLayout(simple ? "simple" : "full"); }, [me, simple]);
   const qc = useQueryClient();
   const logout = useMutation({
     mutationFn: () => call(api.POST("/api/v1/auth/logout")),

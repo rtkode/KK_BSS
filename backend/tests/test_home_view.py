@@ -45,3 +45,15 @@ def test_partner_home_view_default_lock_and_personal_choice(admin: Session) -> N
     assert (
         admin.put(f"/api/v1/partners/{pid}/home-view", json={"home_view": "big"}).status_code == 422
     )
+
+
+def test_partner_sign_in_page_follows_its_home_view(admin: Session) -> None:
+    pid, _ = partner_with_admin(admin, "Acme")
+    slug = admin.get(f"/api/v1/partners/{pid}").json()["slug"]
+    page = f"/api/v1/branding/public?portal={slug}"
+    assert admin.client.get(page).json()["home_view"] == "full"
+    admin.put(f"/api/v1/partners/{pid}/home-view", json={"home_view": "simple"})
+    r = admin.client.get(page).json()
+    assert (r["portal"], r["home_view"]) == (slug, "simple")
+    # The platform's own page stays the usual one.
+    assert admin.client.get("/api/v1/branding/public").json()["home_view"] == "full"

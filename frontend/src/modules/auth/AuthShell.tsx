@@ -3,7 +3,8 @@ import { Moon, Sun } from "lucide-react";
 import { BrandMark, visibleOnDark } from "@/app/BrandingProvider";
 import type { Branding, Schemas } from "@/api/client";
 import { usePublicBranding } from "@/app/queries";
-import { useSigninLook } from "@/app/signinLook";
+import { signinIsSimple, useSigninLook } from "@/app/signinLook";
+import { SimpleAuthLayout } from "@/app/simple/SimpleAuth";
 import { loginLayoutFor, themeDef, type DarkThemeId, type LoginLayout } from "@/app/themes";
 import { useT } from "@/i18n";
 import { LanguagePicker } from "@/i18n/LanguagePicker";
@@ -26,6 +27,14 @@ export function AuthShell({ title, subtitle, children }: { title?: string; subti
   const { data: branding } = usePublicBranding(true);
   const [look, setDark] = useSigninLook();
   const dark = look === "light" ? undefined : look;
+  if (branding && signinIsSimple(branding.home_view)) {
+    return (
+      <>
+        <SimpleAuthLayout branding={branding} title={title} subtitle={subtitle} dark={dark}>{children}</SimpleAuthLayout>
+        <ModeSwitch dark={!!dark} onChange={setDark} />
+      </>
+    );
+  }
   return (
     <>
       <AuthLayout branding={branding} layout={loginLayoutFor(branding?.theme, branding?.login_layout)} custom={branding?.login_custom ?? null}
@@ -409,7 +418,7 @@ function Spark({ className }: IconProps) {
   );
 }
 
-function ShieldIcon({ className }: IconProps) {
+export function ShieldIcon({ className }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden {...stroke}>
       <path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z" />

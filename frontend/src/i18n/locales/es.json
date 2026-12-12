@@ -12790,6 +12790,9 @@
     "accountAndSettings": "Tu cuenta y ajustes",
     "open": "Abrir",
     "pages_one": "{count} opción dentro",
-    "pages_other": "{count} opciones dentro"
+    "pages_other": "{count} opciones dentro",
+    "signinTitle": "Bienvenido de nuevo",
+    "signinSafe": "Tu acceso es privado y seguro",
+    "needHelp": "¿Necesitas ayuda?"
   }
 }
