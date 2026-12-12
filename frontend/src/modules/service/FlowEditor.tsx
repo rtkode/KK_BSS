@@ -1,3 +1,4 @@
+import { usePageActiveRef } from "@/app/drafts/context";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle, ArrowLeft, Copy, GripVertical, Maximize2, Minus, MousePointerClick, PanelLeftClose, Play, Plus, RotateCcw, Send, Settings2, Sparkles,
@@ -113,8 +114,9 @@ function Editor({ flow }: { flow: Flow }) {
       if (n && n.type !== "start") { e.preventDefault(); remove(sel); }
     }
   };
+  const onScreen = usePageActiveRef();
   useEffect(() => {
-    const h = (e: KeyboardEvent) => keys.current(e);
+    const h = (e: KeyboardEvent) => { if (onScreen.current) keys.current(e); };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, []);

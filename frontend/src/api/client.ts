@@ -1,6 +1,7 @@
 import createClient, { type Middleware } from "openapi-fetch";
 import { getLanguage, maybe, t, translateText } from "@/i18n/core";
 import type { components, paths } from "./schema";
+import { noteWrite } from "@/app/drafts/writes";
 
 export type Schemas = components["schemas"];
 export type Me = Schemas["Me"];
@@ -27,8 +28,17 @@ const csrf: Middleware = {
   },
 };
 
+/** Successful saves mark unsaved work as saved (the minimised drafts tray, app/drafts). */
+const saves: Middleware = {
+  onResponse({ request, response }) {
+    if (response.ok) noteWrite(request.method, request.url);
+    return response;
+  },
+};
+
 export const api = createClient<paths>({ baseUrl: "", credentials: "same-origin" });
 api.use(csrf);
+api.use(saves);
 
 /** An API error with the server's detail code (e.g. "invalid_credentials"). */
 export class ApiError extends Error {

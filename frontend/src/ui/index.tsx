@@ -1,6 +1,7 @@
 import { getLanguage, useT } from "@/i18n";
+import { usePageCtx, usePortalProps } from "@/app/drafts/context";
 import { createPortal } from "react-dom";
-import { useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import { useLayoutEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 
 export function cx(...parts: (string | false | null | undefined)[]) {
   return parts.filter(Boolean).join(" ");
@@ -123,18 +124,34 @@ export function Badge({ tone = "slate", children }: { tone?: "slate" | "green" |
 /** A centred dialog. Closes on Escape or a click on the backdrop. */
 export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean | "xl" }) {
   const t = useT();
+  // On an admin page, a dialog with fields can be minimised to the drafts tray (app/drafts).
+  const page = usePageCtx();
+  const portal = usePortalProps();
+  const body = useRef<HTMLDivElement>(null);
+  const [fields, setFields] = useState(false);
+  useLayoutEffect(() => { setFields(!!body.current?.querySelector("input:not([type=hidden]), select, textarea")); });
   // Portalled to <body> so a card's transform or overflow never clips it.
   return createPortal(
+    <div {...portal}>
     <div className="fade-in fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/35 p-4 pt-16 backdrop-blur-sm"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
       onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
       <div role="dialog" aria-modal="true" aria-label={title} className={cx("pop-in w-full rounded-2xl bg-white shadow-[0_30px_80px_-20px_rgba(15,20,35,0.45)] ring-1 ring-slate-900/5", wide === "xl" ? "max-w-5xl" : wide ? "max-w-2xl" : "max-w-lg")}>
         <header className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
           <h2 className="text-base font-semibold">{title}</h2>
-          <button type="button" aria-label={t("common.closeDialog")} className="text-slate-400 hover:text-slate-700" onClick={onClose}>✕</button>
+          <span className="flex items-center gap-3">
+            {page && fields && (
+              <button type="button" aria-label={t("drafts.minimise")} title={t("drafts.minimiseHint")} onClick={page.park}
+                className="flex h-6 w-6 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+                <span aria-hidden className="mt-1.5 block h-[2px] w-3 rounded-full bg-current" />
+              </button>
+            )}
+            <button type="button" aria-label={t("common.closeDialog")} className="text-slate-400 hover:text-slate-700" onClick={onClose}>✕</button>
+          </span>
         </header>
-        <div className="p-6">{children}</div>
+        <div ref={body} className="p-6">{children}</div>
       </div>
+    </div>
     </div>,
     document.body,
   );

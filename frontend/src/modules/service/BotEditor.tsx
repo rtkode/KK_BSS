@@ -1,3 +1,4 @@
+import { usePageActiveRef } from "@/app/drafts/context";
 import { useMutation } from "@tanstack/react-query";
 import {
   ArrowLeft, Bell, BrainCircuit, Code, Headphones, Languages, MessageCircle, Palette, Settings2, ShieldCheck, Sparkles, Trash2, Upload, Workflow, Zap,
@@ -75,8 +76,9 @@ function Editor({ bot }: { bot: Bot }) {
   // Ctrl+S saves.
   const saveRef = useRef(() => {});
   saveRef.current = () => { if (dirty && canManage) save.mutate(undefined); };
+  const onScreen = usePageActiveRef();
   useEffect(() => {
-    const h = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); saveRef.current(); } };
+    const h = (e: KeyboardEvent) => { if (onScreen.current && (e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); saveRef.current(); } };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, []);

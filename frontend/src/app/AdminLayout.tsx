@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, CircleHelp, CornerDownLeft, Eye, Languages, LayoutDashboard, LogOut, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen, Palette, Search, ShieldAlert, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { api, call, setCsrfToken, type Branding } from "@/api/client";
 import { useI18n, useT } from "@/i18n";
 import { cx } from "@/ui";
@@ -19,6 +19,7 @@ import { VIEW_AS, ViewAsBanner } from "@/modules/viewAs/ViewAs";
 import { HelpProvider, useHelp } from "@/modules/help/HelpProvider";
 import { HelpButton } from "@/modules/help/HelpCenter";
 import { AutomationButton } from "@/modules/automation/AutomationButton";
+import { DraftStage } from "./drafts/DraftStage";
 
 type Me = ReturnType<typeof useMe>["data"];
 
@@ -114,7 +115,7 @@ export function AdminLayout() {
                 <TwoFactorOffBanner me={me} />
                 <WalletBanner me={me} />
                 <ViewOnlyBanner />
-                <Outlet />
+                <DraftStage />
               </div>
             </main>
           </div>

@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { useMemo } from "react";
 import { createPortal } from "react-dom";
+import { usePortalProps } from "@/app/drafts/context";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
@@ -319,7 +320,9 @@ function ReportCard({ agent: a, canManage, onClose }: { agent: Agent; canManage:
   const history = [...(runs.data ?? [])].reverse();
   const nums = numberStats(a);
 
+  const portal = usePortalProps();
   return createPortal(
+    <div {...portal}>
     <div className="fade-in fixed inset-0 z-50 flex justify-end bg-slate-950/30 backdrop-blur-[2px]" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
       onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
       <aside role="dialog" aria-modal="true" aria-label={t(`automation.agent.${a.key}.name`)} className="flex h-full w-full max-w-[560px] flex-col overflow-y-auto bg-white shadow-2xl">
@@ -428,6 +431,7 @@ function ReportCard({ agent: a, canManage, onClose }: { agent: Agent; canManage:
           {!a.available && <Badge tone="slate">{t("automation.state.moduleOffLong")}</Badge>}
         </div>
       </aside>
+    </div>
     </div>,
     document.body,
   );

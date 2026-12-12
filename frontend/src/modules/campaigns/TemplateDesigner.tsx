@@ -1,3 +1,4 @@
+import { usePageActiveRef } from "@/app/drafts/context";
 import { useMutation } from "@tanstack/react-query";
 import {
   AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowLeft, ArrowUp, Braces, CheckCircle2, ChevronDown, Code2, Columns3, Copy, Eye, EyeOff,
@@ -111,8 +112,10 @@ function Designer({ tpl }: { tpl: TemplateOut }) {
   });
 
   // Keyboard: save, undo, redo, delete the selected block.
+  const onScreen = usePageActiveRef();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (!onScreen.current) return;
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName);
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") { e.preventDefault(); if (canEdit) save.mutate(); }
       else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !typing) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
