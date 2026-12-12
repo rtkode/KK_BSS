@@ -339,6 +339,8 @@ def test_roamability_file_without_header_row(
         _roam_line(9001, "2026-12-06 11:03:59", ICCID, "Data", "31917846.03648", "bytes")
         + _roam_line(9002, "2026-12-06 11:05:00", ICCID, "Outgoing Text", "1", "units")
         + _roam_line(9003, "2026-12-06 11:06:00", ICCID, "Outgoing Call", "95", "seconds")
+        # A package id no plan has: the plan in use then (latest begun before) is taken.
+        + _roam_line(9004, "2026-12-06 11:07:00", ICCID, "Data", "1024", "bytes", package="777")
     )
     sid, cid = _setup(admin, port, fp, tmp_path / "cdr", file_pattern="", move_to="processed")
     app = admin.client.app  # type: ignore[attr-defined]
@@ -362,7 +364,7 @@ def test_roamability_file_without_header_row(
 
     run = _sync(admin, sid, cid)["last_run"]
     assert run["ok"] is True, run["message"]
-    assert run["files_imported"] == 1 and run["rows_imported"] == 3
+    assert run["files_imported"] == 1 and run["rows_imported"] == 4
     # Downloaded files are moved to the supplier's processed folder, as Roamability asks.
     assert not (out / name).exists() and (tmp_path / "processed" / name).exists()
 
@@ -376,17 +378,18 @@ def test_roamability_file_without_header_row(
     assert call["usage_type"] == "voice" and call["seconds"] == 95
     if cust is not None:
         assert data["customer_service_id"] == plan
+        assert by["9004"]["customer_service_id"] == plan
 
     # What the sync brought in: usage and the supplier's charge, after every download.
     st = admin.get(f"{CDR}/suppliers/{sid}/connections/{cid}").json()
     used = st["last_run"]["usage"]
-    assert used["records"] == 3 and used["bytes_total"] == 31917846
+    assert used["records"] == 4 and used["bytes_total"] == 31917846 + 1024
     assert used["seconds"] == 95 and used["sms"] == 1
     assert [c["currency"] for c in used["cost"]] == ["USD"]
-    assert abs(float(used["cost"][0]["amount"]) - 0.0424) < 0.0001 and used["unpriced"] == 0
+    assert abs(float(used["cost"][0]["amount"]) - 0.0565) < 0.0001 and used["unpriced"] == 0
     assert used["countries"][0]["country_iso2"] == "TR"
     f = admin.get(f"{CDR}/files").json()["items"][0]
-    assert f["usage"]["records"] == 3
+    assert f["usage"]["records"] == 4
 
     # The account holding the SIM, and the customer, see their usage (no supplier cost).
     period = {"day_from": "2026-12-01", "day_to": "2026-12-31"}
@@ -395,11 +398,13 @@ def test_roamability_file_without_header_row(
         params=period,
     )
     assert acc.status_code == 200, acc.text
-    assert acc.json()["usage"]["bytes_total"] == 31917846 and acc.json()["usage"]["cost"] == []
-    assert acc.json()["accounts"][0]["usage"]["records"] == 3
+    assert (
+        acc.json()["usage"]["bytes_total"] == 31917846 + 1024 and acc.json()["usage"]["cost"] == []
+    )
+    assert acc.json()["accounts"][0]["usage"]["records"] == 4
     if cust is not None:
         cu = admin.get(f"/api/v1/usage/customers/{cust}", params=period).json()
-        assert cu["usage"]["records"] == 3 and cu["lines"][0]["plan_name"] == "TR 1GB"
+        assert cu["usage"]["records"] == 4 and cu["lines"][0]["plan_name"] == "TR 1GB"
 
     # Nothing left on the server: the next sync downloads nothing.
     assert _sync(admin, sid, cid)["last_run"]["files_downloaded"] == 0
@@ -423,3 +428,28 @@ def test_each_supplier_keeps_its_own_folder(
     assert "Tata already uses this folder" in st["folder"]["error"]
     run = _sync(admin, other["id"], oid)["last_run"]
     assert run["ok"] is False and "own" in run["message"]
+
+
+def test_unexpected_error_fails_only_that_file(
+    admin: Session, sftp_server: tuple[int, str], tmp_path: Path, monkeypatch: Any
+) -> None:
+    port, fp = sftp_server
+    remote = tmp_path / "out" / "X_CDRTrafficDetail_1.csv"
+    remote.write_text(HEADER + "".join(LINES))
+    sid, cid = _setup(admin, port, fp, tmp_path / "cdr")
+
+    def boom(*a: Any, **k: Any) -> Any:
+        raise RuntimeError("kaboom")
+
+    monkeypatch.setattr(cdr_import, "_match", boom)
+    run = _sync(admin, sid, cid)["last_run"]
+    assert run["ok"] is False and run["files_failed"] == 1
+    f = admin.get(f"{CDR}/files").json()["items"][0]
+    assert f["status"] == "failed" and "RuntimeError: kaboom" in f["error"]
+    assert f["rows_imported"] == 0
+    recs = admin.get(f"{CDR}/records", params={"day_from": "2026-11-01"}).json()
+    assert recs["total"] == 0  # nothing from the failed file was added
+
+    monkeypatch.undo()
+    r = admin.post(f"{CDR}/files/{f['id']}/import")
+    assert r.json()["status"] == "imported" and r.json()["rows_imported"] == 3

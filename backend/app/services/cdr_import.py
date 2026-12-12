@@ -404,6 +404,7 @@ def import_file(
     for k in ("rows_total", "rows_imported", "rows_duplicate", "rows_bad", "rows_unmatched"):
         setattr(f, k, 0)
     f.bad_lines, f.error = [], None
+    sp = db.begin_nested()  # a file that fails adds nothing
     try:
         path = Path(f.local_path)
         data = path.read_bytes() if path.stat().st_size <= MAX_FILE_BYTES else None
@@ -421,15 +422,31 @@ def import_file(
             f.status, f.error = "duplicate", f"Same content as {twin}, already imported."
             f.imported_at = utcnow()
             db.flush()
+            sp.commit()
             return f
         _read_into(db, c, f, data)
         f.status, f.imported_at = "imported", utcnow()
         db.flush()
         rating.after_import(db, f.id)
+        sp.commit()
         if run is not None:
             run.files_imported += 1
-    except (CdrError, OSError, UnicodeError, csv.Error, zipfile.BadZipFile, EOFError) as exc:
-        msg = exc.message if isinstance(exc, CdrError) else f"Could not read the file: {exc}"
+    except Exception as exc:  # any failure is shown on the file, and the sync goes on
+        known = (CdrError, OSError, UnicodeError, csv.Error, zipfile.BadZipFile, EOFError)
+        if not isinstance(exc, known):
+            log.exception("CDR file %s could not be imported", f.name)
+        if sp.is_active:
+            sp.rollback()
+        msg = (
+            exc.message
+            if isinstance(exc, CdrError)
+            else f"Could not read the file: {exc}"
+            if isinstance(exc, known)
+            else f"Import stopped by an unexpected error ({type(exc).__name__}: {exc}). "
+            "Nothing from this file was added; details are in the server log."
+        )
+        for k in ("rows_imported", "rows_duplicate", "rows_unmatched"):
+            setattr(f, k, 0)
         f.status, f.error = "failed", msg[:500]
         if run is not None:
             run.files_failed += 1
@@ -927,14 +944,20 @@ def _match(
         if addon:
             plan = next((cs for cs in plans if cs.supplier_addon_id == addon), None) or next(
                 (cs for cs in reversed(plans) if bundle_addon.get(cs.bundle_id or "") == addon
-                 and (cs.activated_at or cs.created_at) <= r["started_at"]), None,
+                 and _began(cs) <= r["started_at"]), None,
             )  # fmt: skip
         if plan is None:
             for cs in plans:
-                if (cs.activated_at or cs.created_at) <= r["started_at"]:
+                if _began(cs) <= r["started_at"]:
                     plan = cs  # the latest plan begun before the event
         out[r["event_key"]] = (sim, plan)
     return out
+
+
+def _began(cs: CustomerService) -> datetime:
+    """When the plan began, as naive UTC like the records' times (the database gives aware)."""
+    d = cs.activated_at or cs.created_at
+    return d.astimezone(UTC).replace(tzinfo=None) if d.tzinfo else d
 
 
 # ---------------------------------------------------------------- partitions
