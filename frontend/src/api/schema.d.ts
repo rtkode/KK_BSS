@@ -4697,6 +4697,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/partners/{tenant_id}/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sign In Status */
+        get: operations["sign_in_status_api_v1_partners__tenant_id__sign_in_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partners/{tenant_id}/sign-in/welcome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resend Welcome
+         * @description Give a user of the partner a new temporary password and email the welcome message again.
+         *     The old password stops working and the user is signed out everywhere. With no user yet (an
+         *     active partner whose admin was never made), the wizard's admin contact is made admin now.
+         */
+        post: operations["resend_welcome_api_v1_partners__tenant_id__sign_in_welcome_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partners/{tenant_id}/sign-in/code-login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Code Login
+         * @description Let a user sign in with a one-time code by email ("Email me a code" on the sign-in page),
+         *     or stop it. Off for new users, so a code they ask for never comes until this is on.
+         */
+        post: operations["set_code_login_api_v1_partners__tenant_id__sign_in_code_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partners/{tenant_id}/sign-in/license-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resend License Key
+         * @description Email the partner's unused license activation key again (Super Admin only, like License
+         *     Management). To: the given address, else where it went last, else the admin contact.
+         */
+        post: operations["resend_license_key_api_v1_partners__tenant_id__sign_in_license_key_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partners/options": {
         parameters: {
             query?: never;
@@ -12037,6 +12118,16 @@ export interface components {
              */
             email: string;
         };
+        /** CodeLoginIn */
+        CodeLoginIn: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** On */
+            on: boolean;
+        };
         /** CodeOut */
         CodeOut: {
             /** Code */
@@ -15926,6 +16017,21 @@ export interface components {
             details: {
                 [key: string]: unknown;
             };
+        };
+        /** LicenseKeyIn */
+        LicenseKeyIn: {
+            /** To */
+            to?: string | null;
+            /** App Url */
+            app_url?: string | null;
+        };
+        /** LicenseKeyOut */
+        LicenseKeyOut: {
+            /** To */
+            to: string;
+            /** Emailed */
+            emailed: boolean;
+            status: components["schemas"]["SignInStatus"];
         };
         /** LicenseKpis */
         LicenseKpis: {
@@ -20360,6 +20466,95 @@ export interface components {
              */
             builder: boolean;
         };
+        /** SignInLicense */
+        SignInLicense: {
+            /** Number */
+            number: string | null;
+            /** State */
+            state: string;
+            /** Key Open */
+            key_open: boolean;
+            /** Sent To */
+            sent_to: string | null;
+            /** Sent At */
+            sent_at: string | null;
+            /** Send Count */
+            send_count: number;
+            /** Can Resend */
+            can_resend: boolean;
+        };
+        /** SignInMail */
+        SignInMail: {
+            /** Id */
+            id: number;
+            /** Template Key */
+            template_key: string;
+            /** To Email */
+            to_email: string;
+            /** Subject */
+            subject: string;
+            /** Status */
+            status: string;
+            /** Error */
+            error: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** SignInStatus */
+        SignInStatus: {
+            /** Account Status */
+            account_status: string;
+            /** Problems */
+            problems: string[];
+            /** Blocked By */
+            blocked_by: string | null;
+            /** Login Url */
+            login_url: string;
+            /** Admin Email */
+            admin_email: string | null;
+            /** Admin Name */
+            admin_name: string | null;
+            /** Users */
+            users: components["schemas"]["SignInUser"][];
+            license: components["schemas"]["SignInLicense"] | null;
+            /** Licensing Enforced */
+            licensing_enforced: boolean;
+            /** Mail Server */
+            mail_server: boolean;
+            /** Welcome On */
+            welcome_on: boolean;
+            /** Login Code On */
+            login_code_on: boolean;
+            /** Emails */
+            emails: components["schemas"]["SignInMail"][];
+        };
+        /** SignInUser */
+        SignInUser: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /** Status */
+            status: string;
+            /** Password Login */
+            password_login: boolean;
+            /** Email Login */
+            email_login: boolean;
+            /** First Sign In Pending */
+            first_sign_in_pending: boolean;
+            /** Last Login At */
+            last_login_at: string | null;
+            /** Locked */
+            locked: boolean;
+        };
         /** SimCreate */
         SimCreate: {
             /** Msisdn */
@@ -23486,6 +23681,21 @@ export interface components {
             description: string | null;
             /** Reference */
             reference: string | null;
+        };
+        /** WelcomeIn */
+        WelcomeIn: {
+            /** User Id */
+            user_id?: string | null;
+        };
+        /** WelcomeOut */
+        WelcomeOut: {
+            /** To */
+            to: string;
+            /** Temporary Password */
+            temporary_password: string;
+            /** Emailed */
+            emailed: boolean;
+            status: components["schemas"]["SignInStatus"];
         };
         /** WhatsAppIn */
         WhatsAppIn: {
@@ -33208,6 +33418,142 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PartnerHub"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sign_in_status_api_v1_partners__tenant_id__sign_in_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resend_welcome_api_v1_partners__tenant_id__sign_in_welcome_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WelcomeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WelcomeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_code_login_api_v1_partners__tenant_id__sign_in_code_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeLoginIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resend_license_key_api_v1_partners__tenant_id__sign_in_license_key_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LicenseKeyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenseKeyOut"];
                 };
             };
             /** @description Validation Error */
