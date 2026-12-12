@@ -2642,7 +2642,7 @@
       "localFolder": "Local folder",
       "moveTo": "Move downloaded files to (on the sFTP server)",
       "moveToHint": "Only when the supplier asks for it (Roamability: CDR/processed). Empty: files stay where they are.",
-      "localFolderHint": "A folder on the server running the platform. Empty: the instance folder's cdr/<supplier code>.",
+      "localFolderHint": "Each supplier needs a folder of its own on the platform's server; a folder another supplier uses is refused. Empty: the instance folder's cdr/<supplier code>.",
       "syncEvery": "Sync on a schedule",
       "every": {
         "off": "Off (Sync now only)",
@@ -3572,7 +3572,8 @@
       "tokens": "Tokens",
       "details": "Details",
       "customers": "Customers",
-      "invoices": "Invoices"
+      "invoices": "Invoices",
+      "usage": "Usage"
     },
     "page": {
       "continue": "Continue setup",
@@ -7055,7 +7056,18 @@
     "save": "Save",
     "settingsMoved": "Data settings are now set per shop: each partner's shop has its own, under Storefronts > the shop > Customer data.",
     "settingsMovedLink": "Open Storefronts",
-    "dataSettingsLink": "Customer data settings are in Storefronts"
+    "dataSettingsLink": "Customer data settings are in Storefronts",
+    "usage": {
+      "title": "Usage charges",
+      "hint": "From the supplier's usage records (CDRs). Amounts are what the selling account owes the account above for this customer's usage and fixed charges.",
+      "data": "Data",
+      "voiceSms": "Voice · SMS",
+      "where": "Where",
+      "usageAmount": "Usage charge",
+      "fixedAmount": "Fixed charges",
+      "none": "No usage reported yet.",
+      "minSms": "{min} min · {sms} SMS"
+    }
   },
   "supplierApi": {
     "fromEnv": "From server .env",
@@ -12368,6 +12380,35 @@
     "signinSafe": "Your sign-in is private and safe",
     "needHelp": "Need help?"
   },
+  "usage": {
+    "title": "Usage",
+    "accountIntro": "Usage from the suppliers' CDRs on SIMs this account and the accounts below it hold. What each account is billed for it comes from invoices.",
+    "data": "Data",
+    "voice": "Voice",
+    "sms": "SMS",
+    "recordsTitle": "Records",
+    "minutes": "{n} min",
+    "smsN": "{n} SMS",
+    "records_one": "{count} record",
+    "records_other": "{count} records",
+    "unmatched_one": "{count} not matched to a SIM",
+    "unmatched_other": "{count} not matched to a SIM",
+    "unpriced_one": "{count} without a rate",
+    "unpriced_other": "{count} without a rate",
+    "country": "Country",
+    "unknownCountry": "Unknown",
+    "from": "From",
+    "to": "To",
+    "byAccount": "By account",
+    "byCountry": "By country",
+    "account": "Account",
+    "when": "When (UTC)",
+    "plan": "Plan",
+    "used": "Used",
+    "none": "No usage in this period.",
+    "hubSub": "Last 30 days · {n} records",
+    "fileUsage": "Usage"
+  },
   "cdrFiles": {
     "title": "CDR files",
     "subtitle": "Usage files fetched from suppliers' sFTP servers into each connection's local folder, and the records read from them.",
@@ -12446,6 +12487,12 @@
     "noRecords": "No usage records.",
     "shown": "{from}–{to} of {total}",
     "prev": "Previous",
-    "next2": "Next"
+    "next2": "Next",
+    "rated": "Rated",
+    "ratedCostHint": "Owed to the supplier for this usage",
+    "ratedBilledHint": "Billed to the partners straight under the platform",
+    "ratedBilled": "billed {n}",
+    "ratedMissing": "{n} without a rate",
+    "noRate": "No rate"
   }
 }

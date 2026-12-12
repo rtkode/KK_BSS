@@ -48,7 +48,7 @@ from app.models import (
 from app.models.base import utcnow
 from app.services import catalogues as cat
 from app.services import customers as cust
-from app.services import sim_inventory
+from app.services import rating, sim_inventory
 from app.services import storefronts as shops
 from app.services.tenancy import ancestor_ids
 
@@ -172,6 +172,7 @@ def _service_for(db: Session, order: StoreOrder, customer: Customer) -> Customer
         status="awaiting_stock",
         billing_type=b.billing_type if b else "one_time",
         billing_period=b.billing_period if b else None,
+        chain=rating.chain_ids(db, order.tenant_id),
     )  # fmt: skip
     db.add(s)
     db.flush()

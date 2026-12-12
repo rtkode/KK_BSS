@@ -3,6 +3,7 @@ import { AlertTriangle, CircleCheck, FolderSync, RefreshCw } from "lucide-react"
 import { Link } from "react-router-dom";
 import { api, call, type Schemas } from "@/api/client";
 import { useT } from "@/i18n";
+import { UsageChips } from "@/modules/usage/usage";
 import { Alert, Badge, Button, Field, Select, cx, fmtDate } from "@/ui";
 
 export type CdrStatus = Schemas["CdrStatus"];
@@ -129,6 +130,7 @@ export function RunLine({ run }: { run: CdrRun | null | undefined }) {
       <span>
         {t(run.trigger === "schedule" ? "suppliers.cdr.lastScheduled" : "suppliers.cdr.lastManual", { when: fmtDate(run.started_at) })}{" "}
         <span className="text-slate-600">{run.message}</span>
+        {run.usage && <UsageChips u={run.usage} className="mt-0.5 flex" />}
       </span>
     </p>
   );

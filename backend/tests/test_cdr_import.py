@@ -348,6 +348,8 @@ def test_roamability_file_without_header_row(
         sim = db.query(SimCard).filter_by(iccid=ICCID).one()
         tenant = db.execute(text("SELECT id FROM tenants LIMIT 1")).scalar()
         cust = db.execute(text("SELECT id FROM customers LIMIT 1")).scalar()
+        tenant = uuid.UUID(bytes=tenant) if isinstance(tenant, bytes) else tenant
+        sim.tenant_id = tenant
         plan = str(uuid.uuid4())
         if cust is not None:
             made = datetime(2026, 12, 1)
@@ -375,5 +377,49 @@ def test_roamability_file_without_header_row(
     if cust is not None:
         assert data["customer_service_id"] == plan
 
+    # What the sync brought in: usage and the supplier's charge, after every download.
+    st = admin.get(f"{CDR}/suppliers/{sid}/connections/{cid}").json()
+    used = st["last_run"]["usage"]
+    assert used["records"] == 3 and used["bytes_total"] == 31917846
+    assert used["seconds"] == 95 and used["sms"] == 1
+    assert [c["currency"] for c in used["cost"]] == ["USD"]
+    assert abs(float(used["cost"][0]["amount"]) - 0.0424) < 0.0001 and used["unpriced"] == 0
+    assert used["countries"][0]["country_iso2"] == "TR"
+    f = admin.get(f"{CDR}/files").json()["items"][0]
+    assert f["usage"]["records"] == 3
+
+    # The account holding the SIM, and the customer, see their usage (no supplier cost).
+    period = {"day_from": "2026-12-01", "day_to": "2026-12-31"}
+    acc = admin.get(
+        f"/api/v1/usage/accounts/{tenant}",
+        params=period,
+    )
+    assert acc.status_code == 200, acc.text
+    assert acc.json()["usage"]["bytes_total"] == 31917846 and acc.json()["usage"]["cost"] == []
+    assert acc.json()["accounts"][0]["usage"]["records"] == 3
+    if cust is not None:
+        cu = admin.get(f"/api/v1/usage/customers/{cust}", params=period).json()
+        assert cu["usage"]["records"] == 3 and cu["lines"][0]["plan_name"] == "TR 1GB"
+
     # Nothing left on the server: the next sync downloads nothing.
     assert _sync(admin, sid, cid)["last_run"]["files_downloaded"] == 0
+
+
+def test_each_supplier_keeps_its_own_folder(
+    admin: Session, sftp_server: tuple[int, str], tmp_path: Path
+) -> None:
+    port, fp = sftp_server
+    _setup(admin, port, fp, tmp_path / "cdr")
+    other = admin.post(SUP, json={"name": "Roam", "code": "ROAM", "kind": "mvno"}).json()
+    conn = {
+        "name": "CDR", "purpose": "usage", "environment": "production", "protocol": "sftp",
+        "base_url": f"sftp://127.0.0.1:{port}/out", "auth_type": "basic", "username": "cdr",
+        "secret": "sftp-Passw0rd-1", "adapter": "sftp",
+        "settings": {"host_key_fingerprint": fp, "local_folder": str(tmp_path / "cdr" / "x")},
+    }  # fmt: skip
+    r = admin.put(f"{SUP}/{other['id']}/connections", json={"connections": [conn]})
+    oid = r.json()["connections"][0]["id"]
+    st = admin.get(f"{CDR}/suppliers/{other['id']}/connections/{oid}").json()
+    assert "Tata already uses this folder" in st["folder"]["error"]
+    run = _sync(admin, other["id"], oid)["last_run"]
+    assert run["ok"] is False and "own" in run["message"]

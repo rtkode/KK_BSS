@@ -14654,6 +14654,136 @@
         }
       }
     },
+    "/api/v1/billing/rate": {
+      "post": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Rate",
+        "description": "Rate a month's usage and fixed charges now (it also runs after every CDR import).",
+        "operationId": "rate_api_v1_billing_rate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__modules__billing__router__RateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/summary": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Summary",
+        "description": "What the caller's account owes on usage and fixed charges for a month (to the account\nabove, or to suppliers for the platform), and what each account below owes it.",
+        "operationId": "summary_api_v1_billing_summary_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "title": "Period"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/exceptions": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Exceptions",
+        "description": "What stops a month's invoices: usage with no rate, and (platform) unmatched usage.",
+        "operationId": "exceptions_api_v1_billing_exceptions_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "title": "Period"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/partners/{tenant_id}/hub": {
       "get": {
         "tags": [
@@ -17933,6 +18063,173 @@
                     "$ref": "#/components/schemas/DailyOut"
                   },
                   "title": "Response Daily Api V1 Supplier Cdr Daily Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/usage/customers/{customer_id}": {
+      "get": {
+        "tags": [
+          "usage"
+        ],
+        "summary": "Customer Usage",
+        "description": "The usage on the customer's SIMs in the period (default the last 30 days), with the\nlatest 100 records.",
+        "operationId": "customer_usage_api_v1_usage_customers__customer_id__get",
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "day_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day From"
+            }
+          },
+          {
+            "name": "day_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/usage/accounts/{tenant_id}": {
+      "get": {
+        "tags": [
+          "usage"
+        ],
+        "summary": "Account Usage",
+        "description": "The usage on SIMs the account holds (and, by default, the accounts below it hold), in the\nperiod (default the last 30 days), with a line per account.",
+        "operationId": "account_usage_api_v1_usage_accounts__tenant_id__get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "day_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day From"
+            }
+          },
+          {
+            "name": "day_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day To"
+            }
+          },
+          {
+            "name": "below",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Include the accounts below it",
+              "default": true,
+              "title": "Below"
+            },
+            "description": "Include the accounts below it"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageView"
                 }
               }
             }
@@ -25694,6 +25991,53 @@
         }
       }
     },
+    "/api/v1/customers/{customer_id}/usage": {
+      "get": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Customer Usage",
+        "description": "The customer's usage per plan (supplier CDRs) and what the selling account owes on it.",
+        "operationId": "customer_usage_api_v1_customers__customer_id__usage_get",
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlanUsageOut"
+                  },
+                  "title": "Response Customer Usage Api V1 Customers  Customer Id  Usage Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/customers/{customer_id}/kyc": {
       "post": {
         "tags": [
@@ -28242,7 +28586,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RateIn"
+                "$ref": "#/components/schemas/app__modules__service__public__RateIn"
               }
             }
           }
@@ -29044,6 +29388,29 @@
           "top_ups"
         ],
         "title": "AccountTokensOut"
+      },
+      "AccountUsage": {
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/UsageOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tenant_id",
+          "name",
+          "usage"
+        ],
+        "title": "AccountUsage"
       },
       "ActionOut": {
         "properties": {
@@ -43110,6 +43477,24 @@
         "type": "object",
         "title": "CopyIn"
       },
+      "CostOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "amount"
+        ],
+        "title": "CostOut"
+      },
       "CountOut": {
         "properties": {
           "count": {
@@ -43122,6 +43507,65 @@
           "count"
         ],
         "title": "CountOut"
+      },
+      "Counterparty": {
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "payable",
+              "receivable"
+            ],
+            "title": "Direction"
+          },
+          "party_id": {
+            "type": "string",
+            "title": "Party Id"
+          },
+          "party_name": {
+            "type": "string",
+            "title": "Party Name"
+          },
+          "party_kind": {
+            "type": "string",
+            "enum": [
+              "account",
+              "supplier"
+            ],
+            "title": "Party Kind"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "missing": {
+            "type": "integer",
+            "title": "Missing"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "direction",
+          "party_id",
+          "party_name",
+          "party_kind",
+          "currency",
+          "amount",
+          "missing",
+          "lines"
+        ],
+        "title": "Counterparty"
       },
       "CountryDetail": {
         "properties": {
@@ -43709,6 +44153,46 @@
           "networks"
         ],
         "title": "CountryRateOut"
+      },
+      "CountryUsage": {
+        "properties": {
+          "country_iso2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Iso2"
+          },
+          "records": {
+            "type": "integer",
+            "title": "Records"
+          },
+          "bytes_total": {
+            "type": "integer",
+            "title": "Bytes Total"
+          },
+          "seconds": {
+            "type": "integer",
+            "title": "Seconds"
+          },
+          "sms": {
+            "type": "integer",
+            "title": "Sms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "country_iso2",
+          "records",
+          "bytes_total",
+          "seconds",
+          "sms"
+        ],
+        "title": "CountryUsage"
       },
       "Counts": {
         "properties": {
@@ -47071,6 +47555,40 @@
         ],
         "title": "EventOut"
       },
+      "ExceptionsOut": {
+        "properties": {
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "missing_rates": {
+            "items": {
+              "$ref": "#/components/schemas/MissingRate"
+            },
+            "type": "array",
+            "title": "Missing Rates"
+          },
+          "unmatched": {
+            "items": {
+              "$ref": "#/components/schemas/Unmatched"
+            },
+            "type": "array",
+            "title": "Unmatched"
+          },
+          "unrated": {
+            "type": "integer",
+            "title": "Unrated"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "missing_rates",
+          "unmatched",
+          "unrated"
+        ],
+        "title": "ExceptionsOut"
+      },
       "ExchangeOut": {
         "properties": {
           "label": {
@@ -47501,6 +48019,54 @@
               }
             ],
             "title": "Imported At"
+          },
+          "usage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UsageOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rated_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rated Cost"
+          },
+          "rated_billed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rated Billed"
+          },
+          "rated_missing": {
+            "type": "integer",
+            "title": "Rated Missing",
+            "default": 0
+          },
+          "rated_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rated Currency"
           }
         },
         "type": "object",
@@ -52195,6 +52761,39 @@
         ],
         "title": "LicenseUsage"
       },
+      "Line": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "missing": {
+            "type": "integer",
+            "title": "Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "unit",
+          "quantity",
+          "amount",
+          "missing"
+        ],
+        "title": "Line"
+      },
       "LineForm": {
         "properties": {
           "data_per_mb": {
@@ -53727,6 +54326,63 @@
           "otpauth_uri"
         ],
         "title": "MfaEnrollment"
+      },
+      "MissingRate": {
+        "properties": {
+          "level": {
+            "type": "integer",
+            "title": "Level"
+          },
+          "payer_id": {
+            "type": "string",
+            "title": "Payer Id"
+          },
+          "payer_name": {
+            "type": "string",
+            "title": "Payer Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "country_iso2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Iso2"
+          },
+          "records": {
+            "type": "integer",
+            "title": "Records"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "level",
+          "payer_id",
+          "payer_name",
+          "kind",
+          "country_iso2",
+          "records",
+          "note"
+        ],
+        "title": "MissingRate"
       },
       "ModuleAccess": {
         "properties": {
@@ -57407,6 +58063,104 @@
         ],
         "title": "PlanOut"
       },
+      "PlanUsageOut": {
+        "properties": {
+          "service_id": {
+            "type": "string",
+            "title": "Service Id"
+          },
+          "plan": {
+            "type": "string",
+            "title": "Plan"
+          },
+          "iccid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iccid"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "records": {
+            "type": "integer",
+            "title": "Records"
+          },
+          "mb": {
+            "type": "number",
+            "title": "Mb"
+          },
+          "minutes": {
+            "type": "number",
+            "title": "Minutes"
+          },
+          "sms": {
+            "type": "number",
+            "title": "Sms"
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Countries"
+          },
+          "usage_amount": {
+            "type": "number",
+            "title": "Usage Amount"
+          },
+          "fixed_amount": {
+            "type": "number",
+            "title": "Fixed Amount"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service_id",
+          "plan",
+          "iccid",
+          "status",
+          "records",
+          "mb",
+          "minutes",
+          "sms",
+          "countries",
+          "usage_amount",
+          "fixed_amount",
+          "currency",
+          "last_used_at"
+        ],
+        "title": "PlanUsageOut"
+      },
       "PlansIn": {
         "properties": {
           "changes": {
@@ -60333,57 +61087,6 @@
         ],
         "title": "RateImportResult"
       },
-      "RateIn": {
-        "properties": {
-          "token": {
-            "type": "string",
-            "maxLength": 100,
-            "title": "Token"
-          },
-          "preview": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 64
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Preview"
-          },
-          "after": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "After",
-            "default": 0
-          },
-          "rating": {
-            "type": "integer",
-            "maximum": 5.0,
-            "minimum": 1.0,
-            "title": "Rating"
-          },
-          "comment": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 500
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Comment"
-          }
-        },
-        "type": "object",
-        "required": [
-          "token",
-          "rating"
-        ],
-        "title": "RateIn"
-      },
       "RateLineOut": {
         "properties": {
           "data_per_mb": {
@@ -60530,6 +61233,49 @@
           "mccmnc"
         ],
         "title": "RateLineOut"
+      },
+      "RateOut": {
+        "properties": {
+          "usage_rated": {
+            "type": "integer",
+            "title": "Usage Rated"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "missing": {
+            "type": "integer",
+            "title": "Missing"
+          },
+          "unattributed": {
+            "type": "integer",
+            "title": "Unattributed"
+          },
+          "voided": {
+            "type": "integer",
+            "title": "Voided"
+          },
+          "adjustments": {
+            "type": "integer",
+            "title": "Adjustments"
+          },
+          "fixed_rows": {
+            "type": "integer",
+            "title": "Fixed Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "usage_rated",
+          "rows",
+          "missing",
+          "unattributed",
+          "voided",
+          "adjustments",
+          "fixed_rows"
+        ],
+        "title": "RateOut"
       },
       "RateValues": {
         "properties": {
@@ -60733,6 +61479,33 @@
       },
       "RecordOut": {
         "properties": {
+          "rated_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rated Cost"
+          },
+          "rated_billed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rated Billed"
+          },
+          "rated_missing": {
+            "type": "integer",
+            "title": "Rated Missing",
+            "default": 0
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -63497,6 +64270,16 @@
               }
             ],
             "title": "Actor Email"
+          },
+          "usage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UsageOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -69909,6 +70692,27 @@
         ],
         "title": "SuggestionOut"
       },
+      "SummaryOut": {
+        "properties": {
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "counterparties": {
+            "items": {
+              "$ref": "#/components/schemas/Counterparty"
+            },
+            "type": "array",
+            "title": "Counterparties"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "counterparties"
+        ],
+        "title": "SummaryOut"
+      },
       "SupplierCheck": {
         "properties": {
           "key": {
@@ -75779,6 +76583,34 @@
         "type": "object",
         "title": "UnitRates"
       },
+      "Unmatched": {
+        "properties": {
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id"
+          },
+          "supplier_name": {
+            "type": "string",
+            "title": "Supplier Name"
+          },
+          "records": {
+            "type": "integer",
+            "title": "Records"
+          },
+          "mb": {
+            "type": "number",
+            "title": "Mb"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier_id",
+          "supplier_name",
+          "records",
+          "mb"
+        ],
+        "title": "Unmatched"
+      },
       "UnsubscribeRow": {
         "properties": {
           "tenant_id": {
@@ -75876,6 +76708,199 @@
           "revenue"
         ],
         "title": "Usage"
+      },
+      "UsageLine": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "usage_type": {
+            "type": "string",
+            "title": "Usage Type"
+          },
+          "iccid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iccid"
+          },
+          "country_iso2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Iso2"
+          },
+          "network": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Network"
+          },
+          "bytes_total": {
+            "type": "integer",
+            "title": "Bytes Total"
+          },
+          "seconds": {
+            "type": "integer",
+            "title": "Seconds"
+          },
+          "events": {
+            "type": "integer",
+            "title": "Events"
+          },
+          "customer_service_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Service Id"
+          },
+          "plan_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "started_at",
+          "usage_type",
+          "iccid",
+          "country_iso2",
+          "network",
+          "bytes_total",
+          "seconds",
+          "events",
+          "customer_service_id"
+        ],
+        "title": "UsageLine"
+      },
+      "UsageOut": {
+        "properties": {
+          "records": {
+            "type": "integer",
+            "title": "Records"
+          },
+          "unmatched": {
+            "type": "integer",
+            "title": "Unmatched"
+          },
+          "bytes_total": {
+            "type": "integer",
+            "title": "Bytes Total"
+          },
+          "seconds": {
+            "type": "integer",
+            "title": "Seconds"
+          },
+          "sms": {
+            "type": "integer",
+            "title": "Sms"
+          },
+          "cost": {
+            "items": {
+              "$ref": "#/components/schemas/CostOut"
+            },
+            "type": "array",
+            "title": "Cost",
+            "default": []
+          },
+          "unpriced": {
+            "type": "integer",
+            "title": "Unpriced",
+            "default": 0
+          },
+          "countries": {
+            "items": {
+              "$ref": "#/components/schemas/CountryUsage"
+            },
+            "type": "array",
+            "title": "Countries",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "records",
+          "unmatched",
+          "bytes_total",
+          "seconds",
+          "sms"
+        ],
+        "title": "UsageOut",
+        "description": "Usage summed: data (actual bytes), call seconds, SMS. cost: the supplier's charge or its\nrate card, by currency (platform pages only); unpriced: records with neither."
+      },
+      "UsageView": {
+        "properties": {
+          "day_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Day From"
+          },
+          "day_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Day To"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/UsageOut"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/UsageLine"
+            },
+            "type": "array",
+            "title": "Lines",
+            "default": []
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/AccountUsage"
+            },
+            "type": "array",
+            "title": "Accounts",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "day_from",
+          "day_to",
+          "usage"
+        ],
+        "title": "UsageView"
       },
       "UserCreate": {
         "properties": {
@@ -78063,6 +79088,20 @@
         ],
         "title": "CategoryIn"
       },
+      "app__modules__billing__router__RateIn": {
+        "properties": {
+          "period": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "title": "Period"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period"
+        ],
+        "title": "RateIn"
+      },
       "app__modules__catalogues__router__KillIn": {
         "properties": {
           "name": {
@@ -78622,6 +79661,57 @@
           "currency"
         ],
         "title": "PreviewOut"
+      },
+      "app__modules__service__public__RateIn": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Token"
+          },
+          "preview": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview"
+          },
+          "after": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "After",
+            "default": 0
+          },
+          "rating": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Rating"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "rating"
+        ],
+        "title": "RateIn"
       },
       "app__modules__service__tickets__CategoryIn": {
         "properties": {

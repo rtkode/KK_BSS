@@ -14,6 +14,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel
 from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from app.core.deps import DbDep, MetaDep, SettingsDep
@@ -27,7 +28,9 @@ from app.models import (
 )
 from app.models.base import utcnow
 from app.modules.suppliers.router import ManageCtx, ViewCtx, _record
+from app.modules.usage.schemas import UsageOut
 from app.services import cdr_import as svc
+from app.services import rating, usage_view
 
 router = APIRouter(prefix="/supplier-cdr", tags=["supplier-cdr"])
 
@@ -55,6 +58,7 @@ class RunOut(BaseModel):
     rows_bad: int
     message: str | None
     actor_email: str | None
+    usage: UsageOut | None = None
 
 
 class CdrStatus(BaseModel):
@@ -100,6 +104,24 @@ class FileOut(BaseModel):
     error: str | None
     downloaded_at: datetime | None
     imported_at: datetime | None
+    usage: UsageOut | None = None
+    # Rated usage of the file: owed to the supplier (level 0) and billed to the partners under
+    # the platform (level 1); records with no rate yet.
+    rated_cost: float | None = None
+    rated_billed: float | None = None
+    rated_missing: int = 0
+    rated_currency: str | None = None
+
+
+def _with_rated(db: Session, items: list[FileOut]) -> list[FileOut]:
+    got = rating.file_totals(db, [f.id for f in items])
+    return [
+        f.model_copy(update={
+            "rated_cost": float(r.cost), "rated_billed": float(r.billed),
+            "rated_missing": r.missing, "rated_currency": r.currency,
+        }) if (r := got.get(f.id)) is not None else f
+        for f in items
+    ]  # fmt: skip
 
 
 class FilesPage(BaseModel):
@@ -108,6 +130,10 @@ class FilesPage(BaseModel):
 
 
 class RecordOut(BaseModel):
+    # Rated: owed to the supplier (level 0), billed to the partner under the platform (level 1).
+    rated_cost: float | None = None
+    rated_billed: float | None = None
+    rated_missing: int = 0
     id: str
     supplier_id: str
     file_id: str | None
@@ -155,8 +181,25 @@ class SyncIn(BaseModel):
     download: bool = True
 
 
-def _run_out(r: SupplierCdrRun) -> RunOut:
-    return RunOut.model_validate(r, from_attributes=True)
+def _run_out(db: DbDep, r: SupplierCdrRun) -> RunOut:
+    out = RunOut.model_validate(r, from_attributes=True)
+    if not r.rows_imported or r.finished_at is None:
+        return out
+    # The records this sync added: from the files it read, created while it ran.
+    files = db.scalars(
+        select(SupplierCdrFile.id).where(
+            SupplierCdrFile.connection_id == r.connection_id,
+            SupplierCdrFile.imported_at >= r.started_at,
+            SupplierCdrFile.imported_at <= r.finished_at,
+        )
+    ).all()
+    if not files:
+        return out
+    t = usage_view.one(db, [UsageRecord.file_id.in_(files),
+                            UsageRecord.created_at >= r.started_at,
+                            UsageRecord.created_at <= r.finished_at],
+                       cost=True, countries=True)  # fmt: skip
+    return out.model_copy(update={"usage": UsageOut(**t.out(cost=True, countries=True))})
 
 
 def _connection(db: DbDep, supplier_id: str, connection_id: str) -> SupplierConnection:
@@ -174,7 +217,7 @@ def _status(db: DbDep, settings: SettingsDep, c: SupplierConnection) -> CdrStatu
         .order_by(SupplierCdrRun.started_at.desc())
         .limit(10)
     ).all()
-    out = [_run_out(r) for r in runs]
+    out = [_run_out(db, r) for r in runs]
     return CdrStatus(
         connection_id=c.id, connection_name=c.name, supplier_id=c.supplier_id,
         supplier_name=c.supplier.name, environment=c.environment, is_active=c.is_active,
@@ -260,11 +303,17 @@ def list_files(
         .offset(offset)
         .limit(limit)
     ).all()
+    ids = [f.id for f, _ in rows if f.rows_imported or f.status == "imported"]
+    used = usage_view.usage(db, [UsageRecord.file_id.in_(ids)], by=UsageRecord.file_id,
+                            cost=True) if ids else {}  # fmt: skip
     items = [
-        FileOut.model_validate(f, from_attributes=True).model_copy(update={"supplier_name": n})
+        FileOut.model_validate(f, from_attributes=True).model_copy(update={
+            "supplier_name": n,
+            "usage": UsageOut(**used[f.id].out(cost=True)) if f.id in used else None,
+        })
         for f, n in rows
-    ]
-    return FilesPage(total=total, items=items)
+    ]  # fmt: skip
+    return FilesPage(total=total, items=_with_rated(db, items))
 
 
 @router.post("/files/{file_id}/import", response_model=FileOut)
@@ -284,9 +333,8 @@ async def import_again(
             {"file": f.name, "status": f.status, "records": f.rows_imported})  # fmt: skip
     db.commit()
     name = c.supplier.name if c.supplier else None
-    return FileOut.model_validate(f, from_attributes=True).model_copy(
-        update={"supplier_name": name}
-    )
+    out = FileOut.model_validate(f, from_attributes=True).model_copy(update={"supplier_name": name})
+    return _with_rated(db, [out])[0]
 
 
 @router.get("/records", response_model=RecordsPage)
@@ -335,9 +383,16 @@ def list_records(
         .offset(offset)
         .limit(limit)
     ).all()
-    return RecordsPage(
-        total=total, items=[RecordOut.model_validate(r, from_attributes=True) for r in rows]
-    )
+    rated = rating.record_totals(db, [r.id for r in rows])
+    items = []
+    for r in rows:
+        out = RecordOut.model_validate(r, from_attributes=True)
+        if (x := rated.get(r.id)) is not None:
+            out = out.model_copy(update={"rated_cost": float(x.cost),
+                                         "rated_billed": float(x.billed),
+                                         "rated_missing": x.missing})  # fmt: skip
+        items.append(out)
+    return RecordsPage(total=total, items=items)
 
 
 @router.get("/daily", response_model=list[DailyOut])

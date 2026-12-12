@@ -339,8 +339,11 @@ def _chat(db: Session, t: Tenant, sf: Storefront | None) -> ShopChat:
 
 def _checks(db: Session, t: Tenant, sf: Storefront | None, on_sale: int) -> list[ShopCheckOut]:
     return [
-        ShopCheckOut(key="retail", label="Retail is one of the account's business types",
-                     done=btypes.storefront_allowed(db, t.id)),
+        ShopCheckOut(
+            key="retail",
+            label="Retail is one of the account's business types",
+            done=btypes.storefront_allowed(db, t.id),
+        ),
         ShopCheckOut(key="template", label="A template is picked", done=bool(sf and sf.version_id)),
         ShopCheckOut(key="catalogues", label="At least one catalogue is on sale", done=on_sale > 0),
         ShopCheckOut(key="account", label="The account is active", done=is_active_chain(db, t.id)),
