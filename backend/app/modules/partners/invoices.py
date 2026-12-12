@@ -29,7 +29,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.deps import DbDep, MetaDep, SessionContext, require, tenant_in_scope
+from app.core.deps import DbDep, MetaDep, SessionContext, require, require_any, tenant_in_scope
 from app.models import PartnerInvoice, Supplier, Tenant, TenantType
 from app.models.base import utcnow
 from app.services import audit
@@ -41,6 +41,10 @@ router = APIRouter(tags=["partner invoices"])
 
 ViewCtx = Annotated[SessionContext, Depends(require("tenants.view"))]
 RatesCtx = Annotated[SessionContext, Depends(require("tenants.rates"))]
+# Invoices sent to the caller's own account: its admins see them even when its partner and
+# reporting modules are off (a reseller at the bottom of the network still gets billed).
+OwnCtx = Annotated[SessionContext, Depends(require_any("tenants.view", "accounts.view",
+                                                       "users.manage"))]  # fmt: skip
 SupViewCtx = Annotated[SessionContext, Depends(require("suppliers.view"))]
 SupRatesCtx = Annotated[SessionContext, Depends(require("suppliers.rates"))]
 DUE_DAYS = 15  # net 15 unless another due date is given
@@ -202,10 +206,19 @@ def _err(e: inv_svc.InvoiceError) -> HTTPException:
     return HTTPException(e.code, [e.message])
 
 
-def _partner(db: Session, ctx: SessionContext, tenant_id: uuid.UUID) -> Tenant:
+def _partner(db: Session, ctx: SessionContext, tenant_id: uuid.UUID, *,
+             write: bool = False) -> Tenant:  # fmt: skip
+    """The partner billed. Only the account that bills it (its parent) sees its invoices and
+    works on them; the platform can also read them. Accounts further up never do: they would
+    see what the parent charges below it."""
     t = tenant_in_scope(db, ctx, tenant_id, below_only=True)
-    if chg.billing_account(db, t) is None:
+    issuer = chg.billing_account(db, t)
+    if issuer is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    if issuer.id != ctx.user.tenant_id:
+        me = db.get(Tenant, ctx.user.tenant_id)
+        if write or me is None or me.type is not TenantType.PLATFORM:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
     return t
 
 
@@ -460,7 +473,7 @@ def list_invoices(tenant_id: uuid.UUID, db: DbDep, ctx: ViewCtx) -> InvoicesOut:
     return InvoicesOut(
         invoices=[_summary(r, names, costs=True) for r in rows],
         months_open=_months_open(rows),
-        can_manage="tenants.rates" in ctx.permissions,
+        can_manage="tenants.rates" in ctx.permissions and t.parent_id == ctx.user.tenant_id,
         basis=inv_svc.basis_for(db, t.id),
     )
 
@@ -488,7 +501,7 @@ def make_invoice(tenant_id: uuid.UUID, form: MakeIn, db: DbDep, meta: MetaDep, c
                  ) -> InvoiceDetail:  # fmt: skip
     """A draft invoice for a month. One invoice per partner and month: a draft is worked out
     again; an issued one has to be cancelled first."""
-    t = _partner(db, ctx, tenant_id)
+    t = _partner(db, ctx, tenant_id, write=True)
     issuer = chg.billing_account(db, t)
     assert issuer is not None
     start, _ = _month(form.month)
@@ -518,7 +531,7 @@ def invoice_items_csv(tenant_id: uuid.UUID, invoice_id: str, db: DbDep, ctx: Vie
 @router.post("/partners/{tenant_id}/invoices/{invoice_id}/refresh", response_model=InvoiceDetail)
 def refresh_invoice(tenant_id: uuid.UUID, invoice_id: str, db: DbDep, meta: MetaDep,
                     ctx: RatesCtx) -> InvoiceDetail:  # fmt: skip
-    t = _partner(db, ctx, tenant_id)
+    t = _partner(db, ctx, tenant_id, write=True)
     inv = _invoice(db, t, invoice_id)
     if inv.status not in ("draft", "generated"):
         raise HTTPException(status.HTTP_409_CONFLICT, ["Only a draft is worked out again."])
@@ -532,7 +545,7 @@ def refresh_invoice(tenant_id: uuid.UUID, invoice_id: str, db: DbDep, meta: Meta
              response_model=InvoiceDetail)  # fmt: skip
 def generate_invoice(tenant_id: uuid.UUID, invoice_id: str, form: GenerateIn, db: DbDep,
                      meta: MetaDep, ctx: RatesCtx) -> InvoiceDetail:  # fmt: skip
-    inv = _invoice(db, _partner(db, ctx, tenant_id), invoice_id)
+    inv = _invoice(db, _partner(db, ctx, tenant_id, write=True), invoice_id)
     _generate(db, meta, ctx, inv, form)
     return _detail(db, inv, costs=True)
 
@@ -543,7 +556,7 @@ def approve_invoice(tenant_id: uuid.UUID, invoice_id: str, form: ApproveIn, db: 
                     meta: MetaDep, ctx: RatesCtx) -> InvoiceDetail:  # fmt: skip
     """Approve the invoice. With charges that have no rate, 409 ["missing_rates", n] unless a
     reason is given for billing it as it is."""
-    inv = _invoice(db, _partner(db, ctx, tenant_id), invoice_id)
+    inv = _invoice(db, _partner(db, ctx, tenant_id, write=True), invoice_id)
     _approve(db, meta, ctx, inv, form)
     return _detail(db, inv, costs=True)
 
@@ -553,7 +566,7 @@ def issue_invoice(tenant_id: uuid.UUID, invoice_id: str, form: IssueIn, db: DbDe
                   meta: MetaDep, ctx: RatesCtx) -> InvoiceDetail:  # fmt: skip
     """Work the invoice out one last time, freeze it and give it its number. Only once the
     month is over. Not approved yet: approved on the way when no rate is missing."""
-    inv = _invoice(db, _partner(db, ctx, tenant_id), invoice_id)
+    inv = _invoice(db, _partner(db, ctx, tenant_id, write=True), invoice_id)
     _issue(db, meta, ctx, inv, form)
     return _detail(db, inv, costs=True)
 
@@ -562,7 +575,7 @@ def issue_invoice(tenant_id: uuid.UUID, invoice_id: str, form: IssueIn, db: DbDe
              response_model=InvoiceDetail)  # fmt: skip
 def add_payment(tenant_id: uuid.UUID, invoice_id: str, form: PaymentIn, db: DbDep,
                 meta: MetaDep, ctx: RatesCtx) -> InvoiceDetail:  # fmt: skip
-    inv = _invoice(db, _partner(db, ctx, tenant_id), invoice_id)
+    inv = _invoice(db, _partner(db, ctx, tenant_id, write=True), invoice_id)
     _pay(db, meta, ctx, inv, form)
     return _detail(db, inv, costs=True)
 
@@ -571,7 +584,7 @@ def add_payment(tenant_id: uuid.UUID, invoice_id: str, form: PaymentIn, db: DbDe
 def mark_paid(tenant_id: uuid.UUID, invoice_id: str, db: DbDep, meta: MetaDep, ctx: RatesCtx
               ) -> InvoiceDetail:  # fmt: skip
     """Record the rest of what is owed as paid today."""
-    inv = _invoice(db, _partner(db, ctx, tenant_id), invoice_id)
+    inv = _invoice(db, _partner(db, ctx, tenant_id, write=True), invoice_id)
     _pay(db, meta, ctx, inv, None)
     return _detail(db, inv, costs=True)
 
@@ -581,7 +594,7 @@ def cancel_invoice(tenant_id: uuid.UUID, invoice_id: str, form: VoidIn, db: DbDe
                    meta: MetaDep, ctx: RatesCtx) -> InvoiceDetail:  # fmt: skip
     """Cancel an issued invoice nothing was paid on (kept, with the reason); its charges are
     freed and a new one can be made for the month. A draft is simply deleted."""
-    inv = _invoice(db, _partner(db, ctx, tenant_id), invoice_id)
+    inv = _invoice(db, _partner(db, ctx, tenant_id, write=True), invoice_id)
     _cancel(db, meta, ctx, inv, form)
     return _detail(db, inv, costs=True)
 
@@ -597,7 +610,7 @@ def void_invoice(tenant_id: uuid.UUID, invoice_id: str, form: VoidIn, db: DbDep,
                status_code=status.HTTP_204_NO_CONTENT)  # fmt: skip
 def delete_draft(tenant_id: uuid.UUID, invoice_id: str, db: DbDep, meta: MetaDep,
                  ctx: RatesCtx) -> None:  # fmt: skip
-    t = _partner(db, ctx, tenant_id)
+    t = _partner(db, ctx, tenant_id, write=True)
     inv = _invoice(db, t, invoice_id)
     if inv.status not in ("draft", "generated", "approved"):
         raise HTTPException(status.HTTP_409_CONFLICT, ["Only a draft is deleted."])
@@ -624,7 +637,7 @@ def _was_sent(inv: PartnerInvoice) -> bool:
 
 
 @router.get("/invoices/received", response_model=list[InvoiceSummary])
-def received(db: DbDep, ctx: ViewCtx) -> list[InvoiceSummary]:
+def received(db: DbDep, ctx: OwnCtx) -> list[InvoiceSummary]:
     """Invoices sent to the caller's own account (issued and after; never before issuing)."""
     rows = [r for r in db.scalars(select(PartnerInvoice).where(
         PartnerInvoice.partner_id == ctx.user.tenant_id,
@@ -643,12 +656,12 @@ def _received(db: Session, ctx: SessionContext, invoice_id: str) -> PartnerInvoi
 
 
 @router.get("/invoices/received/{invoice_id}", response_model=InvoiceDetail)
-def received_one(invoice_id: str, db: DbDep, ctx: ViewCtx) -> InvoiceDetail:
+def received_one(invoice_id: str, db: DbDep, ctx: OwnCtx) -> InvoiceDetail:
     return _detail(db, _received(db, ctx, invoice_id), costs=False)
 
 
 @router.get("/invoices/received/{invoice_id}/items.csv")
-def received_items_csv(invoice_id: str, db: DbDep, ctx: ViewCtx) -> Response:
+def received_items_csv(invoice_id: str, db: DbDep, ctx: OwnCtx) -> Response:
     return _csv(db, _received(db, ctx, invoice_id))
 
 
