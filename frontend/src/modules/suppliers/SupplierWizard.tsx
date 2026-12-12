@@ -16,6 +16,7 @@ import { SupplierSummaryView } from "./SupplierPage";
 import { MarketsPicker } from "@/modules/network/MarketsPicker";
 import { ParamInput } from "./ApiConsolePage";
 import { type Adapter, useAdapters } from "./integrations";
+import { CDR_SETTINGS, CdrBox } from "./cdr";
 import { SetupRateImport, importedLines, postSheet, sheetCountries, sheetForm, type PendingImport } from "./SetupRateImport";
 import { rateKeys, useRateCards } from "./rates";
 
@@ -788,6 +789,10 @@ function ConnectionsStep({ s, index, onNext, onBack }: StepProps) {
                 <Field label={t("suppliers.api.timeout")} type="number" min={1} max={300} value={r.timeout_seconds ?? 30} onChange={(e) => patch(i, { timeout_seconds: Number(e.target.value) })} />
               </div>
             )}
+            {r.protocol === "sftp" && (
+              <CdrBox supplierId={s.id} connectionId={r.id && !dirty ? r.id : null} settings={r.settings} canSync={rights.manage}
+                onSetting={(k, x) => patch(i, { settings: { ...r.settings, [k]: x } })} />
+            )}
             <Field label={t("suppliers.api.docs")} value={v(r.docs_url)} placeholder="https://" onChange={(e) => patch(i, { docs_url: e.target.value })} />
 
             <IntegrationBox row={r} adapters={adapters} onPick={(k) => pickAdapter(i, k)} onSetting={(k, x) => patch(i, { settings: { ...r.settings, [k]: x } })}
@@ -870,7 +875,7 @@ function IntegrationBox({ row: r, adapters, onPick, onSetting, consoleLink }: {
       </div>
       {a && a.settings_fields.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {a.settings_fields.map((p) => (
+          {a.settings_fields.filter((p) => !(r.protocol === "sftp" && CDR_SETTINGS.has(p.name))).map((p) => (
             <ParamInput key={p.name} p={p} value={r.settings[p.name] ?? (p.type === "boolean" ? false : "")} onChange={(x) => onSetting(p.name, x)} />
           ))}
         </div>

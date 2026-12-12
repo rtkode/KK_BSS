@@ -1,0 +1,302 @@
+"""Supplier CDRs over sFTP: sync status, "Sync now", the files fetched and their records.
+
+The local folder and schedule are settings of the sFTP connection (Suppliers > setup, API step);
+the work is done by app/services/cdr_import.py.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import Any, Literal
+
+from fastapi import APIRouter, HTTPException, Query, status
+from pydantic import BaseModel
+from sqlalchemy import func, or_, select
+from starlette.concurrency import run_in_threadpool
+
+from app.core.deps import DbDep, MetaDep, SettingsDep
+from app.models import Supplier, SupplierCdrFile, SupplierCdrRun, SupplierConnection, UsageRecord
+from app.modules.suppliers.router import ManageCtx, ViewCtx, _record
+from app.services import cdr_import as svc
+
+router = APIRouter(prefix="/supplier-cdr", tags=["supplier-cdr"])
+
+
+class FolderOut(BaseModel):
+    path: str | None
+    exists: bool
+    writable: bool
+    error: str | None
+    default: bool
+
+
+class RunOut(BaseModel):
+    id: str
+    trigger: str
+    started_at: datetime
+    finished_at: datetime | None
+    ok: bool
+    files_found: int
+    files_downloaded: int
+    files_imported: int
+    files_failed: int
+    rows_imported: int
+    rows_duplicate: int
+    rows_bad: int
+    message: str | None
+    actor_email: str | None
+
+
+class CdrStatus(BaseModel):
+    connection_id: str
+    connection_name: str
+    supplier_id: str
+    supplier_name: str
+    environment: str
+    is_active: bool
+    address: str
+    folder: FolderOut
+    sync_every: int
+    next_sync: datetime | None
+    files: dict[str, int]
+    records: int
+    unmatched: int
+    last_run: RunOut | None
+    runs: list[RunOut]
+
+
+class CdrConnections(BaseModel):
+    connections: list[CdrStatus]
+
+
+class FileOut(BaseModel):
+    id: str
+    supplier_id: str
+    supplier_name: str | None = None
+    connection_id: str | None
+    name: str
+    source: str
+    remote_path: str | None
+    remote_modified: datetime | None
+    local_path: str
+    size: int
+    status: str
+    rows_total: int
+    rows_imported: int
+    rows_duplicate: int
+    rows_bad: int
+    rows_unmatched: int
+    bad_lines: list[dict[str, Any]]
+    error: str | None
+    downloaded_at: datetime | None
+    imported_at: datetime | None
+
+
+class FilesPage(BaseModel):
+    total: int
+    items: list[FileOut]
+
+
+class RecordOut(BaseModel):
+    id: str
+    supplier_id: str
+    file_id: str | None
+    line_no: int | None
+    supplier_event_id: str | None
+    usage_type: str
+    started_at: datetime
+    ended_at: datetime | None
+    iccid: str | None
+    imsi: str | None
+    msisdn: str | None
+    sim_id: str | None
+    tenant_id: uuid.UUID | None
+    country_iso2: str | None
+    mccmnc: str | None
+    network: str | None
+    bytes_total: int
+    seconds: int
+    events: int
+    match_status: str
+
+
+class RecordsPage(BaseModel):
+    total: int
+    items: list[RecordOut]
+
+
+class SyncIn(BaseModel):
+    download: bool = True
+
+
+def _run_out(r: SupplierCdrRun) -> RunOut:
+    return RunOut.model_validate(r, from_attributes=True)
+
+
+def _connection(db: DbDep, supplier_id: str, connection_id: str) -> SupplierConnection:
+    c = db.get(SupplierConnection, connection_id)
+    if c is None or c.supplier_id != supplier_id or c.protocol != "sftp":
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    return c
+
+
+def _status(db: DbDep, settings: SettingsDep, c: SupplierConnection) -> CdrStatus:
+    st = svc.status(db, settings, c)
+    runs = db.scalars(
+        select(SupplierCdrRun)
+        .where(SupplierCdrRun.connection_id == c.id)
+        .order_by(SupplierCdrRun.started_at.desc())
+        .limit(10)
+    ).all()
+    out = [_run_out(r) for r in runs]
+    return CdrStatus(
+        connection_id=c.id, connection_name=c.name, supplier_id=c.supplier_id,
+        supplier_name=c.supplier.name, environment=c.environment, is_active=c.is_active,
+        address=c.base_url, folder=FolderOut(**st["folder"]), sync_every=st["sync_every"],
+        next_sync=st["next_sync"], files=st["files"], records=st["records"],
+        unmatched=st["unmatched"], last_run=out[0] if out else None, runs=out,
+    )  # fmt: skip
+
+
+@router.get("/connections", response_model=CdrConnections)
+def list_connections(db: DbDep, settings: SettingsDep, ctx: ViewCtx) -> CdrConnections:
+    """Every sFTP connection of every supplier, with its sync status."""
+    rows = db.scalars(
+        select(SupplierConnection)
+        .join(Supplier, Supplier.id == SupplierConnection.supplier_id)
+        .where(SupplierConnection.protocol == "sftp")
+        .order_by(Supplier.name, SupplierConnection.sort_order)
+    ).all()
+    return CdrConnections(connections=[_status(db, settings, c) for c in rows])
+
+
+@router.get("/suppliers/{supplier_id}/connections/{connection_id}", response_model=CdrStatus)
+def connection_status(
+    supplier_id: str, connection_id: str, db: DbDep, settings: SettingsDep, ctx: ViewCtx
+) -> CdrStatus:
+    return _status(db, settings, _connection(db, supplier_id, connection_id))
+
+
+@router.post("/suppliers/{supplier_id}/connections/{connection_id}/sync", response_model=CdrStatus)
+async def sync_now(
+    supplier_id: str,
+    connection_id: str,
+    body: SyncIn,
+    db: DbDep,
+    settings: SettingsDep,
+    meta: MetaDep,
+    ctx: ManageCtx,
+) -> CdrStatus:
+    """Download new files from the sFTP server to the local folder and read them in (or, with
+    download=false, only read what waits in the local folder)."""
+    c = _connection(db, supplier_id, connection_id)
+    try:
+        run = await run_in_threadpool(
+            svc.sync, db, settings, c, trigger="manual", actor=ctx.user.email,
+            download=body.download,
+        )  # fmt: skip
+    except svc.CdrError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, exc.message) from exc
+    _record(db, meta, ctx, "supplier.cdr_synced", c.supplier_id, None,
+            {"connection": c.name, "ok": run.ok, "message": run.message})  # fmt: skip
+    db.commit()
+    return _status(db, settings, c)
+
+
+@router.get("/files", response_model=FilesPage)
+def list_files(
+    db: DbDep,
+    ctx: ViewCtx,
+    supplier_id: str | None = None,
+    connection_id: str | None = None,
+    file_status: Literal["downloaded", "imported", "failed", "duplicate"] | None = Query(
+        None, alias="status"
+    ),
+    q: str | None = None,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=200),
+) -> FilesPage:
+    conds = []
+    if supplier_id:
+        conds.append(SupplierCdrFile.supplier_id == supplier_id)
+    if connection_id:
+        conds.append(SupplierCdrFile.connection_id == connection_id)
+    if file_status:
+        conds.append(SupplierCdrFile.status == file_status)
+    if q and q.strip():
+        conds.append(SupplierCdrFile.name.contains(q.strip()))
+    total = db.scalar(select(func.count()).select_from(SupplierCdrFile).where(*conds)) or 0
+    rows = db.execute(
+        select(SupplierCdrFile, Supplier.name)
+        .join(Supplier, Supplier.id == SupplierCdrFile.supplier_id)
+        .where(*conds)
+        .order_by(func.coalesce(SupplierCdrFile.downloaded_at, SupplierCdrFile.created_at).desc())
+        .offset(offset)
+        .limit(limit)
+    ).all()
+    items = [
+        FileOut.model_validate(f, from_attributes=True).model_copy(update={"supplier_name": n})
+        for f, n in rows
+    ]
+    return FilesPage(total=total, items=items)
+
+
+@router.post("/files/{file_id}/import", response_model=FileOut)
+async def import_again(
+    file_id: str, db: DbDep, settings: SettingsDep, meta: MetaDep, ctx: ManageCtx
+) -> FileOut:
+    """Read a file again (after a failure, or once the file was fixed in the local folder).
+    Records already imported are skipped."""
+    f = db.get(SupplierCdrFile, file_id)
+    if f is None or f.connection_id is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    c = db.get(SupplierConnection, f.connection_id)
+    if c is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "The file's sFTP connection was removed.")
+    await run_in_threadpool(svc.import_file, db, settings, c, f)
+    _record(db, meta, ctx, "supplier.cdr_file_imported", c.supplier_id, None,
+            {"file": f.name, "status": f.status, "records": f.rows_imported})  # fmt: skip
+    db.commit()
+    name = c.supplier.name if c.supplier else None
+    return FileOut.model_validate(f, from_attributes=True).model_copy(
+        update={"supplier_name": name}
+    )
+
+
+@router.get("/records", response_model=RecordsPage)
+def list_records(
+    db: DbDep,
+    ctx: ViewCtx,
+    supplier_id: str | None = None,
+    file_id: str | None = None,
+    match: Literal["matched", "unmatched"] | None = None,
+    usage_type: Literal["data", "voice", "sms"] | None = None,
+    q: str | None = Query(None, description="ICCID, IMSI or MSISDN (start of)"),
+    offset: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=200),
+) -> RecordsPage:
+    conds = []
+    if supplier_id:
+        conds.append(UsageRecord.supplier_id == supplier_id)
+    if file_id:
+        conds.append(UsageRecord.file_id == file_id)
+    if match:
+        conds.append(UsageRecord.match_status == match)
+    if usage_type:
+        conds.append(UsageRecord.usage_type == usage_type)
+    if q and q.strip():
+        d = q.strip()
+        conds.append(or_(UsageRecord.iccid.startswith(d), UsageRecord.imsi.startswith(d),
+                         UsageRecord.msisdn.startswith(d)))  # fmt: skip
+    total = db.scalar(select(func.count()).select_from(UsageRecord).where(*conds)) or 0
+    rows = db.scalars(
+        select(UsageRecord)
+        .where(*conds)
+        .order_by(UsageRecord.started_at.desc(), UsageRecord.line_no)
+        .offset(offset)
+        .limit(limit)
+    ).all()
+    return RecordsPage(
+        total=total, items=[RecordOut.model_validate(r, from_attributes=True) for r in rows]
+    )

@@ -102,6 +102,7 @@ from app.models.support import (
     SupportTicketEvent,
 )
 from app.models.tokens import CustomerWallet, CustomerWalletEntry, TokenSettings, TokenTopUp
+from app.models.usage import SupplierCdrFile, SupplierCdrRun, UsageRecord
 from app.models.wallet import Wallet, WalletEntry, WalletHold
 
 __all__ = [
@@ -188,6 +189,8 @@ __all__ = [
     "StorefrontTemplateVersion",
     "Supplier",
     "SupplierApiCall",
+    "SupplierCdrFile",
+    "SupplierCdrRun",
     "SupplierChargePolicy",
     "SupplierConnection",
     "SupplierContact",
@@ -211,6 +214,7 @@ __all__ = [
     "TokenSettings",
     "TokenTopUp",
     "TransactionCategory",
+    "UsageRecord",
     "User",
     "UserRole",
     "UserStatus",

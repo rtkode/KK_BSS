@@ -5559,6 +5559,119 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/supplier-cdr/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Connections
+         * @description Every sFTP connection of every supplier, with its sync status.
+         */
+        get: operations["list_connections_api_v1_supplier_cdr_connections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-cdr/suppliers/{supplier_id}/connections/{connection_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Connection Status */
+        get: operations["connection_status_api_v1_supplier_cdr_suppliers__supplier_id__connections__connection_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-cdr/suppliers/{supplier_id}/connections/{connection_id}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync Now
+         * @description Download new files from the sFTP server to the local folder and read them in (or, with
+         *     download=false, only read what waits in the local folder).
+         */
+        post: operations["sync_now_api_v1_supplier_cdr_suppliers__supplier_id__connections__connection_id__sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-cdr/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Files */
+        get: operations["list_files_api_v1_supplier_cdr_files_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-cdr/files/{file_id}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Again
+         * @description Read a file again (after a failure, or once the file was fixed in the local folder).
+         *     Records already imported are skipped.
+         */
+        post: operations["import_again_api_v1_supplier_cdr_files__file_id__import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-cdr/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Records */
+        get: operations["list_records_api_v1_supplier_cdr_records_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventory/options": {
         parameters: {
             query?: never;
@@ -11626,6 +11739,44 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
+        /** CdrConnections */
+        CdrConnections: {
+            /** Connections */
+            connections: components["schemas"]["CdrStatus"][];
+        };
+        /** CdrStatus */
+        CdrStatus: {
+            /** Connection Id */
+            connection_id: string;
+            /** Connection Name */
+            connection_name: string;
+            /** Supplier Id */
+            supplier_id: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Environment */
+            environment: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Address */
+            address: string;
+            folder: components["schemas"]["FolderOut"];
+            /** Sync Every */
+            sync_every: number;
+            /** Next Sync */
+            next_sync: string | null;
+            /** Files */
+            files: {
+                [key: string]: number;
+            };
+            /** Records */
+            records: number;
+            /** Unmatched */
+            unmatched: number;
+            last_run: components["schemas"]["RunOut"] | null;
+            /** Runs */
+            runs: components["schemas"]["RunOut"][];
+        };
         /** ChargeGroupOut */
         ChargeGroupOut: {
             /** Key */
@@ -14288,6 +14439,58 @@ export interface components {
             /** Field */
             field: string | null;
         };
+        /** FileOut */
+        FileOut: {
+            /** Id */
+            id: string;
+            /** Supplier Id */
+            supplier_id: string;
+            /** Supplier Name */
+            supplier_name?: string | null;
+            /** Connection Id */
+            connection_id: string | null;
+            /** Name */
+            name: string;
+            /** Source */
+            source: string;
+            /** Remote Path */
+            remote_path: string | null;
+            /** Remote Modified */
+            remote_modified: string | null;
+            /** Local Path */
+            local_path: string;
+            /** Size */
+            size: number;
+            /** Status */
+            status: string;
+            /** Rows Total */
+            rows_total: number;
+            /** Rows Imported */
+            rows_imported: number;
+            /** Rows Duplicate */
+            rows_duplicate: number;
+            /** Rows Bad */
+            rows_bad: number;
+            /** Rows Unmatched */
+            rows_unmatched: number;
+            /** Bad Lines */
+            bad_lines: {
+                [key: string]: unknown;
+            }[];
+            /** Error */
+            error: string | null;
+            /** Downloaded At */
+            downloaded_at: string | null;
+            /** Imported At */
+            imported_at: string | null;
+        };
+        /** FilesPage */
+        FilesPage: {
+            /** Total */
+            total: number;
+            /** Items */
+            items: components["schemas"]["FileOut"][];
+        };
         /** FixActionOut */
         FixActionOut: {
             /** Key */
@@ -14542,6 +14745,19 @@ export interface components {
             updated_at: string;
             /** Updated By */
             updated_by: string | null;
+        };
+        /** FolderOut */
+        FolderOut: {
+            /** Path */
+            path: string | null;
+            /** Exists */
+            exists: boolean;
+            /** Writable */
+            writable: boolean;
+            /** Error */
+            error: string | null;
+            /** Default */
+            default: boolean;
         };
         /** FontOption */
         FontOption: {
@@ -18404,6 +18620,59 @@ export interface components {
             /** Unsubscribed At */
             unsubscribed_at: string | null;
         };
+        /** RecordOut */
+        RecordOut: {
+            /** Id */
+            id: string;
+            /** Supplier Id */
+            supplier_id: string;
+            /** File Id */
+            file_id: string | null;
+            /** Line No */
+            line_no: number | null;
+            /** Supplier Event Id */
+            supplier_event_id: string | null;
+            /** Usage Type */
+            usage_type: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Ended At */
+            ended_at: string | null;
+            /** Iccid */
+            iccid: string | null;
+            /** Imsi */
+            imsi: string | null;
+            /** Msisdn */
+            msisdn: string | null;
+            /** Sim Id */
+            sim_id: string | null;
+            /** Tenant Id */
+            tenant_id: string | null;
+            /** Country Iso2 */
+            country_iso2: string | null;
+            /** Mccmnc */
+            mccmnc: string | null;
+            /** Network */
+            network: string | null;
+            /** Bytes Total */
+            bytes_total: number;
+            /** Seconds */
+            seconds: number;
+            /** Events */
+            events: number;
+            /** Match Status */
+            match_status: string;
+        };
+        /** RecordsPage */
+        RecordsPage: {
+            /** Total */
+            total: number;
+            /** Items */
+            items: components["schemas"]["RecordOut"][];
+        };
         /** Recosted */
         Recosted: {
             /** Changed */
@@ -19107,6 +19376,40 @@ export interface components {
              * @default false
              */
             confirm: boolean;
+        };
+        /** RunOut */
+        RunOut: {
+            /** Id */
+            id: string;
+            /** Trigger */
+            trigger: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Ok */
+            ok: boolean;
+            /** Files Found */
+            files_found: number;
+            /** Files Downloaded */
+            files_downloaded: number;
+            /** Files Imported */
+            files_imported: number;
+            /** Files Failed */
+            files_failed: number;
+            /** Rows Imported */
+            rows_imported: number;
+            /** Rows Duplicate */
+            rows_duplicate: number;
+            /** Rows Bad */
+            rows_bad: number;
+            /** Message */
+            message: string | null;
+            /** Actor Email */
+            actor_email: string | null;
         };
         /** RunningOut */
         RunningOut: {
@@ -21237,6 +21540,14 @@ export interface components {
             below: components["schemas"]["AccountHandling"][];
             /** Customer Form Url */
             customer_form_url: string | null;
+        };
+        /** SyncIn */
+        SyncIn: {
+            /**
+             * Download
+             * @default true
+             */
+            download: boolean;
         };
         /** SystemStatus */
         SystemStatus: {
@@ -34519,6 +34830,199 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CallDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_connections_api_v1_supplier_cdr_connections_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CdrConnections"];
+                };
+            };
+        };
+    };
+    connection_status_api_v1_supplier_cdr_suppliers__supplier_id__connections__connection_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CdrStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_now_api_v1_supplier_cdr_suppliers__supplier_id__connections__connection_id__sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CdrStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_files_api_v1_supplier_cdr_files_get: {
+        parameters: {
+            query?: {
+                supplier_id?: string | null;
+                connection_id?: string | null;
+                status?: ("downloaded" | "imported" | "failed" | "duplicate") | null;
+                q?: string | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilesPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_again_api_v1_supplier_cdr_files__file_id__import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_records_api_v1_supplier_cdr_records_get: {
+        parameters: {
+            query?: {
+                supplier_id?: string | null;
+                file_id?: string | null;
+                match?: ("matched" | "unmatched") | null;
+                usage_type?: ("data" | "voice" | "sms") | null;
+                /** @description ICCID, IMSI or MSISDN (start of) */
+                q?: string | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordsPage"];
                 };
             };
             /** @description Validation Error */

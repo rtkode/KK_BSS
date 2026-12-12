@@ -65,6 +65,7 @@ import { SupplierWizard } from "@/modules/suppliers/SupplierWizard";
 import { SupplierRatesPage } from "@/modules/suppliers/SupplierRatesPage";
 import { RateCardPage } from "@/modules/suppliers/RateCardPage";
 import { ApiConsolePage } from "@/modules/suppliers/ApiConsolePage";
+import { CdrFilesPage } from "@/modules/suppliers/CdrFilesPage";
 import { InventoryPage } from "@/modules/inventory/InventoryPage";
 import { SimPage } from "@/modules/inventory/SimPage";
 import { MyAppearancePage } from "@/modules/me/MyAppearancePage";
@@ -152,6 +153,7 @@ export const adminRoutes = (
     <Route path="suppliers/:supplierId/setup" element={<Need any={["suppliers.view"]} platform><SupplierWizard /></Need>} />
     <Route path="suppliers/rates" element={<Need any={["suppliers.view"]} platform><RateCardsPage /></Need>} />
     <Route path="suppliers/api-console" element={<Need any={["suppliers.api"]} platform><ApiConsolePage /></Need>} />
+    <Route path="suppliers/cdr" element={<Need any={["suppliers.view"]} platform><CdrFilesPage /></Need>} />
     <Route path="suppliers/rates/compare" element={<Need any={["suppliers.view"]} platform><RateComparisonPage /></Need>} />
     <Route path="suppliers/:supplierId/rates" element={<Need any={["suppliers.view"]} platform><SupplierRatesPage /></Need>} />
     <Route path="suppliers/:supplierId/rates/:cardId" element={<Need any={["suppliers.view"]} platform><RateCardPage /></Need>} />

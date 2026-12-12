@@ -1,4 +1,4 @@
-import { CardSim, FileSpreadsheet, Layers, PlugZap, Scale, Truck, Building2, BarChart3 } from "lucide-react";
+import { CardSim, FileSpreadsheet, FolderSync, Layers, PlugZap, Scale, Truck, Building2, BarChart3 } from "lucide-react";
 import type { Place, Tour } from "../types";
 import { ACTIONS, BODY, HEADER, TABLE, btn, card, exampleSupplier, field, group, input, pageTour, twin } from "./kit";
 
@@ -128,6 +128,16 @@ export const apiConsole = pageTour({
     { id: "operations", target: card("supplierApi.operations"), optional: true },
     { id: "run", target: btn("supplierApi.run"), optional: true },
     { id: "history", target: card("supplierApi.history"), optional: true },
+  ],
+});
+
+export const cdrFiles = pageTour({
+  id: "cdrFiles", module: "suppliers", icon: FolderSync, pages: ["/suppliers/cdr"], need: ["suppliers.view"], platform: true,
+  at: { path: "/suppliers/cdr" },
+  steps: [
+    { id: "connections", target: '[data-tour="cdr-connections"]', optional: true },
+    { id: "files", target: '[data-tour="cdr-files"]', optional: true },
+    { id: "records", target: '[data-tour="cdr-records"]', optional: true },
   ],
 });
 
