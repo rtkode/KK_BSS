@@ -9,7 +9,7 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-from app.models import Customer, CustomerService, SimCard
+from app.models import Customer, CustomerService, SimCard, TenantProfile
 from tests.conftest import Session
 from tests.test_network import make_tenant, partner_with_admin
 from tests.test_partner_rates import API, SUP, _create, _priced_supplier, _save
@@ -150,6 +150,13 @@ def test_partner_invoice_from_rate_card_and_charges(admin: Session) -> None:
     _sold(admin, shop_id, sid)
     today = date.today()
     last = _month(date(today.year, today.month, 1) - timedelta(days=1))
+    # Fixed billing keeps the allowance basis (plans x card rates); usage billing is in
+    # tests/test_invoicing.py.
+    with _db(admin) as db:
+        for t in (acme_id, shop_id):
+            db.get(TenantProfile, uuid.UUID(t)).billing_type = "fixed"
+        db.commit()
+    assert admin.get(f"{API}/{acme_id}/invoices").json()["basis"] == "allowance"
 
     # Acme answers for its whole network: the shop's sales are on Acme's invoice, at Acme's card.
     r = admin.post(f"{API}/{acme_id}/invoices", json={"month": last})
@@ -194,11 +201,17 @@ def test_partner_invoice_from_rate_card_and_charges(admin: Session) -> None:
     # Acme can't bill itself.
     assert acme.get(f"{API}/{acme_id}/invoices").status_code in (403, 404)
 
-    # Paid, then voided (kept, with its reason): the month can be invoiced again.
-    assert admin.post(f"{API}/{acme_id}/invoices/{inv['id']}/paid").json()["status"] == "paid"
+    # Cancelled (kept, with its reason): the month can be invoiced again.
     r = admin.post(f"{API}/{acme_id}/invoices/{inv['id']}/void", json={"reason": "Wrong rate"})
-    assert r.json()["status"] == "void"
-    assert admin.post(f"{API}/{acme_id}/invoices", json={"month": last}).status_code == 201
+    assert r.json()["status"] == "cancelled"
+    r = admin.post(f"{API}/{acme_id}/invoices", json={"month": last})
+    assert r.status_code == 201
+    again = admin.post(f"{API}/{acme_id}/invoices/{r.json()['id']}/issue", json={}).json()
+    # Paid: no longer cancellable.
+    paid = admin.post(f"{API}/{acme_id}/invoices/{again['id']}/paid").json()
+    assert paid["status"] == "paid" and paid["balance"] == 0 and paid["paid_total"] == 34.308
+    assert admin.post(f"{API}/{acme_id}/invoices/{again['id']}/cancel",
+                      json={"reason": "Too late"}).status_code == 409  # fmt: skip
 
     # Acme bills the shop at the shop's own card: costs are Acme's prices.
     r = acme.post(f"{API}/{shop_id}/invoices", json={"month": last})

@@ -1,12 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CardSim, Coins, ExternalLink, Mail, Pencil, Phone, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { useT } from "@/i18n";
 import { Alert, Badge, Button, Card, Spinner, cx, fmtDate } from "@/ui";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
+import { SupplierInvoices } from "@/modules/network/PartnerInvoices";
 import { useSupplierStatus } from "./OfflineConfirm";
 import { Facts, MaskedSecret, STEPS, StatusBadge, revealer, supplierKeys, useServiceLabel, useSupplier, useSupplierRights, type StepKey, type Supplier } from "./suppliers";
 
@@ -20,6 +21,8 @@ export function SupplierPage() {
   const q = useSupplier(supplierId);
   const s = q.data;
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") === "invoices" ? "invoices" : "details";
   // Suspending or deactivating takes what is on sale on the supplier offline: shown first, and
   // confirmed on purpose (the server refuses it otherwise).
   const status = useSupplierStatus({
@@ -75,7 +78,20 @@ export function SupplierPage() {
       {s.status === "draft" && (
         <div className="mb-4"><Alert tone="info">{t("suppliers.page.draftNote", { step: Math.min(s.setup_step, STEPS.length), total: STEPS.length })}</Alert></div>
       )}
-      <SupplierSummaryView s={s} editable={rights.manage} />
+      {s.activated_at != null && (
+        <div role="tablist" className="mb-4 inline-flex rounded-xl bg-slate-100 p-1">
+          {(["details", "invoices"] as const).map((k) => (
+            <button key={k} role="tab" type="button" aria-selected={tab === k}
+              onClick={() => setParams((p) => { const n = new URLSearchParams(p); if (k === "details") { n.delete("tab"); n.delete("invoice"); } else n.set("tab", k); return n; }, { replace: true })}
+              className={cx("rounded-lg px-4 py-1.5 text-sm font-medium", tab === k ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800")}>
+              {t(`suppliers.page.tab.${k}`)}
+            </button>
+          ))}
+        </div>
+      )}
+      {tab === "invoices" && s.activated_at != null
+        ? <SupplierInvoices supplierId={s.id} name={s.name} />
+        : <SupplierSummaryView s={s} editable={rights.manage} />}
     </>
   );
 }

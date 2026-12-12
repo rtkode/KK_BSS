@@ -2193,7 +2193,11 @@
       "deactivate": "Set inactive",
       "idHint": "Supplier id (same format as the old system)",
       "activeSince": "active since {when}",
-      "draftNote": "This supplier is still being set up (step {step} of {total}). It isn't used anywhere until it's activated."
+      "draftNote": "This supplier is still being set up (step {step} of {total}). It isn't used anywhere until it's activated.",
+      "tab": {
+        "details": "Details",
+        "invoices": "Invoices"
+      }
     },
     "rates": {
       "open": "Rate card",
@@ -11942,18 +11946,25 @@
       "draft": "Draft",
       "issued": "Issued",
       "paid": "Paid",
-      "void": "Void"
+      "void": "Cancelled",
+      "generated": "Generated",
+      "approved": "Approved",
+      "partially_paid": "Partially paid",
+      "overdue": "Overdue",
+      "cancelled": "Cancelled"
     },
     "tiles": {
       "count": "Invoices",
       "due": "Due now",
       "paid": "Paid",
-      "margin": "Your margin"
+      "margin": "Your margin",
+      "owed": "You owe"
     },
     "partner": {
       "title": "Invoices to {name}",
-      "subtitle": "Each month's plans at the partner's rate card, plus its fixed charges. Covers everything sold by the partner and the accounts below it.",
-      "empty": "No invoices yet. Make one for a month that is over."
+      "subtitle": "Each month's actual usage from the supplier CDRs at the partner's rate card in force when it happened, plus the card's fixed charges. Covers everything used by the partner's customers and the accounts below it.",
+      "empty": "No invoices yet. Make one for a month that is over.",
+      "subtitleFixed": "Fixed billing: each month's plans at the partner's rate card, plus its fixed charges."
     },
     "month": "Month",
     "make": "Make invoice",
@@ -11976,16 +11987,16 @@
     "issue": "Issue invoice",
     "notOver": "The month isn't over yet: the draft keeps adding what is sold, and can be issued from the 1st of next month.",
     "markPaid": "Mark paid",
-    "void": "Void",
+    "void": "Cancel invoice",
     "print": "Print",
-    "voidReason": "Why is it voided? (kept with the invoice)",
-    "voidGo": "Void invoice",
+    "voidReason": "Why is it cancelled? (kept with the invoice)",
+    "voidGo": "Cancel invoice",
     "doc": {
       "from": "From",
       "to": "Billed to",
       "period": "Period",
       "issued": "Issued",
-      "voided": "Voided: {reason}",
+      "voided": "Cancelled: {reason}",
       "charge": "Charge",
       "qty": "Quantity",
       "unit": "Unit price",
@@ -12000,7 +12011,21 @@
       "showItems_other": "Show the {count} items behind it",
       "when": "When",
       "account": "Sold by",
-      "plan": "Plan"
+      "plan": "Plan",
+      "basis": "Billing",
+      "approved": "Approved",
+      "accepted": "Approved with rates missing: {reason}",
+      "adjustment": "adjustment",
+      "version": "card v{n}",
+      "noRate_one": "{count} without a rate",
+      "noRate_other": "{count} without a rate",
+      "subtotal": "Subtotal",
+      "adjustments": "of which adjustments",
+      "tax": "Tax {pct}%",
+      "paid": "Paid",
+      "balance": "Still owed",
+      "payments": "Payments",
+      "firstItems": "Showing the first {n}: download the CSV for all of them."
     },
     "kind": {
       "esim_activation": "eSIM activation",
@@ -12012,17 +12037,45 @@
       "network_fee_recharge": "Network fee on recharge",
       "plan_data": "Plan data",
       "plan_voice": "Plan voice minutes",
-      "plan_sms": "Plan SMS"
+      "plan_sms": "Plan SMS",
+      "data": "Data",
+      "voice": "Voice",
+      "sms": "SMS"
     },
     "page": {
       "title": "Invoices",
       "subtitle": "What you bill the partners below you each month, and what you were billed.",
       "sent": "Sent",
       "received": "Received",
-      "sentHint": "Invoices you made for the partners straight below you. Open one to issue it, mark it paid or void it.",
+      "sentHint": "Invoices you made for the partners straight below you. Open one to approve, issue, record payments or cancel it.",
       "receivedHint": "Invoices the account above you sent you.",
       "sentEmpty": "You haven't made any invoices yet. Open a partner's Invoices tab to make one.",
       "receivedEmpty": "No invoices received yet."
+    },
+    "supplier": {
+      "title": "Invoices from {name}",
+      "subtitle": "What the platform owes the supplier each month: usage and fixed charges at the supplier's own rates, checked against the charges on its CDRs.",
+      "empty": "No supplier invoices yet. Make one for a month that is over."
+    },
+    "taxPct": "Tax %",
+    "generate": "Generate",
+    "approve": "Approve",
+    "book": "Book as owed",
+    "recordPayment": "Record payment",
+    "csv": "ICCID detail (CSV)",
+    "missing_one": "{count} charge has no rate on the rate card. Fix the card and work it out again, or give a reason to bill it as it is.",
+    "missing_other": "{count} charges have no rate on the rate card. Fix the card and work it out again, or give a reason to bill it as it is.",
+    "acceptReason": "Reason for approving without those rates (kept with the invoice)",
+    "pay": {
+      "amount": "Amount",
+      "on": "Paid on",
+      "method": "Method",
+      "reference": "Reference",
+      "save": "Save payment"
+    },
+    "basis": {
+      "usage": "Usage based",
+      "allowance": "Fixed (plans)"
     }
   },
   "drafts": {

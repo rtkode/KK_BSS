@@ -8216,7 +8216,7 @@
           "partner invoices"
         ],
         "summary": "Make Invoice",
-        "description": "A draft invoice for a month. One invoice per partner and month: a draft is worked out\nagain; an issued one has to be voided first.",
+        "description": "A draft invoice for a month. One invoice per partner and month: a draft is worked out\nagain; an issued one has to be cancelled first.",
         "operationId": "make_invoice_api_v1_partners__tenant_id__invoices_post",
         "parameters": [
           {
@@ -8270,7 +8270,7 @@
           "partner invoices"
         ],
         "summary": "Preview Invoice",
-        "description": "The month's invoice as it would be made now (nothing saved).",
+        "description": "The month's invoice as it would be made now from what is rated (nothing saved).",
         "operationId": "preview_invoice_api_v1_partners__tenant_id__invoices_preview_post",
         "parameters": [
           {
@@ -8413,6 +8413,57 @@
         }
       }
     },
+    "/api/v1/partners/{tenant_id}/invoices/{invoice_id}/items.csv": {
+      "get": {
+        "tags": [
+          "partner invoices"
+        ],
+        "summary": "Invoice Items Csv",
+        "description": "Every charge on the invoice, ICCID by ICCID.",
+        "operationId": "invoice_items_csv_api_v1_partners__tenant_id__invoices__invoice_id__items_csv_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/partners/{tenant_id}/invoices/{invoice_id}/refresh": {
       "post": {
         "tags": [
@@ -8465,13 +8516,138 @@
         }
       }
     },
+    "/api/v1/partners/{tenant_id}/invoices/{invoice_id}/generate": {
+      "post": {
+        "tags": [
+          "partner invoices"
+        ],
+        "summary": "Generate Invoice",
+        "operationId": "generate_invoice_api_v1_partners__tenant_id__invoices__invoice_id__generate_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partners/{tenant_id}/invoices/{invoice_id}/approve": {
+      "post": {
+        "tags": [
+          "partner invoices"
+        ],
+        "summary": "Approve Invoice",
+        "description": "Approve the invoice. With charges that have no rate, 409 [\"missing_rates\", n] unless a\nreason is given for billing it as it is.",
+        "operationId": "approve_invoice_api_v1_partners__tenant_id__invoices__invoice_id__approve_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/partners/{tenant_id}/invoices/{invoice_id}/issue": {
       "post": {
         "tags": [
           "partner invoices"
         ],
         "summary": "Issue Invoice",
-        "description": "Work the draft out one last time, freeze it and give it its number. Only once the month\nis over, so nothing sold later in the month is missed.",
+        "description": "Work the invoice out one last time, freeze it and give it its number. Only once the\nmonth is over. Not approved yet: approved on the way when no rate is missing.",
         "operationId": "issue_invoice_api_v1_partners__tenant_id__invoices__invoice_id__issue_post",
         "parameters": [
           {
@@ -8528,12 +8704,75 @@
         }
       }
     },
+    "/api/v1/partners/{tenant_id}/invoices/{invoice_id}/payments": {
+      "post": {
+        "tags": [
+          "partner invoices"
+        ],
+        "summary": "Add Payment",
+        "operationId": "add_payment_api_v1_partners__tenant_id__invoices__invoice_id__payments_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/partners/{tenant_id}/invoices/{invoice_id}/paid": {
       "post": {
         "tags": [
           "partner invoices"
         ],
         "summary": "Mark Paid",
+        "description": "Record the rest of what is owed as paid today.",
         "operationId": "mark_paid_api_v1_partners__tenant_id__invoices__invoice_id__paid_post",
         "parameters": [
           {
@@ -8580,13 +8819,76 @@
         }
       }
     },
+    "/api/v1/partners/{tenant_id}/invoices/{invoice_id}/cancel": {
+      "post": {
+        "tags": [
+          "partner invoices"
+        ],
+        "summary": "Cancel Invoice",
+        "description": "Cancel an issued invoice nothing was paid on (kept, with the reason); its charges are\nfreed and a new one can be made for the month. A draft is simply deleted.",
+        "operationId": "cancel_invoice_api_v1_partners__tenant_id__invoices__invoice_id__cancel_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/partners/{tenant_id}/invoices/{invoice_id}/void": {
       "post": {
         "tags": [
           "partner invoices"
         ],
         "summary": "Void Invoice",
-        "description": "Cancel an issued invoice (kept, with the reason); a new one can then be made for the\nmonth. A draft is simply deleted.",
+        "description": "Same as cancel (the older name).",
         "operationId": "void_invoice_api_v1_partners__tenant_id__invoices__invoice_id__void_post",
         "parameters": [
           {
@@ -8675,7 +8977,7 @@
           "partner invoices"
         ],
         "summary": "Received",
-        "description": "Invoices sent to the caller's own account (issued, paid or voided; no drafts).",
+        "description": "Invoices sent to the caller's own account (issued and after; never before issuing).",
         "operationId": "received_api_v1_invoices_received_get",
         "responses": {
           "200": {
@@ -8713,6 +9015,312 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invoices/received/{invoice_id}/items.csv": {
+      "get": {
+        "tags": [
+          "partner invoices"
+        ],
+        "summary": "Received Items Csv",
+        "operationId": "received_items_csv_api_v1_invoices_received__invoice_id__items_csv_get",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers/{supplier_id}/invoices": {
+      "get": {
+        "tags": [
+          "partner invoices"
+        ],
+        "summary": "Supplier Invoices",
+        "description": "What the platform owes the supplier, month by month (payables).",
+        "operationId": "supplier_invoices_api_v1_suppliers__supplier_id__invoices_get",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoicesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "partner invoices"
+        ],
+        "summary": "Make Supplier Invoice",
+        "operationId": "make_supplier_invoice_api_v1_suppliers__supplier_id__invoices_post",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MakeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers/{supplier_id}/invoices/{invoice_id}": {
+      "get": {
+        "tags": [
+          "partner invoices"
+        ],
+        "summary": "Get Supplier Invoice",
+        "operationId": "get_supplier_invoice_api_v1_suppliers__supplier_id__invoices__invoice_id__get",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers/{supplier_id}/invoices/{invoice_id}/items.csv": {
+      "get": {
+        "tags": [
+          "partner invoices"
+        ],
+        "summary": "Supplier Items Csv",
+        "operationId": "supplier_items_csv_api_v1_suppliers__supplier_id__invoices__invoice_id__items_csv_get",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers/{supplier_id}/invoices/{invoice_id}/{action}": {
+      "post": {
+        "tags": [
+          "partner invoices"
+        ],
+        "summary": "Supplier Invoice Action",
+        "description": "generate, approve, issue (book it as owed), payments, paid, cancel.",
+        "operationId": "supplier_invoice_action_api_v1_suppliers__supplier_id__invoices__invoice_id___action__post",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Invoice Id"
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Action"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -30529,6 +31137,24 @@
         ],
         "title": "AppearanceUpdate"
       },
+      "ApproveIn": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "title": "ApproveIn"
+      },
       "AreaIn": {
         "properties": {
           "id": {
@@ -49099,6 +49725,37 @@
         "title": "GatewayUpdateIn",
         "description": "Any step's fields; only the ones sent are changed. `step` is the step just saved."
       },
+      "GenerateIn": {
+        "properties": {
+          "tax_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Pct"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "GenerateIn"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -50473,6 +51130,17 @@
             "type": "string",
             "title": "Partner Name"
           },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
           "number": {
             "anyOf": [
               {
@@ -50502,9 +51170,41 @@
             "type": "string",
             "title": "Status"
           },
+          "basis": {
+            "type": "string",
+            "title": "Basis"
+          },
+          "subtotal": {
+            "type": "number",
+            "title": "Subtotal"
+          },
+          "tax_pct": {
+            "type": "number",
+            "title": "Tax Pct"
+          },
+          "tax_total": {
+            "type": "number",
+            "title": "Tax Total"
+          },
+          "adjustment_total": {
+            "type": "number",
+            "title": "Adjustment Total"
+          },
           "total": {
             "type": "number",
             "title": "Total"
+          },
+          "paid_total": {
+            "type": "number",
+            "title": "Paid Total"
+          },
+          "balance": {
+            "type": "number",
+            "title": "Balance"
+          },
+          "missing_rates": {
+            "type": "integer",
+            "title": "Missing Rates"
           },
           "cost_total": {
             "anyOf": [
@@ -50539,6 +51239,30 @@
               }
             ],
             "title": "Due On"
+          },
+          "generated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generated At"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
           },
           "issued_at": {
             "anyOf": [
@@ -50595,6 +51319,17 @@
             "type": "array",
             "title": "Items"
           },
+          "items_total": {
+            "type": "integer",
+            "title": "Items Total"
+          },
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentOut"
+            },
+            "type": "array",
+            "title": "Payments"
+          },
           "warnings": {
             "items": {
               "type": "string"
@@ -50623,6 +51358,28 @@
               }
             ],
             "title": "Void Reason"
+          },
+          "accepted_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted Reason"
+          },
+          "approved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By"
           },
           "issued_by": {
             "anyOf": [
@@ -50663,17 +51420,31 @@
           "period_end",
           "currency",
           "status",
+          "basis",
+          "subtotal",
+          "tax_pct",
+          "tax_total",
+          "adjustment_total",
           "total",
+          "paid_total",
+          "balance",
+          "missing_rates",
           "due_on",
+          "generated_at",
+          "approved_at",
           "issued_at",
           "paid_at",
           "voided_at",
           "created_at",
           "lines",
           "items",
+          "items_total",
+          "payments",
           "warnings",
           "notes",
           "void_reason",
+          "accepted_reason",
+          "approved_by",
           "issued_by",
           "created_by",
           "editable"
@@ -50742,6 +51513,28 @@
               }
             ],
             "title": "Cost"
+          },
+          "country_iso2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Iso2"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
           }
         },
         "type": "object",
@@ -50810,6 +51603,71 @@
               }
             ],
             "title": "Cost"
+          },
+          "country_iso2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Iso2"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "unit_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Rate"
+          },
+          "rate_card_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Card Version"
+          },
+          "records": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Records"
+          },
+          "missing": {
+            "type": "integer",
+            "title": "Missing",
+            "default": 0
+          },
+          "adjustment": {
+            "type": "boolean",
+            "title": "Adjustment",
+            "default": false
           }
         },
         "type": "object",
@@ -50847,6 +51705,17 @@
             "type": "string",
             "title": "Partner Name"
           },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
           "number": {
             "anyOf": [
               {
@@ -50876,9 +51745,41 @@
             "type": "string",
             "title": "Status"
           },
+          "basis": {
+            "type": "string",
+            "title": "Basis"
+          },
+          "subtotal": {
+            "type": "number",
+            "title": "Subtotal"
+          },
+          "tax_pct": {
+            "type": "number",
+            "title": "Tax Pct"
+          },
+          "tax_total": {
+            "type": "number",
+            "title": "Tax Total"
+          },
+          "adjustment_total": {
+            "type": "number",
+            "title": "Adjustment Total"
+          },
           "total": {
             "type": "number",
             "title": "Total"
+          },
+          "paid_total": {
+            "type": "number",
+            "title": "Paid Total"
+          },
+          "balance": {
+            "type": "number",
+            "title": "Balance"
+          },
+          "missing_rates": {
+            "type": "integer",
+            "title": "Missing Rates"
           },
           "cost_total": {
             "anyOf": [
@@ -50913,6 +51814,30 @@
               }
             ],
             "title": "Due On"
+          },
+          "generated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generated At"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
           },
           "issued_at": {
             "anyOf": [
@@ -50968,8 +51893,18 @@
           "period_end",
           "currency",
           "status",
+          "basis",
+          "subtotal",
+          "tax_pct",
+          "tax_total",
+          "adjustment_total",
           "total",
+          "paid_total",
+          "balance",
+          "missing_rates",
           "due_on",
+          "generated_at",
+          "approved_at",
           "issued_at",
           "paid_at",
           "voided_at",
@@ -50996,6 +51931,11 @@
           "can_manage": {
             "type": "boolean",
             "title": "Can Manage"
+          },
+          "basis": {
+            "type": "string",
+            "title": "Basis",
+            "default": "usage"
           }
         },
         "type": "object",
@@ -53315,6 +54255,19 @@
               }
             ],
             "title": "Notes"
+          },
+          "tax_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Pct"
           }
         },
         "type": "object",
@@ -57375,6 +58328,151 @@
           "paid_orders"
         ],
         "title": "PayAccount"
+      },
+      "PaymentIn": {
+        "properties": {
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Amount"
+          },
+          "paid_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid On"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount"
+        ],
+        "title": "PaymentIn"
+      },
+      "PaymentOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "paid_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Paid On"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "recorded_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorded By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "paid_on",
+          "amount",
+          "currency",
+          "method",
+          "reference",
+          "note",
+          "recorded_by",
+          "created_at"
+        ],
+        "title": "PaymentOut"
       },
       "Period": {
         "properties": {

@@ -2467,7 +2467,11 @@
       "deactivate": "Marcar inactivo",
       "idHint": "Id del proveedor (mismo formato que el sistema anterior)",
       "activeSince": "activo desde {when}",
-      "draftNote": "Este proveedor aún se está configurando (paso {step} de {total}). No se usa en ningún sitio hasta que se active."
+      "draftNote": "Este proveedor aún se está configurando (paso {step} de {total}). No se usa en ningún sitio hasta que se active.",
+      "tab": {
+        "details": "Detalles",
+        "invoices": "Facturas"
+      }
     },
     "rates": {
       "open": "Tarifario",
@@ -12517,18 +12521,25 @@
       "draft": "Borrador",
       "issued": "Emitida",
       "paid": "Pagada",
-      "void": "Anulada"
+      "void": "Cancelada",
+      "generated": "Generada",
+      "approved": "Aprobada",
+      "partially_paid": "Pagada en parte",
+      "overdue": "Vencida",
+      "cancelled": "Cancelada"
     },
     "tiles": {
       "count": "Facturas",
       "due": "Pendiente",
       "paid": "Pagado",
-      "margin": "Tu margen"
+      "margin": "Tu margen",
+      "owed": "Debes"
     },
     "partner": {
       "title": "Facturas a {name}",
-      "subtitle": "Los planes de cada mes a la tarifa del socio, más sus cargos fijos. Incluye todo lo vendido por el socio y las cuentas que dependen de él.",
-      "empty": "Aún no hay facturas. Crea una para un mes ya cerrado."
+      "subtitle": "El uso real de cada mes según los CDR del proveedor, a la tarifa del socio vigente en ese momento, más los cargos fijos de la tarifa. Incluye todo lo usado por los clientes del socio y las cuentas por debajo.",
+      "empty": "Aún no hay facturas. Crea una para un mes ya cerrado.",
+      "subtitleFixed": "Facturación fija: los planes de cada mes a la tarifa del socio, más sus cargos fijos."
     },
     "month": "Mes",
     "make": "Crear factura",
@@ -12551,16 +12562,16 @@
     "issue": "Emitir factura",
     "notOver": "El mes aún no ha terminado: el borrador sigue sumando lo vendido y se puede emitir a partir del día 1 del mes siguiente.",
     "markPaid": "Marcar pagada",
-    "void": "Anular",
+    "void": "Cancelar factura",
     "print": "Imprimir",
-    "voidReason": "¿Por qué se anula? (se guarda con la factura)",
-    "voidGo": "Anular factura",
+    "voidReason": "¿Por qué se cancela? (se guarda con la factura)",
+    "voidGo": "Cancelar factura",
     "doc": {
       "from": "De",
       "to": "Facturado a",
       "period": "Periodo",
       "issued": "Emitida",
-      "voided": "Anulada: {reason}",
+      "voided": "Cancelada: {reason}",
       "charge": "Concepto",
       "qty": "Cantidad",
       "unit": "Precio unitario",
@@ -12575,7 +12586,21 @@
       "showItems_other": "Ver los {count} movimientos",
       "when": "Cuándo",
       "account": "Vendido por",
-      "plan": "Plan"
+      "plan": "Plan",
+      "basis": "Facturación",
+      "approved": "Aprobada",
+      "accepted": "Aprobada con tarifas faltantes: {reason}",
+      "adjustment": "ajuste",
+      "version": "tarifa v{n}",
+      "noRate_one": "{count} sin tarifa",
+      "noRate_other": "{count} sin tarifa",
+      "subtotal": "Subtotal",
+      "adjustments": "de ello, ajustes",
+      "tax": "Impuesto {pct}%",
+      "paid": "Pagado",
+      "balance": "Pendiente",
+      "payments": "Pagos",
+      "firstItems": "Se muestran los primeros {n}: descarga el CSV para verlos todos."
     },
     "kind": {
       "esim_activation": "Activación de eSIM",
@@ -12587,17 +12612,45 @@
       "network_fee_recharge": "Tarifa de red por recarga",
       "plan_data": "Datos de planes",
       "plan_voice": "Minutos de voz de planes",
-      "plan_sms": "SMS de planes"
+      "plan_sms": "SMS de planes",
+      "data": "Datos",
+      "voice": "Voz",
+      "sms": "SMS"
     },
     "page": {
       "title": "Facturas",
       "subtitle": "Lo que facturas cada mes a los socios por debajo de ti, y lo que te facturaron.",
       "sent": "Enviadas",
       "received": "Recibidas",
-      "sentHint": "Facturas que hiciste para los socios directamente debajo de ti. Abre una para emitirla, marcarla pagada o anularla.",
+      "sentHint": "Facturas que hiciste a los socios directamente por debajo. Abre una para aprobarla, emitirla, registrar pagos o cancelarla.",
       "receivedHint": "Facturas que te envió la cuenta superior.",
       "sentEmpty": "Aún no has hecho facturas. Abre la pestaña Facturas de un socio para crear una.",
       "receivedEmpty": "Aún no has recibido facturas."
+    },
+    "supplier": {
+      "title": "Facturas de {name}",
+      "subtitle": "Lo que la plataforma debe al proveedor cada mes: uso y cargos fijos a las tarifas del propio proveedor, contrastado con los cargos de sus CDR.",
+      "empty": "Aún no hay facturas del proveedor. Crea una para un mes ya terminado."
+    },
+    "taxPct": "Impuesto %",
+    "generate": "Generar",
+    "approve": "Aprobar",
+    "book": "Registrar como debida",
+    "recordPayment": "Registrar pago",
+    "csv": "Detalle por ICCID (CSV)",
+    "missing_one": "{count} cargo no tiene tarifa. Corrige la tarifa y vuelve a calcularla, o indica un motivo para facturarla así.",
+    "missing_other": "{count} cargos no tienen tarifa. Corrige la tarifa y vuelve a calcularla, o indica un motivo para facturarla así.",
+    "acceptReason": "Motivo para aprobar sin esas tarifas (se guarda con la factura)",
+    "pay": {
+      "amount": "Importe",
+      "on": "Pagado el",
+      "method": "Método",
+      "reference": "Referencia",
+      "save": "Guardar pago"
+    },
+    "basis": {
+      "usage": "Por uso",
+      "allowance": "Fija (planes)"
     }
   },
   "drafts": {

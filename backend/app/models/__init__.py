@@ -29,7 +29,7 @@ from app.models.db_monitor import DbAlert, DbBackup, DbMetricSample
 from app.models.geo import GeoCountry, GeoNetwork, GeoRegion, GeoRegionCountry
 from app.models.license import LicenseEvent, PartnerLicense
 from app.models.partner import TenantProfile, TenantSupplier
-from app.models.partner_invoice import PartnerInvoice
+from app.models.partner_invoice import InvoicePayment, PartnerInvoice, PartnerInvoiceLine
 from app.models.partner_rate import PartnerRate, PartnerRateCard
 from app.models.payment import PaymentGateway, SaleShare, StoreOrder, TenantPaymentGateway
 from app.models.platform import (
@@ -149,6 +149,7 @@ __all__ = [
     "GeoNetwork",
     "GeoRegion",
     "GeoRegionCountry",
+    "InvoicePayment",
     "KnowledgeArticle",
     "LicenseEvent",
     "MailLayout",
@@ -159,6 +160,7 @@ __all__ = [
     "Module",
     "PartnerCatalogue",
     "PartnerInvoice",
+    "PartnerInvoiceLine",
     "PartnerLicense",
     "PartnerRate",
     "PartnerRateCard",
