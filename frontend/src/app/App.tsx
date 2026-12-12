@@ -8,6 +8,8 @@ import { AdminLayout } from "./AdminLayout";
 import { Gate } from "./Gate";
 import { Need } from "./Need";
 import { HelpProvider } from "@/modules/help/HelpProvider";
+import { ActivatePage } from "@/modules/licenses/ActivatePage";
+import { LicenseWindow } from "@/modules/licenses/LicenseWindow";
 
 export function App() {
   return (
@@ -19,6 +21,10 @@ export function App() {
       <Route path="/login/mfa-setup" element={<Gate area="auth"><MfaSetupPage /></Gate>} />
       <Route path="/login/mfa" element={<Gate area="auth"><MfaVerifyPage /></Gate>} />
       <Route path="/login/next" element={<Gate area="auth"><></></Gate>} />
+      {/* Public: a partner pastes its one-time license key (it can't sign in before). */}
+      <Route path="/activate" element={<ActivatePage />} />
+      {/* License Management opens in its own browser window, outside the admin layout. */}
+      <Route path="/license-manager" element={<Gate area="app"><LicenseWindow /></Gate>} />
       <Route path="/storefronts/:tenantId/builder" element={<Gate area="app"><Need any={["storefront.view"]}><HelpProvider><BuilderPage /></HelpProvider></Need></Gate>} />
       {/* The layout renders its pages itself (adminRoutes, through app/drafts/DraftStage.tsx). */}
       <Route path="/*" element={<Gate area="app"><AdminLayout /></Gate>} />

@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core import catalog
 from app.models import Branding, Module, Tenant, TenantModule, TenantStatus, TenantTree, TenantType
-from app.services.tenancy import create_tenant
+from app.services.tenancy import TenantRuleError, create_tenant
 
 
 class ModuleRuleError(ValueError):
@@ -51,7 +51,15 @@ def create_child(
     Branding is copied from the parent (so a reseller looks like its partner until changed).
     Modules default to the parent's core modules; a child never gets a module its parent lacks.
     """
+    from app.services import licensing
+
+    if type is TenantType.PARTNER:
+        try:
+            licensing.check_sub_partner_room(db, parent)
+        except licensing.LicenseError as exc:
+            raise TenantRuleError(str(exc)) from None
     tenant = create_tenant(db, name=name, slug=slug, type=type, parent=parent)
+    tenant.license_status = licensing.initial_status(db, tenant)
     parent_branding = db.get(Branding, parent.id)
     db.add(
         Branding(

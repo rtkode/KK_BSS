@@ -2897,6 +2897,722 @@
         }
       }
     },
+    "/api/v1/licenses": {
+      "get": {
+        "tags": [
+          "licenses"
+        ],
+        "summary": "Overview",
+        "operationId": "overview_api_v1_licenses_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicenseOverview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/licenses/activity": {
+      "get": {
+        "tags": [
+          "licenses"
+        ],
+        "summary": "Activity",
+        "operationId": "activity_api_v1_licenses_activity_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LicenseEventOut"
+                  },
+                  "title": "Response Activity Api V1 Licenses Activity Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/licenses/settings": {
+      "put": {
+        "tags": [
+          "licenses"
+        ],
+        "summary": "Settings ",
+        "operationId": "settings__api_v1_licenses_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__modules__licenses__router__SettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicenseOverview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/licenses/partners/{tenant_id}": {
+      "get": {
+        "tags": [
+          "licenses"
+        ],
+        "summary": "Partner",
+        "operationId": "partner_api_v1_licenses_partners__tenant_id__get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicensePartnerDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/licenses/partners/{tenant_id}/issue": {
+      "post": {
+        "tags": [
+          "licenses"
+        ],
+        "summary": "Issue",
+        "operationId": "issue_api_v1_licenses_partners__tenant_id__issue_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__modules__licenses__router__IssueIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Issued"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/licenses/{license_id}/key": {
+      "get": {
+        "tags": [
+          "licenses"
+        ],
+        "summary": "Reveal Key",
+        "operationId": "reveal_key_api_v1_licenses__license_id__key_get",
+        "parameters": [
+          {
+            "name": "license_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "License Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/licenses/{license_id}/send": {
+      "post": {
+        "tags": [
+          "licenses"
+        ],
+        "summary": "Send Key",
+        "operationId": "send_key_api_v1_licenses__license_id__send_post",
+        "parameters": [
+          {
+            "name": "license_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "License Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicensePartnerDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/licenses/{license_id}/rotate": {
+      "post": {
+        "tags": [
+          "licenses"
+        ],
+        "summary": "Rotate",
+        "operationId": "rotate_api_v1_licenses__license_id__rotate_post",
+        "parameters": [
+          {
+            "name": "license_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "License Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Issued"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/licenses/{license_id}/activate": {
+      "post": {
+        "tags": [
+          "licenses"
+        ],
+        "summary": "Activate",
+        "operationId": "activate_api_v1_licenses__license_id__activate_post",
+        "parameters": [
+          {
+            "name": "license_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "License Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicensePartnerDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/licenses/{license_id}/suspend": {
+      "post": {
+        "tags": [
+          "licenses"
+        ],
+        "summary": "Suspend",
+        "operationId": "suspend_api_v1_licenses__license_id__suspend_post",
+        "parameters": [
+          {
+            "name": "license_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "License Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicensePartnerDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/licenses/{license_id}/resume": {
+      "post": {
+        "tags": [
+          "licenses"
+        ],
+        "summary": "Resume",
+        "operationId": "resume_api_v1_licenses__license_id__resume_post",
+        "parameters": [
+          {
+            "name": "license_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "License Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicensePartnerDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/licenses/{license_id}/revoke": {
+      "post": {
+        "tags": [
+          "licenses"
+        ],
+        "summary": "Revoke",
+        "operationId": "revoke_api_v1_licenses__license_id__revoke_post",
+        "parameters": [
+          {
+            "name": "license_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "License Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicensePartnerDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/licenses/{license_id}": {
+      "patch": {
+        "tags": [
+          "licenses"
+        ],
+        "summary": "Change",
+        "operationId": "change_api_v1_licenses__license_id__patch",
+        "parameters": [
+          {
+            "name": "license_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "License Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TermsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicensePartnerDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/licenses/{license_id}/extend": {
+      "post": {
+        "tags": [
+          "licenses"
+        ],
+        "summary": "Extend",
+        "operationId": "extend_api_v1_licenses__license_id__extend_post",
+        "parameters": [
+          {
+            "name": "license_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "License Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtendIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicensePartnerDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/license/check": {
+      "post": {
+        "tags": [
+          "licenses"
+        ],
+        "summary": "Check Key",
+        "description": "What a key is for, before using it (nothing changes).",
+        "operationId": "check_key_api_v1_license_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyCheck"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/license/redeem": {
+      "post": {
+        "tags": [
+          "licenses"
+        ],
+        "summary": "Redeem",
+        "operationId": "redeem_api_v1_license_redeem_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Redeemed"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/system/database/health": {
       "get": {
         "tags": [
@@ -7783,7 +8499,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/IssueIn"
+                "$ref": "#/components/schemas/app__modules__partners__invoices__IssueIn"
               }
             }
           }
@@ -11667,7 +12383,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SettingsIn"
+                "$ref": "#/components/schemas/app__modules__wallets__router__SettingsIn"
               }
             }
           }
@@ -45365,6 +46081,21 @@
         ],
         "title": "ExchangeOut"
       },
+      "ExtendIn": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 1.0,
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days"
+        ],
+        "title": "ExtendIn"
+      },
       "FactOut": {
         "properties": {
           "label": {
@@ -48616,35 +49347,34 @@
         ],
         "title": "InvoicesOut"
       },
-      "IssueIn": {
+      "Issued": {
         "properties": {
-          "due_on": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Due On"
+          "detail": {
+            "$ref": "#/components/schemas/LicensePartnerDetail"
           },
-          "notes": {
+          "key": {
             "anyOf": [
               {
-                "type": "string",
-                "maxLength": 2000
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Notes"
+            "title": "Key"
+          },
+          "emailed": {
+            "type": "boolean",
+            "title": "Emailed"
           }
         },
         "type": "object",
-        "title": "IssueIn"
+        "required": [
+          "detail",
+          "key",
+          "emailed"
+        ],
+        "title": "Issued"
       },
       "ItemOut": {
         "properties": {
@@ -48798,6 +49528,103 @@
           "progress_bytes"
         ],
         "title": "JobOut"
+      },
+      "KeyCheck": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "partner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Name"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "title": "KeyCheck"
+      },
+      "KeyIn": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "title": "KeyIn"
+      },
+      "KeyOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "title": "KeyOut"
       },
       "KillImpact": {
         "properties": {
@@ -49462,6 +50289,542 @@
           "min_available"
         ],
         "title": "LevelOut"
+      },
+      "LicenseEventOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "title": "Tenant Id"
+          },
+          "tenant_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Name"
+          },
+          "license_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License Number"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "details": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Details"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tenant_id",
+          "tenant_name",
+          "license_number",
+          "action",
+          "actor",
+          "at",
+          "details"
+        ],
+        "title": "LicenseEventOut"
+      },
+      "LicenseKpis": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "active": {
+            "type": "integer",
+            "title": "Active"
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending"
+          },
+          "expiring": {
+            "type": "integer",
+            "title": "Expiring"
+          },
+          "expired": {
+            "type": "integer",
+            "title": "Expired"
+          },
+          "suspended": {
+            "type": "integer",
+            "title": "Suspended"
+          },
+          "revoked": {
+            "type": "integer",
+            "title": "Revoked"
+          },
+          "covered": {
+            "type": "integer",
+            "title": "Covered"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "active",
+          "pending",
+          "expiring",
+          "expired",
+          "suspended",
+          "revoked",
+          "covered"
+        ],
+        "title": "LicenseKpis"
+      },
+      "LicenseOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "plan": {
+            "type": "string",
+            "title": "Plan"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left"
+          },
+          "max_sub_partners": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Sub Partners"
+          },
+          "max_users": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Users"
+          },
+          "covers_sub_partners": {
+            "type": "boolean",
+            "title": "Covers Sub Partners"
+          },
+          "key_open": {
+            "type": "boolean",
+            "title": "Key Open"
+          },
+          "key_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Hint"
+          },
+          "redeemed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redeemed At"
+          },
+          "redeemed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redeemed By"
+          },
+          "sent_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent To"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "send_count": {
+            "type": "integer",
+            "title": "Send Count"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "issued_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "plan",
+          "status",
+          "starts_at",
+          "expires_at",
+          "days_left",
+          "max_sub_partners",
+          "max_users",
+          "covers_sub_partners",
+          "key_open",
+          "key_hint",
+          "redeemed_at",
+          "redeemed_by",
+          "sent_to",
+          "sent_at",
+          "send_count",
+          "note",
+          "issued_by",
+          "created_at",
+          "reason"
+        ],
+        "title": "LicenseOut"
+      },
+      "LicenseOverview": {
+        "properties": {
+          "enforced": {
+            "type": "boolean",
+            "title": "Enforced"
+          },
+          "switch_on": {
+            "type": "boolean",
+            "title": "Switch On"
+          },
+          "config_on": {
+            "type": "boolean",
+            "title": "Config On"
+          },
+          "kpis": {
+            "$ref": "#/components/schemas/LicenseKpis"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LicensePartnerRow"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enforced",
+          "switch_on",
+          "config_on",
+          "kpis",
+          "items"
+        ],
+        "title": "LicenseOverview"
+      },
+      "LicensePartnerDetail": {
+        "properties": {
+          "row": {
+            "$ref": "#/components/schemas/LicensePartnerRow"
+          },
+          "licenses": {
+            "items": {
+              "$ref": "#/components/schemas/LicenseOut"
+            },
+            "type": "array",
+            "title": "Licenses"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/LicenseEventOut"
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "sub_partners": {
+            "items": {
+              "$ref": "#/components/schemas/LicensePartnerRow"
+            },
+            "type": "array",
+            "title": "Sub Partners"
+          },
+          "plan_defaults": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Plan Defaults"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "licenses",
+          "events",
+          "sub_partners",
+          "plan_defaults"
+        ],
+        "title": "LicensePartnerDetail"
+      },
+      "LicensePartnerRow": {
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "title": "Tenant Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "partner",
+              "sub_partner"
+            ],
+            "title": "Level"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "parent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Name"
+          },
+          "account_status": {
+            "type": "string",
+            "title": "Account Status"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "works": {
+            "type": "boolean",
+            "title": "Works"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "license": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LicenseOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "covered_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Covered By"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/LicenseUsage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tenant_id",
+          "name",
+          "code",
+          "level",
+          "parent_id",
+          "parent_name",
+          "account_status",
+          "state",
+          "works",
+          "email",
+          "license",
+          "covered_by",
+          "usage"
+        ],
+        "title": "LicensePartnerRow"
+      },
+      "LicenseUsage": {
+        "properties": {
+          "sub_partners": {
+            "type": "integer",
+            "title": "Sub Partners"
+          },
+          "users": {
+            "type": "integer",
+            "title": "Users"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sub_partners",
+          "users"
+        ],
+        "title": "LicenseUsage"
       },
       "LineForm": {
         "properties": {
@@ -57790,6 +59153,21 @@
         "type": "object",
         "title": "RateValues"
       },
+      "ReasonIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "ReasonIn"
+      },
       "RecipientPage": {
         "properties": {
           "items": {
@@ -57941,6 +59319,47 @@
           "catalogue"
         ],
         "title": "Recosted"
+      },
+      "Redeemed": {
+        "properties": {
+          "partner_name": {
+            "type": "string",
+            "title": "Partner Name"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "plan": {
+            "type": "string",
+            "title": "Plan"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "works": {
+            "type": "boolean",
+            "title": "Works"
+          }
+        },
+        "type": "object",
+        "required": [
+          "partner_name",
+          "number",
+          "plan",
+          "expires_at",
+          "works"
+        ],
+        "title": "Redeemed"
       },
       "Refreshed": {
         "properties": {
@@ -59913,6 +61332,28 @@
         ],
         "title": "ReviewIn"
       },
+      "RevokeIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason",
+          "code"
+        ],
+        "title": "RevokeIn"
+      },
       "RoleForm": {
         "properties": {
           "tenant_id": {
@@ -61074,6 +62515,34 @@
           "two_factor_on"
         ],
         "title": "SecurityState"
+      },
+      "SendIn": {
+        "properties": {
+          "to": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 3,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "To"
+          },
+          "app_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "to"
+        ],
+        "title": "SendIn"
       },
       "SeriesOut": {
         "properties": {
@@ -62480,40 +63949,6 @@
           "from_email"
         ],
         "title": "SettingsForm"
-      },
-      "SettingsIn": {
-        "properties": {
-          "threshold": {
-            "anyOf": [
-              {
-                "type": "number",
-                "minimum": 0.0
-              },
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Threshold"
-          },
-          "currency": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 3,
-                "minLength": 3
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Currency"
-          }
-        },
-        "type": "object",
-        "title": "SettingsIn"
       },
       "SettingsOut": {
         "properties": {
@@ -68998,6 +70433,96 @@
         "type": "object",
         "title": "TenantUpdate"
       },
+      "TermsIn": {
+        "properties": {
+          "plan": {
+            "type": "string",
+            "enum": [
+              "starter",
+              "growth",
+              "enterprise",
+              "custom",
+              "legacy"
+            ],
+            "title": "Plan",
+            "default": "starter"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "no_end": {
+            "type": "boolean",
+            "title": "No End",
+            "default": false
+          },
+          "max_sub_partners": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Sub Partners"
+          },
+          "max_users": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Users"
+          },
+          "covers_sub_partners": {
+            "type": "boolean",
+            "title": "Covers Sub Partners",
+            "default": true
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "title": "TermsIn"
+      },
       "TestResult": {
         "properties": {
           "ok": {
@@ -74610,6 +76135,144 @@
         ],
         "title": "RowIssue"
       },
+      "app__modules__licenses__router__IssueIn": {
+        "properties": {
+          "plan": {
+            "type": "string",
+            "enum": [
+              "starter",
+              "growth",
+              "enterprise",
+              "custom",
+              "legacy"
+            ],
+            "title": "Plan",
+            "default": "starter"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "no_end": {
+            "type": "boolean",
+            "title": "No End",
+            "default": false
+          },
+          "max_sub_partners": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Sub Partners"
+          },
+          "max_users": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Users"
+          },
+          "covers_sub_partners": {
+            "type": "boolean",
+            "title": "Covers Sub Partners",
+            "default": true
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "activate_now": {
+            "type": "boolean",
+            "title": "Activate Now",
+            "default": false
+          },
+          "email_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 254
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email To"
+          },
+          "app_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Url"
+          }
+        },
+        "type": "object",
+        "title": "IssueIn"
+      },
+      "app__modules__licenses__router__SettingsIn": {
+        "properties": {
+          "enforced": {
+            "type": "boolean",
+            "title": "Enforced"
+          },
+          "confirm": {
+            "type": "boolean",
+            "const": true,
+            "title": "Confirm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enforced",
+          "confirm"
+        ],
+        "title": "SettingsIn"
+      },
       "app__modules__mail__router__PreviewOut": {
         "properties": {
           "subject": {
@@ -74632,6 +76295,36 @@
           "text"
         ],
         "title": "PreviewOut"
+      },
+      "app__modules__partners__invoices__IssueIn": {
+        "properties": {
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "title": "IssueIn"
       },
       "app__modules__partners__rates__ActivateIn": {
         "properties": {
@@ -75006,6 +76699,40 @@
           "parent_enabled"
         ],
         "title": "ModuleState"
+      },
+      "app__modules__wallets__router__SettingsIn": {
+        "properties": {
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "title": "SettingsIn"
       }
     }
   }

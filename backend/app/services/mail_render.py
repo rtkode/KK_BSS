@@ -483,6 +483,35 @@ TEMPLATES: tuple[TemplateDef, ...] = (
         (*_COMMON, "withdrawn_by", "partner_name", "quantity", "details", "remarks", "date"),
     ),
     TemplateDef(
+        "partner_license_key",
+        "Partner: license activation key",
+        "Sent by the Super Admin from License Management: the partner's one-time activation key"
+        " and a link to the activation page. Keep {{activation_key}} or {{button}} in the"
+        " message, or the partner can't activate.",
+        "Your {{platform_name}} license key for {{partner_name}}",
+        "# Activate your account\n\nHello, your license **{{license_number}}** for"
+        " **{{partner_name}}** is ready (plan {{plan}}, valid until {{valid_until}}).\n\n"
+        "Your activation key:\n\n{{activation_key}}\n\nThe key works **once**. Open the"
+        " activation page and paste it there, or just use the button. Until it is used, your"
+        " account and the accounts below it can't sign in or sell.\n\nKeep this email private."
+        " Questions? Write to {{support_email}}.\n\n{{button}}",
+        "Activate now",
+        "activate_url",
+        (
+            "name",
+            "email",
+            "platform_name",
+            "account_name",
+            "support_email",
+            "partner_name",
+            "license_number",
+            "plan",
+            "valid_until",
+            "activation_key",
+            "activate_url",
+        ),
+    ),
+    TemplateDef(
         "test",
         "Test message",
         "Sent from the mail settings to check that sending works.",
@@ -497,6 +526,11 @@ TEMPLATES: tuple[TemplateDef, ...] = (
 TEMPLATE_BY_KEY = {t.key: t for t in TEMPLATES}
 
 SAMPLE_VALUES = {
+    "license_number": "LIC-7F3A21C9",
+    "plan": "Growth",
+    "valid_until": "12 Dec 2027",
+    "activation_key": "KKL1-gAAAAABn...example...Qx9",
+    "activate_url": "https://admin.example.com/activate?key=KKL1-example",
     "agent": "Payments",
     "issue": "42% of payments failed at Acme Mobile in the last 60 min",
     "more": "2 more new issues are waiting in the app.",

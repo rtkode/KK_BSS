@@ -1042,6 +1042,281 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/licenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["overview_api_v1_licenses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licenses/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Activity */
+        get: operations["activity_api_v1_licenses_activity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licenses/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Settings */
+        put: operations["settings__api_v1_licenses_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licenses/partners/{tenant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Partner */
+        get: operations["partner_api_v1_licenses_partners__tenant_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licenses/partners/{tenant_id}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue */
+        post: operations["issue_api_v1_licenses_partners__tenant_id__issue_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licenses/{license_id}/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reveal Key */
+        get: operations["reveal_key_api_v1_licenses__license_id__key_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licenses/{license_id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Key */
+        post: operations["send_key_api_v1_licenses__license_id__send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licenses/{license_id}/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rotate */
+        post: operations["rotate_api_v1_licenses__license_id__rotate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licenses/{license_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate */
+        post: operations["activate_api_v1_licenses__license_id__activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licenses/{license_id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suspend */
+        post: operations["suspend_api_v1_licenses__license_id__suspend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licenses/{license_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume */
+        post: operations["resume_api_v1_licenses__license_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licenses/{license_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke */
+        post: operations["revoke_api_v1_licenses__license_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/licenses/{license_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change */
+        patch: operations["change_api_v1_licenses__license_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/licenses/{license_id}/extend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Extend */
+        post: operations["extend_api_v1_licenses__license_id__extend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/license/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Key
+         * @description What a key is for, before using it (nothing changes).
+         */
+        post: operations["check_key_api_v1_license_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/license/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Redeem */
+        post: operations["redeem_api_v1_license_redeem_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/system/database/health": {
         parameters: {
             query?: never;
@@ -13907,6 +14182,11 @@ export interface components {
             /** Error */
             error: string | null;
         };
+        /** ExtendIn */
+        ExtendIn: {
+            /** Days */
+            days: number;
+        };
         /** FactOut */
         FactOut: {
             /** Label */
@@ -14960,12 +15240,13 @@ export interface components {
             /** Can Manage */
             can_manage: boolean;
         };
-        /** IssueIn */
-        IssueIn: {
-            /** Due On */
-            due_on?: string | null;
-            /** Notes */
-            notes?: string | null;
+        /** Issued */
+        Issued: {
+            detail: components["schemas"]["LicensePartnerDetail"];
+            /** Key */
+            key: string | null;
+            /** Emailed */
+            emailed: boolean;
         };
         /** ItemOut */
         ItemOut: {
@@ -15021,6 +15302,31 @@ export interface components {
             started_at: string;
             /** Progress Bytes */
             progress_bytes: number;
+        };
+        /** KeyCheck */
+        KeyCheck: {
+            /** Ok */
+            ok: boolean;
+            /** Code */
+            code?: string | null;
+            /** Partner Name */
+            partner_name?: string | null;
+            /** Plan */
+            plan?: string | null;
+            /** Number */
+            number?: string | null;
+            /** Expires At */
+            expires_at?: string | null;
+        };
+        /** KeyIn */
+        KeyIn: {
+            /** Key */
+            key: string;
+        };
+        /** KeyOut */
+        KeyOut: {
+            /** Key */
+            key: string;
         };
         /**
          * KillImpact
@@ -15284,6 +15590,165 @@ export interface components {
             service_type: string;
             /** Min Available */
             min_available: number;
+        };
+        /** LicenseEventOut */
+        LicenseEventOut: {
+            /** Id */
+            id: string;
+            /** Tenant Id */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string | null;
+            /** License Number */
+            license_number: string | null;
+            /** Action */
+            action: string;
+            /** Actor */
+            actor: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+        };
+        /** LicenseKpis */
+        LicenseKpis: {
+            /** Total */
+            total: number;
+            /** Active */
+            active: number;
+            /** Pending */
+            pending: number;
+            /** Expiring */
+            expiring: number;
+            /** Expired */
+            expired: number;
+            /** Suspended */
+            suspended: number;
+            /** Revoked */
+            revoked: number;
+            /** Covered */
+            covered: number;
+        };
+        /** LicenseOut */
+        LicenseOut: {
+            /** Id */
+            id: string;
+            /** Number */
+            number: string;
+            /** Plan */
+            plan: string;
+            /** Status */
+            status: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** Expires At */
+            expires_at: string | null;
+            /** Days Left */
+            days_left: number | null;
+            /** Max Sub Partners */
+            max_sub_partners: number | null;
+            /** Max Users */
+            max_users: number | null;
+            /** Covers Sub Partners */
+            covers_sub_partners: boolean;
+            /** Key Open */
+            key_open: boolean;
+            /** Key Hint */
+            key_hint: string | null;
+            /** Redeemed At */
+            redeemed_at: string | null;
+            /** Redeemed By */
+            redeemed_by: string | null;
+            /** Sent To */
+            sent_to: string | null;
+            /** Sent At */
+            sent_at: string | null;
+            /** Send Count */
+            send_count: number;
+            /** Note */
+            note: string | null;
+            /** Issued By */
+            issued_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Reason */
+            reason: string | null;
+        };
+        /** LicenseOverview */
+        LicenseOverview: {
+            /** Enforced */
+            enforced: boolean;
+            /** Switch On */
+            switch_on: boolean;
+            /** Config On */
+            config_on: boolean;
+            kpis: components["schemas"]["LicenseKpis"];
+            /** Items */
+            items: components["schemas"]["LicensePartnerRow"][];
+        };
+        /** LicensePartnerDetail */
+        LicensePartnerDetail: {
+            row: components["schemas"]["LicensePartnerRow"];
+            /** Licenses */
+            licenses: components["schemas"]["LicenseOut"][];
+            /** Events */
+            events: components["schemas"]["LicenseEventOut"][];
+            /** Sub Partners */
+            sub_partners: components["schemas"]["LicensePartnerRow"][];
+            /** Plan Defaults */
+            plan_defaults: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        /** LicensePartnerRow */
+        LicensePartnerRow: {
+            /** Tenant Id */
+            tenant_id: string;
+            /** Name */
+            name: string;
+            /** Code */
+            code: string | null;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "partner" | "sub_partner";
+            /** Parent Id */
+            parent_id: string | null;
+            /** Parent Name */
+            parent_name: string | null;
+            /** Account Status */
+            account_status: string;
+            /** State */
+            state: string;
+            /** Works */
+            works: boolean;
+            /** Email */
+            email: string | null;
+            license: components["schemas"]["LicenseOut"] | null;
+            /** Covered By */
+            covered_by: string | null;
+            usage: components["schemas"]["LicenseUsage"];
+        };
+        /** LicenseUsage */
+        LicenseUsage: {
+            /** Sub Partners */
+            sub_partners: number;
+            /** Users */
+            users: number;
         };
         /** LineForm */
         LineForm: {
@@ -17836,6 +18301,11 @@ export interface components {
             /** Voice Mt */
             voice_mt?: number | null;
         };
+        /** ReasonIn */
+        ReasonIn: {
+            /** Reason */
+            reason: string;
+        };
         /** RecipientPage */
         RecipientPage: {
             /** Items */
@@ -17875,6 +18345,19 @@ export interface components {
             /** Changed */
             changed: number;
             catalogue: components["schemas"]["CatalogueDetail"];
+        };
+        /** Redeemed */
+        Redeemed: {
+            /** Partner Name */
+            partner_name: string;
+            /** Number */
+            number: string;
+            /** Plan */
+            plan: string;
+            /** Expires At */
+            expires_at: string | null;
+            /** Works */
+            works: boolean;
         };
         /** Refreshed */
         Refreshed: {
@@ -18427,6 +18910,13 @@ export interface components {
             /** Note */
             note?: string | null;
         };
+        /** RevokeIn */
+        RevokeIn: {
+            /** Reason */
+            reason: string;
+            /** Code */
+            code: string;
+        };
         /** RoleForm */
         RoleForm: {
             /** Tenant Id */
@@ -18753,6 +19243,13 @@ export interface components {
         SecurityState: {
             /** Two Factor On */
             two_factor_on: boolean;
+        };
+        /** SendIn */
+        SendIn: {
+            /** To */
+            to: string;
+            /** App Url */
+            app_url?: string | null;
         };
         /** SeriesOut */
         SeriesOut: {
@@ -19165,13 +19662,6 @@ export interface components {
             from_name?: string | null;
             /** Reply To */
             reply_to?: string | null;
-        };
-        /** SettingsIn */
-        SettingsIn: {
-            /** Threshold */
-            threshold?: number | string | null;
-            /** Currency */
-            currency?: string | null;
         };
         /** SettingsOut */
         SettingsOut: {
@@ -21063,6 +21553,35 @@ export interface components {
             name?: string | null;
             status?: components["schemas"]["TenantStatus"] | null;
         };
+        /** TermsIn */
+        TermsIn: {
+            /**
+             * Plan
+             * @default starter
+             * @enum {string}
+             */
+            plan: "starter" | "growth" | "enterprise" | "custom" | "legacy";
+            /** Starts At */
+            starts_at?: string | null;
+            /** Expires At */
+            expires_at?: string | null;
+            /**
+             * No End
+             * @default false
+             */
+            no_end: boolean;
+            /** Max Sub Partners */
+            max_sub_partners?: number | null;
+            /** Max Users */
+            max_users?: number | null;
+            /**
+             * Covers Sub Partners
+             * @default true
+             */
+            covers_sub_partners: boolean;
+            /** Note */
+            note?: string | null;
+        };
         /** TestResult */
         TestResult: {
             /** Ok */
@@ -22896,6 +23415,54 @@ export interface components {
             /** Messages */
             messages: string[];
         };
+        /** IssueIn */
+        app__modules__licenses__router__IssueIn: {
+            /**
+             * Plan
+             * @default starter
+             * @enum {string}
+             */
+            plan: "starter" | "growth" | "enterprise" | "custom" | "legacy";
+            /** Starts At */
+            starts_at?: string | null;
+            /** Expires At */
+            expires_at?: string | null;
+            /**
+             * No End
+             * @default false
+             */
+            no_end: boolean;
+            /** Max Sub Partners */
+            max_sub_partners?: number | null;
+            /** Max Users */
+            max_users?: number | null;
+            /**
+             * Covers Sub Partners
+             * @default true
+             */
+            covers_sub_partners: boolean;
+            /** Note */
+            note?: string | null;
+            /**
+             * Activate Now
+             * @default false
+             */
+            activate_now: boolean;
+            /** Email To */
+            email_to?: string | null;
+            /** App Url */
+            app_url?: string | null;
+        };
+        /** SettingsIn */
+        app__modules__licenses__router__SettingsIn: {
+            /** Enforced */
+            enforced: boolean;
+            /**
+             * Confirm
+             * @constant
+             */
+            confirm: true;
+        };
         /** PreviewOut */
         app__modules__mail__router__PreviewOut: {
             /** Subject */
@@ -22904,6 +23471,13 @@ export interface components {
             html: string;
             /** Text */
             text: string;
+        };
+        /** IssueIn */
+        app__modules__partners__invoices__IssueIn: {
+            /** Due On */
+            due_on?: string | null;
+            /** Notes */
+            notes?: string | null;
         };
         /** ActivateIn */
         app__modules__partners__rates__ActivateIn: {
@@ -23035,6 +23609,13 @@ export interface components {
             available: boolean;
             /** Parent Enabled */
             parent_enabled: boolean;
+        };
+        /** SettingsIn */
+        app__modules__wallets__router__SettingsIn: {
+            /** Threshold */
+            threshold?: number | string | null;
+            /** Currency */
+            currency?: string | null;
         };
     };
     responses: never;
@@ -25009,6 +25590,521 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DatabaseState"];
+                };
+            };
+        };
+    };
+    overview_api_v1_licenses_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenseOverview"];
+                };
+            };
+        };
+    };
+    activity_api_v1_licenses_activity_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenseEventOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    settings__api_v1_licenses_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__licenses__router__SettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenseOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    partner_api_v1_licenses_partners__tenant_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicensePartnerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    issue_api_v1_licenses_partners__tenant_id__issue_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__licenses__router__IssueIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Issued"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reveal_key_api_v1_licenses__license_id__key_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                license_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_key_api_v1_licenses__license_id__send_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                license_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicensePartnerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rotate_api_v1_licenses__license_id__rotate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                license_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Issued"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activate_api_v1_licenses__license_id__activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                license_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicensePartnerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suspend_api_v1_licenses__license_id__suspend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                license_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicensePartnerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_api_v1_licenses__license_id__resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                license_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicensePartnerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_api_v1_licenses__license_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                license_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevokeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicensePartnerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_api_v1_licenses__license_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                license_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TermsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicensePartnerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    extend_api_v1_licenses__license_id__extend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                license_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtendIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicensePartnerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_key_api_v1_license_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    redeem_api_v1_license_redeem_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Redeemed"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -28182,7 +29278,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["IssueIn"];
+                "application/json": components["schemas"]["app__modules__partners__invoices__IssueIn"];
             };
         };
         responses: {
@@ -30658,7 +31754,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SettingsIn"];
+                "application/json": components["schemas"]["app__modules__wallets__router__SettingsIn"];
             };
         };
         responses: {

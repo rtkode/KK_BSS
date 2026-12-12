@@ -36,6 +36,8 @@ from app.modules.geo.router import router as geo_router
 from app.modules.iam.router import router as iam_router
 from app.modules.inventory.router import router as inventory_router
 from app.modules.inventory.withdrawals import router as inventory_withdrawals_router
+from app.modules.licenses.router import public as license_public_router
+from app.modules.licenses.router import router as licenses_router
 from app.modules.mail.router import router as mail_router
 from app.modules.partner_api.router import (
     PARTNER_API_PREFIX,
@@ -82,6 +84,7 @@ from app.services import (
     db_monitor,
     db_worker,
     geoip,
+    licensing,
     service_monitor,
     sessions,
     view_as,
@@ -213,6 +216,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.store_quote_limiter = RateLimiter(30)
     app.state.store_checkout_limiter = RateLimiter(10)
     app.state.chat_write_limiter = RateLimiter(40)
+    app.state.license_limiter = RateLimiter(10)
+    licensing.CONFIG_ENFORCED = settings.licensing_enforced
 
     if settings.cors_origins:
         app.add_middleware(
@@ -283,6 +288,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         iam_router,
         api_access_router,
         database_router,
+        licenses_router,
+        license_public_router,
         db_admin_router,
         fresh_start_router,
         mail_router,

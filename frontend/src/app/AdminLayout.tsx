@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, CircleHelp, CornerDownLeft, Eye, Languages, LayoutDashboard, LogOut, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen, Palette, Search, ShieldAlert, X } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, CircleHelp, CornerDownLeft, ExternalLink, Eye, KeyRound, Languages, LayoutDashboard, LogOut, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen, Palette, Search, ShieldAlert, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
@@ -28,7 +28,7 @@ const readCollapsed = () => { try { return localStorage.getItem(COLLAPSE_KEY) ==
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 /** This person's own theme and fonts laid over the account's (None: no personal choice).
  * Picking a theme without fonts uses that theme's own fonts. */
-function personalLook(b: Branding | undefined, me: Me | undefined): AppearancePreview | null {
+export function personalLook(b: Branding | undefined, me: Me | undefined): AppearancePreview | null {
   const mine = me?.appearance;
   if (!b || !mine || (!mine.theme && !mine.font_body && !mine.font_heading && !mine.font_color && !mine.menu_color && !mine.menu_weight)) return null;
   return {
@@ -625,6 +625,14 @@ function UserMenu({ me, account, onSignOut, placement, compact, dark }: {
               })}
               <div className="my-1 h-px bg-slate-100" />
               <Link to="/me/appearance" className={POP_ROW} {...plain}><Palette className="h-4 w-4 text-slate-400" />{t("layout.myAppearance")}</Link>
+              {me?.roles.includes("super_admin") && !me.view_as && (
+                <button type="button" data-testid="open-license-manager" className={POP_ROW} {...plain}
+                  onClick={() => { setOpen(false); window.open("/license-manager", "kk-license-manager", "popup,width=1440,height=920"); }}>
+                  <KeyRound className="h-4 w-4 text-slate-400" />
+                  <span className="flex-1 text-left">{t("licenses.menu")}</span>
+                  <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
+                </button>
+              )}
               {me?.permissions.includes(VIEW_AS) && <Link to="/view-as" className={POP_ROW} {...plain}><Eye className="h-4 w-4 text-slate-400" />{t("viewAs.menu")}</Link>}
               {languages.length > 1 && <SubRow id="language" icon={<Languages className="h-4 w-4" />} label={t("language.label")} value={langName(lang)} />}
               <button type="button" className={POP_ROW} {...plain} onClick={() => { setOpen(false); openCenter(true); }}>

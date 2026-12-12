@@ -143,6 +143,12 @@ def create_user(
         raise IamRuleError("A user with this email already exists.")
     if not (password_login or email_login):
         raise IamRuleError("Choose at least one way to sign in.")
+    from app.services import licensing
+
+    try:
+        licensing.check_user_room(db, tenant)
+    except licensing.LicenseError as exc:
+        raise IamRuleError(str(exc)) from None
     password = temporary_password() if password_login else None
     user = User(
         tenant_id=tenant.id,

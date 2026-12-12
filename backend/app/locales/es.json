@@ -96,6 +96,11 @@
         "subject": "{{code}} es su código para borrar datos en {{platform_name}}",
         "body": "# Confirme la limpieza de datos\n\nHola {{name}}, pidió borrar datos en {{platform_name}} para empezar de cero. Escriba este código para confirmarlo:\n\n**`{{code}}`**\n\nSolo funciona una vez y vence en {{minutes}} minutos.\n\nSi no fue usted, no comparta el código: cambie su contraseña y comuníquese de inmediato con {{support_email}}."
       },
+      "partner_license_key": {
+        "subject": "Tu clave de licencia de {{platform_name}} para {{partner_name}}",
+        "body": "# Activa tu cuenta\n\nHola, tu licencia **{{license_number}}** para **{{partner_name}}** está lista (plan {{plan}}, válida hasta {{valid_until}}).\n\nTu clave de activación:\n\n{{activation_key}}\n\nLa clave funciona **una sola vez**. Abre la página de activación y pégala allí, o usa el botón. Hasta que la uses, tu cuenta y las cuentas que dependen de ella no pueden iniciar sesión ni vender.\n\nGuarda este correo en privado. ¿Preguntas? Escribe a {{support_email}}.\n\n{{button}}",
+        "button_label": "Activar ahora"
+      },
       "partner_stock_withdrawn": {
         "subject": "{{withdrawn_by}} ha retirado {{quantity}} SIM de tu stock",
         "body": "# Stock de SIM retirado\n\nHola {{name}}, **{{withdrawn_by}}** ha retirado **{{quantity}}** SIM que seguían disponibles en el stock de {{partner_name}}.\n\n{{details}}\n\nObservaciones:\n\n> {{remarks}}\n\nFecha: {{date}}. Las SIM ya entregadas a clientes no se ven afectadas. ¿Preguntas? Escribe a {{support_email}}.\n\n{{button}}",

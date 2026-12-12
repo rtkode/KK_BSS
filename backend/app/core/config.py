@@ -129,6 +129,9 @@ class Settings(BaseSettings):
     cookie_secure: bool = True
 
     require_mfa_for_super_admin: bool = True
+    # Partners and sub-partners need an active license to work (services/licensing). The Super
+    # Admin can also switch this off in License Management; off here wins.
+    licensing_enforced: bool = True
     login_max_failures: int = 5
     login_lockout_minutes: int = 15
     login_rate_limit_per_minute: int = 20

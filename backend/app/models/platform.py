@@ -68,6 +68,10 @@ class Tenant(TimestampMixin, Base):
     # initials are shown instead). Separate from Branding.logo_file, which starts as a copy of
     # the parent's sign-in logo.
     logo_file: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    # Where the account stands on its license (models/license.py): pending, active, covered,
+    # suspended, revoked; NULL for the platform and resellers, which need none.
+    license_status: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    license_expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
 
 
 class TenantTree(Base):

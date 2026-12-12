@@ -34,7 +34,7 @@ from app.models import AuthSession, Branding, User, UserStatus
 from app.models.base import utcnow
 from app.modules.branding.router import Font, Theme
 from app.modules.view_as.router import ViewAsState, state_of
-from app.services import audit, email_code, login_portal, security, sessions
+from app.services import audit, email_code, licensing, login_portal, security, sessions
 from app.services.login_portal import Portal
 from app.services.tenancy import is_active_chain
 
@@ -293,7 +293,7 @@ def login(
             actor_email=user.email,
         )
         db.commit()
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "account_suspended")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, licensing.blocked_code(db, user.tenant_id))
 
     if needs_rehash(user.password_hash):
         user.password_hash = hash_password(form.password)
@@ -778,7 +778,7 @@ def login_with_code(
     _check_page(db, settings, request, meta, user, page)
     if not is_active_chain(db, user.tenant_id):
         db.commit()
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "account_suspended")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, licensing.blocked_code(db, user.tenant_id))
 
     user.failed_login_count = 0
     user.locked_until = None

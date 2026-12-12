@@ -115,4 +115,8 @@ def is_active_chain(db: Session, tenant_id: uuid.UUID) -> bool:
         .where(TenantTree.descendant_id == tenant_id, Tenant.status != TenantStatus.ACTIVE)
         .limit(1)
     )
-    return suspended is None
+    if suspended is not None:
+        return False
+    from app.services import licensing
+
+    return not (licensing.enforced(db) and licensing.chain_unlicensed(db, tenant_id))
