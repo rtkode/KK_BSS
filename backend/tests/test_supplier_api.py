@@ -273,6 +273,17 @@ class _Sftp(paramiko.SFTPServerInterface):
             out.append(a)
         return out
 
+    def stat(self, path: str) -> Any:
+        return paramiko.SFTPAttributes.from_stat(os.stat(self.root / path.strip("/")))
+
+    lstat = stat
+
+    def open(self, path: str, flags: int, attr: Any) -> Any:
+        """Read only (enough for downloads)."""
+        h = paramiko.SFTPHandle(flags)
+        h.readfile = (self.root / path.strip("/")).open("rb")  # type: ignore[attr-defined]
+        return h
+
 
 @pytest.fixture
 def sftp_server(tmp_path: Path) -> Iterator[tuple[int, str]]:

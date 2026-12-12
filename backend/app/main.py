@@ -65,6 +65,7 @@ from app.modules.storefronts.builder import router as storefront_builder_router
 from app.modules.storefronts.public import router as store_public_router
 from app.modules.storefronts.router import router as storefronts_router
 from app.modules.suppliers.api_console import router as supplier_api_router
+from app.modules.suppliers.cdr import router as supplier_cdr_router
 from app.modules.suppliers.charges import router as supplier_charges_router
 from app.modules.suppliers.rates import router as supplier_rates_router
 from app.modules.suppliers.router import router as suppliers_router
@@ -81,6 +82,7 @@ from app.modules.view_as.router import router as view_as_router
 from app.modules.wallets.router import router as wallets_router
 from app.services import (
     automation,
+    cdr_import,
     db_monitor,
     db_worker,
     geoip,
@@ -181,7 +183,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.automation_worker and settings.app_env != "test" and app.state.db_config:
             agents = automation.Worker(app.state, settings)
             agents.start()
+        cdr = None
+        if settings.cdr_worker and settings.app_env != "test" and app.state.db_config:
+            cdr = cdr_import.Worker(app.state, settings)
+            cdr.start()
         yield
+        if cdr is not None:
+            cdr.shutdown()
         if agents is not None:
             agents.shutdown()
         if monitor is not None:
@@ -315,6 +323,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         s2p_router,
         suppliers_router,
         supplier_api_router,
+        supplier_cdr_router,
         inventory_router,
         inventory_withdrawals_router,
         dashboard_router,

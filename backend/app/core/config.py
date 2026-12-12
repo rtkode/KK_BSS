@@ -101,6 +101,8 @@ class Settings(BaseSettings):
     service_worker: bool = True
     # Runs the automation agents on their schedule (Automation module).
     automation_worker: bool = True
+    # Scheduled CDR syncs from suppliers' sFTP servers (app/services/cdr_import.py).
+    cdr_worker: bool = True
     anthropic_api_key: SecretStr | None = None
 
     # Tata Communications MOVE (Suppliers > API console, "Tata Communications MOVE" integration).

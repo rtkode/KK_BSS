@@ -8,8 +8,9 @@ The server's host key is checked against the "host_key_fingerprint" setting when
 saved (SHA256:..., as `ssh-keygen -lf` prints it). Without one, the test shows the
 fingerprint it saw so it can be saved, and later connections must match it.
 
-Reading and loading the files themselves is a later step; here the connection can be tested
-and the waiting files listed.
+A sync (app/services/cdr_import.py) downloads new files into the connection's local folder
+("local_folder" setting) with download_new(), then reads them into usage_records. The schedule
+("sync_every", minutes) is run by the CDR worker; "Sync now" runs it by hand.
 """
 
 from __future__ import annotations
@@ -56,6 +57,10 @@ def _load_key(text: str, passphrase: str | None) -> Any:
     raise SupplierApiError("The private key could not be read (OpenSSH or PEM format).")
 
 
+# "" = off; otherwise minutes between scheduled syncs.
+SYNC_EVERY = ("", "15", "60", "360", "720", "1440")
+
+
 class SftpAdapter(SupplierAdapter):
     key = "sftp"
     name = "sFTP (usage files)"
@@ -67,6 +72,13 @@ class SftpAdapter(SupplierAdapter):
               help="The server's key. Leave empty to see it on the first test, then save it."),
         Param("file_pattern", "File name contains", placeholder="CDRTrafficDetail",
               help="Only files whose name contains this are listed."),
+        Param("local_folder", "Local folder", placeholder="/var/kkbss/cdr/supplier",
+              help="Folder on the server the CDR files are downloaded to, then read into the "
+                   "database. Empty: the instance folder's cdr/<supplier code>."),
+        Param("sync_every", "Sync every", "select", options=SYNC_EVERY,
+              help="Download and import new files on a schedule (minutes). Off: by hand only."),
+        Param("data_unit", "Data volume unit", "select", options=("bytes", "KB", "MB"),
+              help="Unit of a data column that does not say it (bytes, KB or MB)."),
     )  # fmt: skip
 
     def _target(self) -> tuple[str, int, str]:
@@ -197,3 +209,42 @@ class SftpAdapter(SupplierAdapter):
         ex.response_body = {"files": len(files)}
         return {"_message": f"{len(files)} file(s) in {folder}.", "folder": folder,
                 "files": files}  # fmt: skip
+
+    def download_new(
+        self, dest: Any, known: dict[str, int], limit: int = 500
+    ) -> tuple[int, list[dict[str, Any]]]:
+        """Download the files of the folder not in `known` ({name: size}, or a file whose size
+        changed) into `dest` (a pathlib.Path). Each lands as <name>.part and is renamed when
+        complete, so a half-copied file is never read. Returns (files found, downloaded:
+        [{"name", "size", "modified", "remote_path", "local_path"}]). Files on the server are
+        never changed or removed."""
+        transport, client, ex, folder = self._open("Download new files")
+        got: list[dict[str, Any]] = []
+        try:
+            files = self._list(client, folder, 100_000)
+            todo = [f for f in files if known.get(f["name"]) != f["size"]]
+            todo.sort(key=lambda f: f["modified"])  # oldest first
+            for f in todo[:limit]:
+                name = safe_name(f["name"])
+                if not name:
+                    continue
+                remote = f"{folder.rstrip('/')}/{f['name']}"
+                part = dest / f"{name}.part"
+                client.get(remote, str(part))
+                final = dest / name
+                part.replace(final)
+                got.append({**f, "remote_path": remote, "local_path": str(final)})
+        except OSError as exc:
+            ex.error = f"Could not download from {folder}: {exc}"
+            raise SupplierApiError(ex.error) from exc
+        finally:
+            client.close()
+            transport.close()
+        ex.response_body = {"found": len(files), "downloaded": [g["name"] for g in got][:50]}
+        return len(files), got
+
+
+def safe_name(name: str) -> str:
+    """A remote file name usable in the local folder: no folders, no leading dots."""
+    base = name.replace("\\", "/").rsplit("/", 1)[-1].strip().lstrip(".")
+    return "".join(ch for ch in base if ch.isprintable() and ch not in '<>:"|?*')[:200]
