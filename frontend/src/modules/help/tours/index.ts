@@ -22,7 +22,7 @@ export const TOURS: Tour[] = [
   CS.serviceFlows, CS.serviceFlowEditor, CS.tickets, CS.supportReports, CS.supportSettings,
   A.automationAgents, A.automationIssues, A.automationSettings,
   P.countries, P.regions, P.destinationRates, P.gateways,
-  S.addSupplier, S.suppliersPage, S.supplierOverview, S.supplierRates, S.rateCardsPage, S.comparePage, S.apiConsole, S.s2pPage,
+  S.addSupplier, S.suppliersPage, S.supplierOverview, S.supplierRates, S.rateCardsPage, S.comparePage, S.apiConsole, S.cdrFiles, S.s2pPage,
   S.inventoryPage,
   P.apiKeys, P.audit, P.viewAs,
   P.settingsHome, P.users, P.roles, P.appearance, P.branding, P.mail, P.security, P.database, P.menu, P.myAppearance,

@@ -1685,7 +1685,9 @@
     "My rate card": "Mi tarifa",
     "The prices you pay for data, SMS and voice": "Los precios que pagas por datos, SMS y voz",
     "Invoices": "Facturas",
-    "Invoices to the partners below you, from their rate cards and fixed charges, and the invoices you received": "Facturas a tus socios, según sus tarifas y cargos fijos, y las facturas que recibiste"
+    "Invoices to the partners below you, from their rate cards and fixed charges, and the invoices you received": "Facturas a tus socios, según sus tarifas y cargos fijos, y las facturas que recibiste",
+    "CDR files": "Archivos CDR",
+    "Usage files fetched from suppliers' sFTP servers": "Archivos de uso traídos de los servidores sFTP de los proveedores"
   },
   "server": {
     "Unknown language.": "Idioma desconocido.",
@@ -2907,6 +2909,31 @@
       "pendingReplaces": "Sus tarifas sustituyen las tarifas actuales del proveedor como nueva versión en borrador al guardar este paso (lo has confirmado).",
       "replacesList_one": "{count} de los {total} países seleccionados ahora no está en la hoja y se quitará de la lista. Tras importar, la lista son exactamente los países de la hoja.",
       "replacesList_other": "{count} de los {total} países seleccionados ahora no están en la hoja y se quitarán de la lista. Tras importar, la lista son exactamente los países de la hoja."
+    },
+    "cdr": {
+      "title": "Archivos CDR: carpeta local y sincronización",
+      "intro": "Los archivos de uso nuevos de este servidor sFTP se descargan a la carpeta local y después se leen en la base de datos. Los archivos se quedan en la carpeta como copia original; un archivo o registro nunca se importa dos veces.",
+      "localFolder": "Carpeta local",
+      "localFolderHint": "Una carpeta del servidor donde corre la plataforma. Vacía: cdr/<código del proveedor> en la carpeta de la instancia.",
+      "syncEvery": "Sincronizar según horario",
+      "every": {
+        "off": "Desactivado (solo Sincronizar ahora)",
+        "minutes": "Cada {n} minutos",
+        "hours": "Cada {n} horas",
+        "days": "Cada {n} días"
+      },
+      "saveFirst": "Guarda este paso para ver la carpeta y sincronizarla.",
+      "folder": "Carpeta:",
+      "folderDefault": "Carpeta (predeterminada):",
+      "folderMade": "aún no existe, se crea en la primera sincronización",
+      "folderReadOnly": "el servidor no puede escribir aquí",
+      "never": "Aún sin sincronizar.",
+      "lastManual": "Sincronizado a mano {when}:",
+      "lastScheduled": "Sincronizado por horario {when}:",
+      "counts": "{files} archivos leídos, {records} registros, {unmatched} sin SIM correspondiente",
+      "failedFiles": "{n} con error",
+      "open": "Ver archivos CDR",
+      "syncNow": "Sincronizar ahora"
     }
   },
   "inventory": {
@@ -9310,6 +9337,28 @@
             "body": "Una fila por país o red. Busca una o descarga la tarifa en Excel o CSV. Solo la cuenta superior puede cambiarla."
           }
         }
+      },
+      "cdrFiles": {
+        "title": "Archivos CDR de proveedores",
+        "summary": "Sincroniza archivos de uso por sFTP y revisa lo leído.",
+        "steps": {
+          "intro": {
+            "title": "Archivos CDR",
+            "body": "Los proveedores dejan archivos de uso (CDR) en su servidor sFTP. Cada sincronización descarga los nuevos a la carpeta local de la conexión y los lee en la base de datos."
+          },
+          "connections": {
+            "title": "Cada conexión sFTP",
+            "body": "Su carpeta local, horario y última sincronización. Sincronizar ahora trae y lee archivos nuevos; Leer carpeta local solo lee los que ya están en la carpeta."
+          },
+          "files": {
+            "title": "Archivos",
+            "body": "Cada archivo traído, con cuántos registros se añadieron, ya existían o eran erróneos. Abre un archivo con error para ver el motivo e importarlo de nuevo."
+          },
+          "records": {
+            "title": "Registros de uso",
+            "body": "Una fila por sesión de datos, llamada o SMS, asociada a una SIM por ICCID, IMSI o MSISDN. Los que no tienen SIM deben revisarse antes de facturar."
+          }
+        }
       }
     }
   },
@@ -12794,5 +12843,80 @@
     "signinTitle": "Bienvenido de nuevo",
     "signinSafe": "Tu acceso es privado y seguro",
     "needHelp": "¿Necesitas ayuda?"
+  },
+  "cdrFiles": {
+    "title": "Archivos CDR",
+    "subtitle": "Archivos de uso traídos de los servidores sFTP de los proveedores a la carpeta local de cada conexión, y los registros leídos de ellos.",
+    "none": "Ningún proveedor tiene aún una conexión sFTP. Añade una en el paso de conexiones API de un proveedor.",
+    "connections": "Conexiones sFTP",
+    "all": "Todos",
+    "inactive": "Inactiva",
+    "settings": "Ajustes sFTP",
+    "schedule": "Horario: {every}",
+    "next": "próxima {when}",
+    "count": {
+      "imported": "Archivos leídos",
+      "failed": "Con error",
+      "records": "Registros",
+      "unmatched": "Sin SIM"
+    },
+    "readLocal": "Leer carpeta local",
+    "readLocalHint": "Lee los archivos que ya están en la carpeta local (copiados a mano o por otra herramienta) sin contactar con el servidor.",
+    "history": "Últimas {n} sincronizaciones",
+    "historyTitle": "Sincronizaciones de {name}",
+    "tabs": {
+      "files": "Archivos",
+      "records": "Registros de uso"
+    },
+    "search": "Nombre del archivo",
+    "status": "Estado",
+    "fileStatus": {
+      "imported": "Importado",
+      "failed": "Con error",
+      "downloaded": "En espera",
+      "duplicate": "Igual a otro"
+    },
+    "source": {
+      "sftp": "desde sFTP",
+      "local": "encontrado en la carpeta"
+    },
+    "file": "Archivo",
+    "records": "Registros",
+    "bad": "Líneas erróneas",
+    "fetched": "Traído",
+    "read": "Leído",
+    "dupes": "{n} ya existían",
+    "unmatchedN": "{n} sin SIM",
+    "seeRecords": "Registros",
+    "noFiles": "Aún no hay archivos.",
+    "summary": "{total} líneas: {added} añadidas, {dupes} ya existían, {bad} erróneas, {unmatched} sin SIM correspondiente.",
+    "localPath": "Copia local",
+    "remotePath": "En el servidor",
+    "badLines": "Líneas no leídas",
+    "line": "Línea {n}",
+    "importAgain": "Importar de nuevo",
+    "importAgainHint": "Corrige el archivo en la carpeta local (o pide al proveedor que lo reenvíe) y vuelve a importarlo. Los registros ya importados se omiten.",
+    "oneFile": "Un archivo",
+    "allFiles": "Ver todos los archivos",
+    "searchSim": "ICCID, IMSI o MSISDN",
+    "type": "Tipo",
+    "sim": "SIM",
+    "matched": "Con SIM",
+    "unmatched": "Sin SIM correspondiente",
+    "when": "Inicio (UTC)",
+    "usageCol": "Uso",
+    "where": "País · red",
+    "recordId": "Registro del proveedor",
+    "usage": {
+      "data": "Datos",
+      "voice": "Voz",
+      "sms": "SMS"
+    },
+    "secs": "{n} s",
+    "smsN": "{n} SMS",
+    "noRecords": "No hay registros de uso.",
+    "shown": "{from}–{to} de {total}",
+    "prev": "Anterior",
+    "next2": "Siguiente"
   }
 }

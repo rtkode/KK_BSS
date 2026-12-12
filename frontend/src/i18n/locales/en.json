@@ -2635,6 +2635,31 @@
       "pendingReplaces": "Its rates replace this supplier's current rates as a new draft version when you save this step (you confirmed this).",
       "replacesList_one": "{count} of the {total} countries selected now isn't in the sheet and will be taken off the list. After the import, the list is exactly the sheet's countries.",
       "replacesList_other": "{count} of the {total} countries selected now aren't in the sheet and will be taken off the list. After the import, the list is exactly the sheet's countries."
+    },
+    "cdr": {
+      "title": "CDR files: local folder and sync",
+      "intro": "New usage files on this sFTP server are downloaded to the local folder, then read into the database. Files stay in the folder as the raw copy; a file or record is never imported twice.",
+      "localFolder": "Local folder",
+      "localFolderHint": "A folder on the server running the platform. Empty: the instance folder's cdr/<supplier code>.",
+      "syncEvery": "Sync on a schedule",
+      "every": {
+        "off": "Off (Sync now only)",
+        "minutes": "Every {n} minutes",
+        "hours": "Every {n} hours",
+        "days": "Every {n} days"
+      },
+      "saveFirst": "Save this step to see the folder and sync it.",
+      "folder": "Folder:",
+      "folderDefault": "Folder (default):",
+      "folderMade": "not there yet, made on the first sync",
+      "folderReadOnly": "the server can't write here",
+      "never": "Not synced yet.",
+      "lastManual": "Synced by hand {when}:",
+      "lastScheduled": "Synced on schedule {when}:",
+      "counts": "{files} files read, {records} records, {unmatched} with no matching SIM",
+      "failedFiles": "{n} failed",
+      "open": "See CDR files",
+      "syncNow": "Sync now"
     }
   },
   "inventory": {
@@ -9038,6 +9063,28 @@
             "body": "One row per country or network. Search to find one, or download the card as Excel or CSV. Only the account above you can change it."
           }
         }
+      },
+      "cdrFiles": {
+        "title": "CDR files from suppliers",
+        "summary": "Sync usage files over sFTP and check what was read.",
+        "steps": {
+          "intro": {
+            "title": "CDR files",
+            "body": "Suppliers drop usage files (CDRs) on their sFTP server. Each sync downloads new ones to the connection's local folder and reads them into the database."
+          },
+          "connections": {
+            "title": "Each sFTP connection",
+            "body": "Its local folder, schedule and last sync. Sync now fetches and reads new files; Read local folder only reads files already in the folder."
+          },
+          "files": {
+            "title": "Files",
+            "body": "Every file fetched, with how many records were added, already there or bad. Open a failed file to see why and import it again."
+          },
+          "records": {
+            "title": "Usage records",
+            "body": "One row per data session, call or SMS, matched to a SIM by ICCID, IMSI or MSISDN. Unmatched ones need checking before billing."
+          }
+        }
       }
     }
   },
@@ -12221,5 +12268,80 @@
     "signinTitle": "Welcome back",
     "signinSafe": "Your sign-in is private and safe",
     "needHelp": "Need help?"
+  },
+  "cdrFiles": {
+    "title": "CDR files",
+    "subtitle": "Usage files fetched from suppliers' sFTP servers into each connection's local folder, and the records read from them.",
+    "none": "No supplier has an sFTP connection yet. Add one on a supplier's API connections step.",
+    "connections": "sFTP connections",
+    "all": "All",
+    "inactive": "Inactive",
+    "settings": "sFTP settings",
+    "schedule": "Schedule: {every}",
+    "next": "next {when}",
+    "count": {
+      "imported": "Files read",
+      "failed": "Failed",
+      "records": "Records",
+      "unmatched": "No SIM"
+    },
+    "readLocal": "Read local folder",
+    "readLocalHint": "Read files already in the local folder (copied there by hand or another tool) without contacting the server.",
+    "history": "Last {n} syncs",
+    "historyTitle": "Syncs of {name}",
+    "tabs": {
+      "files": "Files",
+      "records": "Usage records"
+    },
+    "search": "File name",
+    "status": "Status",
+    "fileStatus": {
+      "imported": "Imported",
+      "failed": "Failed",
+      "downloaded": "Waiting",
+      "duplicate": "Same as another"
+    },
+    "source": {
+      "sftp": "from sFTP",
+      "local": "found in folder"
+    },
+    "file": "File",
+    "records": "Records",
+    "bad": "Bad lines",
+    "fetched": "Fetched",
+    "read": "Read",
+    "dupes": "{n} already there",
+    "unmatchedN": "{n} no SIM",
+    "seeRecords": "Records",
+    "noFiles": "No files yet.",
+    "summary": "{total} lines: {added} added, {dupes} already there, {bad} bad, {unmatched} with no matching SIM.",
+    "localPath": "Local copy",
+    "remotePath": "On the server",
+    "badLines": "Lines not read",
+    "line": "Line {n}",
+    "importAgain": "Import again",
+    "importAgainHint": "Fix the file in the local folder (or ask the supplier to resend it), then import it again. Records already imported are skipped.",
+    "oneFile": "One file",
+    "allFiles": "Show all files",
+    "searchSim": "ICCID, IMSI or MSISDN",
+    "type": "Type",
+    "sim": "SIM",
+    "matched": "Matched to a SIM",
+    "unmatched": "No matching SIM",
+    "when": "Started (UTC)",
+    "usageCol": "Usage",
+    "where": "Country · network",
+    "recordId": "Supplier record",
+    "usage": {
+      "data": "Data",
+      "voice": "Voice",
+      "sms": "SMS"
+    },
+    "secs": "{n} s",
+    "smsN": "{n} SMS",
+    "noRecords": "No usage records.",
+    "shown": "{from}–{to} of {total}",
+    "prev": "Previous",
+    "next2": "Next"
   }
 }
