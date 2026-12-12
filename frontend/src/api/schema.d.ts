@@ -5696,6 +5696,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/usage/customers/{customer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Customer Usage
+         * @description The usage on the customer's SIMs in the period (default the last 30 days), with the
+         *     latest 100 records.
+         */
+        get: operations["customer_usage_api_v1_usage_customers__customer_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/usage/accounts/{tenant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Account Usage
+         * @description The usage on SIMs the account holds (and, by default, the accounts below it hold), in the
+         *     period (default the last 30 days), with a line per account.
+         */
+        get: operations["account_usage_api_v1_usage_accounts__tenant_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inventory/options": {
         parameters: {
             query?: never;
@@ -8793,6 +8835,17 @@ export interface components {
             entries: components["schemas"]["TokenEntryOut"][];
             /** Top Ups */
             top_ups: components["schemas"]["TokenTopUpOut"][];
+        };
+        /** AccountUsage */
+        AccountUsage: {
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Name */
+            name: string;
+            usage: components["schemas"]["UsageOut"];
         };
         /** ActionOut */
         ActionOut: {
@@ -13133,6 +13186,13 @@ export interface components {
              */
             refresh_costs: boolean;
         };
+        /** CostOut */
+        CostOut: {
+            /** Currency */
+            currency: string;
+            /** Amount */
+            amount: string;
+        };
         /** CountOut */
         CountOut: {
             /** Count */
@@ -13290,6 +13350,19 @@ export interface components {
             rates: components["schemas"]["UnitRates"];
             /** Networks */
             networks: number;
+        };
+        /** CountryUsage */
+        CountryUsage: {
+            /** Country Iso2 */
+            country_iso2: string | null;
+            /** Records */
+            records: number;
+            /** Bytes Total */
+            bytes_total: number;
+            /** Seconds */
+            seconds: number;
+            /** Sms */
+            sms: number;
         };
         /** Counts */
         Counts: {
@@ -14533,6 +14606,7 @@ export interface components {
             downloaded_at: string | null;
             /** Imported At */
             imported_at: string | null;
+            usage?: components["schemas"]["UsageOut"] | null;
         };
         /** FilesPage */
         FilesPage: {
@@ -19470,6 +19544,7 @@ export interface components {
             message: string | null;
             /** Actor Email */
             actor_email: string | null;
+            usage?: components["schemas"]["UsageOut"] | null;
         };
         /** RunningOut */
         RunningOut: {
@@ -23025,6 +23100,90 @@ export interface components {
             discount: number;
             /** Revenue */
             revenue: number;
+        };
+        /** UsageLine */
+        UsageLine: {
+            /** Id */
+            id: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Usage Type */
+            usage_type: string;
+            /** Iccid */
+            iccid: string | null;
+            /** Country Iso2 */
+            country_iso2: string | null;
+            /** Network */
+            network: string | null;
+            /** Bytes Total */
+            bytes_total: number;
+            /** Seconds */
+            seconds: number;
+            /** Events */
+            events: number;
+            /** Customer Service Id */
+            customer_service_id: string | null;
+            /** Plan Name */
+            plan_name?: string | null;
+        };
+        /**
+         * UsageOut
+         * @description Usage summed: data (actual bytes), call seconds, SMS. cost: the supplier's charge or its
+         *     rate card, by currency (platform pages only); unpriced: records with neither.
+         */
+        UsageOut: {
+            /** Records */
+            records: number;
+            /** Unmatched */
+            unmatched: number;
+            /** Bytes Total */
+            bytes_total: number;
+            /** Seconds */
+            seconds: number;
+            /** Sms */
+            sms: number;
+            /**
+             * Cost
+             * @default []
+             */
+            cost: components["schemas"]["CostOut"][];
+            /**
+             * Unpriced
+             * @default 0
+             */
+            unpriced: number;
+            /**
+             * Countries
+             * @default []
+             */
+            countries: components["schemas"]["CountryUsage"][];
+        };
+        /** UsageView */
+        UsageView: {
+            /**
+             * Day From
+             * Format: date
+             */
+            day_from: string;
+            /**
+             * Day To
+             * Format: date
+             */
+            day_to: string;
+            usage: components["schemas"]["UsageOut"];
+            /**
+             * Lines
+             * @default []
+             */
+            lines: components["schemas"]["UsageLine"][];
+            /**
+             * Accounts
+             * @default []
+             */
+            accounts: components["schemas"]["AccountUsage"][];
         };
         /** UserCreate */
         UserCreate: {
@@ -35120,6 +35279,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DailyOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    customer_usage_api_v1_usage_customers__customer_id__get: {
+        parameters: {
+            query?: {
+                day_from?: string | null;
+                day_to?: string | null;
+            };
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    account_usage_api_v1_usage_accounts__tenant_id__get: {
+        parameters: {
+            query?: {
+                day_from?: string | null;
+                day_to?: string | null;
+                /** @description Include the accounts below it */
+                below?: boolean;
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageView"];
                 };
             };
             /** @description Validation Error */

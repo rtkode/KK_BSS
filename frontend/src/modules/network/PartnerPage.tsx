@@ -20,6 +20,7 @@ import { AccessEditor, SupplierPicker, accessDirty, accessOf, type AccessValue }
 import { PartnerLogo, PartnerStatus, partnerKeys, tierOf, usePartner, type Partner } from "./partners";
 import { OnboardingPanel } from "./OnboardingPanel";
 import { useSupplierSave } from "./supplierRemoval";
+import { AccountUsagePanel } from "@/modules/usage/usage";
 import { PartnerInvoices } from "./PartnerInvoices";
 import { PartnerRatesPanel } from "./PartnerRatesPanel";
 import { HUB_GROUPS, PartnerHub } from "./PartnerHub";
@@ -33,7 +34,7 @@ import { TokenPanel } from "@/modules/tokens/TokensPage";
 import { LayoutThumb } from "@/app/simple/LayoutThumb";
 import type { Layout } from "@/app/simple/simple";
 
-const TABS = ["overview", "details", "access", "suppliers", "rates", "invoices", "catalogues", "promotions", "storefront", "customers", "payments", "wallet", "tokens", "stock", "network", "users", "api"] as const;
+const TABS = ["overview", "details", "access", "suppliers", "rates", "invoices", "usage", "catalogues", "promotions", "storefront", "customers", "payments", "wallet", "tokens", "stock", "network", "users", "api"] as const;
 type Tab = (typeof TABS)[number];
 
 export function PartnerPage() {
@@ -66,7 +67,7 @@ export function PartnerPage() {
   if (!p) return null;
   const parentType = p.path.length > 1 ? undefined : null;
   const tier = p.type === "platform" ? "platform" : tierOf(p.type, p.parent_name && parentType === undefined ? guessParentType(p) : null);
-  const tabs = TABS.filter((x) => (x !== "stock" || p.rights.allocate || p.stock.length > 0) && (x !== "network" || p.type !== "reseller") && (x !== "access" && x !== "suppliers" && x !== "rates" ? true : p.type !== "platform") && (x !== "rates" || p.depth > 0) && (x !== "invoices" || (p.depth > 0 && p.type !== "platform")) && (x !== "catalogues" || (p.type !== "platform" && !!me?.permissions.includes("catalogue.view"))) && (x !== "promotions" || (p.type !== "platform" && !!me?.permissions.includes("promo.view"))) && (x !== "storefront" || (p.type !== "platform" && !!me?.permissions.includes("storefront.view"))) && (x !== "customers" || (p.type !== "platform" && !!me?.permissions.includes("customers.view"))) && (x !== "payments" || (p.type !== "platform" && !!me?.permissions.includes("payments.view"))) && (x !== "wallet" || (p.type !== "platform" && p.profile?.billing_model === "wallet" && !!me?.permissions.includes("wallet.view"))) && (x !== "tokens" || (p.type !== "platform" && !!me?.permissions.includes("tokens.view"))));
+  const tabs = TABS.filter((x) => (x !== "stock" || p.rights.allocate || p.stock.length > 0) && (x !== "network" || p.type !== "reseller") && (x !== "access" && x !== "suppliers" && x !== "rates" ? true : p.type !== "platform") && (x !== "rates" || p.depth > 0) && (x !== "invoices" || (p.depth > 0 && p.type !== "platform")) && (x !== "usage" || p.type !== "platform") && (x !== "catalogues" || (p.type !== "platform" && !!me?.permissions.includes("catalogue.view"))) && (x !== "promotions" || (p.type !== "platform" && !!me?.permissions.includes("promo.view"))) && (x !== "storefront" || (p.type !== "platform" && !!me?.permissions.includes("storefront.view"))) && (x !== "customers" || (p.type !== "platform" && !!me?.permissions.includes("customers.view"))) && (x !== "payments" || (p.type !== "platform" && !!me?.permissions.includes("payments.view"))) && (x !== "wallet" || (p.type !== "platform" && p.profile?.billing_model === "wallet" && !!me?.permissions.includes("wallet.view"))) && (x !== "tokens" || (p.type !== "platform" && !!me?.permissions.includes("tokens.view"))));
   const tab: Tab = (tabs as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "overview";
   const pr = p.profile;
 
@@ -156,6 +157,7 @@ export function PartnerPage() {
       {tab === "suppliers" && <SuppliersTab p={p} onSaved={onSaved} />}
       {tab === "rates" && <PartnerRatesPanel p={p} />}
       {tab === "invoices" && <PartnerInvoices tenantId={p.id} name={p.name} />}
+      {tab === "usage" && <AccountUsagePanel tenantId={p.id} />}
       {tab === "catalogues" && <AccountCatalogues tenantId={p.id} embedded />}
       {tab === "promotions" && <AccountPromotions tenantId={p.id} />}
       {tab === "storefront" && <ShopPanels tenantId={p.id} />}

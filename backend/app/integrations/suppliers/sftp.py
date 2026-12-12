@@ -74,7 +74,8 @@ class SftpAdapter(SupplierAdapter):
               help="Only files whose name contains this are listed."),
         Param("local_folder", "Local folder", placeholder="/var/kkbss/cdr/supplier",
               help="Folder on the server the CDR files are downloaded to, then read into the "
-                   "database. Empty: the instance folder's cdr/<supplier code>."),
+                   "database. Each supplier needs its own. Empty: the instance folder's "
+                   "cdr/<supplier code>."),
         Param("sync_every", "Sync every", "select", options=SYNC_EVERY,
               help="Download and import new files on a schedule (minutes). Off: by hand only."),
         Param("move_to", "Move downloaded files to", placeholder="CDR/processed",

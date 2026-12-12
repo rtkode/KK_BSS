@@ -78,6 +78,7 @@ from app.modules.system.router import router as system_router
 from app.modules.system.security_router import router as security_router
 from app.modules.tenants.router import router as tenants_router
 from app.modules.tokens.router import router as tokens_router
+from app.modules.usage.router import router as usage_router
 from app.modules.view_as.router import router as view_as_router
 from app.modules.wallets.router import router as wallets_router
 from app.services import (
@@ -324,6 +325,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         suppliers_router,
         supplier_api_router,
         supplier_cdr_router,
+        usage_router,
         inventory_router,
         inventory_withdrawals_router,
         dashboard_router,
