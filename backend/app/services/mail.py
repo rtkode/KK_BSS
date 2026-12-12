@@ -428,6 +428,7 @@ class Outgoing:
     message: EmailMessage | None
     conn: Connection | None
     skip_reason: str | None
+    failed: bool = False  # skip_reason is an error, not a choice (logged as failed)
 
 
 def prepare(
@@ -474,7 +475,7 @@ def prepare(
 
 def deliver(database: Database, out: Outgoing) -> None:
     """Send (or skip) and write the log row. Never raises: runs after the response."""
-    status, error = "skipped", out.skip_reason
+    status, error = ("failed" if out.failed else "skipped"), out.skip_reason
     if out.message is not None and out.conn is not None:
         try:
             send_message(out.conn, out.message)
@@ -529,8 +530,24 @@ def notify(
                 values={**(values or {}), "name": name},
                 fallback_url=fallback_url,
             )
-        except Exception:
+        except Exception as exc:
             log.exception("Could not prepare email %s", key)
+            # Leave a trace in the mail log, so a message that never went out shows up there.
+            schedule(
+                deliver,
+                database,
+                Outgoing(
+                    tenant_id,
+                    None,
+                    key,
+                    email,
+                    key,
+                    None,
+                    None,
+                    f"could not prepare: {exc}"[:400],
+                    failed=True,
+                ),
+            )
             continue
         schedule(deliver, database, out)
         queued += out.message is not None

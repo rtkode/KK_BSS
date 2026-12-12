@@ -24,6 +24,7 @@ import { AccountUsagePanel } from "@/modules/usage/usage";
 import { PartnerInvoices } from "./PartnerInvoices";
 import { PartnerRatesPanel } from "./PartnerRatesPanel";
 import { HUB_GROUPS, PartnerHub } from "./PartnerHub";
+import { SignInPanel } from "./SignInPanel";
 import { AccountCustomers } from "@/modules/customers/CustomersPage";
 import { AccountCatalogues } from "@/modules/catalogues/CataloguesPage";
 import { AccountPromotions } from "@/modules/promotions/PromotionsPage";
@@ -124,6 +125,7 @@ export function PartnerPage() {
       {/* The hub: what is still left to onboard comes first, then one action widget per area of
           the partner's business. Every other tab opens from a widget and leads back here. */}
       {tab === "overview" && <OnboardingPanel className="mb-5" p={p} tabs={tabs} goTab={(x) => setParams({ tab: x })} />}
+      {tab === "overview" && <SignInPanel className="mb-5" p={p} />}
       {tab === "overview" && <PartnerHub p={p} tabs={tabs} goTab={(x) => setParams({ tab: x })} />}
 
       {/* Inside an area: back to the hub, and the other areas in their three groups to hop across. */}
@@ -167,6 +169,7 @@ export function PartnerPage() {
       {tab === "tokens" && <TokenPanel tenantId={p.id} />}
       {tab === "stock" && <StockTab p={p} onSaved={onSaved} />}
       {tab === "network" && <NetworkTab p={p} />}
+      {tab === "users" && <SignInPanel className="mb-5" p={p} open />}
       {tab === "users" && <Card><UsersPanel tenantId={p.id} /></Card>}
       {tab === "api" && <ApiKeysPanel tenantId={p.id} />}
 
