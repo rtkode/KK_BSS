@@ -49,7 +49,7 @@ from app.models import (
     User,
 )
 from app.models.base import utcnow
-from app.models.partner import BILLING_MODELS, CONTACT_ROLES, SEGMENTS
+from app.models.partner import BILLING_MODELS, BILLING_TYPES, CONTACT_ROLES, SEGMENTS
 from app.services import (
     audit,
     branding_images,
@@ -76,10 +76,12 @@ Segment = Literal[
     "mvno", "mvne", "wholesale", "distributor", "retail", "travel", "enterprise", "affiliate"
 ]
 Billing = Literal["prepaid", "postpaid", "wallet"]
+BillingType = Literal["usage", "fixed"]
 Level = Literal["off", "view", "full"]
 _CODE = re.compile(r"^[A-Z0-9][A-Z0-9_-]{1,19}$")
 assert set(SEGMENTS) == set(Segment.__args__)  # type: ignore[attr-defined]
 assert set(BILLING_MODELS) == set(Billing.__args__)  # type: ignore[attr-defined]
+assert set(BILLING_TYPES) == set(BillingType.__args__)  # type: ignore[attr-defined]
 
 
 def _blank(v: Any) -> Any:
@@ -184,6 +186,7 @@ class PartnerProfile(BaseModel):
     support_email: str | None
     support_phone: str | None
     billing_model: str
+    billing_type: str = "usage"
     billing_email: str | None
     credit_limit: float | None
     payment_terms_days: int | None
@@ -330,6 +333,7 @@ class PartnerOptions(BaseModel):
     business_soon: list[str] = []
     not_for_resellers: list[str] = []
     billing_models: list[str]
+    billing_types: list[str] = list(BILLING_TYPES)
     contact_roles: list[str]
 
 
@@ -397,6 +401,7 @@ class CompanyIn(BaseModel):
 
 class CommercialIn(BaseModel):
     billing_model: Billing
+    billing_type: BillingType = "usage"
     billing_email: EmailStr | None = None
     credit_limit: Decimal | None = Field(default=None, ge=0, max_digits=14, decimal_places=2)
     payment_terms_days: int | None = Field(default=None, ge=0, le=365)
@@ -559,6 +564,7 @@ def _profile_out(p: TenantProfile | None) -> PartnerProfile:
         support_email=p.support_email,
         support_phone=p.support_phone,
         billing_model=p.billing_model,
+        billing_type=p.billing_type or "usage",
         billing_email=p.billing_email,
         credit_limit=float(p.credit_limit) if p.credit_limit is not None else None,
         payment_terms_days=p.payment_terms_days,
@@ -861,6 +867,7 @@ def options(db: DbDep, ctx: ViewCtx) -> PartnerOptions:
         business_soon=list(btypes.SOON),
         not_for_resellers=list(btypes.NOT_FOR_RESELLERS),
         billing_models=list(BILLING_MODELS),
+        billing_types=list(BILLING_TYPES),
         contact_roles=list(CONTACT_ROLES),
     )
 
@@ -1147,7 +1154,7 @@ def save_commercial(
         ctx,
         t,
         "partner.updated",
-        {"step": "commercial", "billing_model": p.billing_model},
+        {"step": "commercial", "billing_model": p.billing_model, "billing_type": p.billing_type},
     )
     db.flush()
     return _detail(db, ctx, t)

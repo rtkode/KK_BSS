@@ -9,7 +9,7 @@ import { PageHeader } from "@/app/AdminLayout";
 import { useCatalog } from "@/i18n/catalog";
 import { LANGUAGES, useT } from "@/i18n";
 import { Alert, Button, Card, Field, SecretOnce, Select, Spinner, cx } from "@/ui";
-import { BillingModelPicker, BusinessTypeChips, BusinessTypePicker, NOT_FOR_RESELLERS, NoStorefrontTag, typesProblem } from "./BusinessTypes";
+import { BillingModelPicker, BillingTypePicker, type BillingType, BusinessTypeChips, BusinessTypePicker, NOT_FOR_RESELLERS, NoStorefrontTag, typesProblem } from "./BusinessTypes";
 import { MarketsPicker, marketsSummary } from "./MarketsPicker";
 import { PartnerRatesPanel } from "./PartnerRatesPanel";
 import { useSupplierSave } from "./supplierRemoval";
@@ -397,7 +397,7 @@ function CommercialStep({ p, index, onNext, onBack }: StepProps) {
   const t = useT();
   const pr = p.profile;
   const [f, setF] = useState({
-    billing_model: pr.billing_model as (typeof BILLING)[number], billing_email: v(pr.billing_email), credit_limit: v(pr.credit_limit),
+    billing_model: pr.billing_model as (typeof BILLING)[number], billing_type: (pr.billing_type ?? "usage") as BillingType, billing_email: v(pr.billing_email), credit_limit: v(pr.credit_limit),
     payment_terms_days: v(pr.payment_terms_days), commission_pct: v(pr.commission_pct), contract_start: v(pr.contract_start),
     contract_end: v(pr.contract_end), notes: v(pr.notes),
   });
@@ -405,7 +405,7 @@ function CommercialStep({ p, index, onNext, onBack }: StepProps) {
   const save = useSave(p, () => call(api.PUT("/api/v1/partners/{tenant_id}/commercial", {
     params: { path: { tenant_id: p.id } },
     body: {
-      billing_model: f.billing_model, billing_email: nul(f.billing_email), credit_limit: f.billing_model === "postpaid" ? nul(f.credit_limit.replace(",", ".")) : null,
+      billing_model: f.billing_model, billing_type: f.billing_type, billing_email: nul(f.billing_email), credit_limit: f.billing_model === "postpaid" ? nul(f.credit_limit.replace(",", ".")) : null,
       payment_terms_days: f.payment_terms_days ? Number(f.payment_terms_days) : null, commission_pct: nul(f.commission_pct.replace(",", ".")),
       contract_start: nul(f.contract_start), contract_end: nul(f.contract_end), notes: nul(f.notes),
     } as Schemas["CommercialIn"],
@@ -418,6 +418,10 @@ function CommercialStep({ p, index, onNext, onBack }: StepProps) {
       <Section title={t("partners.commercial.billing")}>
         <BillingModelPicker value={f.billing_model} onChange={(b) => set("billing_model", b)} />
         {pr.billing_model === "wallet" && f.billing_model !== "wallet" && <Alert tone="info">{t("partners.billFlow.walletKept")}</Alert>}
+        <div>
+          <p className="mb-2 text-sm font-medium text-slate-700">{t("partners.billingType.title")}</p>
+          <BillingTypePicker value={f.billing_type} onChange={(b) => set("billing_type", b)} />
+        </div>
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label={t("partners.commercial.creditLimit")} inputMode="decimal" disabled={f.billing_model !== "postpaid"}
             hint={f.billing_model !== "postpaid" ? t("partners.billFlow.creditPostpaidOnly") : cur ? t("partners.commercial.inCurrency", { currency: cur }) : undefined}
@@ -813,6 +817,7 @@ function ReviewStep({ p, index, onBack, goTo }: StepProps) {
       {block("company", [[t("partners.basics.legalName"), pr.legal_name ?? ""], [t("partners.company.taxId"), pr.tax_id ?? ""],
         [t("partners.company.email"), pr.email ?? ""], [t("partners.company.city"), pr.city ?? ""]])}
       {block("commercial", [[t("partners.commercial.billing"), t(`partners.billing.${pr.billing_model}`)],
+        [t("partners.billingType.title"), t(`partners.billingType.${pr.billing_type ?? "usage"}`)],
         [t("partners.commercial.creditLimit"), pr.credit_limit != null ? `${pr.credit_limit.toLocaleString()} ${pr.currency ?? ""}` : ""],
         [t("partners.commercial.terms"), pr.payment_terms_days != null ? t("partners.review.days", { count: pr.payment_terms_days }) : ""],
         [t("partners.commercial.commission"), pr.commission_pct != null ? `${pr.commission_pct}%` : ""]])}

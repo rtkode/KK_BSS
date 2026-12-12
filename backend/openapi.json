@@ -39565,6 +39565,15 @@
             ],
             "title": "Billing Model"
           },
+          "billing_type": {
+            "type": "string",
+            "enum": [
+              "usage",
+              "fixed"
+            ],
+            "title": "Billing Type",
+            "default": "usage"
+          },
           "billing_email": {
             "anyOf": [
               {
@@ -55765,6 +55774,17 @@
             "type": "array",
             "title": "Billing Models"
           },
+          "billing_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Billing Types",
+            "default": [
+              "usage",
+              "fixed"
+            ]
+          },
           "contact_roles": {
             "items": {
               "type": "string"
@@ -56011,6 +56031,11 @@
           "billing_model": {
             "type": "string",
             "title": "Billing Model"
+          },
+          "billing_type": {
+            "type": "string",
+            "title": "Billing Type",
+            "default": "usage"
           },
           "billing_email": {
             "anyOf": [

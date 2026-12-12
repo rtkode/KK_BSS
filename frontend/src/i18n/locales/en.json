@@ -3979,6 +3979,17 @@
       "simple": "Big buttons for their modules on the home page, a Home button on every page. Good for people who rarely use a computer.",
       "lock": "Keep everyone on the simple view",
       "lockHint": "Hides the choice in My appearance, so nobody switches to the full menu by mistake."
+    },
+    "billingType": {
+      "title": "Billing type",
+      "usage": "Usage based",
+      "fixed": "Fixed packages",
+      "default": "Default",
+      "later": "Coming later",
+      "text": {
+        "usage": "The partner is billed for its customers' actual usage from supplier CDRs (data, voice, SMS) at its rate card, plus the fixed charges.",
+        "fixed": "The partner will be billed a fixed price per package sold. Saved for now; it is billed as usage until fixed billing is switched on."
+      }
     }
   },
   "dbp": {
