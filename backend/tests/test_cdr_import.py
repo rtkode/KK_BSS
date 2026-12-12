@@ -89,7 +89,9 @@ def test_sync_downloads_imports_and_never_twice(
     assert by["R2"]["match_status"] == "unmatched"
     assert by["R4"]["usage_type"] == "sms" and by["R4"]["events"] == 1
     assert by["R4"]["match_status"] == "matched" and by["R4"]["bytes_total"] == 0
-    unmatched = admin.get(f"{CDR}/records", params={"match": "unmatched"}).json()
+    unmatched = admin.get(
+        f"{CDR}/records", params={"match": "unmatched", "day_from": "2026-12-01"}
+    ).json()
     assert unmatched["total"] == 1
 
     # Again: nothing new on the server, nothing downloaded or added.
@@ -114,7 +116,9 @@ def test_sync_downloads_imports_and_never_twice(
     assert items["Y_CDRTrafficDetail_2.csv"]["rows_imported"] == 1
     assert items["Z_CDRTrafficDetail_copy.csv"]["status"] == "duplicate"
     assert "notes.csv" not in items
-    voice = admin.get(f"{CDR}/records", params={"usage_type": "voice"}).json()["items"]
+    voice = admin.get(
+        f"{CDR}/records", params={"usage_type": "voice", "day_from": "2026-12-01"}
+    ).json()["items"]
     assert voice[0]["seconds"] == 125 and voice[0]["bytes_total"] == 0
     assert st["records"] == 5
 
@@ -142,7 +146,7 @@ def test_failed_file_can_be_fixed_and_imported_again(
     )
     again = admin.post(f"{CDR}/files/{f['id']}/import").json()
     assert again["status"] == "imported" and again["rows_imported"] == 1
-    rec = admin.get(f"{CDR}/records").json()["items"][0]
+    rec = admin.get(f"{CDR}/records", params={"day_from": "2026-12-01"}).json()["items"][0]
     assert rec["bytes_total"] == 1572864 and rec["msisdn"] == "447700900123"
 
 
@@ -196,3 +200,180 @@ def test_parser_reads_common_layouts() -> None:
     assert cdr_import.parse_time("1796119200000") == datetime(2026, 12, 1, 10, 0)
     text = cdr_import._text("x.csv.gz", gzip.compress(b"ICCID,Start\n1,2\n"))
     assert text.startswith("ICCID")
+
+
+# The Tata MOVE layout (CREDIT_PILOT_..._CDRTrafficDetail_...csv): date and time in their own
+# columns, billed "Bytes" beside "ActualBytes", MCC/MNC apart, the plan as ActiveAddonID.
+TATA_HEAD = (
+    "CDRId;CDRVersion;BusinessUnit;InvoicePeriod;TadigCode;MCC;MNC;Country;Operator;ProductId;"
+    "MSISDN;SIM;eUICCID;CallType;TrafficType;CallDate;CallTime;Duration;Bytes;Zone;"
+    "ActualBytes;ActiveAddonID;ActiveAddonName;ActualUsage;IMSI\n"
+)
+ADDON = "8FC8120C-1720-4BDD-A4C2-A17877ECF854"
+
+
+def _tata_line(cdr: str, iccid: str, day: str, time: str, billed: int, actual: int,
+               addon: str = ADDON, mcc: str = "440", mnc: str = "10") -> str:  # fmt: skip
+    return (f"{cdr};1;CreditPilot;202612;JPNDO;{mcc};{mnc};JAPAN;NTT DOCOMO;P1;3163798;"
+            f"{iccid};;Data;MO;{day};{time};600;{billed};ZONE1;{actual};{addon};"
+            f"200 GB SHB MONTHLY;{actual};2080115\n")  # fmt: skip
+
+
+def test_tata_layout_links_each_line_to_its_sim_and_plan(
+    admin: Session, sftp_server: tuple[int, str], tmp_path: Path
+) -> None:
+    import uuid as _uuid
+
+    from sqlalchemy import text
+
+    from app.models import CustomerService
+
+    port, fp = sftp_server
+    other = "8944500000000000025"
+    out = tmp_path / "out"
+    (out / "X_CDRTrafficDetail_1.csv").unlink()
+    (out / "CREDIT_PILOT_HOL_01_CDRTrafficDetail_000256590_20261206000007.csv").write_text(
+        TATA_HEAD
+    )
+    (out / "CREDIT_PILOT_HOL_01_CDRTrafficDetail_000256592_20261206003008.csv").write_text(
+        TATA_HEAD
+        + _tata_line("70C5BB5C-D942", ICCID, "20261206", "22:12:40", 307200, 234289)
+        + _tata_line("7189F5AF-E8EF", other, "20261206", "17:35:08", 104960000, 104871578,
+                     addon="3DD7AE34-4195", mcc="234", mnc="30")
+    )  # fmt: skip
+    sid, cid = _setup(admin, port, fp, tmp_path / "cdr")
+    app = admin.client.app  # type: ignore[attr-defined]
+    with app.state.database.session() as db:
+        sim2 = SimCard(id=str(_uuid.uuid4()), iccid=other, supplier_id=sid, form_factor="esim",
+                       status="active", received_on=date(2026, 11, 1))  # fmt: skip
+        db.add(sim2)
+        sim1 = db.query(SimCard).filter_by(iccid=ICCID).one()
+        tenant = db.execute(text("SELECT id FROM tenants LIMIT 1")).scalar()
+        cust = db.execute(text("SELECT id FROM customers LIMIT 1")).scalar()
+        plans = {}
+        # Two plans on SIM 1: the CDR names the older one by its addon id.
+        for key, addon, made in (("old", ADDON, datetime(2026, 11, 20)),
+                                 ("new", "OTHER-ADDON", datetime(2026, 12, 1))):  # fmt: skip
+            plans[key] = str(_uuid.uuid4())
+            if cust is not None:
+                db.add(CustomerService(
+                    id=plans[key], tenant_id=tenant, customer_id=cust, sim_id=sim1.id,
+                    iccid=ICCID, plan_name=key, supplier_addon_id=addon, created_at=made,
+                    activated_at=made,
+                ))  # fmt: skip
+        db.commit()
+
+    st = _sync(admin, sid, cid)
+    run = st["last_run"]
+    assert run["ok"] is True, run["message"]
+    assert run["files_imported"] == 2 and run["rows_imported"] == 2  # the empty file is fine
+    files = {f["name"][-18:]: f for f in admin.get(f"{CDR}/files").json()["items"]}
+    assert files["20261206000007.csv"]["status"] == "imported"
+    assert files["20261206000007.csv"]["rows_total"] == 0
+
+    recs = admin.get(f"{CDR}/records", params={"day_from": "2026-12-06", "day_to": "2026-12-06"})
+    by = {r["supplier_event_id"]: r for r in recs.json()["items"]}
+    r1, r2 = by["70C5BB5C-D942"], by["7189F5AF-E8EF"]
+    assert r1["started_at"].startswith("2026-12-06T22:12:40")
+    assert r1["bytes_total"] == 234289 and r1["bytes_billable"] == 307200
+    assert r1["country_iso2"] == "JP" and r1["active_addon_id"] == ADDON
+    assert r1["active_addon_name"] == "200 GB SHB MONTHLY" and r1["seconds"] == 600
+    if cust is not None:
+        assert r1["customer_service_id"] == plans["old"]  # ICCID + addon id, not the newest
+    assert r2["iccid"] == other and r2["country_iso2"] == "GB"
+    assert r2["match_status"] == "matched" and r2["customer_service_id"] is None
+
+    # Daily totals come from usage_daily, not from counting records.
+    daily = admin.get(f"{CDR}/daily", params={"day_from": "2026-12-06", "day_to": "2026-12-06"})
+    jp = next(d for d in daily.json() if d["country_iso2"] == "JP")
+    assert jp["records"] == 1 and jp["bytes_total"] == 234289
+
+    # A record outside the period isn't listed; the default period is the last 7 days.
+    assert admin.get(f"{CDR}/records", params={"day_from": "2026-12-07"}).json()["total"] == 0
+
+
+def test_usage_records_are_partitioned_by_month(admin: Session) -> None:
+    from sqlalchemy import text
+
+    app = admin.client.app  # type: ignore[attr-defined]
+    with app.state.database.session() as db:
+        names = set(db.scalars(text(
+            "SELECT PARTITION_NAME FROM information_schema.PARTITIONS WHERE "
+            "TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'usage_records'"
+        )))  # fmt: skip
+        assert {"p_old", "p202612", "p202712", "pmax"} <= names
+        assert cdr_import.ensure_partitions(db) == 0  # the coming months exist already
+
+
+def _roam_line(
+    cdr_id: int,
+    when: str,
+    iccid: str,
+    usage: str,
+    qty: str,
+    unit: str,
+    package: str = "1128017",
+    mcc: str = "286",
+    mnc: str = "2",
+) -> str:
+    """A Roamability near real time CDR line (29 fields, no header row; synthetic values)."""
+    f = [str(cdr_id), when, "6057940", "286020000000017", iccid, "447700900017", "353986",
+         "EXAMPLE_TEST_0", "33", usage, mcc, mnc, "Test Network", "Turkey", "TURTS", "",
+         f"sess;{cdr_id}", "internet", "6", "350000000000017", "300000000", "300000000", qty,
+         unit, "0.01413", "-1", "", package, "EXAMPLE_TEST_0"]  # fmt: skip
+    return ",".join(f) + "\n"
+
+
+def test_roamability_file_without_header_row(
+    admin: Session, sftp_server: tuple[int, str], tmp_path: Path
+) -> None:
+    from app.models import CustomerService
+
+    port, fp = sftp_server
+    out = tmp_path / "out"
+    (out / "X_CDRTrafficDetail_1.csv").unlink()
+    (out / "readme.txt").unlink()
+    (tmp_path / "processed").mkdir()
+    name = "EXAMPLE-20261206110359-20261206111359.csv"
+    (out / name).write_text(
+        _roam_line(9001, "2026-12-06 11:03:59", ICCID, "Data", "31917846.03648", "bytes")
+        + _roam_line(9002, "2026-12-06 11:05:00", ICCID, "Outgoing Text", "1", "units")
+        + _roam_line(9003, "2026-12-06 11:06:00", ICCID, "Outgoing Call", "95", "seconds")
+    )
+    sid, cid = _setup(admin, port, fp, tmp_path / "cdr", file_pattern="", move_to="processed")
+    app = admin.client.app  # type: ignore[attr-defined]
+    with app.state.database.session() as db:
+        from sqlalchemy import text
+
+        sim = db.query(SimCard).filter_by(iccid=ICCID).one()
+        tenant = db.execute(text("SELECT id FROM tenants LIMIT 1")).scalar()
+        cust = db.execute(text("SELECT id FROM customers LIMIT 1")).scalar()
+        plan = str(uuid.uuid4())
+        if cust is not None:
+            made = datetime(2026, 12, 1)
+            db.add(CustomerService(
+                id=plan, tenant_id=tenant, customer_id=cust, sim_id=sim.id, iccid=ICCID,
+                plan_name="TR 1GB", supplier_addon_id="1128017", created_at=made,
+                activated_at=made,
+            ))  # fmt: skip
+        db.commit()
+
+    run = _sync(admin, sid, cid)["last_run"]
+    assert run["ok"] is True, run["message"]
+    assert run["files_imported"] == 1 and run["rows_imported"] == 3
+    # Downloaded files are moved to the supplier's processed folder, as Roamability asks.
+    assert not (out / name).exists() and (tmp_path / "processed" / name).exists()
+
+    recs = admin.get(f"{CDR}/records", params={"day_from": "2026-12-06", "day_to": "2026-12-06"})
+    by = {r["supplier_event_id"]: r for r in recs.json()["items"]}
+    data, sms, call = by["9001"], by["9002"], by["9003"]
+    assert data["usage_type"] == "data" and data["bytes_total"] == 31917846
+    assert data["country_iso2"] == "TR" and data["active_addon_id"] == "1128017"
+    assert data["supplier_charge"] == "0.014130" or float(data["supplier_charge"]) == 0.01413
+    assert sms["usage_type"] == "sms" and sms["events"] == 1
+    assert call["usage_type"] == "voice" and call["seconds"] == 95
+    if cust is not None:
+        assert data["customer_service_id"] == plan
+
+    # Nothing left on the server: the next sync downloads nothing.
+    assert _sync(admin, sid, cid)["last_run"]["files_downloaded"] == 0

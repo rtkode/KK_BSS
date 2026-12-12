@@ -172,6 +172,7 @@ class BundleOut(BaseModel):
     is_active: bool
     sort_order: int
     areas: list[AreaPriceOut] = []  # per country or region; empty for a one-area catalogue
+    supplier_addon_id: str | None = None  # the supplier's master id of this addon/bundle
 
 
 class CatalogueSummary(BaseModel):
@@ -290,6 +291,9 @@ class BundleIn(BaseModel):
     # The countries or regions where this bundle is switched off (it stays on sale in the
     # others). Left out: the switches set before stay.
     area_off: list[str] | None = Field(default=None, max_length=400)
+    # The supplier's master id of this addon/bundle (its CDRs name it ActiveAddonID). Left out:
+    # the one saved before stays; "" clears it.
+    supplier_addon_id: str | None = Field(default=None, max_length=100)
 
 
 class AreaIn(BaseModel):
@@ -537,7 +541,7 @@ def _bundle_out(b: CatalogueBundle, avg: dict[str, svc.Average] | None,
         cost=_f(b.cost), cost_now=_f(now), cost_highest=_f(high), price=_f(b.price),
         price_rule=_rule_out(b.price_rule), margin=None if m is None else float(m),
         is_active=b.is_active, sort_order=b.sort_order,
-        areas=_area_prices(b, avgs) if avgs else [],
+        areas=_area_prices(b, avgs) if avgs else [], supplier_addon_id=b.supplier_addon_id,
     )  # fmt: skip
 
 
@@ -768,6 +772,8 @@ def _apply(db: Session, c: PartnerCatalogue, body: CatalogueIn, rc: _Ctx) -> Non
         b.voice_minutes = (bi.voice_minutes or None) if bi.service == "full" else None
         b.sms_count = (bi.sms_count or None) if bi.service == "full" else None
         b.validity_days = bi.validity_days
+        if bi.supplier_addon_id is not None:
+            b.supplier_addon_id = bi.supplier_addon_id.strip() or None
         b.is_active = bi.is_active
         b.sort_order = bi.sort_order if bi.sort_order else i
         try:
@@ -1414,6 +1420,7 @@ def copy(catalogue_id: str, db: DbDep, ctx: ManageCtx, meta: MetaDep) -> Catalog
             voice_minutes=b.voice_minutes, sms_count=b.sms_count, validity_days=b.validity_days,
             cost=b.cost, price=b.price, price_rule=b.price_rule, is_active=b.is_active,
             sort_order=b.sort_order, area_prices=dict(b.area_prices or {}) or None,
+            supplier_addon_id=b.supplier_addon_id,
         )
         for b in c.bundles
     ]  # fmt: skip

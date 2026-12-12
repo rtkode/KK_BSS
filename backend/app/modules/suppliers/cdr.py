@@ -7,7 +7,8 @@ the work is done by app/services/cdr_import.py.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime, timedelta
+from decimal import Decimal
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query, status
@@ -16,7 +17,15 @@ from sqlalchemy import func, or_, select
 from starlette.concurrency import run_in_threadpool
 
 from app.core.deps import DbDep, MetaDep, SettingsDep
-from app.models import Supplier, SupplierCdrFile, SupplierCdrRun, SupplierConnection, UsageRecord
+from app.models import (
+    Supplier,
+    SupplierCdrFile,
+    SupplierCdrRun,
+    SupplierConnection,
+    UsageDaily,
+    UsageRecord,
+)
+from app.models.base import utcnow
 from app.modules.suppliers.router import ManageCtx, ViewCtx, _record
 from app.services import cdr_import as svc
 
@@ -116,14 +125,30 @@ class RecordOut(BaseModel):
     mccmnc: str | None
     network: str | None
     bytes_total: int
+    bytes_billable: int | None
+    supplier_charge: Decimal | None
     seconds: int
     events: int
     match_status: str
+    active_addon_id: str | None
+    active_addon_name: str | None
+    customer_service_id: str | None
 
 
 class RecordsPage(BaseModel):
     total: int
     items: list[RecordOut]
+
+
+class DailyOut(BaseModel):
+    day: date
+    usage_type: str
+    country_iso2: str
+    records: int
+    unmatched: int
+    bytes_total: int
+    seconds: int
+    events: int
 
 
 class SyncIn(BaseModel):
@@ -273,10 +298,23 @@ def list_records(
     match: Literal["matched", "unmatched"] | None = None,
     usage_type: Literal["data", "voice", "sms"] | None = None,
     q: str | None = Query(None, description="ICCID, IMSI or MSISDN (start of)"),
+    day_from: date | None = Query(None, description="UTC; default 7 days back (not for a file)"),
+    day_to: date | None = Query(None, description="UTC, inclusive; default today"),
     offset: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
 ) -> RecordsPage:
+    """Usage records, newest first. Always for a period (the table is partitioned by month,
+    so only those months are read): the given days, or the last 7 days, or a file's."""
     conds = []
+    if not file_id:
+        today = utcnow().date()
+        day_to = day_to or today
+        day_from = day_from or day_to - timedelta(days=6)
+    if day_from:
+        conds.append(UsageRecord.started_at >= datetime.combine(day_from, datetime.min.time()))
+    if day_to:
+        end = datetime.combine(day_to + timedelta(days=1), datetime.min.time())
+        conds.append(UsageRecord.started_at < end)
     if supplier_id:
         conds.append(UsageRecord.supplier_id == supplier_id)
     if file_id:
@@ -300,3 +338,36 @@ def list_records(
     return RecordsPage(
         total=total, items=[RecordOut.model_validate(r, from_attributes=True) for r in rows]
     )
+
+
+@router.get("/daily", response_model=list[DailyOut])
+def daily(
+    db: DbDep,
+    ctx: ViewCtx,
+    supplier_id: str | None = None,
+    day_from: date | None = None,
+    day_to: date | None = None,
+) -> list[DailyOut]:
+    """Usage per day (UTC), type and country, from the running totals (default: 30 days)."""
+    day_to = day_to or utcnow().date()
+    day_from = day_from or day_to - timedelta(days=29)
+    conds = [UsageDaily.day >= day_from, UsageDaily.day <= day_to]
+    if supplier_id:
+        conds.append(UsageDaily.supplier_id == supplier_id)
+    rows = db.execute(
+        select(
+            UsageDaily.day, UsageDaily.usage_type, UsageDaily.country_iso2,
+            func.sum(UsageDaily.records), func.sum(UsageDaily.unmatched),
+            func.sum(UsageDaily.bytes_total), func.sum(UsageDaily.seconds),
+            func.sum(UsageDaily.events),
+        )
+        .where(*conds)
+        .group_by(UsageDaily.day, UsageDaily.usage_type, UsageDaily.country_iso2)
+        .order_by(UsageDaily.day.desc(), UsageDaily.usage_type, UsageDaily.country_iso2)
+    ).all()  # fmt: skip
+    return [
+        DailyOut(day=d, usage_type=u, country_iso2=c, records=int(r or 0),
+                 unmatched=int(m or 0), bytes_total=int(b or 0), seconds=int(sec or 0),
+                 events=int(e or 0))
+        for d, u, c, r, m, b, sec, e in rows
+    ]  # fmt: skip

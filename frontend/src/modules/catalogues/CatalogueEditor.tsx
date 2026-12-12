@@ -35,6 +35,8 @@ type Row = {
   key: string; id: string | null; name: string; service: Service; data_amount: number; data_unit: "MB" | "GB";
   voice_minutes: number | null; sms_count: number | null; validity_days: number; price: number | null; rule: PriceRule | null;
   is_active: boolean; saved_cost: number | null;
+  /** The supplier's master id of this plan (Roamability package template, Tata addon): links usage in CDRs. */
+  supplier_addon_id: string;
   /** Prices typed for one country or region, by its key; the others follow the bundle. */
   fixed: Record<string, number>;
   /** What was saved per country or region (cost and price), to flag changes. */
@@ -74,6 +76,7 @@ function fromDetail(c: CatalogueDetail): { form: Form; rows: Row[] } {
       key: b.id, id: b.id, name: b.name ?? "", service: b.service, data_amount: b.data_amount, data_unit: b.data_unit,
       voice_minutes: b.voice_minutes ?? null, sms_count: b.sms_count ?? null, validity_days: b.validity_days, price: b.price ?? null,
       rule: b.price_rule ? { ...b.price_rule } : null, is_active: b.is_active, saved_cost: b.cost ?? null,
+      supplier_addon_id: b.supplier_addon_id ?? "",
       fixed: Object.fromEntries((b.areas ?? []).filter((a) => a.fixed && a.price != null).map((a) => [a.key, a.price!])),
       saved: Object.fromEntries((b.areas ?? []).map((a) => [a.key, { cost: a.cost ?? null, price: a.price ?? null }])),
       off: (b.areas ?? []).filter((a) => a.off && !a.gone).map((a) => a.key),
@@ -227,6 +230,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
       id: r.id, name: r.name || null, service: r.service, data_amount: r.data_amount, data_unit: r.data_unit,
       voice_minutes: r.service === "full" ? r.voice_minutes : null, sms_count: r.service === "full" ? r.sms_count : null,
       validity_days: r.validity_days, price: r.price, price_rule: r.rule ? { ...r.rule, charm: !!r.rule.charm } : null, is_active: r.is_active, sort_order: i,
+      supplier_addon_id: r.supplier_addon_id.trim(),
       area_prices: multi ? Object.fromEntries(Object.entries(r.fixed).filter(([k]) => areas.some((a) => a.key === k))) : null,
       area_off: multi ? r.off.filter((k) => areas.some((a) => a.key === k)) : null,
     })),
@@ -309,7 +313,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
       extra.push({
         key: newKey(), id: null, name: "", service, data_amount: s, data_unit: "GB", validity_days: d,
         voice_minutes: service === "full" && extras.voice ? 100 : null, sms_count: service === "full" && extras.sms ? 50 : null,
-        price: null, rule: { kind: "pct", value: 30, charm: true }, is_active: true, saved_cost: null, fixed: {}, saved: {}, off: [], gone: [],
+        price: null, rule: { kind: "pct", value: 30, charm: true }, is_active: true, saved_cost: null, supplier_addon_id: "", fixed: {}, saved: {}, off: [], gone: [],
       });
     }
     if (extra.length) { setRows((rs) => [...rs, ...extra]); setDirty(true); }
@@ -1212,6 +1216,9 @@ function StructureRow({ r, avg, plans, extras, disabled, set, remove }: { r: Cos
           {(["data", "full"] as const).filter((x) => plans.includes(x) || x === r.service).map((x) => <option key={x} value={x}>{t(`catalogues.service.${x}`)}</option>)}
         </select>
         {!plans.includes(r.service) && <span className="mt-1 block text-xs text-rose-600">{t("catalogues.steps.notOffered")}</span>}
+        <input className={cx(cellCls, "mt-1 block w-[124px] font-mono text-xs")} value={r.supplier_addon_id} maxLength={100} disabled={disabled}
+          aria-label={t("catalogues.col.supplierAddon")} placeholder={t("catalogues.col.supplierAddonPh")} title={t("catalogues.col.supplierAddonHint")}
+          onChange={(e) => set({ supplier_addon_id: e.target.value })} />
       </td>
       <td className="px-2 py-2">
         <div className="flex items-center gap-1">

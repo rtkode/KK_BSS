@@ -17,7 +17,7 @@ export const cdrKeys = {
 };
 
 /** sFTP settings shown in their own box (not among the integration's other settings). */
-export const CDR_SETTINGS = new Set(["local_folder", "sync_every"]);
+export const CDR_SETTINGS = new Set(["local_folder", "sync_every", "move_to"]);
 export const SYNC_EVERY = ["", "15", "60", "360", "720", "1440"] as const;
 
 export function useCdrStatus(supplierId: string, connectionId: string | null | undefined) {
@@ -71,6 +71,8 @@ export function CdrBox({ supplierId, connectionId, settings, onSetting, canSync 
           spellCheck={false} hint={t("suppliers.cdr.localFolderHint")} onChange={(e) => onSetting("local_folder", e.target.value)} />
         <Select label={t("suppliers.cdr.syncEvery")} value={String(settings.sync_every ?? "")} onChange={(e) => onSetting("sync_every", e.target.value)}
           options={SYNC_EVERY.map((x) => ({ value: x, label: every(x) }))} />
+        <Field label={t("suppliers.cdr.moveTo")} value={String(settings.move_to ?? "")} placeholder="CDR/processed"
+          spellCheck={false} hint={t("suppliers.cdr.moveToHint")} onChange={(e) => onSetting("move_to", e.target.value)} />
       </div>
       {connectionId ? <CdrStatusLine supplierId={supplierId} connectionId={connectionId} canSync={canSync} /> : (
         <p className="text-xs text-slate-500">{t("suppliers.cdr.saveFirst")}</p>

@@ -278,6 +278,10 @@ class _Sftp(paramiko.SFTPServerInterface):
 
     lstat = stat
 
+    def rename(self, oldpath: str, newpath: str) -> int:
+        (self.root / oldpath.strip("/")).rename(self.root / newpath.strip("/"))
+        return paramiko.SFTP_OK
+
     def open(self, path: str, flags: int, attr: Any) -> Any:
         """Read only (enough for downloads)."""
         h = paramiko.SFTPHandle(flags)

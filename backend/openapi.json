@@ -17477,6 +17477,7 @@
           "supplier-cdr"
         ],
         "summary": "List Records",
+        "description": "Usage records, newest first. Always for a period (the table is partitioned by month,\nso only those months are read): the given days, or the last 7 days, or a file's.",
         "operationId": "list_records_api_v1_supplier_cdr_records_get",
         "parameters": [
           {
@@ -17571,6 +17572,44 @@
             "description": "ICCID, IMSI or MSISDN (start of)"
           },
           {
+            "name": "day_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UTC; default 7 days back (not for a file)",
+              "title": "Day From"
+            },
+            "description": "UTC; default 7 days back (not for a file)"
+          },
+          {
+            "name": "day_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UTC, inclusive; default today",
+              "title": "Day To"
+            },
+            "description": "UTC, inclusive; default today"
+          },
+          {
             "name": "offset",
             "in": "query",
             "required": false,
@@ -17601,6 +17640,94 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RecordsPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/supplier-cdr/daily": {
+      "get": {
+        "tags": [
+          "supplier-cdr"
+        ],
+        "summary": "Daily",
+        "description": "Usage per day (UTC), type and country, from the running totals (default: 30 days).",
+        "operationId": "daily_api_v1_supplier_cdr_daily_get",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "day_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day From"
+            }
+          },
+          {
+            "name": "day_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DailyOut"
+                  },
+                  "title": "Response Daily Api V1 Supplier Cdr Daily Get"
                 }
               }
             }
@@ -34362,6 +34489,18 @@
               }
             ],
             "title": "Area Off"
+          },
+          "supplier_addon_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Addon Id"
           }
         },
         "type": "object",
@@ -34514,6 +34653,17 @@
             "type": "array",
             "title": "Areas",
             "default": []
+          },
+          "supplier_addon_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Addon Id"
           }
         },
         "type": "object",
@@ -45059,6 +45209,55 @@
         },
         "type": "object",
         "title": "CustomerUpdate"
+      },
+      "DailyOut": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "usage_type": {
+            "type": "string",
+            "title": "Usage Type"
+          },
+          "country_iso2": {
+            "type": "string",
+            "title": "Country Iso2"
+          },
+          "records": {
+            "type": "integer",
+            "title": "Records"
+          },
+          "unmatched": {
+            "type": "integer",
+            "title": "Unmatched"
+          },
+          "bytes_total": {
+            "type": "integer",
+            "title": "Bytes Total"
+          },
+          "seconds": {
+            "type": "integer",
+            "title": "Seconds"
+          },
+          "events": {
+            "type": "integer",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "usage_type",
+          "country_iso2",
+          "records",
+          "unmatched",
+          "bytes_total",
+          "seconds",
+          "events"
+        ],
+        "title": "DailyOut"
       },
       "DashboardOut": {
         "properties": {
@@ -60388,6 +60587,28 @@
             "type": "integer",
             "title": "Bytes Total"
           },
+          "bytes_billable": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytes Billable"
+          },
+          "supplier_charge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Charge"
+          },
           "seconds": {
             "type": "integer",
             "title": "Seconds"
@@ -60399,6 +60620,39 @@
           "match_status": {
             "type": "string",
             "title": "Match Status"
+          },
+          "active_addon_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Addon Id"
+          },
+          "active_addon_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Addon Name"
+          },
+          "customer_service_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Service Id"
           }
         },
         "type": "object",
@@ -60420,9 +60674,14 @@
           "mccmnc",
           "network",
           "bytes_total",
+          "bytes_billable",
+          "supplier_charge",
           "seconds",
           "events",
-          "match_status"
+          "match_status",
+          "active_addon_id",
+          "active_addon_name",
+          "customer_service_id"
         ],
         "title": "RecordOut"
       },

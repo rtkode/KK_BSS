@@ -77,6 +77,9 @@ class SftpAdapter(SupplierAdapter):
                    "database. Empty: the instance folder's cdr/<supplier code>."),
         Param("sync_every", "Sync every", "select", options=SYNC_EVERY,
               help="Download and import new files on a schedule (minutes). Off: by hand only."),
+        Param("move_to", "Move downloaded files to", placeholder="CDR/processed",
+              help="Folder on the sFTP server each file is moved to once downloaded, when the "
+                   "supplier asks for it (Roamability: CDR/processed). Empty: files stay."),
         Param("data_unit", "Data volume unit", "select", options=("bytes", "KB", "MB"),
               help="Unit of a data column that does not say it (bytes, KB or MB)."),
     )  # fmt: skip
@@ -217,9 +220,12 @@ class SftpAdapter(SupplierAdapter):
         changed) into `dest` (a pathlib.Path). Each lands as <name>.part and is renamed when
         complete, so a half-copied file is never read. Returns (files found, downloaded:
         [{"name", "size", "modified", "remote_path", "local_path"}]). Files on the server are
-        never changed or removed."""
+        left alone, unless the "move_to" setting names a folder to move them to once
+        downloaded."""
         transport, client, ex, folder = self._open("Download new files")
+        move_to = str(self.config.settings.get("move_to") or "").strip().rstrip("/")
         got: list[dict[str, Any]] = []
+        not_moved: list[str] = []
         try:
             files = self._list(client, folder, 100_000)
             todo = [f for f in files if known.get(f["name"]) != f["size"]]
@@ -234,6 +240,11 @@ class SftpAdapter(SupplierAdapter):
                 final = dest / name
                 part.replace(final)
                 got.append({**f, "remote_path": remote, "local_path": str(final)})
+                if move_to:
+                    try:
+                        client.rename(remote, f"{move_to}/{f['name']}")
+                    except OSError:
+                        not_moved.append(f["name"])
         except OSError as exc:
             ex.error = f"Could not download from {folder}: {exc}"
             raise SupplierApiError(ex.error) from exc
@@ -241,6 +252,9 @@ class SftpAdapter(SupplierAdapter):
             client.close()
             transport.close()
         ex.response_body = {"found": len(files), "downloaded": [g["name"] for g in got][:50]}
+        if not_moved:
+            ex.response_body["not_moved"] = not_moved[:50]
+            ex.error = f"{len(not_moved)} file(s) downloaded but not moved to {move_to}"
         return len(files), got
 
 

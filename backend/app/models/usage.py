@@ -8,21 +8,32 @@ per usage event. supplier_cdr_runs keeps every sync: when, what it found and wha
 usage_records is the one usage table of the platform: billing rates it (in its own tables, keyed
 by usage_records.id). Data is kept in raw bytes and times in UTC. A record is never changed once
 imported: a corrected re-send marks the old row superseded (superseded_by) instead.
+
+usage_records is partitioned by month of started_at (migration 0068), so it has no foreign keys
+and its primary key is (id, started_at). usage_daily holds the totals per supplier, day, type
+and country, kept up to date as files are read, so pages never count the big table.
+
+A record is linked to the plan it was used on by ICCID + active_addon_id (the supplier's
+ActiveAddonID): see customer_services.supplier_addon_id and
+partner_catalogue_bundles.supplier_addon_id.
 """
 
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import (
     JSON,
     BigInteger,
     Boolean,
+    Date,
     ForeignKey,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -104,27 +115,26 @@ class UsageRecord(Base):
 
     __tablename__ = "usage_records"
     __table_args__ = (
-        UniqueConstraint("supplier_id", "event_key", name="uq_usage_records_supplier_event"),
+        UniqueConstraint(
+            "supplier_id", "event_key", "started_at", name="uq_usage_records_supplier_event"
+        ),
+        Index("ix_usage_records_event_key", "supplier_id", "event_key"),
+        Index("ix_usage_records_iccid_addon", "iccid", "active_addon_id"),
         Index("ix_usage_records_sim_started", "sim_id", "started_at"),
         Index("ix_usage_records_supplier_started", "supplier_id", "started_at"),
     )
 
     id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
-    supplier_id: Mapped[str] = mapped_column(
-        SupplierId, ForeignKey("suppliers.id", ondelete="CASCADE"), nullable=False
-    )
+    supplier_id: Mapped[str] = mapped_column(SupplierId, nullable=False)
     connection_id: Mapped[str | None] = mapped_column(SupplierId, nullable=True)
-    file_id: Mapped[str | None] = mapped_column(
-        SupplierId, ForeignKey("supplier_cdr_files.id", ondelete="SET NULL"), nullable=True,
-        index=True,
-    )  # fmt: skip
+    file_id: Mapped[str | None] = mapped_column(SupplierId, nullable=True, index=True)
     line_no: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # What makes the record unique for the supplier: "id:<their record id>" when the file has
     # one, else "h:<sha256 of the normalised row>". A second import of it is skipped.
     event_key: Mapped[str] = mapped_column(String(80), nullable=False)
     supplier_event_id: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
     usage_type: Mapped[str] = mapped_column(String(5), nullable=False, default="data")
-    started_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)  # UTC
+    started_at: Mapped[datetime] = mapped_column(UTCDateTime, primary_key=True)  # UTC
     ended_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     iccid: Mapped[str | None] = mapped_column(String(22), nullable=True, index=True)
     imsi: Mapped[str | None] = mapped_column(String(15), nullable=True, index=True)
@@ -140,16 +150,38 @@ class UsageRecord(Base):
     network: Mapped[str | None] = mapped_column(String(100), nullable=True)
     bytes_up: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     bytes_down: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
-    bytes_total: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    bytes_total: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)  # actual
+    # What the supplier billed (its rounded "Bytes"), when the file gives the actual apart.
+    bytes_billable: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    # The plan the supplier counted it against (ActiveAddonID / ActiveAddonName).
+    active_addon_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    active_addon_name: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    # What the supplier charges for the event (Roamability ResellerCharge), when given.
+    supplier_charge: Mapped[Decimal | None] = mapped_column(Numeric(16, 6), nullable=True)
     seconds: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     events: Mapped[int] = mapped_column(Integer, nullable=False, default=0)  # SMS count
     # matched (to a SIM) or unmatched (no SIM with that ICCID / IMSI / MSISDN)
     match_status: Mapped[str] = mapped_column(String(10), nullable=False, default="unmatched",
                                               index=True)  # fmt: skip
     # A corrected re-send replaces this record: the new one's id (the old row stays as it was).
-    superseded_by: Mapped[str | None] = mapped_column(
-        SupplierId, ForeignKey("usage_records.id", ondelete="SET NULL"), nullable=True
-    )
+    superseded_by: Mapped[str | None] = mapped_column(SupplierId, nullable=True)
     raw: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
+
+
+class UsageDaily(Base):
+    """Totals of usage_records per supplier, day (UTC), type and country ("" if unknown)."""
+
+    __tablename__ = "usage_daily"
+    __table_args__ = (Index("ix_usage_daily_day", "day"),)
+
+    supplier_id: Mapped[str] = mapped_column(SupplierId, primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    usage_type: Mapped[str] = mapped_column(String(5), primary_key=True)
+    country_iso2: Mapped[str] = mapped_column(String(2), primary_key=True, default="")
+    records: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    unmatched: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    bytes_total: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    seconds: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    events: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)

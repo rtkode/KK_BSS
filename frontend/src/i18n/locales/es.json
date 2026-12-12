@@ -2914,6 +2914,8 @@
       "title": "Archivos CDR: carpeta local y sincronización",
       "intro": "Los archivos de uso nuevos de este servidor sFTP se descargan a la carpeta local y después se leen en la base de datos. Los archivos se quedan en la carpeta como copia original; un archivo o registro nunca se importa dos veces.",
       "localFolder": "Carpeta local",
+      "moveTo": "Mover los archivos descargados a (en el servidor sFTP)",
+      "moveToHint": "Solo si el proveedor lo pide (Roamability: CDR/processed). Vacío: los archivos se quedan donde están.",
       "localFolderHint": "Una carpeta del servidor donde corre la plataforma. Vacía: cdr/<código del proveedor> en la carpeta de la instancia.",
       "syncEvery": "Sincronizar según horario",
       "every": {
@@ -5349,6 +5351,9 @@
       "supplier": "Proveedor"
     },
     "col": {
+      "supplierAddon": "Id del plan del proveedor",
+      "supplierAddonPh": "Id del proveedor",
+      "supplierAddonHint": "El id que el proveedor da a este plan (plantilla de paquete de Roamability, addon de Tata). El uso de los CDR del proveedor se vincula al plan con él.",
       "country": "País",
       "perMb": "Por MB",
       "perGb": "Por GB",
@@ -12906,6 +12911,11 @@
     "when": "Inicio",
     "usageCol": "Uso",
     "where": "País · red",
+    "dayFrom": "Desde",
+    "dayTo": "Hasta",
+    "plan": "Plan (id del proveedor)",
+    "billed": "facturado {n}",
+    "noPlanLink": "Plan sin vincular",
     "recordId": "Registro del proveedor",
     "usage": {
       "data": "Datos",

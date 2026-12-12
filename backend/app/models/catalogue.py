@@ -108,6 +108,9 @@ class CatalogueBundle(TimestampMixin, Base):
     # sold today; the shape is here so subscriptions can follow without reshaping the data.
     billing_type: Mapped[str] = mapped_column(String(10), nullable=False, default="one_time")
     billing_period: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    # The supplier's master id of this addon/bundle (catalogue_bundle_mapping.addonid in the
+    # old system). CDRs name it as ActiveAddonID.
+    supplier_addon_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
     catalogue: Mapped[PartnerCatalogue] = relationship(back_populates="bundles")
 

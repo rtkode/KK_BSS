@@ -18,14 +18,17 @@ Duration, MCCMNC, Country, Usage type, Record id (see COLUMNS for every name und
 from __future__ import annotations
 
 import csv
+import functools
 import gzip
 import hashlib
 import io
+import itertools
+import json
 import logging
 import re
 import threading
 import zipfile
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
@@ -33,6 +36,7 @@ from pathlib import Path
 from typing import Any
 
 from sqlalchemy import func, insert, or_, select, text
+from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
@@ -40,13 +44,16 @@ from app.core.database import Database
 from app.integrations.suppliers.base import SupplierApiError
 from app.integrations.suppliers.sftp import SftpAdapter, safe_name
 from app.models import (
+    CatalogueBundle,
     CustomerService,
+    GeoCountry,
     SimCard,
     SupplierApiCall,
     SupplierCdrFile,
     SupplierCdrRun,
     SupplierConnection,
     SupplierCountry,
+    UsageDaily,
     UsageRecord,
 )
 from app.models.base import utcnow
@@ -436,7 +443,9 @@ COLUMNS: dict[str, tuple[str, ...]] = {
                  "uniqueid", "recordnumber", "cdrnumber", "sequenceno", "callid", "id"),
     "start": ("starttime", "startdatetime", "sessionstart", "sessionstarttime", "eventtime",
               "recordopeningtime", "startdate", "usagestart", "calldate", "eventdate",
-              "datetime", "timestamp", "usagedate", "usagetime", "date"),
+              "datetime", "timestamp", "usagedate", "date"),
+    # A time of day in its own column (CallDate + CallTime).
+    "time": ("calltime", "usagetime", "eventclock", "time", "starttimeofday"),
     "end": ("endtime", "enddatetime", "sessionend", "sessionendtime", "stoptime", "enddate",
             "usageend"),
     "type": ("usagetype", "servicetype", "recordtype", "eventtype", "calltype", "service",
@@ -448,6 +457,11 @@ COLUMNS: dict[str, tuple[str, ...]] = {
                    "downlinkvolume"),
     "bytes_total": ("totalbytes", "bytes", "bytestotal", "volumebytes", "databytes",
                     "usagebytes"),
+    # The actual volume, when the file also gives a billed (rounded) one in "Bytes".
+    "bytes_actual": ("actualbytes", "actualvolume", "actualusage", "realbytes"),
+    "addon_id": ("activeaddonid", "addonid", "bundleid", "activebundleid", "sequenceid",
+                 "addonsequenceid", "prepaidpackageid", "packageid", "subscriberpackageid"),
+    "addon_name": ("activeaddonname", "addonname", "bundlename", "activebundlename"),
     "kb_total": ("totalkb", "kb", "usagekb", "datakb", "volumekb", "kilobytes"),
     "mb_total": ("totalmb", "mb", "usagemb", "datamb", "volumemb", "megabytes", "datausagemb"),
     "volume": ("volume", "datavolume", "totalvolume", "usage", "datausage", "data", "quantity",
@@ -460,6 +474,13 @@ COLUMNS: dict[str, tuple[str, ...]] = {
                 "countryname", "roamingcountry", "destination"),
     "mccmnc": ("mccmnc", "plmn", "plmnid", "servingplmn", "visitedplmn", "networkcode",
                "operatorcode", "tadig"),
+    # A quantity whose unit is in another column (Roamability: QuantityUnits +
+    # QuantityDescription = bytes | seconds | units).
+    "quantity": ("quantityunits", "quantityused", "usedquantity"),
+    "quantity_unit": ("quantitydescription", "quantityunit", "unitofmeasure", "uom"),
+    # What the supplier charges us for the event.
+    "charge": ("resellercharge", "suppliercharge", "wholesalecharge", "cost", "charge",
+               "amount"),
     "mcc": ("mcc",),
     "mnc": ("mnc",),
     "network": ("network", "operator", "operatorname", "carrier", "networkname",
@@ -468,19 +489,61 @@ COLUMNS: dict[str, tuple[str, ...]] = {
 _ALIAS = {a: k for k, names in COLUMNS.items() for a in names}
 
 
-def _header(rows: Iterator[list[str]]) -> tuple[_Cols, int, list[str]]:
-    """The first row (of the first 20) naming at least an identifier and a time."""
+# Files sent without a header row: their columns in order, recognised by the number of fields
+# and a time in the right place.
+LAYOUTS: dict[str, tuple[str, ...]] = {
+    # Roamability near real time CDRs (cdr_format_7): <Account>-<from>-<to>.csv, comma, no header.
+    "roamability": (
+        "CdrID", "TimeStamp", "SubscriberID", "IMSI", "ICCID", "MSISDN", "AccountID",
+        "AccountName", "UsageTypeID", "UsageType", "MCC", "MNC", "NetworkName", "CountryName",
+        "TadigCode", "DestinationNumber", "SessionID", "APN", "RadioAccessType", "IMEI",
+        "DownloadBitRate", "UploadBitRate", "QuantityUnits", "QuantityDescription",
+        "ResellerCharge", "SubscriberRate", "SubscriberCharge", "PrepaidPackageId",
+        "OrderBatchName",
+    ),
+}  # fmt: skip
+
+
+def _cols_of(names: Iterable[str]) -> _Cols:
+    cols = _Cols()
+    for i, name in enumerate(names):
+        k = _ALIAS.get(_key(name))
+        if k and k not in cols.idx:
+            cols.idx[k] = i
+    return cols
+
+
+def _layout(row: list[str]) -> tuple[_Cols, list[str]] | None:
+    """A known headerless layout this data row fits."""
+    for names in LAYOUTS.values():
+        if len(row) != len(names):
+            continue
+        cols = _cols_of(names)
+        ids = [_digits(cols.get(row, k), 22) for k in ("iccid", "imsi", "msisdn")]
+        if any(ids) and parse_time(cols.get(row, "start")):
+            return cols, list(names)
+    return None
+
+
+def _header(rows: Iterator[list[str]]) -> tuple[_Cols, int, list[str], list[list[str]]]:
+    """The first row (of the first 20) naming at least an identifier and a time; or, for a
+    file with no header row, a known layout its first row fits. Also returns data rows read
+    while looking (to be read before the rest)."""
+    seen: list[list[str]] = []
     for n, row in enumerate(rows, start=1):
-        cols = _Cols()
-        for i, name in enumerate(row):
-            k = _ALIAS.get(_key(name))
-            if k and k not in cols.idx:
-                cols.idx[k] = i
+        if not any(x.strip() for x in row):
+            continue
+        if not seen and (known := _layout(row)):
+            return known[0], 0, known[1], [row]
+        seen.append(row)
+        cols = _cols_of(row)
         ids = {"iccid", "imsi", "msisdn"} & cols.idx.keys()
         if ids and "start" in cols.idx:
-            return cols, n, [h.strip() for h in row]
+            return cols, n, [h.strip() for h in row], []
         if n >= 20:
             break
+    if not seen:  # an empty file
+        return _Cols(), 0, [], []
     raise CdrError(
         "No header row found: the file needs columns for the SIM (ICCID, IMSI or MSISDN) "
         "and the time (e.g. Start time)."
@@ -554,34 +617,40 @@ def _digits(v: str, size: int) -> str | None:
 
 def _read_into(db: Session, c: SupplierConnection, f: SupplierCdrFile, data: bytes) -> None:
     rows = _rows(_text(f.name, data))
-    cols, header_line, header = _header(rows)
+    cols, header_line, header, first = _header(rows)
     unit = _UNIT.get(str((c.settings or {}).get("data_unit") or "bytes"), 1)
     networks = _networks(db, c.supplier_id)
+    mccs = _mcc_countries(db)
     pending: list[dict[str, Any]] = []
-    for line, row in enumerate(rows, start=header_line + 1):
+    for line, row in enumerate(itertools.chain(first, rows), start=header_line + 1):
         if not any(x.strip() for x in row):
             continue
         f.rows_total += 1
-        rec, error = _record(cols, row, unit, networks)
+        rec, error = _record(cols, row, unit, networks, mccs)
         if error:
             f.rows_bad += 1
             if len(f.bad_lines) < BAD_LINES_KEPT:
                 f.bad_lines = [*f.bad_lines, {"line": line, "error": error}]
             continue
         assert rec is not None
-        rec.update(line_no=line, raw=dict(zip(header, (x.strip() for x in row), strict=False)))
+        raw = {h: x.strip() for h, x in zip(header, row, strict=False) if h and x.strip()}
+        rec.update(line_no=line, raw=raw)
         pending.append(rec)
         if len(pending) >= BATCH:
             _store(db, c, f, pending)
             pending = []
     if pending:
         _store(db, c, f, pending)
-    if f.rows_total == 0:
-        raise CdrError("The file has a header but no records.")
+    # A header with no records is a normal file: the supplier sends one every 15 minutes, used
+    # or not.
 
 
 def _record(
-    cols: _Cols, row: list[str], unit: int, networks: dict[str, tuple[str, str]]
+    cols: _Cols,
+    row: list[str],
+    unit: int,
+    networks: dict[str, tuple[str, str]],
+    mccs: dict[str, str],
 ) -> tuple[dict[str, Any] | None, str | None]:
     def g(k: str) -> str:
         return cols.get(row, k)
@@ -589,12 +658,18 @@ def _record(
     iccid, imsi, msisdn = _digits(g("iccid"), 22), _digits(g("imsi"), 15), _digits(g("msisdn"), 16)
     if not (iccid or imsi or msisdn):
         return None, "No ICCID, IMSI or MSISDN"
-    started = parse_time(g("start"))
+    when = g("start")
+    if g("time") and re.fullmatch(r"\d{8}|\d{4}-\d{2}-\d{2}|\d{2}/\d{2}/\d{4}", when):
+        when = f"{when} {g('time')}"
+    started = parse_time(when)
     if started is None:
-        return None, f"Start time not understood: {g('start')[:40] or '(empty)'}"
+        return None, f"Start time not understood: {when[:40] or '(empty)'}"
     ended = parse_time(g("end"))
     up, down = _num(g("bytes_up")), _num(g("bytes_down"))
     total = _num(g("bytes_total"))
+    billable: Decimal | None = None
+    if (actual := _num(g("bytes_actual"))) is not None:
+        billable, total = total, actual
     if total is None and (k := _num(g("kb_total"))) is not None:
         total = k * 1024
     if total is None and (m := _num(g("mb_total"))) is not None:
@@ -603,17 +678,25 @@ def _record(
         total = v * unit
     if total is None and (up is not None or down is not None):
         total = (up or Decimal(0)) + (down or Decimal(0))
+    qty, qty_unit = _num(g("quantity")), g("quantity_unit").lower()
     secs = _num(g("seconds"))
+    events = _num(g("events"))
+    if qty is not None:
+        if qty_unit.startswith(("sec", "min")):
+            secs = secs if secs is not None else qty * (60 if qty_unit.startswith("min") else 1)
+        elif qty_unit.startswith(("unit", "sms", "event", "message")):
+            events = events if events is not None else qty
+        elif total is None:
+            total = qty * _UNIT.get({"kb": "KB", "mb": "MB"}.get(qty_unit, "bytes"), unit)
     if secs is None and (mins := _num(g("minutes"))) is not None:
         secs = mins * 60
     if secs is None and ended is not None and ended >= started:
         secs = Decimal((ended - started).total_seconds())
-    events = _num(g("events"))
     bytes_total = int(total or 0)
     if bytes_total < 0:
         return None, "Negative data volume"
     kind = _usage_type(g("type"), bytes_total, int(secs or 0), int(events or 0))
-    seconds = int(secs or 0) if kind == "voice" else 0
+    seconds = int(secs or 0) if kind != "sms" else 0  # a data session's length too
     count = int(events or 0) if kind == "sms" else 0
     if kind == "sms" and not count:
         count = 1
@@ -622,7 +705,11 @@ def _record(
         mccmnc = _digits(g("mcc") + g("mnc").zfill(2), 6)
     country = g("country").upper()
     known = networks.get(mccmnc or "")
-    iso2 = country if re.fullmatch(r"[A-Z]{2}", country) else (known[0] if known else None)
+    mcc = _digits(g("mcc"), 3) or (mccmnc[:3] if mccmnc else None)
+    iso2 = (
+        country if re.fullmatch(r"[A-Z]{2}", country)
+        else known[0] if known else mccs.get(mcc or "")
+    )  # fmt: skip
     event_id = g("event_id")[:100] or None
     key = f"id:{event_id}" if event_id else "h:" + hashlib.sha256("|".join(
         str(x or "") for x in (iccid, imsi, msisdn, kind, started.isoformat(),
@@ -636,7 +723,32 @@ def _record(
         "bytes_up": int(up) if up is not None and kind == "data" else None,
         "bytes_down": int(down) if down is not None and kind == "data" else None,
         "bytes_total": bytes_total if kind == "data" else 0, "seconds": seconds, "events": count,
+        "bytes_billable": int(billable) if billable is not None and kind == "data" else None,
+        "active_addon_id": g("addon_id")[:100] or None,
+        "active_addon_name": g("addon_name")[:150] or None,
+        "supplier_charge": _num(g("charge")),
     }, None  # fmt: skip
+
+
+@functools.cache
+def _builtin_mccs() -> dict[str, str]:
+    """ITU E.212 mobile country codes -> ISO2 (the main country where an MCC is shared)."""
+    path = Path(__file__).resolve().parent.parent / "data" / "mcc_countries.json"
+    return dict(json.loads(path.read_text()))
+
+
+def _mcc_countries(db: Session) -> dict[str, str]:
+    """Mobile country code -> ISO2: the countries' own MCC codes (Master data) first, then the
+    built-in list."""
+    out: dict[str, str] = {}
+    for iso2, codes in db.execute(
+        select(GeoCountry.iso2, GeoCountry.mcc_codes).order_by(GeoCountry.iso2)
+    ):
+        for code in codes or []:
+            out.setdefault(str(code), iso2)
+    for code, iso2 in _builtin_mccs().items():
+        out.setdefault(code, iso2)
+    return out
 
 
 def _networks(db: Session, supplier_id: str) -> dict[str, tuple[str, str]]:
@@ -658,10 +770,15 @@ def _store(
     db: Session, c: SupplierConnection, f: SupplierCdrFile, recs: list[dict[str, Any]]
 ) -> None:
     keys = {r["event_key"] for r in recs}
+    first = min(r["started_at"] for r in recs)
+    last = max(r["started_at"] for r in recs)
     have = set(
         db.scalars(
             select(UsageRecord.event_key).where(
-                UsageRecord.supplier_id == c.supplier_id, UsageRecord.event_key.in_(keys)
+                UsageRecord.supplier_id == c.supplier_id,
+                UsageRecord.event_key.in_(keys),
+                # Only the months of this batch are read (the table is partitioned by month).
+                UsageRecord.started_at.between(first, last),
             )
         )
     )
@@ -686,14 +803,46 @@ def _store(
         )  # fmt: skip
         if not sim:
             f.rows_unmatched += 1
-    db.execute(insert(UsageRecord), list(fresh.values()))
+    rows = list(fresh.values())
+    db.execute(insert(UsageRecord), rows)
+    _add_daily(db, c.supplier_id, rows)
     f.rows_imported += len(fresh)
+
+
+def _add_daily(db: Session, supplier_id: str, rows: list[dict[str, Any]]) -> None:
+    """Add the records to usage_daily (one upsert per day, type and country)."""
+    sums: dict[tuple[Any, str, str], list[int]] = {}
+    for r in rows:
+        k = (r["started_at"].date(), r["usage_type"], r["country_iso2"] or "")
+        t = sums.setdefault(k, [0, 0, 0, 0, 0])
+        t[0] += 1
+        t[1] += r["match_status"] == "unmatched"
+        t[2] += r["bytes_total"]
+        t[3] += r["seconds"]
+        t[4] += r["events"]
+    values = [
+        {"supplier_id": supplier_id, "day": d, "usage_type": u, "country_iso2": iso,
+         "records": t[0], "unmatched": t[1], "bytes_total": t[2], "seconds": t[3], "events": t[4]}
+        for (d, u, iso), t in sums.items()
+    ]  # fmt: skip
+    stmt = mysql_insert(UsageDaily).values(values)
+    db.execute(
+        stmt.on_duplicate_key_update(
+            {k: getattr(UsageDaily, k) + getattr(stmt.inserted, k)
+             for k in ("records", "unmatched", "bytes_total", "seconds", "events")}
+        )
+    )  # fmt: skip
 
 
 def _match(
     db: Session, supplier_id: str, recs: list[dict[str, Any]]
 ) -> dict[str, tuple[SimCard, CustomerService | None]]:
-    """Each record's SIM (by ICCID, else IMSI, else MSISDN) and the plan on it at that time."""
+    """Each record's SIM (by ICCID, else IMSI, else MSISDN) and the plan it was used on.
+
+    Every line is matched on its own (a file holds many SIMs and plans). The plan is, in order:
+    the SIM's plan whose supplier_addon_id is the record's ActiveAddonID (ICCID + that id is
+    unique); the SIM's plan whose bundle has that master addon id; else the latest plan begun
+    on the SIM before the record started."""
     iccids = {r["iccid"] for r in recs if r["iccid"]}
     imsis = {r["imsi"] for r in recs if r["imsi"]}
     msisdns = {r["msisdn"] for r in recs if r["msisdn"]}
@@ -711,26 +860,84 @@ def _match(
     by_imsi = {i: s for s in sims for i in (s.imsi, s.imsi2, s.imsi3) if i}
     by_msisdn = {s.msisdn: s for s in sims if s.msisdn and s.supplier_id == supplier_id}
     services: dict[str, list[CustomerService]] = {}
+    bundle_addon: dict[str, str] = {}
     if sims:
-        for cs in db.scalars(
+        rows = db.scalars(
             select(CustomerService)
             .where(CustomerService.sim_id.in_([s.id for s in sims]))
             .order_by(CustomerService.created_at)
-        ):
+        ).all()
+        for cs in rows:
             services.setdefault(cs.sim_id or "", []).append(cs)
+        bundle_ids = {cs.bundle_id for cs in rows if cs.bundle_id}
+        if bundle_ids:
+            bundle_addon = {
+                b: a or "" for b, a in db.execute(
+                    select(CatalogueBundle.id, CatalogueBundle.supplier_addon_id).where(
+                        CatalogueBundle.id.in_(bundle_ids),
+                        CatalogueBundle.supplier_addon_id.is_not(None),
+                    )
+                ).tuples()
+            }  # fmt: skip
     out: dict[str, tuple[SimCard, CustomerService | None]] = {}
     for r in recs:
         sim = (by_iccid.get(r["iccid"] or "") or by_imsi.get(r["imsi"] or "")
                or by_msisdn.get(r["msisdn"] or ""))  # fmt: skip
         if sim is None:
             continue
+        plans = services.get(sim.id, [])
+        addon = r.get("active_addon_id")
         plan = None
-        for cs in services.get(sim.id, []):
-            begun = cs.activated_at or cs.created_at
-            if begun <= r["started_at"]:
-                plan = cs  # the latest plan begun before the event
+        if addon:
+            plan = next((cs for cs in plans if cs.supplier_addon_id == addon), None) or next(
+                (cs for cs in reversed(plans) if bundle_addon.get(cs.bundle_id or "") == addon
+                 and (cs.activated_at or cs.created_at) <= r["started_at"]), None,
+            )  # fmt: skip
+        if plan is None:
+            for cs in plans:
+                if (cs.activated_at or cs.created_at) <= r["started_at"]:
+                    plan = cs  # the latest plan begun before the event
         out[r["event_key"]] = (sim, plan)
     return out
+
+
+# ---------------------------------------------------------------- partitions
+
+
+def ensure_partitions(db: Session, months_ahead: int = 3) -> int:
+    """Keep monthly partitions of usage_records ready for the coming months: split the
+    catch-all pmax. Returns how many were added. Does nothing if the table isn't partitioned."""
+    names = set(
+        db.scalars(
+            text(
+                "SELECT PARTITION_NAME FROM information_schema.PARTITIONS "
+                "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'usage_records' "
+                "AND PARTITION_NAME IS NOT NULL"
+            )
+        )
+    )
+    if "pmax" not in names:
+        return 0
+    today = utcnow().date()
+    y, m = today.year, today.month
+    todo = []
+    for _ in range(months_ahead + 1):
+        name = f"p{y:04d}{m:02d}"
+        y2, m2 = (y + 1, 1) if m == 12 else (y, m + 1)
+        if name not in names:
+            todo.append(f"PARTITION {name} VALUES LESS THAN (TO_DAYS('{y2:04d}-{m2:02d}-01'))")
+        y, m = y2, m2
+    if not todo:
+        return 0
+    # Only months past the last existing one can be split off pmax.
+    last = max((n for n in names if re.fullmatch(r"p\d{6}", n)), default="")
+    todo = [t for t in todo if t.split()[1] > last]
+    if todo:
+        db.execute(text(
+            "ALTER TABLE usage_records REORGANIZE PARTITION pmax INTO ("
+            + ", ".join([*todo, "PARTITION pmax VALUES LESS THAN MAXVALUE"]) + ")"
+        ))  # fmt: skip
+    return len(todo)
 
 
 # ---------------------------------------------------------------- status
@@ -746,12 +953,13 @@ def status(db: Session, settings: Settings, c: SupplierConnection) -> dict[str, 
         .tuples()
         .all()
     )
-    total = db.scalar(select(func.count()).where(UsageRecord.connection_id == c.id))
-    unmatched = db.scalar(
-        select(func.count()).where(
-            UsageRecord.connection_id == c.id, UsageRecord.match_status == "unmatched"
-        )
-    )
+    # The supplier's totals from the daily rollup: never count the (big) usage table.
+    total, unmatched = db.execute(
+        select(
+            func.coalesce(func.sum(UsageDaily.records), 0),
+            func.coalesce(func.sum(UsageDaily.unmatched), 0),
+        ).where(UsageDaily.supplier_id == c.supplier_id)
+    ).one()
     return {
         "folder": folder_state(settings, c),
         "sync_every": every_minutes(c),
@@ -799,6 +1007,7 @@ class Worker:
             if not db.execute(text("SELECT GET_LOCK(:n, 0)"), {"n": LOCK}).scalar():
                 return
             try:
+                ensure_partitions(db)
                 run_due(db, self.settings)
             finally:
                 db.execute(text("SELECT RELEASE_LOCK(:n)"), {"n": LOCK})

@@ -191,7 +191,7 @@ function FilesTable({ connectionId, onRecords }: { connectionId: string; onRecor
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {files.isPending ? <EmptyRow cols={6}><Spinner /></EmptyRow> : !files.data?.items.length ? (
+            {files.isPending ? <EmptyRow cols={7}><Spinner /></EmptyRow> : !files.data?.items.length ? (
               <EmptyRow cols={6}>{t("cdrFiles.noFiles")}</EmptyRow>
             ) : files.data.items.map((f) => (
               <tr key={f.id} className="align-top">
@@ -259,8 +259,11 @@ function RecordsTable({ supplierId, fileId, onClearFile }: { supplierId: string;
   const [type, setType] = useState("");
   const [q, setQ] = useState("");
   const [offset, setOffset] = useState(0);
+  const [from, setFrom] = useState(() => new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10));
+  const [to, setTo] = useState("");
   const query = {
     supplier_id: supplierId || undefined, file_id: fileId || undefined, match: (match || undefined) as never,
+    day_from: fileId ? undefined : from || undefined, day_to: fileId ? undefined : to || undefined,
     usage_type: (type || undefined) as never, q: q || undefined, offset, limit: PAGE,
   };
   const recs = useQuery({
@@ -274,15 +277,17 @@ function RecordsTable({ supplierId, fileId, onClearFile }: { supplierId: string;
           <button type="button" className="text-xs font-medium text-brand-ink hover:underline" onClick={onClearFile}>{t("cdrFiles.allFiles")}</button>
         </div>
       )}
-      <div className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <Field label={t("cdrFiles.searchSim")} value={q} placeholder="8944…" onChange={(e) => { setQ(e.target.value.replace(/\D/g, "")); setOffset(0); }} />
         <Select label={t("cdrFiles.type")} value={type} onChange={(e) => { setType(e.target.value); setOffset(0); }}
           options={[{ value: "", label: t("cdrFiles.all") }, ...["data", "voice", "sms"].map((x) => ({ value: x, label: t(`cdrFiles.usage.${x}`) }))]} />
         <Select label={t("cdrFiles.sim")} value={match} onChange={(e) => { setMatch(e.target.value); setOffset(0); }}
           options={[{ value: "", label: t("cdrFiles.all") }, { value: "matched", label: t("cdrFiles.matched") }, { value: "unmatched", label: t("cdrFiles.unmatched") }]} />
+        <Field label={t("cdrFiles.dayFrom")} type="date" value={fileId ? "" : from} disabled={!!fileId} onChange={(e) => { setFrom(e.target.value); setOffset(0); }} />
+        <Field label={t("cdrFiles.dayTo")} type="date" value={fileId ? "" : to} disabled={!!fileId} onChange={(e) => { setTo(e.target.value); setOffset(0); }} />
       </div>
       <div data-tour="cdr-records" className="-mx-6 overflow-x-auto">
-        <table className="w-full min-w-[52rem] text-sm">
+        <table className="w-full min-w-[64rem] text-sm">
           <thead>
             <tr className="text-left text-xs uppercase tracking-wide text-slate-500">
               <th className="px-6 py-2 font-medium">{t("cdrFiles.when")}</th>
@@ -290,12 +295,13 @@ function RecordsTable({ supplierId, fileId, onClearFile }: { supplierId: string;
               <th className="px-2 py-2 font-medium">{t("cdrFiles.type")}</th>
               <th className="px-2 py-2 text-right font-medium">{t("cdrFiles.usageCol")}</th>
               <th className="px-2 py-2 font-medium">{t("cdrFiles.where")}</th>
+              <th className="px-2 py-2 font-medium">{t("cdrFiles.plan")}</th>
               <th className="px-6 py-2 font-medium">{t("cdrFiles.recordId")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {recs.isPending ? <EmptyRow cols={6}><Spinner /></EmptyRow> : !recs.data?.items.length ? (
-              <EmptyRow cols={6}>{t("cdrFiles.noRecords")}</EmptyRow>
+            {recs.isPending ? <EmptyRow cols={7}><Spinner /></EmptyRow> : !recs.data?.items.length ? (
+              <EmptyRow cols={7}>{t("cdrFiles.noRecords")}</EmptyRow>
             ) : recs.data.items.map((r) => (
               <tr key={r.id}>
                 <td className="whitespace-nowrap px-6 py-2 text-slate-600">{fmtDate(r.started_at)}</td>
@@ -306,8 +312,20 @@ function RecordsTable({ supplierId, fileId, onClearFile }: { supplierId: string;
                 <td className="px-2 py-2">{t(`cdrFiles.usage.${r.usage_type}`)}</td>
                 <td className="whitespace-nowrap px-2 py-2 text-right tabular-nums">
                   {r.usage_type === "data" ? fmtBytes(r.bytes_total) : r.usage_type === "voice" ? t("cdrFiles.secs", { n: r.seconds }) : t("cdrFiles.smsN", { n: r.events })}
+                  {r.bytes_billable != null && r.bytes_billable !== r.bytes_total && (
+                    <p className="text-xs text-slate-500">{t("cdrFiles.billed", { n: fmtBytes(r.bytes_billable) })}</p>
+                  )}
                 </td>
                 <td className="px-2 py-2 text-slate-600">{[r.country_iso2, r.network ?? r.mccmnc].filter(Boolean).join(" · ") || "—"}</td>
+                <td className="px-2 py-2">
+                  {r.active_addon_id || r.active_addon_name ? (
+                    <>
+                      <p className="text-slate-700">{r.active_addon_name ?? r.active_addon_id}</p>
+                      {r.active_addon_name && r.active_addon_id && <p className="font-mono text-[11px] text-slate-500">{r.active_addon_id}</p>}
+                      {r.match_status === "matched" && !r.customer_service_id && <Badge tone="amber">{t("cdrFiles.noPlanLink")}</Badge>}
+                    </>
+                  ) : "—"}
+                </td>
                 <td className="px-6 py-2 font-mono text-xs text-slate-500">{r.supplier_event_id ?? "—"}</td>
               </tr>
             ))}

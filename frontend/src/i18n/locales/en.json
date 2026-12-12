@@ -2640,6 +2640,8 @@
       "title": "CDR files: local folder and sync",
       "intro": "New usage files on this sFTP server are downloaded to the local folder, then read into the database. Files stay in the folder as the raw copy; a file or record is never imported twice.",
       "localFolder": "Local folder",
+      "moveTo": "Move downloaded files to (on the sFTP server)",
+      "moveToHint": "Only when the supplier asks for it (Roamability: CDR/processed). Empty: files stay where they are.",
       "localFolderHint": "A folder on the server running the platform. Empty: the instance folder's cdr/<supplier code>.",
       "syncEvery": "Sync on a schedule",
       "every": {
@@ -5075,6 +5077,9 @@
       "supplier": "Supplier"
     },
     "col": {
+      "supplierAddon": "Supplier plan id",
+      "supplierAddonPh": "Supplier plan id",
+      "supplierAddonHint": "The id the supplier gives this plan (Roamability package template, Tata addon). Usage in the supplier's CDRs is linked to the plan by it.",
       "country": "Country",
       "perMb": "Per MB",
       "perGb": "Per GB",
@@ -12331,6 +12336,11 @@
     "when": "Started",
     "usageCol": "Usage",
     "where": "Country · network",
+    "dayFrom": "From",
+    "dayTo": "To",
+    "plan": "Plan (supplier id)",
+    "billed": "billed {n}",
+    "noPlanLink": "Plan not linked",
     "recordId": "Supplier record",
     "usage": {
       "data": "Data",

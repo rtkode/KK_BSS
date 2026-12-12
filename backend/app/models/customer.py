@@ -163,6 +163,7 @@ class Customer(TimestampMixin, Base):
 
 class CustomerService(TimestampMixin, Base):
     __tablename__ = "customer_services"
+    __table_args__ = (Index("ix_customer_services_iccid_addon", "iccid", "supplier_addon_id"),)
 
     id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
     tenant_id: Mapped[uuid.UUID] = mapped_column(
@@ -207,6 +208,9 @@ class CustomerService(TimestampMixin, Base):
     activated_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True, index=True)
     ended_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    # The id the supplier gave this plan when it was put on the SIM (ActiveAddonID in its
+    # CDRs): ICCID + this is unique, and links usage records to the plan.
+    supplier_addon_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
     # Usage, once a supplier's usage feed reports it.
     data_used_mb: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
     voice_used_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)

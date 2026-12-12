@@ -5662,8 +5662,32 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Records */
+        /**
+         * List Records
+         * @description Usage records, newest first. Always for a period (the table is partitioned by month,
+         *     so only those months are read): the given days, or the last 7 days, or a file's.
+         */
         get: operations["list_records_api_v1_supplier_cdr_records_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-cdr/daily": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Daily
+         * @description Usage per day (UTC), type and country, from the running totals (default: 30 days).
+         */
+        get: operations["daily_api_v1_supplier_cdr_daily_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10532,6 +10556,8 @@ export interface components {
             } | null;
             /** Area Off */
             area_off?: string[] | null;
+            /** Supplier Addon Id */
+            supplier_addon_id?: string | null;
         };
         /** BundleOut */
         BundleOut: {
@@ -10577,6 +10603,8 @@ export interface components {
              * @default []
              */
             areas: components["schemas"]["AreaPriceOut"][];
+            /** Supplier Addon Id */
+            supplier_addon_id?: string | null;
         };
         /** BundleRule */
         BundleRule: {
@@ -13784,6 +13812,28 @@ export interface components {
             status?: ("active" | "blocked") | null;
             /** Notes */
             notes?: string | null;
+        };
+        /** DailyOut */
+        DailyOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Usage Type */
+            usage_type: string;
+            /** Country Iso2 */
+            country_iso2: string;
+            /** Records */
+            records: number;
+            /** Unmatched */
+            unmatched: number;
+            /** Bytes Total */
+            bytes_total: number;
+            /** Seconds */
+            seconds: number;
+            /** Events */
+            events: number;
         };
         /** DashboardOut */
         DashboardOut: {
@@ -18659,12 +18709,22 @@ export interface components {
             network: string | null;
             /** Bytes Total */
             bytes_total: number;
+            /** Bytes Billable */
+            bytes_billable: number | null;
+            /** Supplier Charge */
+            supplier_charge: string | null;
             /** Seconds */
             seconds: number;
             /** Events */
             events: number;
             /** Match Status */
             match_status: string;
+            /** Active Addon Id */
+            active_addon_id: string | null;
+            /** Active Addon Name */
+            active_addon_name: string | null;
+            /** Customer Service Id */
+            customer_service_id: string | null;
         };
         /** RecordsPage */
         RecordsPage: {
@@ -35007,6 +35067,10 @@ export interface operations {
                 usage_type?: ("data" | "voice" | "sms") | null;
                 /** @description ICCID, IMSI or MSISDN (start of) */
                 q?: string | null;
+                /** @description UTC; default 7 days back (not for a file) */
+                day_from?: string | null;
+                /** @description UTC, inclusive; default today */
+                day_to?: string | null;
                 offset?: number;
                 limit?: number;
             };
@@ -35023,6 +35087,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecordsPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    daily_api_v1_supplier_cdr_daily_get: {
+        parameters: {
+            query?: {
+                supplier_id?: string | null;
+                day_from?: string | null;
+                day_to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyOut"][];
                 };
             };
             /** @description Validation Error */
