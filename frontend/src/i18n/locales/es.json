@@ -2916,7 +2916,7 @@
       "localFolder": "Carpeta local",
       "moveTo": "Mover los archivos descargados a (en el servidor sFTP)",
       "moveToHint": "Solo si el proveedor lo pide (Roamability: CDR/processed). Vacío: los archivos se quedan donde están.",
-      "localFolderHint": "Una carpeta del servidor donde corre la plataforma. Vacía: cdr/<código del proveedor> en la carpeta de la instancia.",
+      "localFolderHint": "Cada proveedor necesita su propia carpeta en el servidor de la plataforma; no se acepta una carpeta que ya usa otro proveedor. Vacía: cdr/<código del proveedor> en la carpeta de la instancia.",
       "syncEvery": "Sincronizar según horario",
       "every": {
         "off": "Desactivado (solo Sincronizar ahora)",
@@ -3846,7 +3846,8 @@
       "tokens": "Tokens",
       "details": "Datos",
       "customers": "Clientes",
-      "invoices": "Facturas"
+      "invoices": "Facturas",
+      "usage": "Consumo"
     },
     "page": {
       "continue": "Seguir con el alta",
@@ -7248,7 +7249,7 @@
     "settingsMovedLink": "Abrir Tiendas",
     "dataSettingsLink": "Los ajustes de datos de clientes están en Tiendas",
     "usage": {
-      "title": "Uso",
+      "title": "Cargos por uso",
       "hint": "Según los registros de uso del proveedor (CDR). Los importes son lo que la cuenta vendedora debe a la cuenta superior por el uso y los cargos fijos de este cliente.",
       "data": "Datos",
       "voiceSms": "Voz · SMS",
@@ -12870,6 +12871,35 @@
     "pages_other": "{count} opciones dentro",
     "signinSafe": "Tu acceso es privado y seguro",
     "needHelp": "¿Necesitas ayuda?"
+  },
+  "usage": {
+    "title": "Consumo",
+    "accountIntro": "Consumo de los CDR de los proveedores en las SIM de esta cuenta y de las cuentas por debajo. Lo que se factura a cada cuenta por él sale de las facturas.",
+    "data": "Datos",
+    "voice": "Voz",
+    "sms": "SMS",
+    "recordsTitle": "Registros",
+    "minutes": "{n} min",
+    "smsN": "{n} SMS",
+    "records_one": "{count} registro",
+    "records_other": "{count} registros",
+    "unmatched_one": "{count} sin SIM asociada",
+    "unmatched_other": "{count} sin SIM asociada",
+    "unpriced_one": "{count} sin tarifa",
+    "unpriced_other": "{count} sin tarifa",
+    "country": "País",
+    "unknownCountry": "Desconocido",
+    "from": "Desde",
+    "to": "Hasta",
+    "byAccount": "Por cuenta",
+    "byCountry": "Por país",
+    "account": "Cuenta",
+    "when": "Cuándo (UTC)",
+    "plan": "Plan",
+    "used": "Consumido",
+    "none": "Sin consumo en este periodo.",
+    "hubSub": "Últimos 30 días · {n} registros",
+    "fileUsage": "Consumo"
   },
   "cdrFiles": {
     "title": "Archivos CDR",

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import {
-  ArrowRight, BadgePercent, BookOpen, Building2, CardSim, Coins, CreditCard, FileText, KeyRound, Network, Plus, ReceiptText,
+  Activity, ArrowRight, BadgePercent, BookOpen, Building2, CardSim, Coins, CreditCard, FileText, KeyRound, Network, Plus, ReceiptText,
   ShieldCheck, Store, Truck, UserCog, Users, Wallet, type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -8,6 +8,8 @@ import { Link } from "react-router-dom";
 import { api, call, type Schemas } from "@/api/client";
 import { useMe } from "@/app/queries";
 import { getLanguage, useT } from "@/i18n";
+import { fmtBytes } from "@/modules/suppliers/cdr";
+import { useAccountUsage } from "@/modules/usage/usage";
 import { cx } from "@/ui";
 import { type KpiHue, useFmt } from "@/modules/dashboard/widgets";
 import type { Partner } from "./partners";
@@ -23,7 +25,7 @@ export function usePartnerHub(id: string) {
 /** The hub's widgets in the order they show, in three labelled rows. */
 export const HUB_GROUPS: { key: string; tabs: string[] }[] = [
   { key: "selling", tabs: ["catalogues", "promotions", "storefront", "customers", "payments", "tokens"] },
-  { key: "commercial", tabs: ["wallet", "rates", "invoices", "suppliers", "stock"] },
+  { key: "commercial", tabs: ["wallet", "rates", "invoices", "usage", "suppliers", "stock"] },
   { key: "account", tabs: ["details", "access", "users", "network", "api"] },
 ];
 
@@ -37,6 +39,7 @@ const LOOK: Record<string, { icon: LucideIcon; hue: KpiHue }> = {
   wallet: { icon: Wallet, hue: "teal" },
   rates: { icon: ReceiptText, hue: "blue" },
   invoices: { icon: FileText, hue: "emerald" },
+  usage: { icon: Activity, hue: "sky" },
   suppliers: { icon: Truck, hue: "orange" },
   stock: { icon: CardSim, hue: "sky" },
   details: { icon: Building2, hue: "indigo" },
@@ -68,6 +71,7 @@ export function PartnerHub({ p, tabs, goTab }: { p: Partner; tabs: readonly stri
   const fmt = useFmt();
   const me = useMe().data;
   const hub = usePartnerHub(p.id).data;
+  const usage = useAccountUsage(p.id, undefined, undefined, tabs.includes("usage")).data;
   const can = (perm: string) => !!me?.permissions.includes(perm);
 
   // Onboarding items still open, by the tab that fixes them (wizard steps belong to Details).
@@ -178,6 +182,11 @@ export function PartnerHub({ p, tabs, goTab }: { p: Partner; tabs: readonly stri
         return { value: fmt.num(p.children.length), sub: p.children.length ? p.children.slice(0, 2).map((c) => c.name).join(", ") + (p.children.length > 2 ? ` +${p.children.length - 2}` : "") : t("partners.hub.network.none") };
       case "api":
         return { value: fmt.num(p.api_key_count), sub: p.live_api_approved ? t("partners.hub.api.live") : t("partners.hub.api.test") };
+      case "usage":
+        return {
+          value: usage ? fmtBytes(usage.usage.bytes_total) : "—",
+          sub: usage ? t("usage.hubSub", { n: usage.usage.records }) : t("partners.hub.loading"),
+        };
       default:
         return { value: "—", sub: "" };
     }

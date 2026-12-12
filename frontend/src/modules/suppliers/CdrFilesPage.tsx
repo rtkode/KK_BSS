@@ -6,6 +6,7 @@ import { api, call, type Schemas } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { useT } from "@/i18n";
 import { Alert, Badge, Button, Card, EmptyRow, Field, Modal, Select, Spinner, cx, fmtDate } from "@/ui";
+import { UsageChips } from "@/modules/usage/usage";
 import { FolderLine, RunLine, cdrKeys, fmtBytes, useEveryLabel, useSyncNow, type CdrStatus } from "./cdr";
 import { useSupplierRights } from "./suppliers";
 
@@ -199,6 +200,7 @@ function FilesTable({ connectionId, onRecords }: { connectionId: string; onRecor
                 <td className="px-6 py-2">
                   <button type="button" className="text-left font-medium text-slate-800 hover:text-brand-ink" onClick={() => setOpen(f)}>{f.name}</button>
                   <p className="text-xs text-slate-500">{f.supplier_name} · {fmtBytes(f.size)} · {t(`cdrFiles.source.${f.source}`)}</p>
+                  <UsageChips u={f.usage} className="mt-1" />
                 </td>
                 <td className="px-2 py-2">
                   <Badge tone={STATUS_TONE[f.status] ?? "slate"}>{t(`cdrFiles.fileStatus.${f.status}`)}</Badge>

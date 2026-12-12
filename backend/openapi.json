@@ -17875,6 +17875,173 @@
         }
       }
     },
+    "/api/v1/usage/customers/{customer_id}": {
+      "get": {
+        "tags": [
+          "usage"
+        ],
+        "summary": "Customer Usage",
+        "description": "The usage on the customer's SIMs in the period (default the last 30 days), with the\nlatest 100 records.",
+        "operationId": "customer_usage_api_v1_usage_customers__customer_id__get",
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "day_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day From"
+            }
+          },
+          {
+            "name": "day_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/usage/accounts/{tenant_id}": {
+      "get": {
+        "tags": [
+          "usage"
+        ],
+        "summary": "Account Usage",
+        "description": "The usage on SIMs the account holds (and, by default, the accounts below it hold), in the\nperiod (default the last 30 days), with a line per account.",
+        "operationId": "account_usage_api_v1_usage_accounts__tenant_id__get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "day_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day From"
+            }
+          },
+          {
+            "name": "day_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day To"
+            }
+          },
+          {
+            "name": "below",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Include the accounts below it",
+              "default": true,
+              "title": "Below"
+            },
+            "description": "Include the accounts below it"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/inventory/options": {
       "get": {
         "tags": [
@@ -29016,6 +29183,29 @@
           "top_ups"
         ],
         "title": "AccountTokensOut"
+      },
+      "AccountUsage": {
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/UsageOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tenant_id",
+          "name",
+          "usage"
+        ],
+        "title": "AccountUsage"
       },
       "ActionOut": {
         "properties": {
@@ -43063,6 +43253,24 @@
         "type": "object",
         "title": "CopyIn"
       },
+      "CostOut": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "amount"
+        ],
+        "title": "CostOut"
+      },
       "CountOut": {
         "properties": {
           "count": {
@@ -43721,6 +43929,46 @@
           "networks"
         ],
         "title": "CountryRateOut"
+      },
+      "CountryUsage": {
+        "properties": {
+          "country_iso2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Iso2"
+          },
+          "records": {
+            "type": "integer",
+            "title": "Records"
+          },
+          "bytes_total": {
+            "type": "integer",
+            "title": "Bytes Total"
+          },
+          "seconds": {
+            "type": "integer",
+            "title": "Seconds"
+          },
+          "sms": {
+            "type": "integer",
+            "title": "Sms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "country_iso2",
+          "records",
+          "bytes_total",
+          "seconds",
+          "sms"
+        ],
+        "title": "CountryUsage"
       },
       "Counts": {
         "properties": {
@@ -47547,6 +47795,16 @@
               }
             ],
             "title": "Imported At"
+          },
+          "usage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UsageOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "rated_cost": {
             "anyOf": [
@@ -63736,6 +63994,16 @@
               }
             ],
             "title": "Actor Email"
+          },
+          "usage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UsageOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -75877,6 +76145,199 @@
           "revenue"
         ],
         "title": "Usage"
+      },
+      "UsageLine": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "usage_type": {
+            "type": "string",
+            "title": "Usage Type"
+          },
+          "iccid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iccid"
+          },
+          "country_iso2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Iso2"
+          },
+          "network": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Network"
+          },
+          "bytes_total": {
+            "type": "integer",
+            "title": "Bytes Total"
+          },
+          "seconds": {
+            "type": "integer",
+            "title": "Seconds"
+          },
+          "events": {
+            "type": "integer",
+            "title": "Events"
+          },
+          "customer_service_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Service Id"
+          },
+          "plan_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "started_at",
+          "usage_type",
+          "iccid",
+          "country_iso2",
+          "network",
+          "bytes_total",
+          "seconds",
+          "events",
+          "customer_service_id"
+        ],
+        "title": "UsageLine"
+      },
+      "UsageOut": {
+        "properties": {
+          "records": {
+            "type": "integer",
+            "title": "Records"
+          },
+          "unmatched": {
+            "type": "integer",
+            "title": "Unmatched"
+          },
+          "bytes_total": {
+            "type": "integer",
+            "title": "Bytes Total"
+          },
+          "seconds": {
+            "type": "integer",
+            "title": "Seconds"
+          },
+          "sms": {
+            "type": "integer",
+            "title": "Sms"
+          },
+          "cost": {
+            "items": {
+              "$ref": "#/components/schemas/CostOut"
+            },
+            "type": "array",
+            "title": "Cost",
+            "default": []
+          },
+          "unpriced": {
+            "type": "integer",
+            "title": "Unpriced",
+            "default": 0
+          },
+          "countries": {
+            "items": {
+              "$ref": "#/components/schemas/CountryUsage"
+            },
+            "type": "array",
+            "title": "Countries",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "records",
+          "unmatched",
+          "bytes_total",
+          "seconds",
+          "sms"
+        ],
+        "title": "UsageOut",
+        "description": "Usage summed: data (actual bytes), call seconds, SMS. cost: the supplier's charge or its\nrate card, by currency (platform pages only); unpriced: records with neither."
+      },
+      "UsageView": {
+        "properties": {
+          "day_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Day From"
+          },
+          "day_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Day To"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/UsageOut"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/UsageLine"
+            },
+            "type": "array",
+            "title": "Lines",
+            "default": []
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/AccountUsage"
+            },
+            "type": "array",
+            "title": "Accounts",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "day_from",
+          "day_to",
+          "usage"
+        ],
+        "title": "UsageView"
       },
       "UserCreate": {
         "properties": {

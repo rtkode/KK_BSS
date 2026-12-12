@@ -98,9 +98,39 @@ def local_folder(settings: Settings, c: SupplierConnection) -> Path:
     return p
 
 
-def folder_state(settings: Settings, c: SupplierConnection) -> dict[str, Any]:
+def folder_clash(db: Session, settings: Settings, c: SupplierConnection) -> str | None:
+    """Each supplier keeps its CDR files in a folder of its own: the name of another supplier
+    whose folder is the same as, inside or around this one's."""
+    try:
+        mine = local_folder(settings, c)
+    except CdrError:
+        return None
+    others = db.scalars(
+        select(SupplierConnection).where(
+            SupplierConnection.protocol == "sftp",
+            SupplierConnection.supplier_id != c.supplier_id,
+        )
+    ).all()
+    for o in others:
+        try:
+            theirs = local_folder(settings, o)
+        except CdrError:
+            continue
+        if mine == theirs or mine.is_relative_to(theirs) or theirs.is_relative_to(mine):
+            return o.supplier.name if o.supplier else o.supplier_id
+    return None
+
+
+def folder_state(
+    settings: Settings, c: SupplierConnection, db: Session | None = None
+) -> dict[str, Any]:
+    clash = folder_clash(db, settings, c) if db is not None else None
     try:
         p = local_folder(settings, c)
+        if clash:
+            raise CdrError(
+                f"{clash} already uses this folder. Each supplier needs a CDR folder of its own."
+            )
     except CdrError as exc:
         return {
             "path": None,
@@ -205,6 +235,10 @@ def sync(
     db.add(run)
     notes: list[str] = []
     try:
+        if clash := folder_clash(db, settings, c):
+            raise CdrError(
+                f"{clash} already uses this folder. Each supplier needs a CDR folder of its own."
+            )
         folder = _ensure(local_folder(settings, c))
         if download:
             _download(db, settings, c, folder, run, actor)
@@ -966,7 +1000,7 @@ def status(db: Session, settings: Settings, c: SupplierConnection) -> dict[str, 
         ).where(UsageDaily.supplier_id == c.supplier_id)
     ).one()
     return {
-        "folder": folder_state(settings, c),
+        "folder": folder_state(settings, c, db),
         "sync_every": every_minutes(c),
         "next_sync": next_due(db, c),
         "files": {s: int(counts.get(s, 0)) for s in
