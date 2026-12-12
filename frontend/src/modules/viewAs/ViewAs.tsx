@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Eye, EyeOff, Search, UserRound, Users } from "lucide-react";
+import { Ban, Eye, EyeOff, Search, UserRound, Users } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { api, call, type Me } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
@@ -40,6 +40,17 @@ export function ViewAsBanner({ me }: { me: Me | null | undefined }) {
           {exit.isPending ? <Spinner className="size-4" /> : <EyeOff className="size-4" />}{t("viewAs.exit")}
         </button>
       </div>
+      {v.blocked && (
+        <div data-testid="view-as-blocked" className="border-t border-red-900/30 bg-red-600 text-white">
+          <div className="mx-auto flex w-full max-w-[105rem] items-start gap-3 px-4 py-2.5 text-sm sm:px-6 lg:px-8 2xl:px-12">
+            <Ban className="mt-0.5 size-4 shrink-0" />
+            <span className="leading-snug">
+              <b className="font-semibold">{t(`viewAs.blocked.${v.blocked}`, { account: v.blocked_by ?? v.tenant_name })}</b>
+              <span className="text-white/85"> {t(v.blocked_by ? "viewAs.blocked.parentNote" : "viewAs.blocked.note", { account: v.tenant_name, parent: v.blocked_by ?? "" })}</span>
+            </span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

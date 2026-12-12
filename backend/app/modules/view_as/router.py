@@ -12,10 +12,11 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.core.deps import CurrentDep, DbDep, MetaDep, SessionContext, SessionDep, require
 from app.models import Role, Tenant, TenantType, User, UserRole, UserStatus
-from app.services import view_as
+from app.services import licensing, view_as
 from app.services.tenancy import visible_tenant_ids
 
 router = APIRouter(prefix="/view-as", tags=["view-as"])
@@ -35,6 +36,11 @@ class ViewAsState(BaseModel):
     expires_at: datetime
     viewer_name: str
     viewer_email: str
+    # Why the viewed account can't work right now (its people can't sign in or sell): suspended,
+    # onboarding, license_pending, license_suspended, license_revoked, license_expired. None: it
+    # works. blocked_by names the account causing it when that is one above the viewed account.
+    blocked: str | None = None
+    blocked_by: str | None = None
 
 
 class StartForm(BaseModel):
@@ -60,11 +66,14 @@ class TargetUser(BaseModel):
     roles: list[str]
 
 
-def state_of(ctx: SessionContext) -> ViewAsState | None:
+def state_of(ctx: SessionContext, db: Session | None = None) -> ViewAsState | None:
     v, viewer = ctx.view, ctx.viewer
     if v is None or viewer is None:
         return None
+    block = licensing.access_block(db, v.tenant) if db is not None else None
     return ViewAsState(
+        blocked=block[0] if block else None,
+        blocked_by=block[1].name if block and block[1].id != v.tenant.id else None,
         tenant_id=str(v.tenant.id),
         tenant_name=v.tenant.name,
         tenant_type=v.tenant.type.value,
@@ -162,7 +171,8 @@ def start(form: StartForm, ctx: CurrentDep, db: DbDep, meta: MetaDep) -> ViewAsS
             roles=v.roles,
             view=v,
             viewer=ctx.user,
-        )
+        ),
+        db,
     )  # type: ignore[return-value]
 
 

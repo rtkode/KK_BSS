@@ -6943,6 +6943,16 @@
       "active": "Activo",
       "suspended": "Suspendido",
       "onboarding": "En configuración"
+    },
+    "blocked": {
+      "suspended": "{account} está suspendida.",
+      "onboarding": "{account} aún se está configurando (sin activar).",
+      "license_pending": "{account} aún no tiene licencia.",
+      "license_suspended": "La licencia de {account} está suspendida.",
+      "license_revoked": "La licencia de {account} fue revocada.",
+      "license_expired": "La licencia de {account} ha terminado.",
+      "note": "Su gente no puede iniciar sesión, usar la API ni vender ahora mismo; estás viendo cómo se vería.",
+      "parentNote": "Por eso {account} tampoco puede funcionar: su gente no puede iniciar sesión, usar la API ni vender ahora mismo."
     }
   },
   "customers": {

@@ -22836,6 +22836,10 @@ export interface components {
             viewer_name: string;
             /** Viewer Email */
             viewer_email: string;
+            /** Blocked */
+            blocked?: string | null;
+            /** Blocked By */
+            blocked_by?: string | null;
         };
         /** VoidIn */
         VoidIn: {

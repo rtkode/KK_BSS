@@ -6671,6 +6671,16 @@
       "active": "Active",
       "suspended": "Suspended",
       "onboarding": "Being set up"
+    },
+    "blocked": {
+      "suspended": "{account} is suspended.",
+      "onboarding": "{account} is still being set up (not activated).",
+      "license_pending": "{account} has no license yet.",
+      "license_suspended": "{account}'s license is suspended.",
+      "license_revoked": "{account}'s license was revoked.",
+      "license_expired": "{account}'s license has ended.",
+      "note": "Its people can't sign in, use the API or sell right now; you are seeing what it would look like.",
+      "parentNote": "So {account} can't work either: its people can't sign in, use the API or sell right now."
     }
   },
   "customers": {

@@ -358,7 +358,7 @@ def me(ctx: SessionDep, db: DbDep, settings: SettingsDep, request: Request) -> M
         appearance=_my_appearance(u),
         status=ctx.pending_step(settings) or "ok",
         csrf_token=ctx.session.csrf_token,
-        view_as=state_of(ctx),
+        view_as=state_of(ctx, db),
         view_only_permissions=sorted(sessions.view_only_permissions(db, u.tenant_id)),
     )
 

@@ -154,3 +154,30 @@ def test_admin_activates_new_key_replaces_old_and_switch(enforced: Session) -> N
     assert login(pub2, cemail, cpw).status_code == 200
     overview = admin.get(LIC).json()
     assert overview["kpis"]["pending"] == 1 and overview["kpis"]["total"] == 2
+
+
+def test_view_as_shows_why_an_account_cannot_work(enforced: Session) -> None:
+    admin = enforced
+    tid, _email, _pw = _partner(admin, "Delta")
+    lid = _issue(admin, tid, activate_now=True, covers_sub_partners=True)["detail"]["row"][
+        "license"
+    ]["id"]
+    sub = make_tenant(admin, "Delta Kid", parent_id=tid)["tenant"]["id"]
+
+    def view(target: str) -> dict[str, Any]:
+        r = admin.post(f"{API}/view-as/start", json={"tenant_id": target})
+        assert r.status_code == 200, r.text
+        state = admin.get(f"{API}/auth/me").json()["view_as"]
+        assert admin.post(f"{API}/view-as/stop").status_code == 204
+        return dict(state)
+
+    assert view(tid)["blocked"] is None
+    admin.post(f"{LIC}/{lid}/suspend", json={"reason": "Unpaid"})
+    assert view(tid)["blocked"] == "license_suspended"
+    kid = view(sub)
+    assert kid["blocked"] == "license_suspended" and kid["blocked_by"] == "Delta"
+    admin.post(f"{LIC}/{lid}/resume")
+    # The account itself suspended (Partners > Suspend) shows too.
+    r = admin.patch(f"{API}/tenants/{tid}", json={"status": "suspended"})
+    assert r.status_code == 200, r.text
+    assert view(tid)["blocked"] == "suspended"

@@ -124,6 +124,35 @@ def blocked_code(db: Session, tenant_id: uuid.UUID) -> str:
     return "account_suspended"
 
 
+def access_block(db: Session, tenant: Tenant) -> tuple[str, Tenant] | None:
+    """Why the account can't work right now, and the account (itself or one above) causing it:
+    suspended / onboarding (account status), or license_pending / license_suspended /
+    license_revoked / license_expired (only while licensing is enforced). None: it works."""
+    chain = list(
+        db.scalars(
+            select(Tenant)
+            .join(TenantTree, TenantTree.ancestor_id == Tenant.id)
+            .where(TenantTree.descendant_id == tenant.id)
+            .order_by(TenantTree.depth.desc())  # top first: the root cause wins
+        )
+    )
+    for a in chain:
+        if a.status is not TenantStatus.ACTIVE:
+            return a.status.value, a
+    if not enforced(db):
+        return None
+    now = utcnow()
+    for a in chain:
+        if a.type is not TenantType.PARTNER:
+            continue
+        st = a.license_status or "pending"
+        if st not in OK_STATES:
+            return f"license_{st}", a
+        if a.license_expires_at is not None and a.license_expires_at <= now:
+            return "license_expired", a
+    return None
+
+
 def needs_license(tenant: Tenant) -> bool:
     return tenant.type is TenantType.PARTNER
 
