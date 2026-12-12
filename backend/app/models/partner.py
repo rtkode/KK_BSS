@@ -28,6 +28,10 @@ SEGMENTS = (
     "mvno", "mvne", "wholesale", "distributor", "retail", "travel", "enterprise", "affiliate",
 )  # fmt: skip
 BILLING_MODELS = ("prepaid", "postpaid", "wallet")
+# How the account above bills the partner: "usage" (the default) rates its customers' actual
+# usage (CDRs) on the partner's rate card; "fixed" (packages) is kept for later and bills like
+# usage for now.
+BILLING_TYPES = ("usage", "fixed")
 CONTACT_ROLES = ("commercial", "billing", "technical", "support", "escalation")
 
 
@@ -91,6 +95,10 @@ class TenantProfile(TimestampMixin, Base):
     )
     home_view_locked: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("0")
+    )
+    # BILLING_TYPES: usage (default) or fixed (stored, not used for billing yet).
+    billing_type: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="usage", server_default="usage"
     )
 
 

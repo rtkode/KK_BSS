@@ -1,5 +1,5 @@
 import {
-  ArrowRight, BadgeCheck, Ban, Briefcase, Building2, CreditCard, FileText, Globe2, Landmark, Network, Plane, Radio, Smartphone, Store,
+  Activity, ArrowRight, BadgeCheck, Ban, Briefcase, Building2, CreditCard, FileText, Globe2, Landmark, Network, Package, Plane, Radio, Smartphone, Store,
   Truck, User, Users, Wallet, type LucideIcon,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -213,6 +213,38 @@ export function BillingModelPicker({ value, onChange }: { value: BillingModel; o
                   {t(`partners.billFlow.fact.${k}`)}{yes ? "" : ` · ${t("partners.billFlow.off")}`}
                 </span>
               ))}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export const BILLING_TYPES = ["usage", "fixed"] as const;
+export type BillingType = (typeof BILLING_TYPES)[number];
+
+/** How the account above bills the partner: usage based (default) or fixed packages (later). */
+export function BillingTypePicker({ value, onChange }: { value: BillingType; onChange: (v: BillingType) => void }) {
+  const t = useT();
+  const icon: Record<BillingType, LucideIcon> = { usage: Activity, fixed: Package };
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {BILLING_TYPES.map((b) => {
+        const on = value === b;
+        const Icon = icon[b];
+        return (
+          <button key={b} type="button" aria-pressed={on} onClick={() => onChange(b)}
+            className={cx("flex items-start gap-3 rounded-2xl border p-4 text-left transition",
+              on ? "border-brand bg-brand/5 ring-2 ring-brand/20" : "border-slate-200 bg-white hover:border-slate-300")}>
+            <span className={cx("grid size-9 shrink-0 place-items-center rounded-xl", b === "usage" ? "bg-sky-100 text-sky-700" : "bg-amber-100 text-amber-700")}><Icon className="size-4" /></span>
+            <span className="flex min-w-0 flex-1 flex-col gap-1">
+              <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                {t(`partners.billingType.${b}`)}
+                {b === "usage" && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{t("partners.billingType.default")}</span>}
+                {b === "fixed" && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-amber-200">{t("partners.billingType.later")}</span>}
+              </span>
+              <span className="text-xs leading-snug text-slate-600">{t(`partners.billingType.text.${b}`)}</span>
             </span>
           </button>
         );

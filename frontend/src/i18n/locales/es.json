@@ -4254,6 +4254,17 @@
       "simple": "Botones grandes para sus módulos en la página de inicio y un botón Inicio en cada página. Ideal para quien casi no usa el ordenador.",
       "lock": "Mantener a todos en la vista sencilla",
       "lockHint": "Oculta la opción en Mi apariencia, para que nadie pase al menú completo por error."
+    },
+    "billingType": {
+      "title": "Tipo de facturación",
+      "usage": "Por uso",
+      "fixed": "Paquetes fijos",
+      "default": "Predeterminado",
+      "later": "Próximamente",
+      "text": {
+        "usage": "Se factura al socio el uso real de sus clientes según los CDR del proveedor (datos, voz, SMS) a su tarifa, más los cargos fijos.",
+        "fixed": "Se facturará al socio un precio fijo por paquete vendido. Se guarda por ahora; se factura por uso hasta que se active la facturación fija."
+      }
     }
   },
   "dbp": {

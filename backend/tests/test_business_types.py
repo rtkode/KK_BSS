@@ -114,3 +114,15 @@ def test_wallet_only_for_wallet_billing(admin: Session, stripe: FakeStripe) -> N
     r = put({"billing_model": "prepaid", "credit_limit": "500"})
     assert r.status_code == 200 and r.json()["profile"]["credit_limit"] is None
     assert admin.post(f"/api/v1/wallets/{pid}/top-ups", json={"amount": 50}).status_code == 409
+
+
+def test_billing_type_usage_by_default(admin: Session, stripe: FakeStripe) -> None:  # noqa: F811
+    pid, _, _, _ = _selling_shop(admin)
+    assert admin.get(f"{PARTNERS}/{pid}").json()["profile"]["billing_type"] == "usage"
+    assert "fixed" in admin.get(f"{PARTNERS}/options").json()["billing_types"]
+    put = lambda body: admin.put(f"{PARTNERS}/{pid}/commercial", json=body)  # noqa: E731
+    r = put({"billing_model": "prepaid", "billing_type": "fixed"})
+    assert r.status_code == 200 and r.json()["profile"]["billing_type"] == "fixed"
+    # Left out = usage based again; anything else is refused.
+    assert put({"billing_model": "prepaid"}).json()["profile"]["billing_type"] == "usage"
+    assert put({"billing_model": "prepaid", "billing_type": "monthly"}).status_code == 422

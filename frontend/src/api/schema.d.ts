@@ -12273,6 +12273,12 @@ export interface components {
              * @enum {string}
              */
             billing_model: "prepaid" | "postpaid" | "wallet";
+            /**
+             * Billing Type
+             * @default usage
+             * @enum {string}
+             */
+            billing_type: "usage" | "fixed";
             /** Billing Email */
             billing_email?: string | null;
             /** Credit Limit */
@@ -17321,6 +17327,14 @@ export interface components {
             not_for_resellers: string[];
             /** Billing Models */
             billing_models: string[];
+            /**
+             * Billing Types
+             * @default [
+             *       "usage",
+             *       "fixed"
+             *     ]
+             */
+            billing_types: string[];
             /** Contact Roles */
             contact_roles: string[];
         };
@@ -17373,6 +17387,11 @@ export interface components {
             support_phone: string | null;
             /** Billing Model */
             billing_model: string;
+            /**
+             * Billing Type
+             * @default usage
+             */
+            billing_type: string;
             /** Billing Email */
             billing_email: string | null;
             /** Credit Limit */
