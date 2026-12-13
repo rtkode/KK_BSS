@@ -134,8 +134,8 @@ def test_onboarding_steps_then_activation(admin: Session) -> None:
 
 def test_nobody_signs_in_while_onboarding(admin: Session) -> None:
     acme_id, acme = partner_with_admin(admin, "Acme")
-    # Acme (active) starts a reseller; its admin exists only after activation.
-    shop = _start(acme, "Shop One", "SHOP1", type="reseller", segment="retail")
+    # Acme (active) starts a sub-partner; its admin exists only after activation.
+    shop = _start(acme, "Shop One", "SHOP1", segment="retail")
     assert shop["parent_id"] == acme_id and shop["status"] == "onboarding"
     _onboard(acme, shop["id"], "owner@shop.example.com")
     done = acme.post(f"{API}/{shop['id']}/activate").json()

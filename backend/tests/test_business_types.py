@@ -58,9 +58,8 @@ def test_partner_creation_takes_layers(admin: Session) -> None:
     row = next(i for i in admin.get(API).json()["items"] if i["code"] == "NOVA")
     assert row["business_types"] == prof["business_types"]
 
-    # Resellers can't hand on inventory, so MVNE / Wholesale / Distributor are closed to them.
-    assert _start(admin, ["travel", "distributor"], "RS1", type="reseller").status_code == 422
-    assert _start(admin, ["travel", "enterprise"], "RS2", type="reseller").status_code == 201
+    # Resellers aren't made in the partner wizard (Partners > Resellers instead).
+    assert _start(admin, ["travel", "enterprise"], "RS2", type="reseller").status_code == 422
 
     # Older clients still sending one segment get the matching types.
     r = admin.post(API, json={"segment": "retail", "name": "Old Shop", "code": "OLD"})

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowLeft, ArrowRight, Building2, Check as CheckIcon, CircleAlert, CircleCheck, Lock, Plus, Rocket, ShieldCheck, Store, Trash2,
+  ArrowLeft, ArrowRight, Check as CheckIcon, CircleAlert, CircleCheck, Lock, Plus, Rocket, ShieldCheck, Trash2,
 } from "lucide-react";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -159,20 +159,6 @@ function Section({ title, hint, action, children }: { title: string; hint?: stri
   );
 }
 
-function ChoiceCard({ on, onClick, icon, title, text, disabled }: { on: boolean; onClick: () => void; icon?: ReactNode; title: string; text?: string; disabled?: boolean }) {
-  return (
-    <button type="button" aria-pressed={on} onClick={onClick} disabled={disabled}
-      className={cx("flex items-start gap-3 rounded-xl border px-4 py-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50",
-        on ? "border-brand bg-brand/5 ring-2 ring-brand/20" : "border-slate-200 bg-white hover:border-slate-300")}>
-      {icon && <span className={cx("mt-0.5", on ? "text-brand" : "text-slate-400")}>{icon}</span>}
-      <span className="min-w-0">
-        <span className="block text-sm font-semibold text-slate-900">{title}</span>
-        {text && <span className="mt-0.5 block text-xs text-slate-500">{text}</span>}
-      </span>
-    </button>
-  );
-}
-
 function useSortedCountries() {
   const countries = useCountries();
   const names = useGeoNames();
@@ -192,9 +178,8 @@ function BasicsStep({ p, index, onNext, onBack }: { p: Partner | undefined; inde
   const parents = options.data?.parents ?? [];
   const [search] = useSearchParams();
   const [parentId, setParentId] = useState(p?.parent_id ?? search.get("parent") ?? "");
-  const [type, setType] = useState<"partner" | "reseller">(p?.type === "reseller" ? "reseller" : "partner");
-  // Resellers are made on their own page (a name, a login and a commission), not in these steps.
-  const goReseller = useNavigate();
+  // Partners only: resellers are made on their own page (a name, a login and a commission).
+  const type: "partner" | "reseller" = p?.type === "reseller" ? "reseller" : "partner";
   const [f, setF] = useState({ name: v(p?.name), code: v(p?.profile.code), legal_name: v(p?.profile.legal_name) });
   const [types, setTypes] = useState<string[]>(p?.profile.business_types?.length ? p.profile.business_types : ["travel", "retail"]);
   const [closeShop, setCloseShop] = useState(false);
@@ -235,12 +220,7 @@ function BasicsStep({ p, index, onNext, onBack }: { p: Partner | undefined; inde
           <>
             <Select label={t("partners.basics.parent")} value={parentId || parents[0]?.id || ""} onChange={(e) => setParentId(e.target.value)}
               options={parents.map((x) => ({ value: x.id, label: `${" ".repeat(x.depth)}${x.name}` }))} />
-            <div className="grid gap-3 sm:grid-cols-2">
-              <ChoiceCard on={type === "partner"} onClick={() => setType("partner")} icon={<Building2 className="size-5" />}
-                title={parent && parent.type === "partner" ? t("partners.tier.sub_partner") : t("partners.tier.partner")} text={t("partners.basics.partnerText")} />
-              <ChoiceCard on={type === "reseller"} onClick={() => goReseller(`/resellers?new=1${parentId || parents[0]?.id ? `&parent=${parentId || parents[0]?.id}` : ""}`)}
-                icon={<Store className="size-5" />} title={t("partners.tier.reseller")} text={t("partners.basics.resellerText")} />
-            </div>
+            <p className="text-sm text-slate-600">{t(parent && parent.type === "partner" ? "partners.basics.subPartnerOnly" : "partners.basics.partnerOnly")}</p>
           </>
         )}
       </Section>

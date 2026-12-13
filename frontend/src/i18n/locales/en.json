@@ -3454,7 +3454,9 @@
       "code": "Partner code",
       "codeHint": "Short and unique, e.g. NOVA_IN. Used on reports, invoices and the API.",
       "legalName": "Legal name",
-      "legalHint": "Optional now; needed before activation."
+      "legalHint": "Optional now; needed before activation.",
+      "partnerOnly": "Creates a partner: its own brand, storefront, catalogues, payments and billing. Resellers are added from Partners > Resellers or a partner's page (Add reseller).",
+      "subPartnerOnly": "Creates a sub-partner under this partner. Resellers are added from Partners > Resellers or a partner's page (Add reseller)."
     },
     "market": {
       "home": "Home country",

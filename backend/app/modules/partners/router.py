@@ -988,8 +988,11 @@ def list_partners(db: DbDep, ctx: ViewCtx) -> PartnerList:
 @router.post("", response_model=PartnerDetail, status_code=status.HTTP_201_CREATED)
 def start_partner(form: BasicsIn, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> PartnerDetail:
     """Step 1: create the account in onboarding status. Nobody can sign in to it yet."""
+    if form.type == "reseller":
+        # Partners and resellers play different roles: resellers are made on the Resellers page.
+        raise _bad("Add resellers from Partners > Resellers.")
     parent = tenant_in_scope(db, ctx, form.parent_id)
-    types = _business_types(form, reseller=form.type == "reseller")
+    types = _business_types(form, reseller=False)
     if parent.status is TenantStatus.SUSPENDED:
         raise _bad("The account above is suspended.")
     if not tenants.module_enabled(db, parent.id, "tenants"):

@@ -3729,7 +3729,9 @@
       "code": "Código de partner",
       "codeHint": "Corto y único, p. ej. NOVA_IN. Se usa en informes, facturas y la API.",
       "legalName": "Razón social",
-      "legalHint": "Opcional ahora; necesaria antes de activar."
+      "legalHint": "Opcional ahora; necesaria antes de activar.",
+      "partnerOnly": "Crea un socio: con su propia marca, tienda, catálogos, pagos y facturación. Los revendedores se añaden en Socios > Revendedores o en la página de un socio (Añadir revendedor).",
+      "subPartnerOnly": "Crea un subsocio bajo este socio. Los revendedores se añaden en Socios > Revendedores o en la página de un socio (Añadir revendedor)."
     },
     "market": {
       "home": "País base",
