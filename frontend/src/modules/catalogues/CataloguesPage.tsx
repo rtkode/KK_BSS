@@ -65,7 +65,7 @@ function Dashboard({ list, open }: { list: AccountRow[]; open: (id: string) => v
   const active = list.filter((a) => a.status === "active");
   const sum = (k: "on_sale" | "bundles" | "below_cost") => list.reduce((n, a) => n + a[k], 0);
   const tiles = [
-    { label: t("catalogues.dash.partners"), value: active.length, hint: t("catalogues.dash.selling", { count: list.filter((a) => a.on_sale > 0).length }), icon: Users },
+    { label: t("catalogues.dash.partners"), value: active.filter((a) => a.type !== "platform").length, hint: t("catalogues.dash.selling", { count: list.filter((a) => a.on_sale > 0).length }), icon: Users },
     { label: t("catalogues.kpi.onSale"), value: sum("on_sale"), hint: t("catalogues.dash.drafts", { count: list.reduce((n, a) => n + a.drafts, 0) }), icon: Layers },
     { label: t("catalogues.kpi.bundles"), value: sum("bundles"), icon: Package },
     { label: t("catalogues.dash.attention"), value: sum("below_cost") + active.filter((a) => !a.rate_card).length, hint: t("catalogues.dash.attentionHint"), icon: CircleAlert, bad: true },
@@ -284,7 +284,7 @@ function RateCardStrip({ d, embedded }: { d: CataloguesOut; embedded?: boolean }
     return (
       <div className="flex items-start gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
         <CircleAlert className="mt-0.5 size-4 shrink-0" />
-        <span>{t("catalogues.noCard", { name: d.account.name })}</span>
+        <span>{d.account.type === "platform" ? t("catalogues.noCardPlatform") : t("catalogues.noCard", { name: d.account.name })}</span>
       </div>
     );
   }
@@ -293,7 +293,9 @@ function RateCardStrip({ d, embedded }: { d: CataloguesOut; embedded?: boolean }
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-white px-4 py-3 text-sm ring-1 ring-slate-200/80">
       {!embedded && <span className="font-semibold text-slate-900">{d.account.name}</span>}
       <span className="text-slate-600">
-        {t("catalogues.costedFrom", { card: `v${card.version}${card.name ? ` · ${card.name}` : ""}`, currency: card.currency })}
+        {card.platform
+          ? t("catalogues.costedFromSuppliers", { currency: card.currency })
+          : t("catalogues.costedFrom", { card: `v${card.version}${card.name ? ` · ${card.name}` : ""}`, currency: card.currency })}
       </span>
       <span className="text-slate-500">{t("catalogues.suppliersOn", { names: d.suppliers.map((s) => s.name || t("catalogues.untied")).join(", ") })}</span>
     </div>

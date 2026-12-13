@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
+from datetime import date
 from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
@@ -30,8 +31,12 @@ from app.models import (
     GeoCountry,
     PartnerCatalogue,
     PartnerRateCard,
+    Supplier,
+    Tenant,
+    TenantType,
 )
 from app.services import partner_rates as pr
+from app.services import supplier_rates as srates
 
 RATES = pr.RATES  # data_per_mb, sms, voice_mo, voice_mt
 MB_PER_GB = 1024
@@ -66,11 +71,11 @@ def _mean(values: list[Decimal]) -> Decimal | None:
     return (sum(values, Decimal(0)) / len(values)).quantize(SIX, rounding=ROUND_HALF_UP)
 
 
-def base_rates(card: PartnerRateCard) -> dict[str, dict[str, CountryRate]]:
+def base_rates(card: PartnerRateCard | PlatformCard) -> dict[str, dict[str, CountryRate]]:
     """{supplier id ("" when not tied to one): {country: its rates}} from a rate card."""
     grouped: dict[str, dict[str, dict[str, list[Any]]]] = {}
     for ln in card.lines:
-        sells = pr.sells_of(ln)
+        sells = {r: getattr(ln, r) for r in RATES}
         if all(v is None for v in sells.values()):
             continue
         per = grouped.setdefault(ln.supplier_id or NO_SUPPLIER, {}).setdefault(
@@ -212,7 +217,88 @@ def check_countries(db: Session, kind: str, countries: list[str]) -> None:
             raise CatalogueError("A global catalogue covers countries on more than one continent.")
 
 
-def active_rate_card(db: Session, tenant_id: uuid.UUID) -> PartnerRateCard | None:
+# The platform (super admin) has no partner rate card: what it pays is its suppliers' live
+# rate cards. Its catalogues are costed from those, as if they were one card.
+PLATFORM_CARD = "platform"
+
+
+@dataclass
+class PlatformLine:
+    """One line of the platform's rates: a supplier's rate in force for a country / network."""
+
+    supplier_id: str
+    country_iso2: str
+    network: str
+    mccmnc: str
+    data_per_mb: Decimal | None
+    sms: Decimal | None
+    voice_mo: Decimal | None
+    voice_mt: Decimal | None
+
+
+@dataclass
+class PlatformCard:
+    """The platform's rates, read the way a partner rate card is: every active supplier's live
+    rate card (its main type, travel) in force today. Nothing is stored; it is built on read,
+    so a newly published supplier rate shows at once."""
+
+    lines: list[PlatformLine]
+    currency: str
+    activated_at: Any = None
+    id: str = PLATFORM_CARD
+    version: int = 0
+    name: str | None = "Live supplier rates"
+    tenant_id: uuid.UUID | None = None
+    status: str = "active"
+
+
+def platform_card(db: Session) -> PlatformCard | None:
+    """The live supplier rates, as the platform's card. Suppliers in a currency other than
+    the one most of them use are left out (a catalogue is costed in one currency). None when no
+    active supplier has a live rate."""
+    per: dict[str, tuple[str, list[PlatformLine], Any]] = {}
+    for sup in db.scalars(select(Supplier).where(Supplier.status == "active")):
+        now = srates.effective(pr.supplier_cards(db, sup.id), date.today())
+        if not now:
+            continue
+        lines = [
+            PlatformLine(
+                supplier_id=sup.id,
+                country_iso2=e.line.country_iso2,
+                network=e.line.network,
+                mccmnc=e.line.mccmnc,
+                **{r: getattr(e.line, r) for r in RATES},
+            )
+            for e in now.values()
+        ]
+        cards = {e.card for e in now.values()}
+        currency = next(iter(cards)).currency
+        when = max((c.published_at for c in cards if c.published_at), default=None)
+        per[sup.id] = (currency, lines, when)
+    if not per:
+        return None
+    counts: dict[str, int] = {}
+    for cur, _, _ in per.values():
+        counts[cur] = counts.get(cur, 0) + 1
+    currency = max(sorted(counts), key=lambda c: counts[c])
+    kept = [v for v in per.values() if v[0] == currency]
+    return PlatformCard(
+        lines=[ln for _, lines, _ in kept for ln in lines],
+        currency=currency,
+        activated_at=max((w for _, _, w in kept if w), default=None),
+    )
+
+
+def is_platform_card(card: Any) -> bool:
+    return isinstance(card, PlatformCard)
+
+
+def active_rate_card(db: Session, tenant_id: uuid.UUID) -> PartnerRateCard | PlatformCard | None:
+    """The card an account's catalogues are costed from: its active partner rate card, or for
+    the platform its suppliers' live rates."""
+    t = db.get(Tenant, tenant_id)
+    if t is not None and t.type is TenantType.PLATFORM:
+        return platform_card(db)
     return pr.active_card(db, tenant_id)
 
 

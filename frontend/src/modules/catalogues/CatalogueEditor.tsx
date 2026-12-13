@@ -426,7 +426,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
             <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-slate-500">
               {detail && <CatalogueStatus status={detail.status} />}
               <span>{ctx.account.name}</span>
-              {ctx.rate_card && <span>· {t("catalogues.editor.costsFrom", { card: `v${ctx.rate_card.version}`, currency })}</span>}
+              {ctx.rate_card && <span>· {ctx.rate_card.platform ? t("catalogues.editor.costsFromSuppliers", { currency }) : t("catalogues.editor.costsFrom", { card: `v${ctx.rate_card.version}`, currency })}</span>}
               {dirty && <span className="font-medium text-amber-700">· {t("catalogues.steps.unsaved")}</span>}
             </div>
           </div>

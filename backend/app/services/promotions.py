@@ -159,7 +159,7 @@ class Item:
 class Shelf:
     """An account's catalogues and the averaged rates to cost their bundles, loaded once."""
 
-    card: PartnerRateCard | None
+    card: PartnerRateCard | cat.PlatformCard | None
     catalogues: list[PartnerCatalogue]
     avg: dict[str, dict[str, cat.Average] | None] = field(default_factory=dict)
     # Per catalogue, its supplier's rates (to cost one country or region of it).
