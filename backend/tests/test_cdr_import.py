@@ -453,3 +453,26 @@ def test_unexpected_error_fails_only_that_file(
     monkeypatch.undo()
     r = admin.post(f"{CDR}/files/{f['id']}/import")
     assert r.json()["status"] == "imported" and r.json()["rows_imported"] == 3
+
+
+def test_missing_rates_lists_countries_without_a_rate(
+    admin: Session, sftp_server: tuple[int, str], tmp_path: Path
+) -> None:
+    port, fp = sftp_server
+    remote = tmp_path / "out" / "X_CDRTrafficDetail_1.csv"
+    remote.write_text(HEADER + LINES[0] + LINES[1] + "R9;;;2026-12-01 12:00:00;;1;1;;DATA\n")
+    sid, cid = _setup(admin, port, fp, tmp_path / "cdr")
+    st = _sync(admin, sid, cid)
+    run = st["last_run"]
+    assert run["usage"]["unpriced"] == 2  # no rate card: R1 and R2 (JP); R9 has no SIM id
+    f = admin.get(f"{CDR}/files").json()["items"][0]
+    for params in ({"file_id": f["id"]}, {"run_id": run["id"]}):
+        got = admin.get(f"{CDR}/missing-rates", params=params)
+        assert got.status_code == 200, got.text
+        gaps = got.json()["suppliers"]
+        assert [(g["country_iso2"], g["usage_type"], g["records"], g["reason"]) for g in gaps] == [
+            ("JP", "data", 2, "no_rate")
+        ]
+        assert gaps[0]["supplier_name"] == "Tata" and gaps[0]["first_day"] == "2026-12-01"
+        assert gaps[0]["networks"] == ["44010"]
+    assert admin.get(f"{CDR}/missing-rates").status_code == 422

@@ -13055,6 +13055,30 @@
     }
   },
   "cdrFiles": {
+    "missing": {
+      "titleFile": "Sin tarifa · {name}",
+      "titleRun": "Sin tarifa · sincronización {when}",
+      "supplierTitle": "Tarifas del proveedor",
+      "supplierIntro": "Consumo que la tarifa del proveedor no valora ese día (y el CDR no trae cargo). Añadir la tarifa desde el primer día mostrado lo valora.",
+      "noneSupplier": "Todos los registros tienen tarifa del proveedor.",
+      "partnerTitle": "Tarifas de socios",
+      "partnerIntro": "Consumo valorado para una cuenta inferior cuya tarifa de la cuenta superior no tiene precio para él.",
+      "account": "Cuenta facturada",
+      "billedBy": "facturada por {name}",
+      "days": "Días (UTC)",
+      "networks": "redes {list}",
+      "unknownCountry": "País desconocido",
+      "noCountryHint": "El CDR no indica país ni MCC",
+      "addRate": "Añadir tarifa",
+      "completeRate": "Añadir esta tarifa",
+      "openCard": "Abrir tarifas",
+      "after": "Las tarifas empiezan el día que indiques. El consumo anterior al primer día de una tarifa queda sin tarifa, y la tarifa del proveedor no acepta una fecha anterior a su última versión publicada.",
+      "reason": {
+        "no_country": "Sin país en el CDR",
+        "no_rate": "Sin tarifa para este país",
+        "no_service_rate": "La línea no tiene tarifa para este tipo"
+      }
+    },
     "title": "Archivos CDR",
     "subtitle": "Archivos de uso traídos de los servidores sFTP de los proveedores a la carpeta local de cada conexión, y los registros leídos de ellos.",
     "none": "Ningún proveedor tiene aún una conexión sFTP. Añade una en el paso de conexiones API de un proveedor.",

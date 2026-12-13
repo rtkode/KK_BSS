@@ -77,13 +77,17 @@ export function SupplierRatesPage() {
   // country, its current lines filled in, once the rates in force are known.
   const editIso = params.get("edit")?.toUpperCase() ?? null;
   const cameFromMaster = params.get("from") === "master";
+  // ?from_day=2026-12-01 (Add rate on CDR usage without a rate): start the rate from that day.
+  const [fromDay, setFromDay] = useState<string | null>(null);
   useEffect(() => {
     if (!editIso || !eff.data || !sup.data) return;
     if (rights.manage) {
       const ls = eff.data.lines.filter((l) => l.country_iso2 === editIso);
       setAdding(ls.length ? ls : [{ country_iso2: editIso, network: "", mccmnc: "", notes: null, card_id: "", version: 0, effective_from: on, currency: eff.data.currencies[0] ?? sup.data.currency ?? "USD" }]);
     } else setCountry(editIso);
-    setParams((p) => { const n = new URLSearchParams(p); n.delete("edit"); return n; }, { replace: true });
+    const day = params.get("from_day");
+    if (day && /^\d{4}-\d{2}-\d{2}$/.test(day)) setFromDay(day);
+    setParams((p) => { const n = new URLSearchParams(p); n.delete("edit"); n.delete("from_day"); return n; }, { replace: true });
   }, [editIso, eff.data, sup.data, rights.manage]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (sup.isPending) return <Spinner />;
@@ -352,7 +356,7 @@ export function SupplierRatesPage() {
           setAdding(ls?.length ? ls : [{ country_iso2: country, network: "", mccmnc: "", notes: null, card_id: "", version: 0, effective_from: on, currency }]);
           setCountry(null);
         } : undefined} />}
-      {adding && <AddRatesDialog supplierId={s.id} supplyType={supply} supplierName={s.name} currency={currency} current={lines} start={adding} coverage={servedBy(s)} onClose={() => setAdding(null)} />}
+      {adding && <AddRatesDialog supplierId={s.id} supplyType={supply} supplierName={s.name} currency={currency} current={lines} start={adding} startDay={fromDay ?? undefined} coverage={servedBy(s)} onClose={() => { setAdding(null); setFromDay(null); }} />}
     </>
   );
 }

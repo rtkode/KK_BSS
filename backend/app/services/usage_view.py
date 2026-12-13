@@ -53,6 +53,44 @@ class Totals:
         return d
 
 
+@dataclass
+class Gap:
+    """Usage of one supplier, country and type that no rate (or CDR charge) priced."""
+
+    supplier_id: str
+    country_iso2: str | None
+    usage_type: str
+    records: int = 0
+    bytes_total: int = 0
+    seconds: int = 0
+    sms: int = 0
+    first_day: date | None = None
+    last_day: date | None = None
+    # no_country (no country known for it), no_rate (the supplier has no rate for the
+    # country that day), no_service_rate (a rate line, but not for this type)
+    reason: str = "no_rate"
+    networks: set[str] = field(default_factory=set)
+
+    def add(self, n: int, bytes_: int, secs: int, sms: int, day_: date, mccmnc: str | None,
+            reason: str) -> None:  # fmt: skip
+        self.records += n
+        self.bytes_total += bytes_
+        self.seconds += secs
+        self.sms += sms
+        self.first_day = min(self.first_day or day_, day_)
+        self.last_day = max(self.last_day or day_, day_)
+        self.reason = reason
+        if mccmnc:
+            self.networks.add(mccmnc)
+
+
+def unpriced(db: Session, conds: list[ColumnElement[bool]]) -> list[Gap]:
+    """What in the matching records has no rate, per supplier, country and usage type."""
+    gaps: dict[tuple[str, str, str], Gap] = {}
+    usage(db, conds, cost=True, gaps=gaps)
+    return sorted(gaps.values(), key=lambda g: (-g.records, g.country_iso2 or "", g.usage_type))
+
+
 class _Rates:
     """Supplier rate lines in force on a day, cached per supplier and day."""
 
@@ -98,6 +136,7 @@ def usage(
     by: Any = None,
     cost: bool = False,
     countries: bool = False,
+    gaps: dict[tuple[str, str, str], Gap] | None = None,
 ) -> dict[Any, Totals]:
     """Totals of the matching (not superseded) records, per value of `by` (one key None when
     by is None). Always filter on started_at or file_id: the table is big."""
@@ -148,6 +187,11 @@ def usage(
         amount = _price(line, kind, int(billed), secs, events) if line else None
         if amount is None or line is None:
             t.unpriced += n
+            if gaps is not None:
+                g = gaps.setdefault((sid, iso2 or "", kind), Gap(sid, iso2 or None, kind))
+                g.add(n, int(total), secs, events if kind == "sms" else 0, day_, mccmnc,
+                      "no_country" if not iso2 else "no_rate" if line is None
+                      else "no_service_rate")  # fmt: skip
             continue
         t.cost[line.card.currency] = t.cost.get(line.card.currency, Decimal(0)) + amount
     return out

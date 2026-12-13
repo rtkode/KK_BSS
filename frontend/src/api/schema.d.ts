@@ -6111,6 +6111,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/supplier-cdr/missing-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Missing Rates
+         * @description Countries (and usage types) in a file's or a sync's records that have no rate: on the
+         *     supplier's rate card, and on the partners' rate cards when the usage was rated for them.
+         */
+        get: operations["missing_rates_api_v1_supplier_cdr_missing_rates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/usage/customers/{customer_id}": {
         parameters: {
             query?: never;
@@ -17370,6 +17391,13 @@ export interface components {
             /** Note */
             note: string | null;
         };
+        /** MissingRates */
+        MissingRates: {
+            /** Suppliers */
+            suppliers: components["schemas"]["SupplierGap"][];
+            /** Partners */
+            partners: components["schemas"]["PartnerGap"][];
+        };
         /** ModuleAccess */
         ModuleAccess: {
             /** Key */
@@ -18015,6 +18043,37 @@ export interface components {
             logo_url?: string | null;
             /** Onboarding */
             onboarding?: components["schemas"]["OnboardOut"][];
+        };
+        /**
+         * PartnerGap
+         * @description Usage an account's rate card (from the account above) did not price.
+         */
+        PartnerGap: {
+            /** Level */
+            level: number;
+            /**
+             * Payer Id
+             * Format: uuid
+             */
+            payer_id: string;
+            /** Payer Name */
+            payer_name: string;
+            /** Payee Id */
+            payee_id: string | null;
+            /** Payee Name */
+            payee_name: string | null;
+            /** Supplier Id */
+            supplier_id: string;
+            /** Country Iso2 */
+            country_iso2: string | null;
+            /** Kind */
+            kind: string;
+            /** Records */
+            records: number;
+            /** First Day */
+            first_day: string | null;
+            /** Last Day */
+            last_day: string | null;
         };
         /** PartnerHub */
         PartnerHub: {
@@ -22369,6 +22428,36 @@ export interface components {
             checks: components["schemas"]["SupplierCheck"][];
             /** Can Activate */
             can_activate: boolean;
+        };
+        /**
+         * SupplierGap
+         * @description Usage the supplier's rate card did not price (nor a charge in the CDR).
+         */
+        SupplierGap: {
+            /** Supplier Id */
+            supplier_id: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Country Iso2 */
+            country_iso2: string | null;
+            /** Usage Type */
+            usage_type: string;
+            /** Records */
+            records: number;
+            /** Bytes Total */
+            bytes_total: number;
+            /** Seconds */
+            seconds: number;
+            /** Sms */
+            sms: number;
+            /** First Day */
+            first_day: string | null;
+            /** Last Day */
+            last_day: string | null;
+            /** Reason */
+            reason: string;
+            /** Networks */
+            networks: string[];
         };
         /** SupplierLegacyResult */
         SupplierLegacyResult: {
@@ -37016,6 +37105,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DailyOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    missing_rates_api_v1_supplier_cdr_missing_rates_get: {
+        parameters: {
+            query?: {
+                file_id?: string | null;
+                run_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissingRates"];
                 };
             };
             /** @description Validation Error */

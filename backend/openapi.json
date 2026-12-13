@@ -18892,6 +18892,72 @@
         }
       }
     },
+    "/api/v1/supplier-cdr/missing-rates": {
+      "get": {
+        "tags": [
+          "supplier-cdr"
+        ],
+        "summary": "Missing Rates",
+        "description": "Countries (and usage types) in a file's or a sync's records that have no rate: on the\nsupplier's rate card, and on the partners' rate cards when the usage was rated for them.",
+        "operationId": "missing_rates_api_v1_supplier_cdr_missing_rates_get",
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "File Id"
+            }
+          },
+          {
+            "name": "run_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingRates"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/usage/customers/{customer_id}": {
       "get": {
         "tags": [
@@ -55852,6 +55918,30 @@
         ],
         "title": "MissingRate"
       },
+      "MissingRates": {
+        "properties": {
+          "suppliers": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierGap"
+            },
+            "type": "array",
+            "title": "Suppliers"
+          },
+          "partners": {
+            "items": {
+              "$ref": "#/components/schemas/PartnerGap"
+            },
+            "type": "array",
+            "title": "Partners"
+          }
+        },
+        "type": "object",
+        "required": [
+          "suppliers",
+          "partners"
+        ],
+        "title": "MissingRates"
+      },
       "ModuleAccess": {
         "properties": {
           "key": {
@@ -57973,6 +58063,109 @@
           "rights"
         ],
         "title": "PartnerDetail"
+      },
+      "PartnerGap": {
+        "properties": {
+          "level": {
+            "type": "integer",
+            "title": "Level"
+          },
+          "payer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Payer Id"
+          },
+          "payer_name": {
+            "type": "string",
+            "title": "Payer Name"
+          },
+          "payee_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payee Id"
+          },
+          "payee_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payee Name"
+          },
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id"
+          },
+          "country_iso2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Iso2"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "records": {
+            "type": "integer",
+            "title": "Records"
+          },
+          "first_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Day"
+          },
+          "last_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "level",
+          "payer_id",
+          "payer_name",
+          "payee_id",
+          "payee_name",
+          "supplier_id",
+          "country_iso2",
+          "kind",
+          "records",
+          "first_day",
+          "last_day"
+        ],
+        "title": "PartnerGap",
+        "description": "Usage an account's rate card (from the account above) did not price."
       },
       "PartnerHub": {
         "properties": {
@@ -72965,6 +73158,101 @@
           "can_activate"
         ],
         "title": "SupplierDetail"
+      },
+      "SupplierGap": {
+        "properties": {
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id"
+          },
+          "supplier_name": {
+            "type": "string",
+            "title": "Supplier Name"
+          },
+          "country_iso2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Iso2"
+          },
+          "usage_type": {
+            "type": "string",
+            "title": "Usage Type"
+          },
+          "records": {
+            "type": "integer",
+            "title": "Records"
+          },
+          "bytes_total": {
+            "type": "integer",
+            "title": "Bytes Total"
+          },
+          "seconds": {
+            "type": "integer",
+            "title": "Seconds"
+          },
+          "sms": {
+            "type": "integer",
+            "title": "Sms"
+          },
+          "first_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Day"
+          },
+          "last_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Day"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "networks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Networks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier_id",
+          "supplier_name",
+          "country_iso2",
+          "usage_type",
+          "records",
+          "bytes_total",
+          "seconds",
+          "sms",
+          "first_day",
+          "last_day",
+          "reason",
+          "networks"
+        ],
+        "title": "SupplierGap",
+        "description": "Usage the supplier's rate card did not price (nor a charge in the CDR)."
       },
       "SupplierLegacyResult": {
         "properties": {

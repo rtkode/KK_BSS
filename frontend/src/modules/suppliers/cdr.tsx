@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CircleCheck, FolderSync, RefreshCw } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api, call, type Schemas } from "@/api/client";
 import { useT } from "@/i18n";
 import { UsageChips } from "@/modules/usage/usage";
+import { MissingRatesDialog } from "./MissingRatesDialog";
 import { Alert, Badge, Button, Field, Select, cx, fmtDate } from "@/ui";
 
 export type CdrStatus = Schemas["CdrStatus"];
@@ -123,6 +125,7 @@ export function FolderLine({ st }: { st: CdrStatus }) {
 
 export function RunLine({ run }: { run: CdrRun | null | undefined }) {
   const t = useT();
+  const [gaps, setGaps] = useState(false);
   if (!run) return <p className="text-slate-500">{t("suppliers.cdr.never")}</p>;
   return (
     <p className={cx("flex items-start gap-1", run.ok ? "text-emerald-700" : "text-red-700")}>
@@ -130,8 +133,9 @@ export function RunLine({ run }: { run: CdrRun | null | undefined }) {
       <span>
         {t(run.trigger === "schedule" ? "suppliers.cdr.lastScheduled" : "suppliers.cdr.lastManual", { when: fmtDate(run.started_at) })}{" "}
         <span className="text-slate-600">{run.message}</span>
-        {run.usage && <UsageChips u={run.usage} className="mt-0.5 flex" />}
+        {run.usage && <UsageChips u={run.usage} className="mt-0.5 flex" onUnpriced={() => setGaps(true)} />}
       </span>
+      {gaps && <MissingRatesDialog runId={run.id} title={t("cdrFiles.missing.titleRun", { when: fmtDate(run.started_at) })} onClose={() => setGaps(false)} />}
     </p>
   );
 }

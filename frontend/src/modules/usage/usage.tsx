@@ -30,7 +30,7 @@ export function fmtCost(cost: Usage["cost"]) {
 }
 
 /** One line: "1.2 GB · 3.5 min · 2 SMS · USD 0.04". */
-export function UsageChips({ u, className }: { u: Usage | null | undefined; className?: string }) {
+export function UsageChips({ u, className, onUnpriced }: { u: Usage | null | undefined; className?: string; onUnpriced?: () => void }) {
   const t = useT();
   if (!u || !u.records) return null;
   const parts = [
@@ -43,7 +43,11 @@ export function UsageChips({ u, className }: { u: Usage | null | undefined; clas
     <span className={cx("inline-flex flex-wrap items-center gap-x-2 text-xs text-slate-600", className)}>
       <Activity className="size-3.5 text-sky-600" />
       {parts.join(" · ") || t("usage.records", { count: u.records })}
-      {!!u.unpriced && <span className="text-amber-700">{t("usage.unpriced", { count: u.unpriced })}</span>}
+      {!!u.unpriced && (onUnpriced ? (
+        <button type="button" onClick={onUnpriced} className="font-medium text-amber-700 underline decoration-dotted underline-offset-2 hover:text-amber-900">
+          {t("usage.unpriced", { count: u.unpriced })}
+        </button>
+      ) : <span className="text-amber-700">{t("usage.unpriced", { count: u.unpriced })}</span>)}
     </span>
   );
 }

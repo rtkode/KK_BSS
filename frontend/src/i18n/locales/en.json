@@ -12480,6 +12480,30 @@
     }
   },
   "cdrFiles": {
+    "missing": {
+      "titleFile": "Without a rate · {name}",
+      "titleRun": "Without a rate · sync {when}",
+      "supplierTitle": "Supplier rates",
+      "supplierIntro": "Usage the supplier's rate card does not price on its day (and the CDR carries no charge). Adding the rate from the first day shown prices it.",
+      "noneSupplier": "Every record here has a supplier rate.",
+      "partnerTitle": "Partner rate cards",
+      "partnerIntro": "Usage rated for an account below whose rate card from the account above has no rate for it.",
+      "account": "Account billed",
+      "billedBy": "billed by {name}",
+      "days": "Days (UTC)",
+      "networks": "networks {list}",
+      "unknownCountry": "Country not known",
+      "noCountryHint": "The CDR gives no country or MCC",
+      "addRate": "Add rate",
+      "completeRate": "Add this rate",
+      "openCard": "Open rate cards",
+      "after": "Rates start on the day you set. Usage before a rate's first day stays without a rate, and the supplier's rate card refuses a start date before its latest published version.",
+      "reason": {
+        "no_country": "No country in the CDR",
+        "no_rate": "No rate for this country",
+        "no_service_rate": "Rate line has no rate for this type"
+      }
+    },
     "title": "CDR files",
     "subtitle": "Usage files fetched from suppliers' sFTP servers into each connection's local folder, and the records read from them.",
     "none": "No supplier has an sFTP connection yet. Add one on a supplier's API connections step.",

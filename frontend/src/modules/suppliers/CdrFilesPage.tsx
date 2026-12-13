@@ -7,6 +7,7 @@ import { PageHeader } from "@/app/AdminLayout";
 import { useT } from "@/i18n";
 import { Alert, Badge, Button, Card, EmptyRow, Field, Modal, Select, Spinner, cx, fmtDate } from "@/ui";
 import { UsageChips } from "@/modules/usage/usage";
+import { MissingRatesDialog } from "./MissingRatesDialog";
 import { FolderLine, RunLine, cdrKeys, fmtBytes, useEveryLabel, useSyncNow, type CdrStatus } from "./cdr";
 import { useSupplierRights } from "./suppliers";
 
@@ -161,6 +162,7 @@ function FilesTable({ connectionId, onRecords }: { connectionId: string; onRecor
   const [q, setQ] = useState("");
   const [offset, setOffset] = useState(0);
   const [open, setOpen] = useState<CdrFile | null>(null);
+  const [gapsOf, setGapsOf] = useState<CdrFile | null>(null);
   const query = { connection_id: connectionId || undefined, status: (status || undefined) as CdrFile["status"] as never, q: q || undefined, offset, limit: PAGE };
   const files = useQuery({
     queryKey: cdrKeys.files(query), placeholderData: keepPreviousData,
@@ -200,7 +202,7 @@ function FilesTable({ connectionId, onRecords }: { connectionId: string; onRecor
                 <td className="px-6 py-2">
                   <button type="button" className="text-left font-medium text-slate-800 hover:text-brand-ink" onClick={() => setOpen(f)}>{f.name}</button>
                   <p className="text-xs text-slate-500">{f.supplier_name} · {fmtBytes(f.size)} · {t(`cdrFiles.source.${f.source}`)}</p>
-                  <UsageChips u={f.usage} className="mt-1" />
+                  <UsageChips u={f.usage} className="mt-1" onUnpriced={() => setGapsOf(f)} />
                 </td>
                 <td className="px-2 py-2">
                   <Badge tone={STATUS_TONE[f.status] ?? "slate"}>{t(`cdrFiles.fileStatus.${f.status}`)}</Badge>
@@ -217,7 +219,11 @@ function FilesTable({ connectionId, onRecords }: { connectionId: string; onRecor
                     <>
                       <p className="text-slate-800" title={t("cdrFiles.ratedCostHint")}>{money(f.rated_cost, f.rated_currency)}</p>
                       <p className="text-xs text-emerald-700" title={t("cdrFiles.ratedBilledHint")}>{t("cdrFiles.ratedBilled", { n: money(f.rated_billed ?? 0, f.rated_currency) })}</p>
-                      {f.rated_missing > 0 && <p className="text-xs text-amber-700">{t("cdrFiles.ratedMissing", { n: f.rated_missing })}</p>}
+                      {f.rated_missing > 0 && (
+                        <button type="button" onClick={() => setGapsOf(f)} className="block w-full text-right text-xs font-medium text-amber-700 underline decoration-dotted underline-offset-2 hover:text-amber-900">
+                          {t("cdrFiles.ratedMissing", { n: f.rated_missing })}
+                        </button>
+                      )}
                     </>
                   ) : <span className="text-slate-400">—</span>}
                 </td>
@@ -231,6 +237,7 @@ function FilesTable({ connectionId, onRecords }: { connectionId: string; onRecor
         </table>
       </div>
       <Pager offset={offset} total={total} onPage={setOffset} />
+      {gapsOf && <MissingRatesDialog fileId={gapsOf.id} title={t("cdrFiles.missing.titleFile", { name: gapsOf.name })} onClose={() => setGapsOf(null)} />}
       {open && (
         <Modal title={open.name} onClose={() => setOpen(null)} wide>
           <div className="space-y-3 text-sm">

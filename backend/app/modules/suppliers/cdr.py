@@ -19,10 +19,12 @@ from starlette.concurrency import run_in_threadpool
 
 from app.core.deps import DbDep, MetaDep, SettingsDep
 from app.models import (
+    RatedCharge,
     Supplier,
     SupplierCdrFile,
     SupplierCdrRun,
     SupplierConnection,
+    Tenant,
     UsageDaily,
     UsageRecord,
 )
@@ -181,11 +183,10 @@ class SyncIn(BaseModel):
     download: bool = True
 
 
-def _run_out(db: DbDep, r: SupplierCdrRun) -> RunOut:
-    out = RunOut.model_validate(r, from_attributes=True)
+def _run_records(db: Session, r: SupplierCdrRun) -> list[Any] | None:
+    """Conditions for the records a sync added: from the files it read, created while it ran."""
     if not r.rows_imported or r.finished_at is None:
-        return out
-    # The records this sync added: from the files it read, created while it ran.
+        return None
     files = db.scalars(
         select(SupplierCdrFile.id).where(
             SupplierCdrFile.connection_id == r.connection_id,
@@ -194,11 +195,17 @@ def _run_out(db: DbDep, r: SupplierCdrRun) -> RunOut:
         )
     ).all()
     if not files:
+        return None
+    return [UsageRecord.file_id.in_(files), UsageRecord.created_at >= r.started_at,
+            UsageRecord.created_at <= r.finished_at]  # fmt: skip
+
+
+def _run_out(db: DbDep, r: SupplierCdrRun) -> RunOut:
+    out = RunOut.model_validate(r, from_attributes=True)
+    conds = _run_records(db, r)
+    if conds is None:
         return out
-    t = usage_view.one(db, [UsageRecord.file_id.in_(files),
-                            UsageRecord.created_at >= r.started_at,
-                            UsageRecord.created_at <= r.finished_at],
-                       cost=True, countries=True)  # fmt: skip
+    t = usage_view.one(db, conds, cost=True, countries=True)
     return out.model_copy(update={"usage": UsageOut(**t.out(cost=True, countries=True))})
 
 
@@ -426,3 +433,95 @@ def daily(
                  events=int(e or 0))
         for d, u, c, r, m, b, sec, e in rows
     ]  # fmt: skip
+
+
+# ---------------------------------------------------------------- usage without a rate
+
+
+class SupplierGap(BaseModel):
+    """Usage the supplier's rate card did not price (nor a charge in the CDR)."""
+
+    supplier_id: str
+    supplier_name: str
+    country_iso2: str | None
+    usage_type: str
+    records: int
+    bytes_total: int
+    seconds: int
+    sms: int
+    first_day: date | None
+    last_day: date | None
+    reason: str  # no_country | no_rate | no_service_rate
+    networks: list[str]
+
+
+class PartnerGap(BaseModel):
+    """Usage an account's rate card (from the account above) did not price."""
+
+    level: int
+    payer_id: uuid.UUID
+    payer_name: str
+    payee_id: uuid.UUID | None
+    payee_name: str | None
+    supplier_id: str
+    country_iso2: str | None
+    kind: str
+    records: int
+    first_day: date | None
+    last_day: date | None
+
+
+class MissingRates(BaseModel):
+    suppliers: list[SupplierGap]
+    partners: list[PartnerGap]
+
+
+@router.get("/missing-rates", response_model=MissingRates)
+def missing_rates(
+    db: DbDep, ctx: ViewCtx, file_id: str | None = None, run_id: str | None = None
+) -> MissingRates:
+    """Countries (and usage types) in a file's or a sync's records that have no rate: on the
+    supplier's rate card, and on the partners' rate cards when the usage was rated for them."""
+    if file_id:
+        conds: list[Any] = [UsageRecord.file_id == file_id]
+    elif run_id and (r := db.get(SupplierCdrRun, run_id)) is not None:
+        got = _run_records(db, r)
+        if got is None:
+            return MissingRates(suppliers=[], partners=[])
+        conds = got
+    else:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Give a file or a sync.")
+    gaps = usage_view.unpriced(db, conds)
+    rows = db.execute(
+        select(RatedCharge.level, RatedCharge.payer_id, RatedCharge.payee_id,
+               RatedCharge.supplier_id, RatedCharge.country_iso2, RatedCharge.kind,
+               func.count(), func.min(RatedCharge.occurred_at), func.max(RatedCharge.occurred_at))
+        .join(UsageRecord, UsageRecord.id == RatedCharge.usage_id)
+        .where(*conds, RatedCharge.status == "missing_rate", RatedCharge.level >= 1)
+        .group_by(RatedCharge.level, RatedCharge.payer_id, RatedCharge.payee_id,
+                  RatedCharge.supplier_id, RatedCharge.country_iso2, RatedCharge.kind)
+    ).all()  # fmt: skip
+    sup_ids = {g.supplier_id for g in gaps}
+    suppliers = dict(db.execute(select(Supplier.id, Supplier.name).where(
+        Supplier.id.in_(sup_ids or {""}))).tuples().all())  # fmt: skip
+    accounts = {x for r in rows for x in (r[1], r[2]) if x is not None}
+    names = dict(db.execute(select(Tenant.id, Tenant.name).where(
+        Tenant.id.in_(accounts))).tuples().all()) if accounts else {}  # fmt: skip
+
+    def day(v: Any) -> date | None:
+        return v.date() if isinstance(v, datetime) else v
+
+    return MissingRates(
+        suppliers=[SupplierGap(
+            supplier_id=g.supplier_id, supplier_name=suppliers.get(g.supplier_id, g.supplier_id),
+            country_iso2=g.country_iso2, usage_type=g.usage_type, records=g.records,
+            bytes_total=g.bytes_total, seconds=g.seconds, sms=g.sms, first_day=g.first_day,
+            last_day=g.last_day, reason=g.reason, networks=sorted(g.networks),
+        ) for g in gaps],
+        partners=sorted((PartnerGap(
+            level=lv, payer_id=payer, payer_name=names.get(payer, "—"), payee_id=payee,
+            payee_name=names.get(payee) if payee else None, supplier_id=sid,
+            country_iso2=iso2, kind=kind, records=int(n), first_day=day(lo), last_day=day(hi),
+        ) for lv, payer, payee, sid, iso2, kind, n, lo, hi in rows),
+            key=lambda g: (g.level, g.payer_name, -g.records)),
+    )  # fmt: skip

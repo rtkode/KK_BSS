@@ -29,9 +29,10 @@ export function servedBy(s: { kind?: string | null; coverage: { country_iso2: st
  * only" version so everything else stays as it is. Publish straight away or keep it as a draft.
  * `start` prefills rows (e.g. a country's current lines, to change them).
  */
-export function AddRatesDialog({ supplierId, supplyType, supplierName, currency, current, start, coverage, onClose }: {
+export function AddRatesDialog({ supplierId, supplyType, supplierName, currency, current, start, startDay, coverage, onClose }: {
   supplierId: string; supplyType?: string; supplierName: string; currency: string; current: EffectiveLine[];
-  start?: EffectiveLine[]; coverage: string[] | null; onClose: () => void;
+  /** The rate's first day (default today), e.g. the first day of CDR usage that had no rate. */
+  start?: EffectiveLine[]; startDay?: string; coverage: string[] | null; onClose: () => void;
 }) {
   const t = useT();
   const qc = useQueryClient();
@@ -43,7 +44,7 @@ export function AddRatesDialog({ supplierId, supplyType, supplierName, currency,
         ...Object.fromEntries(RATE_FIELDS.map((f) => [f, l[f] == null ? "" : String(l[f])])) as Record<RateField, string> }))
     : [blank(1)]);
   const [nextKey, setNextKey] = useState(Math.max(start?.length ?? 0, 1) + 1);
-  const [head, setHead] = useState({ effective_from: today(), currency, name: "" });
+  const [head, setHead] = useState({ effective_from: startDay ?? today(), currency, name: "" });
   const options = useMemo(() => {
     const served = new Set(coverage ?? []);
     return (countries.data ?? []).filter((c) => !coverage || served.has(c.iso2))
