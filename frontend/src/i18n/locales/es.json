@@ -9004,7 +9004,7 @@
           },
           "board": {
             "title": "El tablero",
-            "body": "Agentes agrupados por carril, con sus subtareas debajo. Las líneas muestran adónde van los hallazgos: la bandeja de incidencias, los emails de alerta y el panel. Pulsa un agente para ver su informe."
+            "body": "Agentes agrupados por carril; cada tarjeta lista sus subtareas. Las líneas muestran adónde van los hallazgos: la bandeja de incidencias, los emails de alerta y el panel. Pulsa un agente para ver su informe."
           },
           "issues": {
             "title": "Incidencias abiertas",

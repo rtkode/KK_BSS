@@ -8730,7 +8730,7 @@
           },
           "board": {
             "title": "The board",
-            "body": "Agents grouped by lane, with their sub-tasks under them. The lines show where findings go: the issues inbox, email alerts and the dashboard. Click an agent for its report card."
+            "body": "Agents grouped by lane, each card listing its sub-tasks. The lines show where findings go: the issues inbox, email alerts and the dashboard. Click an agent for its report card."
           },
           "issues": {
             "title": "Open issues",
