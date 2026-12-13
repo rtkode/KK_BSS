@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle, ArrowLeft, CheckCircle2, Copy, RefreshCw, Rocket, Save, Search, Trash2, Undo2, Wand2, X,
 } from "lucide-react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ApiError, api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
@@ -156,6 +156,8 @@ export function PartnerRateCardPage() {
   const [activating, setActivating] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const linesRef = useRef<HTMLDivElement>(null);
+  const chargesRef = useRef<HTMLDivElement>(null);
 
   const c = q.data;
   useEffect(() => {
@@ -237,6 +239,16 @@ export function PartnerRateCardPage() {
   const manage = !!list.data?.can_manage;
   const active = list.data?.cards.find((x) => x.status === "active" && x.id !== c.id);
 
+  // Lines the server says moved (charges make up the rest of cost_changes, some of them
+  // possibly not on the card yet, so they show under Fixed charges or after Change prices).
+  const movedLines = c.lines.filter((l) => l.cost_now).length;
+  const movedCharges = Math.max(0, c.cost_changes - movedLines);
+  const showChanged = () => {
+    if (movedLines > 0) { setSearch(""); setRegion(""); setSupplier(""); setBand("changed"); setLimit(PAGE); }
+    const el = (movedLines > 0 ? linesRef : chargesRef).current;
+    requestAnimationFrame(() => el?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
+
   const change = (next: Line[]) => { setHistory((h) => [...h.slice(-29), lines]); setLines(next); setDirty(true); setNotice(null); };
   const undo = () => { const prev = history[history.length - 1]; if (prev) { setLines(prev); setHistory(history.slice(0, -1)); setDirty(history.length > 1 || dirty); } };
   const setCell = (key: string, s: RateField, text: string) => {
@@ -304,15 +316,22 @@ export function PartnerRateCardPage() {
       {c.cost_changes > 0 && (
         <div data-tour="prc-costs" className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-sky-50 px-4 py-3 text-sm text-sky-900 ring-1 ring-sky-200">
           <AlertTriangle className="size-4 shrink-0" />
-          <span className="flex-1">{c.status === "draft" ? t("prates.editor.costsMovedDraft", { count: c.cost_changes }) : t("prates.editor.costsMovedActive", { count: c.cost_changes })}</span>
-          <button type="button" className="text-xs font-medium underline" onClick={() => setBand("changed")}>{t("prates.editor.showThem")}</button>
+          <span className="flex-1">
+            {movedLines > 0 && (c.status === "draft" ? t("prates.editor.costsMovedDraft", { count: movedLines }) : t("prates.editor.costsMovedActive", { count: movedLines }))}
+            {movedCharges > 0 && <>{movedLines > 0 && " "}{t(movedLines > 0 ? "prates.editor.chargesMovedToo" : "prates.editor.chargesMovedOnly", { count: movedCharges })}</>}
+          </span>
+          {movedLines > 0 && band === "changed" ? (
+            <button type="button" className="text-xs font-medium underline" onClick={() => setBand("")}>{t("prates.editor.showAllLines")}</button>
+          ) : (
+            <button type="button" className="text-xs font-medium underline" onClick={showChanged}>{t("prates.editor.showThem")}</button>
+          )}
         </div>
       )}
 
       <div data-tour="prc-margins"><MarginOverview all={all} view={view} focus={focus} band={band} onBand={(b) => setBand(band === b ? "" : b)} currency={c.currency} /></div>
 
-      <CardCharges groups={c.charges ?? []} edits={charges} editable={editable}
-        onChange={(k, ch, v) => { setCharges((cur) => ({ ...cur, [k]: { ...cur[k], [ch]: v } })); setDirty(true); }} />
+      <div ref={chargesRef} className="scroll-mt-4"><CardCharges groups={c.charges ?? []} edits={charges} editable={editable}
+        onChange={(k, ch, v) => { setCharges((cur) => ({ ...cur, [k]: { ...cur[k], [ch]: v } })); setDirty(true); }} /></div>
 
       {editable && (
         <BulkBar selected={selected} shown={rows.map((r) => r.key)} focus={focus} lines={lines} currency={c.currency}
@@ -320,7 +339,7 @@ export function PartnerRateCardPage() {
           onUndo={history.length ? undo : undefined} onClear={() => setSelected(new Set())} />
       )}
 
-      <div data-tour="prc-lines"><Card>
+      <div data-tour="prc-lines" ref={linesRef} className="scroll-mt-4"><Card>
         <div className="-mt-1 mb-4 flex flex-wrap items-center gap-2">
           <label className="relative min-w-[13rem] flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
