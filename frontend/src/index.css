@@ -869,7 +869,11 @@ main table tbody tr:hover { background-color: color-mix(in srgb, var(--color-sla
   50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--brand-primary) 25%, transparent), 0 0 34px 8px color-mix(in srgb, var(--brand-primary) 30%, transparent); }
 }
 @keyframes flow-dash { to { stroke-dashoffset: -16; } }
-@media (prefers-reduced-motion: reduce) { .flow-dash, .flow-glow { animation: none; } }
+/* Automation board: current running through the wires of agents that are on. */
+.flow-current { animation: flow-current 1.6s linear infinite; }
+.flow-current-fast { animation-duration: 0.7s; }
+@keyframes flow-current { from { stroke-dashoffset: 48; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .flow-dash, .flow-glow, .flow-current { animation: none; } }
 
 /* Automation button in the header: the robot bobs and a soft ring pulses while agents are on. */
 .agent-live .agent-live-bot { animation: agent-bob 2.4s ease-in-out infinite; }
