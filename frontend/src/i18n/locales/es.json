@@ -12700,7 +12700,7 @@
     "delete": "Borrar borrador",
     "dueOn": "Vence el (por defecto 15 días)",
     "issue": "Emitir factura",
-    "notOver": "El mes aún no ha terminado: el borrador sigue sumando lo vendido y se puede emitir a partir del día 1 del mes siguiente.",
+    "notOver": "Este mes aún no ha terminado: sigue llegando uso, así que Emitir factura queda desactivado hasta el día 1 del mes siguiente. Puedes aprobarla ya; al emitirla se añade lo que haya llegado y los cargos nuevos sin tarifa deben aprobarse de nuevo.",
     "markPaid": "Marcar pagada",
     "void": "Cancelar factura",
     "print": "Imprimir",
@@ -12797,7 +12797,8 @@
     },
     "cantMake": "Solo la cuenta directamente superior crea las facturas de este socio (necesita el permiso de tarifas). Aquí puedes consultarlas.",
     "howTo": "Para facturar {month}: revisa el mes y el impuesto arriba, pulsa Crear factura, revisa el borrador (líneas por país y versión de tarifa) y luego Generar, Aprobar y Emitir. Se puede emitir desde el día 1 del mes siguiente.",
-    "askedDone": "{month} ya tiene la factura {number}: ábrela abajo."
+    "askedDone": "{month} ya tiene la factura {number}: ábrela abajo.",
+    "missingAgain": "Llegó más uso sin tarifa después de aprobar esta factura. Apruébala de nuevo con un motivo (o corrige la tarifa) y luego emítela."
   },
   "drafts": {
     "tray": "Trabajo en curso",

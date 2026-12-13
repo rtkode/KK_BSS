@@ -223,7 +223,8 @@ function InvoiceModal({ owner, invoiceId, canManage, onClose }: { owner: Invoice
   const monthOver = inv ? inv.period_end < new Date().toISOString().slice(0, 10) : false;
   const busy = (a: Action) => act.isPending && act.variables?.a === a;
   const before = inv ? ["draft", "generated"].includes(inv.status) : false;
-  const missingAsk = err?.message.includes("missing_rates");
+  const missingAsk = !!err?.message.includes("missing_rates");
+  const reapprove = inv?.status === "approved" && missingAsk;
   return (
     <Modal title={inv ? (inv.number ?? t("invoices.draftTitle", { month: fmtMonth(inv.period_start) })) : t("invoices.loading")} onClose={onClose} wide="xl">
       {q.isPending ? <Spinner /> : q.error ? <Alert>{q.error.message}</Alert> : inv && (
@@ -234,8 +235,10 @@ function InvoiceModal({ owner, invoiceId, canManage, onClose }: { owner: Invoice
                 <>
                   <Button variant="secondary" busy={busy("refresh")} onClick={() => act.mutate({ a: "refresh", body: { month: inv.period_start.slice(0, 7) } })}><RefreshCw className="size-4" />{t("invoices.refresh")}</Button>
                   {inv.status === "draft" && <Button variant="secondary" busy={busy("generate")} onClick={() => act.mutate({ a: "generate" })}><FileCheck2 className="size-4" />{t("invoices.generate")}</Button>}
-                  <Button variant="secondary" busy={busy("approve")} disabled={inv.missing_rates > 0 && accept.trim().length < 3} onClick={() => act.mutate({ a: "approve", body: { reason: accept || null } })}><ShieldCheck className="size-4" />{t("invoices.approve")}</Button>
                 </>
+              )}
+              {(before || reapprove) && (
+                <Button variant="secondary" busy={busy("approve")} disabled={(inv.missing_rates > 0 || reapprove) && accept.trim().length < 3} onClick={() => act.mutate({ a: "approve", body: { reason: accept || null } })}><ShieldCheck className="size-4" />{t("invoices.approve")}</Button>
               )}
               {o.del && ["draft", "generated", "approved"].includes(inv.status) && <Button variant="secondary" busy={del.isPending} onClick={() => del.mutate()}><Trash2 className="size-4" />{t("invoices.delete")}</Button>}
               {["draft", "generated", "approved"].includes(inv.status) && (
@@ -258,8 +261,8 @@ function InvoiceModal({ owner, invoiceId, canManage, onClose }: { owner: Invoice
               <Button variant="secondary" onClick={() => window.print()}><Printer className="size-4" />{t("invoices.print")}</Button>
             </div>
           )}
-          {before && !monthOver && <Alert tone="info">{t("invoices.notOver")}</Alert>}
-          {before && inv.missing_rates > 0 && (
+          {(before || inv.status === "approved") && !monthOver && <Alert tone="info">{t("invoices.notOver")}</Alert>}
+          {(before || reapprove) && inv.missing_rates > 0 && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm print:hidden">
               <p className="font-medium text-amber-900">{t("invoices.missing", { count: inv.missing_rates })}</p>
               {canManage && (
@@ -293,7 +296,7 @@ function InvoiceModal({ owner, invoiceId, canManage, onClose }: { owner: Invoice
               </div>
             </div>
           )}
-          {err && <Alert>{missingAsk ? t("invoices.missing", { count: inv.missing_rates }) : err.message}</Alert>}
+          {err && <Alert>{missingAsk ? t(reapprove ? "invoices.missingAgain" : "invoices.missing", { count: inv.missing_rates }) : err.message}</Alert>}
           <InvoiceDocument inv={inv} csv={inv.basis === "usage" ? o.csv(inv.id) : undefined} />
         </div>
       )}

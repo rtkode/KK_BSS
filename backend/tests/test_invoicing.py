@@ -176,6 +176,16 @@ def test_missing_rate_needs_a_reason_and_overdue(admin: Session) -> None:
     r = admin.post(f"{url}/approve", json={"reason": "France is not sold: bill the rest."})
     assert r.status_code == 200 and r.json()["status"] == "approved"
     assert r.json()["accepted_reason"].startswith("France")
+    assert any("approved with a reason" in w for w in r.json()["warnings"])
+    # Another charge with no rate arrives after approval: it wasn't accepted, so issuing stops.
+    with _db(admin) as db:
+        _sold_last_month(db, n, "8981000000000000126", 5, "id:INV3", country="FR")
+        db.commit()
+    assert admin.post("/api/v1/billing/rate", json={"period": month}).status_code == 200
+    r = admin.post(f"{url}/issue", json={})
+    assert r.status_code == 409 and r.json()["detail"] == ["missing_rates", 2]
+    r = admin.post(f"{url}/approve", json={"reason": "France is not sold: bill the rest."})
+    assert r.status_code == 200 and r.json()["missing_rates"] == 2
     past = (date.today() - timedelta(days=1)).isoformat()
     r = admin.post(f"{url}/issue", json={"due_on": past})
     assert r.status_code == 200 and r.json()["status"] == "overdue"

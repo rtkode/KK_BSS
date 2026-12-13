@@ -262,9 +262,20 @@ def generate(db: Session, inv: PartnerInvoice) -> None:
     inv.status, inv.generated_at = "generated", utcnow()
 
 
+def _mark_accepted(inv: PartnerInvoice) -> None:
+    """Once approved with a reason, the missing-rate warning says so instead of asking."""
+    inv.warnings = [
+        f"{inv.missing_rates} charge(s) have no rate on the card and are billed at 0 "
+        "(approved with a reason)."
+        if "no rate on the card" in w
+        else w
+        for w in inv.warnings or []
+    ]
+
+
 def approve(db: Session, inv: PartnerInvoice, by: str, reason: str | None = None) -> None:
-    if inv.status not in ("draft", "generated"):
-        raise InvoiceError("Only a draft or generated invoice is approved.")
+    if inv.status not in ("draft", "generated", "approved"):
+        raise InvoiceError("Only an invoice not issued yet is approved.")
     fill(db, inv)
     if inv.missing_rates and not (reason and reason.strip()):
         raise InvoiceError(f"missing_rates:{inv.missing_rates}")
@@ -272,6 +283,8 @@ def approve(db: Session, inv: PartnerInvoice, by: str, reason: str | None = None
     inv.generated_at = inv.generated_at or now
     inv.status, inv.approved_at, inv.approved_by = "approved", now, by
     inv.accepted_reason = reason.strip()[:500] if inv.missing_rates and reason else None
+    if inv.accepted_reason:
+        _mark_accepted(inv)
 
 
 def issue(db: Session, inv: PartnerInvoice, by: str, number: str, due_on: date) -> None:
@@ -281,6 +294,16 @@ def issue(db: Session, inv: PartnerInvoice, by: str, number: str, due_on: date) 
         raise InvoiceError("This invoice is already issued.")
     if inv.status != "approved":
         approve(db, inv, by)
+    else:
+        # Usage may have arrived since approval: bill exactly what is stamped. New charges with
+        # no rate were not part of what was accepted, so they need approving again.
+        accepted, reason = inv.missing_rates, inv.accepted_reason
+        fill(db, inv)
+        if inv.missing_rates > accepted:  # approve it again (with a reason) first
+            raise InvoiceError(f"missing_rates:{inv.missing_rates}")
+        if reason:
+            inv.accepted_reason = reason
+            _mark_accepted(inv)
     ids = [r.id for r in rows_for(db, inv)] if inv.basis == "usage" else []
     for i in range(0, len(ids), 500):
         db.execute(update(RatedCharge).where(RatedCharge.id.in_(ids[i:i + 500]))
