@@ -12908,5 +12908,29 @@
     "step4": "Turn on data roaming for this eSIM when you arrive.",
     "help": "Help: {{email}}",
     "docTitle": "Vouchers · {{name}}"
+  },
+  "resellerPnl": {
+    "title": "Profit and loss",
+    "installed": "{{n}} SIMs installed",
+    "profit": "Profit",
+    "loss": "Loss",
+    "lossHint": "You are selling these plans below what they cost you: you still pay the supplier.",
+    "estimated": "{{n}} SIMs use the catalogue cost as an estimate until the supplier's usage is rated.",
+    "revenue": "Plan revenue",
+    "supplier_cost": "Supplier cost",
+    "bonus_cost": "Bonus data cost",
+    "sim_cost": "SIM cost",
+    "commission": "Commission",
+    "net": "Net",
+    "by_plan": "By plan",
+    "by_month": "By month",
+    "by_reseller": "By reseller",
+    "col": {
+      "installed": "Installed",
+      "revenue": "Revenue",
+      "costs": "Costs",
+      "net": "Net"
+    },
+    "netHint": "Plan revenue minus supplier, bonus, SIM and commission costs on installed SIMs"
   }
 }

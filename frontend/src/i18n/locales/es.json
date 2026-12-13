@@ -13484,5 +13484,29 @@
     "step4": "Activa la itinerancia de datos para esta eSIM al llegar.",
     "help": "Ayuda: {{email}}",
     "docTitle": "Vales · {{name}}"
+  },
+  "resellerPnl": {
+    "title": "Pérdidas y ganancias",
+    "installed": "{{n}} SIM instaladas",
+    "profit": "Ganancia",
+    "loss": "Pérdida",
+    "lossHint": "Estás vendiendo estos planes por debajo de lo que te cuestan: igualmente pagas al proveedor.",
+    "estimated": "{{n}} SIM usan el coste del catálogo como estimación hasta que se tarife el uso del proveedor.",
+    "revenue": "Ingresos de planes",
+    "supplier_cost": "Coste del proveedor",
+    "bonus_cost": "Coste de datos extra",
+    "sim_cost": "Coste de SIM",
+    "commission": "Comisión",
+    "net": "Neto",
+    "by_plan": "Por plan",
+    "by_month": "Por mes",
+    "by_reseller": "Por revendedor",
+    "col": {
+      "installed": "Instaladas",
+      "revenue": "Ingresos",
+      "costs": "Costes",
+      "net": "Neto"
+    },
+    "netHint": "Ingresos de planes menos costes de proveedor, datos extra, SIM y comisión en SIM instaladas"
   }
 }

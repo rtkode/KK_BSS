@@ -243,6 +243,24 @@ def test_installed_sim_starts_its_plan_with_bonus_and_pays_commission(admin: Ses
     [line] = vfs.get(f"{R}/{sub_id}/stock").json()["lines"]
     assert (line["active"], line["ready"]) == (1, 1)
 
+    # Acme's profit or loss: the plan sells at 9 and costs it 6 (estimate, nothing rated yet),
+    # the 50 % bonus costs 3 more, VFS earns 0.90: a loss of 0.90 (charity).
+    with _db(admin) as db:
+        b = db.get(CatalogueBundle, bundle)
+        b.area_prices = {**b.area_prices, "TH": {"price": "9", "cost": "6"}}
+        db.commit()
+    p = acme.get(f"{R}/{rid}/pnl").json()
+    tot = {k: float(v) for k, v in p["total"].items()}
+    assert tot["installed"] == 1 and tot["revenue"] == 9 and tot["supplier_cost"] == 6
+    assert (tot["bonus_cost"], tot["commission"], tot["net"], tot["estimated"]) == (3, 0.9, -0.9, 1)
+    assert [x["label"] for x in p["by_plan"]] == ["Thailand 5 GB 4 days"]
+    assert [x["label"] for x in p["by_reseller"]] == ["VFS Airport"]
+    every = acme.get(f"{API}/resellers-pnl").json()
+    assert float(every["total"]["net"]) == -0.9 and len(every["items"]) == 2
+    # Only the account whose catalogue it is sees it.
+    assert vfs.get(f"{R}/{sub_id}/pnl").status_code == 404
+    assert vfs.get(f"{API}/resellers-pnl").json()["items"] == []
+
 
 def test_supplier_says_installed(admin: Session, monkeypatch: Any) -> None:
     from app.services import reseller_activation as act

@@ -21011,6 +21011,152 @@
         }
       }
     },
+    "/api/v1/resellers/{tenant_id}/pnl": {
+      "get": {
+        "tags": [
+          "resellers"
+        ],
+        "summary": "Reseller Pnl",
+        "description": "Profit or loss on one reseller (and the resellers below it) for the account whose\ncatalogue it sells; for anyone else (a reseller above it, an account further up) 404.",
+        "operationId": "reseller_pnl_api_v1_resellers__tenant_id__pnl_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResellerPnl"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/resellers-pnl": {
+      "get": {
+        "tags": [
+          "resellers"
+        ],
+        "summary": "Resellers Pnl",
+        "description": "Profit or loss on every reseller selling the caller's catalogues.",
+        "operationId": "resellers_pnl_api_v1_resellers_pnl_get",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResellersPnl"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/resellers": {
       "get": {
         "tags": [
@@ -61763,6 +61909,122 @@
         ],
         "title": "PlansOut"
       },
+      "PnlFigures": {
+        "properties": {
+          "installed": {
+            "type": "integer",
+            "title": "Installed"
+          },
+          "revenue": {
+            "type": "string",
+            "title": "Revenue"
+          },
+          "supplier_cost": {
+            "type": "string",
+            "title": "Supplier Cost"
+          },
+          "bonus_cost": {
+            "type": "string",
+            "title": "Bonus Cost"
+          },
+          "sim_cost": {
+            "type": "string",
+            "title": "Sim Cost"
+          },
+          "commission": {
+            "type": "string",
+            "title": "Commission"
+          },
+          "costs": {
+            "type": "string",
+            "title": "Costs"
+          },
+          "net": {
+            "type": "string",
+            "title": "Net"
+          },
+          "estimated": {
+            "type": "integer",
+            "title": "Estimated"
+          }
+        },
+        "type": "object",
+        "required": [
+          "installed",
+          "revenue",
+          "supplier_cost",
+          "bonus_cost",
+          "sim_cost",
+          "commission",
+          "costs",
+          "net",
+          "estimated"
+        ],
+        "title": "PnlFigures"
+      },
+      "PnlLine": {
+        "properties": {
+          "installed": {
+            "type": "integer",
+            "title": "Installed"
+          },
+          "revenue": {
+            "type": "string",
+            "title": "Revenue"
+          },
+          "supplier_cost": {
+            "type": "string",
+            "title": "Supplier Cost"
+          },
+          "bonus_cost": {
+            "type": "string",
+            "title": "Bonus Cost"
+          },
+          "sim_cost": {
+            "type": "string",
+            "title": "Sim Cost"
+          },
+          "commission": {
+            "type": "string",
+            "title": "Commission"
+          },
+          "costs": {
+            "type": "string",
+            "title": "Costs"
+          },
+          "net": {
+            "type": "string",
+            "title": "Net"
+          },
+          "estimated": {
+            "type": "integer",
+            "title": "Estimated"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "installed",
+          "revenue",
+          "supplier_cost",
+          "bonus_cost",
+          "sim_cost",
+          "commission",
+          "costs",
+          "net",
+          "estimated",
+          "key",
+          "label"
+        ],
+        "title": "PnlLine"
+      },
       "PolicyIn": {
         "properties": {
           "supply_type": {
@@ -67875,6 +68137,54 @@
         ],
         "title": "ResellerPlansOut"
       },
+      "ResellerPnl": {
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "total": {
+            "$ref": "#/components/schemas/PnlFigures"
+          },
+          "by_plan": {
+            "items": {
+              "$ref": "#/components/schemas/PnlLine"
+            },
+            "type": "array",
+            "title": "By Plan"
+          },
+          "by_month": {
+            "items": {
+              "$ref": "#/components/schemas/PnlLine"
+            },
+            "type": "array",
+            "title": "By Month"
+          },
+          "by_reseller": {
+            "items": {
+              "$ref": "#/components/schemas/PnlLine"
+            },
+            "type": "array",
+            "title": "By Reseller"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "total",
+          "by_plan",
+          "by_month",
+          "by_reseller"
+        ],
+        "title": "ResellerPnl"
+      },
       "ResellerPoolLine": {
         "properties": {
           "supplier_id": {
@@ -68307,6 +68617,97 @@
           "can_manage"
         ],
         "title": "ResellerStockOut"
+      },
+      "ResellersPnl": {
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "total": {
+            "$ref": "#/components/schemas/PnlFigures"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ResellersPnlRow"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency",
+          "total",
+          "items"
+        ],
+        "title": "ResellersPnl"
+      },
+      "ResellersPnlRow": {
+        "properties": {
+          "installed": {
+            "type": "integer",
+            "title": "Installed"
+          },
+          "revenue": {
+            "type": "string",
+            "title": "Revenue"
+          },
+          "supplier_cost": {
+            "type": "string",
+            "title": "Supplier Cost"
+          },
+          "bonus_cost": {
+            "type": "string",
+            "title": "Bonus Cost"
+          },
+          "sim_cost": {
+            "type": "string",
+            "title": "Sim Cost"
+          },
+          "commission": {
+            "type": "string",
+            "title": "Commission"
+          },
+          "costs": {
+            "type": "string",
+            "title": "Costs"
+          },
+          "net": {
+            "type": "string",
+            "title": "Net"
+          },
+          "estimated": {
+            "type": "integer",
+            "title": "Estimated"
+          },
+          "reseller_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Reseller Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "installed",
+          "revenue",
+          "supplier_cost",
+          "bonus_cost",
+          "sim_cost",
+          "commission",
+          "costs",
+          "net",
+          "estimated",
+          "reseller_id"
+        ],
+        "title": "ResellersPnlRow"
       },
       "RestoreIn": {
         "properties": {

@@ -6655,6 +6655,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/resellers/{tenant_id}/pnl": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reseller Pnl
+         * @description Profit or loss on one reseller (and the resellers below it) for the account whose
+         *     catalogue it sells; for anyone else (a reseller above it, an account further up) 404.
+         */
+        get: operations["reseller_pnl_api_v1_resellers__tenant_id__pnl_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resellers-pnl": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resellers Pnl
+         * @description Profit or loss on every reseller selling the caller's catalogues.
+         */
+        get: operations["resellers_pnl_api_v1_resellers_pnl_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/resellers": {
         parameters: {
             query?: never;
@@ -19177,6 +19218,52 @@ export interface components {
             /** Shared */
             shared: components["schemas"]["SharedCountry"][];
         };
+        /** PnlFigures */
+        PnlFigures: {
+            /** Installed */
+            installed: number;
+            /** Revenue */
+            revenue: string;
+            /** Supplier Cost */
+            supplier_cost: string;
+            /** Bonus Cost */
+            bonus_cost: string;
+            /** Sim Cost */
+            sim_cost: string;
+            /** Commission */
+            commission: string;
+            /** Costs */
+            costs: string;
+            /** Net */
+            net: string;
+            /** Estimated */
+            estimated: number;
+        };
+        /** PnlLine */
+        PnlLine: {
+            /** Installed */
+            installed: number;
+            /** Revenue */
+            revenue: string;
+            /** Supplier Cost */
+            supplier_cost: string;
+            /** Bonus Cost */
+            bonus_cost: string;
+            /** Sim Cost */
+            sim_cost: string;
+            /** Commission */
+            commission: string;
+            /** Costs */
+            costs: string;
+            /** Net */
+            net: string;
+            /** Estimated */
+            estimated: number;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
         /** PolicyIn */
         PolicyIn: {
             /** Supply Type */
@@ -20976,6 +21063,18 @@ export interface components {
             /** Can Manage */
             can_manage: boolean;
         };
+        /** ResellerPnl */
+        ResellerPnl: {
+            /** Currency */
+            currency: string | null;
+            total: components["schemas"]["PnlFigures"];
+            /** By Plan */
+            by_plan: components["schemas"]["PnlLine"][];
+            /** By Month */
+            by_month: components["schemas"]["PnlLine"][];
+            /** By Reseller */
+            by_reseller: components["schemas"]["PnlLine"][];
+        };
         /** ResellerPoolLine */
         ResellerPoolLine: {
             /** Supplier Id */
@@ -21112,6 +21211,40 @@ export interface components {
             pool: components["schemas"]["ResellerPoolLine"][];
             /** Can Manage */
             can_manage: boolean;
+        };
+        /** ResellersPnl */
+        ResellersPnl: {
+            /** Currency */
+            currency: string | null;
+            total: components["schemas"]["PnlFigures"];
+            /** Items */
+            items: components["schemas"]["ResellersPnlRow"][];
+        };
+        /** ResellersPnlRow */
+        ResellersPnlRow: {
+            /** Installed */
+            installed: number;
+            /** Revenue */
+            revenue: string;
+            /** Supplier Cost */
+            supplier_cost: string;
+            /** Bonus Cost */
+            bonus_cost: string;
+            /** Sim Cost */
+            sim_cost: string;
+            /** Commission */
+            commission: string;
+            /** Costs */
+            costs: string;
+            /** Net */
+            net: string;
+            /** Estimated */
+            estimated: number;
+            /**
+             * Reseller Id
+             * Format: uuid
+             */
+            reseller_id: string;
         };
         /** RestoreIn */
         RestoreIn: {
@@ -39178,6 +39311,72 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reseller_pnl_api_v1_resellers__tenant_id__pnl_get: {
+        parameters: {
+            query?: {
+                since?: string | null;
+                until?: string | null;
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellerPnl"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resellers_pnl_api_v1_resellers_pnl_get: {
+        parameters: {
+            query?: {
+                since?: string | null;
+                until?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellersPnl"];
+                };
             };
             /** @description Validation Error */
             422: {

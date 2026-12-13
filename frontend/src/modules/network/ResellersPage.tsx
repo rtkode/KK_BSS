@@ -5,6 +5,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { api, call, type Schemas } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { ResellerOffers } from "./ResellerActivity";
+import { Net, useResellersPnl } from "./ResellerPnl";
 import { useT } from "@/i18n";
 import { Alert, Button, Check, Field, Modal, SecretOnce, Select, Spinner, cx } from "@/ui";
 import { PartnerStatus, TierIcon } from "./partners";
@@ -44,6 +45,9 @@ export function ResellersPage() {
   const shown = items.filter((r) => !term || `${r.name} ${r.code ?? ""} ${r.email ?? ""} ${r.contact_name ?? ""} ${r.parent_name ?? ""}`.toLowerCase().includes(term));
   const totals = useMemo(() => items.reduce((a, r) => ({ sims: a.sims + r.stock.total, free: a.free + r.stock.available, used: a.used + r.stock.in_use, active: a.active + (r.status === "active" ? 1 : 0) }), { sims: 0, free: 0, used: 0, active: 0 }), [items]);
   const can = !!list.data?.can_manage;
+  const pnl = useResellersPnl().data;
+  const net = new Map((pnl?.items ?? []).map((x) => [x.reseller_id, x.net]));
+  const showNet = net.size > 0;
 
   return (
     <>
@@ -91,6 +95,7 @@ export function ResellersPage() {
                       <th className="px-4 py-2">{t("resellers.col.commission")}</th>
                       <th className="px-4 py-2 text-right">{t("resellers.col.stock")}</th>
                       <th className="px-4 py-2 text-right">{t("resellers.col.users")}</th>
+                      {showNet && <th className="px-4 py-2 text-right" title={t("resellerPnl.netHint")}>{t("resellerPnl.col.net")}</th>}
                       <th className="px-4 py-2">{t("resellers.col.status")}</th>
                       {can && <th className="px-4 py-2" />}
                     </tr>
@@ -118,6 +123,7 @@ export function ResellersPage() {
                           <span className="block text-xs text-slate-500">{t("resellers.stockSplit", { free: r.stock.available.toLocaleString(), used: r.stock.in_use.toLocaleString() })}</span>
                         </td>
                         <td className="px-4 py-2.5 text-right tabular-nums"><span className="inline-flex items-center gap-1.5"><Users className="size-3.5 text-slate-400" />{r.users}</span></td>
+                        {showNet && <td className="px-4 py-2.5 text-right">{net.has(r.id) ? <Net v={net.get(r.id) ?? 0} currency={pnl?.currency} /> : "—"}</td>}
                         <td className="px-4 py-2.5"><PartnerStatus status={r.status} /></td>
                         {can && (
                           <td className="px-4 py-2.5 text-right">

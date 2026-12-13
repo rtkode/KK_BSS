@@ -387,7 +387,9 @@ def _apply(db: Session, ctx: SessionContext, me: Tenant, o: ResellerOffer, form:
         raw = form.iccids or []
         o.iccids = list(dict.fromkeys(d for d in (re.sub(r"\D", "", x) for x in raw) if d))
     o.bonus_pct, o.is_active = form.bonus_pct, form.is_active
-    o.starts_at = offers.naive(form.starts_at) if form.starts_at else (o.starts_at or utcnow())
+    # MySQL rounds fractions of a second (maybe up): start on the whole second, not later.
+    now = utcnow().replace(microsecond=0)
+    o.starts_at = offers.naive(form.starts_at) if form.starts_at else (o.starts_at or now)
     o.ends_at = offers.naive(form.ends_at) if form.ends_at else None
 
 

@@ -56,6 +56,7 @@ from app.modules.payments.webhooks import router as payment_webhooks_router
 from app.modules.promotions.router import router as promotions_router
 from app.modules.reports.router import router as reports_router
 from app.modules.resellers.activity import router as reseller_activity_router
+from app.modules.resellers.pnl import router as reseller_pnl_router
 from app.modules.resellers.router import router as resellers_router
 from app.modules.resellers.stock import router as reseller_stock_router
 from app.modules.resellers.vouchers import router as reseller_vouchers_router
@@ -337,6 +338,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         inventory_router,
         inventory_withdrawals_router,
         reseller_activity_router,
+        reseller_pnl_router,
         resellers_router,
         reseller_stock_router,
         reseller_vouchers_router,

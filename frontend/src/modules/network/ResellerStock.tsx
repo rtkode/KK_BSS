@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { api, call, type Schemas } from "@/api/client";
 import { InstallActions, ResellerCommissions } from "./ResellerActivity";
 import { PrintVouchers, VoucherPrints } from "./ResellerVouchers";
+import { ResellerPnl } from "./ResellerPnl";
 import { useCan } from "@/app/access";
 import { useT } from "@/i18n";
 import { Alert, Button, Check, Field, Modal, Select, Spinner, cx } from "@/ui";
@@ -100,6 +101,7 @@ export function ResellerStock({ tenantId, own = false }: { tenantId: string; own
       <SimList tenantId={tenantId} show={show} setShow={setShow} plans={plans.data.plans} />
 
       <ResellerCommissions tenantId={tenantId} />
+      {!own && <ResellerPnl tenantId={tenantId} />}
       {canPrint && <VoucherPrints tenantId={tenantId} />}
 
       {dialog === "plans" && <GivePlans tenantId={tenantId} have={plans.data.plans} onClose={() => setDialog(null)} />}
