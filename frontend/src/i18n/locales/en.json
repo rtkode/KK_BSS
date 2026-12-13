@@ -9198,6 +9198,10 @@
             "title": "Each sFTP connection",
             "body": "Its local folder, schedule and last sync. Sync now fetches and reads new files; Read local folder only reads files already in the folder."
           },
+          "timer": {
+            "title": "Sync timer",
+            "body": "How often the connection syncs on its own: each sync downloads new files from the sFTP server, then reads them into the database. Change it here at any time; Off means by hand only."
+          },
           "files": {
             "title": "Files",
             "body": "Every file fetched, with how many records were added, already there or bad. Open a failed file to see why and import it again."
@@ -12480,6 +12484,8 @@
     }
   },
   "cdrFiles": {
+    "timer": "Sync timer",
+    "timerHint": "each sync downloads new files, then reads them into the database",
     "missing": {
       "titleFile": "Without a rate · {name}",
       "titleRun": "Without a rate · sync {when}",

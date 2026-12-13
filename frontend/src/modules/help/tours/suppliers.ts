@@ -136,6 +136,7 @@ export const cdrFiles = pageTour({
   at: { path: "/suppliers/cdr" },
   steps: [
     { id: "connections", target: '[data-tour="cdr-connections"]', optional: true },
+    { id: "timer", target: '[data-tour="cdr-timer"]', optional: true },
     { id: "files", target: '[data-tour="cdr-files"]', optional: true },
     { id: "records", target: '[data-tour="cdr-records"]', optional: true },
   ],

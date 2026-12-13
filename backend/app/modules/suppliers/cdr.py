@@ -279,6 +279,35 @@ async def sync_now(
     return _status(db, settings, c)
 
 
+class ScheduleIn(BaseModel):
+    # Minutes between syncs ("" = off): each sync downloads new files, then reads them in.
+    sync_every: Literal["", "15", "60", "360", "720", "1440"]
+
+
+@router.put(
+    "/suppliers/{supplier_id}/connections/{connection_id}/schedule", response_model=CdrStatus
+)
+def set_schedule(
+    supplier_id: str,
+    connection_id: str,
+    body: ScheduleIn,
+    db: DbDep,
+    settings: SettingsDep,
+    meta: MetaDep,
+    ctx: ManageCtx,
+) -> CdrStatus:
+    """Set how often the connection syncs on its own (the same setting as in the sFTP
+    connection's settings)."""
+    c = _connection(db, supplier_id, connection_id)
+    before = str((c.settings or {}).get("sync_every") or "")
+    c.settings = {**(c.settings or {}), "sync_every": body.sync_every}
+    db.flush()
+    _record(db, meta, ctx, "supplier.cdr_schedule_set", c.supplier_id, {"sync_every": before},
+            {"connection": c.name, "sync_every": body.sync_every})  # fmt: skip
+    db.commit()
+    return _status(db, settings, c)
+
+
 @router.get("/files", response_model=FilesPage)
 def list_files(
     db: DbDep,

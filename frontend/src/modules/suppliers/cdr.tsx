@@ -42,6 +42,21 @@ export function useSyncNow() {
   });
 }
 
+/** Set a connection's sync timer (each sync downloads new files, then reads them in). */
+export function useSetSchedule() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ supplierId, connectionId, every }: { supplierId: string; connectionId: string; every: (typeof SYNC_EVERY)[number] }) =>
+      call(api.PUT("/api/v1/supplier-cdr/suppliers/{supplier_id}/connections/{connection_id}/schedule", {
+        params: { path: { supplier_id: supplierId, connection_id: connectionId } }, body: { sync_every: every },
+      })),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: cdrKeys.all });
+      void qc.invalidateQueries({ queryKey: ["suppliers"] });
+    },
+  });
+}
+
 /** "Every hour", "Off"... */
 export function useEveryLabel() {
   const t = useT();

@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FolderSync, HardDriveDownload, RefreshCw, Settings2 } from "lucide-react";
+import { FolderSync, HardDriveDownload, RefreshCw, Settings2, Timer } from "lucide-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, call, type Schemas } from "@/api/client";
@@ -8,7 +8,7 @@ import { useT } from "@/i18n";
 import { Alert, Badge, Button, Card, EmptyRow, Field, Modal, Select, Spinner, cx, fmtDate } from "@/ui";
 import { UsageChips } from "@/modules/usage/usage";
 import { MissingRatesDialog } from "./MissingRatesDialog";
-import { FolderLine, RunLine, cdrKeys, fmtBytes, useEveryLabel, useSyncNow, type CdrStatus } from "./cdr";
+import { FolderLine, RunLine, SYNC_EVERY, cdrKeys, useSetSchedule, fmtBytes, useEveryLabel, useSyncNow, type CdrStatus } from "./cdr";
 import { useSupplierRights } from "./suppliers";
 
 type CdrFile = Schemas["FileOut"];
@@ -90,6 +90,7 @@ function ConnectionCard({ c }: { c: CdrStatus }) {
   const every = useEveryLabel();
   const rights = useSupplierRights();
   const sync = useSyncNow();
+  const timer = useSetSchedule();
   const [runs, setRuns] = useState(false);
   return (
     <Card>
@@ -106,10 +107,25 @@ function ConnectionCard({ c }: { c: CdrStatus }) {
       </div>
       <div className="mt-4 space-y-2 text-xs">
         <FolderLine st={c} />
-        <p className="text-slate-600">
-          {t("cdrFiles.schedule", { every: every(c.sync_every) })}
-          {c.next_sync && <> · {t("cdrFiles.next", { when: fmtDate(c.next_sync) })}</>}
-        </p>
+        {rights.manage ? (
+          <div data-tour="cdr-timer" className="flex flex-wrap items-center gap-2 text-slate-600">
+            <Timer className="h-3.5 w-3.5 text-sky-700" />
+            <label htmlFor={`timer-${c.connection_id}`}>{t("cdrFiles.timer")}</label>
+            <select id={`timer-${c.connection_id}`} value={c.sync_every ? String(c.sync_every) : ""} disabled={timer.isPending}
+              className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-800 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+              onChange={(e) => timer.mutate({ supplierId: c.supplier_id, connectionId: c.connection_id, every: e.target.value as (typeof SYNC_EVERY)[number] })}>
+              {SYNC_EVERY.map((x) => <option key={x} value={x}>{every(x)}</option>)}
+            </select>
+            {c.next_sync && <span>· {t("cdrFiles.next", { when: fmtDate(c.next_sync) })}</span>}
+            {c.sync_every > 0 && <span className="text-slate-500">· {t("cdrFiles.timerHint")}</span>}
+          </div>
+        ) : (
+          <p className="text-slate-600">
+            {t("cdrFiles.schedule", { every: every(c.sync_every) })}
+            {c.next_sync && <> · {t("cdrFiles.next", { when: fmtDate(c.next_sync) })}</>}
+          </p>
+        )}
+        {timer.error && <Alert>{timer.error.message}</Alert>}
         <RunLine run={c.last_run} />
       </div>
       <dl className="mt-4 grid grid-cols-4 gap-2 text-center">

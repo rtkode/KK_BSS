@@ -9472,6 +9472,10 @@
             "title": "Cada conexión sFTP",
             "body": "Su carpeta local, horario y última sincronización. Sincronizar ahora trae y lee archivos nuevos; Leer carpeta local solo lee los que ya están en la carpeta."
           },
+          "timer": {
+            "title": "Temporizador",
+            "body": "Cada cuánto se sincroniza la conexión sola: cada sincronización descarga los archivos nuevos del servidor sFTP y luego los guarda en la base de datos. Cámbialo aquí cuando quieras; Apagado significa solo a mano."
+          },
           "files": {
             "title": "Archivos",
             "body": "Cada archivo traído, con cuántos registros se añadieron, ya existían o eran erróneos. Abre un archivo con error para ver el motivo e importarlo de nuevo."
@@ -13055,6 +13059,8 @@
     }
   },
   "cdrFiles": {
+    "timer": "Temporizador",
+    "timerHint": "cada sincronización descarga los archivos nuevos y luego los guarda en la base de datos",
     "missing": {
       "titleFile": "Sin tarifa · {name}",
       "titleRun": "Sin tarifa · sincronización {when}",

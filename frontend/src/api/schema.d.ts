@@ -6032,6 +6032,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/supplier-cdr/suppliers/{supplier_id}/connections/{connection_id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Schedule
+         * @description Set how often the connection syncs on its own (the same setting as in the sFTP
+         *     connection's settings).
+         */
+        put: operations["set_schedule_api_v1_supplier_cdr_suppliers__supplier_id__connections__connection_id__schedule_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/supplier-cdr/files": {
         parameters: {
             query?: never;
@@ -20597,13 +20618,6 @@ export interface components {
             /** Keep Count */
             keep_count: number;
         };
-        /** ScheduleIn */
-        ScheduleIn: {
-            /** Send At */
-            send_at?: string | null;
-            /** Timezone */
-            timezone?: string | null;
-        };
         /** ScopeOption */
         ScopeOption: {
             /** Key */
@@ -25009,6 +25023,13 @@ export interface components {
             /** Period */
             period: string;
         };
+        /** ScheduleIn */
+        app__modules__campaigns__router__ScheduleIn: {
+            /** Send At */
+            send_at?: string | null;
+            /** Timezone */
+            timezone?: string | null;
+        };
         /** KillIn */
         app__modules__catalogues__router__KillIn: {
             /** Name */
@@ -25261,6 +25282,14 @@ export interface components {
             active: boolean;
             /** Sort Order */
             sort_order: number;
+        };
+        /** ScheduleIn */
+        app__modules__suppliers__cdr__ScheduleIn: {
+            /**
+             * Sync Every
+             * @enum {string}
+             */
+            sync_every: "" | "15" | "60" | "360" | "720" | "1440";
         };
         /** RowIssue */
         app__modules__suppliers__rates__RowIssue: {
@@ -36976,6 +37005,42 @@ export interface operations {
             };
         };
     };
+    set_schedule_api_v1_supplier_cdr_suppliers__supplier_id__connections__connection_id__schedule_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__suppliers__cdr__ScheduleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CdrStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_files_api_v1_supplier_cdr_files_get: {
         parameters: {
             query?: {
@@ -39052,7 +39117,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ScheduleIn"];
+                "application/json": components["schemas"]["app__modules__campaigns__router__ScheduleIn"];
             };
         };
         responses: {

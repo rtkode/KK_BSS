@@ -476,3 +476,19 @@ def test_missing_rates_lists_countries_without_a_rate(
         assert gaps[0]["supplier_name"] == "Tata" and gaps[0]["first_day"] == "2026-12-01"
         assert gaps[0]["networks"] == ["44010"]
     assert admin.get(f"{CDR}/missing-rates").status_code == 422
+
+
+def test_sync_timer_is_set_on_the_cdr_page(
+    admin: Session, sftp_server: tuple[int, str], tmp_path: Path
+) -> None:
+    port, fp = sftp_server
+    sid, cid = _setup(admin, port, fp, tmp_path / "cdr")
+    url = f"{CDR}/suppliers/{sid}/connections/{cid}/schedule"
+    r = admin.put(url, json={"sync_every": "60"})
+    assert r.status_code == 200, r.text
+    assert r.json()["sync_every"] == 60 and r.json()["next_sync"] is not None
+    conn = admin.get(f"{SUP}/{sid}").json()["connections"][0]
+    assert conn["settings"]["sync_every"] == "60"  # the same setting as the connection's
+    assert admin.put(url, json={"sync_every": "7"}).status_code == 422
+    off = admin.put(url, json={"sync_every": ""}).json()
+    assert off["sync_every"] == 0 and off["next_sync"] is None

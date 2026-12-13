@@ -18449,6 +18449,68 @@
         }
       }
     },
+    "/api/v1/supplier-cdr/suppliers/{supplier_id}/connections/{connection_id}/schedule": {
+      "put": {
+        "tags": [
+          "supplier-cdr"
+        ],
+        "summary": "Set Schedule",
+        "description": "Set how often the connection syncs on its own (the same setting as in the sFTP\nconnection's settings).",
+        "operationId": "set_schedule_api_v1_supplier_cdr_suppliers__supplier_id__connections__connection_id__schedule_put",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__modules__suppliers__cdr__ScheduleIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CdrStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/supplier-cdr/files": {
       "get": {
         "tags": [
@@ -22424,7 +22486,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ScheduleIn"
+                "$ref": "#/components/schemas/app__modules__campaigns__router__ScheduleIn"
               }
             }
           }
@@ -66730,36 +66792,6 @@
         ],
         "title": "ScheduleIO"
       },
-      "ScheduleIn": {
-        "properties": {
-          "send_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Send At"
-          },
-          "timezone": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 64
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Timezone"
-          }
-        },
-        "type": "object",
-        "title": "ScheduleIn"
-      },
       "ScopeOption": {
         "properties": {
           "key": {
@@ -81068,6 +81100,36 @@
         ],
         "title": "RateIn"
       },
+      "app__modules__campaigns__router__ScheduleIn": {
+        "properties": {
+          "send_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Send At"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          }
+        },
+        "type": "object",
+        "title": "ScheduleIn"
+      },
       "app__modules__catalogues__router__KillIn": {
         "properties": {
           "name": {
@@ -81804,6 +81866,27 @@
           "sort_order"
         ],
         "title": "CategoryIn"
+      },
+      "app__modules__suppliers__cdr__ScheduleIn": {
+        "properties": {
+          "sync_every": {
+            "type": "string",
+            "enum": [
+              "",
+              "15",
+              "60",
+              "360",
+              "720",
+              "1440"
+            ],
+            "title": "Sync Every"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sync_every"
+        ],
+        "title": "ScheduleIn"
       },
       "app__modules__suppliers__rates__RowIssue": {
         "properties": {
