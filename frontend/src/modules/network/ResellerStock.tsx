@@ -31,7 +31,8 @@ export function ResellerStock({ tenantId, own = false }: { tenantId: string; own
   const plans = useQuery({ queryKey: k.plans, queryFn: () => call(api.GET("/api/v1/resellers/{tenant_id}/plans", { params: { path: { tenant_id: tenantId } } })) });
   const stock = useQuery({ queryKey: k.stock, queryFn: () => call(api.GET("/api/v1/resellers/{tenant_id}/stock", { params: { path: { tenant_id: tenantId } } })) });
   const [dialog, setDialog] = useState<null | "plans" | "give" | "bind" | "print">(null);
-  const canPrint = useCan("inventory.view");
+  const canPrint = useCan("tenants.manage", "inventory.manage");
+  const canSeePrints = useCan("inventory.view");
   const [show, setShow] = useState<Show>("all");
   const can = !!plans.data?.can_manage;
   const lines = stock.data?.lines ?? [];
@@ -102,7 +103,7 @@ export function ResellerStock({ tenantId, own = false }: { tenantId: string; own
 
       <ResellerCommissions tenantId={tenantId} />
       {!own && <ResellerPnl tenantId={tenantId} />}
-      {canPrint && <VoucherPrints tenantId={tenantId} />}
+      {canSeePrints && <VoucherPrints tenantId={tenantId} />}
 
       {dialog === "plans" && <GivePlans tenantId={tenantId} have={plans.data.plans} onClose={() => setDialog(null)} />}
       {dialog === "give" && <GiveStock tenantId={tenantId} plans={plans.data.plans} pool={stock.data.pool} onClose={() => setDialog(null)} />}

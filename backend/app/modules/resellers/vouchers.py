@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.deps import DbDep, MetaDep, SessionContext, SettingsDep, require
+from app.core.deps import DbDep, MetaDep, SessionContext, SettingsDep, require, require_any
 from app.models import Branding, ResellerVoucherPrint, SimCard, Tenant
 from app.models.base import utcnow
 from app.services import audit, resellers, sim_inventory
@@ -34,7 +34,10 @@ from .stock import _reseller
 
 router = APIRouter(prefix="/resellers", tags=["resellers"])
 
-PrintCtx = Annotated[SessionContext, Depends(require("inventory.view"))]
+# Printing marks SIMs printed (a write): the reseller's own admin (tenants.manage) or an
+# account above that manages stock. The print log is readable with inventory.view.
+PrintCtx = Annotated[SessionContext, Depends(require_any("tenants.manage", "inventory.manage"))]
+LogCtx = Annotated[SessionContext, Depends(require("inventory.view"))]
 
 Template = Literal["card", "sheet", "label"]
 MAX_RUN = 2000
@@ -232,7 +235,7 @@ def print_vouchers(
 def voucher_prints(
     tenant_id: uuid.UUID,
     db: DbDep,
-    ctx: PrintCtx,
+    ctx: LogCtx,
     limit: int = Query(default=50, ge=1, le=500),
 ) -> list[VoucherPrintRow]:
     """Every run of printed vouchers for this reseller, newest first."""
