@@ -136,19 +136,26 @@ function Board({ d, running, onOpen }: { d: Overview; running: boolean; onOpen: 
   // run under the outputs on the right.
   const cols = Math.max(1, ...lanes.map((l) => l.agents.length));
   const edges = useMemo<Edge[]>(() => {
+    // While agents are on, current runs through the wires of every agent that is on and on to
+    // the outputs it feeds; a run in progress makes it run faster.
+    const live = (a: Agent) => d.settings.agents_on && a.status !== "off";
+    const fast = running;
+    const anyLive = d.agents.some(live);
+    const emailOn = d.settings.email_on && d.settings.allowed;
     const out: Edge[] = [];
     for (const lane of lanes) {
       let prev = `lane:${lane.key}`;
       for (const a of lane.agents) {
         const tn = tone(a.status);
-        out.push({ from: prev, to: `agent:${a.key}`, color: tn.stroke, dashed: a.status === "off", flowing: running && a.status !== "off" });
+        out.push({ from: prev, to: `agent:${a.key}`, color: tn.stroke, dashed: a.status === "off", flowing: live(a), fast });
         prev = `agent:${a.key}`;
       }
       const anyIssues = lane.agents.some((a) => a.open_issues > 0);
-      out.push({ from: prev, to: "out:issues", color: anyIssues ? "#f59e0b" : "#cbd5e1", dashed: !anyIssues });
+      const laneLive = lane.agents.some(live);
+      out.push({ from: prev, to: "out:issues", color: anyIssues ? "#f59e0b" : laneLive ? "#8b5cf6" : "#cbd5e1", dashed: !anyIssues && !laneLive, flowing: laneLive, fast });
     }
-    out.push({ from: "out:issues", to: "out:email", dir: "v", color: d.settings.email_on && d.settings.allowed ? "#8b5cf6" : "#cbd5e1", dashed: true });
-    out.push({ from: "out:email", to: "out:dash", dir: "v", color: "#cbd5e1", dashed: true });
+    out.push({ from: "out:issues", to: "out:email", dir: "v", color: emailOn ? "#8b5cf6" : "#cbd5e1", dashed: !(emailOn && anyLive), flowing: emailOn && anyLive, fast });
+    out.push({ from: "out:email", to: "out:dash", dir: "v", color: anyLive ? "#8b5cf6" : "#cbd5e1", dashed: !anyLive, flowing: anyLive, fast });
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d, running]);

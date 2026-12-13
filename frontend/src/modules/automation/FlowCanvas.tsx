@@ -8,12 +8,14 @@ export type Edge = {
   dir?: "h" | "v";
   color: string;
   dashed?: boolean;
-  /** Dots moving along the line (an agent at work). */
+  /** Current running along the wire (an agent that is on). */
   flowing?: boolean;
+  /** Faster current (a run in progress). */
+  fast?: boolean;
   label?: string;
 };
 
-type Path = { d: string; color: string; dashed?: boolean; flowing?: boolean; label?: string; lx: number; ly: number };
+type Path = { d: string; color: string; dashed?: boolean; flowing?: boolean; fast?: boolean; label?: string; lx: number; ly: number };
 
 /**
  * A canvas of nodes joined by curved lines, like a flow diagram. The nodes are laid out by
@@ -55,7 +57,7 @@ export function FlowCanvas({ edges, children, className }: { edges: Edge[]; chil
           d = `M${x1},${y1} C${x1 + k},${y1} ${x2 - k},${y2} ${x2},${y2}`;
           lx = (x1 + x2) / 2; ly = (y1 + y2) / 2;
         }
-        out.push({ d, color: e.color, dashed: e.dashed, flowing: e.flowing, label: e.label, lx, ly });
+        out.push({ d, color: e.color, dashed: e.dashed, flowing: e.flowing, fast: e.fast, label: e.label, lx, ly });
       }
       setPaths(out);
       setSize({ w: el.scrollWidth, h: el.scrollHeight });
@@ -75,7 +77,14 @@ export function FlowCanvas({ edges, children, className }: { edges: Edge[]; chil
             <path d={p.d} fill="none" stroke={p.color} strokeWidth={2} strokeOpacity={0.85} strokeLinecap="round"
               strokeDasharray={p.dashed ? "3 6" : undefined} />
             {p.flowing && (
-              <path d={p.d} fill="none" stroke={p.color} strokeWidth={3} strokeLinecap="round" strokeDasharray="2 14" className="flow-dash" />
+              // Current through a wire: a soft glow around the line and bright pulses travelling along it.
+              <>
+                <path d={p.d} fill="none" stroke={p.color} strokeWidth={6} strokeOpacity={0.12} strokeLinecap="round" />
+                <path d={p.d} fill="none" stroke={p.color} strokeWidth={3} strokeLinecap="round" strokeDasharray="10 38"
+                  className={p.fast ? "flow-current flow-current-fast" : "flow-current"} style={{ filter: `drop-shadow(0 0 3px ${p.color})` }} />
+                <path d={p.d} fill="none" stroke="#fff" strokeWidth={1.2} strokeOpacity={0.9} strokeLinecap="round" strokeDasharray="4 44"
+                  className={p.fast ? "flow-current flow-current-fast" : "flow-current"} style={{ animationDelay: "-0.06s" }} />
+              </>
             )}
             {p.label && (
               <text x={p.lx} y={p.ly - 6} textAnchor="middle" className="fill-slate-400 text-[11px]">{p.label}</text>
