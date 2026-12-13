@@ -167,6 +167,66 @@ def create_user(
     return user, password
 
 
+def main_login(db: Session, email: str) -> User | None:
+    """The user someone signs in as with this email (not a linked row)."""
+    from sqlalchemy import func
+
+    return db.scalar(
+        select(User).where(
+            func.lower(User.email) == email.strip().lower(), User.login_user_id.is_(None)
+        )
+    )
+
+
+def link_user(
+    db: Session,
+    *,
+    tenant: Tenant,
+    main: User,
+    role_ids: list[uuid.UUID],
+    granter_permissions: set[str],
+) -> User:
+    """Give the person behind `main` an account in `tenant` too, under the same sign-in: a
+    linked row (no password of its own; they sign in as `main` and switch to it)."""
+    from app.core.security import hash_password
+    from app.services import licensing
+
+    if main.tenant_id == tenant.id or db.scalar(
+        select(User.id).where(User.tenant_id == tenant.id, User.email == main.email)
+    ):
+        raise IamRuleError("This person already has access to this account.")
+    try:
+        licensing.check_user_room(db, tenant)
+    except licensing.LicenseError as exc:
+        raise IamRuleError(str(exc)) from None
+    user = User(
+        tenant_id=tenant.id,
+        email=main.email,
+        full_name=main.full_name,
+        login_user_id=main.id,
+        password_hash=hash_password(temporary_password() + temporary_password()),
+        must_change_password=False,
+        password_login=False,
+        email_login=False,
+        require_two_step=False,
+        language=main.language,
+    )
+    db.add(user)
+    db.flush()
+    set_user_roles(db, user, tenant, role_ids, granter_permissions)
+    return user
+
+
+def logins_of(db: Session, user: User) -> list[User]:
+    """Every account row of the person behind `user`: the main one first, then linked ones."""
+    main_id = user.login_user_id or user.id
+    main = db.get(User, main_id)
+    rows = list(
+        db.scalars(select(User).where(User.login_user_id == main_id).order_by(User.created_at))
+    )
+    return ([main] if main else []) + rows
+
+
 def default_admin_role(db: Session, tenant: Tenant) -> Role | None:
     key = {"partner": "partner_admin", "reseller": "reseller_admin"}.get(tenant.type.value)
     if key is None:

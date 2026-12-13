@@ -92,12 +92,19 @@ class TenantTree(Base):
 
 class User(TimestampMixin, Base):
     __tablename__ = "users"
+    __table_args__ = (UniqueConstraint("tenant_id", "email", name="uq_users_tenant_email"),)
 
     id: Mapped[uuid.UUID] = mapped_column(UUIDBin, primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(
         UUIDBin, ForeignKey("tenants.id", ondelete="RESTRICT"), nullable=False, index=True
     )
-    email: Mapped[str] = mapped_column(String(254), nullable=False, unique=True)
+    # Unique among main sign-ins (login_user_id None); a linked row repeats its main's email.
+    email: Mapped[str] = mapped_column(String(254), nullable=False, index=True)
+    # A linked row: the same person's account in another tenant (a reseller run by a partner's
+    # admin). Signs in through the main row (password, 2FA) and switches to it.
+    login_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUIDBin, ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
+    )
     full_name: Mapped[str] = mapped_column(String(200), nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     status: Mapped[UserStatus] = mapped_column(

@@ -221,6 +221,48 @@
         }
       }
     },
+    "/api/v1/auth/switch-account": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Switch Account",
+        "description": "Move this session to another account of the same person (same sign-in).",
+        "operationId": "switch_account_api_v1_auth_switch_account_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchAccountIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/me/appearance": {
       "put": {
         "tags": [
@@ -21437,6 +21479,108 @@
                     "$ref": "#/components/schemas/ResellerPlanOut"
                   },
                   "title": "Response Plan Options Api V1 Resellers  Tenant Id  Plans Options Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/resellers/{tenant_id}/plans/catalogues": {
+      "get": {
+        "tags": [
+          "resellers"
+        ],
+        "summary": "Custom Plan Catalogues",
+        "description": "The giver's catalogues and their countries/regions, to make a custom plan in.",
+        "operationId": "custom_plan_catalogues_api_v1_resellers__tenant_id__plans_catalogues_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CustomCatalogue"
+                  },
+                  "title": "Response Custom Plan Catalogues Api V1 Resellers  Tenant Id  Plans Catalogues Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/resellers/{tenant_id}/plans/custom": {
+      "post": {
+        "tags": [
+          "resellers"
+        ],
+        "summary": "Add Custom Plan",
+        "description": "A plan made for this reseller only (say Japan 5 GB, 4 days), in one of the giver's\ncatalogues: costed from the catalogue's supplier rates, sold at the price typed, given at\nonce. It stays out of the catalogue's bundle list, the shop and promotions.",
+        "operationId": "add_custom_plan_api_v1_resellers__tenant_id__plans_custom_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomPlanIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResellerPlansOut"
                 }
               }
             }
@@ -47341,6 +47485,176 @@
         ],
         "title": "Currency"
       },
+      "CustomArea": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name"
+        ],
+        "title": "CustomArea"
+      },
+      "CustomCatalogue": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/CustomArea"
+            },
+            "type": "array",
+            "title": "Areas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "currency",
+          "areas"
+        ],
+        "title": "CustomCatalogue"
+      },
+      "CustomPlanIn": {
+        "properties": {
+          "catalogue_id": {
+            "type": "string",
+            "maxLength": 36,
+            "title": "Catalogue Id"
+          },
+          "area": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Area",
+            "default": ""
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "service": {
+            "type": "string",
+            "enum": [
+              "data",
+              "full"
+            ],
+            "title": "Service",
+            "default": "data"
+          },
+          "data_amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Data Amount"
+          },
+          "data_unit": {
+            "type": "string",
+            "enum": [
+              "MB",
+              "GB"
+            ],
+            "title": "Data Unit",
+            "default": "GB"
+          },
+          "validity_days": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 1.0,
+            "title": "Validity Days"
+          },
+          "voice_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Minutes"
+          },
+          "sms_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sms Count"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "catalogue_id",
+          "data_amount",
+          "validity_days",
+          "price"
+        ],
+        "title": "CustomPlanIn"
+      },
       "CustomerAccount": {
         "properties": {
           "id": {
@@ -56936,6 +57250,14 @@
             "type": "array",
             "title": "View Only Permissions",
             "default": []
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/MyAccount"
+            },
+            "type": "array",
+            "title": "Accounts",
+            "default": []
           }
         },
         "type": "object",
@@ -57654,6 +57976,39 @@
           "enabled"
         ],
         "title": "ModuleSwitch"
+      },
+      "MyAccount": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "title": "Tenant Id"
+          },
+          "tenant_name": {
+            "type": "string",
+            "title": "Tenant Name"
+          },
+          "tenant_type": {
+            "type": "string",
+            "title": "Tenant Type"
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "tenant_id",
+          "tenant_name",
+          "tenant_type",
+          "current"
+        ],
+        "title": "MyAccount"
       },
       "MyAppearance": {
         "properties": {
@@ -67758,6 +68113,11 @@
           "admin_emailed": {
             "type": "boolean",
             "title": "Admin Emailed"
+          },
+          "linked_login": {
+            "type": "boolean",
+            "title": "Linked Login",
+            "default": false
           }
         },
         "type": "object",
@@ -68042,6 +68402,11 @@
               }
             ],
             "title": "Sms Count"
+          },
+          "custom": {
+            "type": "boolean",
+            "title": "Custom",
+            "default": false
           },
           "price": {
             "anyOf": [
@@ -77234,6 +77599,20 @@
           "customer_form_url"
         ],
         "title": "SupportSettingsOut"
+      },
+      "SwitchAccountIn": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id"
+        ],
+        "title": "SwitchAccountIn"
       },
       "SyncIn": {
         "properties": {

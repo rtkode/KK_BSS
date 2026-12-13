@@ -295,6 +295,12 @@
       "automation": "Chatbots y respuestas",
       "insights": "Seguimiento",
       "setup": "Configuración"
+    },
+    "switchAccount": "Cambiar de cuenta",
+    "accountType": {
+      "partner": "Socio",
+      "reseller": "Revendedor",
+      "platform": "Plataforma"
     }
   },
   "customizer": {
@@ -13325,15 +13331,16 @@
       "fixedValue": "Importe por SIM activada",
       "commissionHint": "Se gana por cada SIM de su stock que se activa.",
       "welcome": "Enviar ahora los datos de acceso"
-    }
+    },
+    "linkedLogin": "{{email}} ya inicia sesión en otra cuenta. Conserva ese acceso y ahora puede cambiar a este revendedor desde el menú de su nombre (Cambiar de cuenta)."
   },
   "resellerStock": {
     "myPlans": "Mis planes",
     "plans": "Planes dados a este revendedor",
     "givePlans": "Dar planes",
-    "givePlansHint": "Elige planes de tus catálogos. Un plan es un paquete en un país o región, al precio de tu catálogo. Para un plan solo para este revendedor (por ejemplo Japón 5 GB, 4 días), añade antes el paquete a uno de tus catálogos.",
+    "givePlansHint": "Elige planes de tus catálogos. Un plan es un paquete en un país o región, al precio de tu catálogo. Para un plan solo para este revendedor (por ejemplo Japón 5 GB, 4 días), usa Nuevo plan personalizado.",
     "givePicked": "Dar {{n}} planes",
-    "noOptions": "No hay planes que dar: añade paquetes a tus catálogos primero.",
+    "noOptions": "Aún no hay planes de catálogo para dar. Usa Nuevo plan personalizado o añade paquetes a tus catálogos.",
     "noPlans": "Aún no hay planes. Da planes y luego vincúlalos a las SIM del revendedor.",
     "noPlansOwn": "Aún no hay planes. La cuenta de arriba te los da.",
     "bind": "Vincular un plan a SIM",
@@ -13396,7 +13403,22 @@
       "terminated": "Dadas de baja"
     },
     "dashTitle": "Tu stock",
-    "dashSubtitle": "Las SIM y los planes que la cuenta de arriba te da para vender."
+    "dashSubtitle": "Las SIM y los planes que la cuenta de arriba te da para vender.",
+    "custom": {
+      "new": "Nuevo plan personalizado",
+      "tag": "Personalizado",
+      "title": "Plan personalizado para este revendedor",
+      "hint": "Creado solo para este revendedor, en uno de tus catálogos: con el coste de las tarifas del proveedor de ese catálogo y el precio que fijes. Nunca aparece en tu tienda ni en promociones.",
+      "noCatalogues": "Aún no tienes catálogos. Crea uno en Catálogos primero: decide el proveedor y los países.",
+      "catalogue": "Catálogo",
+      "area": "País o región",
+      "data": "Datos",
+      "unit": "Unidad",
+      "days": "Días",
+      "price": "Precio ({{currency}})",
+      "name": "Nombre (opcional)",
+      "save": "Crear y dar"
+    }
   },
   "resellerAct": {
     "check": "Comprobar instalaciones con el proveedor",

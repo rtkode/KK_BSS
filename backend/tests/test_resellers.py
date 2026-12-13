@@ -92,6 +92,50 @@ def test_commission_rules_and_update(admin: Session) -> None:
                                                 "commission_value": "2.5"})  # fmt: skip
     assert r.status_code == 200
     assert r.json()["name"] == "Good Co" and float(r.json()["commission_value"]) == 2.5
-    # Same email twice: refused.
+    # Same email again: the same person runs both, under one sign-in.
     r = acme.post(f"{API}/resellers", json={"name": "Dup", "email": "g@good.example.com"})
+    assert r.status_code == 201 and r.json()["linked_login"]
+
+
+def test_a_partner_can_also_be_a_reseller_with_the_same_sign_in(admin: Session) -> None:
+    _, acme = _acme(admin)
+    globex_id, globex = partner_with_admin(admin, "Globex")
+    made = _reseller(acme, "Globex Desk", "boss@globex.example.com")
+    assert made["linked_login"] and made["admin_temporary_password"] is None
+    rid = made["reseller"]["id"]
+
+    me = globex.get(f"{API}/auth/me").json()
+    assert me["tenant_id"] == globex_id
+    accounts = {a["tenant_id"]: a for a in me["accounts"]}
+    assert set(accounts) == {globex_id, rid} and accounts[globex_id]["current"]
+    r = globex.post(f"{API}/auth/switch-account", json={"user_id": accounts[rid]["user_id"]})
+    assert r.status_code == 200, r.text
+    me = globex.get(f"{API}/auth/me").json()
+    assert (me["tenant_id"], me["tenant_type"]) == (rid, "reseller")
+    assert "reseller_admin" in me["roles"]
+    # Password and 2FA belong to the main sign-in.
+    pw = {"current_password": "x", "new_password": "y" * 12}
+    r = globex.post(f"{API}/auth/password", json=pw)
     assert r.status_code == 409
+    switch = f"{API}/auth/switch-account"
+    back = globex.post(switch, json={"user_id": accounts[globex_id]["user_id"]})
+    assert back.status_code == 200 and globex.get(f"{API}/auth/me").json()["tenant_id"] == globex_id
+    # Someone else's account can't be switched to.
+    assert acme.post(switch, json={"user_id": accounts[rid]["user_id"]}).status_code == 404
+
+    # Partners still can't share an admin email.
+    r = admin.post(f"{API}/tenants", json={"name": "Initech", "type": "partner", "slug": "initech",
+                                          "admin_email": "boss@globex.example.com",
+                                          "admin_name": "X"})  # fmt: skip
+    assert r.status_code in (409, 422), r.text
+
+
+def test_super_admin_creates_a_reseller_under_a_partner(admin: Session) -> None:
+    acme_id, _ = _acme(admin)
+    parents = admin.get(f"{API}/resellers").json()["parents"]
+    assert acme_id in {p["id"] for p in parents}
+    assert all(p["type"] in ("partner", "reseller") for p in parents)
+    r = admin.post(f"{API}/resellers", json={"name": "Loose", "email": "l@loose.example.com"})
+    assert r.status_code == 422
+    made = _reseller(admin, "Kiosk", "k@kiosk.example.com", parent_id=acme_id)
+    assert made["reseller"]["parent_id"] == acme_id

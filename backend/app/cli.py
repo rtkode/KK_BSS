@@ -80,7 +80,11 @@ def main(argv: list[str] | None = None) -> None:
             db.commit()
             print(f"Two-factor sign-in is now {args.state} for everyone.")
             return
-        user = db.scalar(select(User).where(User.email == args.email.strip().lower()))
+        user = db.scalar(
+            select(User).where(
+                User.email == args.email.strip().lower(), User.login_user_id.is_(None)
+            )
+        )
         if user is None:
             sys.exit(f"No user with email {args.email}")
         if args.cmd == "reset-mfa":

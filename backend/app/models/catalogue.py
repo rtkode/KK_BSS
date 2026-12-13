@@ -74,7 +74,12 @@ class PartnerCatalogue(TimestampMixin, Base):
     created_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
     updated_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
 
+    # The catalogue's own bundles. Plans made for one reseller only (CatalogueBundle.reseller_id)
+    # live in the catalogue too but stay out of this list: not in the editor, the shop or
+    # promotions; they are reached through the reseller's plans (reseller_plans).
     bundles: Mapped[list[CatalogueBundle]] = relationship(
+        primaryjoin="and_(PartnerCatalogue.id == CatalogueBundle.catalogue_id,"
+        " CatalogueBundle.reseller_id.is_(None))",
         back_populates="catalogue", cascade="all, delete-orphan", lazy="selectin",
         order_by="(CatalogueBundle.sort_order, CatalogueBundle.created_at)",
     )  # fmt: skip
@@ -111,8 +116,13 @@ class CatalogueBundle(TimestampMixin, Base):
     # The supplier's master id of this addon/bundle (catalogue_bundle_mapping.addonid in the
     # old system). CDRs name it as ActiveAddonID.
     supplier_addon_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    # Set: a custom plan made for this reseller only (not in PartnerCatalogue.bundles).
+    reseller_id: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True, index=True)
 
-    catalogue: Mapped[PartnerCatalogue] = relationship(back_populates="bundles")
+    catalogue: Mapped[PartnerCatalogue] = relationship(
+        primaryjoin="PartnerCatalogue.id == CatalogueBundle.catalogue_id",
+        back_populates="bundles",
+    )
 
 
 class CatalogueCountryDefault(Base):

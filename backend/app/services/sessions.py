@@ -54,6 +54,14 @@ def create_session(
     return token, row
 
 
+def _main_active(db: Session, user: User) -> bool:
+    """A linked account lives only while the sign-in it hangs from is active."""
+    if user.login_user_id is None:
+        return True
+    main = db.get(User, user.login_user_id)
+    return main is not None and main.status is UserStatus.ACTIVE
+
+
 def load_session(db: Session, settings: Settings, token: str | None) -> ActiveSession | None:
     """Return the live session for this token, sliding its idle timer; None if invalid."""
     if not token:
@@ -72,6 +80,7 @@ def load_session(db: Session, settings: Settings, token: str | None) -> ActiveSe
         user is None
         or user.status is not UserStatus.ACTIVE
         or not is_active_chain(db, user.tenant_id)
+        or not _main_active(db, user)
     ):
         db.delete(row)
         db.flush()

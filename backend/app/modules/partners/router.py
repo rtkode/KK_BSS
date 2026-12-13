@@ -1168,7 +1168,9 @@ def save_contacts(
 ) -> PartnerDetail:
     t, p = _editable(db, ctx, tenant_id)
     email = str(form.admin_email).strip().lower()
-    taken = db.scalar(select(User.tenant_id).where(func.lower(User.email) == email))
+    taken = db.scalar(
+        select(User.tenant_id).where(func.lower(User.email) == email, User.login_user_id.is_(None))
+    )
     if taken is not None and taken != t.id:
         raise _bad("A user with this email already exists.")
     p.admin_email, p.admin_name = email, form.admin_name.strip()

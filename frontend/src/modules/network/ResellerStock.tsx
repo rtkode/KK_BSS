@@ -129,7 +129,7 @@ function PlanLine({ p, tenantId, can }: { p: Plan; tenantId: string; can: boolea
     <li className="flex flex-wrap items-center gap-3 px-4 py-3">
       <span className="grid size-9 place-items-center rounded-xl bg-sky-50 text-sky-600"><Tag className="size-4" /></span>
       <span className="min-w-0 flex-1">
-        <span className="block font-medium text-slate-900">{p.name}</span>
+        <span className="block font-medium text-slate-900">{p.name}{p.custom && <CustomTag />}</span>
         <span className="block text-xs text-slate-500">{planFacts(t, p)}</span>
       </span>
       <span className="text-right text-sm">
@@ -246,9 +246,14 @@ function GivePlans({ tenantId, have, onClose }: { tenantId: string; have: Plan[]
     onSuccess: done,
   });
   const toggle = (key: string) => setPicked((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; });
+  const [custom, setCustom] = useState(false);
+  if (custom) return <CustomPlan tenantId={tenantId} onBack={() => setCustom(false)} onClose={onClose} />;
   return (
     <Modal title={t("resellerStock.givePlans")} onClose={onClose} wide>
-      <p className="mb-3 text-sm text-slate-600">{t("resellerStock.givePlansHint")}</p>
+      <div className="mb-3 flex flex-wrap items-start gap-3">
+        <p className="flex-1 text-sm text-slate-600">{t("resellerStock.givePlansHint")}</p>
+        <Button variant="secondary" onClick={() => setCustom(true)}><Plus className="size-4" />{t("resellerStock.custom.new")}</Button>
+      </div>
       <Field label={t("resellerStock.searchPlans")} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Japan" />
       <div className="mt-3 max-h-[50vh] overflow-y-auto rounded-xl ring-1 ring-slate-200">
         {opts.isPending ? <Spinner /> : list.length === 0 ? <p className="p-4 text-sm text-slate-500">{t("resellerStock.noOptions")}</p> : list.map((o) => {
@@ -256,7 +261,7 @@ function GivePlans({ tenantId, have, onClose }: { tenantId: string; have: Plan[]
           return (
             <label key={key} className="flex cursor-pointer items-center gap-3 border-b border-slate-100 px-3 py-2 last:border-0 hover:bg-slate-50">
               <input type="checkbox" checked={picked.has(key)} onChange={() => toggle(key)} className="size-4 accent-brand" />
-              <span className="min-w-0 flex-1"><span className="block text-sm font-medium text-slate-900">{o.name}</span><span className="block text-xs text-slate-500">{planFacts(t, o)}</span></span>
+              <span className="min-w-0 flex-1"><span className="block text-sm font-medium text-slate-900">{o.name}{o.custom && <CustomTag />}</span><span className="block text-xs text-slate-500">{planFacts(t, o)}</span></span>
               <span className="text-sm tabular-nums text-slate-700">{money(o.price, o.currency)}</span>
             </label>
           );
@@ -267,6 +272,63 @@ function GivePlans({ tenantId, have, onClose }: { tenantId: string; have: Plan[]
         <Button variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
         <Button disabled={!picked.size} busy={save.isPending} onClick={() => save.mutate()}>{t("resellerStock.givePicked", { n: picked.size })}</Button>
       </div>
+    </Modal>
+  );
+}
+
+function CustomTag() {
+  const t = useT();
+  return <span className="ml-1.5 rounded-full bg-violet-50 px-1.5 py-0.5 text-[11px] font-medium text-violet-700">{t("resellerStock.custom.tag")}</span>;
+}
+
+/** A plan made for this reseller only: in one of your catalogues, but not in the shop. */
+function CustomPlan({ tenantId, onBack, onClose }: { tenantId: string; onBack: () => void; onClose: () => void }) {
+  const t = useT();
+  const done = useDone(onClose);
+  const cats = useQuery({ queryKey: ["resellers", tenantId, "plan-catalogues"], queryFn: () => call(api.GET("/api/v1/resellers/{tenant_id}/plans/catalogues", { params: { path: { tenant_id: tenantId } } })) });
+  const [catId, setCatId] = useState("");
+  const [area, setArea] = useState("");
+  const [name, setName] = useState("");
+  const [amount, setAmount] = useState("5");
+  const [unit, setUnit] = useState<"GB" | "MB">("GB");
+  const [days, setDays] = useState("4");
+  const [price, setPrice] = useState("");
+  const c = cats.data?.find((x) => x.id === catId) ?? cats.data?.[0];
+  const a = c?.areas.find((x) => x.key === area) ?? c?.areas[0];
+  const save = useMutation({
+    mutationFn: () => call(api.POST("/api/v1/resellers/{tenant_id}/plans/custom", { params: { path: { tenant_id: tenantId } },
+      body: { catalogue_id: c!.id, area: a!.key, name: name.trim() || null, service: "data", data_amount: amount, data_unit: unit, validity_days: Number(days), price } })),
+    onSuccess: done,
+  });
+  return (
+    <Modal title={t("resellerStock.custom.title")} onClose={onClose}>
+      {cats.isPending ? <Spinner /> : !cats.data?.length ? (
+        <Alert tone="info">{t("resellerStock.custom.noCatalogues")}</Alert>
+      ) : (
+        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+          <p className="text-sm text-slate-600">{t("resellerStock.custom.hint")}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Select label={t("resellerStock.custom.catalogue")} value={c?.id ?? ""} onChange={(e) => { setCatId(e.target.value); setArea(""); }}
+              options={cats.data.map((x) => ({ value: x.id, label: x.name }))} />
+            <Select label={t("resellerStock.custom.area")} value={a?.key ?? ""} onChange={(e) => setArea(e.target.value)}
+              options={(c?.areas ?? []).map((x) => ({ value: x.key, label: x.name }))} />
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <Field label={t("resellerStock.custom.data")} type="number" min={0.01} step="any" required value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <Select label={t("resellerStock.custom.unit")} value={unit} onChange={(e) => setUnit(e.target.value as "GB" | "MB")} options={[{ value: "GB", label: "GB" }, { value: "MB", label: "MB" }]} />
+            <Field label={t("resellerStock.custom.days")} type="number" min={1} required value={days} onChange={(e) => setDays(e.target.value)} />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label={t("resellerStock.custom.price", { currency: c?.currency ?? "" })} type="number" min={0} step="0.01" required value={price} onChange={(e) => setPrice(e.target.value)} />
+            <Field label={t("resellerStock.custom.name")} value={name} onChange={(e) => setName(e.target.value)} placeholder={`${a?.name ?? ""} ${amount} ${unit} ${days} days`} />
+          </div>
+          {save.error && <Alert>{save.error.message}</Alert>}
+          <div className="flex justify-between gap-2">
+            <Button type="button" variant="secondary" onClick={onBack}>{t("resellerStock.prev")}</Button>
+            <Button type="submit" busy={save.isPending} disabled={!price}>{t("resellerStock.custom.save")}</Button>
+          </div>
+        </form>
+      )}
     </Modal>
   );
 }

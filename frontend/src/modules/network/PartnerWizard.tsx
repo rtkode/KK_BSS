@@ -238,7 +238,7 @@ function BasicsStep({ p, index, onNext, onBack }: { p: Partner | undefined; inde
             <div className="grid gap-3 sm:grid-cols-2">
               <ChoiceCard on={type === "partner"} onClick={() => setType("partner")} icon={<Building2 className="size-5" />}
                 title={parent && parent.type === "partner" ? t("partners.tier.sub_partner") : t("partners.tier.partner")} text={t("partners.basics.partnerText")} />
-              <ChoiceCard on={type === "reseller"} onClick={() => goReseller("/resellers?new=1")}
+              <ChoiceCard on={type === "reseller"} onClick={() => goReseller(`/resellers?new=1${parentId || parents[0]?.id ? `&parent=${parentId || parents[0]?.id}` : ""}`)}
                 icon={<Store className="size-5" />} title={t("partners.tier.reseller")} text={t("partners.basics.resellerText")} />
             </div>
           </>

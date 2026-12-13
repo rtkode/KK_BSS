@@ -596,6 +596,29 @@ function SimpleBar({ account, branding, me, onSignOut, onSearch }: Omit<BarProps
  * Developers), language, help and sign out. Modules and language open a side panel on hover
  * or click, or, on a phone, slide in place of the list with a way back.
  */
+/** One sign-in, several accounts (a partner's admin who also runs a reseller): switch here. */
+function AccountSwitch({ accounts, rowProps }: { accounts: NonNullable<Me>["accounts"]; rowProps: object }) {
+  const t = useT();
+  const go = useMutation({
+    mutationFn: (userId: string) => call(api.POST("/api/v1/auth/switch-account", { body: { user_id: userId } })),
+    onSuccess: () => window.location.assign("/"),
+  });
+  return (
+    <div className="mb-1" data-testid="account-switch">
+      <p className="px-2.5 pb-0.5 pt-1 text-[11px] font-medium uppercase tracking-wide text-slate-400">{t("layout.switchAccount")}</p>
+      {accounts.map((a) => (
+        <button key={a.user_id} type="button" disabled={a.current || go.isPending} {...rowProps} onClick={() => go.mutate(a.user_id)}
+          className={cx(POP_ROW, a.current && "cursor-default bg-slate-50")}>
+          <ChevronsUpDown className="h-4 w-4 text-slate-400" />
+          <span className="min-w-0 flex-1 truncate text-left">{a.tenant_name}</span>
+          <span className="text-[11px] text-slate-400">{t(`layout.accountType.${a.tenant_type}`)}</span>
+          {a.current && <Check className="h-3.5 w-3.5 text-brand" />}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function UserMenu({ me, account, onSignOut, placement, compact, dark }: {
   me: Me; account: NavGroup[]; onSignOut: () => void; placement: "up" | "side" | "down"; compact?: boolean; dark?: boolean;
 }) {
@@ -717,6 +740,7 @@ function UserMenu({ me, account, onSignOut, placement, compact, dark }: {
                 <span className="font-medium text-slate-700">{me?.tenant_name}</span>
                 {me?.roles.length ? <> · {me.roles.join(", ")}</> : null}
               </p>
+              {(me?.accounts?.length ?? 0) > 1 && !me?.view_as && <AccountSwitch accounts={me!.accounts} rowProps={plain} />}
               {account.length > 0 && <div className="my-1 h-px bg-slate-100" />}
               {account.map((g) => {
                 const Icon = g.icon;

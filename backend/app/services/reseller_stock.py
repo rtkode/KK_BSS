@@ -71,6 +71,7 @@ class PlanView:
     sms_count: int | None
     price: Decimal | None
     currency: str | None
+    custom: bool = False  # made for one reseller only (CatalogueBundle.reseller_id)
 
 
 def _area_names(c: PartnerCatalogue) -> dict[str, str]:
@@ -130,6 +131,7 @@ def _view(
         sms_count=b.sms_count,
         price=cat.area_price(b, area or None),
         currency=currency,
+        custom=b.reseller_id is not None,
     )
 
 
@@ -191,11 +193,17 @@ def owner_of(db: Session, reseller: Tenant) -> uuid.UUID:
 
 
 def add_plans(
-    db: Session, giver: Tenant, reseller: Tenant, items: list[tuple[str, str]], actor: str
+    db: Session,
+    giver: Tenant,
+    reseller: Tenant,
+    items: list[tuple[str, str]],
+    actor: str,
+    *,
+    custom: bool = False,  # a plan just made for this reseller (not among the options)
 ) -> list[ResellerPlan]:
     if reseller.parent_id != giver.id:
         raise StockRuleError("Only the account straight above a reseller gives it plans.")
-    allowed = {(o.bundle_id, o.area) for o in options(db, giver)}
+    allowed = set(items) if custom else {(o.bundle_id, o.area) for o in options(db, giver)}
     have = {
         (p.bundle_id, p.area)
         for p in db.scalars(select(ResellerPlan).where(ResellerPlan.tenant_id == reseller.id))

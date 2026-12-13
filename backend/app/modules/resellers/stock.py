@@ -18,7 +18,14 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.deps import DbDep, MetaDep, SessionContext, require, tenant_in_scope
-from app.models import ResellerPlan, SimCard, Supplier, Tenant
+from app.models import (
+    CatalogueBundle,
+    PartnerCatalogue,
+    ResellerPlan,
+    SimCard,
+    Supplier,
+    Tenant,
+)
 from app.services import audit, resellers
 from app.services import reseller_stock as svc
 
@@ -45,6 +52,7 @@ class ResellerPlanOut(BaseModel):
     validity_days: int
     voice_minutes: int | None
     sms_count: int | None
+    custom: bool = False
     price: Decimal | None
     currency: str | None
     sims_free: int = 0  # bound, still in stock
@@ -247,6 +255,119 @@ def add_plans(
             "reseller.plans_given",
             {"plans": [{"bundle_id": a.bundle_id, "area": a.area} for a in added]},
         )
+    db.commit()
+    return list_plans(tenant_id, db, ctx)
+
+
+class CustomArea(BaseModel):
+    key: str
+    name: str
+
+
+class CustomCatalogue(BaseModel):
+    id: str
+    name: str
+    status: str
+    currency: str | None
+    areas: list[CustomArea]
+
+
+@router.get("/{tenant_id}/plans/catalogues", response_model=list[CustomCatalogue])
+def custom_plan_catalogues(
+    tenant_id: uuid.UUID, db: DbDep, ctx: ManageCtx
+) -> list[CustomCatalogue]:
+    """The giver's catalogues and their countries/regions, to make a custom plan in."""
+    from app.services import catalogues as cat
+
+    t = _reseller(db, ctx, tenant_id)
+    giver = _giver(db, ctx, t)
+    if resellers.is_reseller(giver):
+        return []
+    cur = svc._currency(db, giver.id)
+    out = []
+    for c in db.scalars(
+        select(PartnerCatalogue)
+        .where(PartnerCatalogue.tenant_id == giver.id, PartnerCatalogue.status != cat.KILLED)
+        .order_by(PartnerCatalogue.name)
+    ):
+        names = svc._named(db, svc._area_names(c))
+        areas = [CustomArea(key=a.key, name=names.get(a.key, a.key) or c.name)
+                 for a in cat.areas_of(c)]  # fmt: skip
+        if areas:
+            out.append(CustomCatalogue(id=c.id, name=c.name, status=c.status, currency=cur,
+                                       areas=areas))  # fmt: skip
+    return out
+
+
+class CustomPlanIn(BaseModel):
+    catalogue_id: str = Field(max_length=36)
+    area: str = Field(default="", max_length=40)  # a country or region of that catalogue
+    name: str | None = Field(default=None, max_length=120)  # None: "Japan 5 GB 4 days"
+    service: Literal["data", "full"] = "data"
+    data_amount: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
+    data_unit: Literal["MB", "GB"] = "GB"
+    validity_days: int = Field(ge=1, le=3650)
+    voice_minutes: int | None = Field(default=None, ge=0, le=100_000)
+    sms_count: int | None = Field(default=None, ge=0, le=100_000)
+    price: Decimal = Field(ge=0, max_digits=12, decimal_places=2)
+
+
+@router.post("/{tenant_id}/plans/custom", response_model=ResellerPlansOut)
+def add_custom_plan(
+    tenant_id: uuid.UUID, form: CustomPlanIn, db: DbDep, meta: MetaDep, ctx: ManageCtx
+) -> ResellerPlansOut:
+    """A plan made for this reseller only (say Japan 5 GB, 4 days), in one of the giver's
+    catalogues: costed from the catalogue's supplier rates, sold at the price typed, given at
+    once. It stays out of the catalogue's bundle list, the shop and promotions."""
+    from app.modules.catalogues.router import _Ctx
+    from app.services import catalogues as cat
+
+    t = _reseller(db, ctx, tenant_id)
+    giver = _giver(db, ctx, t)
+    if resellers.is_reseller(giver):
+        raise _bad("A reseller passes on the plans it was given; it can't make new ones.")
+    c = db.get(PartnerCatalogue, form.catalogue_id)
+    if c is None or c.tenant_id != giver.id or c.status == cat.KILLED:
+        raise _bad("Pick one of your catalogues.")
+    areas = cat.areas_of(c)
+    area = next((a for a in areas if a.key == form.area), None)
+    if area is None:
+        raise _bad("Pick a country or region of that catalogue.")
+    full = form.service == "full"
+    b = CatalogueBundle(
+        catalogue_id=c.id,
+        reseller_id=t.id,
+        name=(form.name or "").strip() or None,
+        service=form.service,
+        data_amount=form.data_amount,
+        data_unit=form.data_unit,
+        validity_days=form.validity_days,
+        voice_minutes=form.voice_minutes if full else None,
+        sms_count=form.sms_count if full else None,
+        price=form.price,
+        is_active=True,
+    )
+    cat.reprice(b, _Ctx(db, giver).rates(c), [area])
+    if area.key != cat.LEGACY:
+        b.area_prices = {
+            area.key: {**(b.area_prices or {}).get(area.key, {}), "price": str(form.price),
+                       "fixed": True, "off": False}
+        }  # fmt: skip
+    b.price = form.price
+    db.add(b)
+    db.flush()
+    try:
+        svc.add_plans(db, giver, t, [(b.id, area.key)], ctx.user.email, custom=True)
+    except svc.StockRuleError as exc:
+        raise _bad(str(exc)) from None
+    _record(
+        db,
+        meta,
+        ctx,
+        t,
+        "reseller.custom_plan",
+        {"bundle_id": b.id, "area": area.key, "price": str(form.price), "catalogue": c.name},
+    )
     db.commit()
     return list_plans(tenant_id, db, ctx)
 

@@ -152,7 +152,7 @@ def localize_layout(layout: Layout, language: str) -> Layout:
 
 
 def recipient_language(db: Session, tenant_id: uuid.UUID, email: str) -> str:
-    user = db.scalar(select(User).where(User.email == email))
+    user = db.scalar(select(User).where(User.email == email, User.login_user_id.is_(None)))
     return user_language(db, user) if user is not None else account_language(db, tenant_id)
 
 

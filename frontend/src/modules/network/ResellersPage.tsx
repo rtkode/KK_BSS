@@ -6,6 +6,7 @@ import { api, call, type Schemas } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { ResellerOffers } from "./ResellerActivity";
 import { Net, useResellersPnl } from "./ResellerPnl";
+import { useMe } from "@/app/queries";
 import { useT } from "@/i18n";
 import { Alert, Button, Check, Field, Modal, SecretOnce, Select, Spinner, cx } from "@/ui";
 import { PartnerStatus, TierIcon } from "./partners";
@@ -39,7 +40,7 @@ export function ResellersPage() {
   const [q, setQ] = useState("");
   const [edit, setEdit] = useState<Row | null>(null);
   const adding = params.get("new") === "1";
-  const setAdding = (on: boolean) => setParams(on ? { new: "1" } : {}, { replace: true });
+  const setAdding = (on: boolean) => setParams(on ? { new: "1", ...(params.get("parent") ? { parent: params.get("parent")! } : {}) } : {}, { replace: true });
   const items = list.data?.items ?? [];
   const term = q.trim().toLowerCase();
   const shown = items.filter((r) => !term || `${r.name} ${r.code ?? ""} ${r.email ?? ""} ${r.contact_name ?? ""} ${r.parent_name ?? ""}`.toLowerCase().includes(term));
@@ -141,7 +142,7 @@ export function ResellersPage() {
         </>
       )}
       {can && items.length > 0 && <div className="mt-5"><ResellerOffers resellers={items} /></div>}
-      {adding && list.data && <NewReseller parents={list.data.parents} onClose={() => setAdding(false)} />}
+      {adding && list.data && <NewReseller parents={list.data.parents} preset={params.get("parent")} onClose={() => setAdding(false)} />}
       {edit && <EditReseller row={edit} onClose={() => setEdit(null)} />}
     </>
   );
@@ -163,10 +164,11 @@ function CommissionFields({ kind, setKind, value, setValue, currency }: { kind: 
   );
 }
 
-function NewReseller({ parents, onClose }: { parents: Parent[]; onClose: () => void }) {
+function NewReseller({ parents, preset, onClose }: { parents: Parent[]; preset?: string | null; onClose: () => void }) {
   const t = useT();
   const qc = useQueryClient();
-  const [parent, setParent] = useState(parents[0]?.id ?? "");
+  const me = useMe().data;
+  const [parent, setParent] = useState(parents.find((p) => p.id === preset)?.id ?? parents[0]?.id ?? "");
   const [name, setName] = useState("");
   const [contact, setContact] = useState("");
   const [email, setEmail] = useState("");
@@ -188,6 +190,7 @@ function NewReseller({ parents, onClose }: { parents: Parent[]; onClose: () => v
       {done ? (
         <div className="space-y-4">
           <Alert tone="success">{t("resellers.created", { name: done.reseller.name })}</Alert>
+          {done.linked_login && <Alert tone="info">{t("resellers.linkedLogin", { email: done.admin_email ?? "" })}</Alert>}
           {done.admin_temporary_password && (
             <SecretOnce label={t("partners.review.tempPassword", { email: done.admin_email ?? "" })} value={done.admin_temporary_password}
               note={done.admin_emailed ? t("users.secretEmailed") : t("users.secretShare")} />
@@ -200,9 +203,9 @@ function NewReseller({ parents, onClose }: { parents: Parent[]; onClose: () => v
       ) : (
         <form onSubmit={submit} className="space-y-4">
           <p className="rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-900">{t("resellers.form.what")}</p>
-          {parents.length > 1 && (
+          {(parents.length > 1 || (parents[0] && parents[0].id !== me?.tenant_id)) && (
             <Select label={t("resellers.form.under")} value={parent} onChange={(e) => setParent(e.target.value)}
-              options={parents.map((p, i) => ({ value: p.id, label: i === 0 ? t("resellers.form.directly", { name: p.name }) : p.name }))} />
+              options={parents.map((p) => ({ value: p.id, label: p.id === me?.tenant_id ? t("resellers.form.directly", { name: p.name }) : `${p.name} · ${t(`layout.accountType.${p.type}`)}` }))} />
           )}
           <Field label={t("resellers.form.name")} required minLength={2} value={name} onChange={(e) => setName(e.target.value)} placeholder="VFS Global" />
           <div className="grid gap-3 sm:grid-cols-2">

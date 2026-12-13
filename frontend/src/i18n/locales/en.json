@@ -295,6 +295,12 @@
       "automation": "Chatbots and answers",
       "insights": "Monitoring",
       "setup": "Setup"
+    },
+    "switchAccount": "Switch account",
+    "accountType": {
+      "partner": "Partner",
+      "reseller": "Reseller",
+      "platform": "Platform"
     }
   },
   "customizer": {
@@ -12749,15 +12755,16 @@
       "fixedValue": "Amount per activated SIM",
       "commissionHint": "Earned on every SIM of its stock that is activated.",
       "welcome": "Email the sign-in details now"
-    }
+    },
+    "linkedLogin": "{{email}} already signs in to another account. They keep that sign-in and can now switch to this reseller from their name menu (Switch account)."
   },
   "resellerStock": {
     "myPlans": "My plans",
     "plans": "Plans given to this reseller",
     "givePlans": "Give plans",
-    "givePlansHint": "Pick plans from your catalogues. A plan is one bundle in one country or region, at your catalogue's price. For a plan made for this reseller only (say Japan 5 GB, 4 days), add the bundle to one of your catalogues first.",
+    "givePlansHint": "Pick plans from your catalogues. A plan is one bundle in one country or region, at your catalogue's price. For a plan just for this reseller (say Japan 5 GB, 4 days), use New custom plan.",
     "givePicked": "Give {{n}} plans",
-    "noOptions": "No plans to give: add bundles to your catalogues first.",
+    "noOptions": "No catalogue plans to give yet. Use New custom plan, or add bundles to your catalogues.",
     "noPlans": "No plans yet. Give plans, then bind them to the reseller's SIMs.",
     "noPlansOwn": "No plans yet. The account above you gives you plans.",
     "bind": "Bind a plan to SIMs",
@@ -12820,7 +12827,22 @@
       "terminated": "Terminated"
     },
     "dashTitle": "Your stock",
-    "dashSubtitle": "The SIMs and plans the account above gives you to sell."
+    "dashSubtitle": "The SIMs and plans the account above gives you to sell.",
+    "custom": {
+      "new": "New custom plan",
+      "tag": "Custom",
+      "title": "Custom plan for this reseller",
+      "hint": "Made for this reseller only, in one of your catalogues: costed from that catalogue's supplier rates and sold at the price you set. It never shows in your shop or promotions.",
+      "noCatalogues": "You have no catalogues yet. Create one under Catalogues first: it decides the supplier and the countries.",
+      "catalogue": "Catalogue",
+      "area": "Country or region",
+      "data": "Data",
+      "unit": "Unit",
+      "days": "Days",
+      "price": "Price ({{currency}})",
+      "name": "Name (optional)",
+      "save": "Create and give"
+    }
   },
   "resellerAct": {
     "check": "Check installs with supplier",

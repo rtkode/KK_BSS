@@ -16,6 +16,7 @@ from app.core import i18n
 from app.core.config import Settings
 from app.core.crypto import Encryptor
 from app.core.deps import (
+    CurrentDep,
     DbDep,
     MetaDep,
     SessionContext,
@@ -37,7 +38,7 @@ from app.models.base import utcnow
 from app.models.partner import TenantProfile
 from app.modules.branding.router import Font, Theme
 from app.modules.view_as.router import ViewAsState, state_of
-from app.services import audit, email_code, licensing, login_portal, security, sessions
+from app.services import audit, email_code, iam, licensing, login_portal, security, sessions
 from app.services.login_portal import Portal
 from app.services.tenancy import is_active_chain
 
@@ -91,6 +92,20 @@ class Me(BaseModel):
     # Rights that change things in modules this account only has view access to: the screens
     # for those show as view only, whatever the person's roles say.
     view_only_permissions: list[str] = []
+    # Every account this person reaches with this sign-in (more than one: they can switch).
+    accounts: list[MyAccount] = []
+
+
+class MyAccount(BaseModel):
+    user_id: str
+    tenant_id: str
+    tenant_name: str
+    tenant_type: str
+    current: bool
+
+
+class SwitchAccountIn(BaseModel):
+    user_id: uuid.UUID
 
 
 DashboardStyle = Literal["ivory", "pearl", "sage", "rose", "midnight", "mono"]
@@ -255,7 +270,9 @@ def login(
 
     page = _page(db, settings, request, form.portal)
     email = form.email.strip().lower()
-    user = db.scalar(select(User).where(func.lower(User.email) == email))
+    user = db.scalar(
+        select(User).where(func.lower(User.email) == email, User.login_user_id.is_(None))
+    )
     now = utcnow()
 
     if user is not None and user.locked_until is not None and user.locked_until > now:
@@ -348,8 +365,12 @@ def logout(
 @router.get("/me", response_model=Me)
 def me(ctx: SessionDep, db: DbDep, settings: SettingsDep, request: Request) -> Me:
     u = ctx.user
+    real = ctx.viewer or u
+    # A linked account signs in, and keeps its 2FA, through the main one.
+    main = db.get(User, real.login_user_id) if real.login_user_id else None
+    sec = main or real
     # Signing out goes to the real person's own sign-in page, also while viewing as a partner.
-    page = login_portal.portal_for_tenant(db, (ctx.viewer or u).tenant_id)
+    page = login_portal.portal_for_tenant(db, sec.tenant_id)
     return Me(
         login_url=login_portal.login_url(settings, page, str(request.base_url)),
         id=str(u.id),
@@ -360,9 +381,9 @@ def me(ctx: SessionDep, db: DbDep, settings: SettingsDep, request: Request) -> M
         tenant_type=u.tenant.type.value,
         roles=sorted(ctx.roles),
         permissions=sorted(ctx.permissions),
-        mfa_enabled=u.has_mfa,
-        mfa_method=u.mfa_method,
-        password_login=u.password_login,
+        mfa_enabled=sec.has_mfa if ctx.view is None else u.has_mfa,
+        mfa_method=sec.mfa_method if ctx.view is None else u.mfa_method,
+        password_login=sec.password_login if ctx.view is None else u.password_login,
         email_code_available=email_code.available(db, u),
         two_factor_on=ctx.two_factor_on,
         language=i18n.user_language(db, u),
@@ -374,7 +395,60 @@ def me(ctx: SessionDep, db: DbDep, settings: SettingsDep, request: Request) -> M
         csrf_token=ctx.session.csrf_token,
         view_as=state_of(ctx, db),
         view_only_permissions=sorted(sessions.view_only_permissions(db, u.tenant_id)),
+        accounts=_accounts(db, real),
     )
+
+
+def _accounts(db: Session, user: User) -> list[MyAccount]:
+    rows = [
+        r
+        for r in iam.logins_of(db, user)
+        if r.status is UserStatus.ACTIVE and is_active_chain(db, r.tenant_id)
+    ]
+    if len(rows) < 2:
+        return []
+    return [
+        MyAccount(
+            user_id=str(r.id),
+            tenant_id=str(r.tenant_id),
+            tenant_name=r.tenant.name,
+            tenant_type=r.tenant.type.value,
+            current=r.id == user.id,
+        )
+        for r in rows
+    ]
+
+
+@router.post("/switch-account", response_model=AuthState)
+def switch_account(
+    form: SwitchAccountIn, ctx: CurrentDep, db: DbDep, settings: SettingsDep, meta: MetaDep
+) -> AuthState:
+    """Move this session to another account of the same person (same sign-in)."""
+    if ctx.view is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "view_as_active")
+    to = next((r for r in _accounts(db, ctx.user) if r.user_id == str(form.user_id)), None)
+    if to is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    target = db.get(User, form.user_id)
+    assert target is not None
+    ctx.session.user_id = target.id
+    target.last_login_at = utcnow()
+    audit.record(
+        db,
+        action="auth.account_switched",
+        meta=meta,
+        tenant_id=target.tenant_id,
+        actor_user_id=target.id,
+        actor_email=target.email,
+        after={"from_tenant": str(ctx.user.tenant_id)},
+    )
+    db.flush()
+    return _state(_context(db, ctx.session, target), settings)
+
+
+def _linked_only_main(ctx: SessionContext) -> None:
+    if ctx.user.login_user_id is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "main_account_only")
 
 
 def _home_view(db: Session, tenant_id: uuid.UUID) -> dict[str, Any]:
@@ -473,6 +547,7 @@ def change_password(
     settings: SettingsDep,
     meta: MetaDep,
 ) -> AuthState:
+    _linked_only_main(ctx)
     user = ctx.user
     if not user.password_login:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "password_login_off")
@@ -510,6 +585,7 @@ def change_password(
 
 @router.post("/mfa/enroll", response_model=MfaEnrollment)
 def mfa_enroll_start(ctx: SessionDep, db: DbDep, settings: SettingsDep) -> MfaEnrollment:
+    _linked_only_main(ctx)
     user = ctx.user
     if user.must_change_password:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "password_change_required")
@@ -536,6 +612,7 @@ def mfa_enroll_confirm(
     settings: SettingsDep,
     meta: MetaDep,
 ) -> AuthState:
+    _linked_only_main(ctx)
     user = ctx.user
     if user.has_mfa or not user.totp_pending_enc:
         raise HTTPException(status.HTTP_409_CONFLICT, "no_enrollment_in_progress")
@@ -661,6 +738,7 @@ def mfa_email_enroll_confirm(
     meta: MetaDep,
 ) -> AuthState:
     """Turn on codes by email, once the user has typed the code we sent."""
+    _linked_only_main(ctx)
     user = ctx.user
     if user.must_change_password:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "password_change_required")
@@ -697,7 +775,9 @@ def mfa_email_enroll_confirm(
 
 def _code_user(db: DbDep, email: str) -> User | None:
     email = email.strip().lower()
-    return db.scalar(select(User).where(func.lower(User.email) == email))
+    return db.scalar(
+        select(User).where(func.lower(User.email) == email, User.login_user_id.is_(None))
+    )
 
 
 @router.post("/login/code/send", response_model=EmailCodeSent)

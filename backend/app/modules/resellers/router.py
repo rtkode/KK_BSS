@@ -94,6 +94,8 @@ class ResellerCreated(BaseModel):
     admin_email: str | None
     admin_temporary_password: str | None
     admin_emailed: bool
+    # The email already signs in elsewhere: that person now switches to this account too.
+    linked_login: bool = False
 
 
 def _bad(msg: str) -> HTTPException:
@@ -187,19 +189,24 @@ def _rows(db: Session, me: uuid.UUID, only: uuid.UUID | None = None) -> list[Res
 
 
 def _parents(db: Session, me: Tenant) -> list[ResellerParentOption]:
-    out = [ResellerParentOption(id=me.id, name=me.name, type=me.type.value)]
+    """Where a new reseller can go: the caller's own account (unless it is the platform: a
+    reseller sells some partner's stock) and every active partner and reseller below it."""
+    out = []
+    if me.type is not TenantType.PLATFORM:
+        out.append(ResellerParentOption(id=me.id, name=me.name, type=me.type.value))
     for t in db.scalars(
         select(Tenant)
         .join(TenantTree, TenantTree.descendant_id == Tenant.id)
         .where(
             TenantTree.ancestor_id == me.id,
             TenantTree.depth > 0,
-            Tenant.type == TenantType.RESELLER,
+            Tenant.type.in_([TenantType.PARTNER, TenantType.RESELLER]),
             Tenant.status == TenantStatus.ACTIVE,
         )
-        .order_by(Tenant.name)
+        .order_by(Tenant.type, Tenant.name)
     ):
-        out.append(ResellerParentOption(id=t.id, name=t.name, type=t.type.value))
+        if tenants.module_enabled(db, t.id, "tenants"):
+            out.append(ResellerParentOption(id=t.id, name=t.name, type=t.type.value))
     return out
 
 
@@ -252,12 +259,17 @@ def create_reseller(
 ) -> ResellerCreated:
     """Create a reseller, active at once, with its admin user (emailed a temporary password)."""
     parent = tenant_in_scope(db, ctx, form.parent_id or ctx.user.tenant_id)
+    if parent.type is TenantType.PLATFORM:
+        raise _bad("Pick the partner the reseller sells for.")
     if parent.status is not TenantStatus.ACTIVE:
         raise _bad("The account above isn't active.")
     if not tenants.module_enabled(db, parent.id, "tenants"):
         raise _bad("This account cannot have resellers below it.")
     email = str(form.email).strip().lower()
-    if db.scalar(select(User.id).where(User.email == email)) is not None:
+    # Someone who already signs in (a partner's admin, say) may run the reseller too: same
+    # email, one sign-in, they switch between the accounts (iam.link_user).
+    main = iam.main_login(db, email)
+    if main is None and db.scalar(select(User.id).where(User.email == email)) is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, ["Someone already signs in with that email."])
     name = form.name.strip()
     code = _code(db, name)
@@ -297,15 +309,25 @@ def create_reseller(
     child.status = TenantStatus.ACTIVE
     db.flush()
     role = iam.default_admin_role(db, child)
+    password: str | None = None
     try:
-        user, password = iam.create_user(
-            db,
-            tenant=child,
-            email=email,
-            full_name=p.admin_name or email.split("@")[0],
-            role_ids=[role.id] if role else [],
-            granter_permissions=ctx.grantable,
-        )
+        if main is not None:
+            user = iam.link_user(
+                db,
+                tenant=child,
+                main=main,
+                role_ids=[role.id] if role else [],
+                granter_permissions=ctx.grantable,
+            )
+        else:
+            user, password = iam.create_user(
+                db,
+                tenant=child,
+                email=email,
+                full_name=p.admin_name or email.split("@")[0],
+                role_ids=[role.id] if role else [],
+                granter_permissions=ctx.grantable,
+            )
     except iam.IamRuleError as exc:
         db.rollback()
         raise _bad(str(exc)) from None
@@ -324,6 +346,7 @@ def create_reseller(
             "code": code,
             "parent_id": str(parent.id),
             "admin_email": email,
+            "linked_login": main is not None,
             "commission_type": p.commission_type,
             "commission_value": str(form.commission_value)
             if form.commission_value is not None
@@ -344,6 +367,7 @@ def create_reseller(
         admin_email=email,
         admin_temporary_password=password,
         admin_emailed=emailed,
+        linked_login=main is not None,
     )
 
 

@@ -109,6 +109,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/switch-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Switch Account
+         * @description Move this session to another account of the same person (same sign-in).
+         */
+        post: operations["switch_account_api_v1_auth_switch_account_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/me/appearance": {
         parameters: {
             query?: never;
@@ -6768,6 +6788,48 @@ export interface paths {
         get: operations["plan_options_api_v1_resellers__tenant_id__plans_options_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resellers/{tenant_id}/plans/catalogues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Custom Plan Catalogues
+         * @description The giver's catalogues and their countries/regions, to make a custom plan in.
+         */
+        get: operations["custom_plan_catalogues_api_v1_resellers__tenant_id__plans_catalogues_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resellers/{tenant_id}/plans/custom": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Custom Plan
+         * @description A plan made for this reseller only (say Japan 5 GB, 4 days), in one of the giver's
+         *     catalogues: costed from the catalogue's supplier rates, sold at the price typed, given at
+         *     once. It stays out of the catalogue's bundle list, the shop and promotions.
+         */
+        post: operations["add_custom_plan_api_v1_resellers__tenant_id__plans_custom_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14602,6 +14664,60 @@ export interface components {
             /** Symbol */
             symbol?: string | null;
         };
+        /** CustomArea */
+        CustomArea: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+        };
+        /** CustomCatalogue */
+        CustomCatalogue: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Currency */
+            currency: string | null;
+            /** Areas */
+            areas: components["schemas"]["CustomArea"][];
+        };
+        /** CustomPlanIn */
+        CustomPlanIn: {
+            /** Catalogue Id */
+            catalogue_id: string;
+            /**
+             * Area
+             * @default
+             */
+            area: string;
+            /** Name */
+            name?: string | null;
+            /**
+             * Service
+             * @default data
+             * @enum {string}
+             */
+            service: "data" | "full";
+            /** Data Amount */
+            data_amount: number | string;
+            /**
+             * Data Unit
+             * @default GB
+             * @enum {string}
+             */
+            data_unit: "MB" | "GB";
+            /** Validity Days */
+            validity_days: number;
+            /** Voice Minutes */
+            voice_minutes?: number | null;
+            /** Sms Count */
+            sms_count?: number | null;
+            /** Price */
+            price: number | string;
+        };
         /** CustomerAccount */
         CustomerAccount: {
             /**
@@ -17722,6 +17838,11 @@ export interface components {
              * @default []
              */
             view_only_permissions: string[];
+            /**
+             * Accounts
+             * @default []
+             */
+            accounts: components["schemas"]["MyAccount"][];
         };
         /** MeOut */
         MeOut: {
@@ -17944,6 +18065,19 @@ export interface components {
         ModuleSwitch: {
             /** Enabled */
             enabled: boolean;
+        };
+        /** MyAccount */
+        MyAccount: {
+            /** User Id */
+            user_id: string;
+            /** Tenant Id */
+            tenant_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /** Tenant Type */
+            tenant_type: string;
+            /** Current */
+            current: boolean;
         };
         /**
          * MyAppearance
@@ -20946,6 +21080,11 @@ export interface components {
             admin_temporary_password: string | null;
             /** Admin Emailed */
             admin_emailed: boolean;
+            /**
+             * Linked Login
+             * @default false
+             */
+            linked_login: boolean;
         };
         /** ResellerIn */
         ResellerIn: {
@@ -21036,6 +21175,11 @@ export interface components {
             voice_minutes: number | null;
             /** Sms Count */
             sms_count: number | null;
+            /**
+             * Custom
+             * @default false
+             */
+            custom: boolean;
             /** Price */
             price: string | null;
             /** Currency */
@@ -23715,6 +23859,14 @@ export interface components {
             below: components["schemas"]["AccountHandling"][];
             /** Customer Form Url */
             customer_form_url: string | null;
+        };
+        /** SwitchAccountIn */
+        SwitchAccountIn: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
         };
         /** SyncIn */
         SyncIn: {
@@ -26595,6 +26747,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    switch_account_api_v1_auth_switch_account_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwitchAccountIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -39592,6 +39777,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResellerPlanOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    custom_plan_catalogues_api_v1_resellers__tenant_id__plans_catalogues_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomCatalogue"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_custom_plan_api_v1_resellers__tenant_id__plans_custom_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomPlanIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellerPlansOut"];
                 };
             };
             /** @description Validation Error */

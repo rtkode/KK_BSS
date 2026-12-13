@@ -336,3 +336,28 @@ def test_vouchers_print_ready_sims_once_and_reprint_on_request(admin: Session) -
     assert [(x["count"], x["reprints"]) for x in runs] == [(1, 1), (3, 0)]
     _, other = partner_with_admin(admin, "Other", modules=["inventory"])
     assert other.post(f"{R}/{rid}/vouchers", json={"count": 1}).status_code == 404
+
+
+def test_custom_plan_for_one_reseller_stays_out_of_the_catalogue(admin: Session) -> None:
+    n = _setup(admin)
+    acme, vfs, rid = n["acme"], n["vfs"], n["rid"]
+    [asia] = acme.get(f"{R}/{rid}/plans/catalogues").json()
+    assert {a["key"]: a["name"] for a in asia["areas"]} == {"JP": "Japan", "TH": "Thailand"}
+    body = {"catalogue_id": asia["id"], "area": "JP", "data_amount": "5", "validity_days": 4,
+            "price": "7.50"}  # fmt: skip
+    assert vfs.post(f"{R}/{rid}/plans/custom", json=body).status_code in (403, 404)
+    r = acme.post(f"{R}/{rid}/plans/custom", json=body)
+    assert r.status_code == 200, r.text
+    [p] = r.json()["plans"]
+    assert p["custom"] and p["name"] == "Japan 5 GB 4 days" and float(p["price"]) == 7.5
+    # Not in the catalogue's own bundles nor among the plans to give others.
+    with _db(admin) as db:
+        c = db.get(PartnerCatalogue, asia["id"])
+        assert [b.id for b in c.bundles] == [n["bundle"]]
+    options = acme.get(f"{R}/{rid}/plans/options").json()
+    assert p["bundle_id"] not in {o["bundle_id"] for o in options}
+    # It binds to SIMs like any plan.
+    give = {"quantity": 2, "plan_id": p["id"], "apply": True}
+    r = acme.post(f"{R}/{rid}/stock/assign", json=give)
+    assert r.status_code == 200, r.text
+    assert vfs.get(f"{R}/{rid}/plans").json()["plans"][0]["sims_free"] == 2
