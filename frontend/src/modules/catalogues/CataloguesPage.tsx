@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, CircleAlert, Heart, Layers, Package, Plus, Search, Skull, Star, TrendingDown, Users } from "lucide-react";
+import { ArrowRight, CircleAlert, Heart, Layers, Package, Plus, Search, Skull, Star, TrendingDown, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/app/AdminLayout";
@@ -28,10 +28,7 @@ export function CataloguesPage() {
   if (tenantId) {
     return (
       <div>
-        <button type="button" onClick={() => setParams({})} className="mb-3 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800">
-          <ArrowLeft className="size-4" />{t("catalogues.dash.back")}
-        </button>
-        <PageHeader refresh title={picked?.name ?? t("catalogues.title")}
+        <PageHeader refresh back={{ to: "/catalogues" }} title={picked?.name ?? t("catalogues.title")}
           icon={picked ? <PartnerLogo name={picked.name} url={picked.logo_url} className="size-12 rounded-2xl text-base" /> : undefined}
           subtitle={picked ? [t(`catalogues.dash.tier.${tierOf(picked.type, picked.parent_type)}`), picked.parent_name && t("catalogues.dash.under", { name: picked.parent_name })].filter(Boolean).join(" · ") : undefined} />
         <AccountCatalogues tenantId={tenantId} embedded />

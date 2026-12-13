@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertTriangle, ArrowLeft, CheckCircle2, Copy, RefreshCw, Rocket, Save, Search, Trash2, Undo2, Wand2, X,
+  AlertTriangle, CheckCircle2, Copy, RefreshCw, Rocket, Save, Search, Trash2, Undo2, Wand2, X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { ApiError, api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { useT } from "@/i18n";
@@ -279,10 +279,7 @@ export function PartnerRateCardPage() {
 
   return (
     <>
-      <Link to={`/network/${tenantId}?tab=rates`} className="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800">
-        <ArrowLeft className="h-4 w-4" />{t("prates.editor.back", { name: p?.name ?? "" })}
-      </Link>
-      <PageHeader
+      <PageHeader back={{ to: `/network/${tenantId}?tab=rates`, label: p?.name }}
         title={`${t("prates.editor.title")} v${c.version}${c.name ? ` · ${c.name}` : ""}`}
         subtitle={t("prates.editor.subtitle", { partner: p?.name ?? "", currency: c.currency, date: c.costs_on ?? "—" })}
         actions={

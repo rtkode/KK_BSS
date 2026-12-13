@@ -278,6 +278,8 @@
     "noMatch": "Nada coincide con «{q}».",
     "endSession": "Terminar esta sesión",
     "overview": "Resumen",
+    "back": "Volver",
+    "backTo": "Volver a {name}",
     "addFirstPage": "Añadir una página…",
     "addFirstPageHint": "Este módulo aún no tiene páginas. Solo lo ven los Super Admins.",
     "action": "Acción",

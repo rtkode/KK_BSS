@@ -20,6 +20,7 @@ import { HelpProvider, useHelp } from "@/modules/help/HelpProvider";
 import { HelpButton } from "@/modules/help/HelpCenter";
 import { AutomationButton } from "@/modules/automation/AutomationButton";
 import { DraftStage } from "./drafts/DraftStage";
+import { BackButton, useBackTrail, type BackFallback } from "./BackButton";
 import { DASHBOARD_IN_SIMPLE, LayoutContext, SimpleViewContext, layoutOf } from "./simple/simple";
 import { CockpitBar, CockpitRail } from "./cockpit/CockpitShell";
 
@@ -50,6 +51,7 @@ const CONTAINER = "mx-auto w-full max-w-[105rem] px-4 sm:px-6 lg:px-8 2xl:px-12"
 export function AdminLayout() {
   const { data: me } = useMe();
   const { data: branding } = useCurrentBranding();
+  useBackTrail();
   const [preview, setPreview] = useState<AppearancePreview | null>(null);
   const personal = personalLook(branding, me);
   useApplyBranding(branding, preview ?? personal);
@@ -834,7 +836,7 @@ function CommandPalette({ pages, onClose, onSignOut }: { pages: Nav["pages"]; on
     if (r.id === "page") navigate(r.item.to); else onSignOut();
   };
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center p-4 pt-[10vh]" role="dialog" aria-modal="true" aria-label={t("layout.quickSearch")}>
+    <div className="fixed inset-0 z-[60] flex items-start justify-center p-4 pt-[10vh]" data-nav-chrome role="dialog" aria-modal="true" aria-label={t("layout.quickSearch")}>
       <div className="fade-in absolute inset-0 bg-slate-950/30 backdrop-blur-sm" onClick={onClose} />
       <div className="pop-in relative w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_30px_80px_-20px_rgba(15,20,35,0.45)]">
         <div className="flex items-center gap-3 border-b border-slate-100 px-4">
@@ -882,9 +884,16 @@ function CommandPalette({ pages, onClose, onSignOut }: { pages: Nav["pages"]; on
 
 /* ───────────────────────────── Page header ───────────────────────────── */
 
+/** Sits beside the page icon, lined up with its middle (the icon is 48px, 56px for partner logos). */
+const BACK_CLS = "mt-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-white/80 text-slate-600 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition hover:border-slate-300 hover:bg-white hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 -mr-1.5";
+
 /** The top of a page. `refresh` adds the shared refresh button, for pages whose data can change
  *  while they are open (lists, dashboards, inboxes); leave it off forms and settings. */
-export function PageHeader({ title, subtitle, actions, icon, refresh, eyebrow }: { title: string; subtitle?: string; actions?: ReactNode; icon?: ReactNode; refresh?: boolean; eyebrow?: string }) {
+export function PageHeader({ title, subtitle, actions, icon, refresh, eyebrow, back }: {
+  title: string; subtitle?: string; actions?: ReactNode; icon?: ReactNode; refresh?: boolean; eyebrow?: string;
+  /** The page to go back to when it wasn't opened from another page (false: never show the back button). */
+  back?: BackFallback | false;
+}) {
   const t = useT();
   const { pathname } = useLocation();
   const here = useNav().find(pathname);
@@ -892,6 +901,7 @@ export function PageHeader({ title, subtitle, actions, icon, refresh, eyebrow }:
   return (
     <div data-tour="page-header" className="mb-6 flex flex-wrap items-end justify-between gap-4 lg:mb-8">
       <div data-tour="page-title" className="flex min-w-0 items-start gap-4">
+        {back !== false && <BackButton fallback={back || undefined} className={BACK_CLS} />}
         {icon ?? (
           <span className="brand-tile hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white sm:flex">
             <Icon className="h-6 w-6" strokeWidth={1.9} />

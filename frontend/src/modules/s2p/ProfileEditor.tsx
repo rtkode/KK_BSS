@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowLeft, ArrowUp, Lock, Plus, Wand2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Lock, Plus, Wand2, X } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { useT } from "@/i18n";
@@ -19,7 +19,6 @@ type Part = { supplier_id: string; countries: string[] };
  */
 export function ProfileEditor() {
   const t = useT();
-  const nav = useNavigate();
   const qc = useQueryClient();
   const { s2pId, profileId } = useParams();
   const q = useS2P(s2pId);
@@ -79,9 +78,7 @@ export function ProfileEditor() {
 
   return (
     <>
-      <PageHeader title={t("s2p.editor.title", { name: profile.name })} subtitle={s2p.name} actions={(
-        <Button variant="secondary" onClick={() => nav(`/s2p/${s2p.id}`)}><ArrowLeft className="h-4 w-4" /> {t("s2p.editor.back")}</Button>
-      )} />
+      <PageHeader title={t("s2p.editor.title", { name: profile.name })} subtitle={s2p.name} back={{ to: `/s2p/${s2p.id}`, label: s2p.name }} />
       <p className="mb-4 max-w-3xl text-sm text-slate-600">{t("s2p.editor.intro")}</p>
       {locked && <div className="mb-4"><Alert tone="info"><span className="inline-flex items-center gap-1.5"><Lock className="h-4 w-4" />{t("s2p.editor.locked")}</span></Alert></div>}
 

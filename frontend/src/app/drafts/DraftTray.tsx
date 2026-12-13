@@ -114,7 +114,7 @@ export function DraftTray({ drafts, onOpen, onDiscard }: { drafts: Draft[]; onOp
       {sheet && (
         <div className="fixed inset-0 z-50 sm:hidden">
           <div className="fade-in absolute inset-0 bg-slate-950/40 backdrop-blur-sm" onClick={() => setSheet(false)} />
-          <div role="dialog" aria-label={t("drafts.tray")} className="draft-sheet absolute inset-x-0 bottom-0 max-h-[75dvh] overflow-y-auto rounded-t-3xl bg-white px-3 pb-6 pt-2 shadow-2xl">
+          <div data-nav-chrome role="dialog" aria-label={t("drafts.tray")} className="draft-sheet absolute inset-x-0 bottom-0 max-h-[75dvh] overflow-y-auto rounded-t-3xl bg-white px-3 pb-6 pt-2 shadow-2xl">
             <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-slate-200" />
             <div className="flex items-center justify-between px-2 pb-2">
               <div>
