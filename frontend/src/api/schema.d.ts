@@ -6749,7 +6749,12 @@ export interface paths {
         /** Update Reseller */
         put: operations["update_reseller_api_v1_resellers__tenant_id__put"];
         post?: never;
-        delete?: never;
+        /**
+         * Delete Reseller
+         * @description Delete a reseller that holds no inventory (no SIMs at all) and has no resellers below.
+         *     Its users, plans, custom plans and offers go with it.
+         */
+        delete: operations["delete_reseller_api_v1_resellers__tenant_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -39681,6 +39686,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ResellerRow"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_reseller_api_v1_resellers__tenant_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

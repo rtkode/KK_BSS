@@ -408,3 +408,87 @@ def update_reseller(
     )
     db.commit()
     return _rows(db, ctx.user.tenant_id, t.id)[0]
+
+
+# Security fields a linked sign-in takes over when its main row goes with a deleted reseller.
+_SIGN_IN = (
+    "password_hash", "must_change_password", "password_login", "email_login",
+    "totp_secret_enc", "totp_enabled", "totp_last_step", "email_mfa_enabled",
+    "require_two_step",
+)  # fmt: skip
+
+
+def _keep_other_sign_ins(db: Session, users: list[User]) -> None:
+    """A user of the reseller may be the main sign-in of the same person's other accounts:
+    hand the sign-in to the first of those, so they keep their access."""
+    for u in users:
+        linked = list(
+            db.scalars(
+                select(User)
+                .where(User.login_user_id == u.id, User.tenant_id != u.tenant_id)
+                .order_by(User.created_at)
+            )
+        )
+        if not linked:
+            continue
+        heir, rest = linked[0], linked[1:]
+        for f in _SIGN_IN:
+            setattr(heir, f, getattr(u, f))
+        heir.login_user_id = None
+        for r in rest:
+            r.login_user_id = heir.id
+        db.flush()
+
+
+@router.delete("/{tenant_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_reseller(tenant_id: uuid.UUID, db: DbDep, meta: MetaDep, ctx: ManageCtx) -> None:
+    """Delete a reseller that holds no inventory (no SIMs at all) and has no resellers below.
+    Its users, plans, custom plans and offers go with it."""
+    from sqlalchemy import delete
+
+    from app.models import (
+        Branding,
+        CatalogueBundle,
+        ResellerOffer,
+        ResellerPlan,
+        TenantModule,
+        TenantSupplier,
+    )
+
+    t = tenant_in_scope(db, ctx, tenant_id, below_only=True)
+    if not resellers.is_reseller(t):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    if db.scalar(select(SimCard.id).where(SimCard.partner_id == t.id).limit(1)) is not None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            ["It still holds SIMs. Only a reseller with no inventory can be deleted."],
+        )
+    if db.scalar(select(Tenant.id).where(Tenant.parent_id == t.id).limit(1)) is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, ["It has resellers below it."])
+    users = list(db.scalars(select(User).where(User.tenant_id == t.id)))
+    _keep_other_sign_ins(db, users)
+    audit.record(
+        db,
+        action="reseller.deleted",
+        meta=meta,
+        tenant_id=ctx.user.tenant_id,
+        actor_user_id=ctx.user.id,
+        actor_email=ctx.user.email,
+        entity_type="tenant",
+        entity_id=str(t.id),
+        before={"name": t.name, "users": [u.email for u in users]},
+        after=None,
+    )
+    custom = list(db.scalars(select(CatalogueBundle.id).where(CatalogueBundle.reseller_id == t.id)))
+    db.execute(delete(ResellerPlan).where(ResellerPlan.tenant_id == t.id))
+    db.execute(delete(ResellerOffer).where(ResellerOffer.reseller_id == t.id))
+    if custom:
+        db.execute(delete(CatalogueBundle).where(CatalogueBundle.id.in_(custom)))
+    for u in users:
+        db.delete(u)
+    db.flush()
+    for model in (TenantProfile, TenantSupplier, TenantModule, Branding):
+        db.execute(delete(model).where(model.tenant_id == t.id))
+    db.execute(delete(TenantTree).where(TenantTree.descendant_id == t.id))
+    db.delete(t)
+    db.commit()

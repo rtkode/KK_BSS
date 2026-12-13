@@ -13332,7 +13332,15 @@
       "commissionHint": "Se gana por cada SIM de su stock que se activa.",
       "welcome": "Enviar ahora los datos de acceso"
     },
-    "linkedLogin": "{{email}} ya inicia sesión en otra cuenta. Conserva ese acceso y ahora puede cambiar a este revendedor desde el menú de su nombre (Cambiar de cuenta)."
+    "linkedLogin": "{{email}} ya inicia sesión en otra cuenta. Conserva ese acceso y ahora puede cambiar a este revendedor desde el menú de su nombre (Cambiar de cuenta).",
+    "del": {
+      "title": "Eliminar revendedor",
+      "hasStock": "Tiene {{n}} SIM: retíralas primero",
+      "hasBelow": "Tiene revendedores debajo",
+      "text": "{{name}} no tiene SIM, así que se puede eliminar. Sus usuarios, planes, planes personalizados y ofertas se eliminan con él. No se puede deshacer.",
+      "type": "Escribe {{name}} para confirmar",
+      "go": "Eliminar"
+    }
   },
   "resellerStock": {
     "myPlans": "Mis planes",

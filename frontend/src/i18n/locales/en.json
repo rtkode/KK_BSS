@@ -12756,7 +12756,15 @@
       "commissionHint": "Earned on every SIM of its stock that is activated.",
       "welcome": "Email the sign-in details now"
     },
-    "linkedLogin": "{{email}} already signs in to another account. They keep that sign-in and can now switch to this reseller from their name menu (Switch account)."
+    "linkedLogin": "{{email}} already signs in to another account. They keep that sign-in and can now switch to this reseller from their name menu (Switch account).",
+    "del": {
+      "title": "Delete reseller",
+      "hasStock": "Holds {{n}} SIMs: withdraw them first",
+      "hasBelow": "Has resellers below it",
+      "text": "{{name}} holds no SIMs, so it can be deleted. Its users, plans, custom plans and bonus offers go with it. This can't be undone.",
+      "type": "Type {{name}} to confirm",
+      "go": "Delete"
+    }
   },
   "resellerStock": {
     "myPlans": "My plans",

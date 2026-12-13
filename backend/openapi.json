@@ -21352,6 +21352,41 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "resellers"
+        ],
+        "summary": "Delete Reseller",
+        "description": "Delete a reseller that holds no inventory (no SIMs at all) and has no resellers below.\nIts users, plans, custom plans and offers go with it.",
+        "operationId": "delete_reseller_api_v1_resellers__tenant_id__delete",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/resellers/{tenant_id}/plans": {

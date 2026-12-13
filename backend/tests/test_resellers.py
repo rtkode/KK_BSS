@@ -139,3 +139,21 @@ def test_super_admin_creates_a_reseller_under_a_partner(admin: Session) -> None:
     assert r.status_code == 422
     made = _reseller(admin, "Kiosk", "k@kiosk.example.com", parent_id=acme_id)
     assert made["reseller"]["parent_id"] == acme_id
+
+
+def test_reseller_with_no_inventory_can_be_deleted(admin: Session) -> None:
+    from tests.test_reseller_stock import _setup
+
+    n = _setup(admin)
+    acme, vfs, rid = n["acme"], n["vfs"], n["rid"]
+    acme.post(f"{API}/resellers/{rid}/stock/assign", json={"quantity": 2, "apply": True})
+    assert vfs.delete(f"{API}/resellers/{rid}").status_code in (403, 404)
+    r = acme.delete(f"{API}/resellers/{rid}")
+    assert r.status_code == 409 and "no inventory" in r.json()["detail"][0]
+    full = {"partner_id": rid, "mode": "full", "remarks": "Closing", "confirm": True,
+            "apply": True}  # fmt: skip
+    back = acme.post(f"{API}/inventory/withdrawals", json=full)
+    assert back.status_code == 200 and back.json()["matched"] == 2, back.text
+    assert acme.delete(f"{API}/resellers/{rid}").status_code == 204
+    assert acme.get(f"{API}/resellers/{rid}").status_code == 404
+    assert vfs.get(f"{API}/auth/me").status_code == 401  # its people can't sign in any more

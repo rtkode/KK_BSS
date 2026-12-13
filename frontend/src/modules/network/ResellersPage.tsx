@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CardSim, CornerDownRight, Handshake, Pencil, Plus, Search, Users } from "lucide-react";
+import { CardSim, CornerDownRight, Handshake, Pencil, Plus, Search, Trash2, Users } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, call, type Schemas } from "@/api/client";
@@ -39,6 +39,7 @@ export function ResellersPage() {
   const list = useResellers();
   const [q, setQ] = useState("");
   const [edit, setEdit] = useState<Row | null>(null);
+  const [del, setDel] = useState<Row | null>(null);
   const adding = params.get("new") === "1";
   const setAdding = (on: boolean) => setParams(on ? { new: "1", ...(params.get("parent") ? { parent: params.get("parent")! } : {}) } : {}, { replace: true });
   const items = list.data?.items ?? [];
@@ -130,6 +131,13 @@ export function ResellersPage() {
                           <td className="px-4 py-2.5 text-right">
                             <button type="button" onClick={() => setEdit(r)} title={t("resellers.edit")} aria-label={t("resellers.edit")}
                               className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800"><Pencil className="size-4" /></button>
+                            {(() => {
+                              const why = r.stock.total > 0 ? t("resellers.del.hasStock", { n: r.stock.total }) : items.some((x) => x.parent_id === r.id) ? t("resellers.del.hasBelow") : null;
+                              return (
+                                <button type="button" disabled={!!why} onClick={() => setDel(r)} title={why ?? t("resellers.del.title")} aria-label={t("resellers.del.title")}
+                                  className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400"><Trash2 className="size-4" /></button>
+                              );
+                            })()}
                           </td>
                         )}
                       </tr>
@@ -144,6 +152,7 @@ export function ResellersPage() {
       {can && items.length > 0 && <div className="mt-5"><ResellerOffers resellers={items} /></div>}
       {adding && list.data && <NewReseller parents={list.data.parents} preset={params.get("parent")} onClose={() => setAdding(false)} />}
       {edit && <EditReseller row={edit} onClose={() => setEdit(null)} />}
+      {del && <DeleteReseller row={del} onClose={() => setDel(null)} />}
     </>
   );
 }
@@ -255,6 +264,29 @@ function EditReseller({ row, onClose }: { row: Row; onClose: () => void }) {
           <Button type="submit" busy={save.isPending}>{t("common.save")}</Button>
         </div>
       </form>
+    </Modal>
+  );
+}
+
+function DeleteReseller({ row, onClose }: { row: Row; onClose: () => void }) {
+  const t = useT();
+  const qc = useQueryClient();
+  const [typed, setTyped] = useState("");
+  const go = useMutation({
+    mutationFn: () => call(api.DELETE("/api/v1/resellers/{tenant_id}", { params: { path: { tenant_id: row.id } } })),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["resellers"] }); onClose(); },
+  });
+  return (
+    <Modal title={t("resellers.del.title")} onClose={onClose}>
+      <div className="space-y-4">
+        <p className="text-sm text-slate-600">{t("resellers.del.text", { name: row.name })}</p>
+        <Field label={t("resellers.del.type", { name: row.name })} value={typed} onChange={(e) => setTyped(e.target.value)} />
+        {go.error && <Alert>{go.error.message}</Alert>}
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
+          <Button variant="danger" disabled={typed.trim() !== row.name} busy={go.isPending} onClick={() => go.mutate()}><Trash2 className="size-4" />{t("resellers.del.go")}</Button>
+        </div>
+      </div>
     </Modal>
   );
 }
