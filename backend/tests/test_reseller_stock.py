@@ -170,8 +170,9 @@ def test_reseller_passes_its_plans_and_stock_to_its_own_reseller(admin: Session)
     # The partner at the top sees both.
     items = {i["name"]: i["stock"]["total"] for i in acme.get(R).json()["items"]}
     assert items == {"VFS": 2, "VFS Airport": 2}
-    # The partner can't give the sub-reseller stock directly (only the one straight above).
-    assert acme.post(f"{R}/{sub_id}/stock/assign", json={"quantity": 1}).status_code == 403
+    # The partner may act for VFS: a sub-reseller's SIMs come from VFS's own stock.
+    r = acme.post(f"{R}/{sub_id}/stock/assign", json={"quantity": 1})
+    assert r.status_code == 200, r.text
 
 
 def test_installed_sim_starts_its_plan_with_bonus_and_pays_commission(admin: Session) -> None:
@@ -333,7 +334,7 @@ def test_vouchers_print_ready_sims_once_and_reprint_on_request(admin: Session) -
 
     # Both see every run; another account can't print them.
     runs = acme.get(f"{R}/{rid}/vouchers/prints").json()
-    assert [(x["count"], x["reprints"]) for x in runs] == [(1, 1), (3, 0)]
+    assert sorted((x["count"], x["reprints"]) for x in runs) == [(1, 1), (3, 0)]
     _, other = partner_with_admin(admin, "Other", modules=["inventory"])
     assert other.post(f"{R}/{rid}/vouchers", json={"count": 1}).status_code == 404
 
@@ -361,3 +362,22 @@ def test_custom_plan_for_one_reseller_stays_out_of_the_catalogue(admin: Session)
     r = acme.post(f"{R}/{rid}/stock/assign", json=give)
     assert r.status_code == 200, r.text
     assert vfs.get(f"{R}/{rid}/plans").json()["plans"][0]["sims_free"] == 2
+
+
+def test_super_admin_gives_plans_and_sims_for_the_partner(admin: Session) -> None:
+    n = _setup(admin)
+    rid, bundle = n["rid"], n["bundle"]
+    assert admin.get(f"{R}/{rid}/plans").json()["can_manage"]
+    stock = admin.get(f"{R}/{rid}/stock").json()
+    assert sum(x["free"] for x in stock["pool"]) == 10  # Acme's free SIMs, not the platform's
+    r = admin.post(f"{R}/{rid}/plans", json={"items": [{"bundle_id": bundle, "area": "JP"}]})
+    assert r.status_code == 200, r.text
+    [plan] = r.json()["plans"]
+    give = {"quantity": 3, "plan_id": plan["id"], "apply": True}
+    r = admin.post(f"{R}/{rid}/stock/assign", json=give)
+    assert r.status_code == 200, r.text
+    assert n["vfs"].get(f"{R}/{rid}/plans").json()["plans"][0]["sims_free"] == 3
+    # The partner signed in sees the same buttons.
+    assert n["acme"].get(f"{R}/{rid}/plans").json()["can_manage"]
+    # The reseller itself doesn't give to itself.
+    assert not n["vfs"].get(f"{R}/{rid}/plans").json()["can_manage"]

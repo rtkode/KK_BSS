@@ -121,7 +121,7 @@ export function PartnerPage() {
         </div>
       )}
       {p.status === "suspended" && <div className="mb-5"><Alert>{t("network.suspendedNote")}</Alert></div>}
-      {p.depth > 0 && p.type !== "platform" && !p.rate_card && tab !== "rates" && !(tab === "overview" && p.status === "onboarding") && (
+      {p.depth > 0 && p.type !== "platform" && p.type !== "reseller" && !p.rate_card && tab !== "rates" && !(tab === "overview" && p.status === "onboarding") && (
         <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-900 ring-1 ring-red-200">
           <Coins className="size-4 shrink-0" />
           <span className="flex-1">{p.status === "onboarding" ? t("prates.flag.onboarding") : t("prates.flag.live")}</span>

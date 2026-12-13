@@ -154,12 +154,20 @@ def _reseller(db: Session, ctx: SessionContext, tenant_id: uuid.UUID) -> Tenant:
     return t
 
 
+def _acts_above(ctx: SessionContext, t: Tenant) -> bool:
+    """The caller may give this reseller plans and SIMs: it manages its network and sits above
+    it (the account straight above, or one further up acting for that account)."""
+    return "tenants.manage" in ctx.permissions and t.id != ctx.user.tenant_id
+
+
 def _giver(db: Session, ctx: SessionContext, t: Tenant) -> Tenant:
-    if t.parent_id != ctx.user.tenant_id:
+    """The account that gives: always the one straight above the reseller. An account further up
+    (the super admin, a partner over a sub-partner) acts for it."""
+    if not _acts_above(ctx, t) or t.parent_id is None:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "permission_denied")
-    me = db.get(Tenant, ctx.user.tenant_id)
-    assert me is not None
-    return me
+    parent = db.get(Tenant, t.parent_id)
+    assert parent is not None
+    return parent
 
 
 def _suppliers(db: Session) -> dict[str, str]:
@@ -220,7 +228,7 @@ def list_plans(tenant_id: uuid.UUID, db: DbDep, ctx: ViewCtx) -> ResellerPlansOu
     names, counts = _suppliers(db), svc.plan_counts(db, t.id)
     return ResellerPlansOut(
         plans=[_out(p, names, counts) for p in svc.plans_of(db, t)],
-        can_manage=t.parent_id == ctx.user.tenant_id and "tenants.manage" in ctx.permissions,
+        can_manage=_acts_above(ctx, t),
     )
 
 
@@ -401,11 +409,10 @@ def remove_plan(
 def stock(tenant_id: uuid.UUID, db: DbDep, ctx: ViewCtx) -> ResellerStockOut:
     t = _reseller(db, ctx, tenant_id)
     names = _suppliers(db)
-    can = t.parent_id == ctx.user.tenant_id and "tenants.manage" in ctx.permissions
+    can = _acts_above(ctx, t)
     pool: list[ResellerPoolLine] = []
     if can:
-        me = db.get(Tenant, ctx.user.tenant_id)
-        assert me is not None
+        me = _giver(db, ctx, t)  # the parent's free SIMs, whoever acts for it
         pool = [
             ResellerPoolLine(
                 supplier_id=s, supplier_name=names.get(s, s), form_factor=f, supply_type=st, free=n
