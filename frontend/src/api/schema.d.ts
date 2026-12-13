@@ -18215,6 +18215,8 @@ export interface components {
             dashboard_size?: ("full" | "compact") | null;
             /** Layout */
             layout?: ("full" | "simple" | "cockpit") | null;
+            /** Tile Size */
+            tile_size?: ("large" | "medium" | "small") | null;
         };
         /** NetworkForm */
         NetworkForm: {

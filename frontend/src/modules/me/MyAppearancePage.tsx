@@ -11,7 +11,8 @@ import { BANNER_SIZES, BANNER_STYLES, defaultBanner, type BannerSize, type Banne
 import { Check, LayoutDashboard, Moon, ShoppingBag, Sun, Users } from "lucide-react";
 import { Alert, Button, Card, Spinner, cx } from "@/ui";
 import { LayoutThumb } from "@/app/simple/LayoutThumb";
-import { LAYOUTS, type Layout } from "@/app/simple/simple";
+import { LAYOUTS, type Layout, type TileSize } from "@/app/simple/simple";
+import { SizeSwitch } from "@/app/simple/SimpleHome";
 
 type Mine = Schemas["MyAppearance"];
 type Font = NonNullable<Mine["font_body"]>;
@@ -37,6 +38,7 @@ export function MyAppearancePage() {
   const [look, setLook] = useState<BannerStyle | null>(null);
   const [size, setSize] = useState<BannerSize | null>(null);
   const [layout, setLayout] = useState<Layout | null>(null);
+  const [tileSize, setTileSize] = useState<TileSize | null>(null);
   const reset = (m: Mine) => {
     setTheme(m.theme ? themeDef(m.theme).id : null);
     setFontBody(m.font_body ?? null);
@@ -48,6 +50,7 @@ export function MyAppearancePage() {
     setLook((m.dashboard_style as BannerStyle | null | undefined) ?? null);
     setSize((m.dashboard_size as BannerSize | null | undefined) ?? null);
     setLayout(m.layout ?? null);
+    setTileSize(m.tile_size ?? null);
   };
   useEffect(() => { if (me && theme === undefined) reset(me.appearance ?? {}); }, [me, theme]);
 
@@ -83,9 +86,9 @@ export function MyAppearancePage() {
     || fontColor !== (saved.font_color ?? null)
     || menuColor !== (saved.menu_color ?? null) || menuWeight !== (saved.menu_weight ?? null)
     || look !== (saved.dashboard_style ?? null) || size !== (saved.dashboard_size ?? null)
-    || layout !== (saved.layout ?? null);
-  const following = theme === null && fontBody === null && fontHeading === null && fontColor === null && menuColor === null && menuWeight === null && look === null && size === null && layout === null;
-  const body: Mine = { theme: theme as Mine["theme"], font_body: fontBody as Font | null, font_heading: fontHeading as Font | null, font_color: fontColor as FontColor | null, menu_color: menuColor as FontColor | null, menu_weight: menuWeight, dashboard_style: look, dashboard_size: size, layout };
+    || layout !== (saved.layout ?? null) || tileSize !== (saved.tile_size ?? null);
+  const following = theme === null && fontBody === null && fontHeading === null && fontColor === null && menuColor === null && menuWeight === null && look === null && size === null && layout === null && tileSize === null;
+  const body: Mine = { theme: theme as Mine["theme"], font_body: fontBody as Font | null, font_heading: fontHeading as Font | null, font_color: fontColor as FontColor | null, menu_color: menuColor as FontColor | null, menu_weight: menuWeight, dashboard_style: look, dashboard_size: size, layout, tile_size: tileSize };
   const bannerDefault = defaultBanner(shownTheme);
   const themeCard = (th: ThemeDef) => (
     <button key={th.id} type="button" role="radio" aria-checked={theme === th.id} onClick={() => pickTheme(th.id)}
@@ -113,7 +116,8 @@ export function MyAppearancePage() {
       {save.isSuccess && !dirty && <div className="mb-4"><Alert tone="success">{t("myAppearance.saved")}</Alert></div>}
 
       <div className="mb-6">
-        <LayoutPicker value={layout} onChange={setLayout} accountView={me.home_view ?? "full"} locked={!!me.home_view_locked} />
+        <LayoutPicker value={layout} onChange={setLayout} accountView={me.home_view ?? "full"} locked={!!me.home_view_locked}
+          tileSize={tileSize ?? "medium"} onTileSize={(v) => setTileSize(v === "medium" ? null : v)} />
       </div>
 
       <Card title={t("appearance.theme")}>
@@ -259,7 +263,7 @@ export function MyAppearancePage() {
       </div>
       {!following && (
         <p className="mt-4 text-sm text-slate-500">
-          <button type="button" className="font-medium text-brand-ink hover:underline" onClick={() => { setTheme(null); setFontBody(null); setFontHeading(null); setFontColor(null); setMenuColor(null); setMenuWeight(null); setTab("light"); setLook(null); setSize(null); setLayout(null); }}>
+          <button type="button" className="font-medium text-brand-ink hover:underline" onClick={() => { setTheme(null); setFontBody(null); setFontHeading(null); setFontColor(null); setMenuColor(null); setMenuWeight(null); setTab("light"); setLook(null); setSize(null); setLayout(null); setTileSize(null); }}>
             {t("myAppearance.backToDefault")}
           </button>
         </p>
@@ -269,7 +273,9 @@ export function MyAppearancePage() {
 }
 
 /** Full menu or simple view (big tiles, no menu). Locked by the account above: shown, not changeable. */
-function LayoutPicker({ value, onChange, accountView, locked }: { value: Layout | null; onChange: (v: Layout | null) => void; accountView: Layout; locked: boolean }) {
+function LayoutPicker({ value, onChange, accountView, locked, tileSize, onTileSize }: {
+  value: Layout | null; onChange: (v: Layout | null) => void; accountView: Layout; locked: boolean; tileSize: TileSize; onTileSize: (v: TileSize) => void;
+}) {
   const t = useT();
   const shown: Layout = locked ? accountView : value ?? accountView;
   return (
@@ -295,6 +301,12 @@ function LayoutPicker({ value, onChange, accountView, locked }: { value: Layout 
           );
         })}
       </div>
+      {shown === "simple" && (
+        <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-100 pt-5" data-tile-size-choice>
+          <span className="text-sm font-medium text-slate-800">{t("simple.tileSize")}</span>
+          <SizeSwitch size={tileSize} onChange={onTileSize} />
+        </div>
+      )}
     </Card>
   );
 }

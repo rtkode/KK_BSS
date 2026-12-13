@@ -13070,7 +13070,13 @@
     "pages_one": "{count} opción dentro",
     "pages_other": "{count} opciones dentro",
     "signinSafe": "Tu acceso es privado y seguro",
-    "needHelp": "¿Necesitas ayuda?"
+    "needHelp": "¿Necesitas ayuda?",
+    "tileSize": "Tamaño de los botones",
+    "sizes": {
+      "large": "Grandes",
+      "medium": "Medianos",
+      "small": "Pequeños"
+    }
   },
   "usage": {
     "title": "Consumo",

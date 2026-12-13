@@ -110,6 +110,7 @@ class SwitchAccountIn(BaseModel):
 
 DashboardStyle = Literal["ivory", "pearl", "sage", "rose", "midnight", "mono"]
 DashboardSize = Literal["full", "compact"]
+TileSize = Literal["large", "medium", "small"]
 HomeView = Literal["full", "simple", "cockpit"]
 HOME_VIEWS = get_args(HomeView)
 # Dark themes are a personal choice only; an account's own look stays one of the light themes.
@@ -146,6 +147,8 @@ class MyAppearance(BaseModel):
     # page, no menu) or "cockpit" (one screen that never scrolls: a module rail, and a home
     # page with numbers, every module and its pages). None: the account's home view (Me.home_view).
     layout: HomeView | None = None
+    # The simple view's tile size on the home page (None: medium).
+    tile_size: TileSize | None = None
 
 
 class LanguageForm(BaseModel):

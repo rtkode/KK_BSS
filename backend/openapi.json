@@ -58624,6 +58624,22 @@
               }
             ],
             "title": "Layout"
+          },
+          "tile_size": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "large",
+                  "medium",
+                  "small"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tile Size"
           }
         },
         "type": "object",

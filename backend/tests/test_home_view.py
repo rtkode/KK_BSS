@@ -31,6 +31,10 @@ def test_partner_home_view_default_lock_and_personal_choice(admin: Session) -> N
     assert r.json()["appearance"]["layout"] == "full"
     assert acme.put(f"{ME}/appearance", json={}).json()["appearance"].get("layout") is None
     assert acme.put(f"{ME}/appearance", json={"layout": "tiles"}).status_code == 422
+    r = acme.put(f"{ME}/appearance", json={"layout": "simple", "tile_size": "large"})
+    assert r.json()["appearance"]["tile_size"] == "large"
+    assert acme.put(f"{ME}/appearance", json={"tile_size": "huge"}).status_code == 422
+    acme.put(f"{ME}/appearance", json={})
 
     # Locked: the person's own choice no longer counts (the app reads home_view_locked).
     r = admin.put(f"/api/v1/partners/{pid}/home-view", json={"home_view": "simple", "locked": True})

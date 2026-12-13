@@ -1261,3 +1261,31 @@ fieldset:disabled input[role="switch"] + * { opacity: 0.55; }
 }
 @media (prefers-reduced-motion: reduce) { .cockpit-map > li, .cockpit-panel-fly, .cockpit-all { animation: none; } }
 }
+
+/* Simple view tile sizes (Large / Medium / Small); medium is the grid above. */
+@layer components {
+  .simple-sizes {
+    display: inline-flex; gap: 0.25rem; padding: 0.3rem; border-radius: 9999px;
+    background: var(--simple-surface); box-shadow: inset 0 0 0 1px var(--color-slate-200);
+  }
+  .simple-size {
+    display: inline-flex; align-items: center; gap: 0.45rem; height: 2.6rem; padding: 0 1rem; border-radius: 9999px;
+    font-size: 0.95rem; font-weight: 550; color: var(--color-slate-500); transition: background 0.15s, color 0.15s;
+  }
+  .simple-size:hover { color: var(--color-slate-900); }
+  .simple-size-on, .simple-size-on:hover { color: #fff; background: var(--brand-primary); box-shadow: 0 6px 14px -8px color-mix(in oklab, var(--brand-primary) 80%, transparent); }
+  .simple-size:focus-visible { outline: 3px solid color-mix(in oklab, var(--brand-primary) 55%, transparent); outline-offset: 2px; }
+
+  .simple-grid-large { grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+  @media (min-width: 640px) { .simple-grid-large { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; } }
+  @media (min-width: 1200px) { .simple-grid-large { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .simple-tile-large { min-height: 15rem; padding: 1.6rem; }
+  @media (min-width: 640px) { .simple-tile-large { min-height: 19rem; padding: 2rem; border-radius: 2.1rem; } }
+
+  .simple-grid-small { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+  @media (min-width: 768px) { .simple-grid-small { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; } }
+  @media (min-width: 1200px) { .simple-grid-small { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  .simple-tile-small { min-height: 8.5rem; align-items: center; justify-content: center; text-align: center; padding: 1rem 0.6rem; border-radius: 1.3rem; }
+  @media (min-width: 640px) { .simple-tile-small { min-height: 9.5rem; border-radius: 1.4rem; } }
+  .simple-tile-small .simple-glow { width: 7rem; height: 7rem; right: -2.5rem; top: -2.5rem; }
+}

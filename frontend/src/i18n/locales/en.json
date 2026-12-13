@@ -12494,7 +12494,13 @@
     "pages_one": "{count} thing inside",
     "pages_other": "{count} things inside",
     "signinSafe": "Your sign-in is private and safe",
-    "needHelp": "Need help?"
+    "needHelp": "Need help?",
+    "tileSize": "Tile size",
+    "sizes": {
+      "large": "Large",
+      "medium": "Medium",
+      "small": "Small"
+    }
   },
   "usage": {
     "title": "Usage",

@@ -6,6 +6,9 @@ type Me = ReturnType<typeof useMe>["data"];
 export type Layout = "full" | "simple" | "cockpit";
 /** Every layout, in the order the pickers show them. */
 export const LAYOUTS: Layout[] = ["full", "simple", "cockpit"];
+/** The simple view's tile sizes (My appearance, and the switch above the home tiles). */
+export type TileSize = "large" | "medium" | "small";
+export const TILE_SIZES: TileSize[] = ["large", "medium", "small"];
 
 /**
  * Simple view: no menu on the left; the home page is a set of big, friendly tiles for the

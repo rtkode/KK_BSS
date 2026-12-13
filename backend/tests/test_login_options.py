@@ -156,6 +156,7 @@ def test_appearance_is_personal(admin: Session) -> None:
         "dashboard_style": None,
         "dashboard_size": None,
         "layout": None,
+        "tile_size": None,
     }
     look = {"theme": "elegant", "font_body": None, "font_heading": None}
     r = admin.put(f"{API}/auth/me/appearance", json=look)
