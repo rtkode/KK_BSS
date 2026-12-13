@@ -884,7 +884,7 @@ function CommandPalette({ pages, onClose, onSignOut }: { pages: Nav["pages"]; on
 
 /** The top of a page. `refresh` adds the shared refresh button, for pages whose data can change
  *  while they are open (lists, dashboards, inboxes); leave it off forms and settings. */
-export function PageHeader({ title, subtitle, actions, icon, refresh }: { title: string; subtitle?: string; actions?: ReactNode; icon?: ReactNode; refresh?: boolean }) {
+export function PageHeader({ title, subtitle, actions, icon, refresh, eyebrow }: { title: string; subtitle?: string; actions?: ReactNode; icon?: ReactNode; refresh?: boolean; eyebrow?: string }) {
   const t = useT();
   const { pathname } = useLocation();
   const here = useNav().find(pathname);
@@ -898,7 +898,7 @@ export function PageHeader({ title, subtitle, actions, icon, refresh }: { title:
           </span>
         )}
         <div className="min-w-0">
-          <p className="text-brand-ink mb-1 text-[0.7rem] font-semibold uppercase tracking-[0.16em]">{here?.group?.label ?? t("layout.overview")}</p>
+          <p className="text-brand-ink mb-1 text-[0.7rem] font-semibold uppercase tracking-[0.16em]">{eyebrow ?? here?.group?.label ?? t("layout.overview")}</p>
           <h1 className="font-display text-[1.65rem] leading-[1.1] text-slate-900 sm:text-[2rem]">{title}</h1>
           {subtitle && <p className="mt-2 max-w-3xl text-[0.92rem] leading-relaxed text-slate-500">{subtitle}</p>}
         </div>

@@ -3585,7 +3585,8 @@
       "details": "Details",
       "customers": "Customers",
       "invoices": "Invoices",
-      "usage": "Usage"
+      "usage": "Usage",
+      "resellerOverview": "Reseller hub"
     },
     "page": {
       "continue": "Continue setup",

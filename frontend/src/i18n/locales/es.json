@@ -3860,7 +3860,8 @@
       "details": "Datos",
       "customers": "Clientes",
       "invoices": "Facturas",
-      "usage": "Consumo"
+      "usage": "Consumo",
+      "resellerOverview": "Centro del revendedor"
     },
     "page": {
       "continue": "Seguir con el alta",

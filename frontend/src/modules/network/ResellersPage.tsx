@@ -235,7 +235,7 @@ function NewReseller({ parents, preset, onClose }: { parents: Parent[]; preset?:
   );
 }
 
-function EditReseller({ row, onClose }: { row: Row; onClose: () => void }) {
+export function EditReseller({ row, onClose }: { row: Row; onClose: () => void }) {
   const t = useT();
   const qc = useQueryClient();
   const [name, setName] = useState(row.name);
@@ -247,7 +247,7 @@ function EditReseller({ row, onClose }: { row: Row; onClose: () => void }) {
     mutationFn: () => call(api.PUT("/api/v1/resellers/{tenant_id}", { params: { path: { tenant_id: row.id } }, body: {
       name, contact_name: contact || null, phone: phone || null, commission_type: kind || null, commission_value: kind ? value : null,
     } })),
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: KEY }); onClose(); },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: KEY }); void qc.invalidateQueries({ queryKey: ["partners"] }); onClose(); },
   });
   return (
     <Modal title={t("resellers.editTitle", { name: row.name })} onClose={onClose}>

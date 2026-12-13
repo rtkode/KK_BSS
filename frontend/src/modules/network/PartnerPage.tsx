@@ -26,6 +26,7 @@ import { PartnerInvoices } from "./PartnerInvoices";
 import { PartnerRatesPanel } from "./PartnerRatesPanel";
 import { HUB_GROUPS, PartnerHub } from "./PartnerHub";
 import { ResellerStock } from "./ResellerStock";
+import { EditReseller } from "./ResellersPage";
 import { SignInPanel } from "./SignInPanel";
 import { AccountCustomers } from "@/modules/customers/CustomersPage";
 import { AccountCatalogues } from "@/modules/catalogues/CataloguesPage";
@@ -62,6 +63,7 @@ export function PartnerPage() {
     onSuccess: () => { void qc.invalidateQueries({ queryKey: partnerKeys.all }); nav("/network"); },
   });
   const [confirm, setConfirm] = useState<null | "suspend" | "discard">(null);
+  const [editReseller, setEditReseller] = useState(false);
 
   // On a phone the areas bar scrolls sideways: keep the open area in view.
   const shown = params.get("tab");
@@ -78,14 +80,17 @@ export function PartnerPage() {
   const tabs = TABS.filter((x) => (p.type !== "reseller" || RESELLER_TABS.has(x)) && (x !== "stock" || p.type === "reseller" || p.rights.allocate || p.stock.length > 0) && (x !== "access" && x !== "suppliers" && x !== "rates" ? true : p.type !== "platform") && (x !== "rates" || p.depth > 0) && (x !== "invoices" || (p.depth > 0 && p.type !== "platform")) && (x !== "usage" || p.type !== "platform") && (x !== "catalogues" || (p.type !== "platform" && !!me?.permissions.includes("catalogue.view"))) && (x !== "promotions" || (p.type !== "platform" && !!me?.permissions.includes("promo.view"))) && (x !== "storefront" || (p.type !== "platform" && !!me?.permissions.includes("storefront.view"))) && (x !== "customers" || (p.type !== "platform" && !!me?.permissions.includes("customers.view"))) && (x !== "payments" || (p.type !== "platform" && !!me?.permissions.includes("payments.view"))) && (x !== "wallet" || (p.type !== "platform" && p.profile?.billing_model === "wallet" && !!me?.permissions.includes("wallet.view"))) && (x !== "tokens" || (p.type !== "platform" && !!me?.permissions.includes("tokens.view"))));
   const tab: Tab = (tabs as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "overview";
   const pr = p.profile;
+  const isReseller = p.type === "reseller";
 
   return (
     <>
       <nav className="mb-2 text-sm text-slate-500">
-        <Link to="/network" className="hover:text-slate-800">{t("partners.title")}</Link>
+        {isReseller
+          ? <Link to="/resellers" className="hover:text-slate-800">{t("resellers.title")}</Link>
+          : <Link to="/network" className="hover:text-slate-800">{t("partners.title")}</Link>}
         {p.path.slice(0, -1).map((c) => <span key={c.id}> / <Link to={`/network/${c.id}`} className="hover:text-slate-800">{c.name}</Link></span>)}
       </nav>
-      <PageHeader refresh title={p.name} icon={<PartnerLogo name={p.name} url={p.logo_url} tier={tier} className="size-12 rounded-2xl text-base sm:size-14" />}
+      <PageHeader refresh title={p.name} eyebrow={isReseller ? t("resellers.title") : undefined} icon={<PartnerLogo name={p.name} url={p.logo_url} tier={tier} className="size-12 rounded-2xl text-base sm:size-14" />}
         subtitle={[t(`partners.tier.${tier}`), pr.code, (pr.business_types ?? []).map((x) => t(`partners.segment.${x}`)).join(" + ") || null].filter(Boolean).join(" · ")}
         actions={p.rights.manage || canViewAs(me, p.id, p.type) || canAddReseller ? (
           <div className="flex flex-wrap gap-2">
@@ -98,7 +103,7 @@ export function PartnerPage() {
               </>
             ) : (
               <>
-                <Button variant="secondary" onClick={() => nav(`/network/${p.id}/setup?step=basics`)}><Pencil className="size-4" />{t("partners.page.edit")}</Button>
+                <Button variant="secondary" data-testid="edit-account" onClick={() => isReseller ? setEditReseller(true) : nav(`/network/${p.id}/setup?step=basics`)}><Pencil className="size-4" />{t("partners.page.edit")}</Button>
                 {p.status === "active"
                   ? <Button variant="danger" onClick={() => setConfirm("suspend")}><Ban className="size-4" />{t("partners.page.suspend")}</Button>
                   : <Button busy={setStatus.isPending} onClick={() => setStatus.mutate("active")}><RotateCcw className="size-4" />{t("partners.page.reactivate")}</Button>}
@@ -106,6 +111,7 @@ export function PartnerPage() {
             )}
           </div>
         ) : undefined} />
+      {editReseller && <ResellerEdit id={p.id} onClose={() => setEditReseller(false)} />}
 
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <PartnerStatus status={p.status} />
@@ -141,7 +147,7 @@ export function PartnerPage() {
         <nav data-tour="partner-tabs" aria-label={t("partners.tabGroups.label")} className="mb-6 flex items-center gap-x-5 gap-y-2 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white/70 p-2 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:flex-wrap">
           <button type="button" onClick={() => setParams({}, { replace: false })}
             className="sticky left-0 z-10 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-slate-800">
-            <LayoutGrid className="size-4" />{t("partners.tabs.overview")}
+            <LayoutGrid className="size-4" />{t(isReseller ? "partners.tabs.resellerOverview" : "partners.tabs.overview")}
           </button>
           {HUB_GROUPS.map((g) => {
             const items = g.tabs.filter((x) => (tabs as readonly string[]).includes(x));
@@ -613,4 +619,13 @@ function NetworkTab({ p }: { p: Partner }) {
       )}
     </Card>
   );
+}
+
+/** A reseller's own edit form (name, contact, commission), not the partner wizard. */
+function ResellerEdit({ id, onClose }: { id: string; onClose: () => void }) {
+  const t = useT();
+  const q = useQuery({ queryKey: ["resellers", "one", id], queryFn: () => call(api.GET("/api/v1/resellers/{tenant_id}", { params: { path: { tenant_id: id } } })) });
+  if (q.error) return <Modal onClose={onClose} title={t("resellers.edit")}><Alert>{q.error.message}</Alert></Modal>;
+  if (!q.data) return null;
+  return <EditReseller row={q.data} onClose={onClose} />;
 }
