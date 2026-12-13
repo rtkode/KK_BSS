@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CardSim, Link2, PackagePlus, Plus, Search, Tag, Trash2 } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { api, call, type Schemas } from "@/api/client";
+import { InstallActions, ResellerCommissions } from "./ResellerActivity";
 import { useT } from "@/i18n";
 import { Alert, Button, Check, Field, Modal, Select, Spinner, cx } from "@/ui";
 
@@ -48,6 +49,8 @@ export function ResellerStock({ tenantId, own = false }: { tenantId: string; own
         ))}
       </div>
 
+      <InstallActions tenantId={tenantId} canMark={can && !own} />
+
       <section className="rounded-2xl border border-slate-200 bg-white" data-tour="reseller-plans">
         <header className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3">
           <Tag className="size-4 text-slate-400" />
@@ -89,6 +92,8 @@ export function ResellerStock({ tenantId, own = false }: { tenantId: string; own
       )}
 
       <SimList tenantId={tenantId} show={show} setShow={setShow} plans={plans.data.plans} />
+
+      <ResellerCommissions tenantId={tenantId} />
 
       {dialog === "plans" && <GivePlans tenantId={tenantId} have={plans.data.plans} onClose={() => setDialog(null)} />}
       {dialog === "give" && <GiveStock tenantId={tenantId} plans={plans.data.plans} pool={stock.data.pool} onClose={() => setDialog(null)} />}

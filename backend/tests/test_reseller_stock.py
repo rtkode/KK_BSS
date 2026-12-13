@@ -172,3 +172,106 @@ def test_reseller_passes_its_plans_and_stock_to_its_own_reseller(admin: Session)
     assert items == {"VFS": 2, "VFS Airport": 2}
     # The partner can't give the sub-reseller stock directly (only the one straight above).
     assert acme.post(f"{R}/{sub_id}/stock/assign", json={"quantity": 1}).status_code == 403
+
+
+def test_installed_sim_starts_its_plan_with_bonus_and_pays_commission(admin: Session) -> None:
+    from app.models import CustomerService, ResellerCommission
+
+    n = _setup(admin)
+    acme, vfs, rid, bundle = n["acme"], n["vfs"], n["rid"], n["bundle"]
+    [plan] = acme.post(
+        f"{R}/{rid}/plans", json={"items": [{"bundle_id": bundle, "area": "TH"}]}
+    ).json()["plans"]
+    acme.post(f"{R}/{rid}/stock/assign", json={"quantity": 4, "plan_id": plan["id"], "apply": True})
+    sub = vfs.post(
+        R,
+        json={
+            "name": "VFS Airport",
+            "email": "air@vfs.example.com",
+            "commission_type": "fixed",
+            "commission_value": "0.25",
+        },
+    ).json()
+    sub_id = sub["reseller"]["id"]
+    [sp] = vfs.post(
+        f"{R}/{sub_id}/plans", json={"items": [{"bundle_id": bundle, "area": "TH"}]}
+    ).json()["plans"]
+    vfs.post(f"{R}/{sub_id}/stock/assign", json={"quantity": 2, "plan_id": sp["id"], "apply": True})
+    # Acme gives 50 % more data on VFS's Thailand plan.
+    r = acme.post(
+        f"{API}/reseller-offers",
+        json={"name": "Songkran", "reseller_id": rid, "plan_id": plan["id"], "bonus_pct": "50"},
+    )
+    assert r.status_code == 201, r.text
+    assert r.json()["live"] and r.json()["plan_name"] == "Thailand 5 GB 4 days"
+    # The sub-reseller sees the offer reaching it.
+    assert [
+        o["name"] for o in vfs.get(f"{API}/reseller-offers", params={"reseller_id": sub_id}).json()
+    ] == ["Songkran"]
+
+    sims = vfs.get(f"{R}/{sub_id}/sims").json()["items"]
+    ic = sims[0]["iccid"]
+    # Only an account above can mark it installed, and it must confirm.
+    body = {"iccids": [ic]}
+    assert vfs.post(f"{R}/{rid}/sims/installed", json=body).status_code in (403, 404)
+    r = acme.post(f"{R}/{rid}/sims/installed", json=body)
+    assert r.status_code == 409 and r.json()["detail"] == ["confirm_installed"]
+    r = acme.post(f"{R}/{rid}/sims/installed", json=body | {"confirm": True})
+    assert r.status_code == 200, r.text
+    assert [x["iccid"] for x in r.json()["installed"]] == [ic]
+    again = acme.post(f"{R}/{rid}/sims/installed", json=body | {"confirm": True}).json()
+    assert again["installed"] == [] and "already installed" in again["problems"][0]
+
+    with _db(admin) as db:
+        s = db.scalar(select(CustomerService).where(CustomerService.iccid == ic))
+        assert s is not None and s.status == "active" and str(s.tenant_id) == n["acme_id"]
+        assert float(s.data_mb) == 5 * 1024 * 1.5 and s.countries == ["TH"]
+        lines = {
+            str(c.reseller_id): (float(c.amount), str(c.payer_id))
+            for c in db.scalars(select(ResellerCommission))
+        }
+    # VFS: 10 % of 9; VFS Airport: 0.25 fixed, owed by VFS.
+    assert lines == {rid: (0.9, n["acme_id"]), sub_id: (0.25, rid)}
+
+    mine = vfs.get(f"{R}/{rid}/commissions").json()
+    assert float(mine["totals"]["due"]) == 0.9 and float(mine["totals"]["owing"]) == 0.25
+    assert not mine["can_pay"]
+    assert vfs.post(f"{R}/{rid}/commissions/pay", json={"all_due": True}).status_code in (403, 404)
+    paid = acme.post(f"{R}/{rid}/commissions/pay", json={"all_due": True, "note": "Dec"}).json()
+    assert float(paid["totals"]["paid"]) == 0.9 and float(paid["totals"]["due"]) == 0
+    # Stock shows it in use.
+    [line] = vfs.get(f"{R}/{sub_id}/stock").json()["lines"]
+    assert (line["active"], line["ready"]) == (1, 1)
+
+
+def test_supplier_says_installed(admin: Session, monkeypatch: Any) -> None:
+    from app.services import reseller_activation as act
+    from app.services import supplier_api
+
+    assert act.looks_installed({"profile": {"state": "Enabled"}})
+    assert act.looks_installed({"eid": "89049032000001000000123456789012"})
+    assert not act.looks_installed({"status": "ACTIVE", "profileState": "RELEASED"})
+
+    n = _setup(admin)
+    acme, rid, bundle = n["acme"], n["rid"], n["bundle"]
+    [plan] = acme.post(
+        f"{R}/{rid}/plans", json={"items": [{"bundle_id": bundle, "area": "JP"}]}
+    ).json()["plans"]
+    acme.post(f"{R}/{rid}/stock/assign", json={"quantity": 3, "plan_id": plan["id"], "apply": True})
+    first = acme.get(f"{R}/{rid}/sims").json()["items"][0]["iccid"]
+
+    class Out:
+        def __init__(self, iccid: str) -> None:
+            self.result = type(
+                "R",
+                (),
+                {
+                    "ok": True,
+                    "data": {"profileState": "INSTALLED" if iccid == first else "RELEASED"},
+                },
+            )()
+
+    monkeypatch.setattr(supplier_api, "connection_for", lambda db, sid, std: (None, "sim_details"))
+    monkeypatch.setattr(supplier_api, "run", lambda db, s, c, k, p, **kw: Out(p["iccid"]))
+    r = acme.post(f"{R}/{rid}/sims/check", json={}).json()
+    assert r["checked"] == 3 and [x["iccid"] for x in r["installed"]] == [first]

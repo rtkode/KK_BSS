@@ -6537,6 +6537,124 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/resellers/{tenant_id}/sims/installed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Installed
+         * @description Mark SIMs of this reseller (or its resellers) installed: their plans start now. Only an
+         *     account above the reseller can, never the reseller itself (it earns the commission).
+         */
+        post: operations["mark_installed_api_v1_resellers__tenant_id__sims_installed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resellers/{tenant_id}/sims/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Installed
+         * @description Ask the suppliers about the reseller's SIMs that carry a plan and aren't installed yet
+         *     (printed vouchers first).
+         */
+        post: operations["check_installed_api_v1_resellers__tenant_id__sims_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resellers/{tenant_id}/commissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Commissions */
+        get: operations["commissions_api_v1_resellers__tenant_id__commissions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resellers/{tenant_id}/commissions/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay
+         * @description The account straight above marks commissions paid (by id, or everything due).
+         */
+        post: operations["pay_api_v1_resellers__tenant_id__commissions_pay_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reseller-offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Offers
+         * @description The caller's own offers; with reseller_id, also those from above that reach it.
+         */
+        get: operations["list_offers_api_v1_reseller_offers_get"];
+        put?: never;
+        /** Create Offer */
+        post: operations["create_offer_api_v1_reseller_offers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reseller-offers/{offer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Offer */
+        put: operations["update_offer_api_v1_reseller_offers__offer_id__put"];
+        post?: never;
+        /** Delete Offer */
+        delete: operations["delete_offer_api_v1_reseller_offers__offer_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/resellers": {
         parameters: {
             query?: never;
@@ -12624,6 +12742,19 @@ export interface components {
             /** Message */
             message?: string | null;
         };
+        /** CheckIn */
+        CheckIn: {
+            /**
+             * Limit
+             * @default 200
+             */
+            limit: number;
+            /**
+             * Only Printed
+             * @default false
+             */
+            only_printed: boolean;
+        };
         /** ChildOut */
         ChildOut: {
             /**
@@ -12996,6 +13127,79 @@ export interface components {
             contract_end?: string | null;
             /** Notes */
             notes?: string | null;
+        };
+        /** CommissionRow */
+        CommissionRow: {
+            /** Id */
+            id: string;
+            /**
+             * Reseller Id
+             * Format: uuid
+             */
+            reseller_id: string;
+            /** Reseller Name */
+            reseller_name: string;
+            /** Iccid */
+            iccid: string;
+            /** Plan Name */
+            plan_name: string;
+            /** Price */
+            price: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Kind */
+            kind: string;
+            /** Rate */
+            rate: string;
+            /** Amount */
+            amount: string;
+            /**
+             * Earned At
+             * Format: date-time
+             */
+            earned_at: string;
+            /** Status */
+            status: string;
+            /** Paid At */
+            paid_at: string | null;
+        };
+        /** CommissionTotals */
+        CommissionTotals: {
+            /**
+             * Earned
+             * @default 0
+             */
+            earned: string;
+            /**
+             * Paid
+             * @default 0
+             */
+            paid: string;
+            /**
+             * Due
+             * @default 0
+             */
+            due: string;
+            /**
+             * Owing
+             * @default 0
+             */
+            owing: string;
+            /**
+             * Count
+             * @default 0
+             */
+            count: number;
+            /** Currency */
+            currency?: string | null;
+        };
+        /** CommissionsOut */
+        CommissionsOut: {
+            totals: components["schemas"]["CommissionTotals"];
+            /** Items */
+            items: components["schemas"]["CommissionRow"][];
+            /** Can Pay */
+            can_pay: boolean;
         };
         /** CompanyForm */
         CompanyForm: {
@@ -16156,6 +16360,32 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** InstallLine */
+        InstallLine: {
+            /** Iccid */
+            iccid: string;
+            /** Service Id */
+            service_id: string | null;
+            /** Commission */
+            commission: string;
+        };
+        /** InstalledIn */
+        InstalledIn: {
+            /** Iccids */
+            iccids: string[];
+            /**
+             * Confirm
+             * @default false
+             */
+            confirm: boolean;
+        };
+        /** InstalledOut */
+        InstalledOut: {
+            /** Installed */
+            installed: components["schemas"]["InstallLine"][];
+            /** Problems */
+            problems: string[];
+        };
         /** IntentCount */
         IntentCount: {
             /** Intent */
@@ -17808,6 +18038,67 @@ export interface components {
             /** Size Bytes */
             size_bytes: number;
         };
+        /** OfferIn */
+        OfferIn: {
+            /** Name */
+            name: string;
+            /** Reseller Id */
+            reseller_id?: string | null;
+            /** Plan Id */
+            plan_id?: string | null;
+            /** Bundle Id */
+            bundle_id?: string | null;
+            /**
+             * Area
+             * @default
+             */
+            area: string;
+            /** Iccids */
+            iccids?: string[] | null;
+            /** Bonus Pct */
+            bonus_pct: number | string;
+            /** Starts At */
+            starts_at?: string | null;
+            /** Ends At */
+            ends_at?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /** OfferOut */
+        OfferOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Reseller Id */
+            reseller_id: string | null;
+            /** Reseller Name */
+            reseller_name: string | null;
+            /** Bundle Id */
+            bundle_id: string | null;
+            /** Area */
+            area: string;
+            /** Plan Name */
+            plan_name: string | null;
+            /** Iccids */
+            iccids: number;
+            /** Bonus Pct */
+            bonus_pct: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** Ends At */
+            ends_at: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Live */
+            live: boolean;
+        };
         /** OfflineCatalogue */
         OfflineCatalogue: {
             /** Id */
@@ -18605,6 +18896,18 @@ export interface components {
             mode: string | null;
             /** Paid Orders */
             paid_orders: number;
+        };
+        /** PayIn */
+        PayIn: {
+            /** Ids */
+            ids?: string[];
+            /**
+             * All Due
+             * @default false
+             */
+            all_due: boolean;
+            /** Note */
+            note?: string | null;
         };
         /** PaymentIn */
         PaymentIn: {
@@ -25725,6 +26028,17 @@ export interface components {
             totals: components["schemas"]["Totals"];
             /** Currency */
             currency: string | null;
+        };
+        /** CheckOut */
+        app__modules__resellers__activity__CheckOut: {
+            /** Checked */
+            checked: number;
+            /** Installed */
+            installed: components["schemas"]["InstallLine"][];
+            /** Failed */
+            failed: number;
+            /** No Api */
+            no_api: string[];
         };
         /** RateIn */
         app__modules__service__public__RateIn: {
@@ -38456,6 +38770,273 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["WithdrawResult"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_installed_api_v1_resellers__tenant_id__sims_installed_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstalledIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstalledOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_installed_api_v1_resellers__tenant_id__sims_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__modules__resellers__activity__CheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    commissions_api_v1_resellers__tenant_id__commissions_get: {
+        parameters: {
+            query?: {
+                show?: "all" | "due" | "paid";
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommissionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pay_api_v1_resellers__tenant_id__commissions_pay_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommissionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_offers_api_v1_reseller_offers_get: {
+        parameters: {
+            query?: {
+                reseller_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_offer_api_v1_reseller_offers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfferIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_offer_api_v1_reseller_offers__offer_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfferIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_offer_api_v1_reseller_offers__offer_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

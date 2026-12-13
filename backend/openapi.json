@@ -20602,6 +20602,415 @@
         }
       }
     },
+    "/api/v1/resellers/{tenant_id}/sims/installed": {
+      "post": {
+        "tags": [
+          "resellers"
+        ],
+        "summary": "Mark Installed",
+        "description": "Mark SIMs of this reseller (or its resellers) installed: their plans start now. Only an\naccount above the reseller can, never the reseller itself (it earns the commission).",
+        "operationId": "mark_installed_api_v1_resellers__tenant_id__sims_installed_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstalledIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstalledOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/resellers/{tenant_id}/sims/check": {
+      "post": {
+        "tags": [
+          "resellers"
+        ],
+        "summary": "Check Installed",
+        "description": "Ask the suppliers about the reseller's SIMs that carry a plan and aren't installed yet\n(printed vouchers first).",
+        "operationId": "check_installed_api_v1_resellers__tenant_id__sims_check_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__modules__resellers__activity__CheckOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/resellers/{tenant_id}/commissions": {
+      "get": {
+        "tags": [
+          "resellers"
+        ],
+        "summary": "Commissions",
+        "operationId": "commissions_api_v1_resellers__tenant_id__commissions_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "show",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "due",
+                "paid"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Show"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 200,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/resellers/{tenant_id}/commissions/pay": {
+      "post": {
+        "tags": [
+          "resellers"
+        ],
+        "summary": "Pay",
+        "description": "The account straight above marks commissions paid (by id, or everything due).",
+        "operationId": "pay_api_v1_resellers__tenant_id__commissions_pay_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reseller-offers": {
+      "get": {
+        "tags": [
+          "resellers"
+        ],
+        "summary": "List Offers",
+        "description": "The caller's own offers; with reseller_id, also those from above that reach it.",
+        "operationId": "list_offers_api_v1_reseller_offers_get",
+        "parameters": [
+          {
+            "name": "reseller_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reseller Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OfferOut"
+                  },
+                  "title": "Response List Offers Api V1 Reseller Offers Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "resellers"
+        ],
+        "summary": "Create Offer",
+        "operationId": "create_offer_api_v1_reseller_offers_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reseller-offers/{offer_id}": {
+      "put": {
+        "tags": [
+          "resellers"
+        ],
+        "summary": "Update Offer",
+        "operationId": "update_offer_api_v1_reseller_offers__offer_id__put",
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "resellers"
+        ],
+        "summary": "Delete Offer",
+        "operationId": "delete_offer_api_v1_reseller_offers__offer_id__delete",
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/resellers": {
       "get": {
         "tags": [
@@ -40757,6 +41166,24 @@
         ],
         "title": "ChatContactIn"
       },
+      "CheckIn": {
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "default": 200
+          },
+          "only_printed": {
+            "type": "boolean",
+            "title": "Only Printed",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "CheckIn"
+      },
       "ChildOut": {
         "properties": {
           "id": {
@@ -41939,6 +42366,170 @@
           "billing_model"
         ],
         "title": "CommercialIn"
+      },
+      "CommissionRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "reseller_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Reseller Id"
+          },
+          "reseller_name": {
+            "type": "string",
+            "title": "Reseller Name"
+          },
+          "iccid": {
+            "type": "string",
+            "title": "Iccid"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "rate": {
+            "type": "string",
+            "title": "Rate"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "earned_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Earned At"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "reseller_id",
+          "reseller_name",
+          "iccid",
+          "plan_name",
+          "price",
+          "currency",
+          "kind",
+          "rate",
+          "amount",
+          "earned_at",
+          "status",
+          "paid_at"
+        ],
+        "title": "CommissionRow"
+      },
+      "CommissionTotals": {
+        "properties": {
+          "earned": {
+            "type": "string",
+            "title": "Earned",
+            "default": "0"
+          },
+          "paid": {
+            "type": "string",
+            "title": "Paid",
+            "default": "0"
+          },
+          "due": {
+            "type": "string",
+            "title": "Due",
+            "default": "0"
+          },
+          "owing": {
+            "type": "string",
+            "title": "Owing",
+            "default": "0"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "default": 0
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "title": "CommissionTotals"
+      },
+      "CommissionsOut": {
+        "properties": {
+          "totals": {
+            "$ref": "#/components/schemas/CommissionTotals"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CommissionRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "can_pay": {
+            "type": "boolean",
+            "title": "Can Pay"
+          }
+        },
+        "type": "object",
+        "required": [
+          "totals",
+          "items",
+          "can_pay"
+        ],
+        "title": "CommissionsOut"
       },
       "CompanyForm": {
         "properties": {
@@ -52247,6 +52838,83 @@
         ],
         "title": "ImportVersion"
       },
+      "InstallLine": {
+        "properties": {
+          "iccid": {
+            "type": "string",
+            "title": "Iccid"
+          },
+          "service_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Id"
+          },
+          "commission": {
+            "type": "string",
+            "title": "Commission"
+          }
+        },
+        "type": "object",
+        "required": [
+          "iccid",
+          "service_id",
+          "commission"
+        ],
+        "title": "InstallLine"
+      },
+      "InstalledIn": {
+        "properties": {
+          "iccids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10000,
+            "minItems": 1,
+            "title": "Iccids"
+          },
+          "confirm": {
+            "type": "boolean",
+            "title": "Confirm",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "iccids"
+        ],
+        "title": "InstalledIn"
+      },
+      "InstalledOut": {
+        "properties": {
+          "installed": {
+            "items": {
+              "$ref": "#/components/schemas/InstallLine"
+            },
+            "type": "array",
+            "title": "Installed"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems"
+          }
+        },
+        "type": "object",
+        "required": [
+          "installed",
+          "problems"
+        ],
+        "title": "InstalledOut"
+      },
       "IntentCount": {
         "properties": {
           "intent": {
@@ -57472,6 +58140,232 @@
         ],
         "title": "NowOut"
       },
+      "OfferIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "reseller_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reseller Id"
+          },
+          "plan_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Id"
+          },
+          "bundle_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bundle Id"
+          },
+          "area": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Area",
+            "default": ""
+          },
+          "iccids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 100000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iccids"
+          },
+          "bonus_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Bonus Pct"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "bonus_pct"
+        ],
+        "title": "OfferIn"
+      },
+      "OfferOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "reseller_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reseller Id"
+          },
+          "reseller_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reseller Name"
+          },
+          "bundle_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bundle Id"
+          },
+          "area": {
+            "type": "string",
+            "title": "Area"
+          },
+          "plan_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Name"
+          },
+          "iccids": {
+            "type": "integer",
+            "title": "Iccids"
+          },
+          "bonus_pct": {
+            "type": "string",
+            "title": "Bonus Pct"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "live": {
+            "type": "boolean",
+            "title": "Live"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "reseller_id",
+          "reseller_name",
+          "bundle_id",
+          "area",
+          "plan_name",
+          "iccids",
+          "bonus_pct",
+          "starts_at",
+          "ends_at",
+          "is_active",
+          "live"
+        ],
+        "title": "OfferOut"
+      },
       "OfflineCatalogue": {
         "properties": {
           "id": {
@@ -59992,6 +60886,37 @@
           "paid_orders"
         ],
         "title": "PayAccount"
+      },
+      "PayIn": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10000,
+            "title": "Ids"
+          },
+          "all_due": {
+            "type": "boolean",
+            "title": "All Due",
+            "default": false
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "title": "PayIn"
       },
       "PaymentIn": {
         "properties": {
@@ -83355,6 +84280,40 @@
           "currency"
         ],
         "title": "PreviewOut"
+      },
+      "app__modules__resellers__activity__CheckOut": {
+        "properties": {
+          "checked": {
+            "type": "integer",
+            "title": "Checked"
+          },
+          "installed": {
+            "items": {
+              "$ref": "#/components/schemas/InstallLine"
+            },
+            "type": "array",
+            "title": "Installed"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "no_api": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "No Api"
+          }
+        },
+        "type": "object",
+        "required": [
+          "checked",
+          "installed",
+          "failed",
+          "no_api"
+        ],
+        "title": "CheckOut"
       },
       "app__modules__service__public__RateIn": {
         "properties": {

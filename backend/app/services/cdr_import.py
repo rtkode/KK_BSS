@@ -427,6 +427,10 @@ def import_file(
         _read_into(db, c, f, data)
         f.status, f.imported_at = "imported", utcnow()
         db.flush()
+        # A reseller's voucher SIM seen in use is installed: its plan starts before rating.
+        from app.services import reseller_activation
+
+        reseller_activation.after_import(db, f.id)
         rating.after_import(db, f.id)
         sp.commit()
         if run is not None:

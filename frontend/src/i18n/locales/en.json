@@ -12821,5 +12821,53 @@
     },
     "dashTitle": "Your stock",
     "dashSubtitle": "The SIMs and plans the account above gives you to sell."
+  },
+  "resellerAct": {
+    "check": "Check installs with supplier",
+    "mark": "Mark installed",
+    "checked": "Checked {{n}} SIMs, {{installed}} newly installed.",
+    "noApi": "No supplier API for: {{names}}.",
+    "markHint": "Paste ICCIDs that the customer has installed. Each one's plan starts now (with any bonus offer) and commission is owed to the reseller.",
+    "markSure": "I confirm these SIMs are installed: their plans start and commission is owed",
+    "markGo": "Mark installed",
+    "marked": "{{n}} SIMs marked installed.",
+    "commission": "Commission",
+    "price": "Plan price",
+    "when": "Earned",
+    "none": "No commission yet. It is earned when a SIM with a plan is installed.",
+    "fixed": "fixed",
+    "payAll": "Mark {{amount}} paid",
+    "show": {
+      "all": "All",
+      "due": "Due",
+      "paid": "Paid"
+    },
+    "tot": {
+      "earned": "Earned",
+      "paid": "Paid",
+      "due": "Due to reseller",
+      "owing": "Owed to resellers below"
+    },
+    "status": {
+      "earned": "Due",
+      "paid": "Paid"
+    },
+    "offers": "Bonus offers",
+    "newOffer": "New bonus offer",
+    "noOffers": "No bonus offers. Give extra data on resellers' SIMs, for a reseller, a plan or a list of ICCIDs.",
+    "offerHint": "Extra data is added when a matching SIM is installed. If several offers match, the biggest one applies.",
+    "offerName": "Offer name",
+    "forReseller": "Reseller",
+    "forPlan": "Plan",
+    "everyReseller": "Every reseller",
+    "everyPlan": "Every plan",
+    "bonus": "Bonus data (%)",
+    "ends": "Ends on (optional)",
+    "onlyIccids": "Only these ICCIDs (optional)",
+    "active": "Offer is on",
+    "nIccids": "{{n}} ICCIDs",
+    "until": "until {{date}}",
+    "live": "Live",
+    "notLive": "Not live"
   }
 }

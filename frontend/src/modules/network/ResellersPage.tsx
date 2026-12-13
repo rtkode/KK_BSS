@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, call, type Schemas } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
+import { ResellerOffers } from "./ResellerActivity";
 import { useT } from "@/i18n";
 import { Alert, Button, Check, Field, Modal, SecretOnce, Select, Spinner, cx } from "@/ui";
 import { PartnerStatus, TierIcon } from "./partners";
@@ -133,6 +134,7 @@ export function ResellersPage() {
           )}
         </>
       )}
+      {can && items.length > 0 && <div className="mt-5"><ResellerOffers resellers={items} /></div>}
       {adding && list.data && <NewReseller parents={list.data.parents} onClose={() => setAdding(false)} />}
       {edit && <EditReseller row={edit} onClose={() => setEdit(null)} />}
     </>

@@ -13397,5 +13397,53 @@
     },
     "dashTitle": "Tu stock",
     "dashSubtitle": "Las SIM y los planes que la cuenta de arriba te da para vender."
+  },
+  "resellerAct": {
+    "check": "Comprobar instalaciones con el proveedor",
+    "mark": "Marcar instaladas",
+    "checked": "{{n}} SIM comprobadas, {{installed}} instaladas ahora.",
+    "noApi": "Sin API de proveedor para: {{names}}.",
+    "markHint": "Pega los ICCID que el cliente ha instalado. Su plan empieza ahora (con cualquier oferta de bonificación) y se debe comisión al revendedor.",
+    "markSure": "Confirmo que estas SIM están instaladas: sus planes empiezan y se debe comisión",
+    "markGo": "Marcar instaladas",
+    "marked": "{{n}} SIM marcadas como instaladas.",
+    "commission": "Comisión",
+    "price": "Precio del plan",
+    "when": "Ganada",
+    "none": "Aún no hay comisión. Se gana cuando se instala una SIM con plan.",
+    "fixed": "fija",
+    "payAll": "Marcar {{amount}} como pagado",
+    "show": {
+      "all": "Todas",
+      "due": "Pendientes",
+      "paid": "Pagadas"
+    },
+    "tot": {
+      "earned": "Ganado",
+      "paid": "Pagado",
+      "due": "Pendiente al revendedor",
+      "owing": "Debido a revendedores inferiores"
+    },
+    "status": {
+      "earned": "Pendiente",
+      "paid": "Pagada"
+    },
+    "offers": "Ofertas de bonificación",
+    "newOffer": "Nueva oferta de bonificación",
+    "noOffers": "Sin ofertas de bonificación. Da datos extra en las SIM de tus revendedores, para un revendedor, un plan o una lista de ICCID.",
+    "offerHint": "Los datos extra se añaden cuando se instala una SIM que coincide. Si coinciden varias ofertas, se aplica la mayor.",
+    "offerName": "Nombre de la oferta",
+    "forReseller": "Revendedor",
+    "forPlan": "Plan",
+    "everyReseller": "Todos los revendedores",
+    "everyPlan": "Todos los planes",
+    "bonus": "Datos extra (%)",
+    "ends": "Termina el (opcional)",
+    "onlyIccids": "Solo estos ICCID (opcional)",
+    "active": "Oferta activa",
+    "nIccids": "{{n}} ICCID",
+    "until": "hasta el {{date}}",
+    "live": "Activa",
+    "notLive": "No activa"
   }
 }
