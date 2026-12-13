@@ -13544,5 +13544,38 @@
       "net": "Neto"
     },
     "netHint": "Ingresos de planes menos costes de proveedor, datos extra, SIM y comisión en SIM instaladas"
+  },
+  "heldSims": {
+    "total": "Todas las SIM",
+    "withMe": "En esta cuenta",
+    "freeOf_one": "{count} sin vender",
+    "freeOf_other": "{count} sin vender",
+    "withResellers": "Con revendedores",
+    "resellers_one": "{count} revendedor",
+    "resellers_other": "{count} revendedores",
+    "installed": "Instaladas",
+    "otherCount_one": "{count} suspendida o terminada",
+    "otherCount_other": "{count} suspendidas o terminadas",
+    "byHolder": "Quién tiene el stock",
+    "ownCard": "{name} (stock propio)",
+    "via": "vía {name}",
+    "n": {
+      "free_one": "{count} libre",
+      "free_other": "{count} libres",
+      "ready_one": "{count} lista",
+      "ready_other": "{count} listas",
+      "printed_one": "{count} impresa",
+      "printed_other": "{count} impresas",
+      "active_one": "{count} instalada",
+      "active_other": "{count} instaladas"
+    },
+    "holder": "En manos de",
+    "everyone": "Todos",
+    "other": "Suspendidas / terminadas",
+    "ownTag": "Stock propio",
+    "shown_one": "{count} SIM",
+    "shown_other": "{count} SIM",
+    "title": "SIM",
+    "bySupplier": "Por proveedor"
   }
 }

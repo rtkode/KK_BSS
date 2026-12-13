@@ -12968,5 +12968,38 @@
       "net": "Net"
     },
     "netHint": "Plan revenue minus supplier, bonus, SIM and commission costs on installed SIMs"
+  },
+  "heldSims": {
+    "total": "All SIMs",
+    "withMe": "With this account",
+    "freeOf_one": "{count} not sold yet",
+    "freeOf_other": "{count} not sold yet",
+    "withResellers": "With resellers",
+    "resellers_one": "{count} reseller",
+    "resellers_other": "{count} resellers",
+    "installed": "Installed",
+    "otherCount_one": "{count} suspended or ended",
+    "otherCount_other": "{count} suspended or ended",
+    "byHolder": "Who holds the stock",
+    "ownCard": "{name} (own stock)",
+    "via": "via {name}",
+    "n": {
+      "free_one": "{count} free",
+      "free_other": "{count} free",
+      "ready_one": "{count} ready",
+      "ready_other": "{count} ready",
+      "printed_one": "{count} printed",
+      "printed_other": "{count} printed",
+      "active_one": "{count} installed",
+      "active_other": "{count} installed"
+    },
+    "holder": "Held by",
+    "everyone": "Everyone",
+    "other": "Suspended / ended",
+    "ownTag": "Own stock",
+    "shown_one": "{count} SIM",
+    "shown_other": "{count} SIMs",
+    "title": "SIMs",
+    "bySupplier": "By supplier"
   }
 }

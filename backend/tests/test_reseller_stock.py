@@ -381,3 +381,46 @@ def test_super_admin_gives_plans_and_sims_for_the_partner(admin: Session) -> Non
     assert n["acme"].get(f"{R}/{rid}/plans").json()["can_manage"]
     # The reseller itself doesn't give to itself.
     assert not n["vfs"].get(f"{R}/{rid}/plans").json()["can_manage"]
+
+
+def test_partner_stock_lists_sims_held_by_its_resellers(admin: Session) -> None:
+    n = _setup(admin)
+    acme, vfs, rid, bundle, acme_id = n["acme"], n["vfs"], n["rid"], n["bundle"], n["acme_id"]
+    [plan] = acme.post(
+        f"{R}/{rid}/plans", json={"items": [{"bundle_id": bundle, "area": "JP"}]}
+    ).json()["plans"]
+    acme.post(f"{R}/{rid}/stock/assign", json={"quantity": 4, "plan_id": plan["id"], "apply": True})
+    sub_id = vfs.post(R, json={"name": "VFS Airport", "email": "air@vfs.example.com"}).json()[
+        "reseller"
+    ]["id"]
+    [sp] = vfs.post(
+        f"{R}/{sub_id}/plans", json={"items": [{"bundle_id": bundle, "area": "JP"}]}
+    ).json()["plans"]
+    vfs.post(f"{R}/{sub_id}/stock/assign", json={"quantity": 1, "plan_id": sp["id"], "apply": True})
+
+    r = acme.get(f"{API}/partners/{acme_id}/sim-stock")
+    assert r.status_code == 200, r.text
+    out = r.json()
+    cards = {h["name"]: (h["own"], h["total"], h["free"], h["ready"]) for h in out["holders"]}
+    assert cards == {
+        "Acme": (True, 6, 6, 0),
+        "VFS": (False, 3, 0, 3),
+        "VFS Airport": (False, 1, 0, 1),
+    }
+    assert out["total"] == 10
+    tags = sorted(i["holder_name"] for i in out["items"])
+    assert tags.count("VFS") == 3 and tags.count("Acme") == 6
+    held = [i for i in out["items"] if i["holder_name"] == "VFS"]
+    assert {i["plan_name"] for i in held} == {"Japan 5 GB 4 days"}
+    one = acme.get(f"{API}/partners/{acme_id}/sim-stock", params={"holder": rid}).json()
+    assert one["total"] == 3
+    assert (
+        acme.get(
+            f"{API}/partners/{acme_id}/sim-stock", params={"holder": "own", "show": "ready"}
+        ).json()["total"]
+        == 0
+    )
+    # The reseller sees its own stock and the one below it, not the partner's.
+    mine = vfs.get(f"{API}/partners/{rid}/sim-stock").json()
+    assert [(h["name"], h["total"]) for h in mine["holders"]] == [("VFS", 3), ("VFS Airport", 1)]
+    assert vfs.get(f"{API}/partners/{acme_id}/sim-stock").status_code == 404

@@ -6675,6 +6675,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/partners/{tenant_id}/sim-stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Held Stock */
+        get: operations["held_stock_api_v1_partners__tenant_id__sim_stock_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/resellers/{tenant_id}/pnl": {
         parameters: {
             query?: never;
@@ -16202,6 +16219,40 @@ export interface components {
             /** Monitor Running */
             monitor_running: boolean;
         };
+        /** HeldSimRow */
+        HeldSimRow: {
+            /** Id */
+            id: string;
+            /** Iccid */
+            iccid: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Form Factor */
+            form_factor: string;
+            /** Status */
+            status: string;
+            /** State */
+            state: string;
+            /** Holder Id */
+            holder_id: string | null;
+            /** Holder Name */
+            holder_name: string;
+            /** Own */
+            own: boolean;
+            /** Plan Name */
+            plan_name: string | null;
+            /** Since */
+            since: string | null;
+        };
+        /** HeldStock */
+        HeldStock: {
+            /** Holders */
+            holders: components["schemas"]["HolderOut"][];
+            /** Items */
+            items: components["schemas"]["HeldSimRow"][];
+            /** Total */
+            total: number;
+        };
         /** HistoryItem */
         HistoryItem: {
             /** At */
@@ -16226,6 +16277,50 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** HolderOut */
+        HolderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Own */
+            own: boolean;
+            /** Parent Name */
+            parent_name: string | null;
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+            /**
+             * Free
+             * @default 0
+             */
+            free: number;
+            /**
+             * Ready
+             * @default 0
+             */
+            ready: number;
+            /**
+             * Printed
+             * @default 0
+             */
+            printed: number;
+            /**
+             * Active
+             * @default 0
+             */
+            active: number;
+            /**
+             * Other
+             * @default 0
+             */
+            other: number;
         };
         /**
          * Holding
@@ -39506,6 +39601,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    held_stock_api_v1_partners__tenant_id__sim_stock_get: {
+        parameters: {
+            query?: {
+                holder?: string | null;
+                show?: "all" | "free" | "ready" | "printed" | "active" | "other";
+                q?: string | null;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeldStock"];
+                };
             };
             /** @description Validation Error */
             422: {

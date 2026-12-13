@@ -26,6 +26,7 @@ import { PartnerInvoices } from "./PartnerInvoices";
 import { PartnerRatesPanel } from "./PartnerRatesPanel";
 import { HUB_GROUPS, PartnerHub } from "./PartnerHub";
 import { ResellerStock } from "./ResellerStock";
+import { HeldSims } from "./HeldSims";
 import { EditReseller } from "./ResellersPage";
 import { SignInPanel } from "./SignInPanel";
 import { AccountCustomers } from "@/modules/customers/CustomersPage";
@@ -449,6 +450,8 @@ function StockTab({ p, onSaved }: { p: Partner; onSaved: (p: Partner) => void })
         </div>
       ) : undefined}>
       <p className="-mt-1 mb-4 text-sm text-slate-500">{assigned.length ? t("partners.stock.intro") : t("partners.stock.noSuppliers")}</p>
+      <HeldSims tenantId={p.id} />
+      <p className="mb-2 mt-6 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("heldSims.bySupplier")}</p>
       {p.stock.length > 0 ? (
         <div className="-mx-6 overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">
@@ -479,9 +482,6 @@ function StockTab({ p, onSaved }: { p: Partner; onSaved: (p: Partner) => void })
           </table>
         </div>
       ) : <p className="rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">{t("partners.stock.empty")}</p>}
-      {total > 0 && (
-        <p className="mt-4 text-sm"><Link to={`/inventory?tab=sims&partner_id=${p.id}`} className="font-medium text-brand hover:underline">{t("partners.stock.seeSims", { count: total })}</Link></p>
-      )}
       {dialog && <StockDialog p={p} mode={dialog} onClose={() => setDialog(null)} onDone={(x) => { onSaved(x); setDialog(null); }} />}
     </Card>
   );
