@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDownToLine, ArrowUpFromLine, Ban, Coins, LayoutGrid, Lock, Pencil, Plus, Rocket, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Ban, Coins, Handshake, LayoutGrid, Lock, Pencil, Plus, Rocket, RotateCcw, Trash2 } from "lucide-react";
+import { useCan } from "@/app/access";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, call } from "@/api/client";
@@ -50,6 +51,7 @@ export function PartnerPage() {
   const q = usePartner(tenantId);
   const me = useMe().data;
   const p = q.data;
+  const canManageNetwork = useCan("tenants.manage");
   const onSaved = (x: Partner) => { qc.setQueryData(partnerKeys.one(x.id), x); void qc.invalidateQueries({ queryKey: partnerKeys.list }); void qc.invalidateQueries({ queryKey: keys.tenants }); };
   const setStatus = useMutation({
     mutationFn: (status: "active" | "suspended") => call(api.PATCH("/api/v1/tenants/{tenant_id}", { params: { path: { tenant_id: tenantId } }, body: { status } })),
@@ -71,6 +73,8 @@ export function PartnerPage() {
   if (!p) return null;
   const parentType = p.path.length > 1 ? undefined : null;
   const tier = p.type === "platform" ? "platform" : tierOf(p.type, p.parent_name && parentType === undefined ? guessParentType(p) : null);
+  // A partner (or reseller) that is active can take resellers below it; not the platform root.
+  const canAddReseller = canManageNetwork && p.status === "active" && p.type !== "platform";
   const tabs = TABS.filter((x) => (p.type !== "reseller" || RESELLER_TABS.has(x)) && (x !== "stock" || p.rights.allocate || p.stock.length > 0) && (x !== "access" && x !== "suppliers" && x !== "rates" ? true : p.type !== "platform") && (x !== "rates" || p.depth > 0) && (x !== "invoices" || (p.depth > 0 && p.type !== "platform")) && (x !== "usage" || p.type !== "platform") && (x !== "catalogues" || (p.type !== "platform" && !!me?.permissions.includes("catalogue.view"))) && (x !== "promotions" || (p.type !== "platform" && !!me?.permissions.includes("promo.view"))) && (x !== "storefront" || (p.type !== "platform" && !!me?.permissions.includes("storefront.view"))) && (x !== "customers" || (p.type !== "platform" && !!me?.permissions.includes("customers.view"))) && (x !== "payments" || (p.type !== "platform" && !!me?.permissions.includes("payments.view"))) && (x !== "wallet" || (p.type !== "platform" && p.profile?.billing_model === "wallet" && !!me?.permissions.includes("wallet.view"))) && (x !== "tokens" || (p.type !== "platform" && !!me?.permissions.includes("tokens.view"))));
   const tab: Tab = (tabs as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "overview";
   const pr = p.profile;
@@ -83,9 +87,10 @@ export function PartnerPage() {
       </nav>
       <PageHeader refresh title={p.name} icon={<PartnerLogo name={p.name} url={p.logo_url} tier={tier} className="size-12 rounded-2xl text-base sm:size-14" />}
         subtitle={[t(`partners.tier.${tier}`), pr.code, (pr.business_types ?? []).map((x) => t(`partners.segment.${x}`)).join(" + ") || null].filter(Boolean).join(" · ")}
-        actions={p.rights.manage || canViewAs(me, p.id, p.type) ? (
+        actions={p.rights.manage || canViewAs(me, p.id, p.type) || canAddReseller ? (
           <div className="flex flex-wrap gap-2">
             <ViewAsButton tenantId={p.id} tenantName={p.name} tenantType={p.type} />
+            {canAddReseller && <Button variant="secondary" data-testid="add-reseller" onClick={() => nav(`/resellers?new=1&parent=${p.id}`)}><Handshake className="size-4" />{t("resellers.add")}</Button>}
             {!p.rights.manage ? null : p.status === "onboarding" ? (
               <>
                 <Button variant="danger" onClick={() => setConfirm("discard")}><Trash2 className="size-4" />{t("partners.page.discard")}</Button>
@@ -574,11 +579,17 @@ function StockDialog({ p, mode, onClose, onDone }: { p: Partner; mode: "allocate
 function NetworkTab({ p }: { p: Partner }) {
   const t = useT();
   const nav = useNavigate();
+  const canAddReseller = useCan("tenants.manage") && p.status === "active";
   const cat = useCatalog();
   void cat;
   return (
     <Card title={t("partners.tabs.network")}
-      actions={p.rights.manage || p.depth === 0 ? <Button onClick={() => nav(`/network/new?parent=${p.id}`)}><Plus className="size-4" />{t("partners.page.addBelow")}</Button> : undefined}>
+      actions={p.rights.manage || p.depth === 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {canAddReseller && <Button variant="secondary" onClick={() => nav(`/resellers?new=1&parent=${p.id}`)}><Handshake className="size-4" />{t("resellers.add")}</Button>}
+          {p.type !== "reseller" && <Button onClick={() => nav(`/network/new?parent=${p.id}`)}><Plus className="size-4" />{t("partners.page.addBelow")}</Button>}
+        </div>
+      ) : undefined}>
       {p.children.length === 0 ? (
         <p className="rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">{t("partners.page.noChildren")}</p>
       ) : (
