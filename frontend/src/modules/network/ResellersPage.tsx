@@ -106,7 +106,7 @@ export function ResellersPage() {
                     {shown.map((r) => (
                       <tr key={r.id} className="border-b border-slate-50 last:border-0 hover:bg-slate-50/60">
                         <td className="px-4 py-2.5">
-                          <Link to={`/network/${r.id}`} className="flex items-center gap-2.5" style={{ paddingLeft: `${(r.depth - 1) * 1.25}rem` }}>
+                          <Link to={`/network/${r.id}?tab=stock`} className="flex items-center gap-2.5" style={{ paddingLeft: `${(r.depth - 1) * 1.25}rem` }}>
                             {r.depth > 1 && <CornerDownRight className="size-3.5 shrink-0 text-slate-300" />}
                             <TierIcon tier="reseller" className="size-7" />
                             <span className="min-w-0">
@@ -205,7 +205,7 @@ function NewReseller({ parents, preset, onClose }: { parents: Parent[]; preset?:
               note={done.admin_emailed ? t("users.secretEmailed") : t("users.secretShare")} />
           )}
           <div className="flex justify-end gap-2">
-            <Link to={`/network/${done.reseller.id}`} className="inline-flex items-center rounded-xl px-4 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50">{t("resellers.open")}</Link>
+            <Link to={`/network/${done.reseller.id}?tab=stock`} className="inline-flex items-center rounded-xl px-4 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50">{t("resellers.open")}</Link>
             <Button onClick={onClose}>{t("common.done")}</Button>
           </div>
         </div>
