@@ -278,6 +278,8 @@
     "noMatch": "Nothing matches “{q}”.",
     "endSession": "End this session",
     "overview": "Overview",
+    "back": "Back",
+    "backTo": "Back to {name}",
     "addFirstPage": "Add a page…",
     "addFirstPageHint": "This module has no pages yet. Only Super Admins see it.",
     "action": "Action",

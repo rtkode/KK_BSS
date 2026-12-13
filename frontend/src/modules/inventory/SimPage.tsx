@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Copy, Eye, EyeOff, History, KeyRound, Pencil, Repeat, ShieldCheck, UserRound } from "lucide-react";
+import { Copy, Eye, EyeOff, History, KeyRound, Pencil, Repeat, ShieldCheck, UserRound } from "lucide-react";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -26,8 +26,7 @@ export function SimPage() {
 
   return (
     <>
-      <Link to="/inventory?tab=sims" className="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800"><ArrowLeft className="h-4 w-4" /> {t("inventory.detail.back")}</Link>
-      <PageHeader refresh
+      <PageHeader refresh back={{ to: "/inventory?tab=sims" }}
         title={s.iccid.replace(/(\d{4})(?=\d)/g, "$1 ")}
         subtitle={`${s.supplier_name} · ${t(`inventory.form.${s.form_factor}`)} · ${serviceName(s.service_type)} · ${t(`supply.types.${s.supply_type ?? "travel"}`)}`}
         actions={rights.manage && s.status !== "terminated" && (

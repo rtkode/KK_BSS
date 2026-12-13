@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { BackButton } from "@/app/BackButton";
 import {
   ArrowUpRight, BellRing, Bot, Clock, LayoutDashboard, Loader2, Mail, Play, Power, Settings2, Sparkles, Workflow, X,
   type LucideIcon,
@@ -61,6 +62,7 @@ function Header({ d, actions }: { d?: Overview; actions?: ReactNode }) {
   return (
     <div data-tour="page-header" className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
       <div data-tour="page-title" className="flex min-w-0 items-center gap-2.5" title={t("automation.agents.subtitle")}>
+        <BackButton />
         <span className="brand-tile flex size-9 shrink-0 items-center justify-center rounded-xl text-white"><Workflow className="size-[18px]" /></span>
         <h1 className="font-display text-xl leading-tight text-slate-900">{t("automation.agents.title")}</h1>
       </div>

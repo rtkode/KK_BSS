@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, CalendarClock, CircleAlert, Plus, Radio, Search, Ticket, TicketPercent } from "lucide-react";
+import { ArrowRight, CalendarClock, CircleAlert, Plus, Radio, Search, Ticket, TicketPercent } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/app/AdminLayout";
@@ -24,10 +24,7 @@ export function PromotionsPage() {
   if (tenantId) {
     return (
       <div>
-        <button type="button" onClick={() => setParams({})} className="mb-3 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800">
-          <ArrowLeft className="size-4" />{t("promos.dash.back")}
-        </button>
-        <PageHeader refresh title={picked?.name ?? t("promos.title")}
+        <PageHeader refresh back={{ to: "/promotions" }} title={picked?.name ?? t("promos.title")}
           icon={picked ? <PartnerLogo name={picked.name} url={picked.logo_url} className="size-12 rounded-2xl text-base" /> : undefined}
           subtitle={picked ? t(`catalogues.dash.tier.${tierOf(picked.type, picked.parent_type)}`) + (picked.parent_name ? ` · ${t("catalogues.dash.under", { name: picked.parent_name })}` : "") : undefined} />
         <AccountPromotions tenantId={tenantId} />

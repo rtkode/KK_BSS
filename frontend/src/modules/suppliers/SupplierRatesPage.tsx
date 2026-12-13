@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CalendarClock, FilePlus2, Globe2, Pencil, Plus, Search, Table2, Upload } from "lucide-react";
+import { CalendarClock, FilePlus2, Globe2, Pencil, Plus, Search, Table2, Upload } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, call } from "@/api/client";
@@ -119,8 +119,7 @@ export function SupplierRatesPage() {
 
   return (
     <>
-      <Link to={cameFromMaster ? "/suppliers/rates" : `/suppliers/${s.id}`} className="mb-3 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800"><ArrowLeft className="h-4 w-4" />{cameFromMaster ? t("suppliers.rateCards.master.back") : s.name}</Link>
-      <PageHeader refresh
+      <PageHeader refresh back={cameFromMaster ? { to: "/suppliers/rates" } : { to: `/suppliers/${s.id}`, label: s.name }}
         title={t("suppliers.rates.title", { name: s.short_name || s.name })}
         subtitle={t("suppliers.rates.subtitle")}
         actions={(
