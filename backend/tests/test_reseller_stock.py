@@ -424,3 +424,6 @@ def test_partner_stock_lists_sims_held_by_its_resellers(admin: Session) -> None:
     mine = vfs.get(f"{API}/partners/{rid}/sim-stock").json()
     assert [(h["name"], h["total"]) for h in mine["holders"]] == [("VFS", 3), ("VFS Airport", 1)]
     assert vfs.get(f"{API}/partners/{acme_id}/sim-stock").status_code == 404
+    # The partner hub's Resellers card.
+    hub = acme.get(f"{API}/partners/{acme_id}/hub").json()["resellers"]
+    assert hub == {"count": 2, "direct": 1, "sims": 4, "available": 4, "installed": 0}

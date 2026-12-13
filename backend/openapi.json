@@ -52989,6 +52989,39 @@
         ],
         "title": "HubPayments"
       },
+      "HubResellers": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "direct": {
+            "type": "integer",
+            "title": "Direct"
+          },
+          "sims": {
+            "type": "integer",
+            "title": "Sims"
+          },
+          "available": {
+            "type": "integer",
+            "title": "Available"
+          },
+          "installed": {
+            "type": "integer",
+            "title": "Installed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "direct",
+          "sims",
+          "available",
+          "installed"
+        ],
+        "title": "HubResellers"
+      },
       "HubShop": {
         "properties": {
           "exists": {
@@ -60764,6 +60797,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/HubInvoices"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resellers": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HubResellers"
               },
               {
                 "type": "null"

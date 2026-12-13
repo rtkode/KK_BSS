@@ -23,13 +23,16 @@ from app.models import (
     PartnerCatalogue,
     PartnerInvoice,
     Promotion,
+    SimCard,
     Storefront,
     StoreOrder,
     TenantPaymentGateway,
+    TenantType,
     TokenSettings,
     Wallet,
 )
 from app.models.base import utcnow
+from app.modules.resellers.held import resellers_of
 from app.services import storefronts as shops
 from app.services import wallets
 
@@ -94,6 +97,14 @@ class HubInvoices(BaseModel):
     drafts: int
 
 
+class HubResellers(BaseModel):
+    count: int  # resellers selling this account's stock (any depth through resellers)
+    direct: int  # straight below it
+    sims: int  # SIMs they hold
+    available: int  # of those, not installed or sold yet
+    installed: int
+
+
 class PartnerHub(BaseModel):
     catalogues: HubCount | None = None
     promotions: HubCount | None = None
@@ -103,6 +114,7 @@ class PartnerHub(BaseModel):
     wallet: HubWallet | None = None
     tokens: HubTokens | None = None
     invoices: HubInvoices | None = None
+    resellers: HubResellers | None = None
 
 
 @router.get("/{tenant_id}/hub", response_model=PartnerHub)
@@ -199,5 +211,24 @@ def partner_hub(tenant_id: uuid.UUID, db: DbDep, ctx: ViewCtx) -> PartnerHub:
             due=sum((r.total for r in rows if r.status == "issued"), Decimal(0)),
             currency=next((r.currency for r in rows), None),
             drafts=sum(r.status == "draft" for r in rows),
+        )  # fmt: skip
+    if can("tenants.view") and t.type is not TenantType.PLATFORM:
+        sellers = resellers_of(db, t)
+        ids = [r.id for r in sellers]
+        sims = available = installed = 0
+        for i in range(0, len(ids), 1000):
+            for st, inst, n in db.execute(
+                select(SimCard.status, SimCard.installed_at.is_not(None), func.count())
+                .where(SimCard.partner_id.in_(ids[i : i + 1000]))
+                .group_by(SimCard.status, SimCard.installed_at.is_not(None))
+            ):
+                sims += n
+                if inst or st in ("reserved", "assigned", "active"):
+                    installed += n
+                elif st == "available":
+                    available += n
+        out.resellers = HubResellers(
+            count=len(sellers), direct=sum(r.parent_id == t.id for r in sellers),
+            sims=sims, available=available, installed=installed,
         )  # fmt: skip
     return out

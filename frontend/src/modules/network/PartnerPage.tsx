@@ -24,7 +24,7 @@ import { useSupplierSave } from "./supplierRemoval";
 import { AccountUsagePanel } from "@/modules/usage/usage";
 import { PartnerInvoices } from "./PartnerInvoices";
 import { PartnerRatesPanel } from "./PartnerRatesPanel";
-import { HUB_GROUPS, PartnerHub } from "./PartnerHub";
+import { HUB_GROUPS, PartnerHub, usePartnerHub } from "./PartnerHub";
 import { ResellerStock } from "./ResellerStock";
 import { HeldSims } from "./HeldSims";
 import { EditReseller } from "./ResellersPage";
@@ -51,6 +51,7 @@ export function PartnerPage() {
   const { tenantId = "" } = useParams();
   const [params, setParams] = useSearchParams();
   const q = usePartner(tenantId);
+  const hubData = usePartnerHub(tenantId).data;
   const me = useMe().data;
   const p = q.data;
   const canManageNetwork = useCan("tenants.manage");
@@ -78,7 +79,7 @@ export function PartnerPage() {
   const tier = p.type === "platform" ? "platform" : tierOf(p.type, p.parent_name && parentType === undefined ? guessParentType(p) : null);
   // A partner (or reseller) that is active can take resellers below it; not the platform root.
   const canAddReseller = canManageNetwork && p.status === "active" && p.type !== "platform";
-  const tabs = TABS.filter((x) => (p.type !== "reseller" || RESELLER_TABS.has(x)) && (x !== "stock" || p.type === "reseller" || p.rights.allocate || p.stock.length > 0) && (x !== "access" && x !== "suppliers" && x !== "rates" ? true : p.type !== "platform") && (x !== "rates" || p.depth > 0) && (x !== "invoices" || (p.depth > 0 && p.type !== "platform")) && (x !== "usage" || p.type !== "platform") && (x !== "catalogues" || (p.type !== "platform" && !!me?.permissions.includes("catalogue.view"))) && (x !== "promotions" || (p.type !== "platform" && !!me?.permissions.includes("promo.view"))) && (x !== "storefront" || (p.type !== "platform" && !!me?.permissions.includes("storefront.view"))) && (x !== "customers" || (p.type !== "platform" && !!me?.permissions.includes("customers.view"))) && (x !== "payments" || (p.type !== "platform" && !!me?.permissions.includes("payments.view"))) && (x !== "wallet" || (p.type !== "platform" && p.profile?.billing_model === "wallet" && !!me?.permissions.includes("wallet.view"))) && (x !== "tokens" || (p.type !== "platform" && !!me?.permissions.includes("tokens.view"))));
+  const tabs = TABS.filter((x) => (p.type !== "reseller" || RESELLER_TABS.has(x)) && (x !== "stock" || p.type === "reseller" || p.rights.allocate || p.stock.length > 0 || (hubData?.resellers?.count ?? 0) > 0) && (x !== "access" && x !== "suppliers" && x !== "rates" ? true : p.type !== "platform") && (x !== "rates" || p.depth > 0) && (x !== "invoices" || (p.depth > 0 && p.type !== "platform")) && (x !== "usage" || p.type !== "platform") && (x !== "catalogues" || (p.type !== "platform" && !!me?.permissions.includes("catalogue.view"))) && (x !== "promotions" || (p.type !== "platform" && !!me?.permissions.includes("promo.view"))) && (x !== "storefront" || (p.type !== "platform" && !!me?.permissions.includes("storefront.view"))) && (x !== "customers" || (p.type !== "platform" && !!me?.permissions.includes("customers.view"))) && (x !== "payments" || (p.type !== "platform" && !!me?.permissions.includes("payments.view"))) && (x !== "wallet" || (p.type !== "platform" && p.profile?.billing_model === "wallet" && !!me?.permissions.includes("wallet.view"))) && (x !== "tokens" || (p.type !== "platform" && !!me?.permissions.includes("tokens.view"))));
   const tab: Tab = (tabs as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "overview";
   const pr = p.profile;
   const isReseller = p.type === "reseller";

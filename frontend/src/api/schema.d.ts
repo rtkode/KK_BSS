@@ -16418,6 +16418,19 @@ export interface components {
             /** Sales 30D */
             sales_30d: components["schemas"]["HubMoney"][];
         };
+        /** HubResellers */
+        HubResellers: {
+            /** Count */
+            count: number;
+            /** Direct */
+            direct: number;
+            /** Sims */
+            sims: number;
+            /** Available */
+            available: number;
+            /** Installed */
+            installed: number;
+        };
         /** HubShop */
         HubShop: {
             /** Exists */
@@ -18881,6 +18894,7 @@ export interface components {
             wallet?: components["schemas"]["HubWallet"] | null;
             tokens?: components["schemas"]["HubTokens"] | null;
             invoices?: components["schemas"]["HubInvoices"] | null;
+            resellers?: components["schemas"]["HubResellers"] | null;
         };
         /** PartnerKpis */
         PartnerKpis: {

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import {
-  Activity, ArrowRight, BadgePercent, BookOpen, Building2, CardSim, Coins, CreditCard, FileText, KeyRound, Network, Plus, ReceiptText,
+  Activity, ArrowRight, BadgePercent, BookOpen, Building2, CardSim, Coins, CreditCard, FileText, Handshake, KeyRound, Network, Plus, ReceiptText,
   ShieldCheck, Store, Truck, UserCog, Users, Wallet, type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -25,7 +25,7 @@ export function usePartnerHub(id: string) {
 /** The hub's widgets in the order they show, in three labelled rows. */
 export const HUB_GROUPS: { key: string; tabs: string[] }[] = [
   { key: "selling", tabs: ["catalogues", "promotions", "storefront", "customers", "payments", "tokens"] },
-  { key: "commercial", tabs: ["wallet", "rates", "invoices", "usage", "suppliers", "stock"] },
+  { key: "commercial", tabs: ["wallet", "rates", "invoices", "usage", "suppliers", "stock", "resellers"] },
   { key: "account", tabs: ["details", "access", "users", "network", "api"] },
 ];
 
@@ -42,6 +42,7 @@ const LOOK: Record<string, { icon: LucideIcon; hue: KpiHue }> = {
   usage: { icon: Activity, hue: "sky" },
   suppliers: { icon: Truck, hue: "orange" },
   stock: { icon: CardSim, hue: "sky" },
+  resellers: { icon: Handshake, hue: "amber" },
   details: { icon: Building2, hue: "indigo" },
   access: { icon: ShieldCheck, hue: "violet" },
   users: { icon: UserCog, hue: "blue" },
@@ -187,6 +188,14 @@ export function PartnerHub({ p, tabs, goTab }: { p: Partner; tabs: readonly stri
           value: usage ? fmtBytes(usage.usage.bytes_total) : "—",
           sub: usage ? t("usage.hubSub", { n: usage.usage.records }) : t("partners.hub.loading"),
         };
+      case "resellers": {
+        const r = h?.resellers;
+        return {
+          value: r ? fmt.num(r.count) : "—",
+          sub: !r ? t("partners.hub.loading") : r.count ? t("partners.hub.resellers.sub", { sims: fmt.num(r.sims), free: fmt.num(r.available) }) : t("partners.hub.resellers.none"),
+          action: can("tenants.manage") && p.status === "active" ? { label: t("resellers.add"), to: `/resellers?new=1&parent=${p.id}` } : undefined,
+        };
+      }
       default:
         return { value: "—", sub: "" };
     }
@@ -195,13 +204,13 @@ export function PartnerHub({ p, tabs, goTab }: { p: Partner; tabs: readonly stri
   return (
     <div className="space-y-6" data-tour="partner-hub">
       {HUB_GROUPS.map((g) => {
-        const items = g.tabs.filter((x) => tabs.includes(x));
+        const items = g.tabs.filter((x) => (x === "resellers" ? !!hub?.resellers && tabs.includes("stock") : tabs.includes(x)));
         if (!items.length) return null;
         return (
           <section key={g.key} aria-labelledby={`hub-${g.key}`}>
             <h2 id={`hub-${g.key}`} className="mb-2.5 px-0.5 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-slate-500">{t(`partners.tabGroups.${g.key}`)}</h2>
             <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-3 2xl:grid-cols-4">
-              {items.map((key) => <HubWidget key={key} tab={key} label={t(`partners.tabs.${key}`)} todo={todo[key] ?? 0} w={widget(key, hub)} open={() => goTab(key)} />)}
+              {items.map((key) => <HubWidget key={key} tab={key} label={t(`partners.tabs.${key}`)} todo={todo[key] ?? 0} w={widget(key, hub)} open={() => goTab(key === "resellers" ? "stock" : key)} />)}
             </div>
           </section>
         );

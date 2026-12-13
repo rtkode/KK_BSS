@@ -3861,7 +3861,8 @@
       "customers": "Clientes",
       "invoices": "Facturas",
       "usage": "Consumo",
-      "resellerOverview": "Centro del revendedor"
+      "resellerOverview": "Centro del revendedor",
+      "resellers": "Revendedores"
     },
     "page": {
       "continue": "Seguir con el alta",
@@ -4173,6 +4174,10 @@
         "due_other": "{count} facturas pendientes",
         "drafts_one": "{count} borrador por emitir",
         "drafts_other": "{count} borradores por emitir"
+      },
+      "resellers": {
+        "sub": "{sims} SIM con ellos · {free} disponibles",
+        "none": "Aún no hay revendedores"
       }
     },
     "across": {

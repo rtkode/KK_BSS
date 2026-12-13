@@ -60,7 +60,7 @@ class HeldStock(BaseModel):
     total: int
 
 
-def _resellers_of(db: Any, t: Tenant) -> list[Tenant]:
+def resellers_of(db: Any, t: Tenant) -> list[Tenant]:
     """Resellers selling t's stock: those below t through a chain of resellers only."""
     out: list[Tenant] = []
     level = [t.id]
@@ -128,7 +128,7 @@ def held_stock(
     size: int = Query(default=50, ge=1, le=500),
 ) -> HeldStock:
     t = tenant_in_scope(db, ctx, tenant_id)
-    resellers = _resellers_of(db, t)
+    resellers = resellers_of(db, t)
     names = {r.id: r.name for r in resellers}
     own_cond = (
         SimCard.partner_id.is_(None)

@@ -3586,7 +3586,8 @@
       "customers": "Customers",
       "invoices": "Invoices",
       "usage": "Usage",
-      "resellerOverview": "Reseller hub"
+      "resellerOverview": "Reseller hub",
+      "resellers": "Resellers"
     },
     "page": {
       "continue": "Continue setup",
@@ -3898,6 +3899,10 @@
         "due_other": "{count} invoices due",
         "drafts_one": "{count} draft to issue",
         "drafts_other": "{count} drafts to issue"
+      },
+      "resellers": {
+        "sub": "{sims} SIMs with them · {free} available",
+        "none": "No resellers yet"
       }
     },
     "across": {
