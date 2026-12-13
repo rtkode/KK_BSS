@@ -21627,6 +21627,120 @@
         }
       }
     },
+    "/api/v1/resellers/{tenant_id}/vouchers": {
+      "post": {
+        "tags": [
+          "resellers"
+        ],
+        "summary": "Print Vouchers",
+        "description": "Vouchers (activation code + plan) for a reseller's SIMs; marks them printed.",
+        "operationId": "print_vouchers_api_v1_resellers__tenant_id__vouchers_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoucherIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoucherSheet"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/resellers/{tenant_id}/vouchers/prints": {
+      "get": {
+        "tags": [
+          "resellers"
+        ],
+        "summary": "Voucher Prints",
+        "description": "Every run of printed vouchers for this reseller, newest first.",
+        "operationId": "voucher_prints_api_v1_resellers__tenant_id__vouchers_prints_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VoucherPrintRow"
+                  },
+                  "title": "Response Voucher Prints Api V1 Resellers  Tenant Id  Vouchers Prints Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/dashboard": {
       "get": {
         "tags": [
@@ -82209,6 +82323,336 @@
           "reason"
         ],
         "title": "VoidIn"
+      },
+      "Voucher": {
+        "properties": {
+          "iccid": {
+            "type": "string",
+            "title": "Iccid"
+          },
+          "activation_code": {
+            "type": "string",
+            "title": "Activation Code"
+          },
+          "smdp_address": {
+            "type": "string",
+            "title": "Smdp Address"
+          },
+          "matching_id": {
+            "type": "string",
+            "title": "Matching Id"
+          },
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "area_name": {
+            "type": "string",
+            "title": "Area Name"
+          },
+          "data": {
+            "type": "string",
+            "title": "Data"
+          },
+          "validity_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validity Days"
+          },
+          "service": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service"
+          },
+          "voice_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Minutes"
+          },
+          "sms_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sms Count"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "reprint": {
+            "type": "boolean",
+            "title": "Reprint"
+          }
+        },
+        "type": "object",
+        "required": [
+          "iccid",
+          "activation_code",
+          "smdp_address",
+          "matching_id",
+          "plan_name",
+          "area_name",
+          "data",
+          "validity_days",
+          "service",
+          "voice_minutes",
+          "sms_count",
+          "price",
+          "currency",
+          "reprint"
+        ],
+        "title": "Voucher"
+      },
+      "VoucherBrand": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color"
+          },
+          "support_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Support Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "logo_url",
+          "color",
+          "support_email"
+        ],
+        "title": "VoucherBrand"
+      },
+      "VoucherIn": {
+        "properties": {
+          "template": {
+            "type": "string",
+            "enum": [
+              "card",
+              "sheet",
+              "label"
+            ],
+            "title": "Template",
+            "default": "card"
+          },
+          "iccids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 2000,
+            "title": "Iccids"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan"
+          },
+          "count": {
+            "type": "integer",
+            "maximum": 2000.0,
+            "minimum": 1.0,
+            "title": "Count",
+            "default": 10
+          },
+          "reprint": {
+            "type": "boolean",
+            "title": "Reprint",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "VoucherIn"
+      },
+      "VoucherPrintRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "template": {
+            "type": "string",
+            "title": "Template"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "reprints": {
+            "type": "integer",
+            "title": "Reprints"
+          },
+          "printed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Printed By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "first_iccid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Iccid"
+          },
+          "last_iccid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Iccid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "template",
+          "count",
+          "reprints",
+          "printed_by",
+          "created_at",
+          "first_iccid",
+          "last_iccid"
+        ],
+        "title": "VoucherPrintRow"
+      },
+      "VoucherSheet": {
+        "properties": {
+          "print_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Print Id"
+          },
+          "template": {
+            "type": "string",
+            "title": "Template"
+          },
+          "reseller_name": {
+            "type": "string",
+            "title": "Reseller Name"
+          },
+          "brand": {
+            "$ref": "#/components/schemas/VoucherBrand"
+          },
+          "vouchers": {
+            "items": {
+              "$ref": "#/components/schemas/Voucher"
+            },
+            "type": "array",
+            "title": "Vouchers"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems"
+          }
+        },
+        "type": "object",
+        "required": [
+          "print_id",
+          "template",
+          "reseller_name",
+          "brand",
+          "vouchers",
+          "problems"
+        ],
+        "title": "VoucherSheet"
       },
       "WaAgentIn": {
         "properties": {

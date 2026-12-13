@@ -13445,5 +13445,44 @@
     "until": "hasta el {{date}}",
     "live": "Activa",
     "notLive": "No activa"
+  },
+  "vouchers": {
+    "title": "Imprimir vales",
+    "print": "Imprimir vales",
+    "printAgain": "Imprimir de nuevo",
+    "preparing": "Preparando vales…",
+    "printed": "{{n}} vales listos para imprimir.",
+    "template": "Plantilla",
+    "tpl": {
+      "card": "Tarjeta de bolsillo",
+      "sheet": "Vale de media página",
+      "label": "Etiqueta QR"
+    },
+    "tplHint": {
+      "card": "Tamaño tarjeta, 10 por hoja A4",
+      "sheet": "QR grande con pasos de instalación, 2 por hoja",
+      "label": "Etiqueta 62 × 29 mm para paquetes"
+    },
+    "how": {
+      "ready": "Siguientes SIM listas para imprimir",
+      "iccids": "Estos ICCID"
+    },
+    "count": "Cuántos ({{n}} listos)",
+    "reprint": "Volver a imprimir SIM ya impresas (reimpresión)",
+    "showPrice": "Mostrar el precio del plan",
+    "note": "Al imprimir se muestra el código de activación de cada SIM. Cada impresión queda registrada. El plan empieza cuando el cliente instala la eSIM, no al imprimirla.",
+    "runs": "Vales impresos",
+    "runN": "{{n}} vales",
+    "reprintsN": "{{n}} reimpresiones",
+    "days": "{{n}} días",
+    "callsTexts": "{{min}} min · {{sms}} SMS",
+    "code": "Código de activación",
+    "scan": "Escanea con la cámara del móvil para instalar esta eSIM.",
+    "step1": "Conéctate a una red Wi-Fi.",
+    "step2": "Abre Ajustes > Datos móviles (o Conexiones) > Añadir eSIM.",
+    "step3": "Escanea este código QR o introduce abajo la dirección SM-DP+ y el código de activación.",
+    "step4": "Activa la itinerancia de datos para esta eSIM al llegar.",
+    "help": "Ayuda: {{email}}",
+    "docTitle": "Vales · {{name}}"
   }
 }

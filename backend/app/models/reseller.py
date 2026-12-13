@@ -98,3 +98,26 @@ class ResellerOffer(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
     created_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
+
+
+class ResellerVoucherPrint(Base):
+    """One run of printed vouchers (QR codes) for a reseller's SIMs: who, when, which SIMs.
+
+    A SIM's first print sets sim_cards.printed_at; printing it again is a reprint, kept here
+    so both the reseller and the accounts above can see every copy that went out.
+    """
+
+    __tablename__ = "reseller_voucher_prints"
+
+    id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
+    reseller_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDBin, ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    # The account whose user printed (the reseller itself or one above it).
+    printed_by_tenant: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)
+    printed_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    template: Mapped[str] = mapped_column(String(20), nullable=False)
+    iccids: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    count: Mapped[int] = mapped_column(nullable=False, default=0)
+    reprints: Mapped[int] = mapped_column(nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)

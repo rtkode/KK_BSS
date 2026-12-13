@@ -275,3 +275,46 @@ def test_supplier_says_installed(admin: Session, monkeypatch: Any) -> None:
     monkeypatch.setattr(supplier_api, "run", lambda db, s, c, k, p, **kw: Out(p["iccid"]))
     r = acme.post(f"{R}/{rid}/sims/check", json={}).json()
     assert r["checked"] == 3 and [x["iccid"] for x in r["installed"]] == [first]
+
+
+def test_vouchers_print_ready_sims_once_and_reprint_on_request(admin: Session) -> None:
+    n = _setup(admin)
+    acme, vfs, rid, bundle = n["acme"], n["vfs"], n["rid"], n["bundle"]
+    [plan] = acme.post(
+        f"{R}/{rid}/plans", json={"items": [{"bundle_id": bundle, "area": "JP"}]}
+    ).json()["plans"]
+    acme.post(f"{R}/{rid}/stock/assign", json={"quantity": 3, "plan_id": plan["id"], "apply": True})
+    acme.post(f"{R}/{rid}/stock/assign", json={"quantity": 1, "apply": True})  # no plan
+    from app.services import sim_inventory
+
+    box = sim_inventory.crypto(admin.client.app.state.settings)  # type: ignore[attr-defined]
+    with _db(admin) as db:
+        for s in db.scalars(select(SimCard).where(SimCard.partner_id == uuid.UUID(rid))):
+            code = f"LPA:1$smdp.example.com${s.iccid[-6:]}"
+            s.secrets_enc, s.secret_fields = sim_inventory.seal(box, {"activation_code": code})
+        db.commit()
+
+    # The reseller prints its own vouchers: the ready SIMs only, with the QR code and plan.
+    r = vfs.post(f"{R}/{rid}/vouchers", json={"template": "sheet", "count": 5})
+    assert r.status_code == 200, r.text
+    sheet = r.json()
+    assert len(sheet["vouchers"]) == 3 and sheet["problems"], sheet
+    v = sheet["vouchers"][0]
+    assert v["activation_code"].startswith("LPA:1$") and v["matching_id"]
+    assert v["plan_name"] == "Japan 5 GB 4 days" and v["data"] == "5 GB" and not v["reprint"]
+    assert sheet["brand"]["name"] and sheet["reseller_name"] == "VFS"
+    tiles = vfs.get(f"{R}/{rid}/stock").json()["lines"][0]
+    assert tiles["printed"] == 3 and tiles["ready"] == 0, tiles
+
+    # Nothing left to print; a printed SIM again only as a reprint.
+    assert vfs.post(f"{R}/{rid}/vouchers", json={"count": 1}).json()["vouchers"] == []
+    again = vfs.post(f"{R}/{rid}/vouchers", json={"iccids": [v["iccid"]]}).json()
+    assert again["vouchers"] == [] and "printed before" in again["problems"][0]
+    again = acme.post(f"{R}/{rid}/vouchers", json={"iccids": [v["iccid"]], "reprint": True})
+    assert again.json()["vouchers"][0]["reprint"] is True
+
+    # Both see every run; another account can't print them.
+    runs = acme.get(f"{R}/{rid}/vouchers/prints").json()
+    assert [(x["count"], x["reprints"]) for x in runs] == [(1, 1), (3, 0)]
+    _, other = partner_with_admin(admin, "Other", modules=["inventory"])
+    assert other.post(f"{R}/{rid}/vouchers", json={"count": 1}).status_code == 404

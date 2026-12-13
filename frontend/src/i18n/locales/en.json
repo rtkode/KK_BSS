@@ -12869,5 +12869,44 @@
     "until": "until {{date}}",
     "live": "Live",
     "notLive": "Not live"
+  },
+  "vouchers": {
+    "title": "Print vouchers",
+    "print": "Print vouchers",
+    "printAgain": "Print again",
+    "preparing": "Preparing vouchers…",
+    "printed": "{{n}} vouchers ready to print.",
+    "template": "Template",
+    "tpl": {
+      "card": "Wallet card",
+      "sheet": "Half-page voucher",
+      "label": "QR label"
+    },
+    "tplHint": {
+      "card": "Credit-card size, 10 per A4 page",
+      "sheet": "Big QR with install steps, 2 per page",
+      "label": "Sticker 62 × 29 mm for packs"
+    },
+    "how": {
+      "ready": "Next SIMs ready to print",
+      "iccids": "These ICCIDs"
+    },
+    "count": "How many ({{n}} ready)",
+    "reprint": "Print again SIMs already printed (reprint)",
+    "showPrice": "Show the plan price",
+    "note": "Printing shows each SIM's activation code. Every print is logged. The plan starts when the customer installs the eSIM, not when it is printed.",
+    "runs": "Printed vouchers",
+    "runN": "{{n}} vouchers",
+    "reprintsN": "{{n}} reprints",
+    "days": "{{n}} days",
+    "callsTexts": "{{min}} min · {{sms}} SMS",
+    "code": "Activation code",
+    "scan": "Scan with your phone camera to install this eSIM.",
+    "step1": "Connect to Wi-Fi.",
+    "step2": "Open Settings > Mobile data (or Connections) > Add eSIM.",
+    "step3": "Scan this QR code, or enter the SM-DP+ address and activation code below.",
+    "step4": "Turn on data roaming for this eSIM when you arrive.",
+    "help": "Help: {{email}}",
+    "docTitle": "Vouchers · {{name}}"
   }
 }

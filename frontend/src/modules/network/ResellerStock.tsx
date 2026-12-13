@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CardSim, Link2, PackagePlus, Plus, Search, Tag, Trash2 } from "lucide-react";
+import { CardSim, Link2, PackagePlus, Plus, Printer, Search, Tag, Trash2 } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { api, call, type Schemas } from "@/api/client";
 import { InstallActions, ResellerCommissions } from "./ResellerActivity";
+import { PrintVouchers, VoucherPrints } from "./ResellerVouchers";
+import { useCan } from "@/app/access";
 import { useT } from "@/i18n";
 import { Alert, Button, Check, Field, Modal, Select, Spinner, cx } from "@/ui";
 
@@ -27,7 +29,8 @@ export function ResellerStock({ tenantId, own = false }: { tenantId: string; own
   const k = keys(tenantId);
   const plans = useQuery({ queryKey: k.plans, queryFn: () => call(api.GET("/api/v1/resellers/{tenant_id}/plans", { params: { path: { tenant_id: tenantId } } })) });
   const stock = useQuery({ queryKey: k.stock, queryFn: () => call(api.GET("/api/v1/resellers/{tenant_id}/stock", { params: { path: { tenant_id: tenantId } } })) });
-  const [dialog, setDialog] = useState<null | "plans" | "give" | "bind">(null);
+  const [dialog, setDialog] = useState<null | "plans" | "give" | "bind" | "print">(null);
+  const canPrint = useCan("inventory.view");
   const [show, setShow] = useState<Show>("all");
   const can = !!plans.data?.can_manage;
   const lines = stock.data?.lines ?? [];
@@ -49,7 +52,10 @@ export function ResellerStock({ tenantId, own = false }: { tenantId: string; own
         ))}
       </div>
 
-      <InstallActions tenantId={tenantId} canMark={can && !own} />
+      <div className="flex flex-wrap items-center gap-2">
+        {canPrint && <Button onClick={() => setDialog("print")}><Printer className="size-4" />{t("vouchers.print")}</Button>}
+        <InstallActions tenantId={tenantId} canMark={can && !own} />
+      </div>
 
       <section className="rounded-2xl border border-slate-200 bg-white" data-tour="reseller-plans">
         <header className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3">
@@ -94,9 +100,11 @@ export function ResellerStock({ tenantId, own = false }: { tenantId: string; own
       <SimList tenantId={tenantId} show={show} setShow={setShow} plans={plans.data.plans} />
 
       <ResellerCommissions tenantId={tenantId} />
+      {canPrint && <VoucherPrints tenantId={tenantId} />}
 
       {dialog === "plans" && <GivePlans tenantId={tenantId} have={plans.data.plans} onClose={() => setDialog(null)} />}
       {dialog === "give" && <GiveStock tenantId={tenantId} plans={plans.data.plans} pool={stock.data.pool} onClose={() => setDialog(null)} />}
+      {dialog === "print" && <PrintVouchers tenantId={tenantId} plans={plans.data.plans} ready={sum.ready} onClose={() => setDialog(null)} />}
       {dialog === "bind" && <BindPlan tenantId={tenantId} plans={plans.data.plans} onClose={() => setDialog(null)} />}
     </div>
   );

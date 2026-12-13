@@ -6824,6 +6824,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/resellers/{tenant_id}/vouchers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Print Vouchers
+         * @description Vouchers (activation code + plan) for a reseller's SIMs; marks them printed.
+         */
+        post: operations["print_vouchers_api_v1_resellers__tenant_id__vouchers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resellers/{tenant_id}/vouchers/prints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Voucher Prints
+         * @description Every run of printed vouchers for this reseller, newest first.
+         */
+        get: operations["voucher_prints_api_v1_resellers__tenant_id__vouchers_prints_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboard": {
         parameters: {
             query?: never;
@@ -25318,6 +25358,107 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** Voucher */
+        Voucher: {
+            /** Iccid */
+            iccid: string;
+            /** Activation Code */
+            activation_code: string;
+            /** Smdp Address */
+            smdp_address: string;
+            /** Matching Id */
+            matching_id: string;
+            /** Plan Name */
+            plan_name: string;
+            /** Area Name */
+            area_name: string;
+            /** Data */
+            data: string;
+            /** Validity Days */
+            validity_days: number | null;
+            /** Service */
+            service: string | null;
+            /** Voice Minutes */
+            voice_minutes: number | null;
+            /** Sms Count */
+            sms_count: number | null;
+            /** Price */
+            price: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Reprint */
+            reprint: boolean;
+        };
+        /** VoucherBrand */
+        VoucherBrand: {
+            /** Name */
+            name: string;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Color */
+            color: string;
+            /** Support Email */
+            support_email: string | null;
+        };
+        /** VoucherIn */
+        VoucherIn: {
+            /**
+             * Template
+             * @default card
+             * @enum {string}
+             */
+            template: "card" | "sheet" | "label";
+            /** Iccids */
+            iccids?: string[];
+            /** Plan */
+            plan?: string | null;
+            /**
+             * Count
+             * @default 10
+             */
+            count: number;
+            /**
+             * Reprint
+             * @default false
+             */
+            reprint: boolean;
+        };
+        /** VoucherPrintRow */
+        VoucherPrintRow: {
+            /** Id */
+            id: string;
+            /** Template */
+            template: string;
+            /** Count */
+            count: number;
+            /** Reprints */
+            reprints: number;
+            /** Printed By */
+            printed_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** First Iccid */
+            first_iccid: string | null;
+            /** Last Iccid */
+            last_iccid: string | null;
+        };
+        /** VoucherSheet */
+        VoucherSheet: {
+            /** Print Id */
+            print_id: string | null;
+            /** Template */
+            template: string;
+            /** Reseller Name */
+            reseller_name: string;
+            brand: components["schemas"]["VoucherBrand"];
+            /** Vouchers */
+            vouchers: components["schemas"]["Voucher"][];
+            /** Problems */
+            problems: string[];
+        };
         /** WaAgentIn */
         WaAgentIn: {
             /** Name */
@@ -39422,6 +39563,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResellerMoveResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    print_vouchers_api_v1_resellers__tenant_id__vouchers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoucherIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoucherSheet"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    voucher_prints_api_v1_resellers__tenant_id__vouchers_prints_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoucherPrintRow"][];
                 };
             };
             /** @description Validation Error */
