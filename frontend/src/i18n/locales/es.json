@@ -12743,7 +12743,10 @@
     "basis": {
       "usage": "Por uso",
       "allowance": "Fija (planes)"
-    }
+    },
+    "cantMake": "Solo la cuenta directamente superior crea las facturas de este socio (necesita el permiso de tarifas). Aquí puedes consultarlas.",
+    "howTo": "Para facturar {month}: revisa el mes y el impuesto arriba, pulsa Crear factura, revisa el borrador (líneas por país y versión de tarifa) y luego Generar, Aprobar y Emitir. Se puede emitir desde el día 1 del mes siguiente.",
+    "askedDone": "{month} ya tiene la factura {number}: ábrela abajo."
   },
   "drafts": {
     "tray": "Trabajo en curso",
@@ -13044,7 +13047,12 @@
     "used": "Consumido",
     "none": "Sin consumo en este periodo.",
     "hubSub": "Últimos 30 días · {n} registros",
-    "fileUsage": "Consumo"
+    "fileUsage": "Consumo",
+    "invoice": {
+      "title": "Facturar este uso",
+      "hint": "Abre Facturas con el mes elegido. La factura valora cada registro a la tarifa del socio vigente en ese momento, más los cargos fijos de la tarifa.",
+      "go": "Crear factura"
+    }
   },
   "cdrFiles": {
     "title": "Archivos CDR",

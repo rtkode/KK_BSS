@@ -159,7 +159,7 @@ export function PartnerPage() {
       {tab === "suppliers" && <SuppliersTab p={p} onSaved={onSaved} />}
       {tab === "rates" && <PartnerRatesPanel p={p} />}
       {tab === "invoices" && <PartnerInvoices tenantId={p.id} name={p.name} />}
-      {tab === "usage" && <AccountUsagePanel tenantId={p.id} />}
+      {tab === "usage" && <AccountUsagePanel tenantId={p.id} onInvoice={tabs.includes("invoices") ? (m) => setParams({ tab: "invoices", month: m }, { replace: true }) : undefined} />}
       {tab === "catalogues" && <AccountCatalogues tenantId={p.id} embedded />}
       {tab === "promotions" && <AccountPromotions tenantId={p.id} />}
       {tab === "storefront" && <ShopPanels tenantId={p.id} />}

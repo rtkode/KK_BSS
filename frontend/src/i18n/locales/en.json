@@ -12168,7 +12168,10 @@
     "basis": {
       "usage": "Usage based",
       "allowance": "Fixed (plans)"
-    }
+    },
+    "cantMake": "Only the account straight above this partner makes its invoices (it needs the Rate cards right). You can read them here.",
+    "howTo": "To bill {month}: check the month and tax above, press Make invoice, review the draft (lines per country and rate card version), then Generate, Approve and Issue. Issuing opens on the 1st of the following month.",
+    "askedDone": "{month} already has invoice {number}: open it below."
   },
   "drafts": {
     "tray": "Work in progress",
@@ -12469,7 +12472,12 @@
     "used": "Used",
     "none": "No usage in this period.",
     "hubSub": "Last 30 days · {n} records",
-    "fileUsage": "Usage"
+    "fileUsage": "Usage",
+    "invoice": {
+      "title": "Bill this usage",
+      "hint": "Opens Invoices with the month picked. The invoice prices every record at the partner's rate card in force when it happened, plus the card's fixed charges.",
+      "go": "Make invoice"
+    }
   },
   "cdrFiles": {
     "title": "CDR files",

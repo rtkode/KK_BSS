@@ -93,9 +93,10 @@ function Invoices({ owner, name }: { owner: InvoiceOwner; name: string }) {
   const o = ops(owner);
   const [params, setParams] = useSearchParams();
   const open = params.get("invoice");
-  const setOpen = (id: string | null) => setParams((p) => { const n = new URLSearchParams(p); if (id) n.set("invoice", id); else n.delete("invoice"); return n; }, { replace: true });
+  const setOpen = (id: string | null) => setParams((p) => { const n = new URLSearchParams(p); if (id) n.set("invoice", id); else n.delete("invoice"); n.delete("month"); return n; }, { replace: true });
   const q = useQuery({ queryKey: o.key, queryFn: o.list });
-  const [month, setMonth] = useState("");
+  const asked = params.get("month") ?? "";
+  const [month, setMonth] = useState(asked);
   const [tax, setTax] = useState("");
   const make = useMutation({
     mutationFn: (m: string) => o.make(m, tax === "" ? null : Number(tax)),
@@ -106,7 +107,8 @@ function Invoices({ owner, name }: { owner: InvoiceOwner; name: string }) {
   const d = q.data;
   const sup = owner.kind === "supplier";
   const thisMonth = new Date().toISOString().slice(0, 7);
-  const pick = month || d.months_open.find((m) => m !== thisMonth) || d.months_open[0] || "";
+  const pick = (month && d.months_open.includes(month) ? month : "") || d.months_open.find((m) => m !== thisMonth) || d.months_open[0] || "";
+  const askedDone = asked && !d.months_open.includes(asked) ? d.invoices.find((i) => i.period_start.startsWith(asked) && i.status !== "cancelled") : undefined;
   const counted = d.invoices.filter((i) => i.status !== "cancelled" && i.status !== "void");
   const due = counted.filter((i) => OPEN.includes(i.status)).reduce((a, i) => a + i.balance, 0);
   const overdue = counted.some((i) => i.status === "overdue");
@@ -150,6 +152,12 @@ function Invoices({ owner, name }: { owner: InvoiceOwner; name: string }) {
           )}
         </div>
         {make.error && <div className="mb-3"><Alert>{make.error.message}</Alert></div>}
+        {!d.can_manage && <div className="mb-3"><Alert tone="info">{t("invoices.cantMake")}</Alert></div>}
+        {d.can_manage && asked && !open && (
+          <div className="mb-3"><Alert tone="info">{askedDone
+            ? t("invoices.askedDone", { month: fmtMonth(`${asked}-01`), number: askedDone.number ?? t("invoices.draftNumber") })
+            : t("invoices.howTo", { month: fmtMonth(`${asked}-01`) })}</Alert></div>
+        )}
         <InvoiceTable rows={d.invoices} costs={!sup} onOpen={(i) => setOpen(i.id)} empty={t(sup ? "invoices.supplier.empty" : "invoices.partner.empty")} />
       </Card>
       {open && <InvoiceModal owner={owner} invoiceId={open} canManage={d.can_manage} onClose={() => setOpen(null)} />}

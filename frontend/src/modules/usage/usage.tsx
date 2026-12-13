@@ -1,9 +1,9 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Activity, Globe2, MessageSquare, Phone, Wifi } from "lucide-react";
+import { Activity, FileText, Globe2, MessageSquare, Phone, Wifi } from "lucide-react";
 import { useState } from "react";
 import { api, call, type Schemas } from "@/api/client";
 import { useT } from "@/i18n";
-import { Alert, Card, EmptyRow, Field, Spinner, cx, fmtDate } from "@/ui";
+import { Alert, Button, Card, EmptyRow, Field, Spinner, cx, fmtDate } from "@/ui";
 import { fmtBytes } from "@/modules/suppliers/cdr";
 
 export type Usage = Schemas["UsageOut"];
@@ -121,8 +121,9 @@ export function useAccountUsage(tenantId: string, from?: string, to?: string, en
 }
 
 /** Partner page > Usage: the account's usage and the accounts below it. */
-export function AccountUsagePanel({ tenantId }: { tenantId: string }) {
+export function AccountUsagePanel({ tenantId, onInvoice }: { tenantId: string; onInvoice?: (month: string) => void }) {
   const t = useT();
+  const [invMonth, setInvMonth] = useState(() => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return d.toISOString().slice(0, 7); });
   const [from, setFrom] = useState(monthAgo);
   const [to, setTo] = useState(() => day(new Date()));
   const q = useAccountUsage(tenantId, from, to);
@@ -135,6 +136,16 @@ export function AccountUsagePanel({ tenantId }: { tenantId: string }) {
         <div className="mt-4">
           {q.isPending ? <Spinner /> : q.error ? <Alert>{q.error.message}</Alert> : v && <UsageTiles u={v.usage} />}
         </div>
+        {onInvoice && (
+          <div className="mt-5 flex flex-wrap items-end gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
+            <div className="min-w-0 flex-1 text-sm text-emerald-900">
+              <div className="font-semibold">{t("usage.invoice.title")}</div>
+              <p className="text-xs text-emerald-800">{t("usage.invoice.hint")}</p>
+            </div>
+            <input type="month" value={invMonth} max={new Date().toISOString().slice(0, 7)} onChange={(e) => e.target.value && setInvMonth(e.target.value)} className="rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-sm" />
+            <Button onClick={() => onInvoice(invMonth)}><FileText className="size-4" />{t("usage.invoice.go")}</Button>
+          </div>
+        )}
       </Card>
       {v && v.accounts.length > 1 && (
         <Card title={t("usage.byAccount")}>
