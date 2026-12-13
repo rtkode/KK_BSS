@@ -64859,6 +64859,11 @@
               }
             ],
             "title": "Activated At"
+          },
+          "platform": {
+            "type": "boolean",
+            "title": "Platform",
+            "default": false
           }
         },
         "type": "object",

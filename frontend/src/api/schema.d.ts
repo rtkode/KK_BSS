@@ -20146,6 +20146,11 @@ export interface components {
             currency: string;
             /** Activated At */
             activated_at: string | null;
+            /**
+             * Platform
+             * @default false
+             */
+            platform: boolean;
         };
         /** RateCardSummary */
         RateCardSummary: {

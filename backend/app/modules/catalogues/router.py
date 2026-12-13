@@ -2,7 +2,8 @@
 
 A catalogue belongs to a partner, sub-partner or reseller and is costed from that account's
 active rate card (see app/models/catalogue.py and app/services/catalogues.py). The account
-itself and every account above it can see and change its catalogues; the platform has none.
+itself and every account above it can see and change its catalogues. The platform (super admin)
+has catalogues of its own too, costed from its suppliers' live rate cards (svc.platform_card).
 
 The base rates shown are the account's own prices (what it pays the account above), never the
 costs behind them. Costs are never taken from the browser: every save works them out again.
@@ -116,6 +117,8 @@ class RateCardRef(BaseModel):
     name: str | None
     currency: str
     activated_at: datetime | None
+    # The platform's rates: its suppliers' live rate cards, not a versioned card.
+    platform: bool = False
 
 
 class CatalogueSupplier(BaseModel):
@@ -391,8 +394,10 @@ def _f(v: Decimal | None) -> float | None:
 
 
 def _account(db: Session, ctx: SessionContext, tenant_id: uuid.UUID | None) -> Tenant:
+    """The account whose catalogues are asked for, in the caller's reach. The platform's own
+    catalogues are only for the platform itself."""
     t = tenant_in_scope(db, ctx, tenant_id)
-    if t.type is TenantType.PLATFORM:
+    if t.type is TenantType.PLATFORM and t.id != ctx.user.tenant_id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
     return t
 
@@ -404,11 +409,12 @@ def _catalogue(db: Session, ctx: SessionContext, cid: str) -> tuple[PartnerCatal
     return c, _account(db, ctx, c.tenant_id)
 
 
-def _card_ref(card: PartnerRateCard | None) -> RateCardRef | None:
+def _card_ref(card: PartnerRateCard | svc.PlatformCard | None) -> RateCardRef | None:
     if card is None:
         return None
     return RateCardRef(id=card.id, version=card.version, name=card.name, currency=card.currency,
-                       activated_at=card.activated_at)  # fmt: skip
+                       activated_at=card.activated_at,
+                       platform=svc.is_platform_card(card))  # fmt: skip
 
 
 def _key(c: PartnerCatalogue) -> str:
@@ -898,9 +904,11 @@ def _check_live(c: PartnerCatalogue, rc: _Ctx, confirm: bool) -> None:
 # ---------------------------------------------------------------- accounts and rates
 
 
-def _card_label(card: PartnerRateCard | None) -> str | None:
+def _card_label(card: PartnerRateCard | svc.PlatformCard | None) -> str | None:
     if card is None:
         return None
+    if svc.is_platform_card(card):
+        return card.name
     return f"v{card.version}" + (f" · {card.name}" if card.name else "")
 
 
@@ -910,10 +918,15 @@ def accounts(db: DbDep, ctx: ViewCtx) -> list[AccountRow]:
     and every partner, sub-partner and reseller below it."""
     ids = partners.descendants(db, ctx.user.tenant_id, include_self=True)
     rows = list(db.scalars(select(Tenant).where(Tenant.id.in_(ids or [uuid.uuid4()]))))
-    rows = [t for t in rows if t.type is not TenantType.PLATFORM]
+    rows = [t for t in rows if t.type is not TenantType.PLATFORM or t.id == ctx.user.tenant_id]
     by_id = {t.id: t for t in db.scalars(select(Tenant).where(
         Tenant.id.in_({t.parent_id for t in rows if t.parent_id} or {uuid.uuid4()})))}  # fmt: skip
-    cards = pr.active_cards(db, [t.id for t in rows])
+    cards: dict[uuid.UUID, Any] = dict(pr.active_cards(db, [t.id for t in rows]))
+    for t in rows:
+        if t.type is TenantType.PLATFORM:
+            card = svc.active_rate_card(db, t.id)
+            if card is not None:
+                cards[t.id] = card
     ids_ = [t.id for t in rows] or [uuid.uuid4()]
     stats: dict[uuid.UUID, dict[str, Any]] = {}
     on_sale: dict[str, uuid.UUID] = {}
@@ -985,7 +998,8 @@ def list_all(db: DbDep, ctx: ViewCtx, tenant_id: uuid.UUID | None = None) -> Cat
             id=t.id, name=t.name, type=t.type.value, status=t.status,
             parent_name=parent.name if parent and parent.type is not TenantType.PLATFORM else None,
             own=t.id == ctx.user.tenant_id,
-            rate_card=f"v{rc.card.version}" if rc.card else None, catalogues=len(rows),
+            rate_card=_card_label(rc.card) if svc.is_platform_card(rc.card)
+            else f"v{rc.card.version}" if rc.card else None, catalogues=len(rows),
             logo_url=media_url(t.logo_file),
             killed=len(svc.list_catalogues(db, t.id, killed=True)),
         ),

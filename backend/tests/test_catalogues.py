@@ -193,7 +193,11 @@ def test_account_sees_its_own_catalogues_not_others(admin: Session) -> None:
     assert other.get(f"{API}/{c['id']}").status_code == 404
     assert other.get(API, params={"tenant_id": pid}).status_code == 404
     assert other.get(API).json()["rate_card"] is None  # its own: no card yet
-    assert admin.get(API).status_code == 404  # the platform has no catalogues
+    # The platform has catalogues of its own (tests/test_platform_catalogues.py), never shown
+    # to a partner.
+    own = admin.get(API).json()
+    assert own["account"]["type"] == "platform" and own["catalogues"] == []
+    assert other.get(API, params={"tenant_id": own["account"]["id"]}).status_code == 404
 
 
 def _regions(admin: Session, pid: str, sid: str) -> dict[str, str]:
