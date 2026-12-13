@@ -153,6 +153,18 @@ class SimCard(TimestampMixin, Base):
     terminated_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     status_changed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
 
+    # Resellers (services/reseller_stock.py): the plan bound to this SIM, started when the SIM is
+    # installed. plan_bundle_id is a CatalogueBundle of the account that gave the plan, plan_area
+    # its area ("" for a plan with one price). Kept on the SIM, not on an order, because a
+    # voucher SIM is sold by hand before anyone in the system knows the customer.
+    plan_bundle_id: Mapped[str | None] = mapped_column(SupplierId, nullable=True, index=True)
+    plan_area: Mapped[str] = mapped_column(String(40), nullable=False, default="")
+    plan_bound_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    # When the eSIM was installed on a device (the SIM then counts as active), and when its
+    # voucher was first printed.
+    installed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    printed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     extra: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     # Id of the row in the previous system, when it came from there.

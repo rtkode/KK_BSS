@@ -39,7 +39,7 @@ from app.models import (
     TenantType,
 )
 from app.models.catalogue import BUNDLE_SERVICES
-from app.services import audit, partners, supplier_offline
+from app.services import audit, partners, resellers, supplier_offline
 from app.services import catalogues as svc
 from app.services import partner_rates as pr
 from app.services import storefronts as shops
@@ -1309,6 +1309,10 @@ def create(
     body: CatalogueIn, db: DbDep, ctx: ManageCtx, meta: MetaDep, tenant_id: uuid.UUID | None = None
 ) -> CatalogueDetail:
     t = _account(db, ctx, tenant_id)
+    try:
+        resellers.refuse(t, "catalogues")
+    except resellers.ResellerRuleError as exc:
+        raise _bad(str(exc)) from None
     rc = _Ctx(db, t)
     c = PartnerCatalogue(tenant_id=t.id, status="draft", created_by=ctx.user.email,
                          updated_by=ctx.user.email, countries=[])  # fmt: skip

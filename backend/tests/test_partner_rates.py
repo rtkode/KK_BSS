@@ -254,7 +254,7 @@ def test_sub_partner_costs_come_from_the_parent_card(admin: Session) -> None:
     assert acme.get(f"{API}/{acme_id}/rate-cards").status_code == 403
     assert acme.get(f"{API}/{acme_id}").json()["rate_card"] is None
 
-    shop = make_tenant(acme, "Shop One", "reseller")["tenant"]
+    shop = make_tenant(acme, "Shop One")["tenant"]  # sub-partner: resellers have no rate card
     assert (
         acme.put(f"{API}/{shop['id']}/suppliers", json={"supplier_ids": [sid]}).status_code == 200
     )

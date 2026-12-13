@@ -41,7 +41,8 @@ export function NetworkPage() {
   });
   const pickView = (x: "cards" | "tree") => { setView(x); try { localStorage.setItem("partners.view", x); } catch { /* private mode */ } };
   const canManage = !!me?.permissions.includes("tenants.manage");
-  const root = useMemo(() => buildTree(list.data?.items ?? []), [list.data]);
+  // Resellers have their own page (/resellers); this one is partners and sub-partners.
+  const root = useMemo(() => buildTree((list.data?.items ?? []).filter((i) => i.type !== "reseller")), [list.data]);
   const countryName = (iso: string) => {
     const c = countries.data?.find((x) => x.iso2 === iso);
     return c ? names.country(c) : iso;

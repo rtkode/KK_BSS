@@ -60,6 +60,7 @@ from app.models.platform import (
     UserStatus,
 )
 from app.models.promotion import PromoCode, PromoRedemption, Promotion
+from app.models.reseller import ResellerPlan
 from app.models.s2p import S2PProfileCountry, S2PProfileSupplier, SimIccid
 from app.models.service import (
     CannedAnswer,
@@ -171,6 +172,7 @@ __all__ = [
     "PromoRedemption",
     "Promotion",
     "RatedCharge",
+    "ResellerPlan",
     "Role",
     "RolePermission",
     "S2PProfileCountry",

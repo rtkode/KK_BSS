@@ -21,7 +21,7 @@ _SLUG_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,98}[a-z0-9])?$")
 ALLOWED_CHILDREN: dict[TenantType, set[TenantType]] = {
     TenantType.PLATFORM: {TenantType.PARTNER, TenantType.RESELLER},
     TenantType.PARTNER: {TenantType.PARTNER, TenantType.RESELLER},  # partner -> sub-partner
-    TenantType.RESELLER: set(),
+    TenantType.RESELLER: {TenantType.RESELLER},  # resellers only ever have resellers below
 }
 
 

@@ -40,7 +40,7 @@ def _network(admin: Session) -> tuple[str, str, Session, str]:
                    charge_margin={"kind": "pct", "value": 20}, activate=True)  # fmt: skip
     ch = _charges(card)
     assert ch["esim_activation"]["cost"] == 0.5 and ch["esim_activation"]["price"] == 0.6
-    shop = make_tenant(acme, "Shop One", "reseller")["tenant"]
+    shop = make_tenant(acme, "Shop One")["tenant"]  # sub-partner: resellers have no rate card
     assert acme.put(f"{API}/{shop['id']}/suppliers",
                     json={"supplier_ids": [sid]}).status_code == 200  # fmt: skip
     return sid, acme_id, acme, shop["id"]

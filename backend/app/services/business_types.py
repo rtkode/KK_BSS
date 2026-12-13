@@ -24,7 +24,7 @@ from collections.abc import Iterable
 
 from sqlalchemy.orm import Session
 
-from app.models import TenantProfile
+from app.models import Tenant, TenantProfile, TenantType
 
 TOP = ("mvno", "travel")
 SECOND = ("mvne", "wholesale", "distributor", "enterprise")
@@ -86,5 +86,8 @@ def types_of(p: TenantProfile | None) -> list[str]:
 def storefront_allowed(db: Session, tenant_id: uuid.UUID) -> bool:
     """Whether the account may have its own shop: Retail is one of its business types. Accounts
     with no partner profile (the platform) aren't limited here."""
+    t = db.get(Tenant, tenant_id)
+    if t is not None and t.type is TenantType.RESELLER:
+        return False  # a reseller never has a shop of its own
     p = db.get(TenantProfile, tenant_id)
     return p is None or "retail" in types_of(p)

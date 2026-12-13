@@ -132,7 +132,7 @@ def test_partner_views_only_its_own_branch(admin: Session) -> None:
     me = acme.get(ME).json()
     assert me["tenant_type"] == "reseller" and me["view_as"]["tenant_name"] == "Shop One"
     assert set(me["permissions"]) <= acme_perms  # never more than the viewer holds
-    assert "tenants.manage" not in me["permissions"]  # a reseller admin has no network
+    assert "catalogue.manage" not in me["permissions"]  # a reseller makes no catalogues
     assert acme.post(f"{VIEW}/stop").status_code == 204
 
     # A partner whose people may not view as others can't start.

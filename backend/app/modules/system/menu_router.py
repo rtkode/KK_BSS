@@ -15,7 +15,7 @@ from sqlalchemy import select
 
 from app.core.catalog import PERMISSIONS
 from app.core.deps import CurrentDep, DbDep, MetaDep
-from app.models import MenuItem, Tenant
+from app.models import MenuItem, Tenant, TenantType
 from app.modules.system.database_router import AdminCtx
 from app.services import audit
 
@@ -29,10 +29,15 @@ PERMISSION_KEYS = frozenset(p.key for p in PERMISSIONS)
 BELOW_ONLY_ROUTES: dict[str, frozenset[str]] = {
     "/my-rate-card": frozenset({"tenants.view", "tenants.rates", "catalogue.view"}),
 }
+# Pages a reseller never gets, whatever rights it holds: it has no partners below it (only
+# resellers, on /resellers) and no rate card of its own.
+NOT_FOR_RESELLERS = frozenset({"/network", "/my-rate-card"})
 
 
-def _visible(m: MenuItem, perms: set[str], below: bool) -> bool:
+def _visible(m: MenuItem, perms: set[str], below: bool, reseller: bool = False) -> bool:
     if not m.is_active:
+        return False
+    if reseller and (m.route_path or "") in NOT_FOR_RESELLERS:
         return False
     any_of = BELOW_ONLY_ROUTES.get(m.route_path or "")
     if any_of is not None:
@@ -133,7 +138,8 @@ def my_menu(db: DbDep, ctx: CurrentDep) -> list[MenuModule]:
     Admin, who sees it marked `empty` so a module just added in Settings > Menu appears."""
     tenant = db.get(Tenant, ctx.user.tenant_id) if ctx.user.tenant_id else None
     below = tenant is not None and tenant.parent_id is not None
-    items = [m for m in _all(db) if _visible(m, ctx.permissions, below)]
+    reseller = tenant is not None and tenant.type is TenantType.RESELLER
+    items = [m for m in _all(db) if _visible(m, ctx.permissions, below, reseller)]
     pages: dict[uuid.UUID, list[MenuPage]] = {}
     for m in items:
         if m.parent_id is not None and m.route_path:

@@ -41,7 +41,7 @@ def _network(admin: Session) -> dict[str, Any]:
     a_id, a = partner_with_admin(admin, "Alpha")
     assert admin.put(f"{API}/{a_id}/suppliers", json={"supplier_ids": [sid]}).status_code == 200
     _create(admin, a_id, margin={"kind": "amount", "value": 0.0006}, activate=True)
-    b = make_tenant(a, "Beta", "reseller")["tenant"]
+    b = make_tenant(a, "Beta")["tenant"]  # a sub-partner: resellers have no rate card
     assert a.put(f"{API}/{b['id']}/suppliers", json={"supplier_ids": [sid]}).status_code == 200
     _create(a, b["id"], margin={"kind": "amount", "value": 0.0005}, activate=True)
     return {"sid": sid, "a": a_id, "a_s": a, "b": b["id"]}

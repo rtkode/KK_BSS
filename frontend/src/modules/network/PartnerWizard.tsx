@@ -9,7 +9,7 @@ import { PageHeader } from "@/app/AdminLayout";
 import { useCatalog } from "@/i18n/catalog";
 import { LANGUAGES, useT } from "@/i18n";
 import { Alert, Button, Card, Field, SecretOnce, Select, Spinner, cx } from "@/ui";
-import { BillingModelPicker, BillingTypePicker, type BillingType, BusinessTypeChips, BusinessTypePicker, NOT_FOR_RESELLERS, NoStorefrontTag, typesProblem } from "./BusinessTypes";
+import { BillingModelPicker, BillingTypePicker, type BillingType, BusinessTypeChips, BusinessTypePicker, NoStorefrontTag, typesProblem } from "./BusinessTypes";
 import { MarketsPicker, marketsSummary } from "./MarketsPicker";
 import { PartnerRatesPanel } from "./PartnerRatesPanel";
 import { useSupplierSave } from "./supplierRemoval";
@@ -193,6 +193,8 @@ function BasicsStep({ p, index, onNext, onBack }: { p: Partner | undefined; inde
   const [search] = useSearchParams();
   const [parentId, setParentId] = useState(p?.parent_id ?? search.get("parent") ?? "");
   const [type, setType] = useState<"partner" | "reseller">(p?.type === "reseller" ? "reseller" : "partner");
+  // Resellers are made on their own page (a name, a login and a commission), not in these steps.
+  const goReseller = useNavigate();
   const [f, setF] = useState({ name: v(p?.name), code: v(p?.profile.code), legal_name: v(p?.profile.legal_name) });
   const [types, setTypes] = useState<string[]>(p?.profile.business_types?.length ? p.profile.business_types : ["travel", "retail"]);
   const [closeShop, setCloseShop] = useState(false);
@@ -236,7 +238,7 @@ function BasicsStep({ p, index, onNext, onBack }: { p: Partner | undefined; inde
             <div className="grid gap-3 sm:grid-cols-2">
               <ChoiceCard on={type === "partner"} onClick={() => setType("partner")} icon={<Building2 className="size-5" />}
                 title={parent && parent.type === "partner" ? t("partners.tier.sub_partner") : t("partners.tier.partner")} text={t("partners.basics.partnerText")} />
-              <ChoiceCard on={type === "reseller"} onClick={() => { setType("reseller"); setTypes((x) => x.filter((k) => !NOT_FOR_RESELLERS.includes(k))); }}
+              <ChoiceCard on={type === "reseller"} onClick={() => goReseller("/resellers?new=1")}
                 icon={<Store className="size-5" />} title={t("partners.tier.reseller")} text={t("partners.basics.resellerText")} />
             </div>
           </>

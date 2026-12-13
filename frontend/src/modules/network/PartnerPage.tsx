@@ -24,6 +24,7 @@ import { AccountUsagePanel } from "@/modules/usage/usage";
 import { PartnerInvoices } from "./PartnerInvoices";
 import { PartnerRatesPanel } from "./PartnerRatesPanel";
 import { HUB_GROUPS, PartnerHub } from "./PartnerHub";
+import { ResellerStock } from "./ResellerStock";
 import { SignInPanel } from "./SignInPanel";
 import { AccountCustomers } from "@/modules/customers/CustomersPage";
 import { AccountCatalogues } from "@/modules/catalogues/CataloguesPage";
@@ -35,6 +36,8 @@ import { TokenPanel } from "@/modules/tokens/TokensPage";
 import { LayoutThumb } from "@/app/simple/LayoutThumb";
 import { LAYOUTS, type Layout } from "@/app/simple/simple";
 
+// A reseller sells its parent's plans: no suppliers, rate card, catalogues, shop, payments or billing.
+const RESELLER_TABS = new Set<string>(["overview", "details", "access", "usage", "stock", "network", "users"]);
 const TABS = ["overview", "details", "access", "suppliers", "rates", "invoices", "usage", "catalogues", "promotions", "storefront", "customers", "payments", "wallet", "tokens", "stock", "network", "users", "api"] as const;
 type Tab = (typeof TABS)[number];
 
@@ -68,7 +71,7 @@ export function PartnerPage() {
   if (!p) return null;
   const parentType = p.path.length > 1 ? undefined : null;
   const tier = p.type === "platform" ? "platform" : tierOf(p.type, p.parent_name && parentType === undefined ? guessParentType(p) : null);
-  const tabs = TABS.filter((x) => (x !== "stock" || p.rights.allocate || p.stock.length > 0) && (x !== "network" || p.type !== "reseller") && (x !== "access" && x !== "suppliers" && x !== "rates" ? true : p.type !== "platform") && (x !== "rates" || p.depth > 0) && (x !== "invoices" || (p.depth > 0 && p.type !== "platform")) && (x !== "usage" || p.type !== "platform") && (x !== "catalogues" || (p.type !== "platform" && !!me?.permissions.includes("catalogue.view"))) && (x !== "promotions" || (p.type !== "platform" && !!me?.permissions.includes("promo.view"))) && (x !== "storefront" || (p.type !== "platform" && !!me?.permissions.includes("storefront.view"))) && (x !== "customers" || (p.type !== "platform" && !!me?.permissions.includes("customers.view"))) && (x !== "payments" || (p.type !== "platform" && !!me?.permissions.includes("payments.view"))) && (x !== "wallet" || (p.type !== "platform" && p.profile?.billing_model === "wallet" && !!me?.permissions.includes("wallet.view"))) && (x !== "tokens" || (p.type !== "platform" && !!me?.permissions.includes("tokens.view"))));
+  const tabs = TABS.filter((x) => (p.type !== "reseller" || RESELLER_TABS.has(x)) && (x !== "stock" || p.rights.allocate || p.stock.length > 0) && (x !== "access" && x !== "suppliers" && x !== "rates" ? true : p.type !== "platform") && (x !== "rates" || p.depth > 0) && (x !== "invoices" || (p.depth > 0 && p.type !== "platform")) && (x !== "usage" || p.type !== "platform") && (x !== "catalogues" || (p.type !== "platform" && !!me?.permissions.includes("catalogue.view"))) && (x !== "promotions" || (p.type !== "platform" && !!me?.permissions.includes("promo.view"))) && (x !== "storefront" || (p.type !== "platform" && !!me?.permissions.includes("storefront.view"))) && (x !== "customers" || (p.type !== "platform" && !!me?.permissions.includes("customers.view"))) && (x !== "payments" || (p.type !== "platform" && !!me?.permissions.includes("payments.view"))) && (x !== "wallet" || (p.type !== "platform" && p.profile?.billing_model === "wallet" && !!me?.permissions.includes("wallet.view"))) && (x !== "tokens" || (p.type !== "platform" && !!me?.permissions.includes("tokens.view"))));
   const tab: Tab = (tabs as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "overview";
   const pr = p.profile;
 
@@ -167,7 +170,7 @@ export function PartnerPage() {
       {tab === "payments" && <PaymentSettings tenantId={p.id} />}
       {tab === "wallet" && <WalletPanel tenantId={p.id} />}
       {tab === "tokens" && <TokenPanel tenantId={p.id} />}
-      {tab === "stock" && <StockTab p={p} onSaved={onSaved} />}
+      {tab === "stock" && (p.type === "reseller" ? <ResellerStock tenantId={p.id} /> : <StockTab p={p} onSaved={onSaved} />)}
       {tab === "network" && <NetworkTab p={p} />}
       {tab === "users" && <SignInPanel className="mb-5" p={p} open />}
       {tab === "users" && <Card><UsersPanel tenantId={p.id} /></Card>}

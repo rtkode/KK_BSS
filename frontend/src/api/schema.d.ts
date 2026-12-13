@@ -6537,6 +6537,175 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/resellers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Resellers */
+        get: operations["list_resellers_api_v1_resellers_get"];
+        put?: never;
+        /**
+         * Create Reseller
+         * @description Create a reseller, active at once, with its admin user (emailed a temporary password).
+         */
+        post: operations["create_reseller_api_v1_resellers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resellers/{tenant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Reseller */
+        get: operations["get_reseller_api_v1_resellers__tenant_id__get"];
+        /** Update Reseller */
+        put: operations["update_reseller_api_v1_resellers__tenant_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resellers/{tenant_id}/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Plans */
+        get: operations["list_plans_api_v1_resellers__tenant_id__plans_get"];
+        put?: never;
+        /** Add Plans */
+        post: operations["add_plans_api_v1_resellers__tenant_id__plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resellers/{tenant_id}/plans/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plan Options
+         * @description The plans the caller can give this reseller: its catalogues' bundles in every area (a
+         *     reseller: the plans it was given).
+         */
+        get: operations["plan_options_api_v1_resellers__tenant_id__plans_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resellers/{tenant_id}/plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Plan */
+        delete: operations["remove_plan_api_v1_resellers__tenant_id__plans__plan_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resellers/{tenant_id}/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stock */
+        get: operations["stock_api_v1_resellers__tenant_id__stock_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resellers/{tenant_id}/sims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sims */
+        get: operations["sims_api_v1_resellers__tenant_id__sims_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resellers/{tenant_id}/stock/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assign
+         * @description Give the reseller free SIMs from the caller's stock (apply=false only counts).
+         */
+        post: operations["assign_api_v1_resellers__tenant_id__stock_assign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resellers/{tenant_id}/stock/bind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bind
+         * @description Put one of the reseller's plans on SIMs it holds (apply=false only counts).
+         */
+        post: operations["bind_api_v1_resellers__tenant_id__stock_bind_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboard": {
         parameters: {
             query?: never;
@@ -20275,6 +20444,331 @@ export interface components {
             ip: string | null;
             /** Error */
             error: string | null;
+        };
+        /** ResellerAssignIn */
+        ResellerAssignIn: {
+            /** Supplier Id */
+            supplier_id?: string | null;
+            /** Form Factor */
+            form_factor?: ("esim" | "psim") | null;
+            /** Quantity */
+            quantity?: number | null;
+            /** Iccids */
+            iccids?: string[];
+            /** Plan Id */
+            plan_id?: string | null;
+            /**
+             * Apply
+             * @default false
+             */
+            apply: boolean;
+        };
+        /** ResellerBindIn */
+        ResellerBindIn: {
+            /** Plan Id */
+            plan_id: string;
+            /** Quantity */
+            quantity?: number | null;
+            /** Iccids */
+            iccids?: string[];
+            /**
+             * Rebind
+             * @default false
+             */
+            rebind: boolean;
+            /**
+             * Apply
+             * @default false
+             */
+            apply: boolean;
+        };
+        /** ResellerCreate */
+        ResellerCreate: {
+            /** Name */
+            name: string;
+            /** Contact Name */
+            contact_name?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Commission Type */
+            commission_type?: ("percent" | "fixed") | null;
+            /** Commission Value */
+            commission_value?: number | string | null;
+            /** Parent Id */
+            parent_id?: string | null;
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /**
+             * Send Welcome
+             * @default true
+             */
+            send_welcome: boolean;
+        };
+        /** ResellerCreated */
+        ResellerCreated: {
+            reseller: components["schemas"]["ResellerRow"];
+            /** Admin Email */
+            admin_email: string | null;
+            /** Admin Temporary Password */
+            admin_temporary_password: string | null;
+            /** Admin Emailed */
+            admin_emailed: boolean;
+        };
+        /** ResellerIn */
+        ResellerIn: {
+            /** Name */
+            name: string;
+            /** Contact Name */
+            contact_name?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Commission Type */
+            commission_type?: ("percent" | "fixed") | null;
+            /** Commission Value */
+            commission_value?: number | string | null;
+        };
+        /** ResellerList */
+        ResellerList: {
+            /** Items */
+            items: components["schemas"]["ResellerRow"][];
+            /** Parents */
+            parents: components["schemas"]["ResellerParentOption"][];
+            /** Can Manage */
+            can_manage: boolean;
+        };
+        /** ResellerMoveResult */
+        ResellerMoveResult: {
+            /** Applied */
+            applied: boolean;
+            /** Matched */
+            matched: number;
+            /** Held */
+            held: number;
+            /** Problems */
+            problems: string[];
+        };
+        /** ResellerParentOption */
+        ResellerParentOption: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+        };
+        /** ResellerPlanKey */
+        ResellerPlanKey: {
+            /** Bundle Id */
+            bundle_id: string;
+            /**
+             * Area
+             * @default
+             */
+            area: string;
+        };
+        /** ResellerPlanOut */
+        ResellerPlanOut: {
+            /** Id */
+            id: string | null;
+            /** Bundle Id */
+            bundle_id: string;
+            /** Area */
+            area: string;
+            /** Area Name */
+            area_name: string;
+            /** Name */
+            name: string;
+            /** Catalogue Id */
+            catalogue_id: string;
+            /** Catalogue Name */
+            catalogue_name: string;
+            /** Supplier Id */
+            supplier_id: string | null;
+            /** Supplier Name */
+            supplier_name?: string | null;
+            /** Supply Type */
+            supply_type: string;
+            /** Service */
+            service: string;
+            /** Data Amount */
+            data_amount: string;
+            /** Data Unit */
+            data_unit: string;
+            /** Validity Days */
+            validity_days: number;
+            /** Voice Minutes */
+            voice_minutes: number | null;
+            /** Sms Count */
+            sms_count: number | null;
+            /** Price */
+            price: string | null;
+            /** Currency */
+            currency: string | null;
+            /**
+             * Sims Free
+             * @default 0
+             */
+            sims_free: number;
+            /**
+             * Sims Used
+             * @default 0
+             */
+            sims_used: number;
+        };
+        /** ResellerPlansIn */
+        ResellerPlansIn: {
+            /** Items */
+            items: components["schemas"]["ResellerPlanKey"][];
+        };
+        /** ResellerPlansOut */
+        ResellerPlansOut: {
+            /** Plans */
+            plans: components["schemas"]["ResellerPlanOut"][];
+            /** Can Manage */
+            can_manage: boolean;
+        };
+        /** ResellerPoolLine */
+        ResellerPoolLine: {
+            /** Supplier Id */
+            supplier_id: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Form Factor */
+            form_factor: string;
+            /** Supply Type */
+            supply_type: string;
+            /** Free */
+            free: number;
+        };
+        /** ResellerRow */
+        ResellerRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Code */
+            code: string | null;
+            /** Status */
+            status: string;
+            /** Parent Id */
+            parent_id: string | null;
+            /** Parent Name */
+            parent_name: string | null;
+            /** Depth */
+            depth: number;
+            /** Contact Name */
+            contact_name: string | null;
+            /** Email */
+            email: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Commission Type */
+            commission_type: ("percent" | "fixed") | null;
+            /** Commission Value */
+            commission_value: string | null;
+            /** Users */
+            users: number;
+            /** Resellers */
+            resellers: number;
+            stock: components["schemas"]["ResellerStockCounts"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ResellerSimPage */
+        ResellerSimPage: {
+            /** Items */
+            items: components["schemas"]["ResellerSimRow"][];
+            /** Total */
+            total: number;
+        };
+        /** ResellerSimRow */
+        ResellerSimRow: {
+            /** Id */
+            id: string;
+            /** Iccid */
+            iccid: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Form Factor */
+            form_factor: string;
+            /** Status */
+            status: string;
+            /** Plan Bundle Id */
+            plan_bundle_id: string | null;
+            /** Plan Area */
+            plan_area: string;
+            /** Plan Name */
+            plan_name: string | null;
+            /** Printed At */
+            printed_at: string | null;
+            /** Installed At */
+            installed_at: string | null;
+            /** Activated At */
+            activated_at: string | null;
+            /** Allocated At */
+            allocated_at: string | null;
+        };
+        /** ResellerStockCounts */
+        ResellerStockCounts: {
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+            /**
+             * Available
+             * @default 0
+             */
+            available: number;
+            /**
+             * In Use
+             * @default 0
+             */
+            in_use: number;
+        };
+        /** ResellerStockLineOut */
+        ResellerStockLineOut: {
+            /** Supplier Id */
+            supplier_id: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Form Factor */
+            form_factor: string;
+            /** Total */
+            total: number;
+            /** Free */
+            free: number;
+            /** Ready */
+            ready: number;
+            /** Printed */
+            printed: number;
+            /** Active */
+            active: number;
+            /** Other */
+            other: number;
+        };
+        /** ResellerStockOut */
+        ResellerStockOut: {
+            /** Lines */
+            lines: components["schemas"]["ResellerStockLineOut"][];
+            /** Pool */
+            pool: components["schemas"]["ResellerPoolLine"][];
+            /** Can Manage */
+            can_manage: boolean;
         };
         /** RestoreIn */
         RestoreIn: {
@@ -37961,6 +38455,392 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WithdrawResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_resellers_api_v1_resellers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellerList"];
+                };
+            };
+        };
+    };
+    create_reseller_api_v1_resellers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResellerCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellerCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_reseller_api_v1_resellers__tenant_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellerRow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_reseller_api_v1_resellers__tenant_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResellerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellerRow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_plans_api_v1_resellers__tenant_id__plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellerPlansOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_plans_api_v1_resellers__tenant_id__plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResellerPlansIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellerPlansOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_options_api_v1_resellers__tenant_id__plans_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellerPlanOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_plan_api_v1_resellers__tenant_id__plans__plan_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellerPlansOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stock_api_v1_resellers__tenant_id__stock_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellerStockOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sims_api_v1_resellers__tenant_id__sims_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                show?: "all" | "free" | "ready" | "printed" | "active";
+                plan?: string | null;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellerSimPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_api_v1_resellers__tenant_id__stock_assign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResellerAssignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellerMoveResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bind_api_v1_resellers__tenant_id__stock_bind_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResellerBindIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellerMoveResult"];
                 };
             };
             /** @description Validation Error */

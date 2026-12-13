@@ -46,7 +46,7 @@ from app.models import (
 )
 from app.models.base import utcnow
 from app.models.supplier_rate import CHARGES
-from app.services import audit, partners
+from app.services import audit, partners, resellers
 from app.services import charges as chg
 from app.services import partner_rates as pr
 from app.services import supplier_rates as svc
@@ -469,6 +469,9 @@ def create_card(
     """A new draft with a line for every country / network the chosen suppliers price today,
     selling at cost plus the starting margin on the chosen services."""
     t = _partner(db, ctx, tenant_id)
+    if resellers.is_reseller(t):
+        msg = "A reseller has no rate card: it sells its parent's plans."
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, [msg])
     try:
         rule = pr.clean_rule(form.margin.model_dump())
         charge_rule = pr.clean_rule(form.charge_margin.model_dump()) if form.charge_margin else None

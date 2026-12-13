@@ -17,6 +17,7 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import delete, func, insert, or_, select, update
 from sqlalchemy.orm import Session, aliased
@@ -43,6 +44,7 @@ from app.models import (
 )
 from app.models.supplier import new_id
 from app.services import business_types as btypes
+from app.services import resellers
 
 LEVELS = ("off", "view", "full")
 RANK = {"off": 0, "view": 1, "full": 2}
@@ -79,10 +81,14 @@ def ceiling(db: Session, tenant: Tenant) -> dict[str, str]:
     parent = db.get(Tenant, tenant.parent_id)
     if parent is not None and parent.type is TenantType.PLATFORM:
         return {
-            m.key: ("full" if m.key in catalog.AVAILABLE_MODULES else "off")
+            m.key: resellers.capped(m.key, "full") if tenant.type is TenantType.RESELLER
+            else ("full" if m.key in catalog.AVAILABLE_MODULES else "off")
             for m in catalog.MODULES
-        }
-    return levels(db, tenant.parent_id)
+        }  # fmt: skip
+    out = levels(db, tenant.parent_id)
+    if tenant.type is TenantType.RESELLER:
+        out = {k: resellers.capped(k, v) for k, v in out.items()}
+    return out
 
 
 def parts(db: Session, tenant_id: uuid.UUID) -> dict[str, bool]:
@@ -133,8 +139,8 @@ def set_levels(
         if level not in LEVELS:
             raise PartnerRuleError(f"Unknown access level: {level}.")
         m = known[key]
-        if key == "tenants" and tenant.type is TenantType.RESELLER:
-            level = "off"  # resellers have nobody below them
+        if tenant.type is TenantType.RESELLER:
+            level = resellers.capped(key, level)  # never more than a reseller can have
         if level != "off" and key not in catalog.AVAILABLE_MODULES:
             raise PartnerRuleError(f"{m.name} is not available yet.")
         if RANK[level] > RANK[cap.get(key, "off")]:
@@ -302,6 +308,12 @@ def checklist(db: Session, tenant: Tenant, p: TenantProfile | None) -> list[Chec
     lv = levels(db, tenant.id)
     inventory_on = lv.get("inventory", "off") != "off"
     has_suppliers = bool(assigned_supplier_ids(db, tenant.id))
+    if tenant.type is TenantType.RESELLER:
+        # No market, terms, suppliers or rate card: a reseller sells its parent's plans.
+        return [
+            CheckItem("basics", "basics", bool(p and p.code and tenant.name)),
+            CheckItem("admin", "contacts", bool(p and p.admin_email)),
+        ]
     return [
         CheckItem("basics", "basics", bool(p and p.code and tenant.name)),
         CheckItem("country", "market", bool(p and p.country_iso2)),
@@ -376,6 +388,8 @@ def onboarding(db: Session, tenant: Tenant, p: TenantProfile | None) -> list[Onb
     def req(key: str, stage: str, target: str) -> OnboardItem:
         return OnboardItem(key, stage, checks[key].ok, True, target)
 
+    if tenant.type is TenantType.RESELLER:
+        return _reseller_onboarding(db, tenant, live, req)
     items = [
         req("basics", "profile", "step:basics"),
         OnboardItem("logo", "profile", bool(tenant.logo_file), False, "step:basics"),
@@ -436,6 +450,22 @@ def onboarding(db: Session, tenant: Tenant, p: TenantProfile | None) -> list[Onb
         sims = db.scalar(select(SimCard.id).where(SimCard.partner_id == tenant.id).limit(1))
         items.append(OnboardItem("stock", "live", sims is not None, False, "tab:stock"))
     return items
+
+
+def _reseller_onboarding(db: Session, tenant: Tenant, live: bool, req: Any) -> list[OnboardItem]:
+    users = db.scalar(select(func.count()).where(User.tenant_id == tenant.id)) or 0
+    signed_in = db.scalar(
+        select(User.id).where(User.tenant_id == tenant.id, User.last_login_at.is_not(None)).limit(1)
+    )
+    sims = db.scalar(select(SimCard.id).where(SimCard.partner_id == tenant.id).limit(1))
+    return [
+        req("basics", "profile", "step:basics"),
+        req("admin", "profile", "step:contacts"),
+        OnboardItem("activated", "live", live, True, "step:review"),
+        OnboardItem("users", "live", users > 0, False, "tab:users"),
+        OnboardItem("signed_in", "live", signed_in is not None, False, "tab:users"),
+        OnboardItem("stock", "live", sims is not None, False, "tab:stock"),
+    ]
 
 
 # --- SIM stock -------------------------------------------------------------------------------
@@ -677,6 +707,8 @@ def withdraw(
                 .values(
                     partner_id=None if platform else taker.id,
                     allocated_at=None if platform else at,
+                    # A plan bound for a reseller doesn't follow the SIM back (nor its voucher).
+                    plan_bundle_id=None, plan_area="", plan_bound_at=None, printed_at=None,
                 )
             )
         note = f"Withdrawn from {partner.name} by {taker.name}"

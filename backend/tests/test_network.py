@@ -42,17 +42,19 @@ def test_partner_admin_sees_only_their_own_network(admin: Session) -> None:
     assert acme.get(f"{API}/tenants/{other['tenant']['id']}").status_code == 404
     assert admin.get(f"{API}/tenants/{reseller['tenant']['id']}").status_code == 200
 
-    # A reseller cannot have anything below it.
+    # A reseller can only have resellers below it, never partners.
     r = acme.post(
         f"{API}/tenants",
-        json={
-            "type": "reseller",
-            "name": "Nope",
-            "slug": "nope",
-            "parent_id": reseller["tenant"]["id"],
-        },
-    )
+        json={"type": "partner", "name": "Nope", "slug": "nope",
+              "parent_id": reseller["tenant"]["id"]},
+    )  # fmt: skip
     assert r.status_code == 422
+    r = acme.post(
+        f"{API}/tenants",
+        json={"type": "reseller", "name": "Sub Shop", "slug": "sub-shop",
+              "parent_id": reseller["tenant"]["id"]},
+    )  # fmt: skip
+    assert r.status_code == 201
 
 
 def test_cannot_suspend_or_rewire_own_account(admin: Session) -> None:
@@ -95,25 +97,28 @@ def test_modules_flow_down_and_switch_off_in_cascade(admin: Session) -> None:
     acme_id, acme = partner_with_admin(admin)
     shop = make_tenant(acme, "Shop", "reseller")["tenant"]
 
+    sub = make_tenant(acme, "Acme Sub")["tenant"]
+
     # Partner API is not on by default; the child cannot get it before the parent has it.
-    r = acme.put(f"{API}/tenants/{shop['id']}/modules/partner_api", json={"enabled": True})
+    r = acme.put(f"{API}/tenants/{sub['id']}/modules/partner_api", json={"enabled": True})
     assert r.status_code == 422
     r = admin.put(f"{API}/tenants/{acme_id}/modules/partner_api", json={"enabled": True})
     assert r.status_code == 200
-    r = acme.put(f"{API}/tenants/{shop['id']}/modules/partner_api", json={"enabled": True})
+    r = acme.put(f"{API}/tenants/{sub['id']}/modules/partner_api", json={"enabled": True})
     assert r.status_code == 200
 
-    # Resellers can never have a partner network; unbuilt modules can't be switched on.
-    r = acme.put(f"{API}/tenants/{shop['id']}/modules/tenants", json={"enabled": True})
+    # A reseller never gets modules outside its set (no Partner API); unbuilt ones never.
+    r = acme.put(f"{API}/tenants/{shop['id']}/modules/partner_api", json={"enabled": True})
     assert r.status_code == 422
     r = admin.put(f"{API}/tenants/{acme_id}/modules/orders", json={"enabled": True})
     assert r.status_code == 422
 
     # Switching off at the partner switches it off below too.
     admin.put(f"{API}/tenants/{acme_id}/modules/partner_api", json={"enabled": False})
-    mods = {m["key"]: m for m in admin.get(f"{API}/tenants/{shop['id']}").json()["modules"]}
+    mods = {m["key"]: m for m in admin.get(f"{API}/tenants/{sub['id']}").json()["modules"]}
     assert mods["partner_api"]["enabled"] is False
-    assert mods["tenants"]["available"] is False
+    mods = {m["key"]: m for m in admin.get(f"{API}/tenants/{shop['id']}").json()["modules"]}
+    assert mods["partner_api"]["available"] is False and mods["tenants"]["available"] is True
 
 
 def test_roles_cannot_exceed_what_the_granter_holds(admin: Session) -> None:

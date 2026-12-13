@@ -36,7 +36,7 @@ def _four_deep(admin: Session) -> dict[str, Any]:
     b, b_s = _child(a_s, "Bravo", "partner")
     assert a_s.put(f"{API}/{b}/suppliers", json={"supplier_ids": [sid]}).status_code == 200
     _create(a_s, b, margin={"kind": "amount", "value": 0.0005}, activate=True)
-    g, g_s = _child(b_s, "Gamma", "reseller")
+    g, g_s = _child(b_s, "Gamma", "partner")  # resellers have no rate card or invoices
     assert b_s.put(f"{API}/{g}/suppliers", json={"supplier_ids": [sid]}).status_code == 200
     _create(b_s, g, margin={"kind": "amount", "value": 0.0004}, activate=True)
     with _db(admin) as db:

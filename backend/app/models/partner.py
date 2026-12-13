@@ -74,6 +74,10 @@ class TenantProfile(TimestampMixin, Base):
     credit_limit: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
     payment_terms_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
     commission_pct: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
+    # Resellers: what they earn per activated SIM. percent (of the plan's price, commission_pct)
+    # or fixed (commission_amount, in the account's currency). None: no commission.
+    commission_type: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    commission_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 4), nullable=True)
     contract_start: Mapped[date | None] = mapped_column(Date, nullable=True)
     contract_end: Mapped[date | None] = mapped_column(Date, nullable=True)
 

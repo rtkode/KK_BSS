@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core import catalog
 from app.models import Branding, Module, Tenant, TenantModule, TenantStatus, TenantTree, TenantType
+from app.services import resellers
 from app.services.tenancy import TenantRuleError, create_tenant
 
 
@@ -87,7 +88,9 @@ def create_child(
     parent_on = enabled_modules(db, parent.id)
     core = {m.key for m in catalog.MODULES if m.is_core}
     if type is TenantType.RESELLER:
-        core.discard("tenants")  # resellers cannot have their own children
+        # A reseller gets its default set (resellers.RESELLER_MODULES), never more.
+        core = set(resellers.RESELLER_MODULES)
+        modules = {k for k in modules or set() if k in resellers.RESELLER_MODULES}
     # Core modules start on, unless the parent has had one switched off.
     wanted = (core & parent_on) | (modules or set())
     if bad := wanted - parent_on:
@@ -98,6 +101,8 @@ def create_child(
     }
     for m in db.scalars(select(Module.key)):
         above = parent_rows.get(m)
+        from_above = above is not None and parent.type is not TenantType.PLATFORM
+        inherited = above.access if from_above and above is not None else "full"
         db.add(
             TenantModule(
                 tenant_id=tenant.id,
@@ -105,14 +110,18 @@ def create_child(
                 enabled=m in wanted,
                 # Never more than the parent: a view-only module or a part switched off above
                 # starts the same way here.
-                access=above.access
-                if above is not None and parent.type is not TenantType.PLATFORM
-                else "full",
+                access=_child_access(type, m, inherited),
                 parts_off=list(above.parts_off) if above is not None and above.parts_off else None,
             )
         )
     db.flush()
     return tenant
+
+
+def _child_access(type: TenantType, key: str, level: str) -> str:
+    if type is TenantType.RESELLER:
+        return resellers.capped(key, level) if level != "off" else level
+    return level
 
 
 def set_module(db: Session, tenant: Tenant, module_key: str, enabled: bool) -> list[uuid.UUID]:
@@ -125,8 +134,8 @@ def set_module(db: Session, tenant: Tenant, module_key: str, enabled: bool) -> l
     if enabled:
         if module_key not in catalog.AVAILABLE_MODULES:
             raise ModuleRuleError("This module is not available yet.")
-        if module_key == "tenants" and tenant.type is TenantType.RESELLER:
-            raise ModuleRuleError("Resellers cannot have their own partner network.")
+        if tenant.type is TenantType.RESELLER and module_key not in resellers.RESELLER_MODULES:
+            raise ModuleRuleError("A reseller can't have this module.")
         if tenant.parent_id is not None and not module_enabled(db, tenant.parent_id, module_key):
             raise ModuleRuleError("Switch this module on for the parent first.")
         row = db.get(TenantModule, (tenant.id, module_key))

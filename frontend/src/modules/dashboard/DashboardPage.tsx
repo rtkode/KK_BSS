@@ -12,6 +12,7 @@ import { AutomationPanel } from "@/modules/automation/AutomationPanel";
 import { CommerceSection } from "./CommerceSection";
 import { DestinationRatesCard } from "./DestinationRatesCard";
 import { OpsDashboard } from "./OpsDashboard";
+import { ResellerHome } from "./ResellerHome";
 
 function greeting(d = new Date()) {
   const h = d.getHours();
@@ -31,7 +32,8 @@ export function DashboardPage() {
   return (
     <>
       {me && !ops && <div className="mb-8 flex items-start gap-3"><div className="min-w-0 max-w-xl flex-1"><WelcomeCard me={me} /></div><RefreshButton className="ml-auto" /></div>}
-      {me && !ops && <CommerceSection />}
+      {me && !ops && me.tenant_type !== "reseller" && <CommerceSection />}
+      {me?.tenant_type === "reseller" && <ResellerHome tenantId={me.tenant_id} />}
       {me && ops && <OpsDashboard me={me} />}
       {me?.tenant_type === "platform" && me.permissions.includes("suppliers.view") && <DestinationRatesCard />}
       {me?.permissions.includes("automation.view") && <AutomationPanel />}

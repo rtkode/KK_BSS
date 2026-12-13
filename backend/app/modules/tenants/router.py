@@ -22,7 +22,7 @@ from app.models import (
     User,
 )
 from app.models.base import utcnow
-from app.services import audit, iam, mail, tenants
+from app.services import audit, iam, mail, resellers, tenants
 from app.services.media import media_url
 from app.services.tenancy import TenantRuleError, ancestor_ids, can_access
 
@@ -140,7 +140,7 @@ def _modules(db: DbDep, t: Tenant) -> list[ModuleState]:
                 is_core=m.is_core,
                 enabled=m.key in on,
                 available=m.key in catalog.AVAILABLE_MODULES
-                and not (m.key == "tenants" and t.type is TenantType.RESELLER),
+                and (t.type is not TenantType.RESELLER or m.key in resellers.RESELLER_MODULES),
                 parent_enabled=True if parent_on is None else m.key in parent_on,
             )
         )

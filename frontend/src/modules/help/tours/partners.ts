@@ -172,3 +172,14 @@ export const myRateCard = pageTour({
     { id: "list", target: ['[data-tour="my-rates-list"]', ...BODY] },
   ],
 });
+
+/** Resellers: the accounts that sell this account's stock on commission. */
+export const resellers = pageTour({
+  id: "resellers", module: "partners", icon: Handshake, pages: ["/resellers"], need: ["tenants.view"],
+  at: { path: "/resellers" },
+  steps: [
+    { id: "kpis", target: '[data-tour="resellers-kpis"]', optional: true },
+    { id: "list", target: ['[data-tour="resellers-list"]', ...BODY] },
+    { id: "add", target: btn("resellers.add"), optional: true },
+  ],
+});

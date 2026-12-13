@@ -56,6 +56,7 @@ from app.services import (
     iam,
     partner_rates,
     partners,
+    resellers,
     supplier_offline,
     tenants,
     wallets,
@@ -675,7 +676,7 @@ def _detail(db: Session, ctx: SessionContext, t: Tenant) -> PartnerDetail:
             description=m.description,
             is_core=m.is_core,
             available=m.key in catalog.AVAILABLE_MODULES
-            and not (m.key == "tenants" and t.type is TenantType.RESELLER),
+            and (t.type is not TenantType.RESELLER or m.key in resellers.RESELLER_MODULES),
             level=lv.get(m.key, "off"),
             ceiling=cap.get(m.key, "off"),
             parts=[

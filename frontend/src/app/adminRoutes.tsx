@@ -47,6 +47,7 @@ import { PartnerPage } from "@/modules/network/PartnerPage";
 import { PartnerWizard } from "@/modules/network/PartnerWizard";
 import { PartnerRateCardPage } from "@/modules/network/PartnerRateCardPage";
 import { MyRateCardPage } from "@/modules/network/MyRateCardPage";
+import { ResellersPage } from "@/modules/network/ResellersPage";
 import { DatabasePage } from "@/modules/system/database/DatabasePage";
 import { SecurityPage } from "@/modules/system/SecurityPage";
 import { SettingsHomePage } from "@/modules/system/SettingsHomePage";
@@ -87,6 +88,7 @@ export const adminRoutes = (
     <Route path="view-as" element={<Need any={["tenants.view_as"]}><ViewAsPage /></Need>} />
     <Route path="audit" element={<Need any={["audit.view"]}><AuditPage /></Need>} />
     <Route path="network" element={<Need any={["tenants.view"]}><NetworkPage /></Need>} />
+    <Route path="resellers" element={<Need any={["tenants.view"]}><ResellersPage /></Need>} />
     <Route path="network/new" element={<Need any={["tenants.manage"]}><PartnerWizard /></Need>} />
     <Route path="network/:tenantId" element={<Need any={["tenants.view"]}><PartnerPage /></Need>} />
     <Route path="network/:tenantId/setup" element={<Need any={["tenants.manage"]}><PartnerWizard /></Need>} />

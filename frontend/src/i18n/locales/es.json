@@ -1687,7 +1687,8 @@
     "Invoices": "Facturas",
     "Invoices to the partners below you, from their rate cards and fixed charges, and the invoices you received": "Facturas a tus socios, según sus tarifas y cargos fijos, y las facturas que recibiste",
     "CDR files": "Archivos CDR",
-    "Usage files fetched from suppliers' sFTP servers": "Archivos de uso traídos de los servidores sFTP de los proveedores"
+    "Usage files fetched from suppliers' sFTP servers": "Archivos de uso traídos de los servidores sFTP de los proveedores",
+    "Resellers": "Revendedores"
   },
   "server": {
     "Unknown language.": "Idioma desconocido.",
@@ -9490,6 +9491,28 @@
             "body": "Una fila por sesión de datos, llamada o SMS, asociada a una SIM por ICCID, IMSI o MSISDN. Los que no tienen SIM deben revisarse antes de facturar."
           }
         }
+      },
+      "resellers": {
+        "title": "Revendedores",
+        "summary": "Las cuentas que venden tu stock a comisión.",
+        "steps": {
+          "intro": {
+            "title": "Revendedores",
+            "body": "Los revendedores venden tu stock de SIM y tus planes y ganan una comisión por cada SIM activada. Tienen acceso, pero no catálogos, tienda, pagos ni facturación propios."
+          },
+          "kpis": {
+            "title": "De un vistazo",
+            "body": "Cuántos revendedores tienes, cuántos están activos y las SIM que tienen y les quedan libres."
+          },
+          "list": {
+            "title": "Todos los revendedores",
+            "body": "Los revendedores de tus revendedores aparecen sangrados debajo. Abre uno para ver su stock y usuarios, o cambia su comisión con el lápiz."
+          },
+          "add": {
+            "title": "Añadir un revendedor",
+            "body": "Indica un nombre, el email con el que entra su administrador y la comisión. Queda activo al momento."
+          }
+        }
       }
     }
   },
@@ -13251,5 +13274,128 @@
     "all": "Todas las ventas",
     "ownShop": "Tu tienda",
     "startHere": "Empieza aquí"
+  },
+  "resellers": {
+    "title": "Revendedores",
+    "subtitle": "Cuentas que venden tu stock de SIM a comisión. Entran para ver el stock y los planes que les das; no tienen catálogos, tienda, pagos ni facturación propios.",
+    "add": "Añadir revendedor",
+    "new": "Nuevo revendedor",
+    "create": "Crear revendedor",
+    "edit": "Cambiar",
+    "editTitle": "Cambiar {{name}}",
+    "open": "Abrir revendedor",
+    "search": "Buscar por nombre, código, email o contacto",
+    "none": "Aún no hay revendedores",
+    "noneHint": "Un revendedor te ayuda a vender tu stock de SIM: le das SIM y planes, los vende y gana una comisión por cada SIM activada.",
+    "under": "Bajo {{name}}",
+    "stockSplit": "{{free}} libres · {{used}} en uso",
+    "created": "{{name}} está listo y puede entrar.",
+    "noCommission": "Sin comisión",
+    "percentOf": "{{value}} % del precio del plan",
+    "fixedPer": "{{value}} {{currency}} por SIM",
+    "kpi": {
+      "count": "Revendedores",
+      "active": "Activos",
+      "sims": "SIM en su poder",
+      "free": "SIM libres"
+    },
+    "col": {
+      "name": "Revendedor",
+      "contact": "Contacto",
+      "commission": "Comisión",
+      "stock": "SIM",
+      "users": "Usuarios",
+      "status": "Estado"
+    },
+    "form": {
+      "what": "Un revendedor vende tus planes y tu stock a comisión. Tiene acceso y un panel con el stock que le das, pero no catálogos, tienda, pagos ni facturación propios.",
+      "under": "Pertenece a",
+      "directly": "{{name}} (directamente bajo ti)",
+      "name": "Nombre",
+      "contact": "Persona de contacto",
+      "phone": "Teléfono",
+      "email": "Email de acceso",
+      "emailHint": "El primer administrador del revendedor entra con este email.",
+      "commission": "Comisión",
+      "commissionType": "Tipo",
+      "none": "Sin comisión",
+      "percent": "Porcentaje del precio del plan",
+      "fixed": "Importe fijo por SIM {{currency}}",
+      "percentValue": "Porcentaje",
+      "fixedValue": "Importe por SIM activada",
+      "commissionHint": "Se gana por cada SIM de su stock que se activa.",
+      "welcome": "Enviar ahora los datos de acceso"
+    }
+  },
+  "resellerStock": {
+    "myPlans": "Mis planes",
+    "plans": "Planes dados a este revendedor",
+    "givePlans": "Dar planes",
+    "givePlansHint": "Elige planes de tus catálogos. Un plan es un paquete en un país o región, al precio de tu catálogo. Para un plan solo para este revendedor (por ejemplo Japón 5 GB, 4 días), añade antes el paquete a uno de tus catálogos.",
+    "givePicked": "Dar {{n}} planes",
+    "noOptions": "No hay planes que dar: añade paquetes a tus catálogos primero.",
+    "noPlans": "Aún no hay planes. Da planes y luego vincúlalos a las SIM del revendedor.",
+    "noPlansOwn": "Aún no hay planes. La cuenta de arriba te los da.",
+    "bind": "Vincular un plan a SIM",
+    "bindHint": "El plan empieza en una SIM cuando la SIM se instala. Solo se pueden vincular SIM en stock.",
+    "rebind": "También SIM que llevan otro plan",
+    "bindN": "Vincular a {{n}} SIM",
+    "verbBind": "vinculadas",
+    "give": "Dar SIM",
+    "giveHint": "Las SIM pasan de tu stock libre a este revendedor. Vincula un plan ahora o más tarde.",
+    "giveN": "Dar {{n}} SIM",
+    "verbGive": "dadas",
+    "noPool": "No tienes SIM libres para dar.",
+    "from": "De tu stock",
+    "freeN": "{{n}} libres",
+    "withPlan": "Plan en estas SIM",
+    "noPlanYet": "Aún sin plan",
+    "check": "Comprobar",
+    "quantity": "Cuántas SIM",
+    "iccids": "ICCID (uno por línea o separados por comas)",
+    "by": {
+      "qty": "Un número",
+      "iccids": "ICCID pegados"
+    },
+    "wouldMove": "{{n}} SIM serán {{verb}} ({{of}} coinciden).",
+    "moved": "{{n}} SIM {{verb}}.",
+    "remove": "Quitar plan",
+    "removeAsk": "Sus {{n}} SIM libres pierden el plan.",
+    "planSims": "{{free}} SIM listas · {{used}} usadas",
+    "minutes": "{{n}} min",
+    "sms": "{{n}} SMS",
+    "bySupplier": "Stock por proveedor",
+    "searchIccid": "Buscar un ICCID",
+    "searchPlans": "Buscar",
+    "show": "Mostrar",
+    "plan": "Plan",
+    "anyPlan": "Todos los planes",
+    "noSims": "No hay SIM aquí.",
+    "prev": "Anterior",
+    "next": "Siguiente",
+    "col": {
+      "supplier": "Proveedor",
+      "state": "Estado",
+      "since": "Desde"
+    },
+    "tile": {
+      "total": "SIM en su poder",
+      "free": "Libres, sin plan",
+      "ready": "Listas para vender",
+      "printed": "Vale impreso",
+      "active": "Instaladas / en uso"
+    },
+    "state": {
+      "all": "Todas las SIM",
+      "free": "Libres, sin plan",
+      "ready": "Listas para vender",
+      "printed": "Vale impreso",
+      "active": "Instaladas",
+      "suspended": "Suspendidas",
+      "faulty": "Defectuosas",
+      "terminated": "Dadas de baja"
+    },
+    "dashTitle": "Tu stock",
+    "dashSubtitle": "Las SIM y los planes que la cuenta de arriba te da para vender."
   }
 }

@@ -9216,6 +9216,28 @@
             "body": "One row per data session, call or SMS, matched to a SIM by ICCID, IMSI or MSISDN. Unmatched ones need checking before billing."
           }
         }
+      },
+      "resellers": {
+        "title": "Resellers",
+        "summary": "The accounts that sell your stock on commission.",
+        "steps": {
+          "intro": {
+            "title": "Resellers",
+            "body": "Resellers sell your SIM stock and plans for you and earn a commission on every activated SIM. They have a sign-in, but no catalogues, shop, payments or billing of their own."
+          },
+          "kpis": {
+            "title": "At a glance",
+            "body": "How many resellers you have, how many are active, and the SIMs they hold and still have free."
+          },
+          "list": {
+            "title": "Every reseller",
+            "body": "Resellers of your resellers are shown indented under them. Open one to see its stock and users, or change its commission with the pencil."
+          },
+          "add": {
+            "title": "Add a reseller",
+            "body": "Give a name, the email its admin signs in with and the commission. It is active at once."
+          }
+        }
       }
     }
   },
@@ -12676,5 +12698,128 @@
     "all": "All sales",
     "ownShop": "Your shop",
     "startHere": "Start here"
+  },
+  "resellers": {
+    "title": "Resellers",
+    "subtitle": "Accounts that sell your SIM stock on commission. They sign in to see the stock and plans you give them; they have no catalogues, shop, payments or billing of their own.",
+    "add": "Add reseller",
+    "new": "New reseller",
+    "create": "Create reseller",
+    "edit": "Change",
+    "editTitle": "Change {{name}}",
+    "open": "Open reseller",
+    "search": "Search by name, code, email or contact",
+    "none": "No resellers yet",
+    "noneHint": "A reseller helps you sell your SIM stock: you give it SIMs and plans, it sells them and earns a commission on every SIM that is activated.",
+    "under": "Under {{name}}",
+    "stockSplit": "{{free}} free · {{used}} in use",
+    "created": "{{name}} is ready and can sign in.",
+    "noCommission": "No commission",
+    "percentOf": "{{value}} % of the plan price",
+    "fixedPer": "{{value}} {{currency}} per SIM",
+    "kpi": {
+      "count": "Resellers",
+      "active": "Active",
+      "sims": "SIMs held",
+      "free": "SIMs free"
+    },
+    "col": {
+      "name": "Reseller",
+      "contact": "Contact",
+      "commission": "Commission",
+      "stock": "SIMs",
+      "users": "Users",
+      "status": "Status"
+    },
+    "form": {
+      "what": "A reseller sells your plans and stock for you, on commission. It gets a sign-in and a dashboard of the stock you give it, but no catalogues, shop, payments or billing of its own.",
+      "under": "Belongs to",
+      "directly": "{{name}} (straight under you)",
+      "name": "Name",
+      "contact": "Contact person",
+      "phone": "Phone",
+      "email": "Sign-in email",
+      "emailHint": "The reseller's first admin signs in with this email.",
+      "commission": "Commission",
+      "commissionType": "Kind",
+      "none": "No commission",
+      "percent": "Percent of the plan price",
+      "fixed": "Fixed amount per SIM {{currency}}",
+      "percentValue": "Percent",
+      "fixedValue": "Amount per activated SIM",
+      "commissionHint": "Earned on every SIM of its stock that is activated.",
+      "welcome": "Email the sign-in details now"
+    }
+  },
+  "resellerStock": {
+    "myPlans": "My plans",
+    "plans": "Plans given to this reseller",
+    "givePlans": "Give plans",
+    "givePlansHint": "Pick plans from your catalogues. A plan is one bundle in one country or region, at your catalogue's price. For a plan made for this reseller only (say Japan 5 GB, 4 days), add the bundle to one of your catalogues first.",
+    "givePicked": "Give {{n}} plans",
+    "noOptions": "No plans to give: add bundles to your catalogues first.",
+    "noPlans": "No plans yet. Give plans, then bind them to the reseller's SIMs.",
+    "noPlansOwn": "No plans yet. The account above you gives you plans.",
+    "bind": "Bind a plan to SIMs",
+    "bindHint": "The plan starts on a SIM when the SIM is installed. Only SIMs still in stock can be bound.",
+    "rebind": "Also SIMs that carry another plan",
+    "bindN": "Bind to {{n}} SIMs",
+    "verbBind": "bound",
+    "give": "Give SIMs",
+    "giveHint": "SIMs move from your free stock to this reseller. Bind a plan now, or later.",
+    "giveN": "Give {{n}} SIMs",
+    "verbGive": "given",
+    "noPool": "You have no free SIMs to give.",
+    "from": "From your stock",
+    "freeN": "{{n}} free",
+    "withPlan": "Plan on these SIMs",
+    "noPlanYet": "No plan yet",
+    "check": "Check",
+    "quantity": "How many SIMs",
+    "iccids": "ICCIDs (one per line, or separated by commas)",
+    "by": {
+      "qty": "A number",
+      "iccids": "Pasted ICCIDs"
+    },
+    "wouldMove": "{{n}} SIMs will be {{verb}} ({{of}} match).",
+    "moved": "{{n}} SIMs {{verb}}.",
+    "remove": "Take plan away",
+    "removeAsk": "Its {{n}} free SIMs lose the plan.",
+    "planSims": "{{free}} SIMs ready · {{used}} used",
+    "minutes": "{{n}} min",
+    "sms": "{{n}} SMS",
+    "bySupplier": "Stock by supplier",
+    "searchIccid": "Search an ICCID",
+    "searchPlans": "Search",
+    "show": "Show",
+    "plan": "Plan",
+    "anyPlan": "Every plan",
+    "noSims": "No SIMs here.",
+    "prev": "Previous",
+    "next": "Next",
+    "col": {
+      "supplier": "Supplier",
+      "state": "State",
+      "since": "Since"
+    },
+    "tile": {
+      "total": "SIMs held",
+      "free": "Free, no plan",
+      "ready": "Ready to sell",
+      "printed": "Voucher printed",
+      "active": "Installed / in use"
+    },
+    "state": {
+      "all": "Every SIM",
+      "free": "Free, no plan",
+      "ready": "Ready to sell",
+      "printed": "Voucher printed",
+      "active": "Installed",
+      "suspended": "Suspended",
+      "faulty": "Faulty",
+      "terminated": "Terminated"
+    },
+    "dashTitle": "Your stock",
+    "dashSubtitle": "The SIMs and plans the account above gives you to sell."
   }
 }
