@@ -3559,6 +3559,13 @@
     "suppliers": {
       "none": "No suppliers available to give. Assign suppliers to the account above first.",
       "inventoryOff": "SIM inventory is off for this partner, so suppliers are optional. Switch it on in the Access step to give it SIM stock.",
+      "resellerId": "Reseller ID",
+      "resellerIdNone": "Not set at the supplier",
+      "resellerIdReset": "Use default",
+      "resellerIdInherited": "Same as the default. Change it to give this partner its own.",
+      "resellerIdNoneHelp": "The supplier has no reseller ID set. Type one for this partner if it has its own.",
+      "resellerIdOwn": "This partner's own. Default is {value}; the supplier's record is not changed.",
+      "resellerIdOwnNoDefault": "This partner's own. The supplier's record is not changed.",
       "stockLater": "SIM stock from these suppliers is given out on the partner's page, once it is set up.",
       "tabIntro": "Suppliers this partner can sell and receive SIM stock from. Its own partners can only be given suppliers from this list.",
       "removeNote": "Removing a supplier also removes it from every account below this partner.",

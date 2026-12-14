@@ -12,6 +12,7 @@ Every call is written to supplier_api_calls with the inputs and each HTTP exchan
 
 from __future__ import annotations
 
+import uuid
 from dataclasses import dataclass
 from typing import Any
 
@@ -153,8 +154,17 @@ def run(
     *,
     actor_email: str | None,
     source: str = "console",
+    tenant_id: uuid.UUID | None = None,
 ) -> CallOutcome:
+    """Run one operation. With tenant_id (working for that account), the account's own reseller
+    id at this supplier replaces the connection's (services/supplier_reseller.py)."""
     adapter = build(c, settings)
+    if adapter is not None and tenant_id is not None:
+        from app.services import supplier_reseller
+
+        rid = supplier_reseller.for_tenant(db, tenant_id, c.supplier_id)
+        if rid:
+            adapter.config.settings[supplier_reseller.SETTING] = rid
     if adapter is None:
         if operation == "test_connection":
             return _plain_check(db, c, actor_email, source)
@@ -248,8 +258,13 @@ def run_standard(
     *,
     environment: str = "production",
     actor_email: str | None = None,
+    tenant_id: uuid.UUID | None = None,
 ) -> CallOutcome:
     """Do a standard operation at a supplier, e.g. run_standard(db, s, id, "suspend",
-    {"subscriberId": 123}). Logged with source "system"."""
+    {"subscriberId": 123}). Logged with source "system". Pass the partner it is done for as
+    tenant_id so its own reseller id at the supplier is used."""
     c, key = connection_for(db, supplier_id, standard, environment=environment)
-    return run(db, settings, c, key, params, actor_email=actor_email, source="system")
+    return run(
+        db, settings, c, key, params, actor_email=actor_email, source="system",
+        tenant_id=tenant_id,
+    )  # fmt: skip

@@ -615,7 +615,15 @@ function AccessStep({ p, index, onNext, onBack }: StepProps) {
 
 // ---------------------------------------------------------------- 7 suppliers
 
-export function SupplierPicker({ p, value, onChange, disabled }: { p: Partner; value: Set<string>; onChange: (s: Set<string>) => void; disabled?: boolean }) {
+/** Reseller id per supplier as typed: the partner's own, else the one it would get (above / supplier). */
+export type ResellerIds = Record<string, string>;
+export const resellerIdsOf = (p: Partner): ResellerIds =>
+  Object.fromEntries(p.suppliers.map((s) => [s.id, s.reseller_id ?? s.reseller_id_default ?? ""]));
+
+export function SupplierPicker({ p, value, onChange, disabled, rids, onRids }: {
+  p: Partner; value: Set<string>; onChange: (s: Set<string>) => void; disabled?: boolean;
+  rids?: ResellerIds; onRids?: (r: ResellerIds) => void;
+}) {
   const t = useT();
   if (p.suppliers.length === 0) return <p className="rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">{t("partners.suppliers.none")}</p>;
   type Choice = Partner["suppliers"][number];
@@ -637,11 +645,44 @@ export function SupplierPicker({ p, value, onChange, disabled }: { p: Partner; v
     }
     onChange(n);
   };
+  // The partner's reseller id at a picked supplier: prefilled with the one above, can be changed
+  // for this partner only (the supplier master stays as it is).
+  const ridField = (s: Choice) => {
+    if (!rids || !value.has(s.id)) return null;
+    const v = rids[s.id] ?? "";
+    const def = s.reseller_id_default ?? "";
+    const changed = v.trim() !== def;
+    return (
+      <div className="rounded-b-xl border border-t-0 border-slate-200 bg-slate-50/70 px-4 pb-3 pt-2.5">
+        <label className="block text-xs font-medium text-slate-600" htmlFor={`rid-${s.id}`}>{t("partners.suppliers.resellerId")}</label>
+        <div className="mt-1 flex items-center gap-2">
+          <input id={`rid-${s.id}`} data-testid={`reseller-id-${s.code}`} value={v} disabled={disabled} maxLength={64}
+            placeholder={def || t("partners.suppliers.resellerIdNone")}
+            onChange={(e) => onRids?.({ ...rids, [s.id]: e.target.value })}
+            className="h-8 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 font-mono text-sm text-slate-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:bg-slate-100" />
+          {changed && !disabled && (
+            <button type="button" className="shrink-0 text-xs font-medium text-brand hover:underline" onClick={() => onRids?.({ ...rids, [s.id]: def })}>
+              {t("partners.suppliers.resellerIdReset")}
+            </button>
+          )}
+        </div>
+        <p className={cx("mt-1 text-[11px]", changed ? "text-amber-700" : "text-slate-500")}>
+          {changed
+            ? (def ? t("partners.suppliers.resellerIdOwn", { value: def }) : t("partners.suppliers.resellerIdOwnNoDefault"))
+            : (def ? t("partners.suppliers.resellerIdInherited") : t("partners.suppliers.resellerIdNoneHelp"))}
+        </p>
+      </div>
+    );
+  };
   const tile = (s: Choice, radio: boolean) => {
+    const field = ridField(s);
+    return <div key={s.id} className="flex flex-col">{button(s, radio, !!field)}{field}</div>;
+  };
+  const button = (s: Choice, radio: boolean, joined: boolean) => {
     const on = value.has(s.id);
     return (
       <button key={s.id} type="button" aria-pressed={on} disabled={disabled} onClick={() => toggle(s)}
-        className={cx("flex items-start gap-3 rounded-xl border px-4 py-3 text-left transition disabled:cursor-default",
+        className={cx("flex items-start gap-3 border px-4 py-3 text-left transition disabled:cursor-default", joined ? "rounded-t-xl" : "rounded-xl",
           on ? "border-brand bg-brand/5 ring-2 ring-brand/20" : "border-slate-200 bg-white hover:border-slate-300")}>
         <span className={cx("mt-0.5 grid size-5 shrink-0 place-items-center border", radio ? "rounded-full" : "rounded-md", on ? "border-brand bg-brand text-white" : "border-slate-300")}>
           {on && <CheckIcon className="size-3.5" />}
@@ -665,14 +706,14 @@ export function SupplierPicker({ p, value, onChange, disabled }: { p: Partner; v
       {plain.length > 0 && (
         <section>
           {groups.size > 0 && <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("partners.suppliers.networkSuppliers")}</h3>}
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{plain.map((s) => tile(s, false))}</div>
+          <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">{plain.map((s) => tile(s, false))}</div>
         </section>
       )}
       {[...groups.entries()].map(([id, g]) => (
         <section key={id}>
           <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("partners.suppliers.s2pGroup", { name: g.name })}</h3>
           <p className="mb-2 text-xs text-slate-500">{t("partners.suppliers.oneProfile")}</p>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{g.items.map((s) => tile(s, true))}</div>
+          <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">{g.items.map((s) => tile(s, true))}</div>
         </section>
       ))}
     </div>
@@ -682,8 +723,9 @@ export function SupplierPicker({ p, value, onChange, disabled }: { p: Partner; v
 function SuppliersStep({ p, index, onNext, onBack }: StepProps) {
   const t = useT();
   const [value, setValue] = useState<Set<string>>(() => new Set(p.suppliers.filter((s) => s.assigned).map((s) => s.id)));
+  const [rids, setRids] = useState<ResellerIds>(() => resellerIdsOf(p));
   const qc = useQueryClient();
-  const save = useSupplierSave(p, value, (saved) => {
+  const save = useSupplierSave(p, value, rids, (saved) => {
     qc.setQueryData(partnerKeys.one(saved.id), saved);
     void qc.invalidateQueries({ queryKey: partnerKeys.list });
     onNext();
@@ -693,7 +735,7 @@ function SuppliersStep({ p, index, onNext, onBack }: StepProps) {
     <StepCard title={t("partners.steps.suppliers.title")} intro={t("partners.steps.suppliers.intro")} onSubmit={save.start}
       footer={<Footer index={index} busy={save.busy} error={save.error} onBack={onBack} />}>
       {!inventory && <Alert tone="info">{t("partners.suppliers.inventoryOff")}</Alert>}
-      <SupplierPicker p={p} value={value} onChange={setValue} />
+      <SupplierPicker p={p} value={value} onChange={setValue} rids={rids} onRids={setRids} />
       <p className="text-xs text-slate-500">{t("partners.suppliers.stockLater")}</p>
       {save.dialog}
     </StepCard>
@@ -806,7 +848,7 @@ function ReviewStep({ p, index, onBack, goTo }: StepProps) {
       {block("contacts", [[t("partners.contacts.admin"), pr.admin_email ? `${pr.admin_name ?? ""} · ${pr.admin_email}` : ""],
         [t("partners.contacts.others"), pr.contacts.length ? String(pr.contacts.length) : ""]])}
       {block("access", [[t("partners.review.modules"), on.map((m) => `${cat.module(m.key, m.name)}${m.level === "view" ? ` (${t("partners.level.view")})` : ""}`).join(", ")]])}
-      {block("suppliers", [[t("partners.review.suppliers"), p.suppliers.filter((s) => s.assigned).map((s) => s.name).join(", ") || t("common.none")]])}
+      {block("suppliers", [[t("partners.review.suppliers"), p.suppliers.filter((s) => s.assigned).map((s) => (s.reseller_id ? `${s.name} (${t("partners.suppliers.resellerId")} ${s.reseller_id})` : s.name)).join(", ") || t("common.none")]])}
       {block("rates", [[t("partners.review.rateCard"), p.rate_card ? `v${p.rate_card.version}${p.rate_card.name ? ` · ${p.rate_card.name}` : ""} · ${t("prates.stat.linesN", { count: p.rate_card.lines })} · ${p.rate_card.currency}` : t("common.none")]])}
 
       <div data-tour="wizard-footer" className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur">

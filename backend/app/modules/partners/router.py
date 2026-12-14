@@ -58,6 +58,7 @@ from app.services import (
     partners,
     resellers,
     supplier_offline,
+    supplier_reseller,
     tenants,
     wallets,
 )
@@ -242,6 +243,11 @@ class SupplierChoice(BaseModel):
     parent_id: str | None = None
     parent_name: str | None = None
     countries: int = 0
+    # Reseller id at the supplier (used with its API). reseller_id_default is what the partner
+    # gets with none of its own: the account above's, else the supplier's own. reseller_id is
+    # the partner's own value, when it has one (services/supplier_reseller.py).
+    reseller_id_default: str | None = None
+    reseller_id: str | None = None
 
 
 class CheckOut(BaseModel):
@@ -442,6 +448,9 @@ class SuppliersIn(BaseModel):
     # Taking a supplier away takes the partner's catalogues on it offline (and those of the
     # accounts below it): with any on sale, 409 ["confirm_offline", n] until confirmed.
     confirm_live: bool = False
+    # The partner's own reseller id per supplier; empty or the same as above = none of its own.
+    # Left out: unchanged. The supplier master is never changed.
+    reseller_ids: dict[str, str | None] | None = None
 
 
 class AllocateIn(BaseModel):
@@ -708,6 +717,9 @@ def _detail(db: Session, ctx: SessionContext, t: Tenant) -> PartnerDetail:
         x.id: x.name
         for x in db.scalars(select(Supplier).where(Supplier.id.in_(parent_ids or {""})))
     }
+    listed = [*choices, *extra]
+    rid_default = supplier_reseller.inherited(db, t, {s.id for s in listed})
+    rid_own = supplier_reseller.own(db, t.id)
     suppliers = [
         SupplierChoice(
             id=s.id,
@@ -722,8 +734,10 @@ def _detail(db: Session, ctx: SessionContext, t: Tenant) -> PartnerDetail:
             parent_id=s.parent_id,
             parent_name=parents.get(s.parent_id) if s.parent_id else None,
             countries=sum(1 for c in s.coverage if c.is_active),
+            reseller_id_default=rid_default.get(s.id),
+            reseller_id=rid_own.get(s.id),
         )
-        for s in [*choices, *extra]
+        for s in listed
     ]
     children = [
         ChildOut(
@@ -1266,9 +1280,24 @@ def save_suppliers(
         added, removed = partners.set_suppliers(db, t, form.supplier_ids, ctx.user.id)
     except partners.PartnerRuleError as exc:
         raise _bad(str(exc)) from None
+    rid_changes: dict[str, tuple[str | None, str | None]] = {}
+    if form.reseller_ids:
+        try:
+            rid_changes = supplier_reseller.save(db, t, form.reseller_ids)
+        except supplier_reseller.ResellerIdError as exc:
+            raise _bad(str(exc)) from None
     p = _profile(db, t, create=True)
     assert p is not None
     _bump(p, "suppliers")
+    if rid_changes:
+        _record(
+            db,
+            meta,
+            ctx,
+            t,
+            "partner.reseller_ids_changed",
+            {sid: {"before": b, "after": a} for sid, (b, a) in sorted(rid_changes.items())},
+        )
     if added or removed:
         _record(
             db,

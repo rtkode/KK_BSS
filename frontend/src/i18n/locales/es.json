@@ -3834,6 +3834,13 @@
     "suppliers": {
       "none": "No hay proveedores para asignar. Asigne antes proveedores a la cuenta de arriba.",
       "inventoryOff": "El inventario de SIM está apagado para este partner, así que los proveedores son opcionales. Actívelo en el paso Acceso para darle stock de SIM.",
+      "resellerId": "ID de revendedor",
+      "resellerIdNone": "No definido en el proveedor",
+      "resellerIdReset": "Usar el predeterminado",
+      "resellerIdInherited": "Igual que el predeterminado. Cámbielo para darle a este partner uno propio.",
+      "resellerIdNoneHelp": "El proveedor no tiene ID de revendedor. Escriba uno para este partner si tiene el suyo.",
+      "resellerIdOwn": "Propio de este partner. El predeterminado es {value}; el registro del proveedor no cambia.",
+      "resellerIdOwnNoDefault": "Propio de este partner. El registro del proveedor no cambia.",
       "stockLater": "El stock de SIM de estos proveedores se entrega en la página del partner, una vez dado de alta.",
       "tabIntro": "Proveedores de los que este partner puede vender y recibir stock de SIM. Sus propios partners solo pueden recibir proveedores de esta lista.",
       "removeNote": "Quitar un proveedor también lo quita de todas las cuentas por debajo de este partner.",

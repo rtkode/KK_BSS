@@ -334,8 +334,9 @@ def check_installed(
             no_api.add(sim.supplier.name if sim.supplier else sim.supplier_id)
             continue
         out = supplier_api.run(
-            db, settings, c, key, {"iccid": sim.iccid}, actor_email=actor, source="system"
-        )
+            db, settings, c, key, {"iccid": sim.iccid}, actor_email=actor, source="system",
+            tenant_id=sim.partner_id or sim.tenant_id,
+        )  # fmt: skip
         res.checked += 1
         if not out.result.ok:
             res.failed += 1

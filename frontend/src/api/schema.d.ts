@@ -23589,6 +23589,10 @@ export interface components {
              * @default 0
              */
             countries: number;
+            /** Reseller Id Default */
+            reseller_id_default?: string | null;
+            /** Reseller Id */
+            reseller_id?: string | null;
         };
         /** SupplierDetail */
         SupplierDetail: {
@@ -23860,6 +23864,10 @@ export interface components {
              * @default false
              */
             confirm_live: boolean;
+            /** Reseller Ids */
+            reseller_ids?: {
+                [key: string]: string | null;
+            } | null;
         };
         /** SuppliersOut */
         SuppliersOut: {

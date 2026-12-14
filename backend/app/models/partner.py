@@ -117,5 +117,8 @@ class TenantSupplier(Base):
     supplier_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("suppliers.id", ondelete="CASCADE"), primary_key=True
     )
+    # This partner's own reseller id at the supplier, when it differs from the one above it
+    # (services/supplier_reseller.py). Empty = inherited; the supplier master is never changed.
+    reseller_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, default=utcnow)
     created_by: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)

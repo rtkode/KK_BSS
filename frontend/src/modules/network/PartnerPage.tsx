@@ -17,7 +17,7 @@ import { BusinessTypeChips, NoStorefrontTag } from "./BusinessTypes";
 import { MarketsLine } from "./MarketsPicker";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
 import { offeredServices, useServiceName } from "@/modules/inventory/inventory";
-import { AccessEditor, SupplierPicker, accessDirty, accessOf, type AccessValue } from "./PartnerWizard";
+import { AccessEditor, SupplierPicker, accessDirty, accessOf, resellerIdsOf, type AccessValue, type ResellerIds } from "./PartnerWizard";
 import { PartnerLogo, PartnerStatus, partnerKeys, tierOf, usePartner, type Partner } from "./partners";
 import { OnboardingPanel } from "./OnboardingPanel";
 import { useSupplierSave } from "./supplierRemoval";
@@ -416,18 +416,21 @@ function SuppliersTab({ p, onSaved }: { p: Partner; onSaved: (p: Partner) => voi
   const t = useT();
   const initial = () => new Set(p.suppliers.filter((s) => s.assigned).map((s) => s.id));
   const [value, setValue] = useState<Set<string>>(initial);
-  const save = useSupplierSave(p, value, onSaved);
+  const [rids, setRids] = useState<ResellerIds>(() => resellerIdsOf(p));
+  const save = useSupplierSave(p, value, rids, (saved) => { setRids(resellerIdsOf(saved)); onSaved(saved); });
   const had = initial();
-  const dirty = had.size !== value.size || [...value].some((x) => !had.has(x));
+  const ridsWas = resellerIdsOf(p);
+  const ridsDirty = [...value].some((id) => (rids[id] ?? "").trim() !== (ridsWas[id] ?? "").trim());
+  const dirty = ridsDirty || had.size !== value.size || [...value].some((x) => !had.has(x));
   return (
     <Card title={t("partners.tabs.suppliers")}>
       <p className="-mt-1 mb-4 text-sm text-slate-500">{t("partners.suppliers.tabIntro")}</p>
-      <SupplierPicker p={p} value={value} onChange={setValue} disabled={!p.rights.manage} />
+      <SupplierPicker p={p} value={value} onChange={setValue} disabled={!p.rights.manage} rids={rids} onRids={setRids} />
       {p.rights.manage && (
         <div className="mt-5 flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
           {save.error && <div className="mr-auto"><Alert>{save.error.message}</Alert></div>}
           {[...had].some((x) => !value.has(x)) && <span className="mr-auto text-xs text-amber-700">{t("partners.suppliers.removeNote")} {t("partners.suppliers.offlineNote")}</span>}
-          <Button variant="secondary" disabled={!dirty} onClick={() => setValue(initial())}>{t("common.discard")}</Button>
+          <Button variant="secondary" disabled={!dirty} onClick={() => { setValue(initial()); setRids(resellerIdsOf(p)); }}>{t("common.discard")}</Button>
           <Button disabled={!dirty} busy={save.busy} onClick={save.start}>{t("common.saveChanges")}</Button>
         </div>
       )}

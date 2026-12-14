@@ -76638,6 +76638,28 @@
             "type": "integer",
             "title": "Countries",
             "default": 0
+          },
+          "reseller_id_default": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reseller Id Default"
+          },
+          "reseller_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reseller Id"
           }
         },
         "type": "object",
@@ -77605,6 +77627,27 @@
             "type": "boolean",
             "title": "Confirm Live",
             "default": false
+          },
+          "reseller_ids": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reseller Ids"
           }
         },
         "type": "object",
