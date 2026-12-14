@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertTriangle, CheckCircle2, Copy, RefreshCw, Rocket, Save, Search, Trash2, Undo2, Wand2, X,
+  AlertTriangle, CheckCircle2, Copy, MapPin, RefreshCw, Rocket, Save, Search, Trash2, Undo2, Wand2, X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -11,6 +11,7 @@ import { Alert, Button, Card, Check, Modal, Spinner, cx, fmtDate } from "@/ui";
 import { Flag, useCountries, useGeoNames, useRegions } from "@/modules/geo/geo";
 import { DownloadMenu } from "@/modules/suppliers/rates";
 import { CardCharges, chargeState, chargesBelowCost, type ChargeEdits } from "./CardCharges";
+import { LocationZonesDialog, RateZoneTag, ZoneMap, useLocationZones, zoneMap } from "./LocationZones";
 import { partnerKeys, usePartner } from "./partners";
 import {
   BANDS, BAND_STYLE, CardStatus, MarkupChip, RATE_FIELDS, bandOf, cardFileUrl, fmtMarkup, fmtNum, markupOf, prKeys, priceOf,
@@ -156,6 +157,9 @@ export function PartnerRateCardPage() {
   const [activating, setActivating] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [zonesOpen, setZonesOpen] = useState(false);
+  const zones = useLocationZones(tenantId);
+  const zoneTags = useMemo(() => zoneMap(zones.data), [zones.data]);
   const linesRef = useRef<HTMLDivElement>(null);
   const chargesRef = useRef<HTMLDivElement>(null);
 
@@ -284,6 +288,9 @@ export function PartnerRateCardPage() {
         subtitle={t("prates.editor.subtitle", { partner: p?.name ?? "", currency: c.currency, date: c.costs_on ?? "—" })}
         actions={
           <div className="flex flex-wrap gap-2">
+            {(zones.data?.length ?? 0) > 0 && (
+              <Button variant="secondary" onClick={() => setZonesOpen(true)} data-testid="open-location-zones"><MapPin className="size-4" />{t("prates.zones.open")}</Button>
+            )}
             <DownloadMenu href={cardFileUrl(tenantId, c.id)} />
             {manage && c.status === "draft" && !c.activated_at && (
               confirmDelete
@@ -375,6 +382,7 @@ export function PartnerRateCardPage() {
         {editable && <p className="mb-3 text-xs text-slate-500">{t("prates.editor.typeHint")}</p>}
 
         <div className="-mx-6 overflow-x-auto">
+          <ZoneMap.Provider value={zoneTags}>
           <table className="w-full min-w-[900px] text-sm">
             <thead>
               <tr className="border-y border-slate-100 bg-slate-50/60 text-left text-xs font-medium uppercase tracking-wide text-slate-500">
@@ -400,7 +408,7 @@ export function PartnerRateCardPage() {
                     <span className="flex items-center gap-2">
                       <Flag iso2={ln.country_iso2} className="h-3.5 w-5 shrink-0 rounded-[2px]" />
                       <span className="min-w-0">
-                        <span className="block truncate font-medium text-slate-900">{nameOf(ln.country_iso2)}</span>
+                        <span className="flex items-center gap-1.5"><span className="truncate font-medium text-slate-900">{nameOf(ln.country_iso2)}</span><RateZoneTag supplierId={ln.supplier_id} iso={ln.country_iso2} /></span>
                         <span className="block truncate text-xs text-slate-500">{ln.network ? `${ln.network}${ln.mccmnc ? ` · ${ln.mccmnc}` : ""}` : t("prates.editor.wholeCountry")}</span>
                       </span>
                     </span>
@@ -418,6 +426,7 @@ export function PartnerRateCardPage() {
               {rows.length === 0 && <tr><td colSpan={8} className="py-10 text-center text-sm text-slate-500">{t("prates.editor.noMatch")}</td></tr>}
             </tbody>
           </table>
+          </ZoneMap.Provider>
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
           <span>{t("prates.editor.showing", { shown: Math.min(limit, rows.length), total: rows.length, all: lines.length })}</span>
@@ -438,6 +447,9 @@ export function PartnerRateCardPage() {
         </Card>
       )}
 
+      {zonesOpen && zones.data && (
+        <LocationZonesDialog tenantId={tenantId} suppliers={zones.data} manage={manage} onClose={() => setZonesOpen(false)} />
+      )}
       {activating && (
         <ActivateDialog c={c} stats={all} replaces={active ? `v${active.version}${active.name ? ` · ${active.name}` : ""}` : null}
           partnerStatus={p?.status ?? "active"} tenantId={tenantId} onClose={() => setActivating(false)}

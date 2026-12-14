@@ -8211,6 +8211,110 @@
         }
       }
     },
+    "/api/v1/partners/{tenant_id}/supplier-zones": {
+      "get": {
+        "tags": [
+          "partner rates"
+        ],
+        "summary": "Supplier Zones",
+        "description": "Each Roamability supplier given to the partner: every country it prices, with the\nlocation zone made for it under the partner's reseller id (rajivt 2026-12-14).",
+        "operationId": "supplier_zones_api_v1_partners__tenant_id__supplier_zones_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ZoneSupplierOut"
+                  },
+                  "title": "Response Supplier Zones Api V1 Partners  Tenant Id  Supplier Zones Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "partner rates"
+        ],
+        "summary": "Make Supplier Zones",
+        "description": "Make (or make again, e.g. after a reseller id change) the location zone of each country\ngiven, with the zone name given. Each new zone replaces the country's zone; catalogues\nsaved after that use it.",
+        "operationId": "make_supplier_zones_api_v1_partners__tenant_id__supplier_zones_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZonesIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ZoneResultOut"
+                  },
+                  "title": "Response Make Supplier Zones Api V1 Partners  Tenant Id  Supplier Zones Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/partners/{tenant_id}/invoices": {
       "get": {
         "tags": [
@@ -85855,6 +85959,274 @@
           "channels"
         ],
         "title": "Workspace"
+      },
+      "ZoneCountryOut": {
+        "properties": {
+          "iso2": {
+            "type": "string",
+            "title": "Iso2"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "supplier_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Ref"
+          },
+          "zone_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Id"
+          },
+          "zone_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Name"
+          },
+          "made_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Made At"
+          },
+          "made_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Made By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "iso2",
+          "name",
+          "supplier_ref",
+          "zone_id",
+          "zone_name"
+        ],
+        "title": "ZoneCountryOut"
+      },
+      "ZoneResultOut": {
+        "properties": {
+          "iso2": {
+            "type": "string",
+            "title": "Iso2"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "zone_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Id"
+          },
+          "previous_zone_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Zone Id"
+          },
+          "http_status": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Http Status"
+          },
+          "request": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request"
+          },
+          "response": {
+            "title": "Response"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "iso2",
+          "name",
+          "status",
+          "zone_id",
+          "previous_zone_id",
+          "http_status",
+          "request",
+          "error"
+        ],
+        "title": "ZoneResultOut"
+      },
+      "ZoneSupplierOut": {
+        "properties": {
+          "supplier_id": {
+            "type": "string",
+            "title": "Supplier Id"
+          },
+          "supplier_name": {
+            "type": "string",
+            "title": "Supplier Name"
+          },
+          "connection": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connection"
+          },
+          "reseller_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reseller Id"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems"
+          },
+          "countries": {
+            "items": {
+              "$ref": "#/components/schemas/ZoneCountryOut"
+            },
+            "type": "array",
+            "title": "Countries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier_id",
+          "supplier_name",
+          "connection",
+          "reseller_id",
+          "problems",
+          "countries"
+        ],
+        "title": "ZoneSupplierOut"
+      },
+      "ZoneWant": {
+        "properties": {
+          "iso2": {
+            "type": "string",
+            "maxLength": 2,
+            "minLength": 2,
+            "title": "Iso2"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "iso2",
+          "name"
+        ],
+        "title": "ZoneWant"
+      },
+      "ZonesIn": {
+        "properties": {
+          "supplier_id": {
+            "type": "string",
+            "maxLength": 36,
+            "title": "Supplier Id"
+          },
+          "countries": {
+            "items": {
+              "$ref": "#/components/schemas/ZoneWant"
+            },
+            "type": "array",
+            "maxItems": 300,
+            "minItems": 1,
+            "title": "Countries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier_id",
+          "countries"
+        ],
+        "title": "ZonesIn"
       },
       "app__modules__accounts__router__CategoryIn": {
         "properties": {

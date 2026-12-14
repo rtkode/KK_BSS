@@ -2842,6 +2842,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/partners/{tenant_id}/supplier-zones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Supplier Zones
+         * @description Each Roamability supplier given to the partner: every country it prices, with the
+         *     location zone made for it under the partner's reseller id (rajivt 2026-12-14).
+         */
+        get: operations["supplier_zones_api_v1_partners__tenant_id__supplier_zones_get"];
+        put?: never;
+        /**
+         * Make Supplier Zones
+         * @description Make (or make again, e.g. after a reseller id change) the location zone of each country
+         *     given, with the zone name given. Each new zone replaces the country's zone; catalogues
+         *     saved after that use it.
+         */
+        post: operations["make_supplier_zones_api_v1_partners__tenant_id__supplier_zones_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partners/{tenant_id}/invoices": {
         parameters: {
             query?: never;
@@ -26549,6 +26576,75 @@ export interface components {
             /** Channels */
             channels: string[];
         };
+        /** ZoneCountryOut */
+        ZoneCountryOut: {
+            /** Iso2 */
+            iso2: string;
+            /** Name */
+            name: string;
+            /** Supplier Ref */
+            supplier_ref: string | null;
+            /** Zone Id */
+            zone_id: string | null;
+            /** Zone Name */
+            zone_name: string | null;
+            /** Made At */
+            made_at?: string | null;
+            /** Made By */
+            made_by?: string | null;
+        };
+        /** ZoneResultOut */
+        ZoneResultOut: {
+            /** Iso2 */
+            iso2: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Zone Id */
+            zone_id: string | null;
+            /** Previous Zone Id */
+            previous_zone_id: string | null;
+            /** Http Status */
+            http_status: number | null;
+            /** Request */
+            request: {
+                [key: string]: unknown;
+            } | null;
+            /** Response */
+            response?: unknown;
+            /** Error */
+            error: string | null;
+        };
+        /** ZoneSupplierOut */
+        ZoneSupplierOut: {
+            /** Supplier Id */
+            supplier_id: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Connection */
+            connection: string | null;
+            /** Reseller Id */
+            reseller_id: string | null;
+            /** Problems */
+            problems: string[];
+            /** Countries */
+            countries: components["schemas"]["ZoneCountryOut"][];
+        };
+        /** ZoneWant */
+        ZoneWant: {
+            /** Iso2 */
+            iso2: string;
+            /** Name */
+            name: string;
+        };
+        /** ZonesIn */
+        ZonesIn: {
+            /** Supplier Id */
+            supplier_id: string;
+            /** Countries */
+            countries: components["schemas"]["ZoneWant"][];
+        };
         /** CategoryIn */
         app__modules__accounts__router__CategoryIn: {
             /**
@@ -32373,6 +32469,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    supplier_zones_api_v1_partners__tenant_id__supplier_zones_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneSupplierOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    make_supplier_zones_api_v1_partners__tenant_id__supplier_zones_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZonesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneResultOut"][];
                 };
             };
             /** @description Validation Error */

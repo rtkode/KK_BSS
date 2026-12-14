@@ -22,6 +22,7 @@ from app.models.catalogue import (
     CatalogueSupplierPackage,
     CatalogueSupplierZone,
     PartnerCatalogue,
+    SupplierLocationZone,
 )
 from app.models.customer import (
     Customer,
@@ -218,6 +219,7 @@ __all__ = [
     "SupplierConnection",
     "SupplierContact",
     "SupplierCountry",
+    "SupplierLocationZone",
     "SupplierPortal",
     "SupplierRate",
     "SupplierRateCard",

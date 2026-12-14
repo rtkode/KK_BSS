@@ -49,6 +49,7 @@ from app.models.supplier_rate import CHARGES
 from app.services import audit, partners, resellers
 from app.services import charges as chg
 from app.services import partner_rates as pr
+from app.services import roamability_catalogue as roam
 from app.services import supplier_rates as svc
 
 router = APIRouter(prefix="/partners", tags=["partner rates"])
@@ -1034,3 +1035,85 @@ def import_card(
             {**_snap(card), "file": card.source_file})  # fmt: skip
     result.created = _detail(db, t, card)
     return result
+
+
+# ---------------------------------------------------------------- supplier location zones
+
+
+class ZoneCountryOut(BaseModel):
+    iso2: str
+    name: str
+    supplier_ref: str | None
+    zone_id: str | None
+    zone_name: str | None
+    made_at: datetime | None = None
+    made_by: str | None = None
+
+
+class ZoneSupplierOut(BaseModel):
+    supplier_id: str
+    supplier_name: str
+    connection: str | None
+    reseller_id: str | None
+    problems: list[str]
+    countries: list[ZoneCountryOut]
+
+
+class ZoneWant(BaseModel):
+    iso2: str = Field(min_length=2, max_length=2)
+    name: str = Field(min_length=1, max_length=200)
+
+
+class ZonesIn(BaseModel):
+    supplier_id: str = Field(max_length=36)
+    countries: list[ZoneWant] = Field(min_length=1, max_length=300)
+
+
+class ZoneResultOut(BaseModel):
+    iso2: str
+    name: str
+    status: str  # made | failed | skipped
+    zone_id: str | None
+    previous_zone_id: str | None
+    http_status: int | None
+    request: dict[str, Any] | None
+    response: Any = None
+    error: str | None
+
+
+def _zone_supplier(s: roam.ZoneSetup) -> ZoneSupplierOut:
+    return ZoneSupplierOut(
+        supplier_id=s.supplier_id, supplier_name=s.supplier_name, connection=s.connection,
+        reseller_id=s.reseller_id, problems=s.problems,
+        countries=[ZoneCountryOut(**vars(r)) for r in s.countries],
+    )  # fmt: skip
+
+
+@router.get("/{tenant_id}/supplier-zones", response_model=list[ZoneSupplierOut])
+def supplier_zones(tenant_id: uuid.UUID, db: DbDep, ctx: ViewCtx) -> list[ZoneSupplierOut]:
+    """Each Roamability supplier given to the partner: every country it prices, with the
+    location zone made for it under the partner's reseller id (rajivt 2026-12-14)."""
+    t = _partner(db, ctx, tenant_id)
+    out = []
+    for sid in sorted(partners.assigned_supplier_ids(db, t.id)):
+        if roam.connection(db, sid) is not None:
+            out.append(_zone_supplier(roam.zone_setup(db, t.id, sid)))
+    out.sort(key=lambda x: x.supplier_name.lower())
+    return out
+
+
+@router.post("/{tenant_id}/supplier-zones", response_model=list[ZoneResultOut])
+def make_supplier_zones(tenant_id: uuid.UUID, body: ZonesIn, db: DbDep, ctx: RatesCtx,
+                        settings: SettingsDep) -> list[ZoneResultOut]:  # fmt: skip
+    """Make (or make again, e.g. after a reseller id change) the location zone of each country
+    given, with the zone name given. Each new zone replaces the country's zone; catalogues
+    saved after that use it."""
+    t = _partner(db, ctx, tenant_id)
+    if body.supplier_id not in partners.assigned_supplier_ids(db, t.id):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "supplier_not_assigned")
+    if roam.connection(db, body.supplier_id) is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "no_roamability_connection")
+    done = roam.make_zones(db, settings, t.id, body.supplier_id,
+                           [(c.iso2, c.name) for c in body.countries],
+                           actor_email=ctx.user.email)  # fmt: skip
+    return [ZoneResultOut(**vars(r)) for r in done]

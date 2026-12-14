@@ -105,7 +105,8 @@ def test_single_country_catalogue_previews_zone_then_package_calls(admin: Sessio
     app: Any = admin.client.app
     with app.state.database.session() as db:
         db.add(CatalogueSupplierZone(catalogue_id=c["id"], area_key="JP", supplier_id=sid,
-                                     zone_id="4947", zone_name="Japan_MyCat"))  # fmt: skip
+                                     zone_id="4947", zone_name="Japan_MyCat",
+                                     request={"resellerId": 173090}))  # fmt: skip
         db.commit()
     out = admin.post(f"{API}/supplier-calls/preview", params={"catalogue_id": c["id"]},
                      json=body).json()  # fmt: skip
@@ -317,3 +318,71 @@ def test_saving_again_keeps_showing_the_reused_zone(admin: Session, fake: _Roam)
     first = admin.put(f"{API}/{c['id']}", json=body).json()["supplier_calls"]["calls"][0]
     assert (first["status"], first["shared_from"], first["saved_id"]) == (
         "exists", "Japan_MyCat", "4957")  # fmt: skip
+
+
+# ---------------------------------------------------------------- zones from the rate card
+
+
+def test_rate_card_lists_and_remakes_a_countrys_zone(admin: Session, fake: _Roam) -> None:
+    pid, sid = _roam_account(admin)
+    url = f"{PARTNERS}/{pid}/supplier-zones"
+    [sup] = admin.get(url).json()
+    assert sup["reseller_id"] == "173074" and sup["problems"] == []
+    assert [(c["iso2"], c["supplier_ref"], c["zone_id"]) for c in sup["countries"]] == [
+        ("IN", "93", None), ("JP", "103", None), ("GB", "77", None)]  # fmt: skip
+
+    first = admin.post(API, params={"tenant_id": pid}, json=_body(sid, countries=["JP"])).json()
+    jp = {c["iso2"]: c for c in admin.get(url).json()[0]["countries"]}["JP"]
+    assert (jp["zone_id"], jp["zone_name"]) == ("4957", "Japan_MyCat")
+
+    # Made again with a name given here: it replaces Japan's zone.
+    fake.bodies.clear()
+    want = {"supplier_id": sid, "countries": [{"iso2": "JP", "name": "Japan_KK"}]}
+    [r] = admin.post(url, json=want).json()
+    assert (r["status"], r["previous_zone_id"], r["zone_id"]) == ("made", "4957", "4987")
+    assert fake.bodies == [("/portal/zones/location-zones", {
+        "name": "Japan_KK", "countries": [{"id": 103}], "key1": "Japan_KK", "resellerId": 173074})]
+    jp = {c["iso2"]: c for c in admin.get(url).json()[0]["countries"]}["JP"]
+    assert (jp["zone_id"], jp["zone_name"]) == ("4987", "Japan_KK")
+
+    # A new catalogue uses the new zone; the first one, saved again, moves to it too (its
+    # packages already made stay as they are).
+    body = _body(sid, name="Asia Trip", countries=["JP"])
+    calls = admin.post(f"{API}/supplier-calls/preview", params={"tenant_id": pid},
+                       json=body).json()["calls"]  # fmt: skip
+    assert (calls[0]["existing_id"], calls[0]["shared_from"]) == ("4987", "Japan_KK")
+    again = _body(sid, countries=["JP"])
+    again["bundles"] = [b | {"id": x["id"]} for b, x in zip(again["bundles"], first["items"],
+                                                             strict=True)]  # fmt: skip
+    run = admin.put(f"{API}/{first['id']}", json=again).json()["supplier_calls"]["calls"]
+    assert (run[0]["status"], run[0]["saved_id"]) == ("exists", "4987")
+    app: Any = admin.client.app
+    with app.state.database.session() as db:
+        link = db.scalar(select(CatalogueSupplierZone).where(
+            CatalogueSupplierZone.catalogue_id == first["id"]))  # fmt: skip
+        assert link is not None and link.zone_id == "4987"
+
+
+def test_rate_card_zones_follow_the_reseller_id(admin: Session, fake: _Roam) -> None:
+    pid, sid = _roam_account(admin)
+    url = f"{PARTNERS}/{pid}/supplier-zones"
+    admin.post(API, params={"tenant_id": pid}, json=_body(sid, countries=["JP"]))
+    admin.put(f"{PARTNERS}/{pid}/suppliers",
+              json={"supplier_ids": [sid], "reseller_ids": {sid: "999001"}})  # fmt: skip
+    [sup] = admin.get(url).json()
+    assert sup["reseller_id"] == "999001" and {c["zone_id"] for c in sup["countries"]} == {None}
+
+    fake.bodies.clear()
+    want = [{"iso2": c["iso2"], "name": f"{c['name']}_KK"} for c in sup["countries"]]
+    out = admin.post(url, json={"supplier_id": sid, "countries": want}).json()
+    assert [r["status"] for r in out] == ["made"] * 3
+    assert {b["resellerId"] for _, b in fake.bodies} == {999001}
+    assert {c["zone_name"] for c in admin.get(url).json()[0]["countries"]} == {
+        "India_KK", "Japan_KK", "United Kingdom_KK"}  # fmt: skip
+
+
+def test_rate_card_zone_needs_a_country_the_supplier_prices(admin: Session, fake: _Roam) -> None:
+    pid, sid = _roam_account(admin)
+    [r] = admin.post(f"{PARTNERS}/{pid}/supplier-zones", json={
+        "supplier_id": sid, "countries": [{"iso2": "FR", "name": "France"}]}).json()  # fmt: skip
+    assert r["status"] == "skipped" and "doesn't price" in r["error"] and fake.bodies == []

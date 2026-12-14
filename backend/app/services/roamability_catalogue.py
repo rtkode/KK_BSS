@@ -34,6 +34,7 @@ from app.models import (
     GeoCountry,
     Supplier,
     SupplierConnection,
+    SupplierLocationZone,
 )
 from app.services import supplier_reseller
 from app.services.supplier_rates import supplier_country_ref
@@ -165,28 +166,40 @@ def connection(db: Session, supplier_id: str | None) -> SupplierConnection | Non
 
 
 def shared_zones(db: Session, supplier_id: str | None,
-                 reseller_id: str | None) -> dict[str, CatalogueSupplierZone]:  # fmt: skip
-    """One zone per country (rajivt 2026-12-14): the zones already made at this supplier under
-    this reseller id, by country, from any catalogue (the first made wins). A catalogue selling
-    that country reuses it and only adds its packages."""
+                 reseller_id: str | None) -> dict[str, SupplierLocationZone]:  # fmt: skip
+    """One zone per country (rajivt 2026-12-14): the zone this supplier has for each country
+    under this reseller id (supplier_location_zones), made by the first catalogue selling the
+    country or from the partner's rate card. A catalogue selling that country reuses it and only
+    adds its packages."""
     if not supplier_id or not reseller_id:
         return {}
-    out: dict[str, CatalogueSupplierZone] = {}
-    rows = db.scalars(
-        select(CatalogueSupplierZone)
-        .where(CatalogueSupplierZone.supplier_id == supplier_id)
-        .order_by(CatalogueSupplierZone.created_at)
-    )
-    for z in rows:
-        if z.area_key not in out and str((z.request or {}).get("resellerId")) == str(reseller_id):
-            out[z.area_key] = z
-    return out
+    rows = db.scalars(select(SupplierLocationZone).where(
+        SupplierLocationZone.supplier_id == supplier_id,
+        SupplierLocationZone.reseller_id == str(reseller_id)))  # fmt: skip
+    return {z.country_iso2: z for z in rows}
 
 
-def _linked(db: Session, catalogue_id: str, iso: str) -> bool:
-    return db.scalar(select(CatalogueSupplierZone.id).where(
+def keep_zone(db: Session, supplier_id: str, reseller_id: str, iso: str, *, zone_id: str,
+              zone_name: str | None, request: dict[str, Any] | None, response: Any,
+              actor_email: str | None) -> SupplierLocationZone:  # fmt: skip
+    """Keep (or replace) the country's zone for this supplier and reseller id."""
+    z = db.scalar(select(SupplierLocationZone).where(
+        SupplierLocationZone.supplier_id == supplier_id,
+        SupplierLocationZone.reseller_id == str(reseller_id),
+        SupplierLocationZone.country_iso2 == iso))  # fmt: skip
+    if z is None:
+        z = SupplierLocationZone(supplier_id=supplier_id, reseller_id=str(reseller_id),
+                                 country_iso2=iso, zone_id=zone_id)  # fmt: skip
+        db.add(z)
+    z.zone_id, z.zone_name, z.request, z.created_by = zone_id, zone_name, request, actor_email
+    z.response = response if isinstance(response, dict) or response is None else {"raw": response}
+    return z
+
+
+def _link(db: Session, catalogue_id: str, iso: str) -> CatalogueSupplierZone | None:
+    return db.scalar(select(CatalogueSupplierZone).where(
         CatalogueSupplierZone.catalogue_id == catalogue_id,
-        CatalogueSupplierZone.area_key == iso)) is not None  # fmt: skip
+        CatalogueSupplierZone.area_key == iso))  # fmt: skip
 
 
 def _number(v: str | None) -> int | str | None:
@@ -246,13 +259,18 @@ def plan(db: Session, spec: CatalogueSpec) -> Plan:
         cname = names.get(iso, iso)
         zname = zone_name(cname, spec.name)
         ref = supplier_country_ref(db, sid, iso, supply_type=spec.supply_type) if sid else None
-        zone = zones.get(iso)
+        own = zones.get(iso)
+        if own is not None and str((own.request or {}).get("resellerId")) != str(reseller):
+            own = None  # made under another reseller id: a new zone is needed
+        master = shared.get(iso)
+        zone: CatalogueSupplierZone | SupplierLocationZone | None = own
         from_other = None
-        if zone is not None and (zone.request or {}).get("reused"):
-            from_other = zone.zone_name or zone.zone_id  # this catalogue reuses another's zone
-        if zone is None and iso in shared:
-            zone = shared[iso]
-            from_other = zone.zone_name or zone.zone_id
+        if master is not None and (own is None or own.zone_id != master.zone_id):
+            # The country's zone (made by another catalogue, or made again from the rate card
+            # after a reseller id change): used from now on.
+            zone, from_other = master, master.zone_name or master.zone_id
+        elif own is not None and (own.request or {}).get("reused"):
+            from_other = own.zone_name or own.zone_id  # this catalogue reuses another's zone
         zstep = len(calls) + 1
         zcall = Call(
             step=zstep, kind="zone", method="POST", url=f"{base}{ZONE_PATH}", headers=headers,
@@ -398,14 +416,17 @@ def execute(db: Session, settings: Any, spec: CatalogueSpec, *,
             c.status, c.saved_id = "exists", c.existing_id
             if c.kind == "zone":
                 zone_ids[c.step] = c.existing_id
-                if c.shared_from and spec.id and not _linked(db, spec.id, c.country):
+                link = _link(db, spec.id, c.country) if c.shared_from and spec.id else None
+                if c.shared_from and spec.id and (link is None or link.zone_id != c.existing_id):
                     # This catalogue uses the country's zone too: kept against it as well.
-                    db.add(CatalogueSupplierZone(
-                        catalogue_id=spec.id, area_key=c.country, supplier_id=spec.supplier_id,
-                        zone_id=c.existing_id, zone_name=c.shared_from,
-                        request={"resellerId": c.body.get("resellerId"), "reused": True},
-                        response=None, created_by=actor_email,
-                    ))  # fmt: skip
+                    if link is None:
+                        link = CatalogueSupplierZone(
+                            catalogue_id=spec.id, area_key=c.country,
+                            supplier_id=spec.supplier_id, zone_id=c.existing_id)  # fmt: skip
+                        db.add(link)
+                    link.zone_id, link.zone_name = c.existing_id, c.shared_from
+                    link.request = {"resellerId": c.body.get("resellerId"), "reused": True}
+                    link.response, link.created_by = None, actor_email
                     db.commit()
             continue
         if c.kind == "zone" and c.problems:
@@ -440,12 +461,19 @@ def execute(db: Session, settings: Any, spec: CatalogueSpec, *,
             else:
                 c.saved_id = new_id
                 if c.kind == "zone":
-                    db.add(CatalogueSupplierZone(
-                        catalogue_id=spec.id, area_key=c.country, supplier_id=spec.supplier_id,
-                        zone_id=new_id, zone_name=c.body.get("name"), request=c.body,
-                        response=answer if isinstance(answer, dict) else {"raw": answer},
-                        created_by=actor_email,
-                    ))  # fmt: skip
+                    link = _link(db, spec.id, c.country) if spec.id else None
+                    if link is None:
+                        link = CatalogueSupplierZone(
+                            catalogue_id=spec.id, area_key=c.country,
+                            supplier_id=spec.supplier_id, zone_id=new_id)  # fmt: skip
+                        db.add(link)
+                    link.zone_id, link.zone_name = new_id, c.body.get("name")
+                    link.request, link.created_by = c.body, actor_email
+                    link.response = answer if isinstance(answer, dict) else {"raw": answer}
+                    if spec.supplier_id and p.reseller_id:
+                        keep_zone(db, spec.supplier_id, p.reseller_id, c.country, zone_id=new_id,
+                                  zone_name=c.body.get("name"), request=c.body, response=answer,
+                                  actor_email=actor_email)  # fmt: skip
                 else:
                     db.add(CatalogueSupplierPackage(
                         bundle_id=c.bundle_id, catalogue_id=spec.id, area_key=c.country,
@@ -470,3 +498,170 @@ def execute(db: Session, settings: Any, spec: CatalogueSpec, *,
         ))  # fmt: skip
         db.commit()
     return p
+
+
+# ---------------------------------------------------------------- zones from the rate card
+#
+# rajivt 2026-12-14: the partner's rate card lists every country the supplier prices with its
+# zone, and can make it, or make it again (after a reseller id change), one country or all,
+# with a zone name given there. The zone made replaces the country's zone for this supplier
+# and reseller id; catalogues saved after that use it. Packages made before keep their zone.
+
+
+@dataclass
+class ZoneRow:
+    iso2: str
+    name: str
+    supplier_ref: str | None
+    zone_id: str | None
+    zone_name: str | None
+    made_at: Any = None
+    made_by: str | None = None
+
+
+@dataclass
+class ZoneSetup:
+    supplier_id: str
+    supplier_name: str
+    connection: str | None
+    reseller_id: str | None
+    problems: list[str]
+    countries: list[ZoneRow]
+
+
+@dataclass
+class ZoneResult:
+    iso2: str
+    name: str
+    status: str  # made | failed | skipped
+    zone_id: str | None = None
+    previous_zone_id: str | None = None
+    http_status: int | None = None
+    request: dict[str, Any] | None = None
+    response: Any = None
+    error: str | None = None
+
+
+def supplier_refs(db: Session, supplier_id: str) -> dict[str, str | None]:
+    """Every country the supplier prices now, with its Supplier Country ID."""
+    from datetime import date
+
+    from app.models import SupplierRateCard
+    from app.services.supplier_rates import country_refs, effective
+
+    cards = list(db.scalars(select(SupplierRateCard)
+                            .where(SupplierRateCard.supplier_id == supplier_id)))  # fmt: skip
+    state = effective(cards, date.today())
+    lines = [e.line for e in state.values()]
+    refs = country_refs(lines)
+    return {ln.country_iso2: refs.get(ln.country_iso2) for ln in lines if ln.country_iso2}
+
+
+def zone_setup(db: Session, tenant_id: uuid.UUID, supplier_id: str) -> ZoneSetup:
+    sup = db.get(Supplier, supplier_id)
+    conn = connection(db, supplier_id)
+    reseller = supplier_reseller.for_tenant(db, tenant_id, supplier_id)
+    problems = []
+    if conn is None:
+        problems.append("This supplier has no active Roamability API connection.")
+    if not reseller:
+        problems.append("No reseller id for this supplier: set it on the partner's Suppliers "
+                        "tab or on the supplier's API connection.")  # fmt: skip
+    refs = supplier_refs(db, supplier_id)
+    names = {c.iso2: c.name for c in db.scalars(
+        select(GeoCountry).where(GeoCountry.iso2.in_(list(refs) or [""])))}  # fmt: skip
+    zones = shared_zones(db, supplier_id, reseller)
+    rows = []
+    for iso in refs:
+        z = zones.get(iso)
+        rows.append(ZoneRow(
+            iso2=iso, name=names.get(iso, iso), supplier_ref=refs[iso],
+            zone_id=z.zone_id if z else None, zone_name=z.zone_name if z else None,
+            made_at=z.updated_at if z else None, made_by=z.created_by if z else None,
+        ))  # fmt: skip
+    rows.sort(key=lambda r: r.name.lower())
+    return ZoneSetup(
+        supplier_id=supplier_id, supplier_name=sup.name if sup else supplier_id,
+        connection=conn.name if conn is not None else None, reseller_id=reseller,
+        problems=problems, countries=rows,
+    )  # fmt: skip
+
+
+def make_zones(
+    db: Session, settings: Any, tenant_id: uuid.UUID, supplier_id: str,
+    wanted: list[tuple[str, str]], *, actor_email: str | None,
+) -> list[ZoneResult]:  # fmt: skip
+    """Make the zone for each (country, zone name), in order, and keep each id at once. A
+    country that has a zone gets a new one, which replaces it."""
+    from app.integrations.suppliers.base import SupplierApiError
+    from app.models import SupplierApiCall
+    from app.models.base import utcnow
+    from app.services import supplier_api
+
+    setup = zone_setup(db, tenant_id, supplier_id)
+    rows = {r.iso2: r for r in setup.countries}
+    conn = connection(db, supplier_id)
+    adapter = supplier_api.build(conn, settings) if conn is not None else None
+    stop = setup.problems[0] if setup.problems else None
+    if stop is None and adapter is None:
+        stop = "No active Roamability API connection for this supplier."
+    if stop is None and conn is not None and supplier_api.missing_env(conn):
+        stop = "Not set in the server's .env: " + ", ".join(supplier_api.missing_env(conn))
+    out: list[ZoneResult] = []
+    for iso, zname in wanted:
+        iso = iso.upper()
+        row = rows.get(iso)
+        r = ZoneResult(iso2=iso, name=zname.strip(), status="skipped",
+                       previous_zone_id=row.zone_id if row else None)  # fmt: skip
+        out.append(r)
+        if row is None:
+            r.error = "The supplier doesn't price this country."
+            continue
+        if not r.name:
+            r.error = "Give the zone a name."
+            continue
+        if not row.supplier_ref:
+            r.error = f"No Supplier Country ID for {row.name} on the supplier's rates."
+            continue
+        if stop:
+            r.error = stop
+            continue
+        assert conn is not None and adapter is not None and setup.reseller_id
+        r.request = {
+            "name": r.name,
+            "countries": [{"id": _number(row.supplier_ref)}],
+            "key1": r.name,
+            "resellerId": _number(setup.reseller_id),
+        }
+        adapter.exchanges = []
+        answer: Any = None
+        try:
+            answer = adapter.call("POST", ZONE_PATH, label=f"Create zone {r.name}",  # type: ignore[attr-defined]
+                                  json_body=r.request)  # fmt: skip
+            ok = True
+        except SupplierApiError as exc:
+            ok, r.error = False, exc.message
+        ex = adapter.exchanges[-1] if adapter.exchanges else None
+        r.http_status = ex.status if ex else None
+        r.response = ex.response_body if ex else answer
+        if ok:
+            new_id = _id_of(answer, "id", "zoneId")
+            if new_id is None:
+                ok, r.error = False, "The supplier answered without an id."
+            else:
+                r.zone_id = new_id
+                keep_zone(db, supplier_id, setup.reseller_id, iso, zone_id=new_id,
+                          zone_name=r.name, request=r.request, response=answer,
+                          actor_email=actor_email)  # fmt: skip
+        r.status = "made" if ok else "failed"
+        db.add(SupplierApiCall(
+            supplier_id=conn.supplier_id, connection_id=conn.id, connection_name=conn.name,
+            adapter=ADAPTER, operation="create_location_zone", source="rate_card",
+            changes_service=True, params=adapter.masker.value(r.request), ok=ok,
+            http_status=r.http_status, duration_ms=ex.duration_ms if ex else 0,
+            message=(r.error or f"Made {r.zone_id}")[:500],
+            exchanges=[e.as_dict() for e in adapter.exchanges], actor_email=actor_email,
+            created_at=utcnow(),
+        ))  # fmt: skip
+        db.commit()
+    return out

@@ -165,6 +165,28 @@ class CatalogueSupplierZone(TimestampMixin, Base):
     created_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
 
 
+class SupplierLocationZone(TimestampMixin, Base):
+    """The one location zone a supplier has for a country under one reseller id (rajivt
+    2026-12-14), e.g. Roamability's "Japan_MyCat" -> 4947. Made by the first catalogue that
+    sells the country, or from the partner's rate card; every catalogue reuses it. Refreshing
+    it from the rate card (after a reseller id change) makes a new zone and replaces it here."""
+
+    __tablename__ = "supplier_location_zones"
+    __table_args__ = (
+        UniqueConstraint("supplier_id", "reseller_id", "country_iso2", name="uq_supplier_zone"),
+    )
+
+    id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
+    supplier_id: Mapped[str] = mapped_column(SupplierId, nullable=False)
+    reseller_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    country_iso2: Mapped[str] = mapped_column(String(2), nullable=False)
+    zone_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    zone_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    request: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    response: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    created_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
+
+
 class CatalogueSupplierPackage(TimestampMixin, Base):
     """The supplier's own package for one bundle in one country of a catalogue, e.g.
     Roamability's prepaid package template id. CDRs and plan assignments use it."""
