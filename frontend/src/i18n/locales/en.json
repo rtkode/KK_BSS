@@ -5183,7 +5183,6 @@
       "makePicked_one": "Make zone for {count} picked",
       "makePicked_other": "Make zones for {count} picked",
       "close": "Close",
-      "summary": "Made {made}, failed {failed}.",
       "replaced": "New zone {to} replaces {from}.",
       "madeOne": "Zone {id} made.",
       "showCall": "Show call",
@@ -5198,7 +5197,23 @@
       "replaces": "replaces {id}",
       "go_one": "Send {count} call",
       "go_other": "Send {count} calls",
-      "tagHint": "Location zone {name} at the supplier"
+      "tagHint": "Location zone {name} at the supplier",
+      "suffix": "Add to every name",
+      "suffixPlaceholder": "e.g. v2",
+      "suffixHint": "When filled, every zone name is sent as name_text (Japan becomes Japan_v2). Use it when a name already exists at the supplier.",
+      "sends": "Sends: {name}",
+      "progress": {
+        "calling": "Calling {at} of {total}: {name}",
+        "done": "Finished {done} of {total} calls",
+        "made_one": "{count} made",
+        "made_other": "{count} made",
+        "failed_one": "{count} failed",
+        "failed_other": "{count} failed",
+        "left_one": "{count} left",
+        "left_other": "{count} left",
+        "stop": "Stop",
+        "stopping": "Stopping after this call"
+      }
     }
   },
   "catalogues": {

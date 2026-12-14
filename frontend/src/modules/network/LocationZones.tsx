@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, MapPin, RefreshCw, Search, XCircle } from "lucide-react";
-import { createContext, useContext, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { CheckCircle2, Loader2, MapPin, RefreshCw, Search, Square, XCircle } from "lucide-react";
+import { createContext, useContext, useMemo, useRef, useState } from "react";
 import { api, call, type Schemas } from "@/api/client";
 import { useT } from "@/i18n";
 import { Alert, Button, Modal, cx, fmtDate } from "@/ui";
@@ -66,8 +66,16 @@ export function LocationZonesDialog({ tenantId, suppliers, manage, onClose }: {
   const [ask, setAsk] = useState<string[] | null>(null);
   const [results, setResults] = useState<Record<string, Result>>({});
   const [open, setOpen] = useState<string | null>(null);
+  const [suffix, setSuffix] = useState("");
+  const [progress, setProgress] = useState<{ total: number; done: number; made: number; failed: number; current: string; finished?: boolean } | null>(null);
+  const [runError, setRunError] = useState<string | null>(null);
+  const stopRef = useRef(false);
 
-  const nameOf = (c: Country) => names[c.iso2] ?? nameFrom(pattern, c.name);
+  const base = (c: Country) => names[c.iso2] ?? nameFrom(pattern, c.name);
+  const tail = suffix.trim();
+  /** The name sent: the row's name, plus "_<suffix>" when the suffix box has text. */
+  const nameOf = (c: Country) => { const b = base(c); return b && tail ? `${b}_${tail}` : b; };
+  const running = progress != null && !progress.finished;
   const q = search.trim().toLowerCase();
   const rows = useMemo(() => (s?.countries ?? []).filter((c) =>
     (!q || c.name.toLowerCase().includes(q) || c.iso2.toLowerCase() === q)
@@ -76,19 +84,40 @@ export function LocationZonesDialog({ tenantId, suppliers, manage, onClose }: {
   const can = (c: Country) => manage && !blocked && !!c.supplier_ref;
   const made = (s?.countries ?? []).filter((c) => c.zone_id).length;
 
-  const run = useMutation({
-    mutationFn: (isos: string[]) => call(api.POST("/api/v1/partners/{tenant_id}/supplier-zones", {
-      params: { path: { tenant_id: tenantId } },
-      body: { supplier_id: s!.supplier_id, countries: isos.map((iso) => ({ iso2: iso, name: nameOf(s!.countries.find((c) => c.iso2 === iso)!) })) },
-    })),
-    onSuccess: (out) => {
-      setResults((all) => ({ ...all, ...Object.fromEntries(out.map((r) => [r.iso2, r])) }));
-      setPicked(new Set());
-      setAsk(null);
-      void qc.invalidateQueries({ queryKey: zoneKeys(tenantId) });
-      void qc.invalidateQueries({ queryKey: ["catalogues"] });
-    },
-  });
+  // One call per country, in order, so the progress bar can show each one as it goes.
+  const go = async (isos: string[]) => {
+    const list = isos.map((iso) => s!.countries.find((c) => c.iso2 === iso)!);
+    stopRef.current = false;
+    setAsk(null);
+    setRunError(null);
+    let made = 0, failed = 0;
+    let i = 0;
+    for (const c of list) {
+      if (stopRef.current) break;
+      setProgress({ total: list.length, done: i, made, failed, current: nameOf(c) });
+      try {
+        const out = await call(api.POST("/api/v1/partners/{tenant_id}/supplier-zones", {
+          params: { path: { tenant_id: tenantId } },
+          body: { supplier_id: s!.supplier_id, countries: [{ iso2: c.iso2, name: nameOf(c) }] },
+        }));
+        for (const r of out) {
+          if (r.status === "made") made++; else failed++;
+          setResults((all) => ({ ...all, [r.iso2]: r }));
+        }
+      } catch (e) {
+        failed++;
+        const msg = (e as Error).message;
+        setRunError(msg);
+        setResults((all) => ({ ...all, [c.iso2]: { iso2: c.iso2, name: nameOf(c), status: "failed", zone_id: null, previous_zone_id: c.zone_id ?? null, http_status: null, request: null, error: msg } }));
+      }
+      i++;
+      setProgress({ total: list.length, done: i, made, failed, current: nameOf(c) });
+    }
+    setProgress((p) => p && { ...p, finished: true });
+    setPicked(new Set());
+    void qc.invalidateQueries({ queryKey: zoneKeys(tenantId) });
+    void qc.invalidateQueries({ queryKey: ["catalogues"] });
+  };
 
   const start = (isos: string[]) => {
     const list = isos.filter((iso) => { const c = s?.countries.find((x) => x.iso2 === iso); return c && can(c) && nameOf(c); });
@@ -99,11 +128,10 @@ export function LocationZonesDialog({ tenantId, suppliers, manage, onClose }: {
   const allPicked = shownPickable.length > 0 && shownPickable.every((iso) => picked.has(iso));
   const asked = (ask ?? []).map((iso) => s!.countries.find((c) => c.iso2 === iso)!);
   const replacing = asked.filter((c) => c.zone_id).length;
-  const sum = Object.values(results);
 
   if (!s) return null;
   return (
-    <Modal title={t("prates.zones.title")} onClose={onClose} wide="xl">
+    <Modal title={t("prates.zones.title")} onClose={() => { if (!running) onClose(); }} wide="xl">
       <div className="space-y-4" data-testid="location-zones">
         <p className="text-sm text-slate-600">{t("prates.zones.intro")}</p>
         {suppliers.length > 1 && (
@@ -118,15 +146,38 @@ export function LocationZonesDialog({ tenantId, suppliers, manage, onClose }: {
           <span>{t("prates.zones.made", { count: s.countries.length, made, total: s.countries.length })}</span>
         </div>
         {s.problems.map((p) => <Alert key={p}>{p}</Alert>)}
-        {sum.length > 0 && (
-          <div className={cx("flex items-start gap-2 rounded-xl px-3 py-2 text-sm ring-1", sum.some((r) => r.status !== "made") ? "bg-amber-50 text-amber-900 ring-amber-200" : "bg-emerald-50 text-emerald-900 ring-emerald-200")} data-testid="zones-summary">
-            {sum.some((r) => r.status !== "made") ? <AlertTriangle className="mt-0.5 size-4 shrink-0" /> : <CheckCircle2 className="mt-0.5 size-4 shrink-0" />}
-            {t("prates.zones.summary", { made: sum.filter((r) => r.status === "made").length, failed: sum.filter((r) => r.status !== "made").length })}
+        {runError && <Alert>{runError}</Alert>}
+        {progress && (
+          <div className="rounded-xl bg-white px-4 py-3 ring-1 ring-slate-200" data-testid="zones-progress">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+              {running ? <Loader2 className="size-4 animate-spin text-brand" /> : <CheckCircle2 className="size-4 text-emerald-600" />}
+              <span className="font-medium text-slate-900">
+                {running ? t("prates.zones.progress.calling", { at: progress.done + 1, total: progress.total, name: progress.current })
+                  : t("prates.zones.progress.done", { done: progress.done, total: progress.total })}
+              </span>
+              <span className="text-emerald-700">{t("prates.zones.progress.made", { count: progress.made })}</span>
+              <span className={progress.failed ? "text-rose-700" : "text-slate-400"}>{t("prates.zones.progress.failed", { count: progress.failed })}</span>
+              <span className="text-slate-500">{t("prates.zones.progress.left", { count: progress.total - progress.done })}</span>
+              {running && (
+                <Button variant="secondary" className="ml-auto" disabled={stopRef.current} onClick={() => { stopRef.current = true; setProgress((p) => p && { ...p }); }} data-testid="zones-stop">
+                  <Square className="size-3.5" />{t(stopRef.current ? "prates.zones.progress.stopping" : "prates.zones.progress.stop")}
+                </Button>
+              )}
+            </div>
+            <div className="mt-2 flex h-2.5 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done}>
+              <div className="bg-emerald-500 transition-all" style={{ width: `${(progress.made / progress.total) * 100}%` }} />
+              <div className="bg-rose-500 transition-all" style={{ width: `${(progress.failed / progress.total) * 100}%` }} />
+            </div>
           </div>
         )}
-        {run.error && <Alert>{run.error.message}</Alert>}
 
         <div className="flex flex-wrap items-end gap-3">
+          <label className="block min-w-[12rem] flex-1 text-sm">
+            <span className="mb-1 block font-medium text-slate-700">{t("prates.zones.suffix")}</span>
+            <input value={suffix} maxLength={60} onChange={(e) => setSuffix(e.target.value)} disabled={!manage || running} placeholder={t("prates.zones.suffixPlaceholder")} data-testid="zone-suffix"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/30" />
+            <span className="mt-1 block text-xs text-slate-500">{t("prates.zones.suffixHint")}</span>
+          </label>
           <label className="block min-w-[16rem] flex-1 text-sm">
             <span className="mb-1 block font-medium text-slate-700">{t("prates.zones.pattern")}</span>
             <input value={pattern} maxLength={190} onChange={(e) => setPattern(e.target.value)} disabled={!manage} data-testid="zone-pattern"
@@ -198,13 +249,14 @@ export function LocationZonesDialog({ tenantId, suppliers, manage, onClose }: {
                       )}
                     </td>
                     <td className="px-3 py-2.5">
-                      <input value={nameOf(c)} maxLength={200} disabled={!can(c)} aria-label={t("prates.zones.nameOf", { country: c.name })}
+                      <input value={base(c)} maxLength={190} disabled={!can(c) || running} aria-label={t("prates.zones.nameOf", { country: c.name })}
                         onChange={(e) => setNames((n) => ({ ...n, [c.iso2]: e.target.value }))}
                         className="w-full min-w-[12rem] rounded-lg border border-slate-300 px-2 py-1.5 font-mono text-xs outline-none focus:border-brand focus:ring-2 focus:ring-brand/30 disabled:bg-slate-50" />
+                      {tail && base(c) && <span className="mt-1 block font-mono text-[11px] text-slate-500">{t("prates.zones.sends", { name: nameOf(c) })}</span>}
                     </td>
                     <td className="px-6 py-2.5 text-right">
                       {manage && (
-                        <Button variant="secondary" disabled={!can(c) || !nameOf(c) || run.isPending} onClick={() => start([c.iso2])} data-testid={`zone-make-${c.iso2}`}>
+                        <Button variant="secondary" disabled={!can(c) || !nameOf(c) || running} onClick={() => start([c.iso2])} data-testid={`zone-make-${c.iso2}`}>
                           {c.zone_id ? <RefreshCw className="size-4" /> : <MapPin className="size-4" />}{t(c.zone_id ? "prates.zones.refresh" : "prates.zones.create")}
                         </Button>
                       )}
@@ -220,16 +272,16 @@ export function LocationZonesDialog({ tenantId, suppliers, manage, onClose }: {
         <div className="flex flex-wrap items-center justify-end gap-2">
           {manage && (
             <>
-              <Button variant="secondary" className="mr-auto" disabled={blocked || run.isPending || !s.countries.some((c) => !c.zone_id && can(c))}
+              <Button variant="secondary" className="mr-auto" disabled={blocked || running || !s.countries.some((c) => !c.zone_id && can(c))}
                 onClick={() => start(s.countries.filter((c) => !c.zone_id).map((c) => c.iso2))} data-testid="zones-make-missing">
                 <MapPin className="size-4" />{t("prates.zones.makeMissing", { count: s.countries.filter((c) => !c.zone_id && can(c)).length })}
               </Button>
-              <Button disabled={!picked.size || run.isPending} onClick={() => start([...picked])} data-testid="zones-make-picked">
+              <Button disabled={!picked.size || running} onClick={() => start([...picked])} data-testid="zones-make-picked">
                 <RefreshCw className="size-4" />{t("prates.zones.makePicked", { count: picked.size })}
               </Button>
             </>
           )}
-          <Button variant="secondary" onClick={onClose}>{t("prates.zones.close")}</Button>
+          <Button variant="secondary" disabled={running} onClick={onClose}>{t("prates.zones.close")}</Button>
         </div>
       </div>
 
@@ -250,7 +302,7 @@ export function LocationZonesDialog({ tenantId, suppliers, manage, onClose }: {
             </ul>
             <div className="flex justify-end gap-2">
               <Button variant="secondary" onClick={() => setAsk(null)}>{t("common.cancel")}</Button>
-              <Button busy={run.isPending} onClick={() => run.mutate(ask)} data-testid="zones-go"><MapPin className="size-4" />{t("prates.zones.go", { count: asked.length })}</Button>
+              <Button onClick={() => void go(ask)} data-testid="zones-go"><MapPin className="size-4" />{t("prates.zones.go", { count: asked.length })}</Button>
             </div>
           </div>
         </Modal>

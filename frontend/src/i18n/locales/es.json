@@ -5458,7 +5458,6 @@
       "makePicked_one": "Crear zona para {count} elegido",
       "makePicked_other": "Crear zonas para {count} elegidos",
       "close": "Cerrar",
-      "summary": "Creadas {made}, fallidas {failed}.",
       "replaced": "La nueva zona {to} sustituye a {from}.",
       "madeOne": "Zona {id} creada.",
       "showCall": "Ver llamada",
@@ -5473,7 +5472,23 @@
       "replaces": "sustituye a {id}",
       "go_one": "Enviar {count} llamada",
       "go_other": "Enviar {count} llamadas",
-      "tagHint": "Zona de ubicación {name} en el proveedor"
+      "tagHint": "Zona de ubicación {name} en el proveedor",
+      "suffix": "Añadir a cada nombre",
+      "suffixPlaceholder": "p. ej. v2",
+      "suffixHint": "Si lo rellenas, cada nombre de zona se envía como nombre_texto (Japan pasa a Japan_v2). Úsalo cuando un nombre ya existe en el proveedor.",
+      "sends": "Se envía: {name}",
+      "progress": {
+        "calling": "Llamada {at} de {total}: {name}",
+        "done": "Terminadas {done} de {total} llamadas",
+        "made_one": "{count} creada",
+        "made_other": "{count} creadas",
+        "failed_one": "{count} fallida",
+        "failed_other": "{count} fallidas",
+        "left_one": "queda {count}",
+        "left_other": "quedan {count}",
+        "stop": "Detener",
+        "stopping": "Se detiene tras esta llamada"
+      }
     }
   },
   "catalogues": {
