@@ -14,7 +14,7 @@ import {
 } from "./rates";
 import { Facts, useSupplier, useSupplyLabel } from "./suppliers";
 import { servedBy } from "./AddRatesDialog";
-import { ImportRatesDialog } from "./ImportRatesDialog";
+import { RateSheetImport } from "./SetupRateImport";
 import { RateLiveConfirm } from "./RateLiveConfirm";
 
 const KINDS = ["all", "new", "up", "down", "mixed", "removed", "same"] as const;
@@ -199,7 +199,7 @@ export function RateCardPage() {
         </div>
       )}
 
-      {importing && rights.manage && isDraft && <ImportRatesDialog supplier={s} draft={c} onClose={() => setImporting(false)} />}
+      {importing && rights.manage && isDraft && <RateSheetImport supplier={s} draft={c} onClose={() => setImporting(false)} />}
       {reviving && (
         <RateLiveConfirm supplierId={s.id} supplierName={s.name} countries={reviveIsos.length ? reviveIsos : ["--"]} lines={reviveLines.length ? reviveLines : [t("suppliers.rates.live.unchanged")]}
           busy={revive.isPending} error={revive.error?.message} onConfirm={() => revive.mutate()} onClose={() => setReviving(false)}>

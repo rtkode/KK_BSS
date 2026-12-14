@@ -8,7 +8,7 @@ import { useT } from "@/i18n";
 import { Alert, Button, Card, Modal, Select, Spinner, cx } from "@/ui";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
 import { AddRatesDialog, servedBy } from "./AddRatesDialog";
-import { ImportRatesDialog } from "./ImportRatesDialog";
+import { RateSheetImport } from "./SetupRateImport";
 import { RateMap } from "./RateMap";
 import {
   DownloadMenu, ModeChoice, supplierTemplateUrl, RATE_FIELDS, Segmented, StateBadge, cardExportUrl, exportUrl, fmtDay, fmtRate, rateKeys, today,
@@ -348,7 +348,7 @@ export function SupplierRatesPage() {
         </Card>
       </div>
 
-      {importing && <ImportRatesDialog supplier={s} supplyType={supply} onClose={() => setImporting(false)} />}
+      {importing && <RateSheetImport supplier={s} supplyType={supply} onClose={() => setImporting(false)} />}
       {creating && <NewVersionDialog supplierId={s.id} currency={currency} on={on} supplyType={supply} types={types} onClose={() => setCreating(false)} />}
       {country && <CountryHistory supplierId={s.id} iso2={country} name={nameOf(country)} onClose={() => setCountry(null)}
         onChange={rights.manage ? () => {

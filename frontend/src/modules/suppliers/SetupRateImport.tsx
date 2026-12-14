@@ -1,13 +1,14 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, ShieldAlert, ArrowRight, Check as CheckIcon, CheckCircle2, Download, FileSpreadsheet, UploadCloud } from "lucide-react";
 import { useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { useT } from "@/i18n";
 import { Alert, Button, Check, Field, Modal, cx } from "@/ui";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
-import { IssueTable, RefColumnPicker, defaultFields, useRowMessage, type Pick } from "./ImportRatesDialog";
-import { ChangeChip, NoDataChip, RATE_FIELDS, RateCell, SupplierRef, fmtDay, supplierTemplateUrl, today, useRateCards, type ImportResult } from "./rates";
-import { mainSupply, type Supplier } from "./suppliers";
+import { ImportSummary, IssueTable, RefColumnPicker, defaultFields, useRowMessage, type Pick } from "./ImportRatesDialog";
+import { ChangeChip, ModeChoice, NoDataChip, RATE_FIELDS, RateCell, SupplierRef, fmtDay, rateKeys, supplierTemplateUrl, today, useRateCards, type ImportResult, type RateCardDetail } from "./rates";
+import { SupplyTypePicker, firstSupply, mainSupply, type Supplier } from "./suppliers";
 
 /** A rate sheet checked during supplier setup, saved as the supplier's rate card when the
  *  countries step is saved. */
@@ -42,22 +43,25 @@ export function sheetCountries(r: ImportResult): SheetCountry[] {
 }
 
 /** The form for checking (apply=false) or saving (apply=true) a sheet as the supplier's rate card. */
-export function sheetForm(p: Pick, skip: boolean, card: PendingImport["card"], file: File, apply: boolean, extraExclude: number[] = []) {
+export function sheetForm(p: Pick, skip: boolean, card: PendingImport["card"], file: File, apply: boolean, extraExclude: number[] = [],
+  o: { mode?: "full" | "partial"; anyCountry?: boolean; notes?: string; draft?: boolean } = {}) {
   const body = new FormData();
   body.append("file", file);
   body.append("apply", String(apply));
-  body.append("mode", "full");
+  if (!o.draft) body.append("mode", o.mode ?? "full");
   if (apply && skip) body.append("skip_errors", "true");
-  if (!apply) body.append("any_country", "true");
+  if (!apply && (o.anyCountry ?? true)) body.append("any_country", "true");
   body.append("fields", p.fields.join(","));
   if (p.blankBad) body.append("blank_bad", "true");
   const exclude = [...new Set([...p.exclude, ...extraExclude])];
   if (exclude.length) body.append("exclude", exclude.join(","));
   const cols = Object.entries(p.columns).map(([f, i]) => `${f}=${i}`).join(",");
   if (cols) body.append("columns", cols);
+  if (o.draft) return body;
   if (card.effective_from) body.append("effective_from", card.effective_from);
   if (card.currency) body.append("currency", card.currency);
   if (card.name.trim()) body.append("name", card.name.trim());
+  if (o.notes?.trim()) body.append("notes", o.notes.trim());
   return body;
 }
 
@@ -69,14 +73,30 @@ export function postSheet(supplierId: string, body: FormData, supplyType?: strin
 }
 
 /**
+ * The one rate sheet import, one step at a time (the file, which column is which, which rows go
+ * in, then a review), used from three places:
+ *  - supplier setup (step 4, countries; `onDone`): the countries in the sheet are selected and the
+ *    rate card is saved when the countries step is saved;
+ *  - a supplier's rate card page (`card`): saved at once as a new draft version;
+ *  - a draft version (`draft`): the file goes into that draft, replacing or updating its lines.
+ */
+export function RateSheetImport({ supplier, draft, supplyType, onClose }: { supplier: Supplier; draft?: RateCardDetail; supplyType?: string; onClose: () => void }) {
+  return <SetupRateImport supplier={supplier} use={draft ? "draft" : "card"} draft={draft} supplyType={supplyType} onClose={onClose} />;
+}
+
+/**
  * Import a rate sheet while setting up a supplier (step 4, countries), one step at a time:
  * the file, which column is which, which rows go in, then a review. The countries in the sheet
  * are selected; the rate card itself is saved when the countries step is saved.
  */
-export function SetupRateImport({ supplier, initial, selected = [], onClose, onDone }: {
-  supplier: Supplier; initial?: PendingImport | null; selected?: string[]; onClose: () => void; onDone: (p: PendingImport) => void;
+export function SetupRateImport({ supplier, initial, selected = [], onClose, onDone, use = "setup", draft, supplyType }: {
+  supplier: Supplier; initial?: PendingImport | null; selected?: string[]; onClose: () => void; onDone?: (p: PendingImport) => void;
+  use?: "setup" | "card" | "draft"; draft?: RateCardDetail; supplyType?: string;
 }) {
   const t = useT();
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const setup = use === "setup";
   const countries = useCountries();
   const names = useGeoNames();
   const rowMessage = useRowMessage();
@@ -86,7 +106,13 @@ export function SetupRateImport({ supplier, initial, selected = [], onClose, onD
   const [over, setOver] = useState(false);
   const [opts, setOpts] = useState<Pick>(initial?.opts ?? { fields: defaultFields(supplier), blankBad: false, exclude: [], columns: {} });
   const [skip, setSkip] = useState(initial?.skip ?? false);
-  const [card, setCard] = useState(initial?.card ?? { effective_from: today(), currency: supplier.currency || "USD", name: "" });
+  const [card, setCard] = useState(initial?.card ?? { effective_from: draft?.effective_from ?? today(), currency: draft?.currency ?? (supplier.currency || "USD"), name: "" });
+  // Rate card page only: the version's type, list kind and notes; for a draft, how the file goes in.
+  const [supply, setSupply] = useState(supplyType || firstSupply(supplier.supply_types) || mainSupply(supplier.supply_types));
+  const [mode, setMode] = useState<"full" | "partial">(draft?.mode === "partial" ? "partial" : "full");
+  const [how, setHow] = useState<"replace" | "update">(draft?.mode === "partial" ? "update" : "replace");
+  const [notes, setNotes] = useState("");
+  const [done, setDone] = useState<ImportResult | null>(null);
   const [result, setResult] = useState<ImportResult | null>(initial?.result ?? null);
   // A supplier that already has rates: the sheet replaces them, so it needs a firm yes
   // (the supplier's name typed in and an "I'm authorised" tick), asked again each time.
@@ -95,13 +121,29 @@ export function SetupRateImport({ supplier, initial, selected = [], onClose, onD
   const inUse = existing.find((c) => c.state === "current") ?? existing[0];
   const [typed, setTyped] = useState("");
   const [agree, setAgree] = useState(false);
-  const confirmed = !existing.length || (agree && typed.trim().toLocaleLowerCase() === supplier.name.trim().toLocaleLowerCase());
+  const confirmed = !setup || !existing.length || (agree && typed.trim().toLocaleLowerCase() === supplier.name.trim().toLocaleLowerCase());
   const [furthest, setFurthest] = useState(initial ? STEPS.length - 1 : 0);
   const goTo = (s: Step) => { setStep(s); setFurthest((f) => Math.max(f, STEPS.indexOf(s))); };
 
+  // Check (apply=false) or, from the rate card page, save (apply=true) the sheet.
+  const send = (p: Pick, c: typeof card, apply: boolean) => {
+    if (setup) return postSheet(supplier.id, sheetForm(p, false, c, file!, false), mainSupply(supplier.supply_types));
+    const body = sheetForm(p, apply && skip, c, file!, apply, [], { mode, anyCountry: false, notes, draft: !!draft });
+    if (draft) {
+      body.append("how", how);
+      return call(api.POST("/api/v1/suppliers/{supplier_id}/rate-cards/{card_id}/import", {
+        params: { path: { supplier_id: supplier.id, card_id: draft.id } }, body: body as never, bodySerializer: (b) => b as unknown as FormData,
+      }));
+    }
+    return postSheet(supplier.id, body, supply);
+  };
   const check = useMutation({
-    mutationFn: ({ p, c }: { p: Pick; c: typeof card; next?: Step }) => postSheet(supplier.id, sheetForm(p, false, c, file!, false), mainSupply(supplier.supply_types)),
-    onSuccess: (r, v) => { setResult(r); if (v.next) goTo(v.next); },
+    mutationFn: ({ p, c, apply = false }: { p: Pick; c: typeof card; next?: Step; apply?: boolean }) => send(p, c, apply),
+    onSuccess: (r, v) => {
+      setResult(r);
+      if (v.next) goTo(v.next);
+      if (r.applied) { void qc.invalidateQueries({ queryKey: rateKeys.all }); setDone(r); }
+    },
   });
   const recheck = (next: Partial<Pick>, c = card) => {
     const p = { ...opts, ...next };
@@ -121,20 +163,22 @@ export function SetupRateImport({ supplier, initial, selected = [], onClose, onD
   const unchosen = ambiguous.filter((f) => opts.columns[f] === undefined);
   const rowsShown = (r?.preview ?? []).filter((l) => l.row != null);
   const found = r ? sheetCountries(r) : [];
+  const removed = (r?.preview ?? []).filter((l) => l.row == null && l.change === "removed");
   // Countries selected now that the sheet doesn't have: the import takes them off the list.
-  const dropped = selected.filter((x) => !found.some((c) => c.iso2 === x));
+  const dropped = !setup ? [] : selected.filter((x) => !found.some((c) => c.iso2 === x));
   const toggleRow = (row: number) => recheck({ exclude: opts.exclude.includes(row) ? opts.exclude.filter((x) => x !== row) : [...opts.exclude, row] });
 
   const index = STEPS.indexOf(step);
   const canNext: Record<Step, boolean> = {
     file: !!file && opts.fields.length > 0,
     columns: !!r && unchosen.length === 0,
-    rows: (ok || (canSkip && skip)) && found.length > 0,
-    review: (ok || (canSkip && skip)) && unchosen.length === 0 && found.length > 0 && !!card.effective_from && confirmed && !cards.isPending,
+    rows: (ok || (canSkip && skip)) && (found.length > 0 || !setup),
+    review: (ok || (canSkip && skip)) && unchosen.length === 0 && (found.length > 0 || !setup) && (!!card.effective_from || !!draft) && confirmed && !cards.isPending,
   };
   const next = () => {
     if (step === "file") check.mutate({ p: opts, c: card, next: "columns" });
-    else if (step === "review") onDone({ file: file!, opts, skip, card, result: r! });
+    else if (step === "review" && setup) onDone?.({ file: file!, opts, skip, card, result: r! });
+    else if (step === "review") check.mutate({ p: opts, c: card, apply: true });
     else goTo(STEPS[index + 1]!);
   };
   // A step reached once can be opened again from the step list.
@@ -147,7 +191,9 @@ export function SetupRateImport({ supplier, initial, selected = [], onClose, onD
   ].sort((a, b) => a.row - b.row) : [];
 
   return (
-    <Modal title={t("suppliers.sheet.title", { name: supplier.name })} onClose={onClose} wide="xl">
+    <Modal title={draft ? t("suppliers.rates.importIntoTitle", { version: draft.version }) : t("suppliers.sheet.title", { name: supplier.name })} onClose={onClose} wide="xl">
+      {done ? <ImportSummary result={done} preview={done.preview} rowMessage={rowMessage} nameOf={nameOf} draftVersion={draft?.version}
+        onClose={onClose} onOpen={!draft && done.created.length > 0 ? () => { nav(`/suppliers/${supplier.id}/rates/${done.created[0]!.id}`); onClose(); } : undefined} /> : (<>
       <ol className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label={t("suppliers.sheet.stepsLabel")}>
         {STEPS.map((s, i) => {
           const current = s === step;
@@ -205,14 +251,37 @@ export function SetupRateImport({ supplier, initial, selected = [], onClose, onD
             </fieldset>
           </div>
           <div className="space-y-3">
-            <div className="rounded-xl bg-brand/5 px-4 py-3 text-sm text-slate-700 ring-1 ring-brand/20">
+            {use === "card" && (<>
+              <SupplyTypePicker types={supplier.supply_types} value={supply} onChange={(v) => { setSupply(v); setFurthest(0); }} />
+              <ModeChoice value={mode} onChange={(m) => { setMode(m); setFurthest(0); }} />
+            </>)}
+            {draft && (<>
+              <div className="rounded-xl border border-slate-200 p-3 text-sm">
+                <div className="font-medium text-slate-900">{t("suppliers.rates.version")} {draft.version}{draft.name ? ` · ${draft.name}` : ""}</div>
+                <div className="text-xs text-slate-500">{t(`suppliers.rates.mode.${draft.mode}`)} · {t("suppliers.rates.versionOn", { date: fmtDay(draft.effective_from) })} · {draft.currency}</div>
+                <p className="mt-1.5 text-xs text-slate-500">{t("suppliers.rates.intoHint")}</p>
+              </div>
+              <fieldset>
+                <legend className="mb-1.5 text-sm font-medium text-slate-700">{t("suppliers.rates.intoHow")}</legend>
+                <div className="grid gap-2">
+                  {(["replace", "update"] as const).map((h) => (
+                    <label key={h} className={cx("cursor-pointer rounded-xl border p-3 text-sm transition", how === h ? "border-brand bg-brand/5 ring-1 ring-brand/30" : "border-slate-200 hover:border-slate-300")}>
+                      <input type="radio" name="how" className="sr-only" checked={how === h} onChange={() => { setHow(h); setFurthest(0); }} />
+                      <span className="block font-medium text-slate-900">{t(`suppliers.rates.into.${h}`)}</span>
+                      <span className="mt-0.5 block text-xs text-slate-500">{h === "replace" ? t("suppliers.rates.intoReplaceHint", { count: draft.items.length }) : t("suppliers.rates.intoUpdateHint")}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </>)}
+            {setup && <div className="rounded-xl bg-brand/5 px-4 py-3 text-sm text-slate-700 ring-1 ring-brand/20">
               <p className="font-medium text-slate-900">{t("suppliers.sheet.whatHappens")}</p>
               <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs leading-snug">
                 <li>{t("suppliers.sheet.happens1")}</li>
                 <li>{t("suppliers.sheet.happens2")}</li>
                 <li>{t("suppliers.sheet.happens3")}</li>
               </ul>
-            </div>
+            </div>}
             <div className="rounded-xl bg-slate-50 px-4 py-3 text-sm ring-1 ring-slate-200">
               <div className="font-medium text-slate-800">{t("suppliers.rates.templateTitle")}</div>
               <div className="mt-0.5 text-xs leading-snug text-slate-500">{t("suppliers.sheet.templateHint")}</div>
@@ -305,7 +374,7 @@ export function SetupRateImport({ supplier, initial, selected = [], onClose, onD
               <input type="checkbox" checked={skip} onChange={(e) => setSkip(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--brand-primary)]" />
               <span>
                 <span className="block font-medium text-slate-900">{t("suppliers.rates.skipRows", { count: r.errors.length, rest: r.rows - r.errors.length })}</span>
-                <span className="mt-0.5 block text-xs leading-snug text-slate-600">{t("suppliers.sheet.skipHint")}</span>
+                <span className="mt-0.5 block text-xs leading-snug text-slate-600">{t(setup ? "suppliers.sheet.skipHint" : draft && how === "update" ? "suppliers.rates.skipUpdate" : mode === "full" ? (draft ? "suppliers.rates.skipFullDraft" : "suppliers.rates.skipFull") : "suppliers.rates.skipPartial")}</span>
               </span>
             </label>
           )}
@@ -331,6 +400,7 @@ export function SetupRateImport({ supplier, initial, selected = [], onClose, onD
                       </th>
                       <th className="w-12 px-2 py-2">{t("suppliers.rates.row")}</th>
                       <th className="px-2 py-2">{t("suppliers.rates.country")}</th>
+                      {!setup && <th className="px-2 py-2" />}
                       {RATE_FIELDS.filter((f) => opts.fields.includes(f)).map((f) => <th key={f} className="px-2 py-2 text-right">{t(`suppliers.rates.field.${f}`)}</th>)}
                     </tr>
                   </thead>
@@ -342,7 +412,12 @@ export function SetupRateImport({ supplier, initial, selected = [], onClose, onD
                         <td className="px-2 py-1.5"><span className="inline-flex items-center gap-1.5"><Flag iso2={l.country_iso2} className="h-2.5 w-3.5" />{nameOf(l.country_iso2)}</span>
                           {(l.network || l.mccmnc) && <span className="block pl-5 text-xs text-slate-500">{l.network} {l.mccmnc}</span>}
                           {(l.supplier_ref || l.data_per_mb == null) && <span className="flex flex-wrap items-center gap-1.5 pl-5"><SupplierRef value={l.supplier_ref} />{l.data_per_mb == null && <NoDataChip />}</span>}</td>
-                        {RATE_FIELDS.filter((f) => opts.fields.includes(f)).map((f) => <td key={f} className="px-2 py-1.5"><RateCell value={l[f]} currency={card.currency} /></td>)}
+                        {!setup && <td className="px-2 py-1.5">{l.left_out
+                          ? <span className="whitespace-nowrap text-xs text-slate-500">{t(mode === "full" && !(draft && how === "update") ? "suppliers.rates.leftOutKeeps" : "suppliers.rates.leftOut")}</span>
+                          : <ChangeChip kind={l.change} />}</td>}
+                        {RATE_FIELDS.filter((f) => opts.fields.includes(f)).map((f) => <td key={f} className="px-2 py-1.5">{setup
+                          ? <RateCell value={l[f]} currency={card.currency} />
+                          : <RateCell value={l[f]} before={l.before?.[f]} pct={l.pct?.[f]} currency={card.currency} changed={l.change !== "new"} />}</td>)}
                       </tr>
                     ))}
                   </tbody>
@@ -359,7 +434,7 @@ export function SetupRateImport({ supplier, initial, selected = [], onClose, onD
             <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
               <div>
-                <p className="font-medium">{t("suppliers.sheet.reviewCountries", { count: found.length, lines: importedLines(r).length })}</p>
+                <p className="font-medium">{t(setup ? "suppliers.sheet.reviewCountries" : "suppliers.sheet.reviewLines", { count: found.length, lines: importedLines(r).length })}</p>
                 <p className="text-xs">{notImported.length ? t("suppliers.rates.doneSkipped", { count: notImported.length }) : t("suppliers.sheet.allRows")}</p>
                 {found.some((c) => !c.data) && <p className="mt-1 text-xs font-medium text-red-800">{t("suppliers.sheet.noDataCountries", { count: found.filter((c) => !c.data).length })}</p>}
               </div>
@@ -373,6 +448,22 @@ export function SetupRateImport({ supplier, initial, selected = [], onClose, onD
                 </span>
               ))}
             </div>
+            {!setup && r.versions.map((v) => (
+              <div key={v.effective_from} className="rounded-xl border border-slate-200 p-3 text-sm">
+                <p className="font-medium text-slate-900">{t("suppliers.rates.versionOn", { date: fmtDay(v.effective_from) })}</p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {(["new", "up", "down", "mixed", "removed", "same"] as const).filter((k) => v.changes[k]).map((k) => (
+                    <span key={k} className="inline-flex items-center gap-1"><ChangeChip kind={k} /><span className="text-xs tabular-nums">{v.changes[k]}</span></span>
+                  ))}
+                </div>
+              </div>
+            ))}
+            {removed.length > 0 && (
+              <div className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
+                <p>{t("suppliers.sheet.losesRate", { count: removed.length, list: removed.slice(0, 12).map((l) => nameOf(l.country_iso2) + (l.network ? ` (${l.network})` : "")).join(", ") + (removed.length > 12 ? "…" : "") })}</p>
+              </div>
+            )}
             {dropped.length > 0 && (
               <div className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
                 <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
@@ -380,7 +471,7 @@ export function SetupRateImport({ supplier, initial, selected = [], onClose, onD
               </div>
             )}
             {notImported.length > 0 && <IssueTable title={t("suppliers.rates.notImported")} tone="amber" rows={notImported} />}
-            {inUse && (
+            {setup && inUse && (
               <div className="space-y-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-900 ring-1 ring-red-200" data-testid="sheet-overwrite">
                 <div className="flex gap-3">
                   <ShieldAlert className="mt-0.5 size-5 shrink-0 text-red-600" />
@@ -406,7 +497,7 @@ export function SetupRateImport({ supplier, initial, selected = [], onClose, onD
               </div>
             )}
           </div>
-          <div className="space-y-3">
+          {draft ? <div /> : <div className="space-y-3">
             <h3 className="text-sm font-semibold text-slate-900">{t("suppliers.sheet.cardTitle")}</h3>
             <label className="block text-sm"><span className="mb-1 block font-medium text-slate-700">{t("suppliers.rates.effective")}</span>
               <input type="date" value={card.effective_from} onChange={(e) => { const c = { ...card, effective_from: e.target.value }; setCard(c); if (c.effective_from) recheck({}, c); }}
@@ -417,8 +508,10 @@ export function SetupRateImport({ supplier, initial, selected = [], onClose, onD
             <label className="block text-sm"><span className="mb-1 block font-medium text-slate-700">{t("suppliers.rates.name")}</span>
               <input value={card.name} maxLength={120} placeholder={t("suppliers.rates.namePlaceholder")} onChange={(e) => setCard({ ...card, name: e.target.value })}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
-            <p className="text-xs leading-snug text-slate-500">{t("suppliers.sheet.cardHint", { date: card.effective_from ? fmtDay(card.effective_from) : "—" })}</p>
-          </div>
+            {!setup && <label className="block text-sm"><span className="mb-1 block font-medium text-slate-700">{t("suppliers.rates.notes")}</span>
+              <textarea value={notes} rows={2} maxLength={2000} onChange={(e) => setNotes(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>}
+            <p className="text-xs leading-snug text-slate-500">{setup ? t("suppliers.sheet.cardHint", { date: card.effective_from ? fmtDay(card.effective_from) : "—" }) : t("suppliers.rates.draftNote")}</p>
+          </div>}
         </div>
       )}
 
@@ -427,10 +520,13 @@ export function SetupRateImport({ supplier, initial, selected = [], onClose, onD
         <Button variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
         {index > 0 && <Button variant="secondary" disabled={check.isPending} onClick={() => setStep(STEPS[index - 1]!)}><ArrowLeft className="h-4 w-4" /> {t("suppliers.wizard.back")}</Button>}
         <Button disabled={!canNext[step] || (check.isPending && step !== "file")} busy={check.isPending} onClick={next}>
-          {step === "review" ? t("suppliers.sheet.use", { count: found.length }) : step === "file" ? t("suppliers.sheet.checkNext") : t("suppliers.sheet.next")}
+          {step === "review" ? (setup ? t("suppliers.sheet.use", { count: found.length })
+            : draft ? t(skip ? "suppliers.rates.importRestInto" : "suppliers.rates.importInto")
+            : t(skip ? "suppliers.rates.importRest" : "suppliers.rates.importDraft", { count: r?.versions.length ?? 1 })) : step === "file" ? t("suppliers.sheet.checkNext") : t("suppliers.sheet.next")}
           {step !== "review" && <ArrowRight className="h-4 w-4" />}
         </Button>
       </div>
+      </>)}
     </Modal>
   );
 }
