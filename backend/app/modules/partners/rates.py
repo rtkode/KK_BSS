@@ -117,6 +117,9 @@ class CardSummary(BaseModel):
     # Lines whose cost moved since the card was built: the suppliers' (or the partner above's)
     # rates changed. On the active card that is the alert to update it, margins kept.
     cost_changes: int = 0
+    # Of those, countries / networks the suppliers price now that the card has no line for
+    # (a supplier's new card added countries); updating the card adds them on its usual margins.
+    new_lines: int = 0
 
 
 class LineOut(BaseModel):
@@ -388,9 +391,10 @@ def _detail(db: Session, t: Tenant, c: PartnerRateCard) -> CardDetail:
         cost_now=_values(moved[ln.id].rates) if ln.id in moved else None,
     ) for ln in c.lines]  # fmt: skip
     s = _summary(db, c)
-    return CardDetail(**s.model_dump(exclude={"cost_changes"}), lines=lines,
-                      charges=_charges_out(db, t, c),
-                      cost_changes=len(moved) + len(chg.drift(db, t, c, _today())),
+    new = len(pr.added(db, t, c, _today()))
+    return CardDetail(**s.model_dump(exclude={"cost_changes", "new_lines"}), lines=lines,
+                      charges=_charges_out(db, t, c), new_lines=new,
+                      cost_changes=len(moved) + len(chg.drift(db, t, c, _today())) + new,
                       editable=c.status == "draft")  # fmt: skip
 
 
@@ -449,7 +453,12 @@ def list_cards(tenant_id: uuid.UUID, db: DbDep, ctx: ViewCtx) -> RateCardsOut:
     for c in cards:
         sm = _summary(db, c, names)
         if c.status != "inactive":
-            sm.cost_changes = len(pr.drift(db, t, c, _today())) + len(chg.drift(db, t, c, _today()))
+            sm.new_lines = len(pr.added(db, t, c, _today()))
+            sm.cost_changes = (
+                len(pr.drift(db, t, c, _today()))
+                + len(chg.drift(db, t, c, _today()))
+                + sm.new_lines
+            )
         summaries.append(sm)
     return RateCardsOut(
         cards=summaries, source=kind, suppliers=sources,
@@ -648,7 +657,8 @@ def update_rates(
     src = _card(db, t.id, card_id)
     if src.status != "active":
         raise HTTPException(status.HTTP_409_CONFLICT, ["Only the card in use is updated."])
-    if not pr.drift(db, t, src, _today()) and not chg.drift(db, t, src, _today()):
+    new = pr.added(db, t, src, _today())
+    if not pr.drift(db, t, src, _today()) and not chg.drift(db, t, src, _today()) and not new:
         raise HTTPException(status.HTTP_409_CONFLICT, ["The card already has today's costs."])
     card = _new_card(
         db, t, ctx, name=src.name, currency=src.currency, source=src.source,
@@ -663,8 +673,13 @@ def update_rates(
         pr.set_costs(ln, pr.costs_of(s))
         card.lines.append(ln)
     changed, repriced, lost = _refresh(db, t, card)
+    # Countries the suppliers price now that the card didn't have: on the card's usual margins.
+    rules = pr.usual_rules(src)
+    for key, cost in new.items():
+        card.lines.append(pr.new_line(key, cost, rules))
     db.flush()
-    moved = {"from": src.id, "changed": changed, "repriced": repriced, "lost_cost": lost}
+    moved = {"from": src.id, "changed": changed, "repriced": repriced, "lost_cost": lost,
+             "added": len(new)}  # fmt: skip
     _record(db, meta, ctx, t, "partner.rates.updated_from_suppliers", card, moved)
     _make_active(db, meta, ctx, t, card, form.accept_below_cost)
     return _detail(db, t, card)

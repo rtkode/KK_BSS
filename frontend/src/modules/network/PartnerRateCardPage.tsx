@@ -242,7 +242,7 @@ export function PartnerRateCardPage() {
   // Lines the server says moved (charges make up the rest of cost_changes, some of them
   // possibly not on the card yet, so they show under Fixed charges or after Change prices).
   const movedLines = c.lines.filter((l) => l.cost_now).length;
-  const movedCharges = Math.max(0, c.cost_changes - movedLines);
+  const movedCharges = Math.max(0, c.cost_changes - movedLines - c.new_lines);
   const showChanged = () => {
     if (movedLines > 0) { setSearch(""); setRegion(""); setSupplier(""); setBand("changed"); setLimit(PAGE); }
     const el = (movedLines > 0 ? linesRef : chargesRef).current;
@@ -316,6 +316,7 @@ export function PartnerRateCardPage() {
           <span className="flex-1">
             {movedLines > 0 && (c.status === "draft" ? t("prates.editor.costsMovedDraft", { count: movedLines }) : t("prates.editor.costsMovedActive", { count: movedLines }))}
             {movedCharges > 0 && <>{movedLines > 0 && " "}{t(movedLines > 0 ? "prates.editor.chargesMovedToo" : "prates.editor.chargesMovedOnly", { count: movedCharges })}</>}
+            {c.new_lines > 0 && <>{(movedLines > 0 || movedCharges > 0) && " "}{t("prates.editor.newLines", { count: c.new_lines })}</>}
           </span>
           {movedLines > 0 && band === "changed" ? (
             <button type="button" className="text-xs font-medium underline" onClick={() => setBand("")}>{t("prates.editor.showAllLines")}</button>

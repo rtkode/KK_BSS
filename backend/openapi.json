@@ -39945,6 +39945,11 @@
             "title": "Cost Changes",
             "default": 0
           },
+          "new_lines": {
+            "type": "integer",
+            "title": "New Lines",
+            "default": 0
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/LineOut"
@@ -40261,6 +40266,11 @@
           "cost_changes": {
             "type": "integer",
             "title": "Cost Changes",
+            "default": 0
+          },
+          "new_lines": {
+            "type": "integer",
+            "title": "New Lines",
             "default": 0
           }
         },

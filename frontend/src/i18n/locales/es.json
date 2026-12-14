@@ -5214,7 +5214,9 @@
       "updateBelow_one": "Con los nuevos costes {count} línea vende por debajo del coste. Revísala o actualiza de todos modos.",
       "updateBelow_other": "Con los nuevos costes {count} líneas venden por debajo del coste. Revísalas o actualiza de todos modos.",
       "review": "Ver qué cambió",
-      "updated": "Tarifas actualizadas: la v{version} está en uso, con los mismos márgenes."
+      "updated": "Tarifas actualizadas: la v{version} está en uso, con los mismos márgenes.",
+      "newLines_one": "{count} país o red es nuevo en la tarifa del proveedor. Al actualizar se añade con el margen habitual de esta tarifa.",
+      "newLines_other": "{count} países o redes son nuevos en la tarifa del proveedor. Al actualizar se añaden con el margen habitual de esta tarifa."
     },
     "col": {
       "card": "Tarifa",
@@ -5360,7 +5362,9 @@
       "showAll": "Mostrar las {count}",
       "details": "Datos de la tarifa",
       "notes": "Notas",
-      "costGone": "ya no se ofrece"
+      "costGone": "ya no se ofrece",
+      "newLines_one": "{count} país o red que el proveedor ya tarifica aún no está en esta tarifa. Actualiza las tarifas para añadirlo.",
+      "newLines_other": "{count} países o redes que el proveedor ya tarifica aún no están en esta tarifa. Actualiza las tarifas para añadirlos."
     },
     "how": {
       "pct": "+{value}% sobre coste",

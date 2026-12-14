@@ -87,3 +87,24 @@ def test_a_catalogue_needs_a_supplier(admin: Session) -> None:
     r = admin.post(CATS, params={"tenant_id": pid}, json=_body(""))
     assert r.status_code == 422 and "supplier" in r.text
     assert admin.post(CATS, params={"tenant_id": pid}, json=_body(sid)).status_code == 201
+
+
+def test_countries_new_on_the_supplier_card_reach_the_partner_card(admin: Session) -> None:
+    """A supplier publishes a card with more countries: the partner's card in use counts them
+    (new_lines, part of cost_changes) and updating it adds them on the card's usual margin, so
+    a new catalogue can use them."""
+    sid = _priced_supplier(admin)
+    pid = _partner(admin, sid)
+    v1 = _create(admin, pid, supplier_ids=[sid], margin={"kind": "pct", "value": 50},
+                 activate=True)  # fmt: skip
+    assert "JP" not in _lines(v1)
+    _publish(admin, sid, "Country Name,Data/MB Rate\nJapan,0.0100\nBrazil,0.0200\n",
+             mode="partial")  # fmt: skip
+    active = _active(admin, pid)
+    assert active["new_lines"] == 2 and active["cost_changes"] == 2
+    r = admin.post(f"{API}/{pid}/rate-cards/{v1['id']}/update-rates", json={})
+    assert r.status_code == 201, r.text
+    v2 = r.json()
+    jp = _lines(v2)["JP"]
+    assert jp["cost"]["data_per_mb"] == 0.01 and jp["sell"]["data_per_mb"] == 0.015
+    assert v2["new_lines"] == 0 and v2["cost_changes"] == 0

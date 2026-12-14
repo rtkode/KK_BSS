@@ -12313,6 +12313,11 @@ export interface components {
              * @default 0
              */
             cost_changes: number;
+            /**
+             * New Lines
+             * @default 0
+             */
+            new_lines: number;
             /** Lines */
             lines: components["schemas"]["LineOut"][];
             /** Charges */
@@ -12414,6 +12419,11 @@ export interface components {
              * @default 0
              */
             cost_changes: number;
+            /**
+             * New Lines
+             * @default 0
+             */
+            new_lines: number;
         };
         /** CatalogOut */
         CatalogOut: {

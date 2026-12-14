@@ -4939,7 +4939,9 @@
       "updateBelow_one": "With the new costs {count} line sells below cost. Check it, or update anyway.",
       "updateBelow_other": "With the new costs {count} lines sell below cost. Check them, or update anyway.",
       "review": "See what changed",
-      "updated": "Rates updated: v{version} is now in use, with the same margins."
+      "updated": "Rates updated: v{version} is now in use, with the same margins.",
+      "newLines_one": "{count} country or network is new on the supplier's card. Updating adds it at this card's usual margin.",
+      "newLines_other": "{count} countries or networks are new on the supplier's card. Updating adds them at this card's usual margin."
     },
     "col": {
       "card": "Card",
@@ -5085,7 +5087,9 @@
       "showAll": "Show all {count}",
       "details": "Card details",
       "notes": "Notes",
-      "costGone": "no longer offered"
+      "costGone": "no longer offered",
+      "newLines_one": "{count} country or network the supplier now prices isn't on this card yet. Update rates to add it.",
+      "newLines_other": "{count} countries or networks the supplier now prices aren't on this card yet. Update rates to add them."
     },
     "how": {
       "pct": "+{value}% on cost",

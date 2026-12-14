@@ -13,6 +13,7 @@ number of decimals rounds the result (half up). Prices never go below 0.
 
 from __future__ import annotations
 
+import json
 import uuid
 from dataclasses import dataclass, field
 from datetime import date
@@ -286,3 +287,41 @@ def drift(db: Session, tenant: Tenant, card: PartnerRateCard, on: date) -> dict[
                                    if was.get(r) is not None):  # fmt: skip
             out[ln.id] = cur
     return out
+
+
+def added(db: Session, tenant: Tenant, card: PartnerRateCard, on: date) -> dict[Key, Cost]:
+    """Countries / networks the card's suppliers (or the partner above) price today that the card
+    has no line for: a supplier published a card with more countries. Retired cards: none."""
+    if card.status == "inactive":
+        return {}
+    try:
+        now = costs(db, tenant, card.supplier_ids or None, on)
+    except PartnerRatesError:
+        return {}
+    have = {svc.key_of(ln.country_iso2, ln.mccmnc, ln.network) for ln in card.lines}
+    return {k: c for k, c in now.items() if k not in have}
+
+
+def usual_rules(card: PartnerRateCard) -> dict[str, dict[str, Any]]:
+    """The margin most lines of a card use, per rate: what a line new to the card starts on."""
+    seen: dict[str, dict[str, tuple[int, dict[str, Any]]]] = {}
+    for ln in card.lines:
+        for r, rule in (ln.rules or {}).items():
+            if r in RATES and rule:
+                key = json.dumps(rule, sort_keys=True)
+                n, _ = seen.setdefault(r, {}).get(key, (0, rule))
+                seen[r][key] = (n + 1, rule)
+    return {r: max(by.values(), key=lambda x: x[0])[1] for r, by in seen.items()}
+
+
+def new_line(key: Key, cost: Cost, rules: dict[str, dict[str, Any]]) -> PartnerRate:
+    """A line for a country / network new to the card, on the card's usual margins."""
+    iso2, mccmnc, _ = key
+    ln = PartnerRate(country_iso2=iso2, mccmnc=mccmnc, network=cost.network,
+                     supplier_id=cost.supplier_id)  # fmt: skip
+    set_costs(ln, cost.rates)
+    mine = {r: rule for r, rule in rules.items() if cost.rates.get(r) is not None}
+    for r, rule in mine.items():
+        setattr(ln, r, price(cost.rates.get(r), rule))
+    ln.rules = mine or None
+    return ln

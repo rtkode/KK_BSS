@@ -66,6 +66,7 @@ export function PartnerRatesPanel({ p, compact }: { p: Partner; compact?: boolea
             <RefreshCw className="mt-0.5 size-4 shrink-0 text-amber-600" />
             <div className="min-w-0 flex-1">
               <p className="font-medium">{t(d.source === "suppliers" ? "prates.panel.changedSuppliers" : "prates.panel.changedParent", { count: active.cost_changes, version: active.version })}</p>
+              {active.new_lines > 0 && <p className="mt-0.5 font-medium">{t("prates.panel.newLines", { count: active.new_lines })}</p>}
               <p className="mt-0.5 text-amber-800">{manage ? t("prates.panel.changedHint") : t("prates.panel.changedAbove")}</p>
               {updateBelow > 0 && <p className="mt-1 font-medium text-red-700">{t("prates.panel.updateBelow", { count: updateBelow })}</p>}
               {update.error && !updateBelow && <div className="mt-2"><Alert>{update.error.message}</Alert></div>}
