@@ -210,9 +210,7 @@ def _roam_account(admin: Session) -> tuple[str, str]:
     return pid, sid
 
 
-def test_saving_makes_zones_then_packages_and_keeps_their_ids(
-    admin: Session, fake: _Roam
-) -> None:
+def test_saving_makes_zones_then_packages_and_keeps_their_ids(admin: Session, fake: _Roam) -> None:
     pid, sid = _roam_account(admin)
     r = admin.post(API, params={"tenant_id": pid}, json=_body(sid))
     assert r.status_code == 201, r.text
@@ -253,9 +251,7 @@ def test_saving_makes_zones_then_packages_and_keeps_their_ids(
         "United Kingdom_MyCat", "pkg", "pkg"]  # fmt: skip
 
 
-def test_a_failed_call_is_shown_and_saving_again_carries_on(
-    admin: Session, fake: _Roam
-) -> None:
+def test_a_failed_call_is_shown_and_saving_again_carries_on(admin: Session, fake: _Roam) -> None:
     pid, sid = _roam_account(admin)
     fake.fail_package = "India_MyCat - 2GB"
     body = _body(sid)
@@ -277,3 +273,47 @@ def test_no_calls_without_a_roamability_connection(admin: Session) -> None:
     pid, sid = _account(admin)
     c = admin.post(API, params={"tenant_id": pid}, json=_body(sid)).json()
     assert c["supplier_calls"] is None
+
+
+def test_one_zone_per_country_reused_by_other_catalogues(admin: Session, fake: _Roam) -> None:
+    pid, sid = _roam_account(admin)
+    first = admin.post(API, params={"tenant_id": pid},
+                       json=_body(sid, countries=["JP"])).json()  # fmt: skip
+    assert first["supplier_calls"]["calls"][0]["saved_id"] == "4957"
+    zones = admin.get(f"{API}/supplier-zones", params={"tenant_id": pid, "supplier_id": sid})
+    assert zones.json() == [{"country": "JP", "zone_id": "4957", "zone_name": "Japan_MyCat"}]
+
+    # Another catalogue with Japan and India: Japan's zone is reused (only packages), India's
+    # zone is made.
+    fake.bodies.clear()
+    body = _body(sid, name="Asia Trip", countries=["JP", "IN"])
+    preview = admin.post(f"{API}/supplier-calls/preview", params={"tenant_id": pid},
+                         json=body).json()["calls"]  # fmt: skip
+    assert preview[0]["existing_id"] == "4957" and preview[0]["shared_from"] == "Japan_MyCat"
+    assert preview[1]["body"]["locationZoneId"] == 4957 and preview[1]["depends_on"] is None
+    run = admin.post(API, params={"tenant_id": pid}, json=body).json()["supplier_calls"]
+    assert [x["status"] for x in run["calls"]] == ["exists", "made", "made"] + ["made"] * 3
+    assert run["calls"][1]["body"]["key1"] == "Japan_Asia Trip_4957"
+    assert [p.rsplit("/", 1)[-1] for p, _ in fake.bodies] == [
+        "templates", "templates", "location-zones", "templates", "templates"]  # fmt: skip
+    countries = [z["country"] for z in admin.get(
+        f"{API}/supplier-zones", params={"tenant_id": pid, "supplier_id": sid}).json()]  # fmt: skip
+    assert countries == ["IN", "JP"]
+
+    # Under another reseller id the zones aren't shared.
+    admin.put(f"{PARTNERS}/{pid}/suppliers",
+              json={"supplier_ids": [sid], "reseller_ids": {sid: "999001"}})  # fmt: skip
+    zones = admin.get(f"{API}/supplier-zones", params={"tenant_id": pid, "supplier_id": sid})
+    assert zones.json() == []
+
+
+def test_saving_again_keeps_showing_the_reused_zone(admin: Session, fake: _Roam) -> None:
+    pid, sid = _roam_account(admin)
+    admin.post(API, params={"tenant_id": pid}, json=_body(sid, countries=["JP"]))
+    body = _body(sid, name="Asia Trip", countries=["JP"])
+    c = admin.post(API, params={"tenant_id": pid}, json=body).json()
+    body["bundles"] = [b | {"id": x["id"]} for b, x in zip(body["bundles"], c["items"],
+                                                            strict=True)]  # fmt: skip
+    first = admin.put(f"{API}/{c['id']}", json=body).json()["supplier_calls"]["calls"][0]
+    assert (first["status"], first["shared_from"], first["saved_id"]) == (
+        "exists", "Japan_MyCat", "4957")  # fmt: skip

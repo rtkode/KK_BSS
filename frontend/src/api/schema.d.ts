@@ -3372,6 +3372,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalogues/supplier-zones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Supplier Zones
+         * @description The supplier's location zones already made for this account's reseller id, one per
+         *     country: a catalogue selling one of these countries reuses its zone (only package calls).
+         */
+        get: operations["supplier_zones_api_v1_catalogues_supplier_zones_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalogues/{catalogue_id}": {
         parameters: {
             query?: never;
@@ -23647,6 +23668,8 @@ export interface components {
             saved_id?: string | null;
             /** Error */
             error?: string | null;
+            /** Shared From */
+            shared_from?: string | null;
         };
         /**
          * SupplierCallsOut
@@ -23993,6 +24016,15 @@ export interface components {
             parent_id?: string | null;
             /** Parent Name */
             parent_name?: string | null;
+        };
+        /** SupplierZoneOut */
+        SupplierZoneOut: {
+            /** Country */
+            country: string;
+            /** Zone Id */
+            zone_id: string;
+            /** Zone Name */
+            zone_name: string | null;
         };
         /** SuppliersIn */
         SuppliersIn: {
@@ -33379,6 +33411,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SupplierCallsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    supplier_zones_api_v1_catalogues_supplier_zones_get: {
+        parameters: {
+            query: {
+                supplier_id: string;
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierZoneOut"][];
                 };
             };
             /** @description Validation Error */

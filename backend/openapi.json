@@ -9901,6 +9901,70 @@
         }
       }
     },
+    "/api/v1/catalogues/supplier-zones": {
+      "get": {
+        "tags": [
+          "catalogues"
+        ],
+        "summary": "Supplier Zones",
+        "description": "The supplier's location zones already made for this account's reseller id, one per\ncountry: a catalogue selling one of these countries reuses its zone (only package calls).",
+        "operationId": "supplier_zones_api_v1_catalogues_supplier_zones_get",
+        "parameters": [
+          {
+            "name": "supplier_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SupplierZoneOut"
+                  },
+                  "title": "Response Supplier Zones Api V1 Catalogues Supplier Zones Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/catalogues/{catalogue_id}": {
       "get": {
         "tags": [
@@ -76780,6 +76844,17 @@
               }
             ],
             "title": "Error"
+          },
+          "shared_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shared From"
           }
         },
         "type": "object",
@@ -77994,6 +78069,36 @@
           "updated_at"
         ],
         "title": "SupplierSummary"
+      },
+      "SupplierZoneOut": {
+        "properties": {
+          "country": {
+            "type": "string",
+            "title": "Country"
+          },
+          "zone_id": {
+            "type": "string",
+            "title": "Zone Id"
+          },
+          "zone_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "country",
+          "zone_id",
+          "zone_name"
+        ],
+        "title": "SupplierZoneOut"
       },
       "SuppliersIn": {
         "properties": {

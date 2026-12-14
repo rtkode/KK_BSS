@@ -1,6 +1,6 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Check as CheckIcon, Copy, Send } from "lucide-react";
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { api, call } from "@/api/client";
 import type { components } from "@/api/schema";
 import { useT } from "@/i18n";
@@ -11,6 +11,34 @@ type Body = components["schemas"]["CatalogueIn"];
 type Out = components["schemas"]["SupplierCallsOut"];
 type Call = components["schemas"]["SupplierCallOut"];
 export type SupplierCallsRun = Out;
+
+/** Roamability zones already made per country (same supplier + reseller id), by ISO2. */
+export type Zones = Record<string, { zone_id: string; zone_name?: string | null }>;
+export const ZonesContext = createContext<Zones>({});
+
+export function useSupplierZones(tenantId: string | undefined, supplierId: string | null | undefined, on: boolean): Zones {
+  const q = useQuery({
+    queryKey: ["catalogues", "supplier-zones", tenantId ?? "", supplierId ?? ""],
+    enabled: on && !!tenantId && !!supplierId,
+    queryFn: () => call(api.GET("/api/v1/catalogues/supplier-zones", { params: { query: { tenant_id: tenantId!, supplier_id: supplierId! } } })),
+    staleTime: 30_000,
+  });
+  return Object.fromEntries((q.data ?? []).map((z) => [z.country, { zone_id: z.zone_id, zone_name: z.zone_name }]));
+}
+
+/** A small tag beside a country: the zone already made for it at the supplier (reused, so only
+ *  the package calls are made for this catalogue). */
+export function ZoneTag({ iso }: { iso: string }) {
+  const t = useT();
+  const z = useContext(ZonesContext)[iso];
+  if (!z) return null;
+  return (
+    <span title={t("catalogues.apiCalls.zoneTagHint", { name: z.zone_name ?? z.zone_id })} data-testid={`zone-tag-${iso}`}
+      className="shrink-0 rounded-full bg-sky-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-sky-800 ring-1 ring-sky-200">
+      {t("catalogues.apiCalls.zoneTag", { id: z.zone_id })}
+    </span>
+  );
+}
 
 /** After a save: the supplier calls that were made, with what each got back and the id kept. */
 export function SupplierCallsResult({ out, onClose }: { out: Out; onClose: () => void }) {
@@ -145,6 +173,7 @@ function CallRow({ c }: { c: Call }) {
         <Flag iso2={c.country} className="h-3 w-4 rounded-[2px]" />
         <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">{c.label}</span>
         {c.depends_on != null && <span className="text-xs text-slate-500">{t("catalogues.apiCalls.uses", { n: c.depends_on })}</span>}
+        {c.shared_from && <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs text-sky-800 ring-1 ring-sky-200">{t("catalogues.apiCalls.reused", { name: c.shared_from })}</span>}
         {c.status === "planned" && c.existing_id && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-800 ring-1 ring-emerald-200">{t("catalogues.apiCalls.exists", { id: c.existing_id })}</span>}
         {c.status !== "planned" && (
           <span className={cx("rounded-full px-2 py-0.5 text-xs font-medium ring-1", STATUS_TONE[c.status] ?? STATUS_TONE.skipped)} data-testid="supplier-call-status">
@@ -153,9 +182,15 @@ function CallRow({ c }: { c: Call }) {
         )}
       </div>
       <div className="px-3 py-2">
-        <p className="font-mono text-xs text-slate-700"><span className="font-semibold">{c.method}</span> {c.url}</p>
-        <p className="font-mono text-xs text-slate-500">{Object.entries(c.headers).map(([k, v]) => `${k}: ${v}`).join("  ·  ")}</p>
-        <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-950 p-3 text-xs leading-relaxed text-slate-100">{JSON.stringify(c.body, null, 2)}</pre>
+        {c.shared_from ? (
+          <p className="text-sm text-slate-600">{t("catalogues.apiCalls.reusedNote", { id: c.existing_id ?? "", name: c.shared_from })}</p>
+        ) : (
+          <>
+            <p className="font-mono text-xs text-slate-700"><span className="font-semibold">{c.method}</span> {c.url}</p>
+            <p className="font-mono text-xs text-slate-500">{Object.entries(c.headers).map(([k, v]) => `${k}: ${v}`).join("  ·  ")}</p>
+            <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-950 p-3 text-xs leading-relaxed text-slate-100">{JSON.stringify(c.body, null, 2)}</pre>
+          </>
+        )}
         {c.problems.map((p) => <p key={p} className="mt-1 flex items-center gap-1.5 text-xs text-amber-800"><AlertTriangle className="size-3.5" />{p}</p>)}
         {c.status !== "planned" && c.status !== "exists" && c.response != null && (
           <>

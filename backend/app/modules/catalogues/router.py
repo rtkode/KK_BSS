@@ -41,7 +41,7 @@ from app.models import (
     TenantType,
 )
 from app.models.catalogue import BUNDLE_SERVICES
-from app.services import audit, partners, resellers, supplier_offline
+from app.services import audit, partners, resellers, supplier_offline, supplier_reseller
 from app.services import catalogues as svc
 from app.services import partner_rates as pr
 from app.services import roamability_catalogue as roam
@@ -253,6 +253,7 @@ class SupplierCallOut(BaseModel):
     response: Any = None
     saved_id: str | None = None
     error: str | None = None
+    shared_from: str | None = None
 
 
 class SupplierCallsOut(BaseModel):
@@ -1463,6 +1464,24 @@ def supplier_calls_preview(
         countries=list(body.countries), bundles=bundles,
     ))  # fmt: skip
     return _calls_out(plan)
+
+
+class SupplierZoneOut(BaseModel):
+    country: str
+    zone_id: str
+    zone_name: str | None
+
+
+@router.get("/supplier-zones", response_model=list[SupplierZoneOut])
+def supplier_zones(db: DbDep, ctx: ViewCtx, supplier_id: str,
+                   tenant_id: uuid.UUID | None = None) -> list[SupplierZoneOut]:  # fmt: skip
+    """The supplier's location zones already made for this account's reseller id, one per
+    country: a catalogue selling one of these countries reuses its zone (only package calls)."""
+    t = _account(db, ctx, tenant_id)
+    rid = supplier_reseller.for_tenant(db, t.id, supplier_id)
+    zones = roam.shared_zones(db, supplier_id, rid)
+    return [SupplierZoneOut(country=k, zone_id=z.zone_id, zone_name=z.zone_name)
+            for k, z in sorted(zones.items())]  # fmt: skip
 
 
 @router.get("/{catalogue_id}", response_model=CatalogueDetail)

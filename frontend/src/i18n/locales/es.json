@@ -6092,7 +6092,11 @@
         "exists": "Ya creada",
         "failed": "Falló",
         "skipped": "No enviada"
-      }
+      },
+      "zoneTag": "zona {id}",
+      "zoneTagHint": "Zona ya creada en el proveedor ({name}): se reutiliza, solo se hacen las llamadas de paquetes.",
+      "reused": "Reutiliza la zona {name}",
+      "reusedNote": "Sin llamada de zona: este país ya tiene la zona {id} ({name}) en el proveedor, así que solo se hacen las llamadas de paquetes."
     }
   },
   "promos": {

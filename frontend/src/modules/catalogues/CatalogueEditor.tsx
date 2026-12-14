@@ -20,7 +20,7 @@ import {
 } from "./catalogues";
 import { KillConfirm, killedOn } from "./KillConfirm";
 import { LiveConfirm, liveChanges, type LiveKind } from "./LiveConfirm";
-import { SupplierCallsCard, SupplierCallsResult, type SupplierCallsRun } from "./SupplierCalls";
+import { SupplierCallsCard, SupplierCallsResult, ZoneTag, ZonesContext, useSupplierZones, type SupplierCallsRun } from "./SupplierCalls";
 
 /** Supplier calls made by the last save, handed to the editor that opens under the new id. */
 let pendingRun: { id: string; out: SupplierCallsRun } | null = null;
@@ -145,6 +145,9 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
   const currency = ctx.rate_card?.currency ?? "";
 
   const rates = useBaseRates(tenantId, form.supplier_id);
+  // Zones already made at the supplier, per country: shown as a tag, reused on save. Refreshed
+  // after each save (supplier calls may have made new ones).
+  const zones = useSupplierZones(tenantId, form.supplier_id, form.kind === "single");
   // The countries the account's other suppliers also sell, so the shop's default can be picked here.
   const others = ctx.suppliers.filter((x) => x.id !== form.supplier_id);
   const otherRates = useQueries({
@@ -432,6 +435,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
   ) : preview;
 
   return (
+    <ZonesContext.Provider value={zones}>
     <div className="min-w-0">
       <Link to={`/catalogues?tenant=${tenantId}`} className="mb-3 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800">
         <ArrowLeft className="size-4" />{t("catalogues.editor.back", { name: ctx.account.name })}
@@ -574,6 +578,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
         </Modal>
       )}
     </div>
+    </ZonesContext.Provider>
   );
 }
 
@@ -1013,6 +1018,7 @@ function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disable
               <span key={iso} className="inline-flex items-center gap-1.5 rounded-lg bg-white py-1 pl-1.5 pr-1 text-xs ring-1 ring-slate-200">
                 <Flag iso2={iso} className="h-3 w-4 rounded-[2px]" />
                 <span className="font-medium text-slate-800">{nameOf(iso)}</span>
+                {!byRegion && <ZoneTag iso={iso} />}
                 <span className="tabular-nums text-slate-400">{rate(table.get(iso)?.rates.data_per_mb)}</span>
                 {!disabled && !byRegion && <button type="button" aria-label={t("catalogues.editor.remove")} className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" onClick={() => toggle(iso)}><X className="size-3" /></button>}
               </span>
@@ -1046,6 +1052,7 @@ function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disable
                   <span className={cx("flex size-4 shrink-0 items-center justify-center rounded border", on ? "border-brand bg-brand text-white" : "border-slate-300 bg-white")}>{on && <CheckIcon className="size-3" />}</span>
                   <Flag iso2={c.iso2} className="h-3 w-4 shrink-0 rounded-[2px]" />
                   <span className="truncate text-slate-800">{nameOf(c.iso2)}</span>
+                  {!byRegion && <ZoneTag iso={c.iso2} />}
                   {c.networks > 0 && <span className="shrink-0 text-[11px] text-slate-400">{t("catalogues.networksAvg", { count: c.networks })}</span>}
                   {shared.has(c.iso2) && <span className="shrink-0 rounded-full bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-amber-200">{t("catalogues.shared.also", { list: shared.get(c.iso2)!.map((x) => x.name).join(", ") })}</span>}
                 </span>
@@ -1527,6 +1534,7 @@ function AreaPlans({ rows, areas, kind, currency, areaAvgs, focus, onFocus, disa
                       <span className="flex items-center gap-2 font-semibold text-slate-900">
                         {kind === "single" && <Flag iso2={a.key} className="h-3 w-4 shrink-0 rounded-[2px]" />}
                         {a.name}
+                        {kind === "single" && <ZoneTag iso={a.key} />}
                       </span>
                       {kind !== "single" && <span className="text-xs text-slate-500">{t("catalogues.countries", { count: a.countries.length })}</span>}
                       <span className="text-xs tabular-nums text-slate-500">
@@ -1701,6 +1709,7 @@ function ReviewStep({ form, rows, avg, currency, names, table, problems, avgMarg
                 return (
                   <span key={a.key} className={cx("inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs ring-1", on ? "bg-slate-50 ring-slate-200" : "bg-slate-100 text-slate-400 ring-slate-200 line-through")}>
                     {form.kind === "single" && <Flag iso2={a.key} className="h-3 w-4 rounded-[2px]" />}{a.name}
+                    {form.kind === "single" && <ZoneTag iso={a.key} />}
                     <span className={cx("rounded-full px-1.5 text-[10px] font-semibold tabular-nums", on ? "bg-brand/10 text-brand" : "bg-slate-200 text-slate-500")}>{t("catalogues.perArea.plansN", { count: on })}</span>
                   </span>
                 );
@@ -1832,7 +1841,7 @@ function RatesPanel({ avg, countries, table, currency, names, compact, single, t
                   <div key={iso} className="grid grid-cols-[16px_minmax(0,1fr)_64px] items-center gap-2 text-xs">
                     <Flag iso2={iso} className="h-3 w-4 rounded-[2px]" />
                     <div className="min-w-0">
-                      <div className="truncate text-slate-700">{names.country({ iso2: iso, name: table.get(iso)?.name ?? iso })}</div>
+                      <div className="flex items-center gap-1.5"><span className="truncate text-slate-700">{names.country({ iso2: iso, name: table.get(iso)?.name ?? iso })}</span>{single && <ZoneTag iso={iso} />}</div>
                       <div className="mt-0.5 h-1 rounded-full bg-slate-100"><div className={cx("h-1 rounded-full", v === top ? "bg-amber-400" : "bg-brand/60")} style={{ width: `${top ? ((v ?? 0) / top) * 100 : 0}%` }} /></div>
                     </div>
                     <span className="text-right tabular-nums text-slate-600">{rate(v)}</span>

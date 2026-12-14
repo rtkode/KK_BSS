@@ -5817,7 +5817,11 @@
         "exists": "Already made",
         "failed": "Failed",
         "skipped": "Not sent"
-      }
+      },
+      "zoneTag": "zone {id}",
+      "zoneTagHint": "Zone already made at the supplier ({name}): reused, only the package calls are made.",
+      "reused": "Reusing zone {name}",
+      "reusedNote": "No zone call: this country already has zone {id} ({name}) at the supplier, so only the package calls below are made."
     }
   },
   "promos": {

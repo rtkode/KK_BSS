@@ -99,6 +99,9 @@ class Call:
     response: Any = None
     saved_id: str | None = None  # the supplier's id kept for this zone or package
     error: str | None = None
+    # A zone made before for this country (same supplier + reseller id) by another catalogue:
+    # its name. The zone is reused: no zone call, only the package calls.
+    shared_from: str | None = None
 
 
 @dataclass
@@ -161,6 +164,31 @@ def connection(db: Session, supplier_id: str | None) -> SupplierConnection | Non
     return None
 
 
+def shared_zones(db: Session, supplier_id: str | None,
+                 reseller_id: str | None) -> dict[str, CatalogueSupplierZone]:  # fmt: skip
+    """One zone per country (rajivt 2026-12-14): the zones already made at this supplier under
+    this reseller id, by country, from any catalogue (the first made wins). A catalogue selling
+    that country reuses it and only adds its packages."""
+    if not supplier_id or not reseller_id:
+        return {}
+    out: dict[str, CatalogueSupplierZone] = {}
+    rows = db.scalars(
+        select(CatalogueSupplierZone)
+        .where(CatalogueSupplierZone.supplier_id == supplier_id)
+        .order_by(CatalogueSupplierZone.created_at)
+    )
+    for z in rows:
+        if z.area_key not in out and str((z.request or {}).get("resellerId")) == str(reseller_id):
+            out[z.area_key] = z
+    return out
+
+
+def _linked(db: Session, catalogue_id: str, iso: str) -> bool:
+    return db.scalar(select(CatalogueSupplierZone.id).where(
+        CatalogueSupplierZone.catalogue_id == catalogue_id,
+        CatalogueSupplierZone.area_key == iso)) is not None  # fmt: skip
+
+
 def _number(v: str | None) -> int | str | None:
     if v is None:
         return None
@@ -210,6 +238,8 @@ def plan(db: Session, spec: CatalogueSpec) -> Plan:
             )
         }
 
+    shared = shared_zones(db, sid, reseller) if sid and reseller else {}
+
     calls: list[Call] = []
     skipped: list[str] = []
     for iso in spec.countries:
@@ -217,6 +247,12 @@ def plan(db: Session, spec: CatalogueSpec) -> Plan:
         zname = zone_name(cname, spec.name)
         ref = supplier_country_ref(db, sid, iso, supply_type=spec.supply_type) if sid else None
         zone = zones.get(iso)
+        from_other = None
+        if zone is not None and (zone.request or {}).get("reused"):
+            from_other = zone.zone_name or zone.zone_id  # this catalogue reuses another's zone
+        if zone is None and iso in shared:
+            zone = shared[iso]
+            from_other = zone.zone_name or zone.zone_id
         zstep = len(calls) + 1
         zcall = Call(
             step=zstep, kind="zone", method="POST", url=f"{base}{ZONE_PATH}", headers=headers,
@@ -226,10 +262,12 @@ def plan(db: Session, spec: CatalogueSpec) -> Plan:
                 "key1": spec.name,
                 "resellerId": _number(reseller),
             },
-            country=iso, country_name=cname, label=f"Create zone {zname}",
-            existing_id=zone.zone_id if zone else None,
+            country=iso, country_name=cname,
+            label=f"Use zone {from_other} for {cname} (not sent)" if from_other
+            else f"Create zone {zname}",
+            existing_id=zone.zone_id if zone else None, shared_from=from_other,
         )  # fmt: skip
-        if not ref:
+        if not ref and zone is None:
             zcall.problems.append(f"No Supplier Country ID for {cname} on the supplier's rates.")
         calls.append(zcall)
 
@@ -360,6 +398,15 @@ def execute(db: Session, settings: Any, spec: CatalogueSpec, *,
             c.status, c.saved_id = "exists", c.existing_id
             if c.kind == "zone":
                 zone_ids[c.step] = c.existing_id
+                if c.shared_from and spec.id and not _linked(db, spec.id, c.country):
+                    # This catalogue uses the country's zone too: kept against it as well.
+                    db.add(CatalogueSupplierZone(
+                        catalogue_id=spec.id, area_key=c.country, supplier_id=spec.supplier_id,
+                        zone_id=c.existing_id, zone_name=c.shared_from,
+                        request={"resellerId": c.body.get("resellerId"), "reused": True},
+                        response=None, created_by=actor_email,
+                    ))  # fmt: skip
+                    db.commit()
             continue
         if c.kind == "zone" and c.problems:
             c.status, c.error = "skipped", c.problems[0]
