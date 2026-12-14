@@ -6,7 +6,7 @@ import { api, call } from "@/api/client";
 import { useT } from "@/i18n";
 import { Alert, Button, Modal, cx } from "@/ui";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
-import { ChangeChip, ModeChoice, RATE_FIELDS, RateCell, fmtDay, rateKeys, supplierTemplateUrl, today, type ImportResult, type RateCardDetail } from "./rates";
+import { ChangeChip, ModeChoice, NoDataChip, RATE_FIELDS, RateCell, SupplierRef, fmtDay, rateKeys, supplierTemplateUrl, today, type ImportResult, type RateCardDetail } from "./rates";
 import { SupplyTypePicker, firstSupply, mainSupply, type Supplier } from "./suppliers";
 
 const FIELD_BY_LABEL: Record<string, string> = { "Data/MB": "data_per_mb", SMS: "sms", "Voice MO": "voice_mo", "Voice MT": "voice_mt" };
@@ -27,6 +27,8 @@ export function useRowMessage() {
     if (m.startsWith("Effective date")) return t("suppliers.rates.rowErr.badDate");
     if (m === "No rates on this row.") return t("suppliers.rates.rowErr.noRates");
     if (m === "No country.") return t("suppliers.rates.rowErr.noCountry");
+    if (m === "No Supplier Country ID.") return t("suppliers.rates.rowErr.noRef");
+    if ((x = m.match(/^Supplier Country ID (.+) differs from row (\d+) \((.+)\)\.$/))) return t("suppliers.rates.rowErr.refDiffers", { value: x[1]!, row: x[2]!, other: x[3]! });
     if ((x = m.match(/^Dated (\S+), but this version starts on (\S+)\.$/))) return t("suppliers.rates.rowErr.otherDate", { date: fmtDay(x[1]!), start: fmtDay(x[2]!) });
     return m;
   };
@@ -308,7 +310,8 @@ export function ImportRatesDialog({ supplier, draft, supplyType, onClose }: { su
                               {l.row != null && <input type="checkbox" aria-label={nameOf(l.country_iso2)} className="size-4 accent-[var(--brand-primary)]" checked={!l.left_out} disabled={send.isPending} onChange={() => toggleRow(l.row!)} />}
                             </td>
                             <td className="px-2 py-1.5"><span className="inline-flex items-center gap-1.5"><Flag iso2={l.country_iso2} className="h-2.5 w-3.5" />{nameOf(l.country_iso2)}</span>
-                              {(l.network || l.mccmnc) && <span className="block pl-5 text-xs text-slate-500">{l.network} {l.mccmnc}</span>}</td>
+                              {(l.network || l.mccmnc) && <span className="block pl-5 text-xs text-slate-500">{l.network} {l.mccmnc}</span>}
+                              {(l.supplier_ref || (l.change !== "removed" && l.data_per_mb == null)) && <span className="flex flex-wrap items-center gap-1.5 pl-5"><SupplierRef value={l.supplier_ref} />{l.change !== "removed" && l.data_per_mb == null && <NoDataChip />}</span>}</td>
                             <td className="px-2 py-1.5">{l.left_out
                               ? <span className="whitespace-nowrap text-xs text-slate-500">{t(form.mode === "full" && !(draft && form.how === "update") ? "suppliers.rates.leftOutKeeps" : "suppliers.rates.leftOut")}</span>
                               : <ChangeChip kind={l.change} />}</td>

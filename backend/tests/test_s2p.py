@@ -186,7 +186,8 @@ def test_profile_rates_only_for_its_countries(admin: Session) -> None:
     assert over[pid]["ranges"]["data_per_mb"] == {"low": 0.01, "high": 0.01}
     cmp = admin.get("/api/v1/suppliers/rates/compare").json()
     assert pid not in {x["id"] for x in cmp["suppliers"]}
-    csv = "Country,Data/MB,Effective Date\nIndia,0.02,2026-02-01\nFrance,0.02,2026-02-01\n"
+    csv = ("Country,Data/MB,Effective Date,Supplier Country ID\n"
+           "India,0.02,2026-02-01,IN-1\nFrance,0.02,2026-02-01,FR-1\n")
     files = {"file": ("r.csv", csv.encode())}
     r = admin.post(
         f"/api/v1/suppliers/{pid}/rate-cards/import", files=files, data={"mode": "partial"}

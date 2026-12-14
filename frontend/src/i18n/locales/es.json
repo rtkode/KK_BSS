@@ -2688,7 +2688,9 @@
         "badDate": "La fecha de vigencia no es una fecha (usa AAAA-MM-DD).",
         "noRates": "Esta fila no tiene tarifas.",
         "noCountry": "Sin país.",
-        "otherDate": "La fecha de la fila es {date}, pero esta versión empieza el {start}."
+        "otherDate": "La fecha de la fila es {date}, pero esta versión empieza el {start}.",
+        "noRef": "Falta el ID de país del proveedor: es obligatorio (se usa al llamar a la API del proveedor).",
+        "refDiffers": "El ID de país del proveedor {value} no coincide con la fila {row} ({other}): usa un solo ID por país."
       },
       "warn": {
         "not_in_coverage": "No está en la cobertura de este proveedor",
@@ -2696,7 +2698,8 @@
         "big_change": "Cambia un 50 % o más",
         "skipped_blank": "Esta fila no tiene tarifas, así que se omite",
         "skipped_kept": "Omitida: mantiene su tarifa actual",
-        "bad_left_empty": "Una tarifa no era un número válido, así que se deja vacía"
+        "bad_left_empty": "Una tarifa no era un número válido, así que se deja vacía",
+        "no_data_rate": "Sin tarifa de datos: no se puede vender en catálogos ni paquetes de datos"
       },
       "change": {
         "new": "Nueva",
@@ -2781,7 +2784,11 @@
         "goesOffline": "La versión en vigor ahora queda fuera de línea: solo hay una versión en vigor a la vez."
       },
       "makeLive": "Volver a poner en vigor",
-      "makeLiveIntro": "Las tarifas de la v{version} vuelven a estar en vigor desde hoy, publicadas como una versión nueva. La versión en vigor ahora queda fuera de línea; los días pasados conservan sus tarifas."
+      "makeLiveIntro": "Las tarifas de la v{version} vuelven a estar en vigor desde hoy, publicadas como una versión nueva. La versión en vigor ahora queda fuera de línea; los días pasados conservan sus tarifas.",
+      "noData": "Sin tarifa de datos",
+      "noDataHint": "Sin tarifa de datos: este país no se puede vender en catálogos ni paquetes de datos.",
+      "refShort": "ID",
+      "ref": "ID de país del proveedor"
     },
     "compare": {
       "title": "Comparativa de tarifas",
@@ -2885,7 +2892,8 @@
         "data_per_mb": "Datos / MB",
         "sms": "SMS",
         "voice_mo": "Voz saliente / min",
-        "voice_mt": "Voz entrante / min"
+        "voice_mt": "Voz entrante / min",
+        "supplier_ref": "ID de país del proveedor"
       },
       "noCountryColumn": "No se encontró una columna de país. La hoja necesita una columna llamada Country (nombres) o Code (códigos ISO).",
       "emptyValues": "Las celdas con -, n/a o vacías se leen como sin tarifa.",
@@ -2921,7 +2929,9 @@
       "overwriteAgree": "Tengo autorización para sustituir las tarifas de este proveedor",
       "pendingReplaces": "Sus tarifas sustituyen las tarifas actuales del proveedor como nueva versión en borrador al guardar este paso (lo has confirmado).",
       "replacesList_one": "{count} de los {total} países seleccionados ahora no está en la hoja y se quitará de la lista. Tras importar, la lista son exactamente los países de la hoja.",
-      "replacesList_other": "{count} de los {total} países seleccionados ahora no están en la hoja y se quitarán de la lista. Tras importar, la lista son exactamente los países de la hoja."
+      "replacesList_other": "{count} de los {total} países seleccionados ahora no están en la hoja y se quitarán de la lista. Tras importar, la lista son exactamente los países de la hoja.",
+      "noDataCountries_one": "{count} país no tiene tarifa de datos: aparece en la lista pero no se puede vender en catálogos ni paquetes de datos.",
+      "noDataCountries_other": "{count} países no tienen tarifa de datos: aparecen en la lista pero no se pueden vender en catálogos ni paquetes de datos."
     },
     "cdr": {
       "title": "Archivos CDR: carpeta local y sincronización",
@@ -6021,7 +6031,12 @@
       "confirmTitle": "¿Guardar estos cambios?",
       "confirmIntro": "{name} no está a la venta, así que los clientes aún no ven esto. Revisa los cambios antes de guardarlos.",
       "confirmGo": "Sí, guardar cambios"
-    }
+    },
+    "noData": "Sin tarifa de datos",
+    "noDataShort": "no se puede vender",
+    "noDataHint": "Este proveedor no tiene tarifa de datos para este país, así que ningún catálogo ni paquete de datos puede venderlo.",
+    "noDataNote_one": "{count} país del tarifario no tiene tarifa de datos, así que no se puede elegir.",
+    "noDataNote_other": "{count} países del tarifario no tienen tarifa de datos, así que no se pueden elegir."
   },
   "promos": {
     "title": "Promociones",

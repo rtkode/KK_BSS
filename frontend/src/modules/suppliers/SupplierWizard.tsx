@@ -439,7 +439,8 @@ function CoverageStep({ s, index, onNext, onBack }: StepProps) {
         for (const n of c.networks) if (!nets.some((x) => x.name.toLowerCase() === n.name.toLowerCase())) nets.push(n);
         by.set(c.iso2, {
           ...row, is_active: true,
-          data: row.data || c.data || !(c.voice || c.sms),
+          // No data rate: the country is listed but not ticked for data (it can't be sold).
+          data: old.has(c.iso2) ? row.data || c.data : c.data,
           voice: hasVoice && (old.has(c.iso2) ? row.voice || c.voice : c.voice),
           sms: hasSms && (old.has(c.iso2) ? row.sms || c.sms : c.sms),
           networks: networksToText(nets),

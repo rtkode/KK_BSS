@@ -42,7 +42,8 @@ MAX_ROWS = 20000
 BIG_CHANGE = 0.5  # a rate moving by half or more is pointed out
 SIX = Decimal("0.000001")
 
-HEADERS = ("Country Name", "Country Code", "Network", "MCCMNC", "Data/MB Rate", "Per SMS Rate",
+HEADERS = ("Country Name", "Country Code", "Supplier Country ID", "Network", "MCCMNC",
+           "Data/MB Rate", "Per SMS Rate",
            "Voice Call Per Min Rate", "Voice MT Per Min Rate", "Effective Date", "Currency",
            "Notes")  # fmt: skip
 
@@ -65,6 +66,17 @@ def _norm_header(h: Any) -> tuple[str, list[str]]:
     return re.sub(r"[^a-z0-9]", "", s), re.findall(r"[a-z0-9]+", s)
 
 
+# The supplier's own id for a country, used when calling its API (e.g. "Supplier Country ID").
+SUPPLIER_REF_HEADERS = ("suppliercountryid", "suppliercountryref", "suppliercountrykey",
+                        "suppliercountrycode", "countryid", "supplierid", "supplierref",
+                        "destinationid", "locationid", "regionid", "externalid", "apicountryid",
+                        "apiid", "skucountryid")  # fmt: skip
+
+
+def is_supplier_ref(flat: str) -> bool:
+    return flat in SUPPLIER_REF_HEADERS or (flat.startswith("supplier") and flat.endswith("id"))
+
+
 def field_for(header: Any) -> str | None:
     """Which field a column holds, from its heading."""
     flat, words = _norm_header(header)
@@ -75,6 +87,8 @@ def field_for(header: Any) -> str | None:
     if flat in ("countrycode", "code", "iso", "iso2", "isocode", "countryiso", "iso31661", "iso3",
                 "countryiso2", "cc"):  # fmt: skip
         return "code"
+    if is_supplier_ref(flat):
+        return "supplier_ref"
     if flat in ("network", "networkname", "operator", "operatorname", "carrier", "networks"):
         return "network"
     if flat in ("mccmnc", "plmn", "plmnid", "mccmnccode", "hni"):
@@ -247,6 +261,9 @@ class ParsedLine:
     rates: dict[str, Decimal | None] = field(default_factory=dict)
     effective_from: date | None = None
     notes: str | None = None
+    # The supplier's id for the country (its API uses it); from_file: the file gave it.
+    supplier_ref: str | None = None
+    ref_in_file: bool = False
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     left_out: bool = False  # the person chose not to import this row
@@ -258,6 +275,12 @@ class ParsedLine:
     @property
     def empty(self) -> bool:
         return all(self.rates.get(r) is None for r in RATES)
+
+    @property
+    def keep_blank(self) -> bool:
+        """A country row with a Supplier Country ID but no rates: kept, so the country is
+        listed with no data rate (flagged, not sellable). A blank network row isn't."""
+        return self.ref_in_file and not self.network and not self.mccmnc
 
 
 def parse_lines(db: Session, raw: list[tuple[int, dict[str, Any]]]) -> list[ParsedLine]:
@@ -303,6 +326,14 @@ def parse_lines(db: Session, raw: list[tuple[int, dict[str, Any]]]) -> list[Pars
             line.errors.append("Effective date is not a valid date.")
         notes = str(rec.get("notes") or "").strip()
         line.notes = notes[:255] or None
+        ref = rec.get("supplier_ref")
+        ref_s = "" if ref is None else str(ref).strip()
+        if ref_s.endswith(".0") and ref_s[:-2].isdigit():
+            ref_s = ref_s[:-2]  # a number read from Excel
+        if ref_s.lower() in ("-", "n/a", "na", "none", "null"):
+            ref_s = ""
+        line.supplier_ref = ref_s[:64] or None
+        line.ref_in_file = bool(line.supplier_ref)
         out.append(line)
     return out
 
@@ -411,6 +442,7 @@ def make_full(cards: Iterable[SupplierRateCard], card: SupplierRateCard) -> bool
             src = e.line
             lines.append(SupplierRate(country_iso2=src.country_iso2, network=src.network,
                                       mccmnc=src.mccmnc, notes=src.notes,
+                                      supplier_ref=src.supplier_ref,
                                       **{r: getattr(src, r) for r in RATES}))  # fmt: skip
     card.lines = lines
     card.mode = "full"
@@ -480,6 +512,27 @@ def rates_of(x: SupplierRate | ParsedLine) -> dict[str, Decimal | None]:
     return {r: getattr(x, r) for r in RATES}
 
 
+def country_refs(lines: Iterable[SupplierRate]) -> dict[str, str]:
+    """The supplier's id per country, from rate lines (the first line in a country that has
+    one)."""
+    out: dict[str, str] = {}
+    for ln in lines:
+        if ln.supplier_ref and ln.country_iso2 not in out:
+            out[ln.country_iso2] = ln.supplier_ref
+    return out
+
+
+def supplier_country_ref(
+    db: Session, supplier_id: str, iso2: str, on: date | None = None,
+    supply_type: str | None = None,
+) -> str | None:  # fmt: skip
+    """The supplier's own id for a country, for calls to its API: from the rates in force."""
+    cards = list(db.scalars(select(SupplierRateCard)
+                            .where(SupplierRateCard.supplier_id == supplier_id)))  # fmt: skip
+    state = effective(cards, on or date.today(), supply_type=supply_type)
+    return country_refs(e.line for e in state.values()).get(iso2.upper())
+
+
 # ---------------------------------------------------------------- writing files
 
 
@@ -493,6 +546,7 @@ class OutLine:
     effective_from: date | None  # None: left for the import dialog's date
     currency: str
     notes: str | None
+    supplier_ref: str | None = None
 
 
 def _num(v: Decimal | None) -> str:
@@ -508,7 +562,7 @@ def to_csv(lines: list[OutLine]) -> bytes:
     w = csv.writer(buf)
     w.writerow(HEADERS)
     for ln in lines:
-        w.writerow([ln.country, ln.iso2, ln.network, ln.mccmnc,
+        w.writerow([ln.country, ln.iso2, ln.supplier_ref or "", ln.network, ln.mccmnc,
                     *(_num(ln.rates.get(r)) for r in RATES),
                     ln.effective_from.isoformat() if ln.effective_from else "",
                     ln.currency, ln.notes or ""])  # fmt: skip
@@ -533,16 +587,19 @@ def to_xlsx(lines: list[OutLine], title: str, facts: list[tuple[str, str]]) -> b
         c.fill = fill
         c.alignment = Alignment(vertical="center", wrap_text=True)
     for n, ln in enumerate(lines, start=head + 1):
-        values: list[Any] = [ln.country, ln.iso2, ln.network or None, ln.mccmnc or None,
+        values: list[Any] = [ln.country, ln.iso2, ln.supplier_ref, ln.network or None,
+                             ln.mccmnc or None,
                              *(_float(ln.rates.get(r)) for r in RATES),
                              ln.effective_from, ln.currency, ln.notes]  # fmt: skip
         for col, v in enumerate(values, start=1):
             c = ws.cell(row=n, column=col, value=v)
-            if 5 <= col <= 8:
+            if col == 3:
+                c.number_format = "@"
+            elif 6 <= col <= 9:
                 c.number_format = "0.000000"
-            elif col == 9:
+            elif col == 10:
                 c.number_format = "yyyy-mm-dd"
-    for col, width in enumerate((28, 13, 22, 11, 14, 14, 16, 16, 14, 10, 30), start=1):
+    for col, width in enumerate((28, 13, 18, 22, 11, 14, 14, 16, 16, 14, 10, 30), start=1):
         ws.column_dimensions[get_column_letter(col)].width = width
     ws.row_dimensions[head].height = 30
     ws.freeze_panes = ws.cell(row=head + 1, column=2)
@@ -558,13 +615,13 @@ def template_lines() -> list[OutLine]:
     return [
         OutLine("United States", "US", "", "", {"data_per_mb": Decimal("0.005"),
                 "sms": Decimal("0.001"), "voice_mo": Decimal("0.02"),
-                "voice_mt": Decimal("0.015")}, d, "USD", None),
+                "voice_mt": Decimal("0.015")}, d, "USD", None, "1001"),
         OutLine("United Kingdom", "GB", "", "", {"data_per_mb": Decimal("0.0045"),
                 "sms": Decimal("0.0009"), "voice_mo": Decimal("0.018"),
-                "voice_mt": Decimal("0.014")}, d, "USD", None),
+                "voice_mt": Decimal("0.014")}, d, "USD", None, "1002"),
         OutLine("Germany", "DE", "Vodafone", "26202", {"data_per_mb": Decimal("0.004"),
                 "sms": None, "voice_mo": None, "voice_mt": None}, d, "USD",
-                "Network line: overrides the country line for this network"),
+                "Network line: overrides the country line for this network", "1003"),
     ]  # fmt: skip
 
 
@@ -572,20 +629,22 @@ def supplier_template_lines(
     coverage: list[tuple[str, str, list[dict[str, Any]]]],
     current: dict[Key, dict[str, Decimal | None]],
     currency: str,
+    refs: dict[str, str] | None = None,
 ) -> list[OutLine]:
     """A file to fill in for one supplier: a row per country it serves and per partner network
     there, with today's rates already in where it has them and the effective date left blank."""
     out: list[OutLine] = []
     for iso2, name, networks in sorted(coverage, key=lambda c: c[1]):
+        ref = (refs or {}).get(iso2)
         out.append(OutLine(name, iso2, "", "", current.get(key_of(iso2, "", ""), {}), None,
-                           currency, None))  # fmt: skip
+                           currency, None, ref))  # fmt: skip
         for n in networks:
             net, mccmnc = str(n.get("name") or ""), str(n.get("mccmnc") or "")
             k = key_of(iso2, mccmnc, net)
             if net or mccmnc:
                 note = "Network line: only if this network costs something else"
                 rates = current.get(k, {})
-                out.append(OutLine(name, iso2, net, mccmnc, rates, None, currency, note))
+                out.append(OutLine(name, iso2, net, mccmnc, rates, None, currency, note, ref))
     return out
 
 

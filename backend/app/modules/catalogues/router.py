@@ -273,6 +273,8 @@ class BaseRatesOut(BaseModel):
     supplier_id: str
     countries: list[CountryRateOut]
     regions: list[CatalogueRegion]
+    # Countries on the rate card with no data rate: shown, but no catalogue or bundle sells them.
+    no_data_rate: list[str] = Field(default_factory=list)
 
 
 class BundleIn(BaseModel):
@@ -1046,8 +1048,9 @@ def base_rates(
             id=g.id, code=g.code, name=g.name, kind=g.kind, icon=g.icon, color=g.color,
             countries=sorted(i for i in members if i in priced), total=len(members),
         ))  # fmt: skip
-    return BaseRatesOut(rate_card=_card_ref(rc.card),
-                        supplier_id=supplier_id, countries=countries, regions=regions)  # fmt: skip
+    no_data = sorted(iso for iso, cr in table.items() if cr.rates.get("data_per_mb") is None)
+    return BaseRatesOut(rate_card=_card_ref(rc.card), supplier_id=supplier_id,
+                        countries=countries, regions=regions, no_data_rate=no_data)  # fmt: skip
 
 
 # ---------------------------------------------------------------- all plans

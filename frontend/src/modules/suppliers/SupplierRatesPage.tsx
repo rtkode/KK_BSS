@@ -12,7 +12,7 @@ import { ImportRatesDialog } from "./ImportRatesDialog";
 import { RateMap } from "./RateMap";
 import {
   DownloadMenu, ModeChoice, supplierTemplateUrl, RATE_FIELDS, Segmented, StateBadge, cardExportUrl, exportUrl, fmtDay, fmtRate, rateKeys, today,
-  useEffectiveRates, useRateCards, useRateRights, type EffectiveLine, type RateField,
+  useEffectiveRates, useRateCards, useRateRights, type EffectiveLine, type RateField, NoDataChip, SupplierRef,
 } from "./rates";
 import { SupplierCharges } from "./SupplierCharges";
 import { StatusBadge, SupplyTabs, SupplyTypePicker, mainSupply, useSupplier } from "./suppliers";
@@ -260,7 +260,8 @@ export function SupplierRatesPage() {
               <tbody className="divide-y divide-slate-100">
                 {rows.map((l) => (
                   <tr key={`${l.country_iso2}|${l.network}|${l.mccmnc}`} className="cursor-pointer hover:bg-slate-50" onClick={() => setCountry(l.country_iso2)}>
-                    <td className="px-2 py-2"><span className="inline-flex items-center gap-2"><Flag iso2={l.country_iso2} className="h-3 w-4" /><span className="font-medium text-slate-900">{l.cname}</span></span></td>
+                    <td className="px-2 py-2"><span className="inline-flex items-center gap-2"><Flag iso2={l.country_iso2} className="h-3 w-4" /><span className="font-medium text-slate-900">{l.cname}</span>{l.data_per_mb == null && <NoDataChip />}</span>
+                      {l.supplier_ref && <span className="block pl-6"><SupplierRef value={l.supplier_ref} /></span>}</td>
                     <td className="px-2 py-2 text-slate-600">{l.network || (l.mccmnc ? "" : <span className="text-slate-400">{t("suppliers.rates.allNetworks")}</span>)}{l.mccmnc && <span className="ml-1 font-mono text-xs text-slate-500">{l.mccmnc}</span>}</td>
                     {RATE_FIELDS.map((f) => <td key={f} className={cx("px-2 py-2 text-right tabular-nums", l[f] == null ? "text-slate-400" : "text-slate-900")}>{fmtRate(l[f], l.currency)}</td>)}
                     <td className="hidden whitespace-nowrap px-2 py-2 text-xs text-slate-500 md:table-cell">v{l.version} · {fmtDay(l.effective_from)}</td>

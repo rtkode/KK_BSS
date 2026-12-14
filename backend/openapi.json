@@ -35393,6 +35393,13 @@
             },
             "type": "array",
             "title": "Regions"
+          },
+          "no_data_rate": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "No Data Rate"
           }
         },
         "type": "object",
@@ -50201,6 +50208,17 @@
             ],
             "title": "Notes"
           },
+          "supplier_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Ref"
+          },
           "card_id": {
             "type": "string",
             "title": "Card Id"
@@ -56591,6 +56609,18 @@
               }
             ],
             "title": "Notes"
+          },
+          "supplier_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Ref"
           }
         },
         "type": "object",
@@ -65706,6 +65736,17 @@
               }
             ],
             "title": "Notes"
+          },
+          "supplier_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Ref"
           },
           "change": {
             "anyOf": [

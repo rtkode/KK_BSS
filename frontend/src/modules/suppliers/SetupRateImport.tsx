@@ -6,7 +6,7 @@ import { useT } from "@/i18n";
 import { Alert, Button, Check, Field, Modal, cx } from "@/ui";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
 import { IssueTable, defaultFields, useRowMessage, type Pick } from "./ImportRatesDialog";
-import { ChangeChip, RATE_FIELDS, RateCell, fmtDay, supplierTemplateUrl, today, useRateCards, type ImportResult } from "./rates";
+import { ChangeChip, NoDataChip, RATE_FIELDS, RateCell, SupplierRef, fmtDay, supplierTemplateUrl, today, useRateCards, type ImportResult } from "./rates";
 import { mainSupply, type Supplier } from "./suppliers";
 
 /** A rate sheet checked during supplier setup, saved as the supplier's rate card when the
@@ -339,7 +339,8 @@ export function SetupRateImport({ supplier, initial, selected = [], onClose, onD
                         <td className="px-2 py-1.5"><input type="checkbox" aria-label={nameOf(l.country_iso2)} className="size-4 accent-[var(--brand-primary)]" checked={!l.left_out} disabled={check.isPending} onChange={() => toggleRow(l.row!)} /></td>
                         <td className="px-2 py-1.5 tabular-nums text-slate-500">{l.row}</td>
                         <td className="px-2 py-1.5"><span className="inline-flex items-center gap-1.5"><Flag iso2={l.country_iso2} className="h-2.5 w-3.5" />{nameOf(l.country_iso2)}</span>
-                          {(l.network || l.mccmnc) && <span className="block pl-5 text-xs text-slate-500">{l.network} {l.mccmnc}</span>}</td>
+                          {(l.network || l.mccmnc) && <span className="block pl-5 text-xs text-slate-500">{l.network} {l.mccmnc}</span>}
+                          {(l.supplier_ref || l.data_per_mb == null) && <span className="flex flex-wrap items-center gap-1.5 pl-5"><SupplierRef value={l.supplier_ref} />{l.data_per_mb == null && <NoDataChip />}</span>}</td>
                         {RATE_FIELDS.filter((f) => opts.fields.includes(f)).map((f) => <td key={f} className="px-2 py-1.5"><RateCell value={l[f]} currency={card.currency} /></td>)}
                       </tr>
                     ))}
@@ -359,12 +360,14 @@ export function SetupRateImport({ supplier, initial, selected = [], onClose, onD
               <div>
                 <p className="font-medium">{t("suppliers.sheet.reviewCountries", { count: found.length, lines: importedLines(r).length })}</p>
                 <p className="text-xs">{notImported.length ? t("suppliers.rates.doneSkipped", { count: notImported.length }) : t("suppliers.sheet.allRows")}</p>
+                {found.some((c) => !c.data) && <p className="mt-1 text-xs font-medium text-red-800">{t("suppliers.sheet.noDataCountries", { count: found.filter((c) => !c.data).length })}</p>}
               </div>
             </div>
             <div className="flex max-h-48 flex-wrap gap-1.5 overflow-auto rounded-xl border border-slate-200 p-3">
               {found.map((c) => (
-                <span key={c.iso2} className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-800">
+                <span key={c.iso2} className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium", c.data ? "bg-slate-100 text-slate-800" : "bg-red-50 text-red-800 ring-1 ring-red-200")}>
                   <Flag iso2={c.iso2} className="h-2.5 w-3.5" />{nameOf(c.iso2)}
+                  {!c.data && <NoDataChip />}
                   <span className="text-[0.65rem] uppercase text-slate-500">{[c.data && "data", c.voice && "voice", c.sms && "sms"].filter(Boolean).map((x) => t(`suppliers.service.${x}`)).join(" · ")}</span>
                 </span>
               ))}

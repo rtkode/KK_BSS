@@ -74,6 +74,8 @@ class RateLineOut(RateValues):
     network: str
     mccmnc: str
     notes: str | None = None
+    # The supplier's own id for the country (its API is called with it).
+    supplier_ref: str | None = None
     # Against what was in force just before: new, removed, up, down, mixed, same
     change: str | None = None
     before: RateValues | None = None
@@ -121,6 +123,7 @@ class EffectiveLine(RateValues):
     network: str
     mccmnc: str
     notes: str | None
+    supplier_ref: str | None = None
     card_id: str
     version: int
     effective_from: date
@@ -193,6 +196,8 @@ class LineForm(RateValues):
     network: str = Field("", max_length=80)
     mccmnc: str = Field("", max_length=6)
     notes: str | None = Field(None, max_length=255)
+    # Left out: the country keeps the id it already has.
+    supplier_ref: str | None = Field(None, max_length=64)
 
     @field_validator("network", "mccmnc", mode="before")
     @classmethod
@@ -474,6 +479,9 @@ def _line_warnings(sup: Supplier, iso2: str, rates: dict[str, Decimal | None],
         out.append("service_not_offered")
     if change and any(p is not None and abs(p) >= svc.BIG_CHANGE for p in change.pct.values()):
         out.append("big_change")
+    if iso2 and rates.get("data_per_mb") is None and not (change and change.kind == "removed"):
+        # No data rate: the country is listed, but no catalogue or data bundle can sell it.
+        out.append("no_data_rate")
     return out
 
 
@@ -516,7 +524,8 @@ def _diff_lines(
             r = svc.rates_of(e.line)
             removed.append(RateLineOut(
                 country_iso2=e.line.country_iso2, network=e.line.network, mccmnc=e.line.mccmnc,
-                notes=e.line.notes, change="removed", before=_values(r),
+                notes=e.line.notes, supplier_ref=e.line.supplier_ref, change="removed",
+                before=_values(r),
             ))  # fmt: skip
     return items, removed, counts
 
@@ -527,6 +536,8 @@ def _detail(c: SupplierRateCard, cards: list[SupplierRateCard], sup: Supplier) -
     items, removed, counts = _diff_lines(sup, c.mode, [
         (ln.id, ln.country_iso2, ln.network, ln.mccmnc, svc.rates_of(ln), ln.notes)
         for ln in c.lines], prior)  # fmt: skip
+    for ln, it in zip(c.lines, items, strict=True):
+        it.supplier_ref = ln.supplier_ref
     warnings: list[str] = []
     if c.status == "draft":
         if c.effective_from < today:
@@ -815,7 +826,8 @@ def effective_rates(
     state = svc.effective(cards, day)
     lines = sorted((EffectiveLine(
         country_iso2=e.line.country_iso2, network=e.line.network, mccmnc=e.line.mccmnc,
-        notes=e.line.notes, card_id=e.card.id, version=e.card.version,
+        notes=e.line.notes, supplier_ref=e.line.supplier_ref, card_id=e.card.id,
+        version=e.card.version,
         effective_from=e.card.effective_from, currency=e.card.currency,
         **_values(svc.rates_of(e.line)).model_dump(),
     ) for e in state.values()), key=lambda x: (x.country_iso2, x.network, x.mccmnc))  # fmt: skip
@@ -846,7 +858,7 @@ def export_effective(
     lines = sorted((svc.OutLine(
         names.get(e.line.country_iso2, e.line.country_iso2), e.line.country_iso2,
         e.line.network, e.line.mccmnc, svc.rates_of(e.line), e.card.effective_from,
-        e.card.currency, e.line.notes) for e in state.values()),
+        e.card.currency, e.line.notes, e.line.supplier_ref) for e in state.values()),
         key=lambda x: (x.country, x.network))  # fmt: skip
     facts = [("Supplier", f"{sup.name} ({sup.code})"), ("Rates in force on", day.isoformat()),
              ("Currency", ", ".join(sorted({x.currency for x in lines})) or "—"),
@@ -869,14 +881,19 @@ def supplier_rate_template(
     state = svc.effective(_cards(db, sup.id), _today())
     current = {k: svc.rates_of(e.line) for k, e in state.items()}
     currency = sup.currency or next((e.card.currency for e in state.values()), "USD")
-    lines = svc.supplier_template_lines(cov, current, currency) if cov else svc.template_lines()
+    refs = svc.country_refs(e.line for e in state.values())
+    lines = (svc.supplier_template_lines(cov, current, currency, refs) if cov
+             else svc.template_lines())  # fmt: skip
     facts = [("Supplier", f"{sup.name} ({sup.code})"),
              ("How to use", "Fill in the rates and import this file on the supplier's Rate card "
               "page. Columns are found by name, so keep the header row."),
              ("Rows", "One per country the supplier serves. A network row is only needed when "
               "that network has its own price; delete it otherwise."),
-             ("Empty rates", "Leave a rate empty when the service is not offered. A row with no "
-              "rates at all is skipped."),
+             ("Supplier Country ID", "Required: the supplier's own id for the country, used "
+              "when calling its API. The same on every row of a country."),
+             ("Empty rates", "Leave a rate empty when the service is not offered. A country "
+              "with no data rate is listed but can't be sold in catalogues or data bundles. A "
+              "row with no rates and no Supplier Country ID is skipped."),
              ("Units", f"{currency}. Data per MB, SMS per message, voice per minute"),
              ("Effective date", "Leave empty to pick the date when importing, or fill one in "
               "per row.")]  # fmt: skip
@@ -1003,8 +1020,11 @@ def create_card(
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "rate_card_empty")
         _check_lines(db, sup, form.mode, form.lines)
         src = []
+        known = svc.country_refs(e.line for e in svc.effective(cards, form.effective_from).values())
         lines = [SupplierRate(country_iso2=ln.country_iso2.upper(), network=ln.network,
                               mccmnc=ln.mccmnc, notes=ln.notes,
+                              supplier_ref=(ln.supplier_ref or "").strip()
+                              or known.get(ln.country_iso2.upper()),
                               **{r: _d(getattr(ln, r)) for r in svc.RATES})
                  for ln in form.lines]  # fmt: skip
     elif form.publish:
@@ -1020,7 +1040,7 @@ def create_card(
         if cov is not None and ln.country_iso2 not in cov:
             continue
         lines.append(SupplierRate(country_iso2=ln.country_iso2, network=ln.network,
-                                  mccmnc=ln.mccmnc, notes=ln.notes,
+                                  mccmnc=ln.mccmnc, notes=ln.notes, supplier_ref=ln.supplier_ref,
                                   **{r: getattr(ln, r) for r in svc.RATES}))  # fmt: skip
     svc.remember_networks(db, [(x.country_iso2, x.network, x.mccmnc) for x in lines])
     card = SupplierRateCard(
@@ -1060,6 +1080,7 @@ def _check_file(
     exclude: str | None = None,
     columns: str | None = None,
     any_country: bool = False,
+    known_refs: dict[str, str] | None = None,
 ) -> tuple[list[svc.ParsedLine], list[str], int, list[FileColumn]]:
     """Read and check an uploaded rate file: every row with its errors and warnings, notes
     about the whole file, and how many rows have rates that aren't valid numbers.
@@ -1070,7 +1091,9 @@ def _check_file(
     error. exclude: file row numbers the person chose not to import (left_out). columns: which
     column to read a field from when two could be it, as "field=index,..." (e.g.
     "data_per_mb=5"). any_country: countries the supplier doesn't serve yet aren't errors
-    (supplier setup checks a file before the countries it brings are saved)."""
+    (supplier setup checks a file before the countries it brings are saved). known_refs: the
+    Supplier Country ID each country already has: a row without one takes it from another row
+    of its country, else from these; a row still without one is an error (it's required)."""
     limit = settings.max_upload_bytes * 5
     data = file.file.read(limit + 1)
     if len(data) > limit:
@@ -1120,10 +1143,26 @@ def _check_file(
             if effective_from is None:
                 ln.errors.append("No effective date: add an Effective Date column or pick one.")
             ln.effective_from = effective_from
-        if ln.empty and mode == "full" and ln.iso2 and not ln.errors:
+        if ln.empty and mode == "full" and ln.iso2 and not ln.errors and not ln.keep_blank:
             # A blank row in a full list (often one left unfilled in the template) is skipped:
-            # that country simply isn't in the new list.
+            # that country simply isn't in the new list. With a Supplier Country ID it's kept:
+            # the country is listed with no data rate (flagged, not sellable).
             ln.warnings.append("skipped_blank")
+    # Supplier Country ID: required, one per country.
+    first: dict[str, svc.ParsedLine] = {}
+    for ln in parsed:
+        if ln.iso2 and ln.ref_in_file:
+            f = first.setdefault(ln.iso2, ln)
+            if f is not ln and f.supplier_ref != ln.supplier_ref:
+                ln.errors.append(f"Supplier Country ID {ln.supplier_ref} differs from row "
+                                 f"{f.row} ({f.supplier_ref}).")  # fmt: skip
+    for ln in parsed:
+        if not ln.iso2 or ln.supplier_ref or "skipped_blank" in ln.warnings:
+            continue
+        ln.supplier_ref = (first[ln.iso2].supplier_ref if ln.iso2 in first
+                           else (known_refs or {}).get(ln.iso2))  # fmt: skip
+        if not ln.supplier_ref:
+            ln.errors.append("No Supplier Country ID.")
     seen: dict[tuple[date | None, svc.Key], int] = {}
     for ln in parsed:
         if not ln.iso2:
@@ -1141,7 +1180,8 @@ def _check_file(
 def _usable(ln: svc.ParsedLine, mode: str) -> bool:
     """A row that goes into the import: a known country, no errors, chosen, and (in a full
     price list) with at least one rate."""
-    return bool(ln.iso2) and not ln.errors and not ln.left_out and not (ln.empty and mode == "full")
+    return (bool(ln.iso2) and not ln.errors and not ln.left_out
+            and not (ln.empty and mode == "full" and not ln.keep_blank))  # fmt: skip
 
 
 def _left_out_items(
@@ -1157,7 +1197,7 @@ def _left_out_items(
         prior,
     )
     for ln, it in zip(rows, items, strict=True):
-        it.row, it.left_out, it.warnings = ln.row, True, []
+        it.row, it.left_out, it.warnings, it.supplier_ref = ln.row, True, [], ln.supplier_ref
     return items
 
 
@@ -1197,13 +1237,15 @@ def import_cards(
     if apply and any_country:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "any_country_check_only")
     ccy = (currency or sup.currency or "USD").strip().upper()
+    cards = svc.of_type(_cards(db, sup.id), kind)
+    known = svc.country_refs(e.line for e in svc.effective(cards, effective_from or _today())
+                             .values())  # fmt: skip
     parsed, notes_out, bad_rates, file_cols = _check_file(
         db, sup, settings, file, mode, effective_from, ccy,
         fields=fields, blank_bad=blank_bad, exclude=exclude, columns=columns,
-        any_country=any_country,
+        any_country=any_country, known_refs=known,
     )  # fmt: skip
 
-    cards = svc.of_type(_cards(db, sup.id), kind)
     groups: dict[date, list[svc.ParsedLine]] = {}
     for ln in parsed:
         if ln.effective_from and _usable(ln, mode):
@@ -1237,7 +1279,7 @@ def import_cards(
                   e.line.notes) for _, e in kept.get(d, [])]  # fmt: skip
         items, removed, counts = _diff_lines(sup, mode, rows, prior)
         for ln, item in zip(groups[d], items, strict=False):
-            item.row = ln.row
+            item.row, item.supplier_ref = ln.row, ln.supplier_ref
             if item.warnings:
                 warn_rows[ln.row] = [*warn_rows.get(ln.row, []), *item.warnings]
         versions.append(ImportVersion(effective_from=d, mode=mode,
@@ -1269,9 +1311,11 @@ def import_cards(
                 source="upload",
                 source_file=(file.filename or "")[:255] or None, created_by=ctx.user.email,
                 lines=[SupplierRate(country_iso2=ln.iso2, network=ln.network, mccmnc=ln.mccmnc,
-                                    notes=ln.notes, **ln.rates) for ln in groups[d]] + [
+                                    notes=ln.notes, supplier_ref=ln.supplier_ref, **ln.rates)
+                       for ln in groups[d]] + [
                        SupplierRate(country_iso2=e.line.country_iso2, network=e.line.network,
                                     mccmnc=e.line.mccmnc, notes=e.line.notes,
+                                    supplier_ref=e.line.supplier_ref,
                                     **{r: getattr(e.line, r) for r in svc.RATES})
                        for _, e in kept.get(d, [])],
             )  # fmt: skip
@@ -1332,6 +1376,7 @@ def save_card(
     for attr in ("name", "mode", "effective_from", "currency", "notes"):
         setattr(card, attr, getattr(form, attr))
     old = {svc.key_of(x.country_iso2, x.mccmnc, x.network): x for x in card.lines}
+    known = svc.country_refs([*card.lines, *(e.line for e in svc.before(cards, card).values())])
     new_lines: list[SupplierRate] = []
     for ln in form.lines:
         iso2 = ln.country_iso2.upper()
@@ -1339,6 +1384,7 @@ def save_card(
             country_iso2=iso2, network=ln.network, mccmnc=ln.mccmnc
         )
         row.notes = ln.notes
+        row.supplier_ref = (ln.supplier_ref or "").strip() or row.supplier_ref or known.get(iso2)
         for r in svc.RATES:
             setattr(row, r, _d(getattr(ln, r)))
         new_lines.append(row)
@@ -1381,9 +1427,11 @@ def import_into_card(
     if card.status != "draft":
         raise HTTPException(status.HTTP_409_CONFLICT, "rate_card_not_draft")
     mode, d = card.mode, card.effective_from
+    prior = svc.before(cards, card)
+    known = svc.country_refs([*card.lines, *(e.line for e in prior.values())])
     parsed, notes_out, bad_rates, file_cols = _check_file(
         db, sup, settings, file, mode, d, card.currency, only_date=True,
-        fields=fields, blank_bad=blank_bad, exclude=exclude, columns=columns,
+        fields=fields, blank_bad=blank_bad, exclude=exclude, columns=columns, known_refs=known,
     )  # fmt: skip
     good = [ln for ln in parsed if _usable(ln, mode)]
 
@@ -1391,11 +1439,14 @@ def import_into_card(
         return (x.id, x.country_iso2, x.network, x.mccmnc, svc.rates_of(x), x.notes)
 
     draft = {svc.key_of(x.country_iso2, x.mccmnc, x.network): x for x in card.lines}
-    prior = svc.before(cards, card)
     result: dict[svc.Key, _Row] = (
         {} if how == "replace" else {k: of_line(x) for k, x in draft.items()}
     )
+    # Supplier Country ID per line: the file's, else the line's own.
+    refs: dict[svc.Key, str | None] = {k: x.supplier_ref for k, x in draft.items()}
+    refs.update({k: e.line.supplier_ref for k, e in prior.items() if k not in refs})
     for ln in good:
+        refs[ln.key] = ln.supplier_ref
         old = draft.get(ln.key)
         result[ln.key] = (old.id if old else None, ln.iso2 or "", ln.network, ln.mccmnc,
                           ln.rates, ln.notes)  # fmt: skip
@@ -1419,6 +1470,8 @@ def import_into_card(
     rows = list(result.values())
     items, removed, counts = _diff_lines(sup, mode, rows, prior)
     by_key = {svc.key_of(r[1], r[3], r[2]): it for r, it in zip(rows, items, strict=True)}
+    for k, line_out in by_key.items():
+        line_out.supplier_ref = refs.get(k)
     for ln in good:
         it = by_key.get(ln.key)
         if it is not None:
@@ -1445,6 +1498,7 @@ def import_into_card(
             line = draft.get(svc.key_of(iso2, mccmnc, network)) if lid else None
             line = line or SupplierRate(country_iso2=iso2, network=network, mccmnc=mccmnc)
             line.notes = line_notes
+            line.supplier_ref = refs.get(svc.key_of(iso2, mccmnc, network)) or line.supplier_ref
             for r in svc.RATES:
                 setattr(line, r, rates.get(r))
             new_lines.append(line)
@@ -1537,7 +1591,8 @@ def make_live(
         notes=f"Made live again from v{card.version}.", source="copy",
         created_by=ctx.user.email, published_at=now, published_by=ctx.user.email,
         lines=[SupplierRate(country_iso2=x.country_iso2, network=x.network, mccmnc=x.mccmnc,
-                            notes=x.notes, **{r: getattr(x, r) for r in svc.RATES})
+                            notes=x.notes, supplier_ref=x.supplier_ref,
+                            **{r: getattr(x, r) for r in svc.RATES})
                for x in card.lines],
     )  # fmt: skip
     db.add(new)
@@ -1576,7 +1631,8 @@ def export_card(
     names = _names(db)
     lines = sorted((svc.OutLine(
         names.get(ln.country_iso2, ln.country_iso2), ln.country_iso2, ln.network, ln.mccmnc,
-        svc.rates_of(ln), card.effective_from, card.currency, ln.notes) for ln in card.lines),
+        svc.rates_of(ln), card.effective_from, card.currency, ln.notes, ln.supplier_ref)
+        for ln in card.lines),
         key=lambda x: (x.country, x.network))  # fmt: skip
     facts = [("Supplier", f"{sup.name} ({sup.code})"),
              ("Version", f"{card.version}{' · ' + card.name if card.name else ''}"),

@@ -695,6 +695,15 @@ function groupProblem(t: ReturnType<typeof useT>, form: Form): string | null {
 }
 
 /** The regions (regional, global) or named groups (custom) of a catalogue, each with its own list of countries. */
+/** English country name from the browser, for countries not in the rates table (no data rate). */
+function englishName(iso: string): string {
+  try {
+    return new Intl.DisplayNames(["en"], { type: "region" }).of(iso) ?? iso;
+  } catch {
+    return iso;
+  }
+}
+
 function GroupsEditor({ form, setGroups, regions, all, nameOf, table, disabled, problem }: {
   form: Form; setGroups: (g: Group[]) => void; regions: Region[]; all: CountryRate[]; nameOf: (iso: string) => string;
   table: Map<string, CountryRate>; disabled: boolean; problem: string | null;
@@ -829,8 +838,11 @@ function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disable
   const [search, setSearch] = useState("");
   const all = rates?.countries ?? [];
   const chosen = new Set(form.countries);
-  const nameOf = (iso: string) => names.country({ iso2: iso, name: table.get(iso)?.name ?? iso });
-  const shown = all.filter((c) => !search || nameOf(c.iso2).toLowerCase().includes(search.toLowerCase()) || c.iso2.toLowerCase() === search.toLowerCase());
+  const nameOf = (iso: string) => names.country({ iso2: iso, name: table.get(iso)?.name ?? englishName(iso) });
+  const matches = (iso: string) => !search || nameOf(iso).toLowerCase().includes(search.toLowerCase()) || iso.toLowerCase() === search.toLowerCase();
+  const shown = all.filter((c) => matches(c.iso2));
+  // On the rate card without a data rate: listed (greyed), never selectable.
+  const noData = (rates?.no_data_rate ?? []).filter(matches);
   const regions = (rates?.regions ?? []).filter((g) => g.countries.length > 0 && (
     form.kind === "custom" ? true
       : byRegion ? (form.kind === "global") === (g.kind === "global") : form.kind === "global" ? true : g.kind !== "global" && g.code !== "GLOBAL"));
@@ -1017,8 +1029,21 @@ function CountriesCard({ form, set, setForm, ctx, rates, table, loading, disable
               </button>
             );
           })}
+          {!loading && noData.map((iso) => (
+            <div key={iso} aria-disabled="true" title={t("catalogues.noDataHint")}
+              className="grid w-full cursor-not-allowed grid-cols-[minmax(0,1fr)_72px_64px_120px] items-center gap-x-2 border-b border-slate-50 bg-slate-50/60 px-3 py-2 text-left text-sm last:border-0">
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="flex size-4 shrink-0 rounded border border-slate-200 bg-slate-100" />
+                <Flag iso2={iso} className="h-3 w-4 shrink-0 rounded-[2px] opacity-60" />
+                <span className="truncate text-slate-500">{nameOf(iso)}</span>
+                <span className="shrink-0 rounded-full bg-red-50 px-1.5 py-0.5 text-[11px] font-semibold text-red-700 ring-1 ring-red-200">{t("catalogues.noData")}</span>
+              </span>
+              <span className="text-right text-slate-400">—</span><span className="text-right text-slate-400">—</span><span className="text-right text-xs text-slate-400">{t("catalogues.noDataShort")}</span>
+            </div>
+          ))}
         </div>
       </div>}
+      {!byRegion && noData.length > 0 && <p className="mt-2 text-xs text-slate-500">{t("catalogues.noDataNote", { count: (rates?.no_data_rate ?? []).length })}</p>}
       <SharedDefaults countries={form.countries} supplier={form.supplier_id ?? ""} supplierName={ctx.suppliers.find((x) => x.id === form.supplier_id)?.name || t("catalogues.untied")}
         shared={shared} defaults={defaults} nameOf={nameOf} disabled={disabled} busy={picking} pick={pickDefault} />
     </Section>

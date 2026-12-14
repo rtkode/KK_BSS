@@ -2413,7 +2413,9 @@
         "badDate": "The effective date isn't a date (use YYYY-MM-DD).",
         "noRates": "No rates on this row.",
         "noCountry": "No country.",
-        "otherDate": "The row's date is {date}, but this version starts on {start}."
+        "otherDate": "The row's date is {date}, but this version starts on {start}.",
+        "noRef": "No Supplier Country ID: it's required (the supplier's API is called with it).",
+        "refDiffers": "Supplier Country ID {value} differs from row {row} ({other}): use one ID per country."
       },
       "warn": {
         "not_in_coverage": "Not in this supplier's coverage",
@@ -2421,7 +2423,8 @@
         "big_change": "Moves by 50% or more",
         "skipped_blank": "No rates on this row, so it is left out",
         "skipped_kept": "Skipped: keeps its current rate",
-        "bad_left_empty": "A rate wasn't a valid number, so it's left empty"
+        "bad_left_empty": "A rate wasn't a valid number, so it's left empty",
+        "no_data_rate": "No data rate: can't be sold in catalogues or data bundles"
       },
       "change": {
         "new": "New",
@@ -2506,7 +2509,11 @@
         "goesOffline": "The version live now goes offline: only one version is live at a time."
       },
       "makeLive": "Make live again",
-      "makeLiveIntro": "v{version}'s rates become live again from today, published as a new version. The version live now goes offline; past days keep the rates they had."
+      "makeLiveIntro": "v{version}'s rates become live again from today, published as a new version. The version live now goes offline; past days keep the rates they had.",
+      "noData": "No data rate",
+      "noDataHint": "No data rate: this country can't be sold in catalogues or data bundles.",
+      "refShort": "ID",
+      "ref": "Supplier country ID"
     },
     "compare": {
       "title": "Rate comparison",
@@ -2610,7 +2617,8 @@
         "data_per_mb": "Data / MB",
         "sms": "SMS",
         "voice_mo": "Voice out / min",
-        "voice_mt": "Voice in / min"
+        "voice_mt": "Voice in / min",
+        "supplier_ref": "Supplier country ID"
       },
       "noCountryColumn": "No country column was found. The sheet needs a column headed Country (names) or Code (ISO codes).",
       "emptyValues": "Cells with -, n/a or nothing in them are read as no rate.",
@@ -2646,7 +2654,9 @@
       "overwriteAgree": "I'm authorised to replace this supplier's rates",
       "pendingReplaces": "Its rates replace this supplier's current rates as a new draft version when you save this step (you confirmed this).",
       "replacesList_one": "{count} of the {total} countries selected now isn't in the sheet and will be taken off the list. After the import, the list is exactly the sheet's countries.",
-      "replacesList_other": "{count} of the {total} countries selected now aren't in the sheet and will be taken off the list. After the import, the list is exactly the sheet's countries."
+      "replacesList_other": "{count} of the {total} countries selected now aren't in the sheet and will be taken off the list. After the import, the list is exactly the sheet's countries.",
+      "noDataCountries_one": "{count} country has no data rate: it's listed but can't be sold in catalogues or data bundles.",
+      "noDataCountries_other": "{count} countries have no data rate: they're listed but can't be sold in catalogues or data bundles."
     },
     "cdr": {
       "title": "CDR files: local folder and sync",
@@ -5746,7 +5756,12 @@
       "confirmTitle": "Save these changes?",
       "confirmIntro": "{name} isn't on sale, so customers don't see this yet. Check the changes before you save them.",
       "confirmGo": "Yes, save changes"
-    }
+    },
+    "noData": "No data rate",
+    "noDataShort": "can't be sold",
+    "noDataHint": "This supplier has no data rate for this country, so no catalogue or data bundle can sell it.",
+    "noDataNote_one": "{count} country on the rate card has no data rate, so it can't be picked.",
+    "noDataNote_other": "{count} countries on the rate card have no data rate, so they can't be picked."
   },
   "promos": {
     "title": "Promotions",

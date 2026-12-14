@@ -507,3 +507,20 @@ def test_one_supplier_per_catalogue_and_data_only_has_no_voice(admin: Session) -
                               bundles=[full]))  # fmt: skip
     assert r.status_code == 201, r.text
     assert r.json()["extras_blocked"] == 0
+
+
+def test_countries_without_a_data_rate_are_listed_but_never_sold(admin: Session) -> None:
+    """A supplier line with no data rate (an SMS rate only, say) shows the country on the rate
+    card, flagged; the catalogue editor lists it as not sellable and saving refuses it."""
+    sid = _priced_supplier(admin, COSTS + "France,,,,0.01,,\n")
+    pid = _partner(admin, sid)
+    card = _create(admin, pid, supplier_ids=[sid], margin={"kind": "pct", "value": 25})
+    assert admin.post(f"{PARTNERS}/{pid}/rate-cards/{card['id']}/activate",
+                      json={}).status_code == 200  # fmt: skip
+    admin.put(f"{PARTNERS}/{pid}/access", json={"modules": {"catalogue": "full"}})
+    rates = admin.get(f"{API}/rates", params={"tenant_id": pid, "supplier_id": sid}).json()
+    assert rates["no_data_rate"] == ["FR"]
+    assert "FR" not in {c["iso2"] for c in rates["countries"]}
+    r = admin.post(API, params={"tenant_id": pid},
+                   json=_body(sid, kind="single", countries=["IN", "FR"]))  # fmt: skip
+    assert r.status_code == 422 and "no data rate" in r.text

@@ -93,6 +93,9 @@ class SupplierRate(Base):
     voice_mo: Mapped[Decimal | None] = mapped_column(Rate, nullable=True)
     voice_mt: Mapped[Decimal | None] = mapped_column(Rate, nullable=True)
     notes: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # The supplier's own id for the country (from the "Supplier Country ID" column): its API
+    # is called with it. Required on import; the same on every line of a country.
+    supplier_ref: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
     card: Mapped[SupplierRateCard] = relationship(back_populates="lines")
 

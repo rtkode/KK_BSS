@@ -189,3 +189,15 @@ export function ModeChoice({ value, onChange }: { value: "full" | "partial"; onC
     </fieldset>
   );
 }
+
+/** A line with no data rate: listed, but no catalogue or data bundle can sell the country. */
+export function NoDataChip() {
+  const t = useT();
+  return <span className="inline-flex items-center rounded-full bg-red-50 px-1.5 py-0.5 text-[0.65rem] font-semibold text-red-700 ring-1 ring-red-200" title={t("suppliers.rates.noDataHint")}>{t("suppliers.rates.noData")}</span>;
+}
+
+/** The supplier's own id for the country, shown under its name. */
+export function SupplierRef({ value }: { value?: string | null }) {
+  const t = useT();
+  return value ? <span className="text-[0.7rem] text-slate-500">{t("suppliers.rates.refShort")} <span className="font-mono text-slate-700">{value}</span></span> : null;
+}

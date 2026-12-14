@@ -9,7 +9,7 @@ import { Alert, Button, Card, Spinner, cx, fmtDate } from "@/ui";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
 import { NetworkSelect, nextNetwork, useAllNetworks } from "@/modules/geo/Networks";
 import {
-  ChangeChip, DownloadMenu, ModeChoice, RATE_FIELDS, RateCell, StateBadge, cardExportUrl, fmtDay, fmtRate, rateKeys,
+  ChangeChip, DownloadMenu, ModeChoice, NoDataChip, RATE_FIELDS, RateCell, StateBadge, SupplierRef, cardExportUrl, fmtDay, fmtRate, rateKeys,
   today, useEffectiveRates, useRateCard, useRateRights, type RateCardDetail, type RateField, type RateLine,
 } from "./rates";
 import { Facts, useSupplier, useSupplyLabel } from "./suppliers";
@@ -173,7 +173,13 @@ export function RateCardPage() {
                       <td className="px-2 py-2">
                         <span className="inline-flex items-center gap-2"><Flag iso2={l.country_iso2} className="h-3 w-4" /><span className={cx("font-medium", l.change === "removed" ? "text-slate-500 line-through" : "text-slate-900")}>{l.cname}</span></span>
                         {(l.network || l.mccmnc) && <span className="block pl-6 text-xs text-slate-500">{l.network} <span className="font-mono">{l.mccmnc}</span></span>}
-                        {(l.warnings ?? []).length > 0 && <span className="block pl-6 text-[0.7rem] text-amber-700">{l.warnings!.map((w) => t(`suppliers.rates.warn.${w}`)).join(" · ")}</span>}
+                        {(l.supplier_ref || (l.warnings ?? []).includes("no_data_rate")) && (
+                          <span className="flex flex-wrap items-center gap-1.5 pl-6">
+                            <SupplierRef value={l.supplier_ref} />
+                            {l.change !== "removed" && (l.warnings ?? []).includes("no_data_rate") && <NoDataChip />}
+                          </span>
+                        )}
+                        {(l.warnings ?? []).some((w) => w !== "no_data_rate") && <span className="block pl-6 text-[0.7rem] text-amber-700">{l.warnings!.filter((w) => w !== "no_data_rate").map((w) => t(`suppliers.rates.warn.${w}`)).join(" · ")}</span>}
                       </td>
                       <td className="px-2 py-2"><ChangeChip kind={l.change} /></td>
                       {RATE_FIELDS.map((f) => (
@@ -218,10 +224,10 @@ export function RateCardPage() {
   );
 }
 
-type Row = { key: number; country_iso2: string; network: string; mccmnc: string; notes: string } & Record<RateField, string>;
+type Row = { key: number; country_iso2: string; network: string; mccmnc: string; notes: string; supplier_ref: string } & Record<RateField, string>;
 
 const toRow = (l: RateLine, key: number): Row => ({
-  key, country_iso2: l.country_iso2, network: l.network, mccmnc: l.mccmnc, notes: l.notes ?? "",
+  key, country_iso2: l.country_iso2, network: l.network, mccmnc: l.mccmnc, notes: l.notes ?? "", supplier_ref: l.supplier_ref ?? "",
   ...Object.fromEntries(RATE_FIELDS.map((f) => [f, l[f] == null ? "" : String(l[f])])) as Record<RateField, string>,
 });
 
@@ -247,7 +253,7 @@ function CardEditor({ card, supplierId, coverage, onDone }: { card: RateCardDeta
       body: {
         ...head, name: head.name || null, notes: head.notes || null,
         lines: rows.map((r) => ({
-          country_iso2: r.country_iso2, network: r.network, mccmnc: r.mccmnc, notes: r.notes || null,
+          country_iso2: r.country_iso2, network: r.network, mccmnc: r.mccmnc, notes: r.notes || null, supplier_ref: r.supplier_ref.trim() || null,
           ...Object.fromEntries(RATE_FIELDS.map((f) => [f, r[f].trim() === "" ? null : Number(r[f].replace(",", "."))])),
         })),
       },
@@ -292,7 +298,7 @@ function CardEditor({ card, supplierId, coverage, onDone }: { card: RateCardDeta
           <select value={adding} onChange={(e) => {
             const iso2 = e.target.value;
             if (!iso2) return;
-            setRows([{ key: nextKey, country_iso2: iso2, network: "", mccmnc: "", notes: "", data_per_mb: "", sms: "", voice_mo: "", voice_mt: "" }, ...rows]);
+            setRows([{ key: nextKey, country_iso2: iso2, network: "", mccmnc: "", notes: "", supplier_ref: rows.find((x) => x.country_iso2 === iso2)?.supplier_ref ?? "", data_per_mb: "", sms: "", voice_mo: "", voice_mt: "" }, ...rows]);
             setNextKey(nextKey + 1);
             setAdding("");
           }} className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm" aria-label={t("suppliers.rates.addCountry")}>
@@ -310,6 +316,7 @@ function CardEditor({ card, supplierId, coverage, onDone }: { card: RateCardDeta
                 <th className="px-2 py-2">{t("suppliers.rates.country")}</th>
                 <th className="px-2 py-2">{t("suppliers.rates.network")}</th>
                 <th className="w-24 px-2 py-2">MCCMNC</th>
+                <th className="w-32 px-2 py-2">{t("suppliers.rates.ref")}</th>
                 {RATE_FIELDS.map((f) => <th key={f} className="w-28 px-2 py-2 text-right">{t(`suppliers.rates.field.${f}`)}</th>)}
                 <th className="w-8" />
               </tr>
@@ -332,6 +339,9 @@ function CardEditor({ card, supplierId, coverage, onDone }: { card: RateCardDeta
                     </div>
                   </td>
                   <td className="px-2 py-1.5"><input value={r.mccmnc} maxLength={6} inputMode="numeric" onChange={(e) => set(r.key, { mccmnc: e.target.value.replace(/\D/g, "") })} className={cx(input, "font-mono")} /></td>
+                  <td className="px-2 py-1.5"><input value={r.supplier_ref} maxLength={64} aria-label={t("suppliers.rates.ref")}
+                    onChange={(e) => { const v = e.target.value; setRows((rs) => rs.map((x) => (x.country_iso2 === r.country_iso2 ? { ...x, supplier_ref: v } : x))); }}
+                    className={cx(input, "font-mono", !r.supplier_ref.trim() && "border-amber-300")} /></td>
                   {RATE_FIELDS.map((f) => {
                     const invalid = r[f].trim() !== "" && !(Number(r[f].replace(",", ".")) >= 0);
                     return <td key={f} className="px-2 py-1.5"><input value={r[f]} inputMode="decimal" onChange={(e) => set(r.key, { [f]: e.target.value })} aria-invalid={invalid}
@@ -340,7 +350,7 @@ function CardEditor({ card, supplierId, coverage, onDone }: { card: RateCardDeta
                   <td className="px-1"><button type="button" aria-label={t("suppliers.rates.removeLine")} className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600" onClick={() => setRows(rows.filter((x) => x.key !== r.key))}><X className="h-4 w-4" /></button></td>
                 </tr>
               ))}
-              {visible.length === 0 && <tr><td colSpan={8} className="py-8 text-center text-slate-500">{t("suppliers.rates.noLines")}</td></tr>}
+              {visible.length === 0 && <tr><td colSpan={9} className="py-8 text-center text-slate-500">{t("suppliers.rates.noLines")}</td></tr>}
             </tbody>
           </table>
         </div>

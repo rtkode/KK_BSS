@@ -10879,6 +10879,8 @@ export interface components {
             countries: components["schemas"]["CountryRateOut"][];
             /** Regions */
             regions: components["schemas"]["CatalogueRegion"][];
+            /** No Data Rate */
+            no_data_rate?: string[];
         };
         /** BasicsIn */
         BasicsIn: {
@@ -15496,6 +15498,8 @@ export interface components {
             mccmnc: string;
             /** Notes */
             notes: string | null;
+            /** Supplier Ref */
+            supplier_ref?: string | null;
             /** Card Id */
             card_id: string;
             /** Version */
@@ -17610,6 +17614,8 @@ export interface components {
             mccmnc: string;
             /** Notes */
             notes?: string | null;
+            /** Supplier Ref */
+            supplier_ref?: string | null;
         };
         /** LineIn */
         LineIn: {
@@ -20431,6 +20437,8 @@ export interface components {
             mccmnc: string;
             /** Notes */
             notes?: string | null;
+            /** Supplier Ref */
+            supplier_ref?: string | null;
             /** Change */
             change?: string | null;
             before?: components["schemas"]["RateValues"] | null;

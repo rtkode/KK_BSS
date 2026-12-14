@@ -39,8 +39,26 @@ def _supplier(admin: Session, **changes: Any) -> str:
     return str(r.json()["id"])
 
 
+def with_ids(content: str) -> str:
+    """A CSV with a Supplier Country ID for every row (required on import), unless it has the
+    column already: most tests aren't about the ID. Each country's ID is "ID-" + its first
+    cell, so rows of one country share it."""
+    lines = content.split("\n")
+    head = next((i for i, x in enumerate(lines) if "country" in x.lower()), None)
+    if head is None or "supplier country id" in lines[head].lower():
+        return content
+    sep = ";" if ";" in lines[head] and "," not in lines[head] else ","
+    lines[head] += sep + "Supplier Country ID"
+    for i in range(head + 1, len(lines)):
+        if lines[i].strip():
+            lines[i] += sep + "ID-" + lines[i].split(sep)[0].strip().upper()
+    return "\n".join(lines)
+
+
 def _upload(admin: Session, sid: str, content: str | bytes, *, filename: str = "rates.csv",
-            apply: bool = False, **form: Any) -> Any:  # fmt: skip
+            apply: bool = False, ids: bool = True, **form: Any) -> Any:  # fmt: skip
+    if isinstance(content, str) and ids:
+        content = with_ids(content)
     data = content.encode() if isinstance(content, str) else content
     fields = {"apply": str(apply).lower(), **{k: str(v) for k, v in form.items()}}
     return admin.post(f"{API}/{sid}/rate-cards/import", files={"file": (filename, data)},
@@ -176,9 +194,10 @@ def test_file_errors_are_listed_and_block_the_import(admin: Session) -> None:
     assert issues[2] == ["Unknown country: Germny. Did you mean Germany?"]
     assert issues[3] == ["Data/MB: not a number.", "SMS: can't be below 0."]
     assert issues[5] == ["Same country and network as row 4."]
-    # A blank row in a full list is left out, with a warning, not an error.
+    # A row with no rates but a Supplier Country ID is listed, flagged as having no data rate;
+    # without the ID (say a template row left unfilled) it's left out, with a warning.
     assert 6 not in issues
-    assert {w["row"]: w["messages"] for w in r["warnings"]}[6] == ["skipped_blank"]
+    assert {w["row"]: w["messages"] for w in r["warnings"]}[6] == ["no_data_rate"]
     assert 4 not in issues
     blocked = _upload(admin, sid, bad, effective_from=TODAY.isoformat(), apply=True)
     assert blocked.status_code == 422 and blocked.json()["detail"] == "rate_file_has_errors"
@@ -246,7 +265,8 @@ def test_import_a_file_into_a_draft_version(admin: Session) -> None:
 
     def send(content: str, **form: Any) -> Any:
         fields = {k: str(v).lower() for k, v in form.items()}
-        return admin.post(url, files={"file": ("new.csv", content.encode())}, data=fields)
+        return admin.post(url, files={"file": ("new.csv", with_ids(content).encode())},
+                          data=fields)  # fmt: skip
 
     sheet = (
         "Country Name,Data/MB,SMS,Voice MO,Voice MT,Effective Date\n"
@@ -288,6 +308,7 @@ def test_choose_rates_rows_and_leave_bad_rates_empty(admin: Session) -> None:
     done = _upload(admin, sid, base, apply=True, effective_from=TODAY.isoformat()).json()
     admin.post(f"{API}/{sid}/rate-cards/{done['created'][0]['id']}/publish", json=LIVE)
     # A data-only supplier's sheet: voice and SMS say "n/a", "-" or are bad; one data rate too.
+    # No Supplier Country ID column: each country keeps the ID it already has.
     sheet = (
         "Country Name,Data/MB,SMS,Voice MO,Voice MT\n"
         "United States,0.004,-,n/a,\n"
@@ -295,27 +316,27 @@ def test_choose_rates_rows_and_leave_bad_rates_empty(admin: Session) -> None:
         "France,xyz,0.001,,\n"
     )
     day = SOON.isoformat()
-    pre = _upload(admin, sid, sheet, effective_from=day).json()
+    pre = _upload(admin, sid, sheet, ids=False, effective_from=day).json()
     assert sorted(e["row"] for e in pre["errors"]) == [3, 4] and pre["bad_rates"] == 2
 
     # Data only: SMS and voice are imported empty and their problems don't count.
-    data = _upload(admin, sid, sheet, effective_from=day, fields="data_per_mb").json()
+    data = _upload(admin, sid, sheet, ids=False, effective_from=day, fields="data_per_mb").json()
     assert [e["row"] for e in data["errors"]] == [4]
     # Bad rates left empty: France has no rate left, so it's left out of the full list.
-    blank = _upload(admin, sid, sheet, effective_from=day, fields="data_per_mb",
+    blank = _upload(admin, sid, sheet, ids=False, effective_from=day, fields="data_per_mb",
                     blank_bad="true").json()  # fmt: skip
     assert blank["errors"] == []
     warns = {w["row"]: w["messages"] for w in blank["warnings"]}
     assert "bad_left_empty" in warns[4] and "skipped_blank" in warns[4]
 
     # Leave the UK out: in a full list it keeps its current rate; it shows as left out.
-    out = _upload(admin, sid, sheet, effective_from=day, fields="data_per_mb",
+    out = _upload(admin, sid, sheet, ids=False, effective_from=day, fields="data_per_mb",
                   blank_bad="true", exclude="3").json()  # fmt: skip
     assert out["left_out"] == 1 and out["kept"] == 1
     gb = [ln for ln in out["preview"] if ln["country_iso2"] == "GB"]
     assert len(gb) == 1 and gb[0]["left_out"] and gb[0]["row"] == 3
-    ok = _upload(admin, sid, sheet, effective_from=day, fields="data_per_mb", blank_bad="true",
-                 exclude="3", apply=True).json()  # fmt: skip
+    ok = _upload(admin, sid, sheet, ids=False, effective_from=day, fields="data_per_mb",
+                 blank_bad="true", exclude="3", apply=True).json()  # fmt: skip
     card = admin.get(f"{API}/{sid}/rate-cards/{ok['created'][0]['id']}").json()
     lines = _by_country(card["items"])
     assert sorted(lines) == ["GB", "US"]
@@ -344,7 +365,8 @@ def test_two_data_rate_columns_and_a_code_column(admin: Session) -> None:
     assert r["errors"] == [] and r["warnings"] == []
     cols = {c["header"]: c["field"] for c in r["columns"]}
     assert cols == {"Country": "country", "Code": "code", "Operator": "network", "IMSI": None,
-                    "Cost Rate/MB": "data_per_mb", "Selling Rate/MB": "?data_per_mb"}  # fmt: skip
+                    "Cost Rate/MB": "data_per_mb", "Selling Rate/MB": "?data_per_mb",
+                    "Supplier Country ID": "supplier_ref"}  # fmt: skip
     assert _by_country(r["preview"])["AF"]["data_per_mb"] == 0.00517
     r = _upload(admin, sid, sheet, effective_from=TODAY.isoformat(), columns="data_per_mb=5").json()
     assert {c["header"]: c["field"] for c in r["columns"]}["Selling Rate/MB"] == "data_per_mb"
@@ -363,7 +385,7 @@ def test_excel_download_can_be_uploaded_again(admin: Session) -> None:
     assert ws["A1"].value == "Globetel Networks rate card"
     c = admin.get(f"{API}/{sid}/rates/export", params={"format": "csv"})
     assert c.text.lstrip("﻿").splitlines()[0].startswith("Country Name,Country Code")
-    assert "United Kingdom,GB,,,0.0045,0.0009,0.018,0.014" in c.text
+    assert "United Kingdom,GB,ID-UNITED KINGDOM,,,0.0045,0.0009,0.018,0.014" in c.text
 
     # Same rates again: nothing changes.
     again = _upload(admin, sid, x.content, filename="back.xlsx").json()
@@ -387,15 +409,17 @@ def test_supplier_template_lists_its_countries(admin: Session) -> None:
     rows = c.text.lstrip("\ufeff").splitlines()
     assert rows[0].startswith("Country Name,Country Code")
     # France blank, today's rate already in for Germany with a network row under it; no date.
-    assert rows[1] == "France,FR,,,,,,,,USD,"
-    assert rows[2].startswith("Germany,DE,,,0.004,,,,,")
-    assert rows[3].startswith("Germany,DE,Vodafone,26202,,,,,,")
+    # The Supplier Country ID is filled in where the country has one.
+    assert rows[1] == "France,FR,,,,,,,,,USD,"
+    assert rows[2].startswith("Germany,DE,ID-GERMANY,,,0.004,,,,,")
+    assert rows[3].startswith("Germany,DE,ID-GERMANY,Vodafone,26202,,,,,,")
 
     # Fill in France only and import it straight back: the blank network row is skipped.
     x = admin.get(f"{API}/{sid}/rates/template", params={"format": "xlsx"})
     ws = load_workbook(io.BytesIO(x.content)).worksheets[0]
     head = next(r[0].row for r in ws.iter_rows() if r[0].value == "Country Name")
-    ws.cell(row=head + 1, column=5, value=0.007)
+    ws.cell(row=head + 1, column=3, value="FR-77")
+    ws.cell(row=head + 1, column=6, value=0.007)
     buf = io.BytesIO()
     ws.parent.save(buf)
     r = _upload(admin, sid, buf.getvalue(), filename="filled.xlsx",
@@ -451,6 +475,7 @@ def test_menu_has_rate_comparison(admin: Session) -> None:
         "/inventory",
         "/suppliers/rates",
         "/suppliers/api-console",
+        "/suppliers/cdr",
     ]
 
 
@@ -709,3 +734,64 @@ def test_setup_checks_a_file_before_its_countries_are_saved(admin: Session) -> N
     done = _upload(admin, sid, sheet, apply=True, effective_from=day, fields="data_per_mb",
                    columns="data_per_mb=3").json()  # fmt: skip
     assert done["created"][0]["lines"] == 2 and done["created"][0]["status"] == "draft"
+
+
+def test_supplier_country_id_is_required_one_per_country_and_kept(admin: Session) -> None:
+    """Every imported country needs the supplier's own id for it (its API is called with it):
+    one per country, network rows take their country's, and a later file without the column
+    keeps the ids already there. A country row with an id but no data rate is listed, flagged
+    no_data_rate; a blank row without an id is skipped as before."""
+    sid = _supplier(admin)
+    day = TODAY.isoformat()
+    none = _upload(admin, sid, TEMPLATE, ids=False, effective_from=day).json()
+    assert [e["messages"] for e in none["errors"]] == [["No Supplier Country ID."]] * 2
+
+    sheet = ("Country Name,Supplier Country ID,Network,Data/MB Rate,Per SMS Rate\n"
+             "Germany,DE-9,,0.004,0.01\n"
+             "Germany,,Vodafone,0.003,\n"
+             "France,FR-2,,,0.02\n"
+             "Italy,,,,\n"
+             "Spain,ES-1,,0.005,\n"
+             "Spain,ES-X,Movistar,0.004,\n")  # fmt: skip
+    r = _upload(admin, sid, sheet, effective_from=day).json()
+    assert [(e["row"], e["messages"]) for e in r["errors"]] == [
+        (7, ["Supplier Country ID ES-X differs from row 6 (ES-1)."])]
+    warns = {w["row"]: w["messages"] for w in r["warnings"]}
+    assert warns[5] == ["skipped_blank"] and "no_data_rate" in warns[4]
+    lines = _by_country(r["preview"])
+    assert lines["DE:Vodafone"]["supplier_ref"] == "DE-9" and lines["FR"]["supplier_ref"] == "FR-2"
+    assert lines["FR"]["data_per_mb"] is None and "no_data_rate" in lines["FR"]["warnings"]
+
+    done = _upload(admin, sid, sheet, effective_from=day, apply=True, skip_errors="true").json()
+    cid = done["created"][0]["id"]
+    card = admin.get(f"{API}/{sid}/rate-cards/{cid}").json()
+    assert {k: v["supplier_ref"] for k, v in _by_country(card["items"]).items()} == {
+        "DE": "DE-9", "DE:Vodafone": "DE-9", "FR": "FR-2", "ES": "ES-1"}
+    assert admin.post(f"{API}/{sid}/rate-cards/{cid}/publish", json=LIVE).status_code == 200
+    eff = _by_country(admin.get(f"{API}/{sid}/rates").json()["lines"])
+    assert eff["FR"]["supplier_ref"] == "FR-2" and eff["FR"]["data_per_mb"] is None
+
+    # A later file without the column: countries keep their ids; a new one has none.
+    later = ("Country Name,Data/MB Rate\nGermany,0.005\nFrance,0.006\nSpain,0.005\n"
+             "Portugal,0.004\n")  # fmt: skip
+    r = _upload(admin, sid, later, ids=False, effective_from=SOON.isoformat()).json()
+    assert [(e["country"], e["messages"]) for e in r["errors"]] == [
+        ("Portugal", ["No Supplier Country ID."])]
+    assert _by_country(r["preview"])["FR"]["supplier_ref"] == "FR-2"
+
+    # Typed lines keep the country's id when none is given.
+    d = admin.post(f"{API}/{sid}/rate-cards", json={
+        "mode": "full", "effective_from": SOON.isoformat(), "currency": "USD",
+        "copy_from": "current"}).json()  # fmt: skip
+    body = {k: d[k] for k in ("name", "mode", "effective_from", "currency", "notes")}
+    body["lines"] = [{"country_iso2": "FR", "data_per_mb": 0.007},
+                     {"country_iso2": "ES", "data_per_mb": 0.005, "supplier_ref": "ES-2"}]
+    saved = admin.put(f"{API}/{sid}/rate-cards/{d['id']}", json=body).json()
+    refs = {x["country_iso2"]: x["supplier_ref"] for x in saved["items"]}
+    assert refs == {"FR": "FR-2", "ES": "ES-2"}
+
+    # The download carries the column, filled in, and imports straight back.
+    x = admin.get(f"{API}/{sid}/rates/export", params={"format": "csv"})
+    head, *rows = x.text.lstrip("﻿").splitlines()
+    assert head.split(",")[2] == "Supplier Country ID"
+    assert any(row.startswith("France,FR,FR-2,") for row in rows)
