@@ -72,6 +72,7 @@ class PlanView:
     price: Decimal | None
     currency: str | None
     custom: bool = False  # made for one reseller only (CatalogueBundle.reseller_id)
+    data_unlimited: bool = False
 
 
 def _area_names(c: PartnerCatalogue) -> dict[str, str]:
@@ -99,7 +100,7 @@ def _amount(v: Decimal) -> str:
 def plan_name(b: CatalogueBundle, area_name: str) -> str:
     if b.name:
         return f"{area_name} · {b.name}" if area_name else b.name
-    size = f"{_amount(b.data_amount)} {b.data_unit}"
+    size = "Unlimited" if b.data_unlimited else f"{_amount(b.data_amount)} {b.data_unit}"
     days = f"{b.validity_days} day" + ("" if b.validity_days == 1 else "s")
     return " ".join(x for x in (area_name, size, days) if x)
 
@@ -126,6 +127,7 @@ def _view(
         service=b.service,
         data_amount=b.data_amount,
         data_unit=b.data_unit,
+        data_unlimited=b.data_unlimited,
         validity_days=b.validity_days,
         voice_minutes=b.voice_minutes,
         sms_count=b.sms_count,

@@ -8,7 +8,7 @@ export type LiveKind = "publish" | "update" | "recost" | "plans";
 
 /** The bits of a bundle the summary compares: what it is, its price, and whether it's on sale. */
 export type LiveRow = {
-  id: string | null; service: Service; data_amount: number; data_unit: "MB" | "GB"; voice_minutes: number | null;
+  id: string | null; service: Service; data_amount: number; data_unit: "MB" | "GB"; data_unlimited?: boolean; voice_minutes: number | null;
   sms_count: number | null; validity_days: number; price: number | null; is_active: boolean;
   /** Per country or region, when the catalogue is sold that way. */
   areas?: { key: string; name: string; price: number | null }[];
@@ -22,9 +22,9 @@ type T = ReturnType<typeof useT>;
 const MAX_LINES = 10;
 const same = (a: number | null | undefined, b: number | null | undefined) => (a ?? null) === (b ?? null) || (a != null && b != null && Math.abs(a - b) < 0.005);
 
-function label(t: T, b: Pick<LiveRow, "service" | "data_amount" | "data_unit" | "validity_days" | "voice_minutes" | "sms_count">) {
+function label(t: T, b: Pick<LiveRow, "service" | "data_amount" | "data_unit" | "data_unlimited" | "validity_days" | "voice_minutes" | "sms_count">) {
   const extra = b.service === "full" ? ` + ${t("catalogues.live.voiceSms", { minutes: b.voice_minutes ?? 0, sms: b.sms_count ?? 0 })}` : "";
-  return `${sizeLabel(b)}${extra} · ${t("catalogues.days", { count: b.validity_days })}`;
+  return `${sizeLabel(b, t("catalogues.unlimited"))}${extra} · ${t("catalogues.days", { count: b.validity_days })}`;
 }
 
 /** What customers will see change, in plain lines, so the person confirming knows what they approve. */

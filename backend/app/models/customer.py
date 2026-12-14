@@ -38,6 +38,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -188,6 +189,10 @@ class CustomerService(TimestampMixin, Base):
     plan_name: Mapped[str] = mapped_column(String(200), nullable=False)
     service: Mapped[str] = mapped_column(String(4), nullable=False, default="data")
     data_mb: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
+    # Unlimited data: no cap, data_mb is None.
+    data_unlimited: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
     voice_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     sms_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
     validity_days: Mapped[int | None] = mapped_column(Integer, nullable=True)

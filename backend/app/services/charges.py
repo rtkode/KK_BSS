@@ -358,6 +358,14 @@ def _charge(card: PartnerRateCard, key: str, kind: str) -> tuple[Decimal, Decima
     return Decimal(item["price"]), Decimal(item.get("cost") or 0)
 
 
+def _priced_mb(db: Session, bundle_id: str | None) -> Decimal | None:
+    from app.models import CatalogueBundle
+    from app.services.fulfilment import priced_mb
+
+    b = db.get(CatalogueBundle, bundle_id) if bundle_id else None
+    return priced_mb(b) if b is not None else None
+
+
 def bill(db: Session, partner: Tenant, start: date, end: date) -> Bill:
     """What a partner owes the account above it for the days start..end (inclusive), from its
     rate cards as they were when each thing happened. Covers its whole network."""
@@ -414,7 +422,9 @@ def bill(db: Session, partner: Tenant, start: date, end: date) -> Bill:
                 continue
             currencies.add(card.currency)
             # The plan itself, at the card's rates for its countries.
-            for kind, field_, qty in (("plan_data", "data_per_mb", s.data_mb),
+            # Unlimited data is billed on the usage its bundle is priced on.
+            data = s.data_mb if not s.data_unlimited else _priced_mb(db, s.bundle_id)
+            for kind, field_, qty in (("plan_data", "data_per_mb", data),
                                       ("plan_voice", "voice_mo", s.voice_minutes),
                                       ("plan_sms", "sms", s.sms_count)):  # fmt: skip
                 if not qty:

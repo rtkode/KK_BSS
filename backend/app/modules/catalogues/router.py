@@ -164,6 +164,8 @@ class BundleOut(BaseModel):
     service: Service
     data_amount: float
     data_unit: Literal["MB", "GB"]
+    # Unlimited data: data_amount/data_unit are then the usage it is priced on, not a cap.
+    data_unlimited: bool = False
     voice_minutes: int | None
     sms_count: int | None
     validity_days: int
@@ -284,6 +286,9 @@ class BundleIn(BaseModel):
     service: Service = "data"
     data_amount: float = Field(gt=0)
     data_unit: Literal["MB", "GB"] = "GB"
+    # Unlimited data. data_amount/data_unit then say what usage it is priced on (cost = the
+    # per-MB rate x that amount; the editor's default is 1 GB for each day it lasts).
+    data_unlimited: bool = False
     voice_minutes: int | None = Field(default=None, ge=0, le=100000)
     sms_count: int | None = Field(default=None, ge=0, le=100000)
     validity_days: int = Field(ge=1, le=3650)
@@ -546,6 +551,7 @@ def _bundle_out(b: CatalogueBundle, avg: dict[str, svc.Average] | None,
     return BundleOut(
         id=b.id, name=b.name, service=b.service,
         data_amount=float(b.data_amount), data_unit=b.data_unit,
+        data_unlimited=b.data_unlimited,
         voice_minutes=b.voice_minutes, sms_count=b.sms_count, validity_days=b.validity_days,
         cost=_f(b.cost), cost_now=_f(now), cost_highest=_f(high), price=_f(b.price),
         price_rule=_rule_out(b.price_rule), margin=None if m is None else float(m),
@@ -751,11 +757,12 @@ def _apply(db: Session, c: PartnerCatalogue, body: CatalogueIn, rc: _Ctx) -> Non
     for x in body.bundles:
         if x.data_amount > MAX_AMOUNT:
             raise _bad("A bundle's data amount is too large.")
-        k = (x.service, round(x.data_amount, 6), x.data_unit, x.validity_days,
+        size = ("unlimited",) if x.data_unlimited else (round(x.data_amount, 6), x.data_unit)
+        k = (x.service, *size, x.validity_days,
              x.voice_minutes if x.service == "full" else None,
              x.sms_count if x.service == "full" else None)  # fmt: skip
         if k in seen:
-            amount = f"{x.data_amount:g} {x.data_unit}"
+            amount = svc.UNLIMITED if x.data_unlimited else f"{x.data_amount:g} {x.data_unit}"
             raise _bad(f"Two bundles are the same: {amount} for {x.validity_days} days.")
         seen.add(k)
         if x.service == "full" and not (x.voice_minutes or x.sms_count):
@@ -778,6 +785,7 @@ def _apply(db: Session, c: PartnerCatalogue, body: CatalogueIn, rc: _Ctx) -> Non
         b.service = bi.service
         b.data_amount = Decimal(str(bi.data_amount)).quantize(svc.SIX)
         b.data_unit = bi.data_unit
+        b.data_unlimited = bi.data_unlimited
         b.voice_minutes = (bi.voice_minutes or None) if bi.service == "full" else None
         b.sms_count = (bi.sms_count or None) if bi.service == "full" else None
         b.validity_days = bi.validity_days
@@ -1151,7 +1159,7 @@ def _plans(db: Session, t: Tenant, rc: _Ctx, ctx: SessionContext) -> PlansOut:
                     catalogue_id=c.id, catalogue_name=c.name, kind=c.kind, status=c.status,
                     supplier_id=_key(c), supplier_name=rc.supplier_name(c.supplier_id),
                     bundle_id=b.id, bundle_name=b.name, service=b.service,
-                    data=f"{Decimal(b.data_amount).normalize():f} {b.data_unit}",
+                    data=svc.size_text(b.data_amount, b.data_unit, b.data_unlimited),
                     validity_days=b.validity_days,
                     voice_minutes=b.voice_minutes if b.service == "full" else None,
                     sms_count=b.sms_count if b.service == "full" else None,
@@ -1409,6 +1417,7 @@ def supplier_calls_preview(
         bundles.append(roam.BundleSpec(
             id=prev.id if prev is not None else None, service=b.service,
             data_amount=Decimal(str(b.data_amount)), data_unit=b.data_unit,
+            data_unlimited=b.data_unlimited,
             validity_days=b.validity_days, voice_minutes=b.voice_minutes,
             sms_count=b.sms_count, is_active=b.is_active, off_in=off,
         ))  # fmt: skip
@@ -1525,6 +1534,7 @@ def copy(catalogue_id: str, db: DbDep, ctx: ManageCtx, meta: MetaDep) -> Catalog
     n.bundles = [
         CatalogueBundle(
             name=b.name, service=b.service, data_amount=b.data_amount, data_unit=b.data_unit,
+            data_unlimited=b.data_unlimited,
             voice_minutes=b.voice_minutes, sms_count=b.sms_count, validity_days=b.validity_days,
             cost=b.cost, price=b.price, price_rule=b.price_rule, is_active=b.is_active,
             sort_order=b.sort_order, area_prices=dict(b.area_prices or {}) or None,

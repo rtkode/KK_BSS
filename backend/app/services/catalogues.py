@@ -117,6 +117,20 @@ def averages(table: dict[str, CountryRate], countries: list[str]) -> dict[str, A
     return out
 
 
+# Unlimited data bundles are costed on a usage allowance (the bundle's data_amount): by
+# default this many GB for each day the plan lasts. The editor shows it as "Priced as" and
+# it can be changed per bundle.
+UNLIMITED_GB_PER_DAY = Decimal(1)
+UNLIMITED = "Unlimited"
+
+
+def size_text(amount: Decimal, unit: str, unlimited: bool = False) -> str:
+    """A bundle's data as people see it: "5 GB", "500 MB" or "Unlimited"."""
+    if unlimited:
+        return UNLIMITED
+    return f"{Decimal(amount).normalize():f} {unit}"
+
+
 def megabytes(amount: Decimal, unit: str) -> Decimal:
     return amount * MB_PER_GB if unit == "GB" else amount
 

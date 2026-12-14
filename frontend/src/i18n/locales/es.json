@@ -5426,6 +5426,10 @@
     }
   },
   "catalogues": {
+    "unlimited": "Ilimitado",
+    "unlimitedHint": "Los paquetes ilimitados se costean como si se usaran {gb} GB cada día del plan (tarifa por MB × esa cantidad). Puede cambiar la cantidad por paquete en \"Costeado como\".",
+    "pricedAs": "Costeado como",
+    "pricedAsHint": "Los datos ilimitados no tienen tope. Su coste se calcula como si se usara esta cantidad: tarifa por MB × esta cantidad.",
     "title": "Catálogos",
     "subtitle": "Los paquetes que vende cada cuenta, con planes cuyo coste sale de la tarifa que compra. Elige países, mira lo que te cuestan y pon precios para tu negocio.",
     "account": "Cuenta",

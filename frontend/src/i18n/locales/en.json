@@ -5151,6 +5151,10 @@
     }
   },
   "catalogues": {
+    "unlimited": "Unlimited",
+    "unlimitedHint": "Unlimited bundles are costed as if {gb} GB is used each day of the plan (per-MB rate × that amount). You can change the amount per bundle under \"Priced as\".",
+    "pricedAs": "Priced as",
+    "pricedAsHint": "Unlimited data has no cap. Its cost is worked out as if this much data is used: per-MB rate × this amount.",
     "title": "Catalogues",
     "subtitle": "Packages each account sells, with bundles costed from the rate card it buys at. Pick countries, see what they cost you, and set prices for your business.",
     "account": "Account",

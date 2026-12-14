@@ -1,6 +1,6 @@
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertTriangle, ArrowLeft, ArrowRight, Check as CheckIcon, Copy, Heart, ImageOff, MessageSquare, Phone, PhoneIncoming, Plus, RefreshCw, Rocket, Save,
+  AlertTriangle, ArrowLeft, ArrowRight, Check as CheckIcon, Copy, Heart, ImageOff, Infinity as InfinityIcon, MessageSquare, Phone, PhoneIncoming, Plus, RefreshCw, Rocket, Save,
   Search, Skull, Star, Trash2, Wand2, Wifi, X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -14,7 +14,7 @@ import { readCell } from "@/modules/network/rates";
 import { Segmented } from "./CataloguesPage";
 import { SupplyTypePicker, firstSupply } from "@/modules/suppliers/suppliers";
 import {
-  CAT_ICONS, CatalogueStatus, KINDS, MB_PER_GB, MarginChip, fmtMargin, averages, bundleCost, catIcon, catKeys, marginOf, megabytes, money, priceBy, rate,
+  CAT_ICONS, CatalogueStatus, KINDS, MB_PER_GB, MarginChip, UNLIMITED_GB_PER_DAY, fmtMargin, averages, bundleCost, catIcon, catKeys, marginOf, megabytes, money, priceBy, rate,
   sizeLabel, useBaseRates, useCatalogue, useCatalogues, type Avgs, type CatalogueDetail, type CountryRate, type Kind, type PriceRule,
   type RateKey, type Service,
 } from "./catalogues";
@@ -34,6 +34,8 @@ type Form = {
 type Group = { key: string; region_id: string | null; name: string; countries: string[] };
 type Row = {
   key: string; id: string | null; name: string; service: Service; data_amount: number; data_unit: "MB" | "GB";
+  /** Unlimited data: data_amount/data_unit are then the usage it is priced on ("Priced as"). */
+  data_unlimited: boolean;
   voice_minutes: number | null; sms_count: number | null; validity_days: number; price: number | null; rule: PriceRule | null;
   is_active: boolean; saved_cost: number | null;
   /** The supplier's master id of this plan (Roamability package template, Tata addon): links usage in CDRs. */
@@ -74,7 +76,7 @@ function fromDetail(c: CatalogueDetail): { form: Form; rows: Row[] } {
         : [],
     },
     rows: c.items.map((b) => ({
-      key: b.id, id: b.id, name: b.name ?? "", service: b.service, data_amount: b.data_amount, data_unit: b.data_unit,
+      key: b.id, id: b.id, name: b.name ?? "", service: b.service, data_amount: b.data_amount, data_unit: b.data_unit, data_unlimited: !!b.data_unlimited,
       voice_minutes: b.voice_minutes ?? null, sms_count: b.sms_count ?? null, validity_days: b.validity_days, price: b.price ?? null,
       rule: b.price_rule ? { ...b.price_rule } : null, is_active: b.is_active, saved_cost: b.cost ?? null,
       supplier_addon_id: b.supplier_addon_id ?? "",
@@ -228,7 +230,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
     areas: byRegion ? form.groups.map((g) => ({ id: g.key, region_id: g.region_id, name: g.name, countries: g.countries })) : null,
     sort_order: form.sort_order, confirm_live: false,
     bundles: costed.map((r, i) => ({
-      id: r.id, name: r.name || null, service: r.service, data_amount: r.data_amount, data_unit: r.data_unit,
+      id: r.id, name: r.name || null, service: r.service, data_amount: r.data_amount, data_unit: r.data_unit, data_unlimited: r.data_unlimited,
       voice_minutes: r.service === "full" ? r.voice_minutes : null, sms_count: r.service === "full" ? r.sms_count : null,
       validity_days: r.validity_days, price: r.price, price_rule: r.rule ? { ...r.rule, charm: !!r.rule.charm } : null, is_active: r.is_active, sort_order: i,
       supplier_addon_id: r.supplier_addon_id.trim(),
@@ -305,14 +307,16 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
     onSuccess: () => { void qc.invalidateQueries({ queryKey: catKeys.all }); nav(`/catalogues?tenant=${tenantId}`); }, onError: fail,
   });
 
-  const addRows = (sizes: number[], days: number[], service: Service = "data") => {
-    const have = new Set(rows.map((r) => `${r.service}|${megabytes(r)}|${r.validity_days}`));
+  // sizes in GB; null = unlimited data (priced on UNLIMITED_GB_PER_DAY for each day).
+  const addRows = (sizes: (number | null)[], days: number[], service: Service = "data") => {
+    const size = (unl: boolean, mb: number) => (unl ? "unl" : String(mb));
+    const have = new Set(rows.map((r) => `${r.service}|${size(r.data_unlimited, megabytes(r))}|${r.validity_days}`));
     const extra: Row[] = [];
     for (const s of sizes) for (const d of days) {
-      const k = `${service}|${s * MB_PER_GB}|${d}`;
+      const k = `${service}|${size(s == null, (s ?? 0) * MB_PER_GB)}|${d}`;
       if (have.has(k)) continue;
       extra.push({
-        key: newKey(), id: null, name: "", service, data_amount: s, data_unit: "GB", validity_days: d,
+        key: newKey(), id: null, name: "", service, data_amount: s ?? UNLIMITED_GB_PER_DAY * d, data_unit: "GB", data_unlimited: s == null, validity_days: d,
         voice_minutes: service === "full" && extras.voice ? 100 : null, sms_count: service === "full" && extras.sms ? 50 : null,
         price: null, rule: { kind: "pct", value: 30, charm: true }, is_active: true, saved_cost: null, supplier_addon_id: "", fixed: {}, saved: {}, off: [], gone: [],
       });
@@ -1106,7 +1110,7 @@ type Costed = Row & { cost: number | null; high: number | null; areas: AreaCost[
 
 type BundlesProps = {
   rows: Costed[]; avg: Avgs | null; currency: string; plans: Service[]; extras: Extras; disabled: boolean;
-  setRow: (key: string, p: Partial<Row>) => void; addRows: (sizes: number[], days: number[], service?: Service) => void;
+  setRow: (key: string, p: Partial<Row>) => void; addRows: (sizes: (number | null)[], days: number[], service?: Service) => void;
   removeRow: (key: string) => void;
   /** Sold per country or region: every bundle is a plan in each of them. */
   spread: Spread | null;
@@ -1116,6 +1120,7 @@ type Spread = { areas: number; word: "single" | "region" | "group" };
 function BundlesStep({ rows, avg, currency, plans, extras, disabled, setRow, addRows, removeRow, spread }: BundlesProps) {
   const t = useT();
   const [sizes, setSizes] = useState<number[]>([1, 3, 5]);
+  const [unl, setUnl] = useState(false);
   const [days, setDays] = useState<number[]>([7, 30]);
   const [picked, setServices] = useState<Service[]>(["data"]);
   // Quick add only offers what the supplier sells; data and voice plans can be added together.
@@ -1123,7 +1128,7 @@ function BundlesStep({ rows, avg, currency, plans, extras, disabled, setRow, add
   const flip = (list: number[], v: number) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v].sort((a, b) => a - b));
   const sizeChips = [...new Set([...SIZES_GB, ...sizes])].sort((a, b) => a - b);
   const dayChips = [...new Set([...VALIDITIES, ...days])].sort((a, b) => a - b);
-  const count = sizes.length * days.length * services.length;
+  const count = (sizes.length + (unl ? 1 : 0)) * days.length * services.length;
 
   return (
     <Section n={3} title={t("catalogues.editor.bundles")} hint={t(spread ? `catalogues.perArea.bundlesHint.${spread.word}` : "catalogues.steps.bundlesHint")}>
@@ -1151,15 +1156,17 @@ function BundlesStep({ rows, avg, currency, plans, extras, disabled, setRow, add
           </QuickRow>
           <QuickRow label={t("catalogues.col.data")}>
             {sizeChips.map((s) => <Chip key={s} on={sizes.includes(s)} onClick={() => setSizes(flip(sizes, s))}>{s} GB</Chip>)}
+            <Chip on={unl} onClick={() => setUnl(!unl)}><InfinityIcon className="mr-1 inline size-3.5" />{t("catalogues.unlimited")}</Chip>
             <AddValue label={t("catalogues.editor.otherSize")} unit="GB" onAdd={(v) => !sizes.includes(v) && setSizes(flip(sizes, v))} />
           </QuickRow>
+          {unl && <p className="-mt-1 text-xs text-slate-500" data-testid="unlimited-hint">{t("catalogues.unlimitedHint", { gb: UNLIMITED_GB_PER_DAY })}</p>}
           <QuickRow label={t("catalogues.col.validity")}>
             {dayChips.map((d) => <Chip key={d} on={days.includes(d)} onClick={() => setDays(flip(days, d))}>{t("catalogues.days", { count: d })}</Chip>)}
             <AddValue label={t("catalogues.editor.otherDays")} unit={t("catalogues.daysShort")} whole onAdd={(v) => !days.includes(v) && setDays(flip(days, v))} />
           </QuickRow>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <Button disabled={disabled || !count} onClick={() => services.forEach((sv) => addRows(sizes, days, sv))}>
+          <Button disabled={disabled || !count} onClick={() => services.forEach((sv) => addRows(unl ? [...sizes, null] : sizes, days, sv))}>
             <Plus className="size-4" />{t("catalogues.editor.addN", { count })}
           </Button>
           <Button variant="secondary" disabled={disabled} onClick={() => addRows([1], [7], services[0] ?? "data")}><Plus className="size-4" />{t("catalogues.editor.addOne")}</Button>
@@ -1248,18 +1255,30 @@ function StructureRow({ r, avg, plans, extras, disabled, set, remove }: { r: Cos
           {(["data", "full"] as const).filter((x) => plans.includes(x) || x === r.service).map((x) => <option key={x} value={x}>{t(`catalogues.service.${x}`)}</option>)}
         </select>
         {!plans.includes(r.service) && <span className="mt-1 block text-xs text-rose-600">{t("catalogues.steps.notOffered")}</span>}
-        <input className={cx(cellCls, "mt-1 block w-[124px] font-mono text-xs")} value={r.supplier_addon_id} maxLength={100} disabled={disabled}
-          aria-label={t("catalogues.col.supplierAddon")} placeholder={t("catalogues.col.supplierAddonPh")} title={t("catalogues.col.supplierAddonHint")}
-          onChange={(e) => set({ supplier_addon_id: e.target.value })} />
       </td>
       <td className="px-2 py-2">
-        <div className="flex items-center gap-1">
-          <input className={cx(cellCls, "w-16 text-right")} type="number" min={0} step="any" value={r.data_amount} disabled={disabled} aria-label={t("catalogues.col.data")}
-            onChange={(e) => set({ data_amount: Number(e.target.value) })} />
-          <select className={cx(cellCls, "w-[62px]")} value={r.data_unit} disabled={disabled} aria-label={t("catalogues.col.unit")} onChange={(e) => set({ data_unit: e.target.value as "MB" | "GB" })}>
-            <option>MB</option><option>GB</option>
-          </select>
-        </div>
+        {r.data_unlimited ? (
+          <div className="w-[146px]">
+            <select className={cx(cellCls, "w-full")} value="UNL" disabled={disabled} aria-label={t("catalogues.col.unit")} onChange={(e) => set({ data_unlimited: false, data_unit: e.target.value as "MB" | "GB" })}>
+              <option value="MB">MB</option><option value="GB">GB</option><option value="UNL">{t("catalogues.unlimited")}</option>
+            </select>
+            <label className="mt-1 flex items-center gap-1 text-[11px] text-slate-500" title={t("catalogues.pricedAsHint")}>
+              {t("catalogues.pricedAs")}
+              <input className={cx(cellCls, "w-14 py-0.5 text-right text-xs")} type="number" min={0} step="any" value={r.data_amount} disabled={disabled} aria-label={t("catalogues.pricedAs")}
+                onChange={(e) => set({ data_amount: Number(e.target.value) })} />
+              {r.data_unit}
+            </label>
+          </div>
+        ) : (
+          <div className="flex items-center gap-1">
+            <input className={cx(cellCls, "w-16 text-right")} type="number" min={0} step="any" value={r.data_amount} disabled={disabled} aria-label={t("catalogues.col.data")}
+              onChange={(e) => set({ data_amount: Number(e.target.value) })} />
+            <select className={cx(cellCls, "w-[62px]")} value={r.data_unit} disabled={disabled} aria-label={t("catalogues.col.unit")}
+              onChange={(e) => set(e.target.value === "UNL" ? { data_unlimited: true, data_unit: "GB", data_amount: UNLIMITED_GB_PER_DAY * r.validity_days } : { data_unit: e.target.value as "MB" | "GB" })}>
+              <option value="MB">MB</option><option value="GB">GB</option><option value="UNL">{t("catalogues.unlimited")}</option>
+            </select>
+          </div>
+        )}
       </td>
       <td className="px-2 py-2">
         {r.service === "full" ? (
@@ -1279,7 +1298,12 @@ function StructureRow({ r, avg, plans, extras, disabled, set, remove }: { r: Cos
       <td className="px-2 py-2">
         <div className="flex items-center gap-1">
           <input className={cx(cellCls, "w-16 text-right")} type="number" min={1} value={r.validity_days} disabled={disabled} aria-label={t("catalogues.col.validity")}
-            onChange={(e) => set({ validity_days: Math.max(1, Math.round(Number(e.target.value))) })} />
+            onChange={(e) => {
+              const d = Math.max(1, Math.round(Number(e.target.value)));
+              // Unlimited still on the default allowance (1 GB a day): it follows the days.
+              const follow = r.data_unlimited && r.data_unit === "GB" && r.data_amount === UNLIMITED_GB_PER_DAY * r.validity_days;
+              set(follow ? { validity_days: d, data_amount: UNLIMITED_GB_PER_DAY * d } : { validity_days: d });
+            }} />
           <span className="text-xs text-slate-500">{t("catalogues.daysShort")}</span>
         </div>
       </td>
@@ -1298,7 +1322,7 @@ function StructureRow({ r, avg, plans, extras, disabled, set, remove }: { r: Cos
 }
 
 function bundleTitle(t: ReturnType<typeof useT>, r: Row) {
-  return `${sizeLabel(r)} · ${t("catalogues.days", { count: r.validity_days })}`;
+  return `${sizeLabel(r, t("catalogues.unlimited"))} · ${t("catalogues.days", { count: r.validity_days })}`;
 }
 
 function PricingStep({ rows, currency, disabled, setRow, bulk, avgMargin, below, cheapestOf, sold, spread }: {
@@ -1411,7 +1435,7 @@ function PriceRow({ r, disabled, set }: { r: Costed; disabled: boolean; set: (p:
       <td className="px-2 py-2.5 text-right"><MarginChip m={m} />
         {multi ? <div className="mt-0.5 text-[11px] text-slate-400">{t("catalogues.perArea.avgOver", { count: on.length })}</div>
           : r.price != null && r.cost != null && <div className="mt-0.5 text-[11px] tabular-nums text-slate-400">{money(r.price - r.cost)}</div>}</td>
-      <td className="py-2.5 pl-2 pr-6 text-right tabular-nums text-slate-600">{r.price != null && gb > 0 ? money(r.price / gb) : "—"}</td>
+      <td className="py-2.5 pl-2 pr-6 text-right tabular-nums text-slate-600">{r.price != null && gb > 0 && !r.data_unlimited ? money(r.price / gb) : "—"}</td>
     </tr>
   );
 }
@@ -1861,7 +1885,7 @@ function PreviewCard({ form, rows, currency, names, table, area, areas, onPick }
             {live.slice(0, area ? 12 : 5).map((r) => (
               <div key={r.key} className="flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs">
                 <span className="text-slate-700">
-                  <span className="font-semibold">{sizeLabel(r)}</span> · {t("catalogues.days", { count: r.validity_days })}
+                  <span className="font-semibold">{sizeLabel(r, t("catalogues.unlimited"))}</span> · {t("catalogues.days", { count: r.validity_days })}
                   {r.service === "full" && <span className="text-slate-500"> · {r.voice_minutes ?? 0} min · {r.sms_count ?? 0} SMS</span>}
                 </span>
                 <span className="text-right"><span className="block font-semibold tabular-nums text-slate-900">{money(r.price, currency)}</span><TokenPrice price={r.price} /></span>

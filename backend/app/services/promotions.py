@@ -226,7 +226,8 @@ def item(p: Promotion, shelf: Shelf, c: PartnerCatalogue, b: CatalogueBundle,
     """The promotion on a bundle, in one country or region of its catalogue (`area`)."""
     price = Decimal(cat.area_price(b, area) or 0)
     d = discount(p, price)
-    bonus = Decimal(p.value) if p.offer == "bonus_data" else Decimal(0)
+    # Extra data means nothing on unlimited data: those bundles get the plan as it is.
+    bonus = Decimal(p.value) if p.offer == "bonus_data" and not b.data_unlimited else Decimal(0)
     extra = cat.megabytes(b.data_amount, b.data_unit) * bonus / 100 if bonus else Decimal(0)
     base = shelf.cost(c, b, area=area)
     cost = shelf.cost(c, b, bonus, area) if bonus else base

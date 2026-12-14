@@ -30,7 +30,7 @@ import uuid
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, ForeignKey, Integer, String, Text, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDBin
@@ -97,6 +97,11 @@ class CatalogueBundle(TimestampMixin, Base):
     service: Mapped[str] = mapped_column(String(4), nullable=False, default="data")
     data_amount: Mapped[Decimal] = mapped_column(Rate, nullable=False)
     data_unit: Mapped[str] = mapped_column(String(2), nullable=False, default="GB")
+    # Sold as unlimited data. data_amount/data_unit then hold the usage it is priced on
+    # (cost = per-MB rate x that amount), never shown to customers as a cap.
+    data_unlimited: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
     voice_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     sms_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
     validity_days: Mapped[int] = mapped_column(Integer, nullable=False)

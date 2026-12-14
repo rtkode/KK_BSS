@@ -184,7 +184,13 @@ def print_vouchers(
                 matching_id=matching,
                 plan_name=p.name if p else "eSIM plan",
                 area_name=p.area_name if p else "",
-                data=f"{svc._amount(p.data_amount)} {p.data_unit}" if p else "",
+                data=(
+                    "Unlimited"
+                    if p.data_unlimited
+                    else f"{svc._amount(p.data_amount)} {p.data_unit}"
+                )
+                if p
+                else "",
                 validity_days=p.validity_days if p else None,
                 service=p.service if p else None,
                 voice_minutes=p.voice_minutes if p else None,

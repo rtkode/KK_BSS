@@ -95,7 +95,8 @@ def _service(s: CustomerService, numbers: dict[str, str]) -> dict[str, Any]:
     return {
         "id": s.id, "plan_name": s.plan_name, "service": s.service, "status": s.status,
         "status_note": s.status_note if s.status in ("pending_kyc", "awaiting_stock") else None,
-        "iccid": s.iccid, "data_mb": _num(s.data_mb), "data_used_mb": _num(s.data_used_mb),
+        "iccid": s.iccid, "data_mb": _num(s.data_mb),
+        "data_unlimited": s.data_unlimited, "data_used_mb": _num(s.data_used_mb),
         "voice_minutes": s.voice_minutes, "sms_count": s.sms_count,
         "validity_days": s.validity_days, "countries": len(s.countries or []),
         "issued_at": _iso(s.issued_at), "activated_at": _iso(s.activated_at),

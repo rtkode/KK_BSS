@@ -1013,6 +1013,7 @@ def account_summary(db: Session, customer: Customer, lang: str) -> list[dict[str
                 "status_text": STATUS_WORDS[lang].get(s.status, s.status),
                 "iccid": f"…{s.iccid[-6:]}" if s.iccid else None,
                 "data_mb": total,
+                "data_unlimited": s.data_unlimited,
                 "data_used_mb": used,
                 "days_left": days,
                 "expires_at": s.expires_at.isoformat() if s.expires_at else None,

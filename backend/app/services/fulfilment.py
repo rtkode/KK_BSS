@@ -149,8 +149,14 @@ def _refunded(db: Session, *, tenant_id: uuid.UUID | None, order_id: str | None)
 
 
 def data_mb(b: CatalogueBundle | None) -> Decimal | None:
-    if b is None:
+    """The plan's data cap in MB (None: no bundle, or unlimited data)."""
+    if b is None or b.data_unlimited:
         return None
+    return priced_mb(b)
+
+
+def priced_mb(b: CatalogueBundle) -> Decimal:
+    """The MB a bundle is priced on: its data, or for unlimited data the usage it is priced on."""
     amount = Decimal(b.data_amount or 0)
     return amount * 1024 if b.data_unit == "GB" else amount
 
@@ -166,6 +172,7 @@ def _service_for(db: Session, order: StoreOrder, customer: Customer) -> Customer
         order_id=order.id, catalogue_id=order.catalogue_id, bundle_id=order.bundle_id,
         supplier_id=order.supplier_id or (c.supplier_id if c else None),
         plan_name=order.plan_name, service=b.service if b else "data", data_mb=data_mb(b),
+        data_unlimited=bool(b and b.data_unlimited),
         voice_minutes=b.voice_minutes if b and b.service == "full" else None,
         sms_count=b.sms_count if b and b.service == "full" else None,
         validity_days=order.validity_days, countries=cat.area_countries(c, order.area) if c else [],
@@ -334,7 +341,9 @@ def plans_on(db: Session, sim_id: str) -> list[CustomerService]:
     ))  # fmt: skip
 
 
-def data_text(mb: Decimal | None) -> str:
+def data_text(mb: Decimal | None, unlimited: bool = False) -> str:
+    if unlimited:
+        return cat.UNLIMITED
     if mb is None:
         return ""
     m = float(mb)
@@ -343,7 +352,7 @@ def data_text(mb: Decimal | None) -> str:
 
 def plan_out(s: CustomerService) -> dict[str, Any]:
     return {
-        "id": s.id, "plan_name": s.plan_name, "data": data_text(s.data_mb),
+        "id": s.id, "plan_name": s.plan_name, "data": data_text(s.data_mb, s.data_unlimited),
         "validity_days": s.validity_days, "countries": list(s.countries or []),
         "service": s.service, "status": s.status,
     }  # fmt: skip
@@ -429,9 +438,8 @@ def _base_values(db: Session, order: StoreOrder | None, service: CustomerService
     shop_name, _ = _shop(db, customer.tenant_id)
     plan = order.plan_name if order else (service.plan_name if service else "")
     data = order.data_label if order else None
-    if data is None and service and service.data_mb is not None:
-        mb = Decimal(service.data_mb)
-        data = f"{mb / 1024:g} GB" if mb >= 1024 else f"{mb:g} MB"
+    if data is None and service and (service.data_mb is not None or service.data_unlimited):
+        data = data_text(service.data_mb, service.data_unlimited)
     days = (order.validity_days if order else None) or (service.validity_days if service else None)
     kind = service.service if service else "data"
     return {

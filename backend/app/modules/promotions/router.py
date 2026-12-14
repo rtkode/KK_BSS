@@ -82,6 +82,7 @@ class ShelfBundle(BaseModel):
     service: Literal["data", "full"]
     data_amount: float
     data_unit: Literal["MB", "GB"]
+    data_unlimited: bool = False
     voice_minutes: int | None
     sms_count: int | None
     validity_days: int
@@ -109,6 +110,7 @@ class ItemOut(BaseModel):
     service: Literal["data", "full"]
     data_amount: float
     data_unit: Literal["MB", "GB"]
+    data_unlimited: bool = False
     validity_days: int
     price: float
     discount: float
@@ -309,6 +311,7 @@ def _item_out(i: svc.Item) -> ItemOut:
         catalogue_id=i.catalogue.id, catalogue_name=i.catalogue.name, bundle_id=i.bundle.id,
         bundle_name=i.bundle.name, service=i.bundle.service,
         data_amount=float(i.bundle.data_amount), data_unit=i.bundle.data_unit,
+        data_unlimited=i.bundle.data_unlimited,
         validity_days=i.bundle.validity_days, price=float(i.price), discount=float(i.discount),
         final=float(i.final), cost=_f(i.cost),
         margin=None if i.margin is None else float(i.margin),
@@ -548,6 +551,7 @@ def _shelf_out(shelf: svc.Shelf) -> list[ShelfCatalogue]:
             bundles=[ShelfBundle(
                 id=b.id, name=b.name, service=b.service,
                 data_amount=float(b.data_amount), data_unit=b.data_unit,
+                data_unlimited=b.data_unlimited,
                 voice_minutes=b.voice_minutes, sms_count=b.sms_count,
                 validity_days=b.validity_days, price=_f(b.price), cost=_f(shelf.cost(c, b)),
                 is_active=b.is_active,

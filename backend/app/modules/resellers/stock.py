@@ -49,6 +49,7 @@ class ResellerPlanOut(BaseModel):
     service: str
     data_amount: Decimal
     data_unit: str
+    data_unlimited: bool = False
     validity_days: int
     voice_minutes: int | None
     sms_count: int | None
@@ -314,6 +315,8 @@ class CustomPlanIn(BaseModel):
     service: Literal["data", "full"] = "data"
     data_amount: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
     data_unit: Literal["MB", "GB"] = "GB"
+    # Unlimited data: data_amount/data_unit are then the usage it is costed on.
+    data_unlimited: bool = False
     validity_days: int = Field(ge=1, le=3650)
     voice_minutes: int | None = Field(default=None, ge=0, le=100_000)
     sms_count: int | None = Field(default=None, ge=0, le=100_000)
@@ -349,6 +352,7 @@ def add_custom_plan(
         service=form.service,
         data_amount=form.data_amount,
         data_unit=form.data_unit,
+        data_unlimited=form.data_unlimited,
         validity_days=form.validity_days,
         voice_minutes=form.voice_minutes if full else None,
         sms_count=form.sms_count if full else None,

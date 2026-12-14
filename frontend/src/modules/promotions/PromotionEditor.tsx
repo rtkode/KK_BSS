@@ -525,9 +525,9 @@ function OfferStep({ form, set, disabled, ctx, currency }: StepProps & { ctx: Pr
     else if (form.offer === "amount") d = form.value;
     else if (form.offer === "price") d = price - form.value;
     d = Math.max(0, Math.min(price, Math.round(d * 100) / 100));
-    const label = `${s.c.name} · ${sizeLabel(s.b)} · ${t("catalogues.days", { count: s.b.validity_days })}`;
+    const label = `${s.c.name} · ${sizeLabel(s.b, t("catalogues.unlimited"))} · ${t("catalogues.days", { count: s.b.validity_days })}`;
     example = form.offer === "bonus_data" ? (
-      <span>{label}: <b>{sizeLabel(s.b)}</b> → <b className="text-emerald-700">{sizeLabel({ data_amount: s.b.data_amount * (1 + form.value / 100), data_unit: s.b.data_unit })}</b> {t("promos.offer.samePrice", { price: money(price, currency) })}</span>
+      <span>{label}: <b>{sizeLabel(s.b, t("catalogues.unlimited"))}</b> → <b className="text-emerald-700">{sizeLabel({ data_amount: s.b.data_amount * (1 + form.value / 100), data_unit: s.b.data_unit, data_unlimited: s.b.data_unlimited }, t("catalogues.unlimited"))}</b> {t("promos.offer.samePrice", { price: money(price, currency) })}</span>
     ) : (
       <span>{label}: <s className="text-slate-400">{money(price, currency)}</s> → <b className="text-emerald-700">{money(price - d, currency)}</b></span>
     );
@@ -618,9 +618,9 @@ function AppliesStep({ form, set, disabled, ctx, items, totals, currency, loadin
                       <ul className="border-t border-slate-100 bg-slate-50/70 px-3 py-1.5">
                         {c.bundles.map((b) => (
                           <li key={b.id} className="flex items-center gap-3 py-1.5 pl-7 text-sm">
-                            <input type="checkbox" className="size-4 accent-[var(--brand-primary)]" checked={whole || bundles.has(b.id)} disabled={disabled || whole} aria-label={sizeLabel(b)} onChange={() => toggleBundle(b.id)} />
+                            <input type="checkbox" className="size-4 accent-[var(--brand-primary)]" checked={whole || bundles.has(b.id)} disabled={disabled || whole} aria-label={sizeLabel(b, t("catalogues.unlimited"))} onChange={() => toggleBundle(b.id)} />
                             <span className="min-w-0 flex-1 truncate">
-                              <b className="font-medium text-slate-800">{sizeLabel(b)}</b>
+                              <b className="font-medium text-slate-800">{sizeLabel(b, t("catalogues.unlimited"))}</b>
                               <span className="text-slate-500"> · {t("catalogues.days", { count: b.validity_days })}{b.service === "full" ? ` · ${t("catalogues.service.full")}` : ""}{b.name ? ` · ${b.name}` : ""}</span>
                             </span>
                             {!b.is_active && <span className="text-[11px] text-slate-400">{t("promos.applies.offSale")}</span>}
@@ -799,7 +799,7 @@ function ImpactTable({ items, currency, covered }: { items: PromoItem[]; currenc
             {items.map((i) => (
               <tr key={i.bundle_id} className={cx("border-b border-slate-50 last:border-0", i.below_cost && "bg-red-50/50")}>
                 <td className="px-5 py-2">
-                  <span className="font-medium text-slate-800">{sizeLabel(i)}</span>
+                  <span className="font-medium text-slate-800">{sizeLabel(i, t("catalogues.unlimited"))}</span>
                   {i.extra_mb > 0 && <span className="ml-1 text-xs font-medium text-emerald-700">+{sizeLabel({ data_amount: i.data_unit === "GB" ? i.extra_mb / 1024 : i.extra_mb, data_unit: i.data_unit })}</span>}
                   <span className="text-slate-500"> · {t("catalogues.days", { count: i.validity_days })}</span>
                   <span className="block text-xs text-slate-400">{i.catalogue_name}</span>
@@ -918,7 +918,7 @@ function TryIt({ detail, items, tenantId, currency }: { detail: PromoDetail; ite
       <p className="mb-3 text-xs text-slate-500">{t("promos.try.hint")}</p>
       <div className="space-y-2.5">
         <select className={inputCls} value={bundle} aria-label={t("promos.try.bundle")} onChange={(e) => setBundle(e.target.value)}>
-          {items.map((i) => <option key={i.bundle_id} value={i.bundle_id}>{`${i.catalogue_name} · ${sizeLabel(i)} · ${t("catalogues.days", { count: i.validity_days })}`}</option>)}
+          {items.map((i) => <option key={i.bundle_id} value={i.bundle_id}>{`${i.catalogue_name} · ${sizeLabel(i, t("catalogues.unlimited"))} · ${t("catalogues.days", { count: i.validity_days })}`}</option>)}
         </select>
         {detail.mode !== "auto" && <input className={cx(inputCls, "font-mono uppercase")} value={code} placeholder={t("promos.field.code")} aria-label={t("promos.field.code")} onChange={(e) => setCode(e.target.value)} />}
         <Check label={t("promos.try.first")} checked={first} onChange={setFirst} />

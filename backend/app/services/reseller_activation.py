@@ -182,6 +182,7 @@ def activate(
             plan_name=name + (f" (+{bonus.normalize():f} % bonus)" if bonus else ""),
             service=b.service,
             data_mb=mb,
+            data_unlimited=b.data_unlimited,
             voice_minutes=b.voice_minutes if b.service == "full" else None,
             sms_count=b.sms_count if b.service == "full" else None,
             validity_days=b.validity_days,

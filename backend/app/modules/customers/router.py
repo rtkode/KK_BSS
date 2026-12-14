@@ -111,6 +111,7 @@ class ServiceOut(BaseModel):
     plan_name: str
     service: str
     data_mb: float | None
+    data_unlimited: bool = False
     voice_minutes: int | None
     sms_count: int | None
     validity_days: int | None
@@ -341,7 +342,8 @@ def _service_out(s: CustomerService, names: dict[uuid.UUID, str],
         customer_id=c.id, customer_email=c.email, customer_name=c.full_name,
         order_id=s.order_id, order_number=numbers.get(s.order_id or ""), sim_id=s.sim_id,
         iccid=s.iccid, msisdn=s.msisdn, plan_name=s.plan_name, service=s.service,
-        data_mb=_f(s.data_mb), voice_minutes=s.voice_minutes, sms_count=s.sms_count,
+        data_mb=_f(s.data_mb), data_unlimited=s.data_unlimited,
+        voice_minutes=s.voice_minutes, sms_count=s.sms_count,
         validity_days=s.validity_days, countries=list(s.countries or []), status=s.status,
         status_note=s.status_note, billing_type=s.billing_type, billing_period=s.billing_period,
         auto_renew=s.auto_renew, renews_at=s.renews_at, cycle=s.cycle, issued_at=s.issued_at,

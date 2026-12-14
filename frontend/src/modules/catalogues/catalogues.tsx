@@ -92,6 +92,9 @@ export function averages(table: Map<string, CountryRate>, countries: string[]): 
 
 export type BundleShape = { service: Service; data_amount: number; data_unit: "MB" | "GB"; voice_minutes: number | null; sms_count: number | null };
 
+/** Unlimited data is priced on a usage allowance: by default this many GB for each day the plan lasts (changeable per bundle). */
+export const UNLIMITED_GB_PER_DAY = 1;
+
 export const megabytes = (b: Pick<BundleShape, "data_amount" | "data_unit">) => b.data_amount * (b.data_unit === "GB" ? MB_PER_GB : 1);
 
 export function bundleCost(avg: Avgs | null, b: BundleShape, which: "value" | "highest" = "value"): number | null {
@@ -170,6 +173,8 @@ export function CatalogueStatus({ status }: { status: string }) {
   return <Badge tone={tone}>{t(`catalogues.status.${status}`)}</Badge>;
 }
 
-export function sizeLabel(b: Pick<BundleShape, "data_amount" | "data_unit">): string {
+/** "5 GB", "500 MB", or for unlimited data the `unlimited` word (pass t("catalogues.unlimited")). */
+export function sizeLabel(b: Pick<BundleShape, "data_amount" | "data_unit"> & { data_unlimited?: boolean }, unlimited = "Unlimited"): string {
+  if (b.data_unlimited) return unlimited;
   return `${Number(b.data_amount.toFixed(3))} ${b.data_unit}`;
 }

@@ -172,7 +172,7 @@ def money(v: Decimal | None) -> float | None:
 
 
 def data_label(b: CatalogueBundle) -> str:
-    return f"{Decimal(b.data_amount).normalize():f} {b.data_unit}"
+    return cat.size_text(b.data_amount, b.data_unit, b.data_unlimited)
 
 
 @dataclass
@@ -295,7 +295,11 @@ def plan_out(o: Offer, currency: str | None, ts: TokenSettings | None = None) ->
         "id": o.id, "name": b.name or data_label(b), "catalogue_id": c.id,
         "bundle_id": b.id, "area": o.area or None, "region": o.area_name,
         "catalogue_name": c.name, "kind": c.kind, "service": b.service,
-        "data_amount": float(b.data_amount), "data_unit": b.data_unit, "data": data_label(b),
+        # Unlimited data: no amount or unit (the amount is only what it is priced on), so
+        # shops comparing price per GB leave it out; "data" reads "Unlimited".
+        "data_amount": 0.0 if b.data_unlimited else float(b.data_amount),
+        "data_unit": "" if b.data_unlimited else b.data_unit, "data": data_label(b),
+        "data_unlimited": b.data_unlimited,
         "validity_days": b.validity_days,
         "voice_minutes": b.voice_minutes if b.service == "full" else None,
         "sms_count": b.sms_count if b.service == "full" else None,

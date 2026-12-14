@@ -46,6 +46,9 @@ ZONE_PATH = "/zones/location-zones"
 PACKAGE_PATH = "/pre-paid-packages/templates"
 GB = 1024**3
 MB = 1024**2
+# What an unlimited data bundle sends as dataByte: 1 TB, more than any traveller uses in a plan.
+# Roamability's template has no "unlimited" flag; change this here if they give us one.
+UNLIMITED_BYTES = 1024**4
 
 
 @dataclass
@@ -56,6 +59,7 @@ class BundleSpec:
     data_unit: str  # MB | GB
     validity_days: int
     voice_minutes: int | None = None
+    data_unlimited: bool = False
     sms_count: int | None = None
     is_active: bool = True
     off_in: set[str] = field(default_factory=set)  # countries where it isn't sold
@@ -108,6 +112,16 @@ def data_bytes(amount: Decimal, unit: str) -> int:
     return int(Decimal(amount) * (GB if unit.upper() == "GB" else MB))
 
 
+def bundle_bytes(b: BundleSpec) -> int:
+    """dataByte for a bundle: its data, or UNLIMITED_BYTES for unlimited data."""
+    return UNLIMITED_BYTES if b.data_unlimited else data_bytes(b.data_amount, b.data_unit)
+
+
+def size(b: BundleSpec) -> str:
+    """5GB, 500MB or Unlimited (in names and labels)."""
+    return "Unlimited" if b.data_unlimited else f"{_amount(b.data_amount)}{b.data_unit.upper()}"
+
+
 def _amount(v: Decimal) -> str:
     """2 -> "2", 1.5 -> "1.5"."""
     s = f"{Decimal(v).normalize():f}"
@@ -119,8 +133,7 @@ def zone_name(country: str, catalogue: str) -> str:
 
 
 def package_name(country: str, catalogue: str, b: BundleSpec) -> str:
-    return (f"{zone_name(country, catalogue)} - {_amount(b.data_amount)}{b.data_unit.upper()} "
-            f"{b.validity_days}Days")  # fmt: skip
+    return f"{zone_name(country, catalogue)} - {size(b)} {b.validity_days}Days"  # fmt: skip
 
 
 def connection(db: Session, supplier_id: str | None) -> SupplierConnection | None:
@@ -216,7 +229,7 @@ def plan(db: Session, spec: CatalogueSpec) -> Plan:
         zone_ref = _number(zone.zone_id) if zone else f"<zone id from call {zstep}>"
         key_zone = zone.zone_id if zone else f"<zone id from call {zstep}>"
         for b in spec.bundles:
-            label = f"{cname} {_amount(b.data_amount)}{b.data_unit.upper()} {b.validity_days}d"
+            label = f"{cname} {size(b)} {b.validity_days}d"
             if not b.is_active:
                 skipped.append(f"{label}: plan switched off")
                 continue
@@ -239,7 +252,7 @@ def plan(db: Session, spec: CatalogueSpec) -> Plan:
                     "mtcSecond": 0,
                     "moSmsNumber": (b.sms_count or 0) if full else 0,
                     "mtSmsNumber": 0,
-                    "dataByte": data_bytes(b.data_amount, b.data_unit),
+                    "dataByte": bundle_bytes(b),
                     "dataSlices": [],
                     "dailyResetSlices": False,
                     "prePaidPackagePrice": 0,

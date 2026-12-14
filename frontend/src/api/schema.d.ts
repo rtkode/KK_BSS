@@ -11583,6 +11583,11 @@ export interface components {
              * @enum {string}
              */
             data_unit: "MB" | "GB";
+            /**
+             * Data Unlimited
+             * @default false
+             */
+            data_unlimited: boolean;
             /** Voice Minutes */
             voice_minutes?: number | null;
             /** Sms Count */
@@ -11629,6 +11634,11 @@ export interface components {
              * @enum {string}
              */
             data_unit: "MB" | "GB";
+            /**
+             * Data Unlimited
+             * @default false
+             */
+            data_unlimited: boolean;
             /** Voice Minutes */
             voice_minutes: number | null;
             /** Sms Count */
@@ -14764,6 +14774,11 @@ export interface components {
              * @enum {string}
              */
             data_unit: "MB" | "GB";
+            /**
+             * Data Unlimited
+             * @default false
+             */
+            data_unlimited: boolean;
             /** Validity Days */
             validity_days: number;
             /** Voice Minutes */
@@ -17069,6 +17084,11 @@ export interface components {
              * @enum {string}
              */
             data_unit: "MB" | "GB";
+            /**
+             * Data Unlimited
+             * @default false
+             */
+            data_unlimited: boolean;
             /** Validity Days */
             validity_days: number;
             /** Price */
@@ -21329,6 +21349,11 @@ export interface components {
             data_amount: string;
             /** Data Unit */
             data_unit: string;
+            /**
+             * Data Unlimited
+             * @default false
+             */
+            data_unlimited: boolean;
             /** Validity Days */
             validity_days: number;
             /** Voice Minutes */
@@ -22137,6 +22162,11 @@ export interface components {
             service: string;
             /** Data Mb */
             data_mb: number | null;
+            /**
+             * Data Unlimited
+             * @default false
+             */
+            data_unlimited: boolean;
             /** Voice Minutes */
             voice_minutes: number | null;
             /** Sms Count */
@@ -22473,6 +22503,11 @@ export interface components {
              * @enum {string}
              */
             data_unit: "MB" | "GB";
+            /**
+             * Data Unlimited
+             * @default false
+             */
+            data_unlimited: boolean;
             /** Voice Minutes */
             voice_minutes: number | null;
             /** Sms Count */

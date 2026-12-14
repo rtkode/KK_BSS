@@ -291,14 +291,15 @@ function CustomPlan({ tenantId, onBack, onClose }: { tenantId: string; onBack: (
   const [area, setArea] = useState("");
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("5");
-  const [unit, setUnit] = useState<"GB" | "MB">("GB");
+  // "UNL": unlimited data, costed on `amount` GB (default 1 GB for each day).
+  const [unit, setUnit] = useState<"GB" | "MB" | "UNL">("GB");
   const [days, setDays] = useState("4");
   const [price, setPrice] = useState("");
   const c = cats.data?.find((x) => x.id === catId) ?? cats.data?.[0];
   const a = c?.areas.find((x) => x.key === area) ?? c?.areas[0];
   const save = useMutation({
     mutationFn: () => call(api.POST("/api/v1/resellers/{tenant_id}/plans/custom", { params: { path: { tenant_id: tenantId } },
-      body: { catalogue_id: c!.id, area: a!.key, name: name.trim() || null, service: "data", data_amount: amount, data_unit: unit, validity_days: Number(days), price } })),
+      body: { catalogue_id: c!.id, area: a!.key, name: name.trim() || null, service: "data", data_amount: amount, data_unit: unit === "UNL" ? "GB" : unit, data_unlimited: unit === "UNL", validity_days: Number(days), price } })),
     onSuccess: done,
   });
   return (
@@ -315,13 +316,14 @@ function CustomPlan({ tenantId, onBack, onClose }: { tenantId: string; onBack: (
               options={(c?.areas ?? []).map((x) => ({ value: x.key, label: x.name }))} />
           </div>
           <div className="grid grid-cols-3 gap-3">
-            <Field label={t("resellerStock.custom.data")} type="number" min={0.01} step="any" required value={amount} onChange={(e) => setAmount(e.target.value)} />
-            <Select label={t("resellerStock.custom.unit")} value={unit} onChange={(e) => setUnit(e.target.value as "GB" | "MB")} options={[{ value: "GB", label: "GB" }, { value: "MB", label: "MB" }]} />
+            <Field label={unit === "UNL" ? `${t("catalogues.pricedAs")} (GB)` : t("resellerStock.custom.data")} title={unit === "UNL" ? t("catalogues.pricedAsHint") : undefined} type="number" min={0.01} step="any" required value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <Select label={t("resellerStock.custom.unit")} value={unit} onChange={(e) => { const u = e.target.value as "GB" | "MB" | "UNL"; if (u === "UNL" && unit !== "UNL") setAmount(String(Number(days) || 1)); setUnit(u); }}
+              options={[{ value: "GB", label: "GB" }, { value: "MB", label: "MB" }, { value: "UNL", label: t("catalogues.unlimited") }]} />
             <Field label={t("resellerStock.custom.days")} type="number" min={1} required value={days} onChange={(e) => setDays(e.target.value)} />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label={t("resellerStock.custom.price", { currency: c?.currency ?? "" })} type="number" min={0} step="0.01" required value={price} onChange={(e) => setPrice(e.target.value)} />
-            <Field label={t("resellerStock.custom.name")} value={name} onChange={(e) => setName(e.target.value)} placeholder={`${a?.name ?? ""} ${amount} ${unit} ${days} days`} />
+            <Field label={t("resellerStock.custom.name")} value={name} onChange={(e) => setName(e.target.value)} placeholder={`${a?.name ?? ""} ${unit === "UNL" ? t("catalogues.unlimited") : `${amount} ${unit}`} ${days} days`} />
           </div>
           {save.error && <Alert>{save.error.message}</Alert>}
           <div className="flex justify-between gap-2">

@@ -296,7 +296,7 @@ export function ServiceTable({ rows, loading, error, showCustomer }: { rows?: Se
                     {s.status_note && <div className="mt-1 max-w-56 text-xs text-slate-500">{s.status_note}</div>}
                   </td>
                   <td className="px-4 py-2.5 text-xs text-slate-600">
-                    <div>{t("customers.dataOf", { used: s.data_used_mb == null ? "—" : fmtData(s.data_used_mb), total: fmtData(s.data_mb) })}</div>
+                    <div>{t("customers.dataOf", { used: s.data_used_mb == null ? "—" : fmtData(s.data_used_mb), total: s.data_unlimited ? t("catalogues.unlimited") : fmtData(s.data_mb) })}</div>
                     {s.usage_updated_at ? <div className="text-slate-400">{fmtDate(s.usage_updated_at)}</div> : <div className="text-slate-400">{t("customers.noUsage")}</div>}
                   </td>
                   <td className="px-4 py-2.5 text-xs text-slate-600">
