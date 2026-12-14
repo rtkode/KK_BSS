@@ -2788,6 +2788,9 @@
       "noData": "Sin tarifa de datos",
       "noDataHint": "Sin tarifa de datos: este país no se puede vender en catálogos ni paquetes de datos.",
       "refShort": "ID",
+      "refColumn": "¿Qué columna es el ID de país del proveedor?",
+      "refColumnHint": "Obligatorio: el ID propio del proveedor para cada país, usado al llamar a su API. Elige la columna si su encabezado no se reconoció.",
+      "refColumnNone": "Ninguna columna se reconoció como ID de país del proveedor. Elígela, o cada país necesitará un ID ya guardado.",
       "ref": "ID de país del proveedor"
     },
     "compare": {

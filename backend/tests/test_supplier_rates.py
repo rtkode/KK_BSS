@@ -795,3 +795,19 @@ def test_supplier_country_id_is_required_one_per_country_and_kept(admin: Session
     head, *rows = x.text.lstrip("﻿").splitlines()
     assert head.split(",")[2] == "Supplier Country ID"
     assert any(row.startswith("France,FR,FR-2,") for row in rows)
+
+
+def test_supplier_country_id_column_is_found_or_picked(admin: Session) -> None:
+    """A supplier's own heading ("rom_COUNTRY_ID") is read as the Supplier Country ID; any other
+    column (here "id") can be picked for it instead."""
+    sid = _supplier(admin)
+    sheet = ("id,rom_COUNTRY_ID,COUNTRY_NAME,ISO_CODE,rate_per_mb\n"
+             "1,ROM-FR,France,FR,0.01\n2,ROM-DE,Germany,DE,0.02\n")  # fmt: skip
+    day = TODAY.isoformat()
+    r = _upload(admin, sid, sheet, ids=False, effective_from=day).json()
+    assert {c["header"]: c["field"] for c in r["columns"]}["rom_COUNTRY_ID"] == "supplier_ref"
+    assert _by_country(r["preview"])["FR"]["supplier_ref"] == "ROM-FR"
+    r = _upload(admin, sid, sheet, ids=False, effective_from=day, columns="supplier_ref=0").json()
+    cols = {c["header"]: c["field"] for c in r["columns"]}
+    assert cols["id"] == "supplier_ref" and cols["rom_COUNTRY_ID"] == "?supplier_ref"
+    assert _by_country(r["preview"])["DE"]["supplier_ref"] == "2" and not r["errors"]

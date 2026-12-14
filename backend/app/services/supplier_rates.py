@@ -73,8 +73,14 @@ SUPPLIER_REF_HEADERS = ("suppliercountryid", "suppliercountryref", "suppliercoun
                         "apiid", "skucountryid")  # fmt: skip
 
 
+# Fields a person may assign to a column whose heading wasn't recognised.
+PICKABLE = ("supplier_ref",)
+
+
 def is_supplier_ref(flat: str) -> bool:
-    return flat in SUPPLIER_REF_HEADERS or (flat.startswith("supplier") and flat.endswith("id"))
+    # Also any "<prefix> country id" heading, e.g. "rom_COUNTRY_ID" (a supplier's own name for it).
+    return (flat in SUPPLIER_REF_HEADERS or (flat.startswith("supplier") and flat.endswith("id"))
+            or flat.endswith(("countryid", "countryref", "countrykey")))  # fmt: skip
 
 
 def field_for(header: Any) -> str | None:
@@ -140,8 +146,13 @@ def read_columns(
         fields = [field_for(h) for h in row]
         if "country" in fields or "code" in fields:
             for want, idx in (choose or {}).items():
-                if 0 <= idx < len(fields) and fields[idx] == want:
-                    fields = [None if (x == want and j != idx) else x for j, x in enumerate(fields)]
+                # A column picked for a field: one the heading already suggests, or, for the
+                # Supplier Country ID, any column the heading didn't name (e.g. "id").
+                if not 0 <= idx < len(fields):
+                    continue
+                if fields[idx] == want or (want in PICKABLE and fields[idx] is None):
+                    fields = [None if x == want else x for x in fields]
+                    fields[idx] = want
             seen: set[str] = set()
             cols: list[Column] = []
             for j, (h, used) in enumerate(zip(row, fields, strict=False)):

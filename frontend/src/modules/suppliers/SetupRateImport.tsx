@@ -5,7 +5,7 @@ import { api, call } from "@/api/client";
 import { useT } from "@/i18n";
 import { Alert, Button, Check, Field, Modal, cx } from "@/ui";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
-import { IssueTable, defaultFields, useRowMessage, type Pick } from "./ImportRatesDialog";
+import { IssueTable, RefColumnPicker, defaultFields, useRowMessage, type Pick } from "./ImportRatesDialog";
 import { ChangeChip, NoDataChip, RATE_FIELDS, RateCell, SupplierRef, fmtDay, supplierTemplateUrl, today, useRateCards, type ImportResult } from "./rates";
 import { mainSupply, type Supplier } from "./suppliers";
 
@@ -117,7 +117,7 @@ export function SetupRateImport({ supplier, initial, selected = [], onClose, onD
   const r = result;
   const ok = !!r && r.errors.length === 0 && r.versions.length > 0;
   const canSkip = !!r && r.errors.length > 0 && r.versions.length > 0;
-  const ambiguous = [...new Set((r?.columns ?? []).filter((c) => c.field?.startsWith("?")).map((c) => c.field!.slice(1)))];
+  const ambiguous = [...new Set((r?.columns ?? []).filter((c) => c.field?.startsWith("?")).map((c) => c.field!.slice(1)))].filter((f) => f !== "supplier_ref");
   const unchosen = ambiguous.filter((f) => opts.columns[f] === undefined);
   const rowsShown = (r?.preview ?? []).filter((l) => l.row != null);
   const found = r ? sheetCountries(r) : [];
@@ -232,6 +232,7 @@ export function SetupRateImport({ supplier, initial, selected = [], onClose, onD
       {step === "columns" && r && (
         <div className="space-y-4">
           <p className="text-sm text-slate-600">{t("suppliers.sheet.columnsIntro", { file: file?.name ?? "" })}</p>
+          <RefColumnPicker columns={r.columns ?? []} chosen={opts.columns.supplier_ref} onPick={(i) => recheck({ columns: { ...opts.columns, supplier_ref: i } })} />
           {ambiguous.map((f) => (
             <div key={f} className={cx("rounded-xl border p-3 text-sm", opts.columns[f] === undefined ? "border-amber-300 bg-amber-50" : "border-slate-200")}>
               <p className="font-medium text-slate-900">{t("suppliers.rates.whichColumn", { field: t(`suppliers.rates.field.${f}`) })}</p>

@@ -115,7 +115,7 @@ export function ImportRatesDialog({ supplier, draft, supplyType, onClose }: { su
   // Rows with errors can be skipped when something else in the file can still be imported.
   const canSkip = !!r && r.errors.length > 0 && r.versions.length > 0;
   // Fields two columns could be (e.g. "Cost Rate/MB" and "Selling Rate/MB"): the person picks one.
-  const ambiguous = [...new Set((r?.columns ?? []).filter((c) => c.field?.startsWith("?")).map((c) => c.field!.slice(1)))];
+  const ambiguous = [...new Set((r?.columns ?? []).filter((c) => c.field?.startsWith("?")).map((c) => c.field!.slice(1)))].filter((f) => f !== "supplier_ref");
   const unchosen = ambiguous.filter((f) => pickOpts.columns[f] === undefined);
   const ready = (ok || (canSkip && skip)) && unchosen.length === 0;
   const keptRows = new Set((r?.warnings ?? []).filter((w) => w.messages.includes("skipped_kept")).map((w) => w.row));
@@ -218,6 +218,7 @@ export function ImportRatesDialog({ supplier, draft, supplyType, onClose }: { su
           {send.error && <Alert>{send.error.message}</Alert>}
           {r && (
             <div className="space-y-4">
+              <RefColumnPicker columns={r.columns ?? []} chosen={pickOpts.columns.supplier_ref} onPick={(i) => choose({ columns: { ...pickOpts.columns, supplier_ref: i } })} />
               {ambiguous.map((f) => (
                 <div key={f} className={cx("rounded-xl border p-3 text-sm", pickOpts.columns[f] === undefined ? "border-amber-300 bg-amber-50" : "border-slate-200")}>
                   <p className="font-medium text-slate-900">{t("suppliers.rates.whichColumn", { field: t(`suppliers.rates.field.${f}`) })}</p>
@@ -364,6 +365,35 @@ export function IssueTable({ title, tone, rows }: { title: string; tone: "red" |
           </tbody>
         </table>
       </div>
+    </div>
+  );
+}
+
+/** Which column holds the Supplier Country ID: the one its heading names, or any column the person
+ * picks (a supplier's sheet may call it "id" or anything else). Required for every country. */
+export function RefColumnPicker({ columns, chosen, onPick }: {
+  columns: NonNullable<ImportResult["columns"]>; chosen: number | undefined; onPick: (index: number) => void;
+}) {
+  const t = useT();
+  const current = chosen ?? columns.find((c) => c.field === "supplier_ref")?.index;
+  const options = columns.filter((c) => !c.field || c.field === "supplier_ref" || c.field.startsWith("?"));
+  const missing = current === undefined;
+  return (
+    <div className={cx("rounded-xl border p-3 text-sm", missing ? "border-amber-300 bg-amber-50" : "border-slate-200")}>
+      <p className="font-medium text-slate-900">{t("suppliers.rates.refColumn")}</p>
+      <p className="mt-0.5 text-xs text-slate-600">{t("suppliers.rates.refColumnHint")}</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {options.map((c) => {
+          const on = current === c.index;
+          return (
+            <label key={c.index} className={cx("inline-flex cursor-pointer items-center gap-2 rounded-lg border bg-white px-3 py-1.5 transition", on ? "border-brand ring-1 ring-brand/30" : "border-slate-200 hover:border-slate-300")}>
+              <input type="radio" name="col-supplier_ref" checked={on} className="size-4 accent-[var(--brand-primary)]" onChange={() => onPick(c.index)} />
+              {c.header || t("suppliers.rates.columnN", { n: c.index + 1 })}
+            </label>
+          );
+        })}
+      </div>
+      {missing && <p className="mt-1.5 text-xs text-amber-900">{t("suppliers.rates.refColumnNone")}</p>}
     </div>
   );
 }

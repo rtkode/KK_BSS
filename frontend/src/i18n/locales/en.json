@@ -2513,6 +2513,9 @@
       "noData": "No data rate",
       "noDataHint": "No data rate: this country can't be sold in catalogues or data bundles.",
       "refShort": "ID",
+      "refColumn": "Which column is the Supplier Country ID?",
+      "refColumnHint": "Required: the supplier's own ID for each country, used when calling its API. Pick the column if its heading wasn't recognised.",
+      "refColumnNone": "No column was recognised as the Supplier Country ID. Pick it, or every country will need an ID saved already.",
       "ref": "Supplier country ID"
     },
     "compare": {
