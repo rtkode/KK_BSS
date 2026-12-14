@@ -6054,7 +6054,28 @@
     "noDataShort": "no se puede vender",
     "noDataHint": "Este proveedor no tiene tarifa de datos para este país, así que ningún catálogo ni paquete de datos puede venderlo.",
     "noDataNote_one": "{count} país del tarifario no tiene tarifa de datos, así que no se puede elegir.",
-    "noDataNote_other": "{count} países del tarifario no tienen tarifa de datos, así que no se pueden elegir."
+    "noDataNote_other": "{count} países del tarifario no tienen tarifa de datos, así que no se pueden elegir.",
+    "apiCalls": {
+      "title": "Llamadas a la API del proveedor",
+      "hint": "Vea cada llamada a {supplier} con su contenido completo, en orden, antes de hacerla.",
+      "open": "Ver llamadas a la API",
+      "notSent": "Solo vista previa: no se envía nada al proveedor.",
+      "supplier": "Proveedor",
+      "noConnection": "Aún sin conexión API",
+      "reseller": "ID de revendedor",
+      "count": "Llamadas",
+      "countValue": "{total}: {zones} zonas, {packages} paquetes",
+      "rules": "Datos en bytes",
+      "destination": "Zona de destino {id}",
+      "order": "Primero las zonas (una por país), luego un paquete por cada plan a la venta en ese país.",
+      "copyAll": "Copiar todo",
+      "skipped_one": "{count} plan omitido (desactivado)",
+      "skipped_other": "{count} planes omitidos (desactivados)",
+      "zone": "Zona",
+      "package": "Paquete",
+      "uses": "usa el ID de zona de la llamada {n}",
+      "exists": "Ya creado: {id}"
+    }
   },
   "promos": {
     "title": "Promociones",

@@ -9824,6 +9824,83 @@
         }
       }
     },
+    "/api/v1/catalogues/supplier-calls/preview": {
+      "post": {
+        "tags": [
+          "catalogues"
+        ],
+        "summary": "Supplier Calls Preview",
+        "description": "The Roamability calls (zones, then package templates) for the catalogue as it stands in\nthe editor, unsaved changes included. Single-country catalogues only. Nothing is sent.",
+        "operationId": "supplier_calls_preview_api_v1_catalogues_supplier_calls_preview_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "catalogue_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Catalogue Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogueIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierCallsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/catalogues/{catalogue_id}": {
       "get": {
         "tags": [
@@ -76535,6 +76612,220 @@
           "counterparties"
         ],
         "title": "SummaryOut"
+      },
+      "SupplierCallOut": {
+        "properties": {
+          "step": {
+            "type": "integer",
+            "title": "Step"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Headers"
+          },
+          "body": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Body"
+          },
+          "country": {
+            "type": "string",
+            "title": "Country"
+          },
+          "country_name": {
+            "type": "string",
+            "title": "Country Name"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "bundle_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bundle Id"
+          },
+          "existing_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Existing Id"
+          },
+          "depends_on": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Depends On"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems"
+          }
+        },
+        "type": "object",
+        "required": [
+          "step",
+          "kind",
+          "method",
+          "url",
+          "headers",
+          "body",
+          "country",
+          "country_name",
+          "label",
+          "bundle_id",
+          "existing_id",
+          "depends_on",
+          "problems"
+        ],
+        "title": "SupplierCallOut"
+      },
+      "SupplierCallsOut": {
+        "properties": {
+          "adapter": {
+            "type": "string",
+            "title": "Adapter"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
+          "supplier_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Name"
+          },
+          "connection": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connection"
+          },
+          "base_url": {
+            "type": "string",
+            "title": "Base Url"
+          },
+          "reseller_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reseller Id"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "data_bytes_per_gb": {
+            "type": "integer",
+            "title": "Data Bytes Per Gb"
+          },
+          "destination_zone_id": {
+            "type": "integer",
+            "title": "Destination Zone Id"
+          },
+          "calls": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierCallOut"
+            },
+            "type": "array",
+            "title": "Calls"
+          },
+          "skipped": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skipped"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems"
+          }
+        },
+        "type": "object",
+        "required": [
+          "adapter",
+          "supplier_id",
+          "supplier_name",
+          "connection",
+          "base_url",
+          "reseller_id",
+          "currency",
+          "data_bytes_per_gb",
+          "destination_zone_id",
+          "calls",
+          "skipped",
+          "problems"
+        ],
+        "title": "SupplierCallsOut",
+        "description": "Every supplier API call the catalogue needs, in order, with its payload. Nothing is\nsent: this is for review before the calls are made for real."
       },
       "SupplierCheck": {
         "properties": {

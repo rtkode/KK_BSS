@@ -5779,7 +5779,28 @@
     "noDataShort": "can't be sold",
     "noDataHint": "This supplier has no data rate for this country, so no catalogue or data bundle can sell it.",
     "noDataNote_one": "{count} country on the rate card has no data rate, so it can't be picked.",
-    "noDataNote_other": "{count} countries on the rate card have no data rate, so they can't be picked."
+    "noDataNote_other": "{count} countries on the rate card have no data rate, so they can't be picked.",
+    "apiCalls": {
+      "title": "Supplier API calls",
+      "hint": "See every call to {supplier} with its full payload, in order, before any is made.",
+      "open": "Preview API calls",
+      "notSent": "Preview only: nothing is sent to the supplier.",
+      "supplier": "Supplier",
+      "noConnection": "No API connection yet",
+      "reseller": "Reseller ID",
+      "count": "Calls",
+      "countValue": "{total}: {zones} zones, {packages} packages",
+      "rules": "Data in bytes",
+      "destination": "Destination zone {id}",
+      "order": "Zones first (one per country), then a package for each plan on sale in that country.",
+      "copyAll": "Copy all",
+      "skipped_one": "{count} plan left out (switched off)",
+      "skipped_other": "{count} plans left out (switched off)",
+      "zone": "Zone",
+      "package": "Package",
+      "uses": "uses zone id from call {n}",
+      "exists": "Already made: {id}"
+    }
   },
   "promos": {
     "title": "Promotions",

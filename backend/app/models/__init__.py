@@ -16,7 +16,13 @@ from app.models.campaign import (
     CampaignTemplate,
     CampaignUnsubscribe,
 )
-from app.models.catalogue import CatalogueBundle, CatalogueCountryDefault, PartnerCatalogue
+from app.models.catalogue import (
+    CatalogueBundle,
+    CatalogueCountryDefault,
+    CatalogueSupplierPackage,
+    CatalogueSupplierZone,
+    PartnerCatalogue,
+)
 from app.models.customer import (
     Customer,
     CustomerDataSettings,
@@ -136,6 +142,8 @@ __all__ = [
     "CannedAnswer",
     "CatalogueBundle",
     "CatalogueCountryDefault",
+    "CatalogueSupplierPackage",
+    "CatalogueSupplierZone",
     "ChatBot",
     "ChatConversation",
     "ChatFlow",

@@ -20,6 +20,7 @@ import {
 } from "./catalogues";
 import { KillConfirm, killedOn } from "./KillConfirm";
 import { LiveConfirm, liveChanges, type LiveKind } from "./LiveConfirm";
+import { SupplierCallsCard } from "./SupplierCalls";
 
 type Form = {
   name: string; description: string; image_url: string; icon: string; is_popular: boolean; is_favorite: boolean;
@@ -481,6 +482,12 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
           {/* Every country's own plans, beside the preview of the one clicked. */}
           {areaProps && <div className="mt-5"><AreaPlans {...areaProps} disabled={!manage} n={5} /></div>}
         </TwoCol>
+      )}
+      {step === 4 && form.kind === "single" && form.supplier_id && (
+        <div className="mb-5">
+          <SupplierCallsCard body={body} tenantId={tenantId} catalogueId={savedId.current}
+            supplier={ctx.suppliers.find((s) => s.id === form.supplier_id)?.name || t("catalogues.untied")} />
+        </div>
       )}
       {step === 4 && (
         <ReviewStep form={form} rows={costed} avg={avg} currency={currency} names={names} table={table} problems={problems} aside={aside}

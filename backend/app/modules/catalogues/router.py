@@ -43,6 +43,7 @@ from app.models.catalogue import BUNDLE_SERVICES
 from app.services import audit, partners, resellers, supplier_offline
 from app.services import catalogues as svc
 from app.services import partner_rates as pr
+from app.services import roamability_catalogue as roam
 from app.services import storefronts as shops
 from app.services import suppliers as supplier_svc
 from app.services import tokens as token_svc
@@ -1339,6 +1340,92 @@ def create(
     _record(db, meta, ctx, c, "catalogue.created")
     db.commit()
     return _detail(c, rc, ctx)
+
+
+class SupplierCallOut(BaseModel):
+    step: int
+    kind: str
+    method: str
+    url: str
+    headers: dict[str, str]
+    body: dict[str, Any]
+    country: str
+    country_name: str
+    label: str
+    bundle_id: str | None
+    existing_id: str | None
+    depends_on: int | None
+    problems: list[str]
+
+
+class SupplierCallsOut(BaseModel):
+    """Every supplier API call the catalogue needs, in order, with its payload. Nothing is
+    sent: this is for review before the calls are made for real."""
+
+    adapter: str
+    supplier_id: str | None
+    supplier_name: str | None
+    connection: str | None
+    base_url: str
+    reseller_id: str | None
+    currency: str | None
+    data_bytes_per_gb: int
+    destination_zone_id: int
+    calls: list[SupplierCallOut]
+    skipped: list[str]
+    problems: list[str]
+
+
+@router.post("/supplier-calls/preview", response_model=SupplierCallsOut)
+def supplier_calls_preview(
+    body: CatalogueIn, db: DbDep, ctx: ManageCtx, tenant_id: uuid.UUID | None = None,
+    catalogue_id: str | None = None,
+) -> SupplierCallsOut:  # fmt: skip
+    """The Roamability calls (zones, then package templates) for the catalogue as it stands in
+    the editor, unsaved changes included. Single-country catalogues only. Nothing is sent."""
+    saved: PartnerCatalogue | None = None
+    if catalogue_id:
+        saved, t = _catalogue(db, ctx, catalogue_id)
+    else:
+        t = _account(db, ctx, tenant_id)
+    if body.kind != "single":
+        raise _bad("Supplier calls are only worked out for single-country catalogues so far.")
+    rc = _Ctx(db, t)
+    sup = rc.sups.get(body.supplier_id)
+    supply = body.supply_type or (saved.supply_type if saved is not None else None)
+    if supply is None and sup is not None:
+        types = supplier_svc.supply_types(sup)
+        supply = types[0] if len(types) == 1 else None
+    old = {b.id: b for b in saved.bundles} if saved is not None else {}
+    bundles = []
+    for b in body.bundles:
+        prev = old.get(b.id) if b.id else None
+        if b.area_off is not None:
+            off = set(b.area_off)
+        elif prev is not None:
+            off = {k for k in (prev.area_prices or {}) if svc.area_off(prev, k)}
+        else:
+            off = set()
+        bundles.append(roam.BundleSpec(
+            id=prev.id if prev is not None else None, service=b.service,
+            data_amount=Decimal(str(b.data_amount)), data_unit=b.data_unit,
+            validity_days=b.validity_days, voice_minutes=b.voice_minutes,
+            sms_count=b.sms_count, is_active=b.is_active, off_in=off,
+        ))  # fmt: skip
+    plan = roam.plan(db, roam.CatalogueSpec(
+        id=saved.id if saved is not None else None, name=body.name, tenant_id=t.id,
+        supplier_id=body.supplier_id or None, supply_type=supply,
+        currency=rc.card.currency if rc.card is not None else None,
+        countries=list(body.countries), bundles=bundles,
+    ))  # fmt: skip
+    return SupplierCallsOut(
+        adapter=roam.ADAPTER, supplier_id=plan.supplier_id, supplier_name=plan.supplier_name,
+        connection=plan.connection, base_url=plan.base_url, reseller_id=plan.reseller_id,
+        currency=plan.currency, data_bytes_per_gb=roam.GB,
+        destination_zone_id=roam.DESTINATION_ZONE_ID,
+        calls=[SupplierCallOut(**vars(c)) for c in plan.calls],
+        skipped=plan.skipped, problems=plan.problems,
+    )  # fmt: skip
 
 
 @router.get("/{catalogue_id}", response_model=CatalogueDetail)

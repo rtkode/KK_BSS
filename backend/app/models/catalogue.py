@@ -30,7 +30,7 @@ import uuid
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDBin
@@ -137,3 +137,50 @@ class CatalogueCountryDefault(Base):
     )
     country_iso2: Mapped[str] = mapped_column(String(2), primary_key=True)
     supplier_id: Mapped[str] = mapped_column(String(36), nullable=False, default="")
+
+
+class CatalogueSupplierZone(TimestampMixin, Base):
+    """The supplier's own zone for one country (area) of a catalogue, e.g. Roamability's
+    location zone "Japan_MyCat" -> 4947. Made once per catalogue country; package templates
+    for the bundles sold there point at it."""
+
+    __tablename__ = "catalogue_supplier_zones"
+    __table_args__ = (UniqueConstraint("catalogue_id", "area_key", name="uq_catalogue_zone_area"),)
+
+    id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
+    catalogue_id: Mapped[str] = mapped_column(
+        SupplierId, ForeignKey("partner_catalogues.id", ondelete="CASCADE"), nullable=False
+    )
+    area_key: Mapped[str] = mapped_column(String(40), nullable=False)  # iso2 for "single"
+    supplier_id: Mapped[str | None] = mapped_column(SupplierId, nullable=True)
+    zone_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    zone_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    request: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    response: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    created_by: Mapped[str | None] = mapped_column(String(254), nullable=True)
+
+
+class CatalogueSupplierPackage(TimestampMixin, Base):
+    """The supplier's own package for one bundle in one country of a catalogue, e.g.
+    Roamability's prepaid package template id. CDRs and plan assignments use it."""
+
+    __tablename__ = "catalogue_supplier_packages"
+    __table_args__ = (UniqueConstraint("bundle_id", "area_key", name="uq_bundle_package_area"),)
+
+    id: Mapped[str] = mapped_column(SupplierId, primary_key=True, default=new_id)
+    bundle_id: Mapped[str] = mapped_column(
+        SupplierId, ForeignKey("partner_catalogue_bundles.id", ondelete="CASCADE"),
+        nullable=False,
+    )  # fmt: skip
+    catalogue_id: Mapped[str] = mapped_column(
+        SupplierId, ForeignKey("partner_catalogues.id", ondelete="CASCADE"), nullable=False,
+        index=True,
+    )  # fmt: skip
+    area_key: Mapped[str] = mapped_column(String(40), nullable=False)
+    supplier_id: Mapped[str | None] = mapped_column(SupplierId, nullable=True)
+    zone_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    package_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    package_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    request: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    response: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    created_by: Mapped[str | None] = mapped_column(String(254), nullable=True)

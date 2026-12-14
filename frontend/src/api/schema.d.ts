@@ -3351,6 +3351,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalogues/supplier-calls/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Supplier Calls Preview
+         * @description The Roamability calls (zones, then package templates) for the catalogue as it stands in
+         *     the editor, unsaved changes included. Single-country catalogues only. Nothing is sent.
+         */
+        post: operations["supplier_calls_preview_api_v1_catalogues_supplier_calls_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalogues/{catalogue_id}": {
         parameters: {
             query?: never;
@@ -23545,6 +23566,70 @@ export interface components {
             /** Counterparties */
             counterparties: components["schemas"]["Counterparty"][];
         };
+        /** SupplierCallOut */
+        SupplierCallOut: {
+            /** Step */
+            step: number;
+            /** Kind */
+            kind: string;
+            /** Method */
+            method: string;
+            /** Url */
+            url: string;
+            /** Headers */
+            headers: {
+                [key: string]: string;
+            };
+            /** Body */
+            body: {
+                [key: string]: unknown;
+            };
+            /** Country */
+            country: string;
+            /** Country Name */
+            country_name: string;
+            /** Label */
+            label: string;
+            /** Bundle Id */
+            bundle_id: string | null;
+            /** Existing Id */
+            existing_id: string | null;
+            /** Depends On */
+            depends_on: number | null;
+            /** Problems */
+            problems: string[];
+        };
+        /**
+         * SupplierCallsOut
+         * @description Every supplier API call the catalogue needs, in order, with its payload. Nothing is
+         *     sent: this is for review before the calls are made for real.
+         */
+        SupplierCallsOut: {
+            /** Adapter */
+            adapter: string;
+            /** Supplier Id */
+            supplier_id: string | null;
+            /** Supplier Name */
+            supplier_name: string | null;
+            /** Connection */
+            connection: string | null;
+            /** Base Url */
+            base_url: string;
+            /** Reseller Id */
+            reseller_id: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Data Bytes Per Gb */
+            data_bytes_per_gb: number;
+            /** Destination Zone Id */
+            destination_zone_id: number;
+            /** Calls */
+            calls: components["schemas"]["SupplierCallOut"][];
+            /** Skipped */
+            skipped: string[];
+            /** Problems */
+            problems: string[];
+        };
         /** SupplierCheck */
         SupplierCheck: {
             /** Key */
@@ -33204,6 +33289,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DefaultsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    supplier_calls_preview_api_v1_catalogues_supplier_calls_preview_post: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+                catalogue_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogueIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierCallsOut"];
                 };
             };
             /** @description Validation Error */
