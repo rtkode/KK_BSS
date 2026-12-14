@@ -4,9 +4,17 @@ on sale there, each with its full payload."""
 
 from __future__ import annotations
 
+import json
+from collections.abc import Iterator
 from typing import Any
 
-from app.models import CatalogueSupplierZone
+import httpx
+import pytest
+from sqlalchemy import func, select
+
+from app.integrations.suppliers import http as supplier_http
+from app.integrations.suppliers.roamability import clear_token_cache
+from app.models import CatalogueSupplierPackage, CatalogueSupplierZone, SupplierApiCall
 from tests.conftest import Session
 from tests.test_partner_rates import _create, _partner, _priced_supplier
 
@@ -19,6 +27,7 @@ COSTS = (
     "Voice MT Per Min Rate,Supplier Country ID\n"
     "Japan,,,0.02,,,,103\n"
     "India,,,0.01,,,,93\n"
+    "United Kingdom,,,0.015,,,,77\n"
 )
 
 
@@ -143,3 +152,128 @@ def test_calls_go_to_the_suppliers_roamability_connection(admin: Session) -> Non
     assert out["calls"][1]["url"] == "https://roam.example.com/portal/pre-paid-packages/templates"
     # No reseller id of the partner's own: the supplier's.
     assert out["calls"][0]["body"]["resellerId"] == 173074
+
+
+# ---------------------------------------------------------------- calls made on save
+
+
+class _Roam:
+    """Roamability answering zone and package template calls."""
+
+    def __init__(self, fail_package: str | None = None) -> None:
+        self.bodies: list[tuple[str, dict[str, Any]]] = []
+        self.next_id = 4947
+        self.fail_package = fail_package
+
+    def __call__(self, req: httpx.Request) -> httpx.Response:
+        path = req.url.path
+        if path == "/auth":
+            return httpx.Response(200, json={"jwt": "a.b.c"})
+        assert req.headers["authorization"] == "Bearer a.b.c"
+        body = json.loads(req.content)
+        self.bodies.append((path, body))
+        self.next_id += 10
+        if path == "/portal/zones/location-zones":
+            answer = {"id": self.next_id, "name": body["name"], "key1": ""}
+            return httpx.Response(200, json=answer | {"resellerId": body["resellerId"]})
+        if path == "/portal/pre-paid-packages/templates":
+            if self.fail_package and self.fail_package in body["prePaidPackageTemplateName"]:
+                return httpx.Response(400, json={"message": "Zone not allowed"})
+            return httpx.Response(200, json={"id": self.next_id, "name": "x"})
+        return httpx.Response(404, json={"message": path})
+
+
+@pytest.fixture
+def fake() -> Iterator[_Roam]:
+    f = _Roam()
+    clear_token_cache()
+    supplier_http.transport_override = httpx.MockTransport(f)
+    yield f
+    supplier_http.transport_override = None
+    clear_token_cache()
+
+
+def _roam_account(admin: Session) -> tuple[str, str]:
+    sid = _priced_supplier(admin, COSTS, name="Roamability", code="ROAM")
+    r = admin.put(f"/api/v1/suppliers/{sid}/connections", json={"connections": [{
+        "name": "Roamability API", "purpose": "provisioning", "environment": "production",
+        "protocol": "rest", "base_url": "https://roam.example.com/portal", "auth_type": "token",
+        "token_url": "https://roam.example.com/auth", "username": "kk",
+        "secret": "Secret-Passw0rd!", "adapter": "roamability",
+        "settings": {"reseller_id": "173074"},
+    }]})  # fmt: skip
+    assert r.status_code == 200, r.text
+    pid = _partner(admin, sid)
+    card = _create(admin, pid, supplier_ids=[sid], margin={"kind": "pct", "value": 25})
+    admin.post(f"{PARTNERS}/{pid}/rate-cards/{card['id']}/activate", json={})
+    admin.put(f"{PARTNERS}/{pid}/access", json={"modules": {"catalogue": "full"}})
+    return pid, sid
+
+
+def test_saving_makes_zones_then_packages_and_keeps_their_ids(
+    admin: Session, fake: _Roam
+) -> None:
+    pid, sid = _roam_account(admin)
+    r = admin.post(API, params={"tenant_id": pid}, json=_body(sid))
+    assert r.status_code == 201, r.text
+    c = r.json()
+    run = c["supplier_calls"]
+    assert run["ran"] and [x["status"] for x in run["calls"]] == ["made"] * 6
+    jp_zone, jp_pkg = run["calls"][0], run["calls"][1]
+    assert jp_zone["saved_id"] == "4957" and jp_zone["response"]["name"] == "Japan_MyCat"
+    assert jp_pkg["body"]["locationZoneId"] == 4957
+    assert jp_pkg["body"]["key1"] == "Japan_MyCat_4957"
+    assert jp_pkg["body"]["key2"] == c["items"][0]["id"]
+    # What went to the supplier, in order.
+    sent = [(p.rsplit("/", 1)[-1], b.get("name") or b["prePaidPackageTemplateName"])
+            for p, b in fake.bodies]  # fmt: skip
+    assert sent == [
+        ("location-zones", "Japan_MyCat"), ("templates", "Japan_MyCat - 2GB 7Days"),
+        ("templates", "Japan_MyCat - 500MB 3Days"), ("location-zones", "India_MyCat"),
+        ("templates", "India_MyCat - 2GB 7Days"), ("templates", "India_MyCat - 500MB 3Days"),
+    ]  # fmt: skip
+    assert fake.bodies[0][1]["resellerId"] == 173074
+
+    app: Any = admin.client.app
+    with app.state.database.session() as db:
+        zones = {z.area_key: z.zone_id for z in db.scalars(select(CatalogueSupplierZone))}
+        pkgs = db.scalars(select(CatalogueSupplierPackage)).all()
+        logged = db.scalar(select(func.count()).select_from(SupplierApiCall)
+                           .where(SupplierApiCall.source == "catalogue"))  # fmt: skip
+    assert zones == {"JP": "4957", "IN": "4987"} and len(pkgs) == 4 and logged == 6
+
+    # Saving again makes only what's new: a country added.
+    body = _body(sid, countries=["JP", "IN", "GB"])
+    body["bundles"] = [b | {"id": x["id"]} for b, x in zip(body["bundles"], c["items"],
+                                                            strict=True)]  # fmt: skip
+    fake.bodies.clear()
+    run = admin.put(f"{API}/{c['id']}", json=body).json()["supplier_calls"]
+    assert [x["status"] for x in run["calls"]] == ["exists"] * 6 + ["made"] * 3
+    assert [b.get("name", "pkg") for _, b in fake.bodies] == [
+        "United Kingdom_MyCat", "pkg", "pkg"]  # fmt: skip
+
+
+def test_a_failed_call_is_shown_and_saving_again_carries_on(
+    admin: Session, fake: _Roam
+) -> None:
+    pid, sid = _roam_account(admin)
+    fake.fail_package = "India_MyCat - 2GB"
+    body = _body(sid)
+    c = admin.post(API, params={"tenant_id": pid}, json=body).json()
+    calls = c["supplier_calls"]["calls"]
+    assert [x["status"] for x in calls] == ["made", "made", "made", "made", "failed", "made"]
+    bad = calls[4]
+    assert bad["http_status"] == 400 and "Zone not allowed" in bad["error"]
+    assert bad["saved_id"] is None and bad["response"] == {"message": "Zone not allowed"}
+
+    fake.fail_package = None
+    body["bundles"] = [b | {"id": x["id"]} for b, x in zip(body["bundles"], c["items"],
+                                                            strict=True)]  # fmt: skip
+    calls = admin.put(f"{API}/{c['id']}", json=body).json()["supplier_calls"]["calls"]
+    assert [x["status"] for x in calls] == ["exists"] * 4 + ["made", "exists"]
+
+
+def test_no_calls_without_a_roamability_connection(admin: Session) -> None:
+    pid, sid = _account(admin)
+    c = admin.post(API, params={"tenant_id": pid}, json=_body(sid)).json()
+    assert c["supplier_calls"] is None

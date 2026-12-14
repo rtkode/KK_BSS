@@ -6061,9 +6061,9 @@
     "noDataNote_other": "{count} países del tarifario no tienen tarifa de datos, así que no se pueden elegir.",
     "apiCalls": {
       "title": "Llamadas a la API del proveedor",
-      "hint": "Vea cada llamada a {supplier} con su contenido completo, en orden, antes de hacerla.",
+      "hint": "Vea cada llamada a {supplier} con su contenido completo, en orden. Se hacen al guardar.",
       "open": "Ver llamadas a la API",
-      "notSent": "Solo vista previa: no se envía nada al proveedor.",
+      "notSent": "Solo vista previa: estas llamadas se hacen al guardar.",
       "supplier": "Proveedor",
       "noConnection": "Aún sin conexión API",
       "reseller": "ID de revendedor",
@@ -6078,7 +6078,21 @@
       "zone": "Zona",
       "package": "Paquete",
       "uses": "usa el ID de zona de la llamada {n}",
-      "exists": "Ya creado: {id}"
+      "exists": "Ya creado: {id}",
+      "resultTitle": "Llamadas a la API del proveedor: resultados",
+      "resultSummary": "{made} creadas, {exists} ya existían, {failed} fallaron, {skipped} sin enviar.",
+      "resultAgain": "Al guardar de nuevo se reintentan las que faltan; nada se crea dos veces.",
+      "response": "Respuesta",
+      "saved": "{what} guardado: {id}",
+      "keptBefore": "Guardado antes, {what}: {id}",
+      "zoneId": "ID de zona",
+      "packageId": "ID de paquete",
+      "status": {
+        "made": "Creada",
+        "exists": "Ya creada",
+        "failed": "Falló",
+        "skipped": "No enviada"
+      }
     }
   },
   "promos": {

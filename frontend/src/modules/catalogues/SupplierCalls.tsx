@@ -10,6 +10,26 @@ import { Flag } from "@/modules/geo/geo";
 type Body = components["schemas"]["CatalogueIn"];
 type Out = components["schemas"]["SupplierCallsOut"];
 type Call = components["schemas"]["SupplierCallOut"];
+export type SupplierCallsRun = Out;
+
+/** After a save: the supplier calls that were made, with what each got back and the id kept. */
+export function SupplierCallsResult({ out, onClose }: { out: Out; onClose: () => void }) {
+  const t = useT();
+  const n = (s: string) => out.calls.filter((c) => c.status === s).length;
+  const failed = n("failed") + n("skipped");
+  return (
+    <Modal title={t("catalogues.apiCalls.resultTitle")} onClose={onClose} wide="xl">
+      <div className={cx("mb-4 flex items-start gap-2 rounded-xl px-3 py-2 text-sm ring-1", failed ? "bg-amber-50 text-amber-900 ring-amber-200" : "bg-emerald-50 text-emerald-900 ring-emerald-200")} data-testid="supplier-calls-summary">
+        {failed ? <AlertTriangle className="mt-0.5 size-4 shrink-0" /> : <CheckIcon className="mt-0.5 size-4 shrink-0" />}
+        <span>{t("catalogues.apiCalls.resultSummary", { made: n("made"), exists: n("exists"), failed: n("failed"), skipped: n("skipped") })}{failed ? ` ${t("catalogues.apiCalls.resultAgain")}` : ""}</span>
+      </div>
+      <Calls out={out} />
+      <div className="mt-5 flex justify-end">
+        <Button onClick={onClose}>{t("common.close")}</Button>
+      </div>
+    </Modal>
+  );
+}
 
 /** Review step: the supplier API calls this catalogue needs, opened in a popup. */
 export function SupplierCallsCard({ body, tenantId, catalogueId, supplier }: {
@@ -95,6 +115,13 @@ function Calls({ out }: { out: Out }) {
   );
 }
 
+const STATUS_TONE: Record<string, string> = {
+  made: "bg-emerald-50 text-emerald-800 ring-emerald-200",
+  exists: "bg-slate-50 text-slate-700 ring-slate-200",
+  failed: "bg-red-50 text-red-700 ring-red-200",
+  skipped: "bg-amber-50 text-amber-800 ring-amber-200",
+};
+
 function Fact({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="min-w-0">
@@ -118,13 +145,30 @@ function CallRow({ c }: { c: Call }) {
         <Flag iso2={c.country} className="h-3 w-4 rounded-[2px]" />
         <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">{c.label}</span>
         {c.depends_on != null && <span className="text-xs text-slate-500">{t("catalogues.apiCalls.uses", { n: c.depends_on })}</span>}
-        {c.existing_id && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-800 ring-1 ring-emerald-200">{t("catalogues.apiCalls.exists", { id: c.existing_id })}</span>}
+        {c.status === "planned" && c.existing_id && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-800 ring-1 ring-emerald-200">{t("catalogues.apiCalls.exists", { id: c.existing_id })}</span>}
+        {c.status !== "planned" && (
+          <span className={cx("rounded-full px-2 py-0.5 text-xs font-medium ring-1", STATUS_TONE[c.status] ?? STATUS_TONE.skipped)} data-testid="supplier-call-status">
+            {t(`catalogues.apiCalls.status.${c.status}`)}{c.http_status ? ` · HTTP ${c.http_status}` : ""}
+          </span>
+        )}
       </div>
       <div className="px-3 py-2">
         <p className="font-mono text-xs text-slate-700"><span className="font-semibold">{c.method}</span> {c.url}</p>
         <p className="font-mono text-xs text-slate-500">{Object.entries(c.headers).map(([k, v]) => `${k}: ${v}`).join("  ·  ")}</p>
         <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-950 p-3 text-xs leading-relaxed text-slate-100">{JSON.stringify(c.body, null, 2)}</pre>
         {c.problems.map((p) => <p key={p} className="mt-1 flex items-center gap-1.5 text-xs text-amber-800"><AlertTriangle className="size-3.5" />{p}</p>)}
+        {c.status !== "planned" && c.status !== "exists" && c.response != null && (
+          <>
+            <p className="mt-2 text-[11px] font-medium uppercase tracking-wide text-slate-500">{t("catalogues.apiCalls.response")}</p>
+            <pre className="mt-1 overflow-x-auto rounded-lg bg-slate-100 p-3 text-xs leading-relaxed text-slate-800 ring-1 ring-slate-200">{typeof c.response === "string" ? c.response : JSON.stringify(c.response, null, 2)}</pre>
+          </>
+        )}
+        {c.saved_id && (
+          <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2 py-1 text-xs text-emerald-900 ring-1 ring-emerald-200" data-testid="supplier-call-saved">
+            <CheckIcon className="size-3.5" />{t(c.status === "exists" ? "catalogues.apiCalls.keptBefore" : "catalogues.apiCalls.saved", { what: c.kind === "zone" ? t("catalogues.apiCalls.zoneId") : t("catalogues.apiCalls.packageId"), id: c.saved_id })}
+          </p>
+        )}
+        {c.error && <p className="mt-2 flex items-start gap-1.5 text-xs text-red-700"><AlertTriangle className="mt-0.5 size-3.5 shrink-0" />{c.error}</p>}
       </div>
     </li>
   );

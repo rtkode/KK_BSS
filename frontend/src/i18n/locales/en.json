@@ -5786,9 +5786,9 @@
     "noDataNote_other": "{count} countries on the rate card have no data rate, so they can't be picked.",
     "apiCalls": {
       "title": "Supplier API calls",
-      "hint": "See every call to {supplier} with its full payload, in order, before any is made.",
+      "hint": "See every call to {supplier} with its full payload, in order. They are made when you save.",
       "open": "Preview API calls",
-      "notSent": "Preview only: nothing is sent to the supplier.",
+      "notSent": "Preview only: these calls are made when you save.",
       "supplier": "Supplier",
       "noConnection": "No API connection yet",
       "reseller": "Reseller ID",
@@ -5803,7 +5803,21 @@
       "zone": "Zone",
       "package": "Package",
       "uses": "uses zone id from call {n}",
-      "exists": "Already made: {id}"
+      "exists": "Already made: {id}",
+      "resultTitle": "Supplier API calls: results",
+      "resultSummary": "{made} made, {exists} already there, {failed} failed, {skipped} not sent.",
+      "resultAgain": "Saving again retries the ones not made; nothing is made twice.",
+      "response": "Response",
+      "saved": "Saved {what}: {id}",
+      "keptBefore": "Kept from before, {what}: {id}",
+      "zoneId": "zone ID",
+      "packageId": "package ID",
+      "status": {
+        "made": "Made",
+        "exists": "Already made",
+        "failed": "Failed",
+        "skipped": "Not sent"
+      }
     }
   },
   "promos": {

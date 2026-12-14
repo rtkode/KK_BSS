@@ -93,6 +93,12 @@ class Call:
     existing_id: str | None = None
     depends_on: int | None = None  # the zone call whose id this package call uses
     problems: list[str] = field(default_factory=list)
+    # After running: made | exists | failed | skipped (preview: planned).
+    status: str = "planned"
+    http_status: int | None = None
+    response: Any = None
+    saved_id: str | None = None  # the supplier's id kept for this zone or package
+    error: str | None = None
 
 
 @dataclass
@@ -106,6 +112,7 @@ class Plan:
     calls: list[Call]
     skipped: list[str]  # bundle/country pairs left out (switched off) for the reviewer
     problems: list[str]
+    ran: bool = False  # the calls were sent (on save), not only previewed
 
 
 def data_bytes(amount: Decimal, unit: str) -> int:
@@ -239,7 +246,7 @@ def plan(db: Session, spec: CatalogueSpec) -> Plan:
             full = b.service == "full"
             pname = package_name(cname, spec.name, b)
             pkg = packages.get((b.id, iso)) if b.id else None
-            calls.append(Call(
+            calls.append(call := Call(
                 step=len(calls) + 1, kind="package", method="POST", url=f"{base}{PACKAGE_PATH}",
                 headers=headers,
                 body={
@@ -264,6 +271,9 @@ def plan(db: Session, spec: CatalogueSpec) -> Plan:
                 bundle_id=b.id, existing_id=pkg.package_id if pkg else None,
                 depends_on=None if zone else zstep,
             ))  # fmt: skip
+            if pkg is not None and _changed(pkg.request, call.body):
+                call.problems.append("This plan changed after its package was made; the "
+                                     "supplier still has the package as first made.")  # fmt: skip
 
     return Plan(
         supplier_id=sid, supplier_name=sup.name if sup else None,
@@ -271,3 +281,145 @@ def plan(db: Session, spec: CatalogueSpec) -> Plan:
         reseller_id=reseller, currency=spec.currency, calls=calls, skipped=skipped,
         problems=problems,
     )  # fmt: skip
+
+
+PACKAGE_FIELDS = ("prePaidPackageTemplateName", "validityPeriodDays", "dataByte", "mocSecond",
+                  "moSmsNumber", "currency")  # fmt: skip
+
+
+def _changed(before: dict[str, Any] | None, now: dict[str, Any]) -> bool:
+    if not before:
+        return False
+    return any(before.get(k) != now.get(k) for k in PACKAGE_FIELDS)
+
+
+def spec_of(c: Any, currency: str | None) -> CatalogueSpec:
+    """The spec of a saved catalogue (PartnerCatalogue)."""
+    from app.services.catalogues import area_off
+
+    return CatalogueSpec(
+        id=c.id, name=c.name, tenant_id=c.tenant_id, supplier_id=c.supplier_id,
+        supply_type=c.supply_type, currency=currency, countries=list(c.countries or []),
+        bundles=[
+            BundleSpec(
+                id=b.id, service=b.service, data_amount=Decimal(b.data_amount),
+                data_unit=b.data_unit, validity_days=b.validity_days,
+                voice_minutes=b.voice_minutes, sms_count=b.sms_count,
+                data_unlimited=bool(getattr(b, "data_unlimited", False)),
+                is_active=b.is_active,
+                off_in={k for k in (b.area_prices or {}) if area_off(b, k)},
+            )
+            for b in c.bundles
+        ],
+    )  # fmt: skip
+
+
+def _id_of(answer: Any, *keys: str) -> str | None:
+    if isinstance(answer, dict):
+        data = answer.get("data")
+        for src in (answer, data if isinstance(data, dict) else {}):
+            for k in keys:
+                v = src.get(k)
+                if v not in (None, "", 0):
+                    return str(v)
+    return None
+
+
+def execute(db: Session, settings: Any, spec: CatalogueSpec, *,
+            actor_email: str | None) -> Plan:  # fmt: skip
+    """Make the calls for real, in order: each country's zone, then its packages. Zones and
+    packages made before are not made again. Each id the supplier answers with is kept (and
+    committed) at once, so a failure part way keeps what was made; saving again carries on.
+    A country whose zone can't be made gets none of its packages."""
+    from app.integrations.suppliers.base import SupplierApiError
+    from app.models import SupplierApiCall
+    from app.models.base import utcnow
+    from app.services import supplier_api
+
+    p = plan(db, spec)
+    p.ran = True
+    conn = connection(db, spec.supplier_id)
+    adapter = supplier_api.build(conn, settings) if conn is not None else None
+    stop = None
+    if conn is None or adapter is None:
+        stop = "No active Roamability API connection for this supplier."
+    elif not p.reseller_id:
+        stop = "No reseller id for this supplier, so nothing was sent."
+    elif supplier_api.missing_env(conn):
+        stop = "Not set in the server's .env: " + ", ".join(supplier_api.missing_env(conn))
+    if stop:
+        p.problems.append(stop)
+        for c in p.calls:
+            c.status, c.error = ("exists", None) if c.existing_id else ("skipped", stop)
+        return p
+    assert conn is not None and adapter is not None
+
+    zone_ids: dict[int, str | None] = {}
+    for c in p.calls:
+        if c.existing_id:
+            c.status, c.saved_id = "exists", c.existing_id
+            if c.kind == "zone":
+                zone_ids[c.step] = c.existing_id
+            continue
+        if c.kind == "zone" and c.problems:
+            c.status, c.error = "skipped", c.problems[0]
+            zone_ids[c.step] = None
+            continue
+        if c.kind == "package" and c.depends_on is not None:
+            zid = zone_ids.get(c.depends_on)
+            if not zid:
+                c.status, c.error = "skipped", f"Its zone (call {c.depends_on}) wasn't made."
+                continue
+            c.body["locationZoneId"] = _number(zid)
+            c.body["key1"] = f"{c.body['key1'].rsplit('_<', 1)[0]}_{zid}"
+        if c.kind == "package" and not c.bundle_id:
+            c.status, c.error = "skipped", "The plan isn't saved yet."
+            continue
+        adapter.exchanges = []
+        path = ZONE_PATH if c.kind == "zone" else PACKAGE_PATH
+        answer: Any = None
+        try:
+            answer = adapter.call("POST", path, label=c.label, json_body=c.body)  # type: ignore[attr-defined]
+            ok = True
+        except SupplierApiError as exc:
+            ok, c.error = False, exc.message
+        ex = adapter.exchanges[-1] if adapter.exchanges else None
+        c.http_status = ex.status if ex else None
+        c.response = ex.response_body if ex else answer
+        if ok:
+            new_id = _id_of(answer, "id", "prePaidPackageTemplateId", "templateId", "zoneId")
+            if new_id is None:
+                ok, c.error = False, "The supplier answered without an id."
+            else:
+                c.saved_id = new_id
+                if c.kind == "zone":
+                    db.add(CatalogueSupplierZone(
+                        catalogue_id=spec.id, area_key=c.country, supplier_id=spec.supplier_id,
+                        zone_id=new_id, zone_name=c.body.get("name"), request=c.body,
+                        response=answer if isinstance(answer, dict) else {"raw": answer},
+                        created_by=actor_email,
+                    ))  # fmt: skip
+                else:
+                    db.add(CatalogueSupplierPackage(
+                        bundle_id=c.bundle_id, catalogue_id=spec.id, area_key=c.country,
+                        supplier_id=spec.supplier_id, zone_id=str(c.body["locationZoneId"]),
+                        package_id=new_id, package_name=c.body.get("prePaidPackageTemplateName"),
+                        request=c.body,
+                        response=answer if isinstance(answer, dict) else {"raw": answer},
+                        created_by=actor_email,
+                    ))  # fmt: skip
+        if c.kind == "zone":
+            zone_ids[c.step] = c.saved_id if ok else None
+        c.status = "made" if ok else "failed"
+        db.add(SupplierApiCall(
+            supplier_id=conn.supplier_id, connection_id=conn.id, connection_name=conn.name,
+            adapter=ADAPTER,
+            operation="create_location_zone" if c.kind == "zone" else "create_package_template",
+            source="catalogue", changes_service=True, params=adapter.masker.value(c.body),
+            ok=ok, http_status=c.http_status, duration_ms=ex.duration_ms if ex else 0,
+            message=(c.error or f"Made {c.saved_id}")[:500],
+            exchanges=[e.as_dict() for e in adapter.exchanges], actor_email=actor_email,
+            created_at=utcnow(),
+        ))  # fmt: skip
+        db.commit()
+    return p

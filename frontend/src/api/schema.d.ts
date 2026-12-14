@@ -12555,6 +12555,7 @@ export interface components {
             /** Can Manage */
             can_manage: boolean;
             tokens?: components["schemas"]["TokenRateOut"] | null;
+            supplier_calls?: components["schemas"]["SupplierCallsOut"] | null;
         };
         /** CatalogueIn */
         CatalogueIn: {
@@ -23633,6 +23634,19 @@ export interface components {
             depends_on: number | null;
             /** Problems */
             problems: string[];
+            /**
+             * Status
+             * @default planned
+             */
+            status: string;
+            /** Http Status */
+            http_status?: number | null;
+            /** Response */
+            response?: unknown;
+            /** Saved Id */
+            saved_id?: string | null;
+            /** Error */
+            error?: string | null;
         };
         /**
          * SupplierCallsOut
@@ -23664,6 +23678,11 @@ export interface components {
             skipped: string[];
             /** Problems */
             problems: string[];
+            /**
+             * Ran
+             * @default false
+             */
+            ran: boolean;
         };
         /** SupplierCheck */
         SupplierCheck: {

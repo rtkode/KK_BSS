@@ -24,7 +24,8 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.deps import DbDep, MetaDep, SessionContext, require, tenant_in_scope
+from app.core.config import Settings
+from app.core.deps import DbDep, MetaDep, SessionContext, SettingsDep, require, tenant_in_scope
 from app.models import (
     CatalogueBundle,
     CustomerService,
@@ -232,11 +233,55 @@ class TokenRateOut(BaseModel):
     icon_url: str | None = None
 
 
+class SupplierCallOut(BaseModel):
+    step: int
+    kind: str
+    method: str
+    url: str
+    headers: dict[str, str]
+    body: dict[str, Any]
+    country: str
+    country_name: str
+    label: str
+    bundle_id: str | None
+    existing_id: str | None
+    depends_on: int | None
+    problems: list[str]
+    # After the calls ran (on save): made | exists | failed | skipped; preview: planned.
+    status: str = "planned"
+    http_status: int | None = None
+    response: Any = None
+    saved_id: str | None = None
+    error: str | None = None
+
+
+class SupplierCallsOut(BaseModel):
+    """Every supplier API call the catalogue needs, in order, with its payload. Nothing is
+    sent: this is for review before the calls are made for real."""
+
+    adapter: str
+    supplier_id: str | None
+    supplier_name: str | None
+    connection: str | None
+    base_url: str
+    reseller_id: str | None
+    currency: str | None
+    data_bytes_per_gb: int
+    destination_zone_id: int
+    calls: list[SupplierCallOut]
+    skipped: list[str]
+    problems: list[str]
+    ran: bool = False
+
+
 class CatalogueDetail(CatalogueSummary):
     items: list[BundleOut]
     averages: Averages | None
     can_manage: bool
     tokens: TokenRateOut | None = None
+    # Saving a single-country catalogue on a supplier with a Roamability connection makes the
+    # supplier calls (zones, packages) at once: what each call sent, got back and kept.
+    supplier_calls: SupplierCallsOut | None = None
 
 
 class CataloguesOut(BaseModel):
@@ -1332,8 +1377,9 @@ def _set_defaults(db: Session, t: Tenant, rc: _Ctx, ctx: SessionContext, meta: M
 
 @router.post("", response_model=CatalogueDetail, status_code=status.HTTP_201_CREATED)
 def create(
-    body: CatalogueIn, db: DbDep, ctx: ManageCtx, meta: MetaDep, tenant_id: uuid.UUID | None = None
-) -> CatalogueDetail:
+    body: CatalogueIn, db: DbDep, ctx: ManageCtx, meta: MetaDep, settings: SettingsDep,
+    tenant_id: uuid.UUID | None = None,
+) -> CatalogueDetail:  # fmt: skip
     t = _account(db, ctx, tenant_id)
     try:
         resellers.refuse(t, "catalogues")
@@ -1347,41 +1393,30 @@ def create(
     db.flush()
     _record(db, meta, ctx, c, "catalogue.created")
     db.commit()
-    return _detail(c, rc, ctx)
+    calls = _run_supplier_calls(db, settings, c, rc, ctx)
+    return _detail(c, rc, ctx).model_copy(update={"supplier_calls": calls})
 
 
-class SupplierCallOut(BaseModel):
-    step: int
-    kind: str
-    method: str
-    url: str
-    headers: dict[str, str]
-    body: dict[str, Any]
-    country: str
-    country_name: str
-    label: str
-    bundle_id: str | None
-    existing_id: str | None
-    depends_on: int | None
-    problems: list[str]
+def _calls_out(plan: roam.Plan) -> SupplierCallsOut:
+    return SupplierCallsOut(
+        adapter=roam.ADAPTER, supplier_id=plan.supplier_id, supplier_name=plan.supplier_name,
+        connection=plan.connection, base_url=plan.base_url, reseller_id=plan.reseller_id,
+        currency=plan.currency, data_bytes_per_gb=roam.GB,
+        destination_zone_id=roam.DESTINATION_ZONE_ID,
+        calls=[SupplierCallOut(**vars(c)) for c in plan.calls],
+        skipped=plan.skipped, problems=plan.problems, ran=plan.ran,
+    )  # fmt: skip
 
 
-class SupplierCallsOut(BaseModel):
-    """Every supplier API call the catalogue needs, in order, with its payload. Nothing is
-    sent: this is for review before the calls are made for real."""
-
-    adapter: str
-    supplier_id: str | None
-    supplier_name: str | None
-    connection: str | None
-    base_url: str
-    reseller_id: str | None
-    currency: str | None
-    data_bytes_per_gb: int
-    destination_zone_id: int
-    calls: list[SupplierCallOut]
-    skipped: list[str]
-    problems: list[str]
+def _run_supplier_calls(db: Session, settings: Settings, c: PartnerCatalogue, rc: _Ctx,
+                        ctx: SessionContext) -> SupplierCallsOut | None:  # fmt: skip
+    """After a save: a single-country catalogue on a supplier with a Roamability connection
+    gets its zones and packages made at the supplier (rajivt 2026-12-14)."""
+    if c.kind != "single" or roam.connection(db, c.supplier_id) is None:
+        return None
+    currency = rc.card.currency if rc.card is not None else None
+    plan = roam.execute(db, settings, roam.spec_of(c, currency), actor_email=ctx.user.email)
+    return _calls_out(plan)
 
 
 @router.post("/supplier-calls/preview", response_model=SupplierCallsOut)
@@ -1427,14 +1462,7 @@ def supplier_calls_preview(
         currency=rc.card.currency if rc.card is not None else None,
         countries=list(body.countries), bundles=bundles,
     ))  # fmt: skip
-    return SupplierCallsOut(
-        adapter=roam.ADAPTER, supplier_id=plan.supplier_id, supplier_name=plan.supplier_name,
-        connection=plan.connection, base_url=plan.base_url, reseller_id=plan.reseller_id,
-        currency=plan.currency, data_bytes_per_gb=roam.GB,
-        destination_zone_id=roam.DESTINATION_ZONE_ID,
-        calls=[SupplierCallOut(**vars(c)) for c in plan.calls],
-        skipped=plan.skipped, problems=plan.problems,
-    )  # fmt: skip
+    return _calls_out(plan)
 
 
 @router.get("/{catalogue_id}", response_model=CatalogueDetail)
@@ -1445,7 +1473,7 @@ def get_one(catalogue_id: str, db: DbDep, ctx: ViewCtx) -> CatalogueDetail:
 
 @router.put("/{catalogue_id}", response_model=CatalogueDetail)
 def save(catalogue_id: str, body: CatalogueIn, db: DbDep, ctx: ManageCtx,
-         meta: MetaDep) -> CatalogueDetail:  # fmt: skip
+         meta: MetaDep, settings: SettingsDep) -> CatalogueDetail:  # fmt: skip
     c, t = _catalogue(db, ctx, catalogue_id)
     _not_killed(c)
     live = c.status == "active"
@@ -1458,7 +1486,8 @@ def save(catalogue_id: str, body: CatalogueIn, db: DbDep, ctx: ManageCtx,
     db.flush()
     _record(db, meta, ctx, c, "catalogue.live_updated" if live else "catalogue.updated", before)
     db.commit()
-    return _detail(c, rc, ctx)
+    calls = _run_supplier_calls(db, settings, c, rc, ctx)
+    return _detail(c, rc, ctx).model_copy(update={"supplier_calls": calls})
 
 
 @router.post("/{catalogue_id}/status", response_model=CatalogueDetail)

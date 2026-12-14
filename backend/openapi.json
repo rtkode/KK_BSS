@@ -40650,6 +40650,16 @@
                 "type": "null"
               }
             ]
+          },
+          "supplier_calls": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupplierCallsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -76729,6 +76739,47 @@
             },
             "type": "array",
             "title": "Problems"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "planned"
+          },
+          "http_status": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Http Status"
+          },
+          "response": {
+            "title": "Response"
+          },
+          "saved_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved Id"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
           }
         },
         "type": "object",
@@ -76842,6 +76893,11 @@
             },
             "type": "array",
             "title": "Problems"
+          },
+          "ran": {
+            "type": "boolean",
+            "title": "Ran",
+            "default": false
           }
         },
         "type": "object",

@@ -20,7 +20,10 @@ import {
 } from "./catalogues";
 import { KillConfirm, killedOn } from "./KillConfirm";
 import { LiveConfirm, liveChanges, type LiveKind } from "./LiveConfirm";
-import { SupplierCallsCard } from "./SupplierCalls";
+import { SupplierCallsCard, SupplierCallsResult, type SupplierCallsRun } from "./SupplierCalls";
+
+/** Supplier calls made by the last save, handed to the editor that opens under the new id. */
+let pendingRun: { id: string; out: SupplierCallsRun } | null = null;
 
 type Form = {
   name: string; description: string; image_url: string; icon: string; is_popular: boolean; is_favorite: boolean;
@@ -117,6 +120,11 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
   const [form, setForm] = useState<Form>(initial.form);
   const [rows, setRows] = useState<Row[]>(initial.rows);
   const [dirty, setDirty] = useState(false);
+  const [run, setRun] = useState<SupplierCallsRun | null>(() => {
+    const p = pendingRun && pendingRun.id === detail?.id ? pendingRun.out : null;
+    pendingRun = null;
+    return p;
+  });
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<null | number>(null);
   const [askDelete, setAskDelete] = useState(false);
@@ -257,9 +265,15 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
     else { setAsk(null); setError(e.message); }
   };
   const savedId = useRef<string | null>(detail?.id ?? null);
-  const saveCall = (live = false) => savedId.current
+  const saveCall = (live = false) => { const first = !savedId.current; return (savedId.current
     ? call(api.PUT("/api/v1/catalogues/{catalogue_id}", { params: { path: { catalogue_id: savedId.current } }, body: { ...body(), confirm_live: live } }))
-    : call(api.POST("/api/v1/catalogues", { params: { query: { tenant_id: tenantId } }, body: body() }));
+    : call(api.POST("/api/v1/catalogues", { params: { query: { tenant_id: tenantId } }, body: body() }))
+  ).then((c) => {
+    // The supplier calls made on save (Roamability zones and packages): shown in a popup, also
+    // after a new catalogue's page opens under its id.
+    if (c.supplier_calls) { if (first) pendingRun = { id: c.id, out: c.supplier_calls }; setRun(c.supplier_calls); }
+    return c;
+  }); };
 
   const save = useMutation({ mutationFn: (live: boolean) => saveCall(live), onSuccess: (c) => { setAsk(null); after(c); }, onError: fail });
   const isLive = detail?.status === "active";
@@ -545,6 +559,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
             else save.mutate(true);
           }} />
       )}
+      {run && <SupplierCallsResult out={run} onClose={() => setRun(null)} />}
       {askKill && detail && (
         <KillConfirm id={detail.id} name={detail.name} busy={kill.isPending} error={error}
           onClose={() => { setAskKill(false); setError(null); }} onConfirm={(typed) => { setError(null); kill.mutate(typed); }} />
