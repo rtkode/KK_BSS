@@ -35,6 +35,7 @@ import { PromotionsPage } from "@/modules/promotions/PromotionsPage";
 import { GatewaysPage, GatewayWizard } from "@/modules/payments/GatewaysPage";
 import { AccountPaymentsPage, PaymentsPage } from "@/modules/payments/PaymentsPage";
 import { ReportsPage } from "@/modules/reports/ReportsPage";
+import { CurrentRevenuePage } from "@/modules/accounts/CurrentRevenuePage";
 import { InvoicesPage } from "@/modules/accounts/InvoicesPage";
 import { TransactionsPage } from "@/modules/accounts/TransactionsPage";
 import { WalletPage, WalletsPage } from "@/modules/wallets/WalletsPage";
@@ -142,6 +143,7 @@ export const adminRoutes = (
     <Route path="tokens" element={<Need any={["tokens.view"]}><TokensPage /></Need>} />
     <Route path="tokens/:tenantId" element={<Need any={["tokens.view"]}><AccountTokensPage /></Need>} />
     <Route path="reports" element={<Need any={["reports.view"]}><ReportsPage /></Need>} />
+    <Route path="accounts/current-revenue" element={<Need any={["accounts.view"]}><CurrentRevenuePage /></Need>} />
     <Route path="accounts/transactions" element={<Need any={["accounts.view"]}><TransactionsPage /></Need>} />
     <Route path="accounts/invoices" element={<Need any={["tenants.view"]}><InvoicesPage /></Need>} />
     <Route path="users" element={<Need any={["users.view"]}><UsersPage /></Need>} />

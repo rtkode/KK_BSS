@@ -15883,6 +15883,57 @@
         }
       }
     },
+    "/api/v1/billing/current-revenue": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "Current Revenue",
+        "description": "Financials > Current revenue: this month's usage (CDR) revenue from each account straight\nbelow at the rates the caller gave it, the cost at the rates from above (supplier rate cards\nfor the platform), and the profit so far (services/current_revenue.py).",
+        "operationId": "current_revenue_api_v1_billing_current_revenue_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentRevenueOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/partners/{tenant_id}/hub": {
       "get": {
         "tags": [
@@ -47920,6 +47971,75 @@
         ],
         "title": "Currency"
       },
+      "CurrentRevenueOut": {
+        "properties": {
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "other_currencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Other Currencies"
+          },
+          "is_platform": {
+            "type": "boolean",
+            "title": "Is Platform"
+          },
+          "days_in_month": {
+            "type": "integer",
+            "title": "Days In Month"
+          },
+          "days_elapsed": {
+            "type": "integer",
+            "title": "Days Elapsed"
+          },
+          "total": {
+            "$ref": "#/components/schemas/RevTotal"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/RevDay"
+            },
+            "type": "array",
+            "title": "Series"
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/RevAccount"
+            },
+            "type": "array",
+            "title": "Accounts"
+          },
+          "own": {
+            "$ref": "#/components/schemas/RevFigures"
+          },
+          "unmatched": {
+            "$ref": "#/components/schemas/RevFigures"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "currency",
+          "other_currencies",
+          "is_platform",
+          "days_in_month",
+          "days_elapsed",
+          "total",
+          "series",
+          "accounts",
+          "own",
+          "unmatched"
+        ],
+        "title": "CurrentRevenueOut"
+      },
       "CustomArea": {
         "properties": {
           "key": {
@@ -69836,6 +69956,360 @@
           "confirm"
         ],
         "title": "RestoreIn"
+      },
+      "RevAccount": {
+        "properties": {
+          "revenue": {
+            "type": "number",
+            "title": "Revenue"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost"
+          },
+          "profit": {
+            "type": "number",
+            "title": "Profit"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "data_mb": {
+            "type": "number",
+            "title": "Data Mb"
+          },
+          "minutes": {
+            "type": "number",
+            "title": "Minutes"
+          },
+          "sms": {
+            "type": "integer",
+            "title": "Sms"
+          },
+          "records": {
+            "type": "integer",
+            "title": "Records"
+          },
+          "unpriced": {
+            "type": "integer",
+            "title": "Unpriced"
+          },
+          "country_count": {
+            "type": "integer",
+            "title": "Country Count"
+          },
+          "countries": {
+            "items": {
+              "$ref": "#/components/schemas/RevCountry"
+            },
+            "type": "array",
+            "title": "Countries"
+          },
+          "tenant_id": {
+            "type": "string",
+            "title": "Tenant Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "revenue",
+          "cost",
+          "profit",
+          "margin",
+          "data_mb",
+          "minutes",
+          "sms",
+          "records",
+          "unpriced",
+          "country_count",
+          "countries",
+          "tenant_id",
+          "name",
+          "type",
+          "status",
+          "logo_url",
+          "share"
+        ],
+        "title": "RevAccount"
+      },
+      "RevCountry": {
+        "properties": {
+          "country_iso2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Iso2"
+          },
+          "revenue": {
+            "type": "number",
+            "title": "Revenue"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost"
+          },
+          "profit": {
+            "type": "number",
+            "title": "Profit"
+          },
+          "data_mb": {
+            "type": "number",
+            "title": "Data Mb"
+          }
+        },
+        "type": "object",
+        "required": [
+          "country_iso2",
+          "revenue",
+          "cost",
+          "profit",
+          "data_mb"
+        ],
+        "title": "RevCountry"
+      },
+      "RevDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "revenue": {
+            "type": "number",
+            "title": "Revenue"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost"
+          },
+          "profit": {
+            "type": "number",
+            "title": "Profit"
+          },
+          "future": {
+            "type": "boolean",
+            "title": "Future"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "revenue",
+          "cost",
+          "profit",
+          "future"
+        ],
+        "title": "RevDay"
+      },
+      "RevFigures": {
+        "properties": {
+          "revenue": {
+            "type": "number",
+            "title": "Revenue"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost"
+          },
+          "profit": {
+            "type": "number",
+            "title": "Profit"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "data_mb": {
+            "type": "number",
+            "title": "Data Mb"
+          },
+          "minutes": {
+            "type": "number",
+            "title": "Minutes"
+          },
+          "sms": {
+            "type": "integer",
+            "title": "Sms"
+          },
+          "records": {
+            "type": "integer",
+            "title": "Records"
+          },
+          "unpriced": {
+            "type": "integer",
+            "title": "Unpriced"
+          },
+          "country_count": {
+            "type": "integer",
+            "title": "Country Count"
+          },
+          "countries": {
+            "items": {
+              "$ref": "#/components/schemas/RevCountry"
+            },
+            "type": "array",
+            "title": "Countries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "revenue",
+          "cost",
+          "profit",
+          "margin",
+          "data_mb",
+          "minutes",
+          "sms",
+          "records",
+          "unpriced",
+          "country_count",
+          "countries"
+        ],
+        "title": "RevFigures"
+      },
+      "RevTotal": {
+        "properties": {
+          "revenue": {
+            "type": "number",
+            "title": "Revenue"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost"
+          },
+          "profit": {
+            "type": "number",
+            "title": "Profit"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "data_mb": {
+            "type": "number",
+            "title": "Data Mb"
+          },
+          "minutes": {
+            "type": "number",
+            "title": "Minutes"
+          },
+          "sms": {
+            "type": "integer",
+            "title": "Sms"
+          },
+          "records": {
+            "type": "integer",
+            "title": "Records"
+          },
+          "unpriced": {
+            "type": "integer",
+            "title": "Unpriced"
+          },
+          "country_count": {
+            "type": "integer",
+            "title": "Country Count"
+          },
+          "countries": {
+            "items": {
+              "$ref": "#/components/schemas/RevCountry"
+            },
+            "type": "array",
+            "title": "Countries"
+          },
+          "projected_revenue": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projected Revenue"
+          },
+          "projected_profit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projected Profit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "revenue",
+          "cost",
+          "profit",
+          "margin",
+          "data_mb",
+          "minutes",
+          "sms",
+          "records",
+          "unpriced",
+          "country_count",
+          "countries",
+          "projected_revenue",
+          "projected_profit"
+        ],
+        "title": "RevTotal"
       },
       "RevealedSecret": {
         "properties": {

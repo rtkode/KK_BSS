@@ -18,6 +18,7 @@ export const KNOWN_ROUTES: { path: string; label: string }[] = [
   { path: "/customers", label: "Customers" },
   { path: "/payments", label: "Payments" },
   { path: "/reports", label: "Financial reports" },
+  { path: "/accounts/current-revenue", label: "Current revenue" },
   { path: "/accounts/transactions", label: "Transactions" },
   { path: "/campaigns", label: "Campaigns" },
   { path: "/campaigns/contacts", label: "Contacts" },

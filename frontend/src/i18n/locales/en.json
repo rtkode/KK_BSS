@@ -9402,6 +9402,32 @@
             "body": "Give a name, the email its admin signs in with and the commission. It is active at once."
           }
         }
+      },
+      "currentRevenue": {
+        "title": "Current revenue",
+        "summary": "This month's usage revenue, cost and profit, in total and per partner.",
+        "steps": {
+          "intro": {
+            "title": "Current revenue",
+            "body": "What the accounts below you owe for their customers' data, voice and SMS this month, what that usage costs you, and the profit so far."
+          },
+          "month": {
+            "title": "Month",
+            "body": "Opens on the current month. Pick an earlier month to look back."
+          },
+          "total": {
+            "title": "The total",
+            "body": "Revenue, cost, profit and margin across every account below you, with each day of the month and the top countries."
+          },
+          "partners": {
+            "title": "Partner cards",
+            "body": "One card per account straight below you. Open a card to see its revenue, cost and profit per country."
+          },
+          "apart": {
+            "title": "Not billed to a partner",
+            "body": "Usage you pay for that nobody below is billed for, such as your own customers. It is kept out of the totals."
+          }
+        }
       }
     }
   },
@@ -13160,5 +13186,63 @@
     "shown_other": "{count} SIMs",
     "title": "SIMs",
     "bySupplier": "By supplier"
+  },
+  "currentRevenue": {
+    "title": "Current revenue",
+    "subtitle": "This month's usage revenue, cost and profit",
+    "subtitleNow": "{month}, day {day} of {days}. Revenue from CDR usage at the rates you gave, cost at the rates you pay",
+    "subtitlePast": "{month}. Revenue from CDR usage at the rates you gave, cost at the rates you pay",
+    "month": "Month",
+    "totalPlatform": "KK BSS revenue from all partners",
+    "totalPartner": "Your revenue from the accounts below you",
+    "revenueHintPlatform": "What partners owe for the data, voice and SMS their customers used, at the rate cards you gave them.",
+    "revenueHintPartner": "What the accounts below you owe for their customers' usage, at the rate cards you gave them.",
+    "costPlatform": "Supplier cost",
+    "costPartner": "Cost from above",
+    "revenue": "Revenue",
+    "cost": "Cost",
+    "profit": "Profit",
+    "margin": "Margin",
+    "data": "Data",
+    "dataShort": "Data used",
+    "countriesShort": "Countries",
+    "dataUsed": "{v} of data used",
+    "countries": "{n} countries",
+    "lines": "{n} usage lines",
+    "projection": "At this pace the month ends near {revenue} revenue and {profit} profit.",
+    "topCountries": "Top countries by revenue",
+    "chartLabel": "Revenue and cost per day this month",
+    "partnersPlatform": "Partners",
+    "partnersBelow": "Accounts below you",
+    "clickHint": "Open a card for its countries.",
+    "noPartners": "No partners below this account yet.",
+    "noUsage": "No usage this month yet.",
+    "share": "{v}% of revenue",
+    "cardUnpriced": "{n} usage lines have no rate yet.",
+    "unpriced": "{n} usage lines have no rate on a rate card yet, so their revenue or cost is not counted. They are counted once the rate is set and billing rates them again.",
+    "otherCurrencies": "Amounts are in {currency}. Usage priced in {others} is not included.",
+    "apart": "Usage not billed to a partner",
+    "apartHint": "You pay for this usage, but no account below is billed for it, so it is kept out of the totals above.",
+    "own": "Your own customers",
+    "ownHint": "Usage on plans you sold yourself, at the rates you pay. Your income here comes from the plan sales.",
+    "ownHintPlatform": "Usage on plans sold from your own shop, at supplier rates. Your income here comes from the plan sales.",
+    "unmatched": "Not matched to a plan",
+    "unmatchedHint": "CDR lines no plan or SIM holder could be found for, at supplier rates.",
+    "byCountry": "By country",
+    "unknownCountry": "Country not known",
+    "openUsage": "Open the partner's usage",
+    "col": {
+      "country": "Country"
+    },
+    "type": {
+      "partner": "Partner",
+      "reseller": "Reseller",
+      "platform": "Platform"
+    },
+    "status": {
+      "active": "Active",
+      "suspended": "Suspended",
+      "onboarding": "Onboarding"
+    }
   }
 }

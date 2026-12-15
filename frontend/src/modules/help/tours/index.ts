@@ -16,7 +16,7 @@ export const TOURS: Tour[] = [
   N.partnerUsers, N.partnerApi, N.partnerSelling, N.partnerRateCard, N.myRateCard, N.partnerInvoices, N.resellers,
   P.catalogues, P.allPlans, P.catalogueEditor, P.promotions, P.promotionEditor, P.storefronts, P.storefrontStudio, P.customers, P.payments, P.wallets, P.tokens,
   S.reportsPage,
-  P.transactions, P.invoices,
+  P.currentRevenue, P.transactions, P.invoices,
   M.campaigns, M.campaignEditor, M.contacts, M.templates, M.designer,
   CS.serviceOverview, CS.serviceInbox, CS.serviceBots, CS.serviceBotEditor, CS.serviceKnowledge, CS.serviceAnswers, CS.serviceAlerts, CS.serviceSettings,
   CS.serviceFlows, CS.serviceFlowEditor, CS.tickets, CS.supportReports, CS.supportSettings,

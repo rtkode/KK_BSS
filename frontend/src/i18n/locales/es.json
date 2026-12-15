@@ -1693,6 +1693,9 @@
     "My rate card": "Mi tarifa",
     "The prices you pay for data, SMS and voice": "Los precios que pagas por datos, SMS y voz",
     "Invoices": "Facturas",
+    "Current revenue": "Ingresos del mes",
+    "This month's usage revenue, cost and profit, per partner": "Ingresos, coste y beneficio del consumo de este mes, por socio",
+    "Financials": "Finanzas",
     "Invoices to the partners below you, from their rate cards and fixed charges, and the invoices you received": "Facturas a tus socios, según sus tarifas y cargos fijos, y las facturas que recibiste",
     "CDR files": "Archivos CDR",
     "Usage files fetched from suppliers' sFTP servers": "Archivos de uso traídos de los servidores sFTP de los proveedores",
@@ -9677,6 +9680,32 @@
             "body": "Indica un nombre, el email con el que entra su administrador y la comisión. Queda activo al momento."
           }
         }
+      },
+      "currentRevenue": {
+        "title": "Ingresos del mes",
+        "summary": "Ingresos, coste y beneficio del consumo de este mes, en total y por socio.",
+        "steps": {
+          "intro": {
+            "title": "Ingresos del mes",
+            "body": "Lo que las cuentas por debajo deben por los datos, voz y SMS de sus clientes este mes, lo que te cuesta ese consumo y el beneficio hasta hoy."
+          },
+          "month": {
+            "title": "Mes",
+            "body": "Se abre en el mes actual. Elige un mes anterior para mirar atrás."
+          },
+          "total": {
+            "title": "El total",
+            "body": "Ingresos, coste, beneficio y margen de todas las cuentas por debajo, con cada día del mes y los países principales."
+          },
+          "partners": {
+            "title": "Tarjetas de socio",
+            "body": "Una tarjeta por cuenta directamente por debajo. Abre una tarjeta para ver ingresos, coste y beneficio por país."
+          },
+          "apart": {
+            "title": "No facturado a un socio",
+            "body": "Consumo que pagas y que no se factura a nadie por debajo, como tus propios clientes. Queda fuera de los totales."
+          }
+        }
       }
     }
   },
@@ -13736,5 +13765,63 @@
     "shown_other": "{count} SIM",
     "title": "SIM",
     "bySupplier": "Por proveedor"
+  },
+  "currentRevenue": {
+    "title": "Ingresos del mes",
+    "subtitle": "Ingresos, coste y beneficio del consumo de este mes",
+    "subtitleNow": "{month}, día {day} de {days}. Ingresos del consumo (CDR) a las tarifas que diste, coste a las tarifas que pagas",
+    "subtitlePast": "{month}. Ingresos del consumo (CDR) a las tarifas que diste, coste a las tarifas que pagas",
+    "month": "Mes",
+    "totalPlatform": "Ingresos de KK BSS de todos los socios",
+    "totalPartner": "Tus ingresos de las cuentas por debajo de ti",
+    "revenueHintPlatform": "Lo que los socios deben por los datos, voz y SMS que usaron sus clientes, a las tarifas que les diste.",
+    "revenueHintPartner": "Lo que las cuentas por debajo de ti deben por el consumo de sus clientes, a las tarifas que les diste.",
+    "costPlatform": "Coste de proveedor",
+    "costPartner": "Coste de arriba",
+    "revenue": "Ingresos",
+    "cost": "Coste",
+    "profit": "Beneficio",
+    "margin": "Margen",
+    "data": "Datos",
+    "dataShort": "Datos usados",
+    "countriesShort": "Países",
+    "dataUsed": "{v} de datos usados",
+    "countries": "{n} países",
+    "lines": "{n} líneas de consumo",
+    "projection": "A este ritmo el mes termina cerca de {revenue} de ingresos y {profit} de beneficio.",
+    "topCountries": "Países con más ingresos",
+    "chartLabel": "Ingresos y coste por día este mes",
+    "partnersPlatform": "Socios",
+    "partnersBelow": "Cuentas por debajo de ti",
+    "clickHint": "Abre una tarjeta para ver sus países.",
+    "noPartners": "Aún no hay socios por debajo de esta cuenta.",
+    "noUsage": "Aún no hay consumo este mes.",
+    "share": "{v}% de los ingresos",
+    "cardUnpriced": "{n} líneas de consumo aún sin tarifa.",
+    "unpriced": "{n} líneas de consumo aún no tienen tarifa, así que no se cuentan sus ingresos o su coste. Se cuentan cuando se fija la tarifa y la facturación las vuelve a tarifar.",
+    "otherCurrencies": "Importes en {currency}. El consumo tarifado en {others} no se incluye.",
+    "apart": "Consumo no facturado a un socio",
+    "apartHint": "Pagas este consumo, pero no se factura a ninguna cuenta por debajo, así que queda fuera de los totales de arriba.",
+    "own": "Tus propios clientes",
+    "ownHint": "Consumo de planes que vendiste tú, a las tarifas que pagas. Tus ingresos aquí vienen de la venta de planes.",
+    "ownHintPlatform": "Consumo de planes vendidos en tu propia tienda, a tarifas de proveedor. Tus ingresos aquí vienen de la venta de planes.",
+    "unmatched": "Sin plan asociado",
+    "unmatchedHint": "Líneas CDR para las que no se encontró plan ni titular de SIM, a tarifas de proveedor.",
+    "byCountry": "Por país",
+    "unknownCountry": "País desconocido",
+    "openUsage": "Abrir el consumo del socio",
+    "col": {
+      "country": "País"
+    },
+    "type": {
+      "partner": "Socio",
+      "reseller": "Revendedor",
+      "platform": "Plataforma"
+    },
+    "status": {
+      "active": "Activo",
+      "suspended": "Suspendido",
+      "onboarding": "En alta"
+    }
   }
 }

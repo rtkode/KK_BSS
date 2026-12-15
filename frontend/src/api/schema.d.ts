@@ -5102,6 +5102,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/billing/current-revenue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Current Revenue
+         * @description Financials > Current revenue: this month's usage (CDR) revenue from each account straight
+         *     below at the rates the caller gave it, the cost at the rates from above (supplier rate cards
+         *     for the platform), and the profit so far (services/current_revenue.py).
+         */
+        get: operations["current_revenue_api_v1_billing_current_revenue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partners/{tenant_id}/hub": {
         parameters: {
             query?: never;
@@ -14778,6 +14800,28 @@ export interface components {
             /** Symbol */
             symbol?: string | null;
         };
+        /** CurrentRevenueOut */
+        CurrentRevenueOut: {
+            /** Period */
+            period: string;
+            /** Currency */
+            currency: string;
+            /** Other Currencies */
+            other_currencies: string[];
+            /** Is Platform */
+            is_platform: boolean;
+            /** Days In Month */
+            days_in_month: number;
+            /** Days Elapsed */
+            days_elapsed: number;
+            total: components["schemas"]["RevTotal"];
+            /** Series */
+            series: components["schemas"]["RevDay"][];
+            /** Accounts */
+            accounts: components["schemas"]["RevAccount"][];
+            own: components["schemas"]["RevFigures"];
+            unmatched: components["schemas"]["RevFigures"];
+        };
         /** CustomArea */
         CustomArea: {
             /** Key */
@@ -21635,6 +21679,126 @@ export interface components {
              * @constant
              */
             confirm: true;
+        };
+        /** RevAccount */
+        RevAccount: {
+            /** Revenue */
+            revenue: number;
+            /** Cost */
+            cost: number;
+            /** Profit */
+            profit: number;
+            /** Margin */
+            margin: number | null;
+            /** Data Mb */
+            data_mb: number;
+            /** Minutes */
+            minutes: number;
+            /** Sms */
+            sms: number;
+            /** Records */
+            records: number;
+            /** Unpriced */
+            unpriced: number;
+            /** Country Count */
+            country_count: number;
+            /** Countries */
+            countries: components["schemas"]["RevCountry"][];
+            /** Tenant Id */
+            tenant_id: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            /** Status */
+            status: string;
+            /** Logo Url */
+            logo_url: string | null;
+            /** Share */
+            share: number;
+        };
+        /** RevCountry */
+        RevCountry: {
+            /** Country Iso2 */
+            country_iso2: string | null;
+            /** Revenue */
+            revenue: number;
+            /** Cost */
+            cost: number;
+            /** Profit */
+            profit: number;
+            /** Data Mb */
+            data_mb: number;
+        };
+        /** RevDay */
+        RevDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Revenue */
+            revenue: number;
+            /** Cost */
+            cost: number;
+            /** Profit */
+            profit: number;
+            /** Future */
+            future: boolean;
+        };
+        /** RevFigures */
+        RevFigures: {
+            /** Revenue */
+            revenue: number;
+            /** Cost */
+            cost: number;
+            /** Profit */
+            profit: number;
+            /** Margin */
+            margin: number | null;
+            /** Data Mb */
+            data_mb: number;
+            /** Minutes */
+            minutes: number;
+            /** Sms */
+            sms: number;
+            /** Records */
+            records: number;
+            /** Unpriced */
+            unpriced: number;
+            /** Country Count */
+            country_count: number;
+            /** Countries */
+            countries: components["schemas"]["RevCountry"][];
+        };
+        /** RevTotal */
+        RevTotal: {
+            /** Revenue */
+            revenue: number;
+            /** Cost */
+            cost: number;
+            /** Profit */
+            profit: number;
+            /** Margin */
+            margin: number | null;
+            /** Data Mb */
+            data_mb: number;
+            /** Minutes */
+            minutes: number;
+            /** Sms */
+            sms: number;
+            /** Records */
+            records: number;
+            /** Unpriced */
+            unpriced: number;
+            /** Country Count */
+            country_count: number;
+            /** Countries */
+            countries: components["schemas"]["RevCountry"][];
+            /** Projected Revenue */
+            projected_revenue: number | null;
+            /** Projected Profit */
+            projected_profit: number | null;
         };
         /** RevealedSecret */
         RevealedSecret: {
@@ -36851,6 +37015,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MarginOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    current_revenue_api_v1_billing_current_revenue_get: {
+        parameters: {
+            query?: {
+                period?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentRevenueOut"];
                 };
             };
             /** @description Validation Error */

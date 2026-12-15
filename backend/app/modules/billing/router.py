@@ -19,6 +19,7 @@ from sqlalchemy import case, func, or_, select
 from app.core.deps import DbDep, MetaDep, SessionContext, require
 from app.models import PartnerInvoice, RatedCharge, Supplier, Tenant, TenantType, UsageRecord
 from app.services import audit, ledger, rating
+from app.services import current_revenue as cr
 
 router = APIRouter(prefix="/billing", tags=["billing"])
 
@@ -461,3 +462,74 @@ def margin(db: DbDep, ctx: ViewCtx, period: str = Query(pattern=PERIOD)) -> Marg
                           key=lambda m: -m.revenue),
         levels=levels,
     )  # fmt: skip
+
+
+# ---------------------------------------------------------------- current revenue
+
+
+class RevCountry(BaseModel):
+    country_iso2: str | None
+    revenue: float
+    cost: float
+    profit: float
+    data_mb: float
+
+
+class RevFigures(BaseModel):
+    revenue: float
+    cost: float
+    profit: float
+    margin: float | None  # profit as % of revenue
+    data_mb: float
+    minutes: float
+    sms: int
+    records: int
+    unpriced: int  # usage lines a rate is still missing for (revenue or cost unknown)
+    country_count: int
+    countries: list[RevCountry]
+
+
+class RevTotal(RevFigures):
+    projected_revenue: float | None  # at this month's pace, by month end (current month only)
+    projected_profit: float | None
+
+
+class RevAccount(RevFigures):
+    tenant_id: str
+    name: str
+    type: str
+    status: str
+    logo_url: str | None
+    share: float  # % of the total revenue
+
+
+class RevDay(BaseModel):
+    day: date
+    revenue: float
+    cost: float
+    profit: float
+    future: bool
+
+
+class CurrentRevenueOut(BaseModel):
+    period: str
+    currency: str
+    other_currencies: list[str]
+    is_platform: bool
+    days_in_month: int
+    days_elapsed: int
+    total: RevTotal
+    series: list[RevDay]
+    accounts: list[RevAccount]
+    own: RevFigures  # usage of the caller's own customers: cost only (sold through plans)
+    unmatched: RevFigures  # platform only: CDR lines no plan or SIM holder matched
+
+
+@router.get("/current-revenue", response_model=CurrentRevenueOut)
+def current_revenue(
+    db: DbDep, ctx: ViewCtx, period: str | None = Query(None, pattern=PERIOD)
+) -> CurrentRevenueOut:
+    """Financials > Current revenue: this month's usage (CDR) revenue from each account straight
+    below at the rates the caller gave it, the cost at the rates from above (supplier rate cards
+    for the platform), and the profit so far (services/current_revenue.py)."""
+    return CurrentRevenueOut.model_validate(cr.summary(db, _me(db, ctx), period or cr.this_month()))

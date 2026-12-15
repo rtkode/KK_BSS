@@ -1,6 +1,6 @@
 import {
   ArrowRightLeft, Brush, Coins, Compass, Layers, Route, Wand2, CreditCard, Database, Eye, FileText, Globe, KeyRound, LayoutDashboard, ListTree, Mail, Map, Package, Palette, Percent, Receipt,
-  ScrollText, Settings, ShieldCheck, Store, UserCog, Users, Wallet,
+  ScrollText, Settings, ShieldCheck, Store, TrendingUp, UserCog, Users, Wallet,
 } from "lucide-react";
 import type { Tour } from "../types";
 import { ACTIONS, BODY, HEADER, TABLE, btn, card, input, pageTour } from "./kit";
@@ -163,6 +163,17 @@ export const storefrontStudio: Tour = {
 };
 
 /* ── Accounts ── */
+
+export const currentRevenue = pageTour({
+  id: "currentRevenue", module: "accounts", icon: TrendingUp, pages: ["/accounts/current-revenue"], need: ["accounts.view"],
+  at: { path: "/accounts/current-revenue" },
+  steps: [
+    { id: "month", target: tg("rev-month"), optional: true },
+    { id: "total", target: tg("rev-total") },
+    { id: "partners", target: [tg("rev-partners"), ...BODY] },
+    { id: "apart", target: tg("rev-apart"), optional: true },
+  ],
+});
 
 export const transactions = pageTour({
   id: "transactions", module: "accounts", icon: ArrowRightLeft, pages: ["/accounts/transactions"], need: ["accounts.view"],
