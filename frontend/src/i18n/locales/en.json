@@ -9415,17 +9415,21 @@
             "title": "Month",
             "body": "Opens on the current month. Pick an earlier month to look back."
           },
+          "mode": {
+            "title": "Test or live",
+            "body": "Your subscribers' payments are counted from live payments, or test payments while you are still testing the shop."
+          },
           "total": {
             "title": "The total",
             "body": "Revenue, cost, profit and margin across every account below you, with each day of the month and the top countries."
           },
           "partners": {
-            "title": "Partner cards",
-            "body": "One card per account straight below you. Open a card to see its revenue, cost and profit per country."
+            "title": "Where it comes from",
+            "body": "Your subscribers first: what they paid in your shop and what their usage costs you. Then one card per partner below you. Open a card for its countries."
           },
           "apart": {
-            "title": "Not billed to a partner",
-            "body": "Usage you pay for that nobody below is billed for, such as your own customers. It is kept out of the totals."
+            "title": "Usage nobody is billed for",
+            "body": "Usage that could not be matched to a plan or SIM holder. It is kept out of the totals."
           }
         }
       }
@@ -13190,13 +13194,11 @@
   "currentRevenue": {
     "title": "Current revenue",
     "subtitle": "This month's usage revenue, cost and profit",
-    "subtitleNow": "{month}, day {day} of {days}. Revenue from CDR usage at the rates you gave, cost at the rates you pay",
-    "subtitlePast": "{month}. Revenue from CDR usage at the rates you gave, cost at the rates you pay",
+    "subtitleNow": "{month}, day {day} of {days}. Partners' usage at your rates, your subscribers' payments, cost at the rates you pay",
+    "subtitlePast": "{month}. Partners' usage at your rates, your subscribers' payments, cost at the rates you pay",
     "month": "Month",
-    "totalPlatform": "KK BSS revenue from all partners",
-    "totalPartner": "Your revenue from the accounts below you",
-    "revenueHintPlatform": "What partners owe for the data, voice and SMS their customers used, at the rate cards you gave them.",
-    "revenueHintPartner": "What the accounts below you owe for their customers' usage, at the rate cards you gave them.",
+    "totalPlatform": "KK BSS revenue this month",
+    "totalPartner": "Your revenue this month",
     "costPlatform": "Supplier cost",
     "costPartner": "Cost from above",
     "revenue": "Revenue",
@@ -13212,8 +13214,6 @@
     "projection": "At this pace the month ends near {revenue} revenue and {profit} profit.",
     "topCountries": "Top countries by revenue",
     "chartLabel": "Revenue and cost per day this month",
-    "partnersPlatform": "Partners",
-    "partnersBelow": "Accounts below you",
     "clickHint": "Open a card for its countries.",
     "noPartners": "No partners below this account yet.",
     "noUsage": "No usage this month yet.",
@@ -13221,11 +13221,9 @@
     "cardUnpriced": "{n} usage lines have no rate yet.",
     "unpriced": "{n} usage lines have no rate on a rate card yet, so their revenue or cost is not counted. They are counted once the rate is set and billing rates them again.",
     "otherCurrencies": "Amounts are in {currency}. Usage priced in {others} is not included.",
-    "apart": "Usage not billed to a partner",
-    "apartHint": "You pay for this usage, but no account below is billed for it, so it is kept out of the totals above.",
-    "own": "Your own customers",
-    "ownHint": "Usage on plans you sold yourself, at the rates you pay. Your income here comes from the plan sales.",
-    "ownHintPlatform": "Usage on plans sold from your own shop, at supplier rates. Your income here comes from the plan sales.",
+    "apart": "Usage nobody is billed for",
+    "apartHint": "You pay the supplier for this usage, but it could not be matched to a plan or SIM holder, so it is kept out of the totals above.",
+    "own": "Your subscribers",
     "unmatched": "Not matched to a plan",
     "unmatchedHint": "CDR lines no plan or SIM holder could be found for, at supplier rates.",
     "byCountry": "By country",
@@ -13243,6 +13241,19 @@
       "active": "Active",
       "suspended": "Suspended",
       "onboarding": "Onboarding"
+    },
+    "revenueHint": "Partners' usage at the rate cards you gave them, plus what your own subscribers paid in your shop.",
+    "sources": "Where it comes from",
+    "testBadge": "Test payments",
+    "payments": "Payments collected",
+    "ordersPaid": "{n} paid orders",
+    "noSubscribers": "No payments or usage from your subscribers this month yet.",
+    "usageCost": "Usage cost",
+    "ownCostHint": "Cost = their usage at your parent's rate card",
+    "ownCostHintPlatform": "Cost = their usage at supplier rates",
+    "mode": {
+      "live": "Live",
+      "test": "Test"
     }
   }
 }

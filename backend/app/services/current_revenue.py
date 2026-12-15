@@ -21,14 +21,14 @@ import calendar
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session, aliased
 
-from app.models import RatedCharge, Tenant, TenantType
+from app.models import RatedCharge, StoreOrder, Tenant, TenantType
 from app.services.media import media_url
 
 SOURCES = ("usage", "adjustment")
@@ -50,6 +50,7 @@ class Bucket:
     minutes: Decimal = ZERO
     sms: Decimal = ZERO
     records: int = 0
+    orders: int = 0  # subscribers' paid shop orders (own subscribers only)
     unpriced: int = 0  # usage lines with no rate on one side (revenue or cost not known yet)
     countries: dict[str, list[Decimal]] = field(default_factory=dict)  # iso2: [rev, cost, mb]
     days: dict[str, list[Decimal]] = field(default_factory=dict)  # YYYY-MM-DD: [rev, cost]
@@ -75,6 +76,13 @@ class Bucket:
         d[0] += rev
         d[1] += cost
 
+    def sale(self, *, iso2: str | None, day: str, amount: Decimal, n: int) -> None:
+        self.revenue += amount
+        self.orders += n
+        c = self.countries.setdefault(iso2 or "", [ZERO, ZERO, ZERO])
+        c[0] += amount
+        self.days.setdefault(day, [ZERO, ZERO])[0] += amount
+
     def out(self, *, top: int | None = None) -> dict[str, Any]:
         profit = self.revenue - self.cost
         ranked = sorted(self.countries.items(), key=lambda kv: (-kv[1][0], -kv[1][1]))
@@ -87,7 +95,8 @@ class Bucket:
             "revenue": _m(self.revenue), "cost": _m(self.cost), "profit": _m(profit),
             "margin": float(round(profit / self.revenue * 100, 1)) if self.revenue else None,
             "data_mb": float(round(self.mb, 2)), "minutes": float(round(self.minutes, 2)),
-            "sms": int(self.sms), "records": self.records, "unpriced": self.unpriced,
+            "sms": int(self.sms), "records": self.records, "orders": self.orders,
+            "unpriced": self.unpriced,
             "country_count": len([k for k in self.countries if k]),
             "countries": countries[:top] if top else countries,
         }  # fmt: skip
@@ -102,9 +111,10 @@ def bounds(period: str) -> tuple[date, date]:
     return date(y, m, 1), date(y, m, calendar.monthrange(y, m)[1])
 
 
-def summary(db: Session, me: Tenant, period: str, *, now: datetime | None = None
-            ) -> dict[str, Any]:  # fmt: skip
-    """The month's usage revenue, cost and profit for `me`, in total and per account below."""
+def summary(db: Session, me: Tenant, period: str, *, mode: str | None = None,
+            now: datetime | None = None) -> dict[str, Any]:  # fmt: skip
+    """The month's revenue, cost and profit for `me`, in total, per account below and for its
+    own subscribers. mode: live or test shop payments (None: live if any this month)."""
     cost_row = aliased(RatedCharge, name="mine")
     rev_row = aliased(RatedCharge, name="theirs")
     day = func.date(cost_row.occurred_at)
@@ -114,8 +124,8 @@ def summary(db: Session, me: Tenant, period: str, *, now: datetime | None = None
             cost_row.unit, cost_row.currency,
             func.sum(cost_row.quantity), func.sum(func.coalesce(rev_row.amount, 0)),
             func.sum(func.coalesce(cost_row.amount, 0)), func.count(),
-            func.sum(case((cost_row.amount.is_(None), 1),
-                          (rev_row.id.is_not(None) & rev_row.amount.is_(None), 1), else_=0)),
+            func.sum(case((cost_row.amount.is_(None), 1), else_=0)),
+            func.sum(case((rev_row.id.is_not(None) & rev_row.amount.is_(None), 1), else_=0)),
         )
         .select_from(cost_row)
         .outerjoin(rev_row, (rev_row.usage_id == cost_row.usage_id)
@@ -128,29 +138,65 @@ def summary(db: Session, me: Tenant, period: str, *, now: datetime | None = None
     )  # fmt: skip
     rows = db.execute(q).all()
 
-    # One currency is reported (the one most of the usage is in); others are only counted.
+    # Subscribers' payments to the account itself: its shop's paid orders this month (cash
+    # collected, so plans paid with tokens are left out; token top-ups are not plan sales).
+    start, end = bounds(period)
+    lo = datetime(start.year, start.month, start.day)
+    hi = datetime(end.year, end.month, end.day) + timedelta(days=1)
+    orders = db.execute(
+        select(StoreOrder.mode, StoreOrder.currency, func.date(StoreOrder.paid_at),
+               StoreOrder.country_iso2, func.count(), func.sum(StoreOrder.total))
+        .where(StoreOrder.tenant_id == me.id, StoreOrder.status == "paid",
+               StoreOrder.provider != "tokens",
+               StoreOrder.paid_at >= lo, StoreOrder.paid_at < hi)
+        .group_by(StoreOrder.mode, StoreOrder.currency, func.date(StoreOrder.paid_at),
+                  StoreOrder.country_iso2)
+    ).all()  # fmt: skip
+    modes = {"live": 0, "test": 0}
+    for m, *_r, n, _t in orders:
+        modes[m] = modes.get(m, 0) + int(n or 0)
+    # Asked for, else live once there is a live payment this month, else test.
+    used = mode if mode in ("live", "test") else ("live" if modes["live"] or not modes["test"]
+                                                  else "test")  # fmt: skip
+    orders = [o for o in orders if o[0] == used]
+
+    # One currency is reported (the one most of the usage and sales are in); others are counted.
     by_cur: dict[str, int] = defaultdict(int)
     for r in rows:
         by_cur[r[5]] += int(r[9] or 0)
+    for o in orders:
+        by_cur[o[1]] += int(o[4] or 0)
     currency = max(by_cur, key=lambda c: by_cur[c]) if by_cur else "USD"
 
+    kinds = {t.id: t.type for t in db.scalars(select(Tenant).where(Tenant.parent_id == me.id))}
     children: dict[uuid.UUID, Bucket] = {}
     own, unmatched, total = Bucket(), Bucket(), Bucket()
-    for child, no_seller, iso2, d, unit, cur, qty, rev, cost, n, unpriced in rows:
+    for child, no_seller, iso2, d, unit, cur, qty, rev, cost, n, miss_cost, miss_rev in rows:
         if cur != currency:
             continue
-        if child is not None:
+        unpriced = int(miss_cost or 0)
+        # Resellers only sell the account's own stock on commission (no rate card): their
+        # customers are the account's subscribers.
+        if child is not None and kinds.get(child) is not TenantType.RESELLER:
             targets = [children.setdefault(child, Bucket()), total]
+            unpriced += int(miss_rev or 0)
+        elif child is not None or not no_seller:
+            targets, rev = [own, total], 0
         else:
-            targets = [unmatched if no_seller else own]
+            targets = [unmatched]
         for b in targets:
             b.add(iso2=iso2, day=str(d), unit=unit, qty=Decimal(qty or 0),
                   rev=Decimal(rev or 0), cost=Decimal(cost or 0), n=int(n or 0),
-                  unpriced=int(unpriced or 0))  # fmt: skip
+                  unpriced=unpriced)  # fmt: skip
+    for _mode, cur, d, iso2, n, amount in orders:
+        if cur != currency:
+            continue
+        for b in (own, total):
+            b.sale(iso2=iso2, day=str(d), amount=Decimal(amount or 0), n=int(n or 0))
 
     # Every account straight below is shown, also those with no usage yet this month.
-    below = {t.id: t for t in db.scalars(
-        select(Tenant).where(Tenant.parent_id == me.id))}  # fmt: skip
+    below = {t.id: t for t in db.scalars(select(Tenant).where(
+        Tenant.parent_id == me.id, Tenant.type != TenantType.RESELLER))}  # fmt: skip
     for cid in children:
         if cid not in below and (t := db.get(Tenant, cid)) is not None:
             below[cid] = t
@@ -165,7 +211,6 @@ def summary(db: Session, me: Tenant, period: str, *, now: datetime | None = None
         })  # fmt: skip
     accounts.sort(key=lambda a: (-a["revenue"], -a["records"], a["name"].lower()))
 
-    start, end = bounds(period)
     today = (now or datetime.now(UTC)).date()
     days_in = end.day
     elapsed = days_in if today > end else (0 if today < start else today.day)
@@ -189,6 +234,10 @@ def summary(db: Session, me: Tenant, period: str, *, now: datetime | None = None
         },
         "series": series,
         "accounts": accounts,
-        "own": own.out(top=5),
+        "own": {**own.out(top=5),
+                "share": float(round(own.revenue / total.revenue * 100, 1))
+                if total.revenue else 0.0},
+        "sales_mode": used,
+        "sales_modes": modes,
         "unmatched": unmatched.out(top=5),
     }  # fmt: skip

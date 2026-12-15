@@ -5,11 +5,14 @@ Platform -> Alpha -> Beta, Japan data: supplier 0.0014/MB, Alpha's card 0.0020, 
 
 from __future__ import annotations
 
+import uuid
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Any
 
 import pytest
 
+from app.models import StoreOrder
 from app.services import rating
 from tests.conftest import Session
 from tests.test_partner_rates import API
@@ -67,10 +70,38 @@ def test_partner_sees_its_own_below_and_own_customers_apart(admin: Session) -> N
     beta = d["accounts"][0]
     # Beta pays Alpha 0.0025, Alpha pays the platform 0.0020 for the same 1536 MB.
     assert (beta["revenue"], beta["cost"], beta["profit"]) == (3.84, 3.07, 0.77)
-    assert d["total"]["revenue"] == 3.84
-    # Alpha's own customer: cost at the card from above, no usage revenue.
+    # Alpha's own subscriber: usage cost at the card from above; no shop payments yet.
     assert d["own"]["records"] == 1 and d["own"]["cost"] == 2.05 and d["own"]["revenue"] == 0
-    assert d["unmatched"]["records"] == 0
+    assert (d["total"]["revenue"], d["total"]["cost"]) == (3.84, 5.12)
+    assert d["unmatched"]["records"] == 0 and d["sales_mode"] == "live"
+
+    # Shop payments are the subscribers' revenue: test ones until there is a live one.
+    with _db(admin) as db:
+        _order(db, n["a"], "test", "12.00")
+        _order(db, n["a"], "test", "8.00")
+        _order(db, n["a"], "test", "5.00", status="refunded")
+        db.commit()
+    d = n["a_s"].get(URL).json()
+    assert d["sales_mode"] == "test" and d["sales_modes"] == {"live": 0, "test": 2}
+    assert (d["own"]["revenue"], d["own"]["orders"], d["own"]["profit"]) == (20.0, 2, 17.95)
+    assert d["total"]["revenue"] == 23.84 and d["own"]["share"] == 83.9
+    with _db(admin) as db:
+        _order(db, n["a"], "live", "30.00")
+        db.commit()
+    d = n["a_s"].get(URL).json()
+    assert d["sales_mode"] == "live" and d["own"]["revenue"] == 30.0
+    assert n["a_s"].get(URL, params={"mode": "test"}).json()["own"]["revenue"] == 20.0
+
+
+def _order(db: Any, tenant: str, mode: str, total: str, status: str = "paid") -> None:
+    db.add(StoreOrder(
+        number=f"T{uuid.uuid4().hex[:12]}", tenant_id=uuid.UUID(tenant),
+        access_key=uuid.uuid4().hex, status=status, email="ana@example.com", country_iso2="JP",
+        bundle_id=str(uuid.uuid4()), catalogue_id=str(uuid.uuid4()), plan_name="Japan 2 GB",
+        currency="USD", price=Decimal(total), total=Decimal(total), provider="stripe", mode=mode,
+        paid_at=datetime.now(UTC),
+    ))  # fmt: skip
+    db.flush()
 
 
 @pytest.mark.parametrize("period", ["2026-13", "26-01"])

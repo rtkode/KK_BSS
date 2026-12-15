@@ -169,6 +169,7 @@ export const currentRevenue = pageTour({
   at: { path: "/accounts/current-revenue" },
   steps: [
     { id: "month", target: tg("rev-month"), optional: true },
+    { id: "mode", target: tg("rev-mode"), optional: true },
     { id: "total", target: tg("rev-total") },
     { id: "partners", target: [tg("rev-partners"), ...BODY] },
     { id: "apart", target: tg("rev-apart"), optional: true },

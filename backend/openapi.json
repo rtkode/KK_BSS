@@ -15889,7 +15889,7 @@
           "billing"
         ],
         "summary": "Current Revenue",
-        "description": "Financials > Current revenue: this month's usage (CDR) revenue from each account straight\nbelow at the rates the caller gave it, the cost at the rates from above (supplier rate cards\nfor the platform), and the profit so far (services/current_revenue.py).",
+        "description": "Financials > Current revenue: this month's revenue, cost and profit so far\n(services/current_revenue.py). Each account straight below: its usage (CDR) at the rates the\ncaller gave it, cost at the rates from above (supplier rate cards for the platform). The\ncaller's own subscribers: their shop payments (live or test), cost = their usage.",
         "operationId": "current_revenue_api_v1_billing_current_revenue_get",
         "parameters": [
           {
@@ -15907,6 +15907,26 @@
                 }
               ],
               "title": "Period"
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "live",
+                    "test"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mode"
             }
           }
         ],
@@ -48018,7 +48038,18 @@
             "title": "Accounts"
           },
           "own": {
-            "$ref": "#/components/schemas/RevFigures"
+            "$ref": "#/components/schemas/RevOwn"
+          },
+          "sales_mode": {
+            "type": "string",
+            "enum": [
+              "live",
+              "test"
+            ],
+            "title": "Sales Mode"
+          },
+          "sales_modes": {
+            "$ref": "#/components/schemas/SalesModes"
           },
           "unmatched": {
             "$ref": "#/components/schemas/RevFigures"
@@ -48036,6 +48067,8 @@
           "series",
           "accounts",
           "own",
+          "sales_mode",
+          "sales_modes",
           "unmatched"
         ],
         "title": "CurrentRevenueOut"
@@ -69998,6 +70031,10 @@
             "type": "integer",
             "title": "Records"
           },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
           "unpriced": {
             "type": "integer",
             "title": "Unpriced"
@@ -70055,6 +70092,7 @@
           "minutes",
           "sms",
           "records",
+          "orders",
           "unpriced",
           "country_count",
           "countries",
@@ -70182,6 +70220,10 @@
             "type": "integer",
             "title": "Records"
           },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
           "unpriced": {
             "type": "integer",
             "title": "Unpriced"
@@ -70208,11 +70250,95 @@
           "minutes",
           "sms",
           "records",
+          "orders",
           "unpriced",
           "country_count",
           "countries"
         ],
         "title": "RevFigures"
+      },
+      "RevOwn": {
+        "properties": {
+          "revenue": {
+            "type": "number",
+            "title": "Revenue"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost"
+          },
+          "profit": {
+            "type": "number",
+            "title": "Profit"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
+          "data_mb": {
+            "type": "number",
+            "title": "Data Mb"
+          },
+          "minutes": {
+            "type": "number",
+            "title": "Minutes"
+          },
+          "sms": {
+            "type": "integer",
+            "title": "Sms"
+          },
+          "records": {
+            "type": "integer",
+            "title": "Records"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "unpriced": {
+            "type": "integer",
+            "title": "Unpriced"
+          },
+          "country_count": {
+            "type": "integer",
+            "title": "Country Count"
+          },
+          "countries": {
+            "items": {
+              "$ref": "#/components/schemas/RevCountry"
+            },
+            "type": "array",
+            "title": "Countries"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "revenue",
+          "cost",
+          "profit",
+          "margin",
+          "data_mb",
+          "minutes",
+          "sms",
+          "records",
+          "orders",
+          "unpriced",
+          "country_count",
+          "countries",
+          "share"
+        ],
+        "title": "RevOwn"
       },
       "RevTotal": {
         "properties": {
@@ -70254,6 +70380,10 @@
           "records": {
             "type": "integer",
             "title": "Records"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
           },
           "unpriced": {
             "type": "integer",
@@ -70303,6 +70433,7 @@
           "minutes",
           "sms",
           "records",
+          "orders",
           "unpriced",
           "country_count",
           "countries",
@@ -71349,6 +71480,24 @@
           "updated_at"
         ],
         "title": "S2POut"
+      },
+      "SalesModes": {
+        "properties": {
+          "live": {
+            "type": "integer",
+            "title": "Live"
+          },
+          "test": {
+            "type": "integer",
+            "title": "Test"
+          }
+        },
+        "type": "object",
+        "required": [
+          "live",
+          "test"
+        ],
+        "title": "SalesModes"
       },
       "SaveIn": {
         "properties": {

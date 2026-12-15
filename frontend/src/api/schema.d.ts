@@ -5111,9 +5111,10 @@ export interface paths {
         };
         /**
          * Current Revenue
-         * @description Financials > Current revenue: this month's usage (CDR) revenue from each account straight
-         *     below at the rates the caller gave it, the cost at the rates from above (supplier rate cards
-         *     for the platform), and the profit so far (services/current_revenue.py).
+         * @description Financials > Current revenue: this month's revenue, cost and profit so far
+         *     (services/current_revenue.py). Each account straight below: its usage (CDR) at the rates the
+         *     caller gave it, cost at the rates from above (supplier rate cards for the platform). The
+         *     caller's own subscribers: their shop payments (live or test), cost = their usage.
          */
         get: operations["current_revenue_api_v1_billing_current_revenue_get"];
         put?: never;
@@ -14819,7 +14820,13 @@ export interface components {
             series: components["schemas"]["RevDay"][];
             /** Accounts */
             accounts: components["schemas"]["RevAccount"][];
-            own: components["schemas"]["RevFigures"];
+            own: components["schemas"]["RevOwn"];
+            /**
+             * Sales Mode
+             * @enum {string}
+             */
+            sales_mode: "live" | "test";
+            sales_modes: components["schemas"]["SalesModes"];
             unmatched: components["schemas"]["RevFigures"];
         };
         /** CustomArea */
@@ -21698,6 +21705,8 @@ export interface components {
             sms: number;
             /** Records */
             records: number;
+            /** Orders */
+            orders: number;
             /** Unpriced */
             unpriced: number;
             /** Country Count */
@@ -21764,12 +21773,43 @@ export interface components {
             sms: number;
             /** Records */
             records: number;
+            /** Orders */
+            orders: number;
             /** Unpriced */
             unpriced: number;
             /** Country Count */
             country_count: number;
             /** Countries */
             countries: components["schemas"]["RevCountry"][];
+        };
+        /** RevOwn */
+        RevOwn: {
+            /** Revenue */
+            revenue: number;
+            /** Cost */
+            cost: number;
+            /** Profit */
+            profit: number;
+            /** Margin */
+            margin: number | null;
+            /** Data Mb */
+            data_mb: number;
+            /** Minutes */
+            minutes: number;
+            /** Sms */
+            sms: number;
+            /** Records */
+            records: number;
+            /** Orders */
+            orders: number;
+            /** Unpriced */
+            unpriced: number;
+            /** Country Count */
+            country_count: number;
+            /** Countries */
+            countries: components["schemas"]["RevCountry"][];
+            /** Share */
+            share: number;
         };
         /** RevTotal */
         RevTotal: {
@@ -21789,6 +21829,8 @@ export interface components {
             sms: number;
             /** Records */
             records: number;
+            /** Orders */
+            orders: number;
             /** Unpriced */
             unpriced: number;
             /** Country Count */
@@ -22094,6 +22136,13 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** SalesModes */
+        SalesModes: {
+            /** Live */
+            live: number;
+            /** Test */
+            test: number;
         };
         /** SaveIn */
         SaveIn: {
@@ -37032,6 +37081,7 @@ export interface operations {
         parameters: {
             query?: {
                 period?: string | null;
+                mode?: ("live" | "test") | null;
             };
             header?: never;
             path?: never;

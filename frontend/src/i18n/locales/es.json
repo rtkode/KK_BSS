@@ -9693,17 +9693,21 @@
             "title": "Mes",
             "body": "Se abre en el mes actual. Elige un mes anterior para mirar atrás."
           },
+          "mode": {
+            "title": "Prueba o real",
+            "body": "Los pagos de tus suscriptores se cuentan con pagos reales, o con pagos de prueba mientras pruebas la tienda."
+          },
           "total": {
             "title": "El total",
             "body": "Ingresos, coste, beneficio y margen de todas las cuentas por debajo, con cada día del mes y los países principales."
           },
           "partners": {
-            "title": "Tarjetas de socio",
-            "body": "Una tarjeta por cuenta directamente por debajo. Abre una tarjeta para ver ingresos, coste y beneficio por país."
+            "title": "De dónde viene",
+            "body": "Primero tus suscriptores: lo que pagaron en tu tienda y lo que te cuesta su consumo. Luego una tarjeta por socio. Abre una tarjeta para ver sus países."
           },
           "apart": {
-            "title": "No facturado a un socio",
-            "body": "Consumo que pagas y que no se factura a nadie por debajo, como tus propios clientes. Queda fuera de los totales."
+            "title": "Consumo que nadie paga",
+            "body": "Consumo que no se pudo asociar a un plan ni a un titular de SIM. Queda fuera de los totales."
           }
         }
       }
@@ -13769,13 +13773,11 @@
   "currentRevenue": {
     "title": "Ingresos del mes",
     "subtitle": "Ingresos, coste y beneficio del consumo de este mes",
-    "subtitleNow": "{month}, día {day} de {days}. Ingresos del consumo (CDR) a las tarifas que diste, coste a las tarifas que pagas",
-    "subtitlePast": "{month}. Ingresos del consumo (CDR) a las tarifas que diste, coste a las tarifas que pagas",
+    "subtitleNow": "{month}, día {day} de {days}. Consumo de socios a tus tarifas, pagos de tus suscriptores, coste a las tarifas que pagas",
+    "subtitlePast": "{month}. Consumo de socios a tus tarifas, pagos de tus suscriptores, coste a las tarifas que pagas",
     "month": "Mes",
-    "totalPlatform": "Ingresos de KK BSS de todos los socios",
-    "totalPartner": "Tus ingresos de las cuentas por debajo de ti",
-    "revenueHintPlatform": "Lo que los socios deben por los datos, voz y SMS que usaron sus clientes, a las tarifas que les diste.",
-    "revenueHintPartner": "Lo que las cuentas por debajo de ti deben por el consumo de sus clientes, a las tarifas que les diste.",
+    "totalPlatform": "Ingresos de KK BSS este mes",
+    "totalPartner": "Tus ingresos este mes",
     "costPlatform": "Coste de proveedor",
     "costPartner": "Coste de arriba",
     "revenue": "Ingresos",
@@ -13791,8 +13793,6 @@
     "projection": "A este ritmo el mes termina cerca de {revenue} de ingresos y {profit} de beneficio.",
     "topCountries": "Países con más ingresos",
     "chartLabel": "Ingresos y coste por día este mes",
-    "partnersPlatform": "Socios",
-    "partnersBelow": "Cuentas por debajo de ti",
     "clickHint": "Abre una tarjeta para ver sus países.",
     "noPartners": "Aún no hay socios por debajo de esta cuenta.",
     "noUsage": "Aún no hay consumo este mes.",
@@ -13800,11 +13800,9 @@
     "cardUnpriced": "{n} líneas de consumo aún sin tarifa.",
     "unpriced": "{n} líneas de consumo aún no tienen tarifa, así que no se cuentan sus ingresos o su coste. Se cuentan cuando se fija la tarifa y la facturación las vuelve a tarifar.",
     "otherCurrencies": "Importes en {currency}. El consumo tarifado en {others} no se incluye.",
-    "apart": "Consumo no facturado a un socio",
-    "apartHint": "Pagas este consumo, pero no se factura a ninguna cuenta por debajo, así que queda fuera de los totales de arriba.",
-    "own": "Tus propios clientes",
-    "ownHint": "Consumo de planes que vendiste tú, a las tarifas que pagas. Tus ingresos aquí vienen de la venta de planes.",
-    "ownHintPlatform": "Consumo de planes vendidos en tu propia tienda, a tarifas de proveedor. Tus ingresos aquí vienen de la venta de planes.",
+    "apart": "Consumo que nadie paga",
+    "apartHint": "Pagas este consumo al proveedor, pero no se pudo asociar a un plan ni a un titular de SIM, así que queda fuera de los totales.",
+    "own": "Tus suscriptores",
     "unmatched": "Sin plan asociado",
     "unmatchedHint": "Líneas CDR para las que no se encontró plan ni titular de SIM, a tarifas de proveedor.",
     "byCountry": "Por país",
@@ -13822,6 +13820,19 @@
       "active": "Activo",
       "suspended": "Suspendido",
       "onboarding": "En alta"
+    },
+    "revenueHint": "El consumo de los socios a las tarifas que les diste, más lo que tus propios suscriptores pagaron en tu tienda.",
+    "sources": "De dónde viene",
+    "testBadge": "Pagos de prueba",
+    "payments": "Pagos cobrados",
+    "ordersPaid": "{n} pedidos pagados",
+    "noSubscribers": "Aún no hay pagos ni consumo de tus suscriptores este mes.",
+    "usageCost": "Coste de consumo",
+    "ownCostHint": "Coste = su consumo a la tarifa de tu cuenta superior",
+    "ownCostHintPlatform": "Coste = su consumo a tarifas de proveedor",
+    "mode": {
+      "live": "Real",
+      "test": "Prueba"
     }
   }
 }

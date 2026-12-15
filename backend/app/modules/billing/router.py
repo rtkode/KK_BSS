@@ -484,6 +484,7 @@ class RevFigures(BaseModel):
     minutes: float
     sms: int
     records: int
+    orders: int  # subscribers' paid shop orders (own subscribers only)
     unpriced: int  # usage lines a rate is still missing for (revenue or cost unknown)
     country_count: int
     countries: list[RevCountry]
@@ -501,6 +502,15 @@ class RevAccount(RevFigures):
     status: str
     logo_url: str | None
     share: float  # % of the total revenue
+
+
+class RevOwn(RevFigures):
+    share: float  # % of the total revenue
+
+
+class SalesModes(BaseModel):
+    live: int
+    test: int
 
 
 class RevDay(BaseModel):
@@ -521,15 +531,24 @@ class CurrentRevenueOut(BaseModel):
     total: RevTotal
     series: list[RevDay]
     accounts: list[RevAccount]
-    own: RevFigures  # usage of the caller's own customers: cost only (sold through plans)
+    # The caller's own subscribers (its shop, and SIMs its resellers sell): revenue = their shop
+    # payments this month, cost = their usage at the rates from above.
+    own: RevOwn
+    sales_mode: Literal["live", "test"]  # which shop payments are counted
+    sales_modes: SalesModes  # paid orders this month per mode
     unmatched: RevFigures  # platform only: CDR lines no plan or SIM holder matched
 
 
 @router.get("/current-revenue", response_model=CurrentRevenueOut)
 def current_revenue(
-    db: DbDep, ctx: ViewCtx, period: str | None = Query(None, pattern=PERIOD)
+    db: DbDep,
+    ctx: ViewCtx,
+    period: str | None = Query(None, pattern=PERIOD),
+    mode: Literal["live", "test"] | None = None,
 ) -> CurrentRevenueOut:
-    """Financials > Current revenue: this month's usage (CDR) revenue from each account straight
-    below at the rates the caller gave it, the cost at the rates from above (supplier rate cards
-    for the platform), and the profit so far (services/current_revenue.py)."""
-    return CurrentRevenueOut.model_validate(cr.summary(db, _me(db, ctx), period or cr.this_month()))
+    """Financials > Current revenue: this month's revenue, cost and profit so far
+    (services/current_revenue.py). Each account straight below: its usage (CDR) at the rates the
+    caller gave it, cost at the rates from above (supplier rate cards for the platform). The
+    caller's own subscribers: their shop payments (live or test), cost = their usage."""
+    out = cr.summary(db, _me(db, ctx), period or cr.this_month(), mode=mode)
+    return CurrentRevenueOut.model_validate(out)
