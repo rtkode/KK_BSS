@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDownToLine, ArrowUpFromLine, Ban, Coins, Handshake, LayoutGrid, Lock, Pencil, Plus, Rocket, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Ban, Coins, Handshake, Lock, Pencil, Plus, Rocket, RotateCcw, Trash2 } from "lucide-react";
 import { useCan } from "@/app/access";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -24,7 +24,8 @@ import { useSupplierSave } from "./supplierRemoval";
 import { AccountUsagePanel } from "@/modules/usage/usage";
 import { PartnerInvoices } from "./PartnerInvoices";
 import { PartnerRatesPanel } from "./PartnerRatesPanel";
-import { HUB_GROUPS, PartnerHub, usePartnerHub } from "./PartnerHub";
+import { PartnerHub } from "./PartnerHub";
+import { PartnerAreaNav, PartnerCrumbs, partnerParent, usePartnerTabs, type Tab } from "./PartnerBar";
 import { ResellerStock } from "./ResellerStock";
 import { HeldSims } from "./HeldSims";
 import { EditReseller } from "./ResellersPage";
@@ -39,11 +40,6 @@ import { TokenPanel } from "@/modules/tokens/TokensPage";
 import { LayoutThumb } from "@/app/simple/LayoutThumb";
 import { LAYOUTS, type Layout } from "@/app/simple/simple";
 
-// A reseller sells its parent's plans: no suppliers, rate card, catalogues, shop, payments or billing.
-const RESELLER_TABS = new Set<string>(["overview", "details", "access", "usage", "stock", "network", "users"]);
-const TABS = ["overview", "details", "access", "suppliers", "rates", "invoices", "usage", "catalogues", "promotions", "storefront", "customers", "payments", "wallet", "tokens", "stock", "network", "users", "api"] as const;
-type Tab = (typeof TABS)[number];
-
 export function PartnerPage() {
   const t = useT();
   const nav = useNavigate();
@@ -51,7 +47,7 @@ export function PartnerPage() {
   const { tenantId = "" } = useParams();
   const [params, setParams] = useSearchParams();
   const q = usePartner(tenantId);
-  const hubData = usePartnerHub(tenantId).data;
+  const partnerTabs = usePartnerTabs(q.data);
   const me = useMe().data;
   const p = q.data;
   const canManageNetwork = useCan("tenants.manage");
@@ -67,11 +63,6 @@ export function PartnerPage() {
   const [confirm, setConfirm] = useState<null | "suspend" | "discard">(null);
   const [editReseller, setEditReseller] = useState(false);
 
-  // On a phone the areas bar scrolls sideways: keep the open area in view.
-  const shown = params.get("tab");
-  useEffect(() => {
-    document.querySelector('[data-tour="partner-tabs"] [aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [shown, q.isPending]);
   if (q.isPending) return <Spinner />;
   if (q.error) return <Alert>{q.error.message}</Alert>;
   if (!p) return null;
@@ -79,20 +70,15 @@ export function PartnerPage() {
   const tier = p.type === "platform" ? "platform" : tierOf(p.type, p.parent_name && parentType === undefined ? guessParentType(p) : null);
   // A partner (or reseller) that is active can take resellers below it; not the platform root.
   const canAddReseller = canManageNetwork && p.status === "active" && p.type !== "platform";
-  const tabs = TABS.filter((x) => (p.type !== "reseller" || RESELLER_TABS.has(x)) && (x !== "stock" || p.type === "reseller" || p.rights.allocate || p.stock.length > 0 || (hubData?.resellers?.count ?? 0) > 0) && (x !== "access" && x !== "suppliers" && x !== "rates" ? true : p.type !== "platform") && (x !== "rates" || p.depth > 0) && (x !== "invoices" || (p.depth > 0 && p.type !== "platform")) && (x !== "usage" || p.type !== "platform") && (x !== "catalogues" || (p.type !== "platform" && !!me?.permissions.includes("catalogue.view"))) && (x !== "promotions" || (p.type !== "platform" && !!me?.permissions.includes("promo.view"))) && (x !== "storefront" || (p.type !== "platform" && !!me?.permissions.includes("storefront.view"))) && (x !== "customers" || (p.type !== "platform" && !!me?.permissions.includes("customers.view"))) && (x !== "payments" || (p.type !== "platform" && !!me?.permissions.includes("payments.view"))) && (x !== "wallet" || (p.type !== "platform" && p.profile?.billing_model === "wallet" && !!me?.permissions.includes("wallet.view"))) && (x !== "tokens" || (p.type !== "platform" && !!me?.permissions.includes("tokens.view"))));
+  const tabs = partnerTabs;
   const tab: Tab = (tabs as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "overview";
   const pr = p.profile;
   const isReseller = p.type === "reseller";
 
   return (
     <>
-      <nav className="mb-2 text-sm text-slate-500">
-        {isReseller
-          ? <Link to="/resellers" className="hover:text-slate-800">{t("resellers.title")}</Link>
-          : <Link to="/network" className="hover:text-slate-800">{t("partners.title")}</Link>}
-        {p.path.slice(0, -1).map((c) => <span key={c.id}> / <Link to={`/network/${c.id}`} className="hover:text-slate-800">{c.name}</Link></span>)}
-      </nav>
-      <PageHeader refresh title={p.name} eyebrow={isReseller ? t("resellers.title") : undefined} icon={<PartnerLogo name={p.name} url={p.logo_url} tier={tier} className="size-12 rounded-2xl text-base sm:size-14" />}
+      <PartnerCrumbs p={p} />
+      <PageHeader refresh title={p.name} back={tab === "overview" ? { ...partnerParent(p, me?.tenant_id), fixed: true } : { to: `/network/${p.id}`, label: p.name, fixed: true }} eyebrow={isReseller ? t("resellers.title") : undefined} icon={<PartnerLogo name={p.name} url={p.logo_url} tier={tier} className="size-12 rounded-2xl text-base sm:size-14" />}
         subtitle={[t(`partners.tier.${tier}`), pr.code, (pr.business_types ?? []).map((x) => t(`partners.segment.${x}`)).join(" + ") || null].filter(Boolean).join(" · ")}
         actions={p.rights.manage || canViewAs(me, p.id, p.type) || canAddReseller ? (
           <div className="flex flex-wrap gap-2">
@@ -145,30 +131,7 @@ export function PartnerPage() {
       {tab === "overview" && <PartnerHub p={p} tabs={tabs} goTab={(x) => setParams({ tab: x })} />}
 
       {/* Inside an area: back to the hub, and the other areas in their three groups to hop across. */}
-      {tab !== "overview" && (
-        <nav data-tour="partner-tabs" aria-label={t("partners.tabGroups.label")} className="mb-6 flex items-center gap-x-5 gap-y-2 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white/70 p-2 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:flex-wrap">
-          <button type="button" onClick={() => setParams({}, { replace: false })}
-            className="sticky left-0 z-10 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-slate-800">
-            <LayoutGrid className="size-4" />{t(isReseller ? "partners.tabs.resellerOverview" : "partners.tabs.overview")}
-          </button>
-          {HUB_GROUPS.map((g) => {
-            const items = g.tabs.filter((x) => (tabs as readonly string[]).includes(x));
-            if (!items.length) return null;
-            return (
-              <div key={g.key} className="flex shrink-0 items-center gap-0.5 sm:min-w-0 sm:shrink sm:flex-wrap">
-                <span className="mr-1 whitespace-nowrap px-1 text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-slate-400">{t(`partners.tabGroups.${g.key}`)}</span>
-                {items.map((name) => (
-                  <button key={name} type="button" aria-current={tab === name ? "page" : undefined} onClick={() => setParams({ tab: name }, { replace: true })}
-                    className={cx("whitespace-nowrap rounded-lg px-2 py-1 text-[0.84rem] font-medium transition",
-                      tab === name ? "brand-tile text-white shadow-sm" : "text-slate-600 hover:bg-slate-900/[0.05] hover:text-slate-900")}>
-                    {t(`partners.tabs.${name}`)}
-                  </button>
-                ))}
-              </div>
-            );
-          })}
-        </nav>
-      )}
+      {tab !== "overview" && <PartnerAreaNav p={p} tabs={tabs} current={tab} />}
 
       {tab === "details" && <Details p={p} />}
       {tab === "access" && <AccessTab p={p} onSaved={onSaved} />}

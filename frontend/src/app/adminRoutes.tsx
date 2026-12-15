@@ -1,4 +1,5 @@
 import { Route } from "react-router-dom";
+import { PartnerWorkspace } from "@/modules/network/PartnerBar";
 import { ApiKeysPage } from "@/modules/api/ApiKeysPanel";
 import { AuditPage } from "@/modules/audit/AuditPage";
 import { AgentSettingsPage } from "@/modules/automation/AgentSettingsPage";
@@ -93,7 +94,14 @@ export const adminRoutes = (
     <Route path="network/:tenantId" element={<Need any={["tenants.view"]}><PartnerPage /></Need>} />
     <Route path="network/:tenantId/setup" element={<Need any={["tenants.manage"]}><PartnerWizard /></Need>} />
     <Route path="my-rate-card" element={<Need any={["tenants.view", "tenants.rates", "catalogue.view"]}><MyRateCardPage /></Need>} />
-    <Route path="network/:tenantId/rate-cards/:cardId" element={<Need any={["tenants.view"]}><PartnerRateCardPage /></Need>} />
+    <Route path="network/:tenantId/rate-cards/:cardId" element={<Need any={["tenants.view"]}><PartnerWorkspace area="rates"><PartnerRateCardPage /></PartnerWorkspace></Need>} />
+    {/* A partner's own work opens inside the partner (modules/network/scope.ts), with its area bar on top. */}
+    <Route path="network/:tenantId/catalogues/plans" element={<Need any={["catalogue.view"]}><PartnerWorkspace area="catalogues"><AllPlansPage /></PartnerWorkspace></Need>} />
+    <Route path="network/:tenantId/catalogues/new" element={<Need any={["catalogue.manage"]}><PartnerWorkspace area="catalogues"><CatalogueEditor /></PartnerWorkspace></Need>} />
+    <Route path="network/:tenantId/catalogues/:catalogueId" element={<Need any={["catalogue.view"]}><PartnerWorkspace area="catalogues"><CatalogueEditor /></PartnerWorkspace></Need>} />
+    <Route path="network/:tenantId/promotions/new" element={<Need any={["promo.manage"]}><PartnerWorkspace area="promotions"><PromotionEditor /></PartnerWorkspace></Need>} />
+    <Route path="network/:tenantId/promotions/:promotionId" element={<Need any={["promo.view"]}><PartnerWorkspace area="promotions"><PromotionEditor /></PartnerWorkspace></Need>} />
+    <Route path="network/:tenantId/customers/:customerId" element={<Need any={["customers.view"]}><PartnerWorkspace area="customers"><CustomerPage /></PartnerWorkspace></Need>} />
     <Route path="catalogues" element={<Need any={["catalogue.view"]}><CataloguesPage /></Need>} />
     <Route path="catalogues/plans" element={<Need any={["catalogue.view"]}><AllPlansPage /></Need>} />
     <Route path="catalogues/new" element={<Need any={["catalogue.manage"]}><CatalogueEditor /></Need>} />

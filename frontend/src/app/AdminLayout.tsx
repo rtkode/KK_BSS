@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { PartnerHeaderCrumb } from "@/modules/network/PartnerHeaderCrumb";
+import { partnerScopeOf } from "@/modules/network/scope";
 import { ArrowLeft, Check, ChevronDown, House, ChevronLeft, ChevronRight, ChevronsUpDown, CircleHelp, CornerDownLeft, ExternalLink, Eye, KeyRound, Languages, LayoutDashboard, LogOut, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen, Palette, Search, ShieldAlert, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -457,7 +459,7 @@ function HeaderBar({ me, account, onSignOut, onSearch, onMenu }: { me: Me; accou
             <>
               <Link to={here.item.to} className="truncate text-slate-500 hover:text-slate-900">{here.item.label}</Link>
               <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300" />
-              <span className="truncate font-medium text-slate-900">{t("layout.details")}</span>
+              {partnerScopeOf(pathname) ? <PartnerHeaderCrumb pathname={pathname} /> : <span className="truncate font-medium text-slate-900">{t("layout.details")}</span>}
             </>
           ) : (
             <span className="truncate font-medium text-slate-900">{here?.item.label ?? t("layout.dashboard")}</span>

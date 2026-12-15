@@ -1,4 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
+import { useAccountLinks } from "@/modules/network/scope";
 import {
   ArrowDownLeft, ArrowRight, ArrowUpRight, CircleAlert, CircleCheck, Coins, CreditCard, Download, Gift, Plus, Search, ShoppingBag, Sparkles, Trash2, Upload, Users, Wallet,
 } from "lucide-react";
@@ -453,6 +454,7 @@ function Toggle({ on, onChange, label, disabled }: { on: boolean; onChange: (v: 
 
 function WalletsCard({ tenantId, s }: { tenantId: string; s: TokenSettingsOut }) {
   const t = useT();
+  const links = useAccountLinks();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const q = useTokenWallets(tenantId, search, page);
@@ -484,7 +486,7 @@ function WalletsCard({ tenantId, s }: { tenantId: string; s: TokenSettingsOut })
               {rows.map((w) => (
                 <tr key={w.customer_id}>
                   <td className="px-6 py-2.5">
-                    <Link to={`/customers/${w.customer_id}`} className="font-medium text-slate-900 hover:text-brand">{w.name}</Link>
+                    <Link to={links.customer(w.customer_id)} className="font-medium text-slate-900 hover:text-brand">{w.name}</Link>
                     <div className="text-xs text-slate-500">{w.email}{w.frozen && <span className="ml-1.5 rounded bg-red-50 px-1 py-0.5 text-[10px] font-medium text-red-700">{t("tokens.wallets.frozen")}</span>}</div>
                   </td>
                   <td className="px-3 py-2.5 text-right">
@@ -526,6 +528,7 @@ export function EntryTokens({ e, symbol }: { e: Pick<TokenEntry, "tokens">; symb
 
 function ActivityCard({ tenantId, d }: { tenantId: string; d: AccountTokens }) {
   const t = useT();
+  const links = useAccountLinks();
   const s = d.settings;
   return (
     <div className="space-y-5">
@@ -550,7 +553,7 @@ function ActivityCard({ tenantId, d }: { tenantId: string; d: AccountTokens }) {
                 {d.entries.map((e) => (
                   <tr key={e.id}>
                     <td className="px-6 py-2.5 text-xs text-slate-500">{fmtDate(e.created_at)}</td>
-                    <td className="px-3 py-2.5"><Link to={`/customers/${e.customer_id}`} className="text-slate-800 hover:text-brand">{e.customer_email}</Link></td>
+                    <td className="px-3 py-2.5"><Link to={links.customer(e.customer_id)} className="text-slate-800 hover:text-brand">{e.customer_email}</Link></td>
                     <td className="px-3 py-2.5">
                       <KindChip kind={e.kind} />
                       <span className="ml-2 text-slate-700">{e.description}</span>

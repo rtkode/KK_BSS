@@ -1,4 +1,5 @@
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
+import { useAccountLinks, usePartnerScope } from "@/modules/network/scope";
 import {
   AlertTriangle, ArrowLeft, ArrowRight, Check as CheckIcon, Copy, Heart, ImageOff, Infinity as InfinityIcon, MessageSquare, Phone, PhoneIncoming, Plus, RefreshCw, Rocket, Save,
   Search, Skull, Star, Trash2, Wand2, Wifi, X,
@@ -97,7 +98,8 @@ export function CatalogueEditor() {
   const [params] = useSearchParams();
   const isNew = !catalogueId;
   const one = useCatalogue(catalogueId);
-  const tenantId = isNew ? params.get("tenant") ?? undefined : one.data?.tenant_id;
+  const scope = usePartnerScope();
+  const tenantId = isNew ? scope?.tenantId ?? params.get("tenant") ?? undefined : one.data?.tenant_id;
   const list = useCatalogues(tenantId);
 
   if ((!isNew && one.isPending) || list.isPending) return <Spinner />;
@@ -114,6 +116,7 @@ export function CatalogueEditor() {
 function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: CatalogueDetail; ctx: NonNullable<ReturnType<typeof useCatalogues>["data"]> }) {
   const t = useT();
   const nav = useNavigate();
+  const links = useAccountLinks();
   const qc = useQueryClient();
   const names = useGeoNames();
   const initial = useMemo(() => (detail ? fromDetail(detail) : { form: blankForm(ctx.suppliers.find((x) => x.can_use)?.id ?? null), rows: [] as Row[] }), [detail, ctx]);
@@ -255,7 +258,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
     qc.setQueryData(catKeys.one(c.id), c);
     setDirty(false);
     setError(null);
-    if (!detail) nav(`/catalogues/${c.id}?step=${at ?? step}`, { replace: true });
+    if (!detail) nav(links.catalogue(c.id, at ?? step), { replace: true });
     else { const next = fromDetail(c); setForm(next.form); setRows(next.rows); }
   };
   const conflict = (e: Error) => {
@@ -313,7 +316,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
   });
   const copy = useMutation({
     mutationFn: () => call(api.POST("/api/v1/catalogues/{catalogue_id}/copy", { params: { path: { catalogue_id: detail!.id } } })),
-    onSuccess: (c) => { void qc.invalidateQueries({ queryKey: catKeys.all }); nav(`/catalogues/${c.id}?step=${LAST}`); }, onError: fail,
+    onSuccess: (c) => { void qc.invalidateQueries({ queryKey: catKeys.all }); nav(links.catalogue(c.id, LAST)); }, onError: fail,
   });
   const kill = useMutation({
     mutationFn: (typed: string) => call(api.POST("/api/v1/catalogues/{catalogue_id}/kill", { params: { path: { catalogue_id: detail!.id } }, body: { name: typed, authorised: true } })),
@@ -321,7 +324,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
   });
   const remove = useMutation({
     mutationFn: () => call(api.DELETE("/api/v1/catalogues/{catalogue_id}", { params: { path: { catalogue_id: detail!.id } } })),
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: catKeys.all }); nav(`/catalogues?tenant=${tenantId}`); }, onError: fail,
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: catKeys.all }); nav(links.catalogues(tenantId)); }, onError: fail,
   });
 
   // sizes in GB; null = unlimited data (priced on UNLIMITED_GB_PER_DAY for each day).
@@ -437,7 +440,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: Catalogu
   return (
     <ZonesContext.Provider value={zones}>
     <div className="min-w-0">
-      <Link to={`/catalogues?tenant=${tenantId}`} className="mb-3 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800">
+      <Link to={links.catalogues(tenantId)} className="mb-3 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800">
         <ArrowLeft className="size-4" />{t("catalogues.editor.back", { name: ctx.account.name })}
       </Link>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">

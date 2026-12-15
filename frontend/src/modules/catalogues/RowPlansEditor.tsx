@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAccountLinks } from "@/modules/network/scope";
 import { ExternalLink, Pencil, RotateCcw, Save, ShieldCheck, Trash2, Undo2, Wifi } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -28,6 +29,7 @@ export function RowPlansEditor({ row, tenantId, currency, manage, onClose }: {
   row: EditRow; tenantId: string; currency: string | null; manage: boolean; onClose: () => void;
 }) {
   const t = useT();
+  const links = useAccountLinks();
   const qc = useQueryClient();
   const cur = currency ?? "";
   const [edits, setEdits] = useState<Record<string, Change>>({});
@@ -100,7 +102,7 @@ export function RowPlansEditor({ row, tenantId, currency, manage, onClose }: {
               {t(row.iso ? "catalogues.views.ratePerGb" : "catalogues.views.avgPerGb")}: <b className="tabular-nums text-slate-900">{row.rate != null ? money(row.rate, cur) : "—"}</b>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Link to={`/catalogues/${row.catalogueId}`} className="inline-flex items-center gap-1 font-medium text-slate-900 hover:text-brand">
+              <Link to={links.catalogue(row.catalogueId)} className="inline-flex items-center gap-1 font-medium text-slate-900 hover:text-brand">
                 {row.catalogue}<ExternalLink className="size-3.5" />
               </Link>
               <CatalogueStatus status={row.status} />

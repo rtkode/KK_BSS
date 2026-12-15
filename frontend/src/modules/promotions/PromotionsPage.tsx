@@ -1,4 +1,5 @@
 import { ArrowRight, CalendarClock, CircleAlert, Plus, Radio, Search, Ticket, TicketPercent } from "lucide-react";
+import { useAccountLinks } from "@/modules/network/scope";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/app/AdminLayout";
@@ -112,6 +113,7 @@ const ENDED: PromoState[] = ["expired", "used_up", "archived", "paused"];
 /** One account's promotions (also the Promotions tab on a partner). */
 export function AccountPromotions({ tenantId }: { tenantId: string }) {
   const t = useT();
+  const links = useAccountLinks();
   const nav = useNavigate();
   const q = usePromotions(tenantId);
   const [search, setSearch] = useState("");
@@ -127,7 +129,7 @@ export function AccountPromotions({ tenantId }: { tenantId: string }) {
   const d = q.data;
   const onSale = d.catalogues.filter((c) => c.status === "active");
   const canCreate = d.can_manage && onSale.length > 0;
-  const newUrl = `/promotions/new?tenant=${tenantId}`;
+  const newUrl = links.newPromotion(tenantId);
   const tiles = [
     { label: t("promos.kpi.live"), value: rows.filter((p) => p.state === "live").length, icon: Radio },
     { label: t("promos.kpi.scheduled"), value: rows.filter((p) => p.state === "scheduled").length, icon: CalendarClock },
@@ -156,7 +158,7 @@ export function AccountPromotions({ tenantId }: { tenantId: string }) {
         </div>
       ) : shown.length === 0 ? <p className="py-8 text-center text-sm text-slate-500">{t("catalogues.noMatch")}</p> : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
-          {shown.map((p) => <PromoTicket key={p.id} p={p} currency={p.currency} to={`/promotions/${p.id}`} />)}
+          {shown.map((p) => <PromoTicket key={p.id} p={p} currency={p.currency} to={links.promotion(p.id)} />)}
         </div>
       )}
     </div>

@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useAccountLinks } from "@/modules/network/scope";
 import { Check as CheckIcon, Circle, Copy, ExternalLink, Eye, ImageUp, Monitor, Plus, Power, RotateCcw, Smartphone, Store, Trash2, Wand2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -205,6 +206,7 @@ export function ShopSetup({ tenantId }: { tenantId: string }) {
 /** For templates with the drag-and-drop builder: where the shop's pages are designed. */
 function BuilderCard({ s, tenantId }: { s: Storefront; tenantId: string }) {
   const t = useT();
+  const links = useAccountLinks();
   return (
     <div className="flex flex-wrap items-center gap-4 rounded-2xl bg-gradient-to-br from-brand/10 via-white to-white p-5 ring-1 ring-brand/20">
       <span className="grid size-12 place-items-center rounded-xl bg-brand text-white"><Wand2 className="size-6" /></span>
@@ -216,7 +218,7 @@ function BuilderCard({ s, tenantId }: { s: Storefront; tenantId: string }) {
           {s.builder_changed && <> · <span className="font-semibold text-amber-700">{t("builder.unpublished")}</span></>}
         </p>
       </div>
-      <Link to={`/storefronts/${tenantId}/builder`} className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:brightness-110">
+      <Link to={links.builder(tenantId)} className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:brightness-110">
         <Wand2 className="size-4" />{t("builder.open")}
       </Link>
     </div>

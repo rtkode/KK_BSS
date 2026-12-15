@@ -13,7 +13,7 @@ import {
   RotateCcw, Smartphone, Tablet, Trash2, Undo2,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api, call, type Schemas } from "@/api/client";
 import { HelpButton } from "@/modules/help/HelpCenter";
 import { useT } from "@/i18n";
@@ -35,8 +35,12 @@ type Target = { area: Area; page: number; index: number; via: "canvas" | "layers
 type Drag = { payload: Payload; x: number; y: number; target: Target | null; fromFrame?: boolean };
 const CLIP = "kk.builder.clipboard";
 
+/** Back from the builder: the shop page it was opened from (inside the partner, when it was). */
+const shopHome = (tenantId: string, fromPartner: boolean) => fromPartner ? `/network/${tenantId}?tab=storefront` : `/storefronts/${tenantId}`;
+
 export function BuilderPage() {
   const { tenantId = "" } = useParams();
+  const fromPartner = useSearchParams()[0].get("from") === "partner";
   const q = useQuery({
     queryKey: ["storefront-builder", tenantId],
     queryFn: () => call(api.GET("/api/v1/storefronts/{tenant_id}/builder", { params: { path: { tenant_id: tenantId } } })),
@@ -48,7 +52,7 @@ export function BuilderPage() {
     return (
       <div className="mx-auto max-w-xl space-y-4 p-10">
         <Alert>{q.error.message}</Alert>
-        <Link to={`/storefronts/${tenantId}`} className="text-sm font-semibold text-brand">← {t("builder.backToShop")}</Link>
+        <Link to={shopHome(tenantId, fromPartner)} className="text-sm font-semibold text-brand">← {t("builder.backToShop")}</Link>
       </div>
     );
   }
@@ -56,6 +60,7 @@ export function BuilderPage() {
 }
 
 function Editor({ data: initial }: { data: BuilderData }) {
+  const fromPartner = useSearchParams()[0].get("from") === "partner";
   const t = useT();
   const { tx } = useLabels();
   const qc = useQueryClient();
@@ -394,7 +399,7 @@ function Editor({ data: initial }: { data: BuilderData }) {
       <div className="fixed inset-0 z-40 flex flex-col bg-slate-100 text-slate-900" style={drag ? { cursor: "grabbing", userSelect: "none" } : undefined}>
         {/* top bar */}
         <header data-tour="builder-bar" className="flex h-14 flex-none items-center gap-2 border-b border-slate-200 bg-white px-3">
-          <Link to={`/storefronts/${tenantId}`} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100" title={t("builder.backToShop")}>
+          <Link to={shopHome(tenantId, fromPartner)} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100" title={t("builder.backToShop")}>
             <ArrowLeft className="size-4" /><span className="hidden max-w-[160px] truncate sm:inline">{data.shop_name}</span>
           </Link>
           <span className="mx-1 h-6 w-px bg-slate-200" />

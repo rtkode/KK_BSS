@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight, Eye, Pencil, Search, Wifi } from "lucide-react";
+import { useAccountLinks } from "@/modules/network/scope";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Schemas } from "@/api/client";
@@ -21,6 +22,7 @@ const PAGE = 25;
  *  under their own names, Custom label each label. Each row opens its catalogue. */
 export function KindViews({ tenantId, kinds }: { tenantId: string; kinds: Record<Kind, number> }) {
   const t = useT();
+  const links = useAccountLinks();
   const names = useGeoNames();
   const plans = usePlans(tenantId);
   const first = KINDS.find((k) => kinds[k] > 0) ?? "single";
@@ -90,7 +92,7 @@ export function KindViews({ tenantId, kinds }: { tenantId: string; kinds: Record
                 return (
                   <tr key={r.key} className="border-b border-slate-100 align-top last:border-0 hover:bg-slate-50/60">
                     <td className="py-2.5 pl-4 pr-2">
-                      <Link to={`/catalogues/${r.catalogueId}`} className="flex items-center gap-2 font-medium text-slate-900 hover:text-brand">
+                      <Link to={links.catalogue(r.catalogueId)} className="flex items-center gap-2 font-medium text-slate-900 hover:text-brand">
                         {r.iso && <Flag iso2={r.iso} className="h-3 w-4 shrink-0 rounded-[2px]" />}{r.name}
                       </Link>
                       {!r.iso && <span className="text-xs text-slate-500">{t("catalogues.countries", { count: r.countries.length })}</span>}
@@ -112,7 +114,7 @@ export function KindViews({ tenantId, kinds }: { tenantId: string; kinds: Record
                       <span className="mt-1 block text-[11px] text-slate-500">{t("catalogues.views.onSale", { on, total: r.plans.length })}</span>
                     </td>
                     <td className="px-2 py-2.5">
-                      <Link to={`/catalogues/${r.catalogueId}`} className="block truncate text-slate-700 hover:text-brand">{r.catalogue}</Link>
+                      <Link to={links.catalogue(r.catalogueId)} className="block truncate text-slate-700 hover:text-brand">{r.catalogue}</Link>
                       <CatalogueStatus status={r.status} />
                     </td>
                     <td className="py-2.5 pl-2 pr-4 text-right">

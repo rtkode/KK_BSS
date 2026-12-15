@@ -54,7 +54,7 @@ export const catalogues = pageTour({
 const tg = (name: string) => `[data-tour="${name}"]`;
 
 export const allPlans = pageTour({
-  id: "allPlans", module: "partners", icon: Layers, pages: ["/catalogues/plans"], need: ["catalogue.view"],
+  id: "allPlans", module: "partners", icon: Layers, pages: ["/catalogues/plans", "/network/:tenantId/catalogues/plans"], need: ["catalogue.view"],
   at: { path: "/catalogues/plans" },
   steps: [
     { id: "account", target: ACTIONS, optional: true },
@@ -66,7 +66,7 @@ export const allPlans = pageTour({
 });
 
 export const catalogueEditor = pageTour({
-  id: "catalogueEditor", module: "partners", icon: Package, pages: ["/catalogues/new", "/catalogues/:catalogueId"], need: ["catalogue.manage"], contextOnly: true,
+  id: "catalogueEditor", module: "partners", icon: Package, pages: ["/catalogues/new", "/catalogues/:catalogueId", "/network/:tenantId/catalogues/new", "/network/:tenantId/catalogues/:catalogueId"], need: ["catalogue.manage"], contextOnly: true,
   at: null,
   steps: [
     { id: "steps", target: ["main nav", "main ol"], optional: true },
@@ -85,7 +85,7 @@ export const promotions = pageTour({
 });
 
 export const promotionEditor = pageTour({
-  id: "promotionEditor", module: "partners", icon: Percent, pages: ["/promotions/new", "/promotions/:promotionId"], need: ["promo.manage"], contextOnly: true,
+  id: "promotionEditor", module: "partners", icon: Percent, pages: ["/promotions/new", "/promotions/:promotionId", "/network/:tenantId/promotions/new", "/network/:tenantId/promotions/:promotionId"], need: ["promo.manage"], contextOnly: true,
   at: null,
   steps: [
     { id: "steps", target: ["main nav", "main ol"], optional: true },
@@ -104,7 +104,7 @@ export const storefronts = pageTour({
 });
 
 export const customers = pageTour({
-  id: "customers", module: "partners", icon: Users, pages: ["/customers", "/customers/:customerId"], need: ["customers.view"],
+  id: "customers", module: "partners", icon: Users, pages: ["/customers", "/customers/:customerId", "/network/:tenantId/customers/:customerId"], need: ["customers.view"],
   at: { path: "/customers" },
   steps: [
     { id: "search", target: input("customers.search"), optional: true },

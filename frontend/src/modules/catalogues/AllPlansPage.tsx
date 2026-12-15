@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAccountLinks } from "@/modules/network/scope";
 import { ChevronRight, CircleAlert, Pencil, RotateCcw, Save, Search, Star, Trash2, Undo2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -34,9 +35,11 @@ export function usePlans(tenantId: string | undefined) {
 export function AllPlansPage() {
   const t = useT();
   const [params, setParams] = useSearchParams();
+  const links = useAccountLinks();
+  const scope = links.scope;
   const accounts = useCatalogueAccounts();
   const list = accounts.data ?? [];
-  const tenantId = params.get("tenant") ?? list.find((a) => a.own)?.id ?? list[0]?.id;
+  const tenantId = scope?.tenantId ?? params.get("tenant") ?? list.find((a) => a.own)?.id ?? list[0]?.id;
   const account = list.find((a) => a.id === tenantId);
   const plans = usePlans(tenantId);
 
@@ -44,8 +47,8 @@ export function AllPlansPage() {
   if (accounts.error) return <Alert>{accounts.error.message}</Alert>;
   return (
     <div>
-      <PageHeader refresh back={{ to: `/catalogues${tenantId ? `?tenant=${tenantId}` : ""}` }} title={t("catalogues.plans.title")} subtitle={t("catalogues.plans.subtitle")}
-        actions={list.length > 1 ? (
+      <PageHeader refresh back={scope ? { to: links.catalogues(scope.tenantId), label: t("partners.tabs.catalogues"), fixed: true } : { to: `/catalogues${tenantId ? `?tenant=${tenantId}` : ""}` }} title={t("catalogues.plans.title")} subtitle={t("catalogues.plans.subtitle")}
+        actions={list.length > 1 && !scope ? (
           <select className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm shadow-sm" aria-label={t("catalogues.account")}
             value={tenantId ?? ""} onChange={(e) => setParams({ tenant: e.target.value })}>
             {list.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
@@ -369,6 +372,7 @@ function CountryPlans({ plans, iso, cur, manage, now, edit, pick, country }: {
   pick: string | null; country: (iso: string) => string;
 }) {
   const t = useT();
+  const links = useAccountLinks();
   const [editing, setEditing] = useState<string | null>(null);
   if (!plans.length) return <p className="py-6 text-center text-sm text-slate-500">{t("catalogues.plans.noneHere")}</p>;
   return (
@@ -403,7 +407,7 @@ function CountryPlans({ plans, iso, cur, manage, now, edit, pick, country }: {
                   </div>
                 </td>
                 <td className="px-3 py-2.5">
-                  <Link to={`/catalogues/${p.catalogue_id}`} className="font-medium text-slate-900 hover:underline">{p.catalogue_name}</Link>
+                  <Link to={links.catalogue(p.catalogue_id)} className="font-medium text-slate-900 hover:underline">{p.catalogue_name}</Link>
                   <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
                     <CatalogueStatus status={p.status as "draft" | "active" | "inactive"} />
                     <span>{t(`catalogues.kind.${p.kind}`)}{wide && ` · ${areaName(p, country, t)}`}</span>

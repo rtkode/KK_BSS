@@ -4120,6 +4120,9 @@
         "welcome_failed": "See the error below, fix it, then resend."
       },
       "emailQueued": "Emailed to them now; the list below shows in a moment whether it went out. It works once, and they choose their own password when they first sign in."
+    },
+    "workspace": {
+      "crumbs": "Where you are in the partner"
     }
   },
   "dbp": {

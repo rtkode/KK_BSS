@@ -19,7 +19,7 @@ type Hub = Schemas["PartnerHub"];
 export const hubKey = (id: string) => ["partners", "hub", id] as const;
 
 export function usePartnerHub(id: string) {
-  return useQuery({ queryKey: hubKey(id), queryFn: () => call(api.GET("/api/v1/partners/{tenant_id}/hub", { params: { path: { tenant_id: id } } })) });
+  return useQuery({ queryKey: hubKey(id), enabled: !!id, queryFn: () => call(api.GET("/api/v1/partners/{tenant_id}/hub", { params: { path: { tenant_id: id } } })) });
 }
 
 /** The hub's widgets in the order they show, in three labelled rows. */
@@ -97,7 +97,7 @@ export function PartnerHub({ p, tabs, goTab }: { p: Partner; tabs: readonly stri
         return {
           value: c ? fmt.num(c.active) : "—",
           sub: c ? t("partners.hub.catalogues.sub", { total: c.total }) : t("partners.hub.loading"),
-          action: can("catalogue.manage") && p.rights.manage ? { label: t("partners.hub.catalogues.add"), to: `/catalogues/new?tenant=${p.id}` } : undefined,
+          action: can("catalogue.manage") && p.rights.manage ? { label: t("partners.hub.catalogues.add"), to: `/network/${p.id}/catalogues/new` } : undefined,
         };
       }
       case "promotions": {
@@ -105,7 +105,7 @@ export function PartnerHub({ p, tabs, goTab }: { p: Partner; tabs: readonly stri
         return {
           value: c ? fmt.num(c.active) : "—",
           sub: c ? t("partners.hub.promotions.sub", { total: c.total }) : t("partners.hub.loading"),
-          action: can("promo.manage") && p.rights.manage ? { label: t("partners.hub.promotions.add"), to: `/promotions/new?tenant=${p.id}` } : undefined,
+          action: can("promo.manage") && p.rights.manage ? { label: t("partners.hub.promotions.add"), to: `/network/${p.id}/promotions/new` } : undefined,
         };
       }
       case "storefront": {
@@ -115,7 +115,7 @@ export function PartnerHub({ p, tabs, goTab }: { p: Partner; tabs: readonly stri
           value: state,
           sub: s ? [s.domain ?? s.template ?? t("partners.hub.storefront.pick"), s.exists ? t(s.chatbot ? "partners.hub.storefront.chatOn" : "partners.hub.storefront.chatOff", { name: s.chatbot ?? "" }) : null].filter(Boolean).join(" · ") : t("partners.hub.loading"),
           warn: !!s && !s.enabled,
-          action: can("storefront.view") ? { label: t("partners.hub.storefront.edit"), to: `/storefronts/${p.id}` } : undefined,
+          action: can("storefront.view") ? { label: t("partners.hub.storefront.edit"), to: `/network/${p.id}?tab=storefront` } : undefined,
         };
       }
       case "customers": {
@@ -123,7 +123,7 @@ export function PartnerHub({ p, tabs, goTab }: { p: Partner; tabs: readonly stri
         return {
           value: c ? fmt.num(c.total) : "—",
           sub: c ? t("partners.hub.customers.sub", { active: c.active_services }) : t("partners.hub.loading"),
-          action: c?.kyc_waiting ? { label: t("partners.hub.customers.kyc", { count: c.kyc_waiting }), to: `/customers?account=${p.id}&kyc=submitted`, warn: true } : undefined,
+          action: c?.kyc_waiting ? { label: t("partners.hub.customers.kyc", { count: c.kyc_waiting }), to: `/network/${p.id}?tab=customers&kyc=submitted`, warn: true } : undefined,
         };
       }
       case "payments": {

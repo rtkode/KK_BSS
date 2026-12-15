@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAccountLinks, usePartnerScope } from "@/modules/network/scope";
 import {
   AlertTriangle, ArrowLeft, ArrowRight, Check as CheckIcon, ChevronDown, CircleCheck, CircleX, Copy, Download, FlaskConical, Pause, Play, Plus, Rocket,
   Save, Square, Trash2, Wand2,
@@ -77,7 +78,8 @@ export function PromotionEditor() {
   const [params] = useSearchParams();
   const isNew = !promotionId;
   const one = usePromotion(promotionId);
-  const tenantId = isNew ? params.get("tenant") ?? undefined : one.data?.tenant_id;
+  const scope = usePartnerScope();
+  const tenantId = isNew ? scope?.tenantId ?? params.get("tenant") ?? undefined : one.data?.tenant_id;
   const list = usePromotions(tenantId);
 
   if ((!isNew && one.isPending) || list.isPending) return <Spinner />;
@@ -90,6 +92,7 @@ export function PromotionEditor() {
 function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: PromoDetail; ctx: PromotionsOut }) {
   const t = useT();
   const nav = useNavigate();
+  const links = useAccountLinks();
   const qc = useQueryClient();
   const [params] = useSearchParams();
   const [form, setForm] = useState<Form>(() => (detail ? fromDetail(detail) : blank()));
@@ -143,7 +146,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: PromoDet
     qc.setQueryData(promoKeys.one(p.id), p);
     setDirty(false);
     setError(null);
-    if (!detail) nav(`/promotions/${p.id}?step=${at ?? step}`, { replace: true });
+    if (!detail) nav(links.promotion(p.id, at ?? step), { replace: true });
     else setForm(fromDetail(p));
   };
   const fail = (e: Error) => setError(e.message);
@@ -170,11 +173,11 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: PromoDet
   });
   const copy = useMutation({
     mutationFn: () => call(api.POST("/api/v1/promotions/{promotion_id}/copy", { params: { path: { promotion_id: detail!.id } } })),
-    onSuccess: (p) => { void qc.invalidateQueries({ queryKey: promoKeys.all }); nav(`/promotions/${p.id}?step=0`); }, onError: fail,
+    onSuccess: (p) => { void qc.invalidateQueries({ queryKey: promoKeys.all }); nav(links.promotion(p.id, 0)); }, onError: fail,
   });
   const remove = useMutation({
     mutationFn: () => call(api.DELETE("/api/v1/promotions/{promotion_id}", { params: { path: { promotion_id: detail!.id } } })),
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: promoKeys.all }); nav(`/promotions?tenant=${tenantId}`); }, onError: fail,
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: promoKeys.all }); nav(links.promotions(tenantId)); }, onError: fail,
   });
 
   // What each step needs before the next one makes sense.
@@ -230,7 +233,7 @@ function Editor({ tenantId, detail, ctx }: { tenantId: string; detail?: PromoDet
 
   return (
     <div className="min-w-0">
-      <Link to={`/promotions?tenant=${tenantId}`} className="mb-3 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800">
+      <Link to={links.promotions(tenantId)} className="mb-3 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800">
         <ArrowLeft className="size-4" />{t("promos.editor.back", { name: ctx.account.name })}
       </Link>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">

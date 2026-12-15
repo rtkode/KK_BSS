@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useAccountLinks } from "@/modules/network/scope";
 import { Ban, Eye, Pencil, ShieldCheck, ShieldX } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -17,17 +18,20 @@ export function CustomerPage() {
   const t = useT();
   const { customerId = "" } = useParams();
   const q = useCustomer(customerId);
+  const links = useAccountLinks();
+  const scope = links.scope;
+  const back = scope ? links.customers(scope.tenantId) : "/customers";
   const me = useMe().data;
   const canManage = !!me?.permissions.includes("customers.manage");
   const [editing, setEditing] = useState(false);
   const c = q.data;
   return (
     <div>
-      <PageHeader refresh title={c ? [c.title, c.first_name, c.last_name].filter(Boolean).join(" ") || c.email : t("customers.title")}
+      <PageHeader refresh back={scope ? { to: back, label: t("partners.tabs.customers"), fixed: true } : undefined} title={c ? [c.title, c.first_name, c.last_name].filter(Boolean).join(" ") || c.email : t("customers.title")}
         subtitle={c ? `${c.email} · ${c.tenant_name}` : undefined}
         actions={<div className="flex items-center gap-3">
           {c && canManage && <Button variant="secondary" onClick={() => setEditing(true)}><Pencil className="size-4" />{t("customers.edit")}</Button>}
-          <Link to="/customers" className="text-sm font-medium text-slate-600 hover:text-slate-900">{t("customers.back")}</Link>
+          <Link to={back} className="text-sm font-medium text-slate-600 hover:text-slate-900">{t("customers.back")}</Link>
         </div>} />
       {q.isPending ? <Spinner /> : q.error ? <Alert>{q.error.message}</Alert> : c && (
         <div className="space-y-5">

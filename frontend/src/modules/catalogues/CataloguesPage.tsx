@@ -1,4 +1,5 @@
 import { ArrowRight, CircleAlert, Heart, Layers, Package, Plus, Search, Skull, Star, TrendingDown, Users } from "lucide-react";
+import { useAccountLinks } from "@/modules/network/scope";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/app/AdminLayout";
@@ -148,6 +149,7 @@ function PartnerWidget({ a, open, add }: { a: AccountRow; open: () => void; add?
 
 export function AccountCatalogues({ tenantId, embedded }: { tenantId: string; embedded?: boolean }) {
   const t = useT();
+  const links = useAccountLinks();
   const nav = useNavigate();
   const q = useCatalogues(tenantId);
   const [params, setParams] = useSearchParams();
@@ -172,7 +174,7 @@ export function AccountCatalogues({ tenantId, embedded }: { tenantId: string; em
   if (q.error) return <Alert>{q.error.message}</Alert>;
   const d = q.data;
   const canCreate = d.can_manage && !!d.rate_card;
-  const newUrl = `/catalogues/new?tenant=${tenantId}`;
+  const newUrl = links.newCatalogue(tenantId);
   const cats = d.catalogues;
   const tiles = [
     { label: t("catalogues.kpi.catalogues"), value: cats.length, icon: Layers },
@@ -245,7 +247,7 @@ export function AccountCatalogues({ tenantId, embedded }: { tenantId: string; em
             <Layers className="size-4" />{t(showCards ? "catalogues.views.hideCards" : "catalogues.views.showCards", { count: cats.length })}
           </Button>
         )}
-        {cats.length > 0 && <Button variant="secondary" onClick={() => nav(`/catalogues/plans?tenant=${tenantId}`)}><Layers className="size-4" />{t("catalogues.plans.title")}</Button>}
+        {cats.length > 0 && <Button variant="secondary" onClick={() => nav(links.plans(tenantId))}><Layers className="size-4" />{t("catalogues.plans.title")}</Button>}
         {canCreate && <Button variant={cats.length ? "secondary" : "primary"} onClick={() => nav(newUrl)}><Plus className="size-4" />{t("catalogues.new")}</Button>}
       </div>
       {showCards && <div className="flex flex-wrap items-center gap-3">
@@ -315,11 +317,12 @@ export function Segmented<T extends string>({ value, onChange, options, size = "
 
 function CatalogueTile({ c }: { c: CatalogueSummary }) {
   const t = useT();
+  const links = useAccountLinks();
   const killed = c.status === "killed";
   const Icon = catIcon(c.icon);
   const flags = c.countries.slice(0, 8);
   return (
-    <Link to={`/catalogues/${c.id}`} className={cx("group flex flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/80 transition hover:-translate-y-0.5 hover:shadow-lg hover:ring-slate-300", killed && "opacity-90 grayscale-[60%]")}>
+    <Link to={links.catalogue(c.id)} className={cx("group flex flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/80 transition hover:-translate-y-0.5 hover:shadow-lg hover:ring-slate-300", killed && "opacity-90 grayscale-[60%]")}>
       <div className="relative h-28 bg-gradient-to-br from-brand/15 via-slate-100 to-white">
         {c.image_url && <img src={c.image_url} alt="" className="absolute inset-0 size-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />}
         <div className="absolute inset-0 bg-gradient-to-t from-black/35 to-transparent" />

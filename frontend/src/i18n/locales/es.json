@@ -4395,6 +4395,9 @@
         "welcome_failed": "Mira el error abajo, corrígelo y vuelve a enviar."
       },
       "emailQueued": "Enviada por correo ahora; la lista muestra en un momento si salió. Sirve una vez y elegirán su propia contraseña al iniciar sesión."
+    },
+    "workspace": {
+      "crumbs": "Dónde estás dentro del socio"
     }
   },
   "dbp": {

@@ -283,7 +283,7 @@ export function PartnerRateCardPage() {
 
   return (
     <>
-      <PageHeader back={{ to: `/network/${tenantId}?tab=rates`, label: p?.name }}
+      <PageHeader back={{ to: `/network/${tenantId}?tab=rates`, label: t("partners.tabs.rates"), fixed: true }}
         title={`${t("prates.editor.title")} v${c.version}${c.name ? ` · ${c.name}` : ""}`}
         subtitle={t("prates.editor.subtitle", { partner: p?.name ?? "", currency: c.currency, date: c.costs_on ?? "—" })}
         actions={

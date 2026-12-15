@@ -1,4 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
+import { useAccountLinks } from "@/modules/network/scope";
 import { CircleAlert, IdCard, Mail, Search, Smartphone, Users } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -89,7 +90,9 @@ export function AccountCustomers({ tenantId }: { tenantId: string }) {
   const accounts = useCustomerAccounts();
   const a = accounts.data?.find((x) => x.id === tenantId);
   const [tab, setTab] = useState<Tab>("customers");
-  const [kyc, setKyc] = useState("");
+  const [params] = useSearchParams();
+  const links = useAccountLinks();
+  const [kyc, setKyc] = useState(() => params.get("kyc") ?? "");
   const [status, setStatus] = useState("");
   const canShops = !!me?.permissions.includes("storefront.view");
   return (
@@ -113,7 +116,7 @@ export function AccountCustomers({ tenantId }: { tenantId: string }) {
           ))}
         </div>
         {canShops && (
-          <Link to={`/storefronts/${tenantId}?section=customer-data`} className="ml-auto text-sm font-medium text-brand hover:underline">
+          <Link to={links.storefront(tenantId, "customer-data")} className="ml-auto text-sm font-medium text-brand hover:underline">
             {t("customers.dataSettingsLink")}
           </Link>
         )}
@@ -157,6 +160,7 @@ function useDebounced(v: string) {
 
 function CustomersTab({ tenant, kyc, setKyc }: { tenant: string; kyc: string; setKyc: (v: string) => void }) {
   const t = useT();
+  const links = useAccountLinks();
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const dq = useDebounced(q);
@@ -190,7 +194,7 @@ function CustomersTab({ tenant, kyc, setKyc }: { tenant: string; kyc: string; se
               : d!.items.map((c) => (
                 <tr key={c.id} className="hover:bg-slate-50">
                   <td className="px-4 py-2.5">
-                    <Link to={`/customers/${c.id}`} className="font-medium text-slate-900 hover:text-brand">{c.name}</Link>
+                    <Link to={links.customer(c.id)} className="font-medium text-slate-900 hover:text-brand">{c.name}</Link>
                     <div className="text-xs text-slate-500">{c.email}{c.status === "blocked" && <> · <span className="text-red-600">{t("customers.blocked")}</span></>}</div>
                   </td>
                   <td className="px-4 py-2.5 text-slate-600">{c.tenant_name}</td>
@@ -238,6 +242,7 @@ function ServicesTab({ tenant, status, setStatus }: { tenant: string; status: st
 
 export function ServiceTable({ rows, loading, error, showCustomer }: { rows?: Service[]; loading?: boolean; error?: string; showCustomer?: boolean }) {
   const t = useT();
+  const links = useAccountLinks();
   const me = useMe().data;
   const canManage = !!me?.permissions.includes("customers.manage");
   const changed = useCustomersChanged();
@@ -276,7 +281,7 @@ export function ServiceTable({ rows, loading, error, showCustomer }: { rows?: Se
                 <tr key={s.id} className="align-top hover:bg-slate-50">
                   {showCustomer && (
                     <td className="px-4 py-2.5">
-                      <Link to={`/customers/${s.customer_id}`} className="font-medium text-slate-900 hover:text-brand">{s.customer_name}</Link>
+                      <Link to={links.customer(s.customer_id)} className="font-medium text-slate-900 hover:text-brand">{s.customer_name}</Link>
                       <div className="text-xs text-slate-500">{s.tenant_name}</div>
                     </td>
                   )}

@@ -103,11 +103,17 @@ export function useBackTrail() {
 }
 
 /** Where the back button of the page on screen leads, if anywhere. */
-function useBackTarget(fallback?: { to: string; label?: string }) {
+function useBackTarget(fallback?: BackFallback) {
   const location = useLocation();
   useSyncExternalStore(subscribe, () => version);
   const trail = readTrail(location.key);
   const nav = useNav();
+  if (fallback?.fixed && fallback.to !== pathOf(location)) {
+    // A page with a fixed place (inside a partner): always one level up. Step back through the
+    // history only when that is where the user came from, so the page returns as it was left.
+    const label = fallback.label ?? nav.find(fallback.to.split(/[?#]/)[0] ?? "/")?.item.label ?? null;
+    return { to: fallback.to, idx: trail?.to === fallback.to ? trail.idx : null, title: label };
+  }
   if (trail) {
     const path = trail.to.split(/[?#]/)[0] ?? "/";
     return { ...trail, title: trail.title ?? nav.find(path)?.item.label ?? null };
@@ -118,7 +124,8 @@ function useBackTarget(fallback?: { to: string; label?: string }) {
   return null;
 }
 
-export type BackFallback = { to: string; label?: string };
+/** `fixed`: always lead here, whatever page the user came from (pages inside a partner). */
+export type BackFallback = { to: string; label?: string; fixed?: boolean };
 
 export function BackButton({ fallback, className }: { fallback?: BackFallback; className?: string }) {
   const t = useT();
