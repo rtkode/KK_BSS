@@ -111,7 +111,7 @@ MODULES: tuple[ModuleDef, ...] = (
     ),
     ModuleDef(
         "notifications",
-        "Campaigns",
+        "Marketing",
         "Marketing contacts, email templates with approval, scheduled campaigns and their results",
         False,
         150,
@@ -604,6 +604,9 @@ _PARTNER_ADMIN = (
 # Someone who only solves customer complaints: the ticket workspace and nothing else.
 _SUPPORT_AGENT = ("tickets.view", "tickets.work")
 
+# Marketing people: the Marketing section (contacts, email templates, campaigns) and nothing else.
+_MARKETING = ("campaigns.view", "campaigns.contacts", "campaigns.manage")
+
 ROLES: tuple[RoleDef, ...] = (
     RoleDef(
         SUPER_ADMIN_ROLE,
@@ -679,6 +682,27 @@ ROLES: tuple[RoleDef, ...] = (
         "Runs customer support: all tickets, escalations, categories and time limits, reports",
         ("tickets.view", "tickets.work", "tickets.manage", "service.view", "service.agent"),
         ("platform", "partner", "reseller"),
+    ),
+    RoleDef(
+        "marketing_manager",
+        "Marketing manager",
+        "Runs marketing: contacts, email templates and campaigns, and approves templates",
+        (*_MARKETING, "campaigns.approve"),
+        ("platform", "partner"),
+    ),
+    RoleDef(
+        "marketing_user",
+        "Marketing",
+        "Works on marketing: contacts, email templates and campaigns (templates need approval)",
+        _MARKETING,
+        ("platform", "partner"),
+    ),
+    RoleDef(
+        "marketing_viewer",
+        "Marketing viewer",
+        "Read-only: sees marketing contacts, email templates, campaigns and their results",
+        ("campaigns.view",),
+        ("platform", "partner"),
     ),
 )
 

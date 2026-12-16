@@ -590,8 +590,8 @@
         "description": "Clientes de la tienda, sus datos y verificaciones de identidad, sus eSIM y servicios"
       },
       "notifications": {
-        "name": "Notificaciones",
-        "description": "Campañas push y por correo"
+        "name": "Marketing",
+        "description": "Contactos de marketing, plantillas de correo con aprobación, campañas programadas y sus resultados"
       },
       "reporting": {
         "name": "Informes y análisis",
@@ -684,6 +684,18 @@
       "reseller_admin": {
         "name": "Administrador de revendedor",
         "description": "Gestiona una cuenta de revendedor: usuarios, marca y claves de API"
+      },
+      "marketing_manager": {
+        "name": "Responsable de marketing",
+        "description": "Dirige el marketing: contactos, plantillas de correo y campañas, y aprueba plantillas"
+      },
+      "marketing_user": {
+        "name": "Marketing",
+        "description": "Trabaja en marketing: contactos, plantillas de correo y campañas (las plantillas necesitan aprobación)"
+      },
+      "marketing_viewer": {
+        "name": "Lector de marketing",
+        "description": "Solo lectura: ve contactos de marketing, plantillas de correo, campañas y sus resultados"
       }
     },
     "tenantTypes": {

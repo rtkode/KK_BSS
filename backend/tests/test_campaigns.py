@@ -595,3 +595,46 @@ def test_import_splits_full_names_and_takes_big_files(admin: Session) -> None:
     assert (c["first_name"], c["last_name"]) == ("Rajiv Kumar", "Tomer")
     k = acme.get(f"{API}/contacts", params={"q": "kept@"}).json()["items"][0]
     assert (k["first_name"], k["last_name"]) == ("Kept", None)
+
+
+def test_marketing_roles_give_only_the_marketing_section(admin: Session) -> None:
+    from tests.conftest import sign_in_new_user
+
+    pid, acme = partner_with_admin(admin, "Acme")
+    _enable(admin, pid)
+
+    def user(boss: Session, tenant_id: str | None, email: str, key: str) -> Session:
+        params = {"tenant_id": tenant_id} if tenant_id else {}
+        roles = boss.get("/api/v1/roles", params=params).json()
+        role = next(r for r in roles if r["key"] == key)
+        assert role["grantable"], role
+        body: dict[str, Any] = {
+            "email": email,
+            "full_name": "Mia Marketing",
+            "role_ids": [role["id"]],
+        }
+        if tenant_id:
+            body["tenant_id"] = tenant_id
+        r = boss.post("/api/v1/users", json=body)
+        assert r.status_code == 201, r.text
+        return sign_in_new_user(boss.client, email, r.json()["temporary_password"])
+
+    # A partner's marketing person: the Marketing pages and nothing else.
+    mia = user(acme, pid, "mia@acme.example.com", "marketing_user")
+    pages = {p["route_path"] for m in mia.get("/api/v1/menu").json() for p in m["pages"]}
+    assert pages - {"/settings"} and all(
+        p.startswith(("/campaigns", "/marketing")) for p in pages - {"/settings"}
+    ), pages
+    assert mia.get(f"{API}/contacts").status_code == 200
+    assert mia.get("/api/v1/customers").status_code == 403
+    assert mia.get("/api/v1/users").status_code == 403
+
+    # The platform can make one too; the manager role also approves templates.
+    boss = user(admin, None, "lea@platform.example.com", "marketing_manager")
+    perms = set(boss.get("/api/v1/auth/me").json()["permissions"])
+    assert perms == {
+        "campaigns.view",
+        "campaigns.contacts",
+        "campaigns.manage",
+        "campaigns.approve",
+    }

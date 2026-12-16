@@ -590,8 +590,8 @@
         "description": "Shop customers, their data and identity checks, their eSIMs and services"
       },
       "notifications": {
-        "name": "Notifications",
-        "description": "Push and email campaigns"
+        "name": "Marketing",
+        "description": "Marketing contacts, email templates with approval, scheduled campaigns and their results"
       },
       "reporting": {
         "name": "Reports and analytics",
@@ -684,6 +684,18 @@
       "reseller_admin": {
         "name": "Reseller admin",
         "description": "Runs a reseller account: users, branding and API keys"
+      },
+      "marketing_manager": {
+        "name": "Marketing manager",
+        "description": "Runs marketing: contacts, email templates and campaigns, and approves templates"
+      },
+      "marketing_user": {
+        "name": "Marketing",
+        "description": "Works on marketing: contacts, email templates and campaigns (templates need approval)"
+      },
+      "marketing_viewer": {
+        "name": "Marketing viewer",
+        "description": "Read-only: sees marketing contacts, email templates, campaigns and their results"
       }
     },
     "tenantTypes": {
