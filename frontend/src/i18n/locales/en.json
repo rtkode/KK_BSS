@@ -1827,7 +1827,8 @@
       "group": {
         "master": "Master",
         "suppliers": "Suppliers",
-        "s2p": "SIM service providers"
+        "s2p": "SIM service providers",
+        "partners": "Partners"
       },
       "kpi": {
         "withRates": "With a rate card",
@@ -2770,6 +2771,40 @@
       "links": "API links",
       "noLinks": "None set up",
       "stockCol": "Available"
+    },
+    "partnerCards": {
+      "k": {
+        "active": "Partners with an active card",
+        "of": "of {count} partners",
+        "draft": "Draft only",
+        "none": "No card yet",
+        "moved": "Costs moved"
+      },
+      "search": "Search partner or supplier",
+      "empty": "No partners below you yet.",
+      "group": {
+        "active": "Active cards",
+        "draft": "Drafts, not in use yet",
+        "none": "Partners without a card"
+      },
+      "under": "under {name}",
+      "status": {
+        "active": "Active",
+        "draft": "Draft"
+      },
+      "noCard": "No card",
+      "countries": "countries",
+      "lines": "{count} lines",
+      "markup": "avg markup",
+      "svc": {
+        "data": "Data",
+        "voice": "Voice",
+        "sms": "SMS"
+      },
+      "noCardText": "This partner can't sell until it has a rate card.",
+      "moved": "{count} costs moved",
+      "below": "{count} below cost",
+      "build": "Build a card"
     }
   },
   "inventory": {

@@ -51,6 +51,7 @@ from app.services import charges as chg
 from app.services import partner_rates as pr
 from app.services import roamability_catalogue as roam
 from app.services import supplier_rates as svc
+from app.services.tenancy import visible_tenant_ids
 
 router = APIRouter(prefix="/partners", tags=["partner rates"])
 
@@ -427,6 +428,88 @@ def _known_countries(db: Session, iso: set[str]) -> set[str]:
 
 
 # ---------------------------------------------------------------- list and sources
+
+
+class OverviewCard(BaseModel):
+    """A partner's rate card at a glance: what it covers and what it sells."""
+
+    id: str
+    version: int
+    name: str | None
+    status: str
+    currency: str
+    supplier_names: list[str]
+    activated_at: datetime | None
+    created_at: datetime
+    countries: int
+    lines: int
+    # Lines with a selling price for each service.
+    data: int
+    sms: int
+    voice: int
+    avg_markup: float | None
+    below_cost: int
+    cost_changes: int = 0
+
+
+class OverviewPartner(BaseModel):
+    tenant_id: uuid.UUID
+    name: str
+    type: str
+    status: str
+    parent_name: str | None
+    # The card in force; else the newest draft; None when the partner has no card yet.
+    card: OverviewCard | None
+    drafts: int
+    versions: int
+
+
+def _overview_card(
+    db: Session, t: Tenant, c: PartnerRateCard, names: dict[str, str]
+) -> OverviewCard:
+    h = pr.health(c.lines)
+    live = c.status == "active"
+    return OverviewCard(
+        id=c.id, version=c.version, name=c.name, status=c.status, currency=c.currency,
+        supplier_names=[names[s] for s in c.supplier_ids or [] if s in names],
+        activated_at=c.activated_at, created_at=c.created_at,
+        countries=h.countries, lines=h.lines,
+        data=sum(1 for ln in c.lines if ln.data_per_mb is not None),
+        sms=sum(1 for ln in c.lines if ln.sms is not None),
+        voice=sum(1 for ln in c.lines if ln.voice_mo is not None or ln.voice_mt is not None),
+        avg_markup=h.avg_markup, below_cost=h.below_cost,
+        cost_changes=(len(pr.drift(db, t, c, _today())) + len(chg.drift(db, t, c, _today()))
+                      + len(pr.added(db, t, c, _today()))) if live else 0,
+    )  # fmt: skip
+
+
+@router.get("/rate-card-overview", response_model=list[OverviewPartner])
+def rate_card_overview(db: DbDep, ctx: ViewCtx) -> list[OverviewPartner]:
+    """Every partner below the caller that can hold a rate card, with its card in force (or
+    newest draft). Partners with an active card come first."""
+    ids = [i for i in visible_tenant_ids(db, ctx.user.tenant_id) if i != ctx.user.tenant_id]
+    tenants = list(db.scalars(select(Tenant).where(Tenant.id.in_(ids or [uuid.uuid4()]))))
+    parent_ids = {t.parent_id for t in tenants if t.parent_id} or {uuid.uuid4()}
+    parents = {p.id: p.name for p in db.scalars(select(Tenant).where(Tenant.id.in_(parent_ids)))}
+    out: list[OverviewPartner] = []
+    for t in tenants:
+        try:
+            pr.source_kind(db, t)
+        except pr.PartnerRatesError:
+            continue  # resellers and the like: no rate card of their own
+        cards = _cards(db, t.id)
+        pick = next((c for c in cards if c.status == "active"), None) or next(
+            (c for c in cards if c.status == "draft"), None)  # fmt: skip
+        names = pr.supplier_names(db, set(pick.supplier_ids or [])) if pick else {}
+        out.append(OverviewPartner(
+            tenant_id=t.id, name=t.name, type=t.type.value, status=t.status.value,
+            parent_name=parents.get(t.parent_id) if t.parent_id else None,
+            card=_overview_card(db, t, pick, names) if pick else None,
+            drafts=sum(1 for c in cards if c.status == "draft"), versions=len(cards),
+        ))  # fmt: skip
+    rank = {"active": 0, "draft": 1}
+    out.sort(key=lambda p: (rank.get(p.card.status, 2) if p.card else 3, p.name.lower()))
+    return out
 
 
 @router.get("/{tenant_id}/rate-cards", response_model=RateCardsOut)

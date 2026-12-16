@@ -341,3 +341,21 @@ def test_partner_sees_its_own_card_prices_only(admin: Session) -> None:
     mine = r.json()["card"]
     us = next(ln for ln in mine["lines"] if ln["country_iso2"] == "US")
     assert us["rates"]["data_per_mb"] == 0.0066
+
+
+def test_rate_card_overview_puts_active_cards_first(admin: Session) -> None:
+    sid = _priced_supplier(admin)
+    nova = _partner(admin, sid)
+    zeta = _partner(admin, sid, "Zeta Travel", "ZETA")
+    alfa = _partner(admin, sid, "Alfa Roam", "ALFA")
+    _create(admin, zeta, supplier_ids=[sid], activate=True)
+    _create(admin, nova, supplier_ids=[sid])
+    r = admin.get(f"{API}/rate-card-overview")
+    assert r.status_code == 200, r.text
+    rows = r.json()
+    by = {x["tenant_id"]: x for x in rows}
+    assert [x["tenant_id"] for x in rows][:3] == [zeta, nova, alfa]
+    z = by[zeta]["card"]
+    assert z["status"] == "active" and z["countries"] > 0 and z["data"] > 0
+    assert by[nova]["card"]["status"] == "draft" and by[nova]["drafts"] == 1
+    assert by[alfa]["card"] is None

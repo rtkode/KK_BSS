@@ -7478,6 +7478,32 @@
         }
       }
     },
+    "/api/v1/partners/rate-card-overview": {
+      "get": {
+        "tags": [
+          "partner rates"
+        ],
+        "summary": "Rate Card Overview",
+        "description": "Every partner below the caller that can hold a rate card, with its card in force (or\nnewest draft). Partners with an active card come first.",
+        "operationId": "rate_card_overview_api_v1_partners_rate_card_overview_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OverviewPartner"
+                  },
+                  "type": "array",
+                  "title": "Response Rate Card Overview Api V1 Partners Rate Card Overview Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/partners/{tenant_id}/rate-cards": {
       "get": {
         "tags": [
@@ -60498,6 +60524,121 @@
         ],
         "title": "OrderOut"
       },
+      "OverviewCard": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "supplier_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Supplier Names"
+          },
+          "activated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "countries": {
+            "type": "integer",
+            "title": "Countries"
+          },
+          "lines": {
+            "type": "integer",
+            "title": "Lines"
+          },
+          "data": {
+            "type": "integer",
+            "title": "Data"
+          },
+          "sms": {
+            "type": "integer",
+            "title": "Sms"
+          },
+          "voice": {
+            "type": "integer",
+            "title": "Voice"
+          },
+          "avg_markup": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Markup"
+          },
+          "below_cost": {
+            "type": "integer",
+            "title": "Below Cost"
+          },
+          "cost_changes": {
+            "type": "integer",
+            "title": "Cost Changes",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "name",
+          "status",
+          "currency",
+          "supplier_names",
+          "activated_at",
+          "created_at",
+          "countries",
+          "lines",
+          "data",
+          "sms",
+          "voice",
+          "avg_markup",
+          "below_cost"
+        ],
+        "title": "OverviewCard",
+        "description": "A partner's rate card at a glance: what it covers and what it sells."
+      },
       "OverviewItem": {
         "properties": {
           "id": {
@@ -60624,6 +60765,68 @@
         ],
         "title": "OverviewItem",
         "description": "One supplier's rate card at a glance."
+      },
+      "OverviewPartner": {
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Tenant Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "parent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Name"
+          },
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OverviewCard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "drafts": {
+            "type": "integer",
+            "title": "Drafts"
+          },
+          "versions": {
+            "type": "integer",
+            "title": "Versions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tenant_id",
+          "name",
+          "type",
+          "status",
+          "parent_name",
+          "card",
+          "drafts",
+          "versions"
+        ],
+        "title": "OverviewPartner"
       },
       "OwnCard": {
         "properties": {

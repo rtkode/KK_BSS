@@ -2608,6 +2608,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/partners/rate-card-overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rate Card Overview
+         * @description Every partner below the caller that can hold a rate card, with its card in force (or
+         *     newest draft). Partners with an active card come first.
+         */
+        get: operations["rate_card_overview_api_v1_partners_rate_card_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partners/{tenant_id}/rate-cards": {
         parameters: {
             query?: never;
@@ -18814,6 +18835,50 @@ export interface components {
             paid_at: string | null;
         };
         /**
+         * OverviewCard
+         * @description A partner's rate card at a glance: what it covers and what it sells.
+         */
+        OverviewCard: {
+            /** Id */
+            id: string;
+            /** Version */
+            version: number;
+            /** Name */
+            name: string | null;
+            /** Status */
+            status: string;
+            /** Currency */
+            currency: string;
+            /** Supplier Names */
+            supplier_names: string[];
+            /** Activated At */
+            activated_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Countries */
+            countries: number;
+            /** Lines */
+            lines: number;
+            /** Data */
+            data: number;
+            /** Sms */
+            sms: number;
+            /** Voice */
+            voice: number;
+            /** Avg Markup */
+            avg_markup: number | null;
+            /** Below Cost */
+            below_cost: number;
+            /**
+             * Cost Changes
+             * @default 0
+             */
+            cost_changes: number;
+        };
+        /**
          * OverviewItem
          * @description One supplier's rate card at a glance.
          */
@@ -18852,6 +18917,27 @@ export interface components {
             };
             /** Updated At */
             updated_at: string | null;
+        };
+        /** OverviewPartner */
+        OverviewPartner: {
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            /** Status */
+            status: string;
+            /** Parent Name */
+            parent_name: string | null;
+            card: components["schemas"]["OverviewCard"] | null;
+            /** Drafts */
+            drafts: number;
+            /** Versions */
+            versions: number;
         };
         /** OwnCard */
         OwnCard: {
@@ -32247,6 +32333,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rate_card_overview_api_v1_partners_rate_card_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewPartner"][];
                 };
             };
         };

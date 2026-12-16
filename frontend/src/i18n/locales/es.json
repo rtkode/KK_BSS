@@ -2105,7 +2105,8 @@
       "group": {
         "master": "Maestro",
         "suppliers": "Proveedores",
-        "s2p": "Proveedores de servicios SIM"
+        "s2p": "Proveedores de servicios SIM",
+        "partners": "Socios"
       },
       "kpi": {
         "withRates": "Con tarifario",
@@ -3048,6 +3049,40 @@
       "links": "Conexiones API",
       "noLinks": "Ninguna configurada",
       "stockCol": "Disponibles"
+    },
+    "partnerCards": {
+      "k": {
+        "active": "Socios con tarifa activa",
+        "of": "de {count} socios",
+        "draft": "Solo borrador",
+        "none": "Sin tarifa",
+        "moved": "Costes cambiados"
+      },
+      "search": "Buscar socio o proveedor",
+      "empty": "Aún no hay socios por debajo de ti.",
+      "group": {
+        "active": "Tarifas activas",
+        "draft": "Borradores, aún sin uso",
+        "none": "Socios sin tarifa"
+      },
+      "under": "bajo {name}",
+      "status": {
+        "active": "Activa",
+        "draft": "Borrador"
+      },
+      "noCard": "Sin tarifa",
+      "countries": "países",
+      "lines": "{count} líneas",
+      "markup": "margen medio",
+      "svc": {
+        "data": "Datos",
+        "voice": "Voz",
+        "sms": "SMS"
+      },
+      "noCardText": "Este socio no puede vender hasta tener una tarifa.",
+      "moved": "{count} costes cambiados",
+      "below": "{count} bajo coste",
+      "build": "Crear tarifa"
     }
   },
   "inventory": {

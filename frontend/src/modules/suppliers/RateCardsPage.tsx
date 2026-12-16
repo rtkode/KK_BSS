@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, BarChart3, CalendarClock, FilePen, Layers, Network, Search, Table2, TriangleAlert } from "lucide-react";
+import { ArrowRight, BarChart3, Building2, CalendarClock, FilePen, Layers, Network, Search, Table2, TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, call, type Schemas } from "@/api/client";
@@ -9,9 +9,11 @@ import { Alert, Button, Spinner, cx } from "@/ui";
 import { StatusBadge } from "./suppliers";
 import { DownloadMenu, fmtDay, fmtRate, rateKeys, templateUrl } from "./rates";
 import { RateMaster } from "./RateMaster";
+import { PartnerCards } from "./PartnerCards";
+import { useMe } from "@/app/queries";
 
 type Item = Schemas["OverviewItem"];
-const GROUPS = ["master", "suppliers", "s2p"] as const;
+const GROUPS = ["partners", "master", "suppliers", "s2p"] as const;
 
 /**
  * Rate cards. The master (first tab): every country with every supplier's rates in it. Then
@@ -23,7 +25,11 @@ export function RateCardsPage() {
   const t = useT();
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
-  const group = GROUPS.find((g) => g === params.get("group")) ?? "master";
+  const me = useMe().data;
+  const withPartners = !!me?.permissions.includes("tenants.view");
+  const groups = GROUPS.filter((g) => g !== "partners" || withPartners);
+  // Partners first: the cards they hold, active ones on top.
+  const group = groups.find((g) => g === params.get("group")) ?? groups[0]!;
   const gapsOnly = params.get("gaps") === "1";
   const setGaps = (on: boolean) => setParams((p) => { const n = new URLSearchParams(p); if (on) n.set("gaps", "1"); else n.delete("gaps"); return n; }, { replace: true });
   const [q, setQ] = useState("");
@@ -53,23 +59,24 @@ export function RateCardsPage() {
         actions={(
           <>
             <DownloadMenu href={templateUrl} label={t("suppliers.rates.templateButton")} />
-            {group !== "s2p" && <Button variant="secondary" onClick={() => nav("/suppliers/rates/compare")}><BarChart3 className="h-4 w-4" /> {t("suppliers.rateCards.compare")}</Button>}
+            {group !== "s2p" && group !== "partners" && <Button variant="secondary" onClick={() => nav("/suppliers/rates/compare")}><BarChart3 className="h-4 w-4" /> {t("suppliers.rateCards.compare")}</Button>}
           </>
         )} />
 
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <div data-tour="ratecards-tabs" className="inline-flex rounded-xl bg-slate-100 p-1" role="tablist">
-          {GROUPS.map((g) => (
-            <button key={g} type="button" role="tab" aria-selected={group === g} onClick={() => setParams(g === "master" ? {} : { group: g }, { replace: true })}
+          {groups.map((g) => (
+            <button key={g} type="button" role="tab" aria-selected={group === g} onClick={() => setParams(g === groups[0] ? {} : { group: g }, { replace: true })}
               className={cx("inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm font-medium transition", group === g ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900")}>
               {g === "s2p" && <Layers className="h-4 w-4 text-violet-600" />}
               {g === "master" && <Table2 className="h-4 w-4 text-brand-ink" />}
+              {g === "partners" && <Building2 className="h-4 w-4 text-indigo-600" />}
               {t(`suppliers.rateCards.group.${g}`)}
-              {g !== "master" && <span className="tabular-nums text-slate-400">{g === "s2p" ? s2pCount : all.length - s2pCount}</span>}
+              {(g === "suppliers" || g === "s2p") && <span className="tabular-nums text-slate-400">{g === "s2p" ? s2pCount : all.length - s2pCount}</span>}
             </button>
           ))}
         </div>
-        {group !== "master" && <label className="relative ml-auto w-full max-w-xs">
+        {(group === "suppliers" || group === "s2p") && <label className="relative ml-auto w-full max-w-xs">
           <span className="sr-only">{t("suppliers.rateCards.search")}</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("suppliers.rateCards.search")}
@@ -78,9 +85,10 @@ export function RateCardsPage() {
       </div>
 
       {group === "master" && <RateMaster />}
-      {group !== "master" && data.isPending && <Spinner />}
-      {group !== "master" && data.error && <Alert>{data.error.message}</Alert>}
-      {group !== "master" && data.data && (
+      {group === "partners" && <PartnerCards />}
+      {(group === "suppliers" || group === "s2p") && data.isPending && <Spinner />}
+      {(group === "suppliers" || group === "s2p") && data.error && <Alert>{data.error.message}</Alert>}
+      {(group === "suppliers" || group === "s2p") && data.data && (
         <>
           <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {kpis.map((k) => {
@@ -149,7 +157,7 @@ function Tile({ item: x, onOpen }: { item: Item; onOpen: () => void }) {
         <>
           <div className="mt-4 flex items-end justify-between gap-3">
             <div>
-              <div className="text-3xl font-semibold tabular-nums leading-none text-slate-900">{x.countries}</div>
+              <div className="font-display text-[3.2rem] tabular-nums leading-none text-slate-900">{x.countries}</div>
               <div className="mt-1 text-xs text-slate-500">{t("suppliers.rateCards.countries", { count: x.countries })}{x.network_lines > 0 && ` · ${t("suppliers.rateCards.networks", { count: x.network_lines })}`}</div>
             </div>
             <div className="text-right">
