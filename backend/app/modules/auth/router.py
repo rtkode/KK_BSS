@@ -111,6 +111,12 @@ class SwitchAccountIn(BaseModel):
 DashboardStyle = Literal["ivory", "pearl", "sage", "rose", "midnight", "mono"]
 DashboardSize = Literal["full", "compact"]
 TileSize = Literal["large", "medium", "small"]
+# The super admin's dashboard: "key" (one screen of key numbers, never scrolls) or "full".
+DashboardView = Literal["key", "full"]
+# Cards of the key dashboard a person can hide.
+DashboardCard = Literal[
+    "suppliers", "inventory", "partners", "tickets", "database", "month", "payments", "log"
+]
 HomeView = Literal["full", "simple", "cockpit"]
 HOME_VIEWS = get_args(HomeView)
 # Dark themes are a personal choice only; an account's own look stays one of the light themes.
@@ -149,6 +155,10 @@ class MyAppearance(BaseModel):
     layout: HomeView | None = None
     # The simple view's tile size on the home page (None: medium).
     tile_size: TileSize | None = None
+    # The dashboard's view (None: key, the one-screen view of key numbers).
+    dashboard_view: DashboardView | None = None
+    # Key dashboard cards this person has hidden (None: none).
+    dashboard_hidden: list[DashboardCard] | None = None
 
 
 class LanguageForm(BaseModel):

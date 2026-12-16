@@ -22527,8 +22527,24 @@
           "dashboard"
         ],
         "summary": "Commerce",
-        "description": "Sales and payments at a glance; each part only with its permission.",
+        "description": "Sales and payments at a glance; each part only with its permission. window \"month\":\nthis calendar month so far (compared with as many days before it), else the last 30 days.",
         "operationId": "commerce_api_v1_dashboard_commerce_get",
+        "parameters": [
+          {
+            "name": "window",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "30d",
+                "month"
+              ],
+              "type": "string",
+              "default": "30d",
+              "title": "Window"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -22536,6 +22552,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CommerceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -54388,6 +54414,14 @@
             "type": "object",
             "title": "By Form"
           },
+          "available_by_form": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Available By Form",
+            "default": {}
+          },
           "by_source": {
             "additionalProperties": {
               "type": "integer"
@@ -59108,6 +59142,45 @@
               }
             ],
             "title": "Tile Size"
+          },
+          "dashboard_view": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "key",
+                  "full"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dashboard View"
+          },
+          "dashboard_hidden": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "suppliers",
+                    "inventory",
+                    "partners",
+                    "tickets",
+                    "database",
+                    "month",
+                    "payments",
+                    "log"
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dashboard Hidden"
           }
         },
         "type": "object",

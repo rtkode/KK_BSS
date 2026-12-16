@@ -109,6 +109,7 @@ class InventoryOut(BaseModel):
     total: int
     by_status: dict[str, int]
     by_form: dict[str, int]
+    available_by_form: dict[str, int] = {}
     by_source: dict[str, int]
     expiring: int
     added_24h: int
@@ -291,6 +292,7 @@ def _inventory(db: DbDep, ctx: SessionContext, since: datetime) -> InventoryOut:
         total=s.total,
         by_status=s.by_status,
         by_form={f: sum(v.values()) for f, v in s.by_form.items()},
+        available_by_form={f: v.get("available", 0) for f, v in s.by_form.items()},
         by_source={k: sum(v.values()) for k, v in s.by_source.items()},
         expiring=s.expiring,
         added_24h=_count(db, select(func.count()).select_from(SimCard).where(
@@ -448,7 +450,7 @@ def dashboard(db: DbDep, ctx: AdminCtx) -> DashboardOut:
                     entity_type=a.entity_type)
         for a in db.scalars(
             select(AuditLog).where(AuditLog.action.not_in(ROUTINE))
-            .order_by(AuditLog.created_at.desc()).limit(8))
+            .order_by(AuditLog.created_at.desc()).limit(10))
     ]  # fmt: skip
     return DashboardOut(
         generated_at=now,

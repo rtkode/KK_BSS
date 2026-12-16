@@ -1005,6 +1005,57 @@
         "failed": "Fallido",
         "expired": "Abandonado"
       }
+    },
+    "key": {
+      "title": "Hoy de un vistazo",
+      "updated": "Actualizado {time}",
+      "full": "Panel completo",
+      "backToKey": "Vista clave",
+      "cardsBtn": "Tarjetas",
+      "show": "Mostrar en el panel",
+      "h": {
+        "db": "Base de datos",
+        "stock": "Stock",
+        "mail": "Correo",
+        "api": "API"
+      },
+      "cards": {
+        "suppliers": "Proveedores",
+        "inventory": "Stock disponible",
+        "partners": "Socios",
+        "tickets": "Tickets abiertos",
+        "database": "Salud de la base de datos",
+        "month": "Este mes",
+        "payments": "Pagos este mes",
+        "log": "Últimos cambios"
+      },
+      "suppliersSub": "{countries} países · {networks} redes",
+      "rateGaps": "{count} huecos de tarifas",
+      "ratesOk": "Tarifas completas",
+      "stockSub": "eSIM {esim} · pSIM {psim}",
+      "lowStock": "{count} con stock bajo",
+      "activatedToday": "{count} activadas hoy",
+      "partnersSub": "{onboarding} en alta · {suspended} suspendidos",
+      "newToday": "{count} nuevos hoy",
+      "total": "{count} en total",
+      "ticketsSub": "{unassigned} sin asignar · {waiting} esperando al cliente",
+      "overdue": "{count} vencidos",
+      "onTime": "Ninguno vencido",
+      "conns": "{n} conexiones",
+      "backup": "Copia {ago}",
+      "openReports": "Informes",
+      "cost": "Coste",
+      "margin": "Margen",
+      "daily": "Ventas por día este mes",
+      "ordersMonth": "{count} pedidos este mes",
+      "today": "Hoy {amount} · {count} pedidos",
+      "paid": "Pagados",
+      "pending": "Pendientes",
+      "failed": "Fallidos",
+      "gateways": "{live} tiendas en real · {test} en prueba",
+      "noGateway": "{count} tiendas abiertas no pueden cobrar",
+      "latest": "Últimos pagos",
+      "lastN": "últimos {count}"
     }
   },
   "viewOnly": {
@@ -5053,6 +5104,18 @@
       "cockpit": {
         "name": "Cabina",
         "text": "Todo en una sola pantalla, sin desplazarse: una barra de módulos a la izquierda y una página de inicio con tus cifras, cada módulo con sus páginas y las ventas recientes."
+      }
+    },
+    "dashView": {
+      "title": "Panel",
+      "intro": "Cómo se abre tu panel. La vista clave cabe en una pantalla con las cifras que importan cada día; la completa lo muestra todo.",
+      "key": {
+        "name": "Vista clave",
+        "text": "Una pantalla, sin desplazarse: cifras clave por módulo."
+      },
+      "full": {
+        "name": "Completo",
+        "text": "Todos los gráficos y paneles, en una página más larga."
       }
     }
   },

@@ -1005,6 +1005,57 @@
         "failed": "Failed",
         "expired": "Abandoned"
       }
+    },
+    "key": {
+      "title": "Today at a glance",
+      "updated": "Updated {time}",
+      "full": "Full dashboard",
+      "backToKey": "Key view",
+      "cardsBtn": "Cards",
+      "show": "Show on the dashboard",
+      "h": {
+        "db": "Database",
+        "stock": "Stock",
+        "mail": "Mail",
+        "api": "API"
+      },
+      "cards": {
+        "suppliers": "Suppliers",
+        "inventory": "Stock available",
+        "partners": "Partners",
+        "tickets": "Open tickets",
+        "database": "Database health",
+        "month": "This month",
+        "payments": "Payments this month",
+        "log": "Latest changes"
+      },
+      "suppliersSub": "{countries} countries · {networks} networks",
+      "rateGaps": "{count} rate gaps",
+      "ratesOk": "Rates complete",
+      "stockSub": "eSIM {esim} · pSIM {psim}",
+      "lowStock": "{count} running low",
+      "activatedToday": "{count} activated today",
+      "partnersSub": "{onboarding} onboarding · {suspended} suspended",
+      "newToday": "{count} new today",
+      "total": "{count} in all",
+      "ticketsSub": "{unassigned} unassigned · {waiting} waiting on customer",
+      "overdue": "{count} overdue",
+      "onTime": "None overdue",
+      "conns": "{n} connections",
+      "backup": "Backup {ago}",
+      "openReports": "Reports",
+      "cost": "Cost",
+      "margin": "Margin",
+      "daily": "Sales per day this month",
+      "ordersMonth": "{count} orders this month",
+      "today": "Today {amount} · {count} orders",
+      "paid": "Paid",
+      "pending": "Pending",
+      "failed": "Failed",
+      "gateways": "{live} shops live · {test} on test",
+      "noGateway": "{count} open shops can't take payment",
+      "latest": "Latest payments",
+      "lastN": "last {count}"
     }
   },
   "viewOnly": {
@@ -4775,6 +4826,18 @@
       "cockpit": {
         "name": "Cockpit",
         "text": "Everything on one screen with no scrolling: a rail of modules on the left, and a home page with your numbers, every module and its pages, and recent sales."
+      }
+    },
+    "dashView": {
+      "title": "Dashboard",
+      "intro": "How your dashboard opens. The key view fits one screen with the numbers that matter each day; the full view shows everything.",
+      "key": {
+        "name": "Key view",
+        "text": "One screen, no scrolling: key numbers per module."
+      },
+      "full": {
+        "name": "Full",
+        "text": "Every chart and panel, on a longer page."
       }
     }
   },

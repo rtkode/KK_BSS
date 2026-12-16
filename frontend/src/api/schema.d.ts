@@ -7107,7 +7107,8 @@ export interface paths {
         };
         /**
          * Commerce
-         * @description Sales and payments at a glance; each part only with its permission.
+         * @description Sales and payments at a glance; each part only with its permission. window "month":
+         *     this calendar month so far (compared with as many days before it), else the last 30 days.
          */
         get: operations["commerce_api_v1_dashboard_commerce_get"];
         put?: never;
@@ -16882,6 +16883,13 @@ export interface components {
             by_form: {
                 [key: string]: number;
             };
+            /**
+             * Available By Form
+             * @default {}
+             */
+            available_by_form: {
+                [key: string]: number;
+            };
             /** By Source */
             by_source: {
                 [key: string]: number;
@@ -18374,6 +18382,10 @@ export interface components {
             layout?: ("full" | "simple" | "cockpit") | null;
             /** Tile Size */
             tile_size?: ("large" | "medium" | "small") | null;
+            /** Dashboard View */
+            dashboard_view?: ("key" | "full") | null;
+            /** Dashboard Hidden */
+            dashboard_hidden?: ("suppliers" | "inventory" | "partners" | "tickets" | "database" | "month" | "payments" | "log")[] | null;
         };
         /** NetworkForm */
         NetworkForm: {
@@ -40975,7 +40987,9 @@ export interface operations {
     };
     commerce_api_v1_dashboard_commerce_get: {
         parameters: {
-            query?: never;
+            query?: {
+                window?: "30d" | "month";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -40989,6 +41003,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CommerceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

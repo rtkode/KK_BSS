@@ -12,7 +12,8 @@ counts only, no amounts, so nothing of another account's prices shows.
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
+from typing import Literal
 
 from fastapi import APIRouter
 from pydantic import BaseModel
@@ -207,18 +208,20 @@ def _payments(db: DbDep, viewer: Tenant, tenants: dict[uuid.UUID, Tenant],
 
 
 @router.get("/commerce", response_model=CommerceOut)
-def commerce(db: DbDep, ctx: CurrentDep) -> CommerceOut:
-    """Sales and payments at a glance; each part only with its permission."""
+def commerce(db: DbDep, ctx: CurrentDep, window: Literal["30d", "month"] = "30d") -> CommerceOut:
+    """Sales and payments at a glance; each part only with its permission. window "month":
+    this calendar month so far (compared with as many days before it), else the last 30 days."""
     viewer = db.get(Tenant, ctx.user.tenant_id)
     assert viewer is not None
     end = utcnow().date()
-    start = end - timedelta(days=DAYS - 1)
+    start = end.replace(day=1) if window == "month" else end - timedelta(days=DAYS - 1)
+    since = datetime.combine(start, datetime.min.time(), tzinfo=UTC)
     want_sales = "reports.view" in ctx.permissions
     want_pay = "payments.view" in ctx.permissions
     tenants, depth = fin.scope_tenants(db, viewer.id) if want_sales or want_pay else ({}, {})
     return CommerceOut(
-        days=DAYS, start=start, end=end,
+        days=(end - start).days + 1, start=start, end=end,
         sales=_sales(db, viewer, tenants, depth, start, end) if want_sales else None,
-        payments=_payments(db, viewer, tenants, utcnow() - timedelta(days=DAYS))
+        payments=_payments(db, viewer, tenants, since)
         if want_pay else None,
     )  # fmt: skip

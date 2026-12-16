@@ -17,6 +17,7 @@ import { SizeSwitch } from "@/app/simple/SimpleHome";
 type Mine = Schemas["MyAppearance"];
 type Font = NonNullable<Mine["font_body"]>;
 type FontColor = NonNullable<Mine["font_color"]>;
+type DashView = NonNullable<Mine["dashboard_view"]>;
 
 /** Profile > My appearance: this person's own theme and fonts. Nobody else sees them. */
 export function MyAppearancePage() {
@@ -39,6 +40,7 @@ export function MyAppearancePage() {
   const [size, setSize] = useState<BannerSize | null>(null);
   const [layout, setLayout] = useState<Layout | null>(null);
   const [tileSize, setTileSize] = useState<TileSize | null>(null);
+  const [dashView, setDashView] = useState<DashView | null>(null);
   const reset = (m: Mine) => {
     setTheme(m.theme ? themeDef(m.theme).id : null);
     setFontBody(m.font_body ?? null);
@@ -51,6 +53,7 @@ export function MyAppearancePage() {
     setSize((m.dashboard_size as BannerSize | null | undefined) ?? null);
     setLayout(m.layout ?? null);
     setTileSize(m.tile_size ?? null);
+    setDashView(m.dashboard_view ?? null);
   };
   useEffect(() => { if (me && theme === undefined) reset(me.appearance ?? {}); }, [me, theme]);
 
@@ -86,9 +89,10 @@ export function MyAppearancePage() {
     || fontColor !== (saved.font_color ?? null)
     || menuColor !== (saved.menu_color ?? null) || menuWeight !== (saved.menu_weight ?? null)
     || look !== (saved.dashboard_style ?? null) || size !== (saved.dashboard_size ?? null)
-    || layout !== (saved.layout ?? null) || tileSize !== (saved.tile_size ?? null);
-  const following = theme === null && fontBody === null && fontHeading === null && fontColor === null && menuColor === null && menuWeight === null && look === null && size === null && layout === null && tileSize === null;
-  const body: Mine = { theme: theme as Mine["theme"], font_body: fontBody as Font | null, font_heading: fontHeading as Font | null, font_color: fontColor as FontColor | null, menu_color: menuColor as FontColor | null, menu_weight: menuWeight, dashboard_style: look, dashboard_size: size, layout, tile_size: tileSize };
+    || layout !== (saved.layout ?? null) || tileSize !== (saved.tile_size ?? null)
+    || dashView !== (saved.dashboard_view ?? null);
+  const following = theme === null && fontBody === null && fontHeading === null && fontColor === null && menuColor === null && menuWeight === null && look === null && size === null && layout === null && tileSize === null && dashView === null;
+  const body: Mine = { theme: theme as Mine["theme"], font_body: fontBody as Font | null, font_heading: fontHeading as Font | null, font_color: fontColor as FontColor | null, menu_color: menuColor as FontColor | null, menu_weight: menuWeight, dashboard_style: look, dashboard_size: size, layout, tile_size: tileSize, dashboard_view: dashView, dashboard_hidden: saved.dashboard_hidden ?? null };
   const bannerDefault = defaultBanner(shownTheme);
   const themeCard = (th: ThemeDef) => (
     <button key={th.id} type="button" role="radio" aria-checked={theme === th.id} onClick={() => pickTheme(th.id)}
@@ -225,6 +229,28 @@ export function MyAppearancePage() {
           </div>
         </Card>
       </div>
+      {me.tenant_type === "platform" && me.permissions.includes("platform.settings.view") && (
+        <div className="mt-6">
+          <Card title={t("myAppearance.dashView.title")}>
+            <p className="-mt-1 mb-5 text-sm text-slate-500">{t("myAppearance.dashView.intro")}</p>
+            <div role="radiogroup" aria-label={t("myAppearance.dashView.title")} className="grid gap-3 sm:grid-cols-2 lg:max-w-2xl">
+              {(["key", "full"] as const).map((id) => {
+                const on = (dashView ?? "key") === id;
+                return (
+                  <button key={id} type="button" role="radio" aria-checked={on} onClick={() => setDashView(id === "key" ? null : id)}
+                    className={cx("flex items-center gap-3 rounded-xl border bg-white p-3 text-left transition", on ? "border-brand ring-2 ring-brand/30" : "border-slate-200 hover:border-slate-300")}>
+                    <DashThumb view={id} />
+                    <span className="min-w-0">
+                      <span className="block font-medium text-slate-900">{t(`myAppearance.dashView.${id}.name`)}</span>
+                      <span className="mt-0.5 block text-xs leading-snug text-slate-500">{t(`myAppearance.dashView.${id}.text`)}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </Card>
+        </div>
+      )}
       <div className="mt-6">
         <Card title={t("myAppearance.banner")}>
           <p className="-mt-1 mb-5 text-sm text-slate-500">{t("myAppearance.bannerIntro")}</p>
@@ -263,7 +289,7 @@ export function MyAppearancePage() {
       </div>
       {!following && (
         <p className="mt-4 text-sm text-slate-500">
-          <button type="button" className="font-medium text-brand-ink hover:underline" onClick={() => { setTheme(null); setFontBody(null); setFontHeading(null); setFontColor(null); setMenuColor(null); setMenuWeight(null); setTab("light"); setLook(null); setSize(null); setLayout(null); setTileSize(null); }}>
+          <button type="button" className="font-medium text-brand-ink hover:underline" onClick={() => { setTheme(null); setFontBody(null); setFontHeading(null); setFontColor(null); setMenuColor(null); setMenuWeight(null); setTab("light"); setLook(null); setSize(null); setLayout(null); setTileSize(null); setDashView(null); }}>
             {t("myAppearance.backToDefault")}
           </button>
         </p>
@@ -312,6 +338,27 @@ function LayoutPicker({ value, onChange, accountView, locked, tileSize, onTileSi
 }
 
 /** A small painted preview of a dashboard banner look. */
+/** A tiny picture of each dashboard view: one screen of tiles, or a long page. */
+function DashThumb({ view }: { view: DashView }) {
+  return (
+    <span aria-hidden className="flex h-14 w-20 shrink-0 flex-col gap-[3px] overflow-hidden rounded-lg bg-slate-100 p-1.5 ring-1 ring-slate-200">
+      {view === "key" ? (
+        <>
+          <span className="grid h-3.5 grid-cols-5 gap-[3px]">{[0, 1, 2, 3, 4].map((i) => <span key={i} className="rounded-[2px] bg-white" />)}</span>
+          <span className="grid flex-1 grid-cols-3 gap-[3px]">{[0, 1, 2].map((i) => <span key={i} className="rounded-[2px] bg-white" />)}</span>
+        </>
+      ) : (
+        <>
+          <span className="h-4 shrink-0 rounded-[2px] bg-brand/60" />
+          <span className="grid h-2.5 shrink-0 grid-cols-6 gap-[2px]">{[0, 1, 2, 3, 4, 5].map((i) => <span key={i} className="rounded-[2px] bg-white" />)}</span>
+          <span className="h-3 shrink-0 rounded-[2px] bg-white" />
+          <span className="h-3 shrink-0 rounded-[2px] bg-white" />
+        </>
+      )}
+    </span>
+  );
+}
+
 function BannerThumb({ look }: { look: BannerStyle }) {
   return (
     <div data-look={look} className="salon relative h-24 overflow-hidden rounded-lg">

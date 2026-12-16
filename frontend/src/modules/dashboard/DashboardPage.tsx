@@ -1,6 +1,6 @@
-import { ArrowUpRight, RotateCw, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, Minimize2, RotateCw, type LucideIcon } from "lucide-react";
 import { useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { type Me } from "@/api/client";
 import { useNav } from "@/app/nav";
 import { RefreshButton } from "@/app/RefreshButton";
@@ -11,6 +11,7 @@ import { cx } from "@/ui";
 import { AutomationPanel } from "@/modules/automation/AutomationPanel";
 import { CommerceSection } from "./CommerceSection";
 import { DestinationRatesCard } from "./DestinationRatesCard";
+import { KeyDashboard } from "./KeyDashboard";
 import { OpsDashboard } from "./OpsDashboard";
 import { ResellerHome } from "./ResellerHome";
 
@@ -28,9 +29,21 @@ export function DashboardPage() {
   const ticketsOnly = !!me && me.permissions.length > 0 && me.permissions.every((p) => p.startsWith("tickets."));
   const shortcuts = nav.pages.map((p) => p.item).filter((n) => n.to !== "/" && n.to !== "/settings").slice(0, 8);
 
+  const [params] = useSearchParams();
+  // The super admin opens on the key view (one screen) unless they chose the full one.
+  const keyView = !!me && ops && params.get("dash") !== "full" && (me.appearance?.dashboard_view ?? "key") === "key";
+
   if (ticketsOnly) return <Navigate to="/service/tickets" replace />;
+  if (keyView) return <KeyDashboard me={me} />;
   return (
     <>
+      {me && ops && params.get("dash") === "full" && (me.appearance?.dashboard_view ?? "key") === "key" && (
+        <div className="mb-3 flex justify-end">
+          <Link to="/" className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200 transition hover:bg-slate-50 hover:text-slate-900">
+            <Minimize2 className="h-3.5 w-3.5" />{t("dashboard.key.backToKey")}
+          </Link>
+        </div>
+      )}
       {me && !ops && <div className="mb-8 flex items-start gap-3"><div className="min-w-0 max-w-xl flex-1"><WelcomeCard me={me} /></div><RefreshButton className="ml-auto" /></div>}
       {me && !ops && me.tenant_type !== "reseller" && <CommerceSection />}
       {me?.tenant_type === "reseller" && <ResellerHome tenantId={me.tenant_id} />}
