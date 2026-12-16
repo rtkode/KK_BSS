@@ -272,7 +272,7 @@ function StockHero({ data, go }: { data: StockSummary; go: (t: Tab, extra?: Reco
       <div className="relative grid gap-6 p-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)] lg:p-8">
         <button type="button" onClick={() => go("sims", { status: "available" })} className="text-left">
           <p className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-slate-400">{t("inventory.key.availableNow")}</p>
-          <p className="font-display mt-1 text-[4.5rem] leading-none tabular-nums text-emerald-700 xl:text-[5.5rem]">{fmtNum(available)}</p>
+          <p className="font-display mt-1 text-[5rem] leading-none tabular-nums text-emerald-700 xl:text-[6.5rem]">{fmtNum(available)}</p>
           <p className="mt-3 text-sm text-slate-500">{t("inventory.key.ofTotal", { total: fmtNum(data.total) })}</p>
           <div className="mt-3 flex flex-wrap gap-2 text-xs font-medium">
             {daysLeft != null && <span className={cx("rounded-full px-2.5 py-1 ring-1", daysLeft < 14 ? "bg-rose-50 text-rose-700 ring-rose-200" : daysLeft < 30 ? "bg-amber-50 text-amber-700 ring-amber-200" : "bg-slate-50 text-slate-600 ring-slate-200")}>
@@ -318,10 +318,10 @@ function SupplierStock({ rows, go, onLevel }: { rows: StockRow[]; go: (t: Tab, e
                 <StockState state={r.state} />
               </div>
               <button type="button" onClick={() => go("sims", { supplier_id: r.supplier_id, form_factor: r.form_factor, status: "available" })} className="mt-3 block text-left">
-                <span className="font-display block text-[2.8rem] leading-none tabular-nums text-slate-900">{fmtNum(avail)}</span>
+                <span className="font-display block text-[3.2rem] leading-none tabular-nums text-slate-900">{fmtNum(avail)}</span>
                 <span className="mt-1 block text-xs text-slate-500">{t("inventory.key.availableOf", { total: fmtNum(r.total) })}</span>
               </button>
-              <div className="mt-3"><StatusBar row={r} /></div>
+              <div className="mt-3"><StatusBar row={r} bare /></div>
               <div className="mt-2 flex items-center justify-between text-xs">
                 <span className={cx("tabular-nums", r.days_left != null && r.days_left < 14 ? "font-semibold text-rose-700" : r.days_left != null && r.days_left < 30 ? "font-semibold text-amber-700" : "text-slate-500")}>
                   {r.days_left == null ? t("inventory.key.noUse") : t("inventory.stock.days", { count: Math.floor(r.days_left) })}
@@ -342,7 +342,7 @@ function SupplierStock({ rows, go, onLevel }: { rows: StockRow[]; go: (t: Tab, e
 
 const sum = (o: Record<string, number> | undefined) => Object.values(o ?? {}).reduce((a, b) => a + b, 0);
 
-function StatusBar({ row }: { row: StockRow }) {
+function StatusBar({ row, bare }: { row: StockRow; bare?: boolean }) {
   const t = useT();
   const total = row.total || 1;
   return (
@@ -353,7 +353,7 @@ function StatusBar({ row }: { row: StockRow }) {
           <span key={s} style={{ width: `${(100 * row.by_status[s]!) / total}%`, background: statusColor(s) }} title={`${t(`inventory.status.${s}`)}: ${fmtNum(row.by_status[s]!)}`} />
         ))}
       </div>
-      <div className="mt-1 text-[0.7rem] text-slate-500">{t("inventory.stock.total", { count: fmtNum(row.total) })}{row.out_30d ? ` · ${t("inventory.stock.out30", { count: fmtNum(row.out_30d) })}` : ""}</div>
+      {!bare && <div className="mt-1 text-[0.7rem] text-slate-500">{t("inventory.stock.total", { count: fmtNum(row.total) })}{row.out_30d ? ` · ${t("inventory.stock.out30", { count: fmtNum(row.out_30d) })}` : ""}</div>}
     </div>
   );
 }
