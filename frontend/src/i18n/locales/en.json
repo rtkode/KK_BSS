@@ -11164,6 +11164,10 @@
       },
       "dropHere": "Drop here",
       "addNext": "Add the next step here"
+    },
+    "key": {
+      "showDetails": "Show details: trend, answer sources, bots and articles",
+      "hideDetails": "Hide details"
     }
   },
   "support": {

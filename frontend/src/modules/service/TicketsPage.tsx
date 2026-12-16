@@ -79,26 +79,42 @@ export function TicketsPage() {
       ) : (
         <>
           <PageHeader refresh title={t("support.title")} subtitle={t("support.subtitle")} actions={newBtn} />
-          <div className="mb-4 flex gap-2 overflow-x-auto pb-1" data-tour="ticket-views">
-            {VIEWS.map((v) => {
+          {/* The queues as key figures: each one is also the filter for the list below. */}
+          <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-[repeat(5,minmax(0,1fr))_auto]" data-tour="ticket-views">
+            {VIEWS.filter((v) => v !== "resolved" && v !== "all").map((v) => {
               const Icon = VIEW_ICON[v];
               const n = counts?.[v];
-              const hot = v === "overdue" && (n ?? 0) > 0;
+              const hot = (v === "overdue" || v === "unassigned") && (n ?? 0) > 0;
+              const on = view === v;
               return (
-                <button key={v} type="button" onClick={() => setView(v)}
-                  className={cx("flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium ring-1 transition",
-                    view === v ? "bg-slate-900 text-white ring-slate-900" : hot ? "bg-red-50 text-red-700 ring-red-200 hover:bg-red-100" : "bg-white text-slate-600 ring-slate-200 hover:bg-slate-50")}>
-                  <Icon className="size-4" />{t(`support.view.${v}`)}
-                  {n != null && v !== "all" && v !== "resolved" && <span className={cx("rounded-full px-1.5 text-xs tabular-nums", view === v ? "bg-white/20" : "bg-slate-100 text-slate-600")}>{n}</span>}
+                <button key={v} type="button" onClick={() => setView(v)} aria-pressed={on}
+                  className={cx("shadow-card relative flex flex-col overflow-hidden rounded-2xl px-4 py-3 text-left ring-1 transition hover:-translate-y-0.5",
+                    on ? "bg-slate-900 text-white ring-slate-900" : hot ? (v === "overdue" ? "bg-red-50 ring-red-200" : "bg-amber-50 ring-amber-200") : "bg-white ring-slate-200/80 hover:ring-slate-300")}>
+                  <span className={cx("flex items-center gap-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.14em]", on ? "text-white/70" : hot ? (v === "overdue" ? "text-red-700" : "text-amber-700") : "text-slate-400")}>
+                    <Icon className="size-3.5" />{t(`support.view.${v}`)}
+                  </span>
+                  <span className={cx("font-display mt-1 text-[2.4rem] leading-none tabular-nums", on ? "text-white" : hot ? (v === "overdue" ? "text-red-700" : "text-amber-700") : "text-slate-900")}>{n ?? "—"}</span>
                 </button>
               );
             })}
+            <div className="col-span-full flex items-center gap-1 lg:col-span-1 lg:flex-col lg:items-stretch lg:justify-center">
+              {(["resolved", "all"] as const).map((v) => {
+                const Icon = VIEW_ICON[v];
+                return (
+                  <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v}
+                    className={cx("inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ring-1 transition",
+                      view === v ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-600 ring-slate-200 hover:bg-slate-50")}>
+                    <Icon className="size-3.5" />{t(`support.view.${v}`)}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </>
       )}
 
       <div className={cx("grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/80 transition-[grid-template-columns] duration-300 ease-out",
-        focus ? "h-[calc(100dvh-8.5rem)] min-h-[520px] lg:h-[calc(100dvh-9.5rem)]" : "h-[calc(100vh-16rem)] min-h-[600px]",
+        focus ? "h-[calc(100dvh-8.5rem)] min-h-[520px] lg:h-[calc(100dvh-9.5rem)]" : "h-[calc(100vh-19rem)] min-h-[560px]",
         !focus ? "lg:grid-cols-[360px_minmax(0,1fr)]" : folded ? "lg:grid-cols-[60px_minmax(0,1fr)]" : "lg:grid-cols-[320px_minmax(0,1fr)]")}>
         <aside className={cx("flex min-h-0 flex-col border-slate-100 lg:border-r", selected && "hidden lg:flex")} data-tour="ticket-list">
           {folded ? (

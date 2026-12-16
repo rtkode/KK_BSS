@@ -11442,6 +11442,10 @@
       },
       "dropHere": "Suelta aquí",
       "addNext": "Añadir aquí el siguiente paso"
+    },
+    "key": {
+      "showDetails": "Mostrar detalles: tendencia, fuentes, bots y artículos",
+      "hideDetails": "Ocultar detalles"
     }
   },
   "support": {
