@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DatabaseZap, Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useMe } from "@/app/queries";
+import { invKeys } from "@/modules/inventory/inventory";
 import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { useT } from "@/i18n";
@@ -36,12 +38,32 @@ export function SuppliersPage() {
     const c = countries.data?.find((x) => x.iso2 === iso2);
     return c ? names.country(c) : iso2;
   };
-  const stats = [
-    { label: t("suppliers.stats.total"), value: all.length },
-    { label: t("suppliers.stats.active"), value: all.filter((s) => s.status === "active").length },
-    { label: t("suppliers.stats.draft"), value: all.filter((s) => s.status === "draft").length },
-    { label: t("suppliers.stats.paused"), value: all.filter((s) => s.status === "suspended" || s.status === "inactive").length },
-  ];
+  const me = useMe().data;
+  const can = (perm: string) => !!me?.permissions.includes(perm);
+  const ops = useQuery({ queryKey: ["dashboard"], queryFn: () => call(api.GET("/api/v1/dashboard")),
+    enabled: me?.tenant_type === "platform" && can("platform.settings.view") });
+  const stock = useQuery({ queryKey: invKeys.summary, queryFn: () => call(api.GET("/api/v1/inventory/summary")), enabled: can("inventory.view") });
+  // Available SIMs per supplier, and its days left at the current pace (the lowest of its kinds).
+  const stockOf = useMemo(() => {
+    const m = new Map<string, { available: number; days: number | null; state: string }>();
+    for (const r of stock.data?.rows ?? []) {
+      const cur = m.get(r.supplier_id) ?? { available: 0, days: null, state: "ok" };
+      cur.available += r.by_status.available ?? 0;
+      if (r.days_left != null) cur.days = cur.days == null ? r.days_left : Math.min(cur.days, r.days_left);
+      if (r.state === "out" || (r.state === "low" && cur.state !== "out")) cur.state = r.state;
+      m.set(r.supplier_id, cur);
+    }
+    return m;
+  }, [stock.data]);
+  const count = (f: string) => (f ? all.filter((s) => s.status === f).length : all.length);
+  const active = count("active");
+  const sp = ops.data?.suppliers;
+  const figs = [
+    { key: "countries", label: t("suppliers.key.countries"), value: sp ? sp.countries : Math.max(0, ...all.map((s) => s.countries)), sub: sp ? t("suppliers.key.networks", { count: sp.networks }) : null, to: "/suppliers/rates" },
+    { key: "stock", label: t("suppliers.key.stock"), value: stock.data ? stock.data.by_status.available ?? 0 : null, sub: stock.data?.alerts.length ? t("suppliers.key.low", { count: stock.data.alerts.length }) : stock.data ? t("suppliers.key.stockOk") : null, warn: !!stock.data?.alerts.length, to: "/inventory" },
+    { key: "rates", label: t("suppliers.key.rates"), value: sp ? sp.with_rates : null, sub: sp ? (sp.rate_gaps ? t("suppliers.key.gaps", { count: sp.rate_gaps }) : t("suppliers.key.noGaps")) : null, warn: !!sp?.rate_gaps, to: "/suppliers/rates" },
+    { key: "links", label: t("suppliers.key.links"), value: sp ? Object.values(sp.connections).reduce((a, n) => a + n, 0) : null, sub: sp ? Object.entries(sp.connections).map(([e, n]) => `${e} ${n}`).join(" · ") || t("suppliers.key.noLinks") : null, to: "/suppliers" },
+  ].filter((f) => f.value != null);
 
   return (
     <>
@@ -56,14 +78,23 @@ export function SuppliersPage() {
         )}
       />
 
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {stats.map((s) => (
-          <div key={s.label} className="rounded-2xl border border-slate-200 bg-white px-4 py-3">
-            <div className="text-2xl font-semibold tabular-nums text-slate-900">{s.value}</div>
-            <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{s.label}</div>
-          </div>
-        ))}
-      </div>
+      <section className="shadow-card mb-6 grid overflow-hidden rounded-3xl border border-slate-200/80 bg-white lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)]">
+        <button type="button" onClick={() => setStatus("active")} className="relative p-6 text-left lg:p-7">
+          <span aria-hidden className="pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full bg-sky-400/10 blur-3xl" />
+          <p className="relative text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-slate-400">{t("suppliers.key.active")}</p>
+          <p className="font-display relative mt-1 text-[4.5rem] leading-none tabular-nums text-sky-700">{active}</p>
+          <p className="relative mt-3 text-sm text-slate-500">{t("suppliers.key.ofTotal", { total: all.length, draft: count("draft"), paused: count("suspended") + count("inactive") })}</p>
+        </button>
+        <div className={cx("grid grid-cols-2 gap-px border-t border-slate-100 bg-slate-100 lg:border-l lg:border-t-0", figs.length >= 4 ? "sm:grid-cols-4" : figs.length === 3 ? "sm:grid-cols-3" : "")}>
+          {figs.map((f) => (
+            <Link key={f.key} to={f.to} className="flex flex-col justify-center bg-white px-5 py-5 transition hover:bg-slate-50">
+              <span className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-slate-400">{f.label}</span>
+              <span className={cx("font-display mt-1 text-[2.6rem] leading-none tabular-nums", f.warn ? "text-amber-600" : "text-slate-900")}>{(f.value ?? 0).toLocaleString()}</span>
+              {f.sub && <span className={cx("mt-1.5 truncate text-xs", f.warn ? "text-amber-700" : "text-slate-500")}>{f.sub}</span>}
+            </Link>
+          ))}
+        </div>
+      </section>
 
       <Card>
         <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -77,7 +108,7 @@ export function SuppliersPage() {
             {FILTERS.map((f) => (
               <button key={f} type="button" aria-pressed={status === f} onClick={() => setStatus(f)}
                 className={cx("rounded-full px-3 py-1 text-xs font-medium ring-1", status === f ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300")}>
-                {f ? t(`suppliers.status.${f}`) : t("suppliers.list.all")}
+                {f ? t(`suppliers.status.${f}`) : t("suppliers.list.all")}<span className="ml-1.5 tabular-nums opacity-60">{count(f)}</span>
               </button>
             ))}
           </div>
@@ -93,6 +124,7 @@ export function SuppliersPage() {
                   <th className="px-2 py-2">{t("suppliers.list.supplier")}</th>
                   <th className="hidden px-2 py-2 md:table-cell">{t("suppliers.list.services")}</th>
                   <th className="hidden px-2 py-2 sm:table-cell">{t("suppliers.list.countries")}</th>
+                  {stock.data && <th className="px-2 py-2 text-right">{t("suppliers.key.stockCol")}</th>}
                   <th className="hidden px-2 py-2 lg:table-cell">{t("suppliers.list.contact")}</th>
                   <th className="hidden px-2 py-2 xl:table-cell">{t("suppliers.list.updated")}</th>
                   <th className="px-2 py-2">{t("suppliers.list.status")}</th>
@@ -121,6 +153,15 @@ export function SuppliersPage() {
                       <div className="text-xs text-slate-500">{s.sim_types.map((x) => t(`suppliers.sim.${x}`)).join(" · ")}</div>
                     </td>
                     <td className="hidden px-2 py-2 tabular-nums text-slate-700 sm:table-cell">{s.countries}</td>
+                    {stock.data && (() => {
+                      const k = stockOf.get(s.id);
+                      return (
+                        <td className="px-2 py-2 text-right">
+                          <span className={cx("font-display text-xl tabular-nums", !k ? "text-slate-300" : k.state === "out" ? "text-rose-600" : k.state === "low" ? "text-amber-600" : "text-slate-900")}>{k ? k.available.toLocaleString() : "—"}</span>
+                          {k?.days != null && <span className="block text-[0.68rem] text-slate-500">{t("inventory.stock.days", { count: Math.floor(k.days) })}</span>}
+                        </td>
+                      );
+                    })()}
                     <td className="hidden px-2 py-2 text-slate-700 lg:table-cell">{s.primary_contact ?? "—"}<div className="text-xs text-slate-500">{s.email}</div></td>
                     <td className="hidden whitespace-nowrap px-2 py-2 text-xs text-slate-500 xl:table-cell">{fmtDate(s.updated_at)}</td>
                     <td className="whitespace-nowrap px-2 py-2">
@@ -130,7 +171,7 @@ export function SuppliersPage() {
                   </tr>
                 ))}
                 {rows.length === 0 && (
-                  <tr><td colSpan={6} className="py-10 text-center text-slate-500">{all.length ? t("suppliers.list.noMatch") : t("suppliers.list.empty")}</td></tr>
+                  <tr><td colSpan={7} className="py-10 text-center text-slate-500">{all.length ? t("suppliers.list.noMatch") : t("suppliers.list.empty")}</td></tr>
                 )}
               </tbody>
             </table>

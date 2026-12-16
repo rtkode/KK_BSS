@@ -3033,6 +3033,21 @@
       "failedFiles": "{n} con error",
       "open": "Ver archivos CDR",
       "syncNow": "Sincronizar ahora"
+    },
+    "key": {
+      "active": "Proveedores activos",
+      "ofTotal": "de {total} · {draft} en alta · {paused} en pausa",
+      "countries": "Países cubiertos",
+      "networks": "{count} redes",
+      "stock": "SIM disponibles",
+      "low": "{count} con stock bajo",
+      "stockOk": "Stock correcto",
+      "rates": "Con tarifas en vigor",
+      "gaps": "{count} países sin tarifa",
+      "noGaps": "Sin huecos de tarifas",
+      "links": "Conexiones API",
+      "noLinks": "Ninguna configurada",
+      "stockCol": "Disponibles"
     }
   },
   "inventory": {
@@ -3629,6 +3644,19 @@
       "agree": "Confirmo esta retirada de {name}.",
       "confirmButton_one": "Retirar {count} SIM",
       "confirmButton_other": "Retirar {count} SIM"
+    },
+    "key": {
+      "showDetails": "Mostrar detalles: mapa, tabla, tendencia y cargas",
+      "hideDetails": "Ocultar detalles",
+      "availableNow": "Disponibles ahora",
+      "ofTotal": "de {total} SIM en stock",
+      "daysLeft": "Unos {count} días al ritmo de {perDay} al día",
+      "alerts": "{count} alertas de stock",
+      "expiring": "{count} caducan pronto",
+      "availableOf": "disponibles de {total}",
+      "bySupplier": "Stock actual por proveedor",
+      "noUse": "Sin uso en 30 días",
+      "min": "Mín. {n}"
     }
   },
   "partners": {

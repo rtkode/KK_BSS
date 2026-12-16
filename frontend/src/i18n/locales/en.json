@@ -2755,6 +2755,21 @@
       "failedFiles": "{n} failed",
       "open": "See CDR files",
       "syncNow": "Sync now"
+    },
+    "key": {
+      "active": "Active suppliers",
+      "ofTotal": "of {total} · {draft} in setup · {paused} paused",
+      "countries": "Countries covered",
+      "networks": "{count} networks",
+      "stock": "SIMs available",
+      "low": "{count} running low",
+      "stockOk": "Stock levels fine",
+      "rates": "With live rates",
+      "gaps": "{count} countries without a rate",
+      "noGaps": "No rate gaps",
+      "links": "API links",
+      "noLinks": "None set up",
+      "stockCol": "Available"
     }
   },
   "inventory": {
@@ -3351,6 +3366,19 @@
       "agree": "I confirm this withdrawal from {name}.",
       "confirmButton_one": "Withdraw {count} SIM",
       "confirmButton_other": "Withdraw {count} SIMs"
+    },
+    "key": {
+      "showDetails": "Show details: stock map, table, trend and loads",
+      "hideDetails": "Hide details",
+      "availableNow": "Available now",
+      "ofTotal": "of {total} SIMs in stock",
+      "daysLeft": "About {count} days left at {perDay} a day",
+      "alerts": "{count} stock alerts",
+      "expiring": "{count} expiring soon",
+      "availableOf": "available of {total}",
+      "bySupplier": "Current stock by supplier",
+      "noUse": "No use in 30 days",
+      "min": "Min {n}"
     }
   },
   "partners": {

@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowRight, CalendarClock, DatabaseZap, Gauge, Layers, PackageCheck, Pencil, Plus, Upload } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarClock, ChevronDown, ChevronUp, DatabaseZap, Gauge, Layers, PackageCheck, Pencil, Plus, Upload } from "lucide-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/app/AdminLayout";
@@ -88,8 +88,7 @@ function Overview({ data, onImport, go }: { data: StockSummary; onImport: () => 
   const rights = useInventoryRights();
   const serviceName = useServiceName();
   const [level, setLevel] = useState<{ supplier_id: string; form_factor: string; service_type: string } | null>(null);
-  const s = data.by_status;
-  const inUse = (s.assigned ?? 0) + (s.active ?? 0) + (s.suspended ?? 0);
+  const [params, setParams] = useSearchParams();
   const values = Object.entries(data.in_stock_value);
 
   if (!data.total && !data.rows.length) {
@@ -105,20 +104,25 @@ function Overview({ data, onImport, go }: { data: StockSummary; onImport: () => 
     );
   }
 
-  const tiles = [
-    { label: t("inventory.tiles.total"), value: fmtNum(data.total), hint: t("inventory.tiles.kinds", { esim: fmtNum(sum(data.by_form.esim)), psim: fmtNum(sum(data.by_form.psim)) }) },
-    { label: t("inventory.tiles.available"), value: fmtNum(s.available ?? 0), hint: s.reserved ? t("inventory.tiles.reserved", { count: fmtNum(s.reserved) }) : t("inventory.tiles.readyToUse"), tone: "text-emerald-700", click: () => go("sims", { status: "available" }) },
-    { label: t("inventory.tiles.inUse"), value: fmtNum(inUse), hint: t("inventory.tiles.inUseHint", { active: fmtNum(s.active ?? 0), assigned: fmtNum(s.assigned ?? 0) }), click: () => go("sims", { status: "active" }) },
-    { label: t("inventory.tiles.alerts"), value: fmtNum(data.alerts.length), hint: data.alerts.length ? t("inventory.tiles.alertsHint") : t("inventory.tiles.allGood"), tone: data.alerts.length ? "text-rose-700" : undefined },
-    { label: t("inventory.tiles.expiring"), value: fmtNum(data.expiring), hint: t("inventory.tiles.expiringHint"), tone: data.expiring ? "text-amber-700" : undefined, click: data.expiring ? () => go("sims", { expiring: "1" }) : undefined },
-  ];
 
   const src = (k: string) => data.by_source?.[k] ?? {};
   const split = (["direct", "s2p"] as const).map((k) => ({ key: k, total: sum(src(k)), available: src(k).available ?? 0 }));
   const both = split.every((x) => x.total > 0);
 
+  const details = params.get("details") === "1";
+  const toggleDetails = () => setParams((p) => { const n = new URLSearchParams(p); if (details) n.delete("details"); else n.set("details", "1"); return n; }, { replace: true });
+
   return (
     <div className="space-y-6">
+      <StockHero data={data} go={go} />
+      <SupplierStock rows={data.rows} go={go} onLevel={rights.manage ? (r) => setLevel({ supplier_id: r.supplier_id, form_factor: r.form_factor, service_type: "" }) : undefined} />
+      <div className="flex justify-center">
+        <button type="button" onClick={toggleDetails} aria-expanded={details}
+          className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200 transition hover:bg-white hover:text-slate-900">
+          {details ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}{t(details ? "inventory.key.hideDetails" : "inventory.key.showDetails")}
+        </button>
+      </div>
+      {details && <>
       {split[1]!.total > 0 && (
         <div className="grid gap-3 sm:grid-cols-2">
           {split.map((x) => (
@@ -137,17 +141,6 @@ function Overview({ data, onImport, go }: { data: StockSummary; onImport: () => 
           ))}
         </div>
       )}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        {tiles.map((x) => (
-          <button key={x.label} type="button" disabled={!x.click} onClick={x.click}
-            className={cx("rounded-2xl border border-slate-200 bg-white px-4 py-3 text-left transition", x.click && "hover:border-slate-300 hover:shadow-sm")}>
-            <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{x.label}</div>
-            <div className={cx("mt-1 text-2xl font-semibold tabular-nums text-slate-900", x.tone)}>{x.value}</div>
-            <div className="mt-0.5 truncate text-xs text-slate-500">{x.hint}</div>
-          </button>
-        ))}
-      </div>
-
       <StockMap data={data} partnerView={rights.partner} go={go} />
 
       {data.alerts.length > 0 && (
@@ -252,8 +245,98 @@ function Overview({ data, onImport, go }: { data: StockSummary; onImport: () => 
           )}
         </Card>}
       </div>
+      </>}
       {level && <LevelDialog start={level} levels={data.levels} onClose={() => setLevel(null)} />}
     </div>
+  );
+}
+
+/** Current stock at a glance: what is available now, in big figures, and how fast it goes. */
+function StockHero({ data, go }: { data: StockSummary; go: (t: Tab, extra?: Record<string, string>) => void }) {
+  const t = useT();
+  const s = data.by_status;
+  const available = s.available ?? 0;
+  const inUse = (s.assigned ?? 0) + (s.active ?? 0) + (s.suspended ?? 0);
+  const perDay = data.rows.reduce((a, r) => a + r.per_day, 0);
+  const daysLeft = perDay > 0 ? Math.floor(available / perDay) : null;
+  const out = data.alerts.filter((a) => a.state === "out").length;
+  const figs = [
+    { key: "esim", label: "eSIM", value: data.by_form.esim?.available ?? 0, click: () => go("sims", { status: "available", form_factor: "esim" }) },
+    { key: "psim", label: "pSIM", value: data.by_form.psim?.available ?? 0, click: () => go("sims", { status: "available", form_factor: "psim" }) },
+    { key: "use", label: t("inventory.tiles.inUse"), value: inUse, click: () => go("sims", { status: "active" }) },
+    { key: "reserved", label: t("inventory.status.reserved"), value: s.reserved ?? 0, click: () => go("sims", { status: "reserved" }) },
+  ];
+  return (
+    <section className="shadow-card relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white">
+      <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-400/10 blur-3xl" />
+      <div className="relative grid gap-6 p-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)] lg:p-8">
+        <button type="button" onClick={() => go("sims", { status: "available" })} className="text-left">
+          <p className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-slate-400">{t("inventory.key.availableNow")}</p>
+          <p className="font-display mt-1 text-[4.5rem] leading-none tabular-nums text-emerald-700 xl:text-[5.5rem]">{fmtNum(available)}</p>
+          <p className="mt-3 text-sm text-slate-500">{t("inventory.key.ofTotal", { total: fmtNum(data.total) })}</p>
+          <div className="mt-3 flex flex-wrap gap-2 text-xs font-medium">
+            {daysLeft != null && <span className={cx("rounded-full px-2.5 py-1 ring-1", daysLeft < 14 ? "bg-rose-50 text-rose-700 ring-rose-200" : daysLeft < 30 ? "bg-amber-50 text-amber-700 ring-amber-200" : "bg-slate-50 text-slate-600 ring-slate-200")}>
+              {t("inventory.key.daysLeft", { count: daysLeft, perDay: perDay.toLocaleString(undefined, { maximumFractionDigits: 1 }) })}</span>}
+            {data.alerts.length > 0 && <span className={cx("inline-flex items-center gap-1 rounded-full px-2.5 py-1 ring-1", out ? "bg-rose-50 text-rose-700 ring-rose-200" : "bg-amber-50 text-amber-700 ring-amber-200")}>
+              <AlertTriangle className="h-3 w-3" />{t("inventory.key.alerts", { count: data.alerts.length })}</span>}
+            {data.expiring > 0 && <button type="button" onClick={(e) => { e.stopPropagation(); go("sims", { expiring: "1" }); }} className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-amber-700 ring-1 ring-amber-200">
+              <CalendarClock className="h-3 w-3" />{t("inventory.key.expiring", { count: data.expiring })}</button>}
+          </div>
+        </button>
+        <div className="grid grid-cols-2 gap-px self-center overflow-hidden rounded-2xl bg-slate-100 ring-1 ring-slate-100 sm:grid-cols-4">
+          {figs.map((f) => (
+            <button key={f.key} type="button" onClick={f.click} className="bg-white px-4 py-5 text-left transition hover:bg-slate-50">
+              <p className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-slate-400">{f.label}</p>
+              <p className="font-display mt-1 text-[2.6rem] leading-none tabular-nums text-slate-900">{fmtNum(f.value)}</p>
+              {(f.key === "esim" || f.key === "psim") && <p className="mt-1.5 text-xs text-slate-500">{t("inventory.key.availableOf", { total: fmtNum(sum(data.by_form[f.key])) })}</p>}
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** One card per supplier and SIM kind: available stock in big figures, days left, state. */
+function SupplierStock({ rows, go, onLevel }: { rows: StockRow[]; go: (t: Tab, extra?: Record<string, string>) => void; onLevel?: (r: StockRow) => void }) {
+  const t = useT();
+  if (!rows.length) return null;
+  const ring = { ok: "before:bg-emerald-500", low: "before:bg-amber-500", out: "before:bg-rose-500", none: "before:bg-slate-300" } as Record<string, string>;
+  return (
+    <section>
+      <h2 className="mb-3 text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-slate-400">{t("inventory.key.bySupplier")}</h2>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        {rows.map((r) => {
+          const avail = r.by_status.available ?? 0;
+          return (
+            <div key={`${r.supplier_id}${r.form_factor}`} className={cx("shadow-card relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 before:absolute before:inset-x-0 before:top-0 before:h-1", ring[r.state] ?? ring.none)}>
+              <div className="flex items-start justify-between gap-2">
+                <button type="button" onClick={() => go("sims", { supplier_id: r.supplier_id, form_factor: r.form_factor })} className="min-w-0 text-left">
+                  <p className="truncate font-medium text-slate-900 hover:underline">{r.supplier_name}</p>
+                  <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500"><FormChip form={r.form_factor} /><span className="font-mono">{r.supplier_code}</span></p>
+                </button>
+                <StockState state={r.state} />
+              </div>
+              <button type="button" onClick={() => go("sims", { supplier_id: r.supplier_id, form_factor: r.form_factor, status: "available" })} className="mt-3 block text-left">
+                <span className="font-display block text-[2.8rem] leading-none tabular-nums text-slate-900">{fmtNum(avail)}</span>
+                <span className="mt-1 block text-xs text-slate-500">{t("inventory.key.availableOf", { total: fmtNum(r.total) })}</span>
+              </button>
+              <div className="mt-3"><StatusBar row={r} /></div>
+              <div className="mt-2 flex items-center justify-between text-xs">
+                <span className={cx("tabular-nums", r.days_left != null && r.days_left < 14 ? "font-semibold text-rose-700" : r.days_left != null && r.days_left < 30 ? "font-semibold text-amber-700" : "text-slate-500")}>
+                  {r.days_left == null ? t("inventory.key.noUse") : t("inventory.stock.days", { count: Math.floor(r.days_left) })}
+                </span>
+                {onLevel ? (
+                  <button type="button" onClick={() => onLevel(r)} className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-slate-500 hover:bg-slate-100">
+                    {r.min_available != null ? t("inventory.key.min", { n: fmtNum(r.min_available) }) : t("inventory.stock.noLevel")}<Pencil className="h-3 w-3" />
+                  </button>
+                ) : r.min_available != null && <span className="text-slate-500">{t("inventory.key.min", { n: fmtNum(r.min_available) })}</span>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
