@@ -1,0 +1,24 @@
+# HTTPS for the platform. Certificates come from Let's Encrypt and renew by themselves.
+{
+	email {$ACME_EMAIL}
+	# Shops on their own domains (shop.acme.com, CNAME to APP_DOMAIN) get a certificate on
+	# their first visit, but only if the platform knows the domain as an open shop.
+	on_demand_tls {
+		ask http://api:8000/store-api/v1/domain-check
+	}
+}
+
+# Admin app, partner sign-in pages (/p/<partner>), shops on /s/<partner>/, APIs.
+{$APP_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy web:80
+}
+
+# Any other name pointed at this server = a customer shop's own domain.
+https:// {
+	tls {
+		on_demand
+	}
+	encode zstd gzip
+	reverse_proxy web:8081
+}

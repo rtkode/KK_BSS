@@ -1,0 +1,49 @@
+# AWS deployment: the API and web app on one EC2 server, the database on Amazon RDS (MySQL 8.4),
+# and Caddy in front for automatic HTTPS (Let's Encrypt).
+# Usage on the server (see README.md):  docker compose -f deploy/aws/docker-compose.aws.yml --env-file .env up -d --build
+services:
+  api:
+    build: ../../backend
+    restart: unless-stopped
+    env_file: ../../.env
+    environment:
+      BACKUP_DIR: /app/backups
+    volumes:
+      - api-instance:/app/instance
+      - api-media:/app/media
+      - api-storefronts:/app/storefronts
+      - api-backups:/app/backups
+    logging: &logs
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
+
+  web:
+    build: ../../frontend
+    restart: unless-stopped
+    depends_on: [api]
+    # Not published: only Caddy reaches it (80 = admin app, 8081 = customer shops).
+    logging: *logs
+
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    depends_on: [web]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?set APP_DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    logging: *logs
+
+volumes:
+  api-instance:
+  api-media:
+  api-storefronts:
+  api-backups:
+  caddy-data:
+  caddy-config:
