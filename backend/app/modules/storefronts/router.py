@@ -382,7 +382,20 @@ def _checks(db: Session, t: Tenant, sf: Storefront | None, on_sale: int) -> list
             label="The Catalogue and pricing module is on for the account",
             done=module_enabled(db, t.id, "catalogue"),
         ),
+        # Onboarding comes first (rajivt 2026-12-17): the shop opens only once the partner has
+        # an active supplier, a rate card from the account above and a payment gateway.
+        *[
+            ShopCheckOut(key=k, label=_NEED_LABELS[k], done=ok)
+            for k, ok in partners.shop_needs(db, t).items()
+        ],
     ]
+
+
+_NEED_LABELS = {
+    "supplier": "An active supplier is given to the account",
+    "rate_card": "A rate card from the account above is in use",
+    "payments": "A payment gateway is switched on",
+}
 
 
 def _out(

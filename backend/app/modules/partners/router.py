@@ -50,6 +50,7 @@ from app.models import (
 )
 from app.models.base import utcnow
 from app.models.partner import BILLING_MODELS, BILLING_TYPES, CONTACT_ROLES, SEGMENTS
+from app.modules.partners.figures import PartnerFigures, figures
 from app.services import (
     audit,
     branding_images,
@@ -140,6 +141,9 @@ class PartnerRow(BaseModel):
     # Onboarding items done out of those that apply (0/0 for the caller's own account).
     onboarding_done: int = 0
     onboarding_total: int = 0
+    # The onboarding path, in order (partners only; empty for the caller and for resellers).
+    stages: list[StageOut] = Field(default_factory=list)
+    figures: PartnerFigures = Field(default_factory=PartnerFigures)
 
 
 class PartnerList(BaseModel):
@@ -285,6 +289,23 @@ class OnboardOut(BaseModel):
     target: str  # "step:<wizard step>" or "tab:<partner page tab>"
 
 
+class StageOut(BaseModel):
+    """One step of the partner's onboarding path, in order (see services.partners.stages)."""
+
+    key: str
+    ok: bool
+    need: str  # required | shop (before the storefront) | optional
+    target: str  # "step:<wizard step>" or "tab:<partner page tab>"
+    locked: bool = False  # the storefront, until every required and shop step is done
+
+
+def _stages(db: Session, t: Tenant, p: TenantProfile | None) -> list[StageOut]:
+    return [
+        StageOut(key=i.key, ok=i.ok, need=i.need, target=i.target, locked=i.locked)
+        for i in partners.stages(db, t, p)
+    ]
+
+
 class PartnerRights(BaseModel):
     manage: bool
     modules: bool
@@ -316,6 +337,7 @@ class PartnerDetail(BaseModel):
     rate_card: RateCardBadge | None = None
     logo_url: str | None = None
     onboarding: list[OnboardOut] = Field(default_factory=list)
+    stages: list[StageOut] = Field(default_factory=list)
 
 
 class ParentChoice(BaseModel):
@@ -788,6 +810,7 @@ def _detail(db: Session, ctx: SessionContext, t: Tenant) -> PartnerDetail:
         ]
         if below
         else [],
+        stages=_stages(db, t, p) if below else [],
     )
 
 
@@ -939,6 +962,7 @@ def list_partners(db: DbDep, ctx: ViewCtx) -> PartnerList:
         .all()
     )
     cards = partner_rates.active_cards(db, [t.id for t, d in rows if d > 0])
+    figs = figures(db, [t.id for t, d in rows if d > 0])
     items = []
     for t, d in rows:
         p = profiles.get(t.id)
@@ -966,6 +990,8 @@ def list_partners(db: DbDep, ctx: ViewCtx) -> PartnerList:
                 logo_url=media_url(t.logo_file),
                 onboarding_done=sum(1 for i in steps if i.ok),
                 onboarding_total=len(steps),
+                stages=_stages(db, t, p) if d > 0 else [],
+                figures=figs.get(t.id) or PartnerFigures(),
             )
         )
     below = [i for i in items if i.depth > 0]

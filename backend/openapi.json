@@ -61870,6 +61870,13 @@
             },
             "type": "array",
             "title": "Onboarding"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/StageOut"
+            },
+            "type": "array",
+            "title": "Stages"
           }
         },
         "type": "object",
@@ -61896,6 +61903,63 @@
           "rights"
         ],
         "title": "PartnerDetail"
+      },
+      "PartnerFigures": {
+        "properties": {
+          "customers": {
+            "type": "integer",
+            "title": "Customers",
+            "default": 0
+          },
+          "catalogues": {
+            "type": "integer",
+            "title": "Catalogues",
+            "default": 0
+          },
+          "resellers": {
+            "type": "integer",
+            "title": "Resellers",
+            "default": 0
+          },
+          "sub_partners": {
+            "type": "integer",
+            "title": "Sub Partners",
+            "default": 0
+          },
+          "shop_open": {
+            "type": "boolean",
+            "title": "Shop Open",
+            "default": false
+          },
+          "orders_month": {
+            "type": "integer",
+            "title": "Orders Month",
+            "default": 0
+          },
+          "sales_month": {
+            "type": "string",
+            "title": "Sales Month",
+            "default": "0"
+          },
+          "sales_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sales Currency"
+          },
+          "sales_mode": {
+            "type": "string",
+            "title": "Sales Mode",
+            "default": "live"
+          }
+        },
+        "type": "object",
+        "title": "PartnerFigures"
       },
       "PartnerGap": {
         "properties": {
@@ -62820,6 +62884,16 @@
             "type": "integer",
             "title": "Onboarding Total",
             "default": 0
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/StageOut"
+            },
+            "type": "array",
+            "title": "Stages"
+          },
+          "figures": {
+            "$ref": "#/components/schemas/PartnerFigures"
           }
         },
         "type": "object",
@@ -76943,6 +77017,40 @@
           "kind"
         ],
         "title": "SpikeOut"
+      },
+      "StageOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "need": {
+            "type": "string",
+            "title": "Need"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "ok",
+          "need",
+          "target"
+        ],
+        "title": "StageOut",
+        "description": "One step of the partner's onboarding path, in order (see services.partners.stages)."
       },
       "StandardOut": {
         "properties": {

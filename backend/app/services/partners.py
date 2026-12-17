@@ -332,6 +332,19 @@ def checklist(db: Session, tenant: Tenant, p: TenantProfile | None) -> list[Chec
     ]
 
 
+def has_active_supplier(db: Session, tenant_id: uuid.UUID) -> bool:
+    """At least one of the suppliers given to the account is active (not draft/suspended/ended)."""
+    return (
+        db.scalar(
+            select(TenantSupplier.supplier_id)
+            .join(Supplier, Supplier.id == TenantSupplier.supplier_id)
+            .where(TenantSupplier.tenant_id == tenant_id, Supplier.status == "active")
+            .limit(1)
+        )
+        is not None
+    )
+
+
 def has_rate_card(db: Session, tenant_id: uuid.UUID) -> bool:
     return (
         db.scalar(
@@ -422,13 +435,11 @@ def onboarding(db: Session, tenant: Tenant, p: TenantProfile | None) -> list[Onb
     )
     items.append(OnboardItem("users", "live", users > 0, False, "tab:users"))
     items.append(OnboardItem("signed_in", "live", signed_in, False, "tab:users"))
-    if "catalogue" in on:
-        selling = db.scalar(
-            select(PartnerCatalogue.id)
-            .where(PartnerCatalogue.tenant_id == tenant.id, PartnerCatalogue.status == "active")
-            .limit(1)
-        )
-        items.append(OnboardItem("catalogue", "live", selling is not None, False, "tab:catalogues"))
+    # A partner isn't onboarded until it has a catalogue on sale (rajivt 2026-12-17). It doesn't
+    # hold up activation: the catalogue can be made before or after.
+    items.append(
+        OnboardItem("catalogue", "live", has_catalogue(db, tenant.id), True, "tab:catalogues")
+    )
     if "storefront" in on and (p is None or "retail" in btypes.types_of(p)):
         sf = db.get(Storefront, tenant.id)
         shop_open = bool(sf and sf.enabled and (sf.version_id or sf.framework == "nextjs"))
@@ -450,6 +461,91 @@ def onboarding(db: Session, tenant: Tenant, p: TenantProfile | None) -> list[Onb
         sims = db.scalar(select(SimCard.id).where(SimCard.partner_id == tenant.id).limit(1))
         items.append(OnboardItem("stock", "live", sims is not None, False, "tab:stock"))
     return items
+
+
+def has_catalogue(db: Session, tenant_id: uuid.UUID) -> bool:
+    return (
+        db.scalar(
+            select(PartnerCatalogue.id)
+            .where(PartnerCatalogue.tenant_id == tenant_id, PartnerCatalogue.status == "active")
+            .limit(1)
+        )
+        is not None
+    )
+
+
+# --- onboarding stages -----------------------------------------------------------------------
+# The partner's way to a working business, in order. "required" steps make a partner onboarded;
+# "shop" ones must be done before its storefront can open; "optional" ones are extras. The
+# storefront itself is optional and stays locked until every required and shop step is done.
+
+PROFILE_KEYS = ("basics", "country", "currency", "legal", "email", "admin", "terms")
+
+
+@dataclass
+class StageItem:
+    key: str
+    ok: bool
+    need: str  # required | shop | optional
+    target: str  # "step:<wizard step>" or "tab:<page tab>"
+    locked: bool = False
+
+
+def stages(db: Session, tenant: Tenant, p: TenantProfile | None) -> list[StageItem]:
+    """The onboarding path of a partner (not the platform, not resellers: they sell for others)."""
+    from app.models.tokens import TokenSettings
+    from app.services import payments as pay
+
+    if tenant.type is not TenantType.PARTNER:
+        return []
+    missing = next(
+        (c for c in checklist(db, tenant, p) if c.key in PROFILE_KEYS and not c.ok), None
+    )
+    tokens = db.get(TokenSettings, tenant.id)
+    sf = db.get(Storefront, tenant.id)
+    items = [
+        StageItem(
+            "details", missing is None, "required", f"step:{missing.step if missing else 'basics'}"
+        ),
+        StageItem("supplier", has_active_supplier(db, tenant.id), "required", "tab:suppliers"),
+        StageItem("rate_card", has_rate_card(db, tenant.id), "required", "tab:rates"),
+        StageItem(
+            "activated", tenant.status is not TenantStatus.ONBOARDING, "required", "step:review"
+        ),
+        StageItem("catalogue", has_catalogue(db, tenant.id), "required", "tab:catalogues"),
+        StageItem(
+            "payments", pay.active_gateway(db, tenant.id) is not None, "shop", "tab:payments"
+        ),
+        StageItem("tokens", bool(tokens and tokens.enabled), "optional", "tab:tokens"),
+    ]
+    ready = all(i.ok for i in items if i.need != "optional")
+    shop_open = bool(sf and sf.enabled)
+    items.append(
+        StageItem(
+            "storefront", shop_open, "optional", "tab:storefront", not ready and not shop_open
+        )
+    )
+    return items
+
+
+# Set from Settings.shop_onboarding_enforced when the app starts (main.create_app).
+SHOP_NEEDS_ENFORCED = True
+
+
+def shop_needs(db: Session, tenant: Tenant) -> dict[str, bool]:
+    """What the account's shop needs from onboarding before it may open, done or not: a partner
+    needs an active supplier, a rate card from the account above and a payment gateway; the
+    platform's own shop only the payment gateway."""
+    from app.services import payments as pay
+
+    out: dict[str, bool] = {}
+    if not SHOP_NEEDS_ENFORCED:
+        return out
+    if tenant.type is TenantType.PARTNER:
+        out["supplier"] = has_active_supplier(db, tenant.id)
+        out["rate_card"] = has_rate_card(db, tenant.id)
+    out["payments"] = pay.active_gateway(db, tenant.id) is not None
+    return out
 
 
 def _reseller_onboarding(db: Session, tenant: Tenant, live: bool, req: Any) -> list[OnboardItem]:
@@ -708,7 +804,10 @@ def withdraw(
                     partner_id=None if platform else taker.id,
                     allocated_at=None if platform else at,
                     # A plan bound for a reseller doesn't follow the SIM back (nor its voucher).
-                    plan_bundle_id=None, plan_area="", plan_bound_at=None, printed_at=None,
+                    plan_bundle_id=None,
+                    plan_area="",
+                    plan_bound_at=None,
+                    printed_at=None,
                 )
             )
         note = f"Withdrawn from {partner.name} by {taker.name}"

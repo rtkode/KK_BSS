@@ -9,8 +9,10 @@ import { PartnerLogo, tierOf, usePartner, type Partner } from "./partners";
 import { partnerArea, usePartnerScope } from "./scope";
 
 // A reseller sells its parent's plans: no suppliers, rate card, catalogues, shop, payments or billing.
-const RESELLER_TABS = new Set<string>(["overview", "details", "access", "usage", "stock", "network", "users"]);
-export const TABS = ["overview", "details", "access", "suppliers", "rates", "invoices", "usage", "catalogues", "promotions", "storefront", "customers", "payments", "wallet", "tokens", "stock", "network", "users", "api"] as const;
+// Resellers below an account are listed on its Resellers tab, never with its partners (rajivt
+// 2026-12-17); a reseller only ever has resellers below it, so it has no "network" tab.
+const RESELLER_TABS = new Set<string>(["overview", "details", "access", "usage", "stock", "resellers", "users"]);
+export const TABS = ["overview", "details", "access", "suppliers", "rates", "invoices", "usage", "catalogues", "promotions", "storefront", "customers", "payments", "wallet", "tokens", "stock", "resellers", "network", "users", "api"] as const;
 export type Tab = (typeof TABS)[number];
 
 /** The areas of a partner the caller may open, in the page's order. */
@@ -25,6 +27,7 @@ export function usePartnerTabs(p: Partner | undefined): Tab[] {
     switch (x) {
       case "stock": return p.type === "reseller" || p.rights.allocate || p.stock.length > 0 || (hubData?.resellers?.count ?? 0) > 0;
       case "access": case "suppliers": return notPlatform;
+      case "resellers": return notPlatform;
       case "rates": return notPlatform && p.depth > 0;
       case "invoices": return p.depth > 0 && notPlatform;
       case "usage": return notPlatform;

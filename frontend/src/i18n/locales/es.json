@@ -3704,7 +3704,7 @@
   },
   "partners": {
     "title": "Red de partners",
-    "subtitle": "Todos los partners, sub-partners y revendedores por debajo de usted, dónde operan y qué pueden usar.",
+    "subtitle": "Todos los partners y sub-partners por debajo de usted, dónde operan, cómo va su alta y cómo les va. Los revendedores tienen su propia página.",
     "add": "Añadir partner",
     "you": "usted",
     "all": "Todos",
@@ -4056,7 +4056,10 @@
       "loginOwn": "El equipo de este socio inicia sesión en su propia página, con su logotipo y colores, y solo allí. Comparte esta dirección.",
       "loginParent": "Esta cuenta no tiene página de inicio de sesión propia; su equipo usa la de la cuenta superior:",
       "loginUseParent": "Usar la página superior",
-      "loginGiveOwn": "Darle su propia página"
+      "loginGiveOwn": "Darle su propia página",
+      "noPartnersBelow": "Aún no hay socios debajo. Los revendedores están en la pestaña Revendedores.",
+      "noResellers": "Aún no hay revendedores debajo de esta cuenta.",
+      "resellerSims": "SIMs"
     },
     "stock": {
       "title": "Stock de SIM",
@@ -4253,7 +4256,7 @@
       "noRateCard": "Sin tarifa",
       "accounts_one": "{count} cuenta",
       "accounts_other": "{count} cuentas",
-      "noBranch": "Todavía sin subsocios ni revendedores.",
+      "noBranch": "Aún no hay subsocios.",
       "empty": "Todavía no hay socios. Añade el primero.",
       "rateCard": "Tarifa v{version}"
     },
@@ -4535,6 +4538,89 @@
     },
     "workspace": {
       "crumbs": "Dónde estás dentro del socio"
+    },
+    "stages": {
+      "title": "Etapas de alta",
+      "at": "Etapa:",
+      "allDone": "Todos los pasos obligatorios están hechos",
+      "done": "Hecho",
+      "locked": "Bloqueado hasta completar los pasos anteriores",
+      "shopLocked": "La tienda se puede activar cuando estén los pasos obligatorios y una pasarela de pago.",
+      "need": {
+        "required": "Obligatorio",
+        "shop": "Necesario antes de la tienda",
+        "optional": "Opcional"
+      },
+      "details": {
+        "title": "Datos del socio",
+        "short": "Datos",
+        "hint": "Nombre, mercado, empresa, contactos y condiciones de pago."
+      },
+      "supplier": {
+        "title": "Proveedor activo",
+        "short": "Proveedor",
+        "hint": "Asigna al socio al menos un proveedor activo."
+      },
+      "rate_card": {
+        "title": "Tarifa",
+        "short": "Tarifa",
+        "hint": "La tarifa de la cuenta superior, en uso."
+      },
+      "activated": {
+        "title": "Activado",
+        "short": "Activo",
+        "hint": "Activa el socio para que su equipo pueda entrar."
+      },
+      "catalogue": {
+        "title": "Catálogo a la venta",
+        "short": "Catálogo",
+        "hint": "Pon al menos un catálogo a la venta."
+      },
+      "payments": {
+        "title": "Pasarela de pago",
+        "short": "Pago",
+        "hint": "Activa una pasarela de pago. Necesaria antes de la tienda."
+      },
+      "tokens": {
+        "title": "Tokens",
+        "short": "Tokens",
+        "hint": "Opcional: los clientes pagan con tokens."
+      },
+      "storefront": {
+        "title": "Tienda",
+        "short": "Tienda",
+        "hint": "Opcional: abre la tienda cuando todo lo demás esté hecho."
+      }
+    },
+    "smart": {
+      "reached": "Etapa de alta",
+      "goNext": "Siguiente paso",
+      "left_one": "Falta {count} paso",
+      "left_other": "Faltan {count} pasos",
+      "salesMonth": "Ventas este mes",
+      "test": "Prueba",
+      "orders_one": "{count} pedido pagado",
+      "orders_other": "{count} pedidos pagados",
+      "shopOpen": "Tienda abierta",
+      "shopClosed": "Tienda cerrada",
+      "optional": "Opcional",
+      "fig": {
+        "customers": "Clientes",
+        "sims": "SIMs",
+        "catalogues": "Catálogos a la venta"
+      },
+      "showDetails": "Ver detalles",
+      "hideDetails": "Ocultar detalles",
+      "suspended": "Suspendido: su equipo no puede entrar y su tienda está cerrada.",
+      "users_one": "{count} usuario",
+      "users_other": "{count} usuarios",
+      "modules_one": "{count} módulo",
+      "modules_other": "{count} módulos",
+      "resellers_one": "{count} revendedor",
+      "resellers_other": "{count} revendedores",
+      "subPartners_one": "{count} subsocio",
+      "subPartners_other": "{count} subsocios",
+      "resellersTab": "Abrir la página de revendedores"
     }
   },
   "dbp": {
@@ -6777,7 +6863,10 @@
       "catalogues": "Hay al menos un catálogo a la venta",
       "account": "La cuenta está activa",
       "module": "El módulo de tiendas está activado para la cuenta",
-      "catalogue_module": "El módulo de catálogo y precios está activado para la cuenta"
+      "catalogue_module": "El módulo de catálogo y precios está activado para la cuenta",
+      "supplier": "La cuenta tiene un proveedor activo",
+      "rate_card": "Hay una tarifa de la cuenta superior en uso",
+      "payments": "Hay una pasarela de pago activada"
     },
     "preview": "Vista previa",
     "saveFirst": "Guarda antes tus cambios",
@@ -13743,8 +13832,8 @@
     "stockSplit": "{{free}} libres · {{used}} en uso",
     "created": "{{name}} está listo y puede entrar.",
     "noCommission": "Sin comisión",
-    "percentOf": "{{value}} % del precio del plan",
-    "fixedPer": "{{value}} {{currency}} por SIM",
+    "percentOf": "{value} % del precio del plan",
+    "fixedPer": "{value} {currency} por SIM",
     "kpi": {
       "count": "Revendedores",
       "active": "Activos",

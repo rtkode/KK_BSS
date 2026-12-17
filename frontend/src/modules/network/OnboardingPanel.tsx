@@ -1,10 +1,11 @@
 import { ArrowRight, ChevronDown, CircleCheck, Circle, Lock, Rocket } from "lucide-react";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useT } from "@/i18n";
 import { Button, cx } from "@/ui";
 import type { Schemas } from "@/api/client";
 import type { Partner } from "./partners";
+import { StageTrack, nextStage, stageHref } from "./Stages";
 
 const STAGES = ["profile", "commercial", "access", "live"] as const;
 type Item = Schemas["OnboardOut"];
@@ -41,13 +42,17 @@ export function OnboardingPanel({ p, goTab, tabs, className }: { p: Partner; goT
   const [all, setAll] = useState(false);
   const items = p.onboarding ?? [];
   const done = items.filter((i) => i.ok).length;
-  const requiredLeft = items.filter((i) => i.required && !i.ok && i.key !== "activated");
+  // What holds up activation: required items before "Go live" (the catalogue is required to be
+  // onboarded, but can come after activation).
+  const requiredLeft = items.filter((i) => i.required && !i.ok && i.stage !== "live");
+  const stages = p.stages ?? [];
+  const at = nextStage(stages);
   const left = items.filter((i) => !i.ok);
   const onboarding = p.status === "onboarding";
   const next = requiredLeft[0] ?? left.find((i) => i.key !== "activated" || !requiredLeft.length);
 
   // A finished onboarding leaves nothing to do, so the panel steps aside.
-  if (!items.length || !left.length) return null;
+  if ((!items.length || !left.length) && !at) return null;
 
   const reachable = (i: Item) => {
     const [kind, where] = i.target.split(":") as [string, string];
@@ -121,6 +126,18 @@ export function OnboardingPanel({ p, goTab, tabs, className }: { p: Partner; goT
           <Button variant="secondary" onClick={() => open(next)}>{t(`partners.onboard.item.${next.key}.title`)}<ArrowRight className="size-4" /></Button>
         ) : null}
       </div>
+      {stages.length > 0 && (
+        <div className="border-t border-slate-100 px-5 py-3" data-testid="onboarding-stages">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">{t("partners.stages.title")}</h3>
+            {at
+              ? <span className="text-xs text-slate-500">{t("partners.stages.at")} <Link to={stageHref(p.id, at)} className="font-semibold text-amber-700 hover:underline">{t(`partners.stages.${at.key}.title`)}</Link></span>
+              : <span className="text-xs font-medium text-emerald-700">{t("partners.stages.allDone")}</span>}
+          </div>
+          <StageTrack partnerId={p.id} stages={stages} labels className="max-w-3xl" />
+          {stages.some((s) => s.key === "storefront" && s.locked) && <p className="mt-2 text-xs text-slate-500"><Lock className="inline size-3 -translate-y-px" /> {t("partners.stages.shopLocked")}</p>}
+        </div>
+      )}
       <div className="border-t border-slate-100 px-5 py-3">
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">{todo.length > 0 && t("partners.onboard.leftTitle", { count: todo.length })}</h3>

@@ -19273,6 +19273,53 @@ export interface components {
             logo_url?: string | null;
             /** Onboarding */
             onboarding?: components["schemas"]["OnboardOut"][];
+            /** Stages */
+            stages?: components["schemas"]["StageOut"][];
+        };
+        /** PartnerFigures */
+        PartnerFigures: {
+            /**
+             * Customers
+             * @default 0
+             */
+            customers: number;
+            /**
+             * Catalogues
+             * @default 0
+             */
+            catalogues: number;
+            /**
+             * Resellers
+             * @default 0
+             */
+            resellers: number;
+            /**
+             * Sub Partners
+             * @default 0
+             */
+            sub_partners: number;
+            /**
+             * Shop Open
+             * @default false
+             */
+            shop_open: boolean;
+            /**
+             * Orders Month
+             * @default 0
+             */
+            orders_month: number;
+            /**
+             * Sales Month
+             * @default 0
+             */
+            sales_month: string;
+            /** Sales Currency */
+            sales_currency?: string | null;
+            /**
+             * Sales Mode
+             * @default live
+             */
+            sales_mode: string;
         };
         /**
          * PartnerGap
@@ -19536,6 +19583,9 @@ export interface components {
              * @default 0
              */
             onboarding_total: number;
+            /** Stages */
+            stages?: components["schemas"]["StageOut"][];
+            figures?: components["schemas"]["PartnerFigures"];
         };
         /** PartnerStock */
         PartnerStock: {
@@ -23741,6 +23791,25 @@ export interface components {
             baseline: number;
             /** Kind */
             kind: string;
+        };
+        /**
+         * StageOut
+         * @description One step of the partner's onboarding path, in order (see services.partners.stages).
+         */
+        StageOut: {
+            /** Key */
+            key: string;
+            /** Ok */
+            ok: boolean;
+            /** Need */
+            need: string;
+            /** Target */
+            target: string;
+            /**
+             * Locked
+             * @default false
+             */
+            locked: boolean;
         };
         /** StandardOut */
         StandardOut: {

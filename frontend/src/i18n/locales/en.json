@@ -3426,7 +3426,7 @@
   },
   "partners": {
     "title": "Partner network",
-    "subtitle": "Every partner, sub-partner and reseller below you, where they operate and what they can use.",
+    "subtitle": "Every partner and sub-partner below you, where they operate, how far their onboarding got and how they are doing. Resellers have their own page.",
     "add": "Add partner",
     "you": "you",
     "all": "All",
@@ -3778,7 +3778,10 @@
       "loginOwn": "This partner's people sign in on its own page, with its logo and colours, and only there. Share this address with them.",
       "loginParent": "This account has no sign-in page of its own; its people use the page of the account above:",
       "loginUseParent": "Use the page above",
-      "loginGiveOwn": "Give it its own page"
+      "loginGiveOwn": "Give it its own page",
+      "noPartnersBelow": "No partners below yet. Resellers are on the Resellers tab.",
+      "noResellers": "No resellers below this account yet.",
+      "resellerSims": "SIMs"
     },
     "stock": {
       "title": "SIM stock",
@@ -3975,7 +3978,7 @@
       "noRateCard": "No rate card",
       "accounts_one": "{count} account",
       "accounts_other": "{count} accounts",
-      "noBranch": "No sub-partners or resellers yet.",
+      "noBranch": "No sub-partners yet.",
       "empty": "No partners yet. Add your first one.",
       "rateCard": "Rate card v{version}"
     },
@@ -4257,6 +4260,89 @@
     },
     "workspace": {
       "crumbs": "Where you are in the partner"
+    },
+    "stages": {
+      "title": "Onboarding stages",
+      "at": "Reached:",
+      "allDone": "Every required step is done",
+      "done": "Done",
+      "locked": "Locked until the steps before it are done",
+      "shopLocked": "The storefront can be switched on once the required steps and a payment gateway are in place.",
+      "need": {
+        "required": "Required",
+        "shop": "Needed before the storefront",
+        "optional": "Optional"
+      },
+      "details": {
+        "title": "Partner details",
+        "short": "Details",
+        "hint": "Name, market, company, contacts and payment terms."
+      },
+      "supplier": {
+        "title": "Active supplier",
+        "short": "Supplier",
+        "hint": "Give the partner at least one active supplier."
+      },
+      "rate_card": {
+        "title": "Rate card",
+        "short": "Rates",
+        "hint": "The rate card from the account above, in use."
+      },
+      "activated": {
+        "title": "Activated",
+        "short": "Live",
+        "hint": "Activate the partner so its people can sign in."
+      },
+      "catalogue": {
+        "title": "Catalogue on sale",
+        "short": "Catalog",
+        "hint": "Put at least one catalogue on sale."
+      },
+      "payments": {
+        "title": "Payment gateway",
+        "short": "Pay",
+        "hint": "Switch on a payment gateway. Needed before the storefront."
+      },
+      "tokens": {
+        "title": "Tokens",
+        "short": "Tokens",
+        "hint": "Optional: let customers pay with subscriber tokens."
+      },
+      "storefront": {
+        "title": "Storefront",
+        "short": "Shop",
+        "hint": "Optional: open the customer shop once everything else is done."
+      }
+    },
+    "smart": {
+      "reached": "Onboarding stage",
+      "goNext": "Next step",
+      "left_one": "{count} step left",
+      "left_other": "{count} steps left",
+      "salesMonth": "Sales this month",
+      "test": "Test",
+      "orders_one": "{count} order paid",
+      "orders_other": "{count} orders paid",
+      "shopOpen": "Shop open",
+      "shopClosed": "Shop closed",
+      "optional": "Optional",
+      "fig": {
+        "customers": "Customers",
+        "sims": "SIMs",
+        "catalogues": "Catalogues on sale"
+      },
+      "showDetails": "Show details",
+      "hideDetails": "Hide details",
+      "suspended": "Suspended: its people can't sign in and its shop is closed.",
+      "users_one": "{count} user",
+      "users_other": "{count} users",
+      "modules_one": "{count} module",
+      "modules_other": "{count} modules",
+      "resellers_one": "{count} reseller",
+      "resellers_other": "{count} resellers",
+      "subPartners_one": "{count} sub-partner",
+      "subPartners_other": "{count} sub-partners",
+      "resellersTab": "Open the Resellers page"
     }
   },
   "dbp": {
@@ -6499,7 +6585,10 @@
       "catalogues": "At least one catalogue is on sale",
       "account": "The account is active",
       "module": "The Storefronts module is on for the account",
-      "catalogue_module": "The Catalogue and pricing module is on for the account"
+      "catalogue_module": "The Catalogue and pricing module is on for the account",
+      "supplier": "An active supplier is given to the account",
+      "rate_card": "A rate card from the account above is in use",
+      "payments": "A payment gateway is switched on"
     },
     "preview": "Preview",
     "saveFirst": "Save your changes first",
@@ -13164,8 +13253,8 @@
     "stockSplit": "{{free}} free · {{used}} in use",
     "created": "{{name}} is ready and can sign in.",
     "noCommission": "No commission",
-    "percentOf": "{{value}} % of the plan price",
-    "fixedPer": "{{value}} {{currency}} per SIM",
+    "percentOf": "{value} % of the plan price",
+    "fixedPer": "{value} {currency} per SIM",
     "kpi": {
       "count": "Resellers",
       "active": "Active",

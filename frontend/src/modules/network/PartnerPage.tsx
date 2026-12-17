@@ -28,7 +28,7 @@ import { PartnerHub } from "./PartnerHub";
 import { PartnerAreaNav, PartnerCrumbs, partnerParent, usePartnerTabs, type Tab } from "./PartnerBar";
 import { ResellerStock } from "./ResellerStock";
 import { HeldSims } from "./HeldSims";
-import { EditReseller } from "./ResellersPage";
+import { EditReseller, commissionText, useResellers } from "./ResellersPage";
 import { SignInPanel } from "./SignInPanel";
 import { AccountCustomers } from "@/modules/customers/CustomersPage";
 import { AccountCatalogues } from "@/modules/catalogues/CataloguesPage";
@@ -148,6 +148,7 @@ export function PartnerPage() {
       {tab === "tokens" && <TokenPanel tenantId={p.id} />}
       {tab === "stock" && (p.type === "reseller" ? <ResellerStock tenantId={p.id} /> : <StockTab p={p} onSaved={onSaved} />)}
       {tab === "network" && <NetworkTab p={p} />}
+      {tab === "resellers" && <ResellersTab p={p} />}
       {tab === "users" && <SignInPanel className="mb-5" p={p} open />}
       {tab === "users" && <Card><UsersPanel tenantId={p.id} /></Card>}
       {tab === "api" && <ApiKeysPanel tenantId={p.id} />}
@@ -552,23 +553,23 @@ function StockDialog({ p, mode, onClose, onDone }: { p: Partner; mode: "allocate
 function NetworkTab({ p }: { p: Partner }) {
   const t = useT();
   const nav = useNavigate();
-  const canAddReseller = useCan("tenants.manage") && p.status === "active";
   const cat = useCatalog();
   void cat;
+  // Partners below only; resellers are on the Resellers tab.
+  const kids = p.children.filter((c) => c.type !== "reseller");
   return (
     <Card title={t("partners.tabs.network")}
       actions={p.rights.manage || p.depth === 0 ? (
         <div className="flex flex-wrap gap-2">
-          {canAddReseller && <Button variant="secondary" onClick={() => nav(`/resellers?new=1&parent=${p.id}`)}><Handshake className="size-4" />{t("resellers.add")}</Button>}
           {p.type !== "reseller" && <Button onClick={() => nav(`/network/new?parent=${p.id}`)}><Plus className="size-4" />{t("partners.page.addBelow")}</Button>}
         </div>
       ) : undefined}>
-      {p.children.length === 0 ? (
-        <p className="rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">{t("partners.page.noChildren")}</p>
+      {kids.length === 0 ? (
+        <p className="rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">{t("partners.page.noPartnersBelow")}</p>
       ) : (
         <ul className="divide-y divide-slate-100">
-          {p.children.map((c) => {
-            const tier = c.type === "reseller" ? "reseller" : p.type === "partner" ? "sub_partner" : "partner";
+          {kids.map((c) => {
+            const tier = p.type === "partner" ? "sub_partner" : "partner";
             return (
               <li key={c.id}>
                 <Link to={`/network/${c.id}`} className="flex items-center gap-3 py-2.5 hover:bg-slate-50">
@@ -582,6 +583,56 @@ function NetworkTab({ p }: { p: Partner }) {
               </li>
             );
           })}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+/**
+ * The resellers below this account (and below its resellers), apart from its partners: who they
+ * are, their commission, the SIMs they hold, with a way to add one.
+ */
+function ResellersTab({ p }: { p: Partner }) {
+  const t = useT();
+  const nav = useNavigate();
+  const list = useResellers();
+  const canAdd = useCan("tenants.manage") && p.status === "active";
+  const all = list.data?.items ?? [];
+  // Everything below p: rows whose chain of parents reaches p.
+  const parentOf = new Map(all.map((r) => [r.id, r.parent_id]));
+  const under = (id: string | null | undefined): number => {
+    let level = 1;
+    for (let x = id; x; x = parentOf.get(x) ?? null, level += 1) if (x === p.id) return level;
+    return 0;
+  };
+  const rows = all.map((r) => ({ r, level: under(r.parent_id) })).filter((x) => x.level > 0);
+  return (
+    <Card title={t("partners.tabs.resellers")}
+      actions={canAdd ? <Button variant="secondary" data-testid="add-reseller-tab" onClick={() => nav(`/resellers?new=1&parent=${p.id}`)}><Handshake className="size-4" />{t("resellers.add")}</Button> : undefined}>
+      {list.error && <Alert>{list.error.message}</Alert>}
+      {list.isPending ? <Spinner /> : rows.length === 0 ? (
+        <p className="rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">{t("partners.page.noResellers")}</p>
+      ) : (
+        <ul className="divide-y divide-slate-100">
+          {rows.map(({ r, level }) => (
+            <li key={r.id}>
+              <Link to={`/network/${r.id}`} className="flex items-center gap-3 py-2.5 hover:bg-slate-50" style={{ paddingLeft: `${(level - 1) * 1.25}rem` }}>
+                <PartnerLogo name={r.name} url={null} tier="reseller" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium text-slate-900">{r.name}</span>
+                  <span className="block truncate text-xs text-slate-500">
+                    {level > 1 ? t("resellers.under", { name: r.parent_name ?? "" }) : r.code}
+                    {" · "}{commissionText(t, r)}
+                  </span>
+                </span>
+                <span className="hidden text-right text-xs tabular-nums text-slate-500 sm:block">
+                  <span className="block font-semibold text-slate-800">{r.stock.total.toLocaleString()}</span>{t("partners.page.resellerSims")}
+                </span>
+                <PartnerStatus status={r.status as Partner["status"]} />
+              </Link>
+            </li>
+          ))}
         </ul>
       )}
     </Card>

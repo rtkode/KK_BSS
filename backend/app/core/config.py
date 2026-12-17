@@ -150,6 +150,9 @@ class Settings(BaseSettings):
     # Partners and sub-partners need an active license to work (services/licensing). The Super
     # Admin can also switch this off in License Management; off here wins.
     licensing_enforced: bool = True
+    # A shop opens only once onboarding is in place: active supplier, rate card from the account
+    # above, payment gateway (services/partners.shop_needs). Tests switch it off except their own.
+    shop_onboarding_enforced: bool = True
     login_max_failures: int = 5
     login_lockout_minutes: int = 15
     login_rate_limit_per_minute: int = 20

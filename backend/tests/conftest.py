@@ -65,6 +65,8 @@ def make_settings(tmp_path: Path, *, with_db: bool = True, **overrides: Any) -> 
         "bootstrap_admin_password": ADMIN_PASSWORD,
         # Licensing is tested on its own (tests/test_licensing.py) with it switched on.
         "licensing_enforced": False,
+        # So are the onboarding steps a shop needs (tests/test_partner_stages.py).
+        "shop_onboarding_enforced": False,
     }
     if with_db:
         values.update(

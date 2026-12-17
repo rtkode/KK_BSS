@@ -1,13 +1,15 @@
-import { ArrowRight, CardSim, ChevronDown, ChevronRight, CircleAlert, CircleCheck, CircleDot, Coins, Globe2, LayoutGrid, ListTree, Lock, Plus, Search, Users } from "lucide-react";
+import { ArrowRight, Ban, ChevronDown, ChevronRight, CircleAlert, CircleCheck, CircleDot, Coins, Globe2, Handshake, LayoutGrid, ListTree, Lock, Network, Plus, Search, Store, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { PageHeader } from "@/app/AdminLayout";
 import { HUB_PREFIXES, useNav } from "@/app/nav";
 import { useMe } from "@/app/queries";
-import { useT } from "@/i18n";
+import { getLanguage, useT } from "@/i18n";
+import { useFmt } from "@/modules/dashboard/widgets";
 import { Alert, Button, Card, Spinner, cx } from "@/ui";
 import { Flag, useCountries, useGeoNames } from "@/modules/geo/geo";
 import { PartnerLogo, PartnerStatus, tierOf, usePartners, type PartnerRow } from "./partners";
+import { StageChip, StageTrack, needed, nextStage, openStages, stageHref } from "./Stages";
 
 type Node = PartnerRow & { tier: string; kids: Node[] };
 
@@ -69,7 +71,7 @@ export function NetworkPage() {
   const tiles = k ? [
     { key: "partners", value: k.partners, tone: "text-brand" },
     { key: "sub_partners", value: k.sub_partners, tone: "text-sky-600" },
-    { key: "resellers", value: k.resellers, tone: "text-violet-600" },
+    { key: "resellers", value: k.resellers, tone: "text-violet-600", to: "/resellers" },
     { key: "onboarding", value: k.onboarding, tone: "text-amber-600", filter: "onboarding" },
     { key: "suspended", value: k.suspended, tone: "text-red-600", filter: "suspended" },
     { key: "no_rate_card", value: k.no_rate_card, tone: k.no_rate_card ? "text-red-600" : "text-slate-800", filter: "no_rate_card" },
@@ -97,9 +99,10 @@ export function NetworkPage() {
       {k && (
         <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
           {tiles.map((x) => (
-            <button key={x.key} type="button" disabled={!x.filter} onClick={() => x.filter && setStatus(status === x.filter ? "all" : x.filter)}
+            <button key={x.key} type="button" disabled={!x.filter && !x.to} onClick={() => x.to ? nav(x.to) : x.filter && setStatus(status === x.filter ? "all" : x.filter)}
+              title={x.to ? t("partners.smart.resellersTab") : undefined}
               className={cx("rounded-2xl bg-white px-4 py-3 text-left shadow-card ring-1 ring-slate-200/70 transition",
-                x.filter && "hover:ring-slate-300", x.filter && status === x.filter && "ring-2 ring-brand/40")}>
+                (x.filter || x.to) && "hover:ring-slate-300", x.filter && status === x.filter && "ring-2 ring-brand/40")}>
               <div className={cx("text-2xl font-semibold tabular-nums", x.tone)}>{x.value.toLocaleString()}</div>
               <div className="mt-0.5 text-xs font-medium text-slate-500">{t(`partners.kpi.${x.key}`)}</div>
             </button>
@@ -127,7 +130,7 @@ export function NetworkPage() {
             <select value={tier} onChange={(e) => setTier(e.target.value)} aria-label={t("partners.tierLabel")}
               className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
               <option value="all">{t("partners.allTiers")}</option>
-              {["partner", "sub_partner", "reseller"].map((x) => <option key={x} value={x}>{t(`partners.tier.${x}`)}</option>)}
+              {["partner", "sub_partner"].map((x) => <option key={x} value={x}>{t(`partners.tier.${x}`)}</option>)}
             </select>
             <select value={country} onChange={(e) => setCountry(e.target.value)} aria-label={t("partners.countryLabel")}
               className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
@@ -212,13 +215,8 @@ export function NetworkPage() {
                       <td className="px-3 py-2">
                         <div className="flex items-center gap-2">
                           <PartnerStatus status={n.status} />
-                          {n.onboarding_total > 0 && n.onboarding_done < n.onboarding_total && (
-                            <Link to={`/network/${n.id}`} className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-800" title={t("partners.setupProgress")}>
-                              <span className="h-1.5 w-14 overflow-hidden rounded-full bg-slate-200">
-                                <span className={cx("block h-full rounded-full", n.status === "onboarding" ? "bg-amber-500" : "bg-brand")} style={{ width: `${Math.round((n.onboarding_done / n.onboarding_total) * 100)}%` }} />
-                              </span>
-                              <span className="tabular-nums">{n.onboarding_done}/{n.onboarding_total}</span>
-                            </Link>
+                          {(n.stages ?? []).length > 0 && nextStage(n.stages ?? []) && (
+                            <StageTrack className="w-44" partnerId={n.id} stages={n.stages ?? []} />
                           )}
                         </div>
                       </td>
@@ -302,16 +300,10 @@ function BranchCard({ n, visible, filtering, countryName }: { n: Node; visible: 
   const everyone = branchOf(n);
   const branch = everyone.filter((b) => !filtering || visible.has(b.n.id));
   const [open, setOpen] = useState(filtering && branch.length > 0);
-  const pct = n.onboarding_total ? Math.round((n.onboarding_done / n.onboarding_total) * 100) : 100;
-  const facts = [
-    { icon: Users, value: n.users, label: t("partners.col.users") },
-    { icon: CardSim, value: n.sims, label: t("partners.col.sims") },
-    { icon: Lock, value: n.modules_on, label: t("partners.col.modules") },
-  ];
   return (
     <article className="group/card rounded-xl bg-white ring-1 ring-slate-200/80 transition hover:shadow-[0_6px_24px_-12px_rgba(15,23,42,0.25)] hover:ring-slate-300">
       <div role="link" tabIndex={0} onClick={() => nav(`/network/${n.id}`)} onKeyDown={(e) => e.key === "Enter" && nav(`/network/${n.id}`)}
-        className="cursor-pointer rounded-t-xl px-4 pb-3 pt-3.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40">
+        className="cursor-pointer rounded-t-xl px-4 pb-1 pt-3.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40">
         <div className="flex items-center gap-3">
           <div className="relative">
             <PartnerLogo name={n.name} url={n.logo_url} tier={n.tier} className="size-10 rounded-xl text-xs" />
@@ -328,45 +320,14 @@ function BranchCard({ n, visible, filtering, countryName }: { n: Node; visible: 
           <ArrowRight className="size-4 shrink-0 -translate-x-1 text-slate-300 opacity-0 transition group-hover/card:translate-x-0 group-hover/card:opacity-100" />
         </div>
 
-        <div className="mt-3 flex items-center gap-2 text-xs text-slate-600">
-          {n.country_iso2
-            ? <span className="flex min-w-0 items-center gap-1.5"><Flag iso2={n.country_iso2} className="h-3 w-4 shrink-0 rounded-[2px]" /><span className="truncate">{countryName(n.country_iso2)}</span></span>
-            : <span className="text-slate-300">—</span>}
-          {n.currency && <span className="font-mono text-[10px] text-slate-400">{n.currency}</span>}
-          <span className="ml-auto shrink-0">
-            {n.rate_card
-              ? <span className="inline-flex items-center gap-1 text-emerald-700"><Coins className="size-3" />{t("partners.cards.rateCard", { version: n.rate_card.version })}</span>
-              : <span className="inline-flex items-center gap-1 font-medium text-red-600"><CircleAlert className="size-3" />{t("partners.cards.noRateCard")}</span>}
-          </span>
-        </div>
-
-        <div className="mt-3 flex items-center gap-3">
-          <div className="flex items-center gap-3 text-xs text-slate-500">
-            {facts.map((f) => (
-              <span key={f.label} className="inline-flex items-center gap-1" title={f.label}>
-                <f.icon className="size-3.5 text-slate-400" /><span className={cx("tabular-nums", f.value ? "font-medium text-slate-700" : "text-slate-300")}>{f.value.toLocaleString()}</span>
-              </span>
-            ))}
-          </div>
-          <div className="ml-auto flex min-w-0 items-center gap-2" title={t("partners.cards.progress", { done: n.onboarding_done, total: n.onboarding_total })}>
-            {pct === 100 ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700"><CircleCheck className="size-3.5" />{t("partners.cards.onboarded")}</span>
-            ) : (
-              <>
-                <span className="h-1 w-16 overflow-hidden rounded-full bg-slate-100">
-                  <span className={cx("block h-full rounded-full", n.status === "onboarding" ? "bg-amber-500" : "bg-brand")} style={{ width: `${pct}%` }} />
-                </span>
-                <span className="text-[11px] tabular-nums text-slate-500">{pct}%</span>
-              </>
-            )}
-          </div>
-        </div>
       </div>
+      <SmartBody n={n} countryName={countryName} />
 
       {n.tier !== "reseller" && (
         <div className="border-t border-slate-100">
+          <div className="flex items-center pr-4">
           <button type="button" disabled={!branch.length} onClick={() => setOpen(!open)} aria-expanded={open}
-            className="flex w-full items-center gap-2.5 px-4 py-2 text-left disabled:cursor-default">
+            className="flex min-w-0 flex-1 items-center gap-2.5 px-4 py-2 text-left disabled:cursor-default">
             {branch.length ? (
               <span className="flex -space-x-1.5">
                 {branch.slice(0, 5).map(({ n: c }) => (
@@ -380,6 +341,13 @@ function BranchCard({ n, visible, filtering, countryName }: { n: Node; visible: 
             </span>
             {branch.length > 0 && <ChevronDown className={cx("size-4 text-slate-400 transition", open && "rotate-180")} />}
           </button>
+            {(n.figures?.resellers ?? 0) > 0 && (
+              <Link to={`/network/${n.id}?tab=resellers`}
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-medium text-violet-700 ring-1 ring-violet-200 hover:ring-violet-300">
+                <Handshake className="size-3" />{t("partners.smart.resellers", { count: n.figures?.resellers ?? 0 })}
+              </Link>
+            )}
+          </div>
           {open && branch.length > 0 && (
             <ul className="space-y-0.5 px-2 pb-2">
               {branch.map(({ n: c, level }) => (
@@ -398,6 +366,141 @@ function BranchCard({ n, visible, filtering, countryName }: { n: Node; visible: 
         </div>
       )}
     </article>
+  );
+}
+
+/**
+ * The smart part of a partner card. While anything required (or needed for its shop) is left:
+ * how far it got, the path with every step a click away, and the one button to the next step.
+ * Once set up: its key figures in big numbers (sales this month first), the rest behind
+ * "Show details".
+ */
+function SmartBody({ n, countryName }: { n: Node; countryName: (iso: string) => string }) {
+  const t = useT();
+  const fmt = useFmt();
+  const lang = getLanguage();
+  const [more, setMore] = useState(false);
+  const stages = n.stages ?? [];
+  const f = n.figures;
+  const at = nextStage(stages);
+  const open = openStages(stages);
+  const need = needed(stages);
+  const done = need.filter((s) => s.ok).length;
+  const money = (v: number, cur?: string | null) => {
+    try {
+      return new Intl.NumberFormat(lang, cur ? { style: "currency", currency: cur, notation: v >= 100000 ? "compact" : "standard", maximumFractionDigits: v >= 1000 ? 0 : 2 } : {}).format(v);
+    } catch { return fmt.num(v); }
+  };
+  const stop = (e: React.MouseEvent) => e.stopPropagation();
+
+  const details = (
+    <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+      <span className="flex min-w-0 items-center gap-1.5">
+        {n.country_iso2 ? <><Flag iso2={n.country_iso2} className="h-3 w-4 shrink-0 rounded-[2px]" /><span className="truncate">{countryName(n.country_iso2)}</span>{n.currency && <span className="font-mono text-[10px] text-slate-400">{n.currency}</span>}</> : <span className="text-slate-300">—</span>}
+      </span>
+      <span className="justify-self-end">
+        {n.rate_card
+          ? <span className="inline-flex items-center gap-1 text-emerald-700"><Coins className="size-3" />{t("partners.cards.rateCard", { version: n.rate_card.version })}</span>
+          : <span className="inline-flex items-center gap-1 font-medium text-red-600"><CircleAlert className="size-3" />{t("partners.cards.noRateCard")}</span>}
+      </span>
+      <span className="inline-flex items-center gap-1"><Users className="size-3.5 text-slate-400" />{t("partners.smart.users", { count: n.users })}</span>
+      <span className="inline-flex items-center gap-1 justify-self-end"><Lock className="size-3.5 text-slate-400" />{t("partners.smart.modules", { count: n.modules_on })}</span>
+      {f && <span className="inline-flex items-center gap-1"><Handshake className="size-3.5 text-slate-400" />{t("partners.smart.resellers", { count: f.resellers })}</span>}
+      {f && <span className="inline-flex items-center gap-1 justify-self-end"><Network className="size-3.5 text-slate-400" />{t("partners.smart.subPartners", { count: f.sub_partners })}</span>}
+    </div>
+  );
+
+  if (!stages.length) return <div className="px-4 pb-3">{details}</div>;
+
+  if (n.status === "suspended") {
+    return (
+      <div className="px-4 pb-3" onClick={stop}>
+        <p className="flex items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-800 ring-1 ring-red-200"><Ban className="size-4" />{t("partners.smart.suspended")}</p>
+        {details}
+      </div>
+    );
+  }
+
+  if (at) {
+    // Not set up yet: progress, the path, what's left (each a click away), and the next step.
+    return (
+      <div className="px-4 pb-3" onClick={stop}>
+        <div className="mt-2 flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-slate-400">{t("partners.smart.reached")}</p>
+            <p className="font-display text-[1.65rem] font-semibold leading-none tracking-tight text-slate-900">
+              {done}<span className="text-base font-medium text-slate-400">/{need.length}</span>
+              <span className="ml-2 align-middle text-sm font-semibold text-amber-700">{t(`partners.stages.${at.key}.title`)}</span>
+            </p>
+          </div>
+          <Link to={stageHref(n.id, at)} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-700">
+            {t("partners.smart.goNext")}<ArrowRight className="size-3.5" />
+          </Link>
+        </div>
+        <StageTrack className="mt-3" partnerId={n.id} stages={stages} labels />
+        {open.length > 1 && (
+          <div className="mt-3">
+            <p className="mb-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-slate-400">{t("partners.smart.left", { count: open.length })}</p>
+            <div className="flex flex-wrap gap-1.5">{open.map((s) => <StageChip key={s.key} partnerId={n.id} s={s} />)}</div>
+          </div>
+        )}
+        <MoreToggle more={more} setMore={setMore} />
+        {more && details}
+      </div>
+    );
+  }
+
+  // Set up: its business in big figures.
+  const extras = open; // optional steps still open (tokens, the shop once unlocked)
+  return (
+    <div className="px-4 pb-3" onClick={stop}>
+      <div className="mt-2 flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-slate-400">
+            {t("partners.smart.salesMonth")}{f?.sales_mode === "test" && f.orders_month > 0 && <span className="ml-1.5 rounded bg-amber-100 px-1 py-px text-[9px] text-amber-800">{t("partners.smart.test")}</span>}
+          </p>
+          <p className="font-display truncate text-[2rem] font-semibold leading-none tracking-tight tabular-nums text-slate-900">
+            {f && f.orders_month > 0 ? money(Number(f.sales_month), f.sales_currency) : <span className="text-slate-300">0</span>}
+          </p>
+          <p className="mt-1 text-xs text-slate-500">{t("partners.smart.orders", { count: f?.orders_month ?? 0 })}</p>
+        </div>
+        <span className={cx("inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1",
+          f?.shop_open ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : "bg-slate-50 text-slate-500 ring-slate-200")}>
+          <Store className="size-3.5" />{f?.shop_open ? t("partners.smart.shopOpen") : t("partners.smart.shopClosed")}
+        </span>
+      </div>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {[
+          { k: "customers", v: f?.customers ?? 0, to: `/network/${n.id}?tab=customers` },
+          { k: "sims", v: n.sims, to: `/network/${n.id}?tab=stock` },
+          { k: "catalogues", v: f?.catalogues ?? 0, to: `/network/${n.id}?tab=catalogues` },
+        ].map((x) => (
+          <Link key={x.k} to={x.to} className="rounded-lg bg-slate-50 px-2.5 py-2 transition hover:bg-slate-100">
+            <span className="block font-display text-xl font-semibold leading-none tabular-nums text-slate-900">{fmt.compact(x.v)}</span>
+            <span className="mt-1 block truncate text-[0.7rem] text-slate-500">{t(`partners.smart.fig.${x.k}`)}</span>
+          </Link>
+        ))}
+      </div>
+      {extras.length > 0 && (
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+          <span className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-slate-400">{t("partners.smart.optional")}</span>
+          {extras.map((s) => <StageChip key={s.key} partnerId={n.id} s={s} />)}
+        </div>
+      )}
+      <MoreToggle more={more} setMore={setMore} />
+      {more && <>{details}<StageTrack className="mt-3" partnerId={n.id} stages={stages} labels /></>}
+    </div>
+  );
+}
+
+function MoreToggle({ more, setMore }: { more: boolean; setMore: (v: boolean) => void }) {
+  const t = useT();
+  return (
+    <button type="button" onClick={() => setMore(!more)} aria-expanded={more}
+      className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-slate-900">
+      {more ? t("partners.smart.hideDetails") : t("partners.smart.showDetails")}
+      <ChevronDown className={cx("size-3 transition", more && "rotate-180")} />
+    </button>
   );
 }
 

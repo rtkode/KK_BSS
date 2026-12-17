@@ -180,7 +180,9 @@ export function PartnerHub({ p, tabs, goTab }: { p: Partner; tabs: readonly stri
       case "users":
         return { value: fmt.num(p.user_count), sub: t("partners.hub.users.sub") };
       case "network":
-        return { value: fmt.num(p.children.length), sub: p.children.length ? p.children.slice(0, 2).map((c) => c.name).join(", ") + (p.children.length > 2 ? ` +${p.children.length - 2}` : "") : t("partners.hub.network.none") };
+        // Partners below only: resellers have their own widget and tab.
+        const kids = p.children.filter((c) => c.type !== "reseller");
+        return { value: fmt.num(kids.length), sub: kids.length ? kids.slice(0, 2).map((c) => c.name).join(", ") + (kids.length > 2 ? ` +${kids.length - 2}` : "") : t("partners.hub.network.none") };
       case "api":
         return { value: fmt.num(p.api_key_count), sub: p.live_api_approved ? t("partners.hub.api.live") : t("partners.hub.api.test") };
       case "usage":
@@ -204,13 +206,13 @@ export function PartnerHub({ p, tabs, goTab }: { p: Partner; tabs: readonly stri
   return (
     <div className="space-y-6" data-tour="partner-hub">
       {HUB_GROUPS.map((g) => {
-        const items = g.tabs.filter((x) => (x === "resellers" ? !!hub?.resellers && tabs.includes("stock") : tabs.includes(x)));
+        const items = g.tabs.filter((x) => (x === "resellers" ? !!hub?.resellers && tabs.includes("resellers") : tabs.includes(x)));
         if (!items.length) return null;
         return (
           <section key={g.key} aria-labelledby={`hub-${g.key}`}>
             <h2 id={`hub-${g.key}`} className="mb-2.5 px-0.5 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-slate-500">{t(`partners.tabGroups.${g.key}`)}</h2>
             <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-3 2xl:grid-cols-4">
-              {items.map((key) => <HubWidget key={key} tab={key} label={t(`partners.tabs.${key}`)} todo={todo[key] ?? 0} w={widget(key, hub)} open={() => goTab(key === "resellers" ? "stock" : key)} />)}
+              {items.map((key) => <HubWidget key={key} tab={key} label={t(`partners.tabs.${key}`)} todo={todo[key] ?? 0} w={widget(key, hub)} open={() => goTab(key)} />)}
             </div>
           </section>
         );

@@ -102,6 +102,7 @@ from app.services import (
     view_as,
 )
 from app.services import campaigns as campaign_svc
+from app.services import partners as partners_svc
 from app.services.bootstrap import bootstrap, start_sandbox
 from app.services.db_switch import SwitchState
 
@@ -236,6 +237,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.chat_write_limiter = RateLimiter(40)
     app.state.license_limiter = RateLimiter(10)
     licensing.CONFIG_ENFORCED = settings.licensing_enforced
+    partners_svc.SHOP_NEEDS_ENFORCED = settings.shop_onboarding_enforced
 
     if settings.cors_origins:
         app.add_middleware(
