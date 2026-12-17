@@ -37,6 +37,8 @@ export function NetworkPage() {
   const [status, setStatus] = useState<string>("all");
   const [tier, setTier] = useState<string>("all");
   const [country, setCountry] = useState<string>("");
+  // Onboarding stage filter: partners whose next required step is this one.
+  const [stage, setStage] = useState<string>("");
   const [closed, setClosed] = useState<Set<string>>(new Set());
   const [view, setView] = useState<"cards" | "tree">(() => {
     try { return localStorage.getItem("partners.view") === "tree" ? "tree" : "cards"; } catch { return "cards"; }
@@ -57,27 +59,18 @@ export function NetworkPage() {
     const walk = (n: Node, chain: Node[]): void => {
       const hit = (status === "all" || n.status === status || (status === "no_rate_card" && n.depth > 0 && !n.rate_card)) && (tier === "all" || n.tier === tier)
         && (!country || n.country_iso2 === country)
+        && (!stage || (n.depth > 0 && nextStage(n.stages ?? [])?.key === stage))
         && (!term || n.name.toLowerCase().includes(term) || (n.code ?? "").toLowerCase().includes(term));
       if (hit) { keep.add(n.id); chain.forEach((c) => keep.add(c.id)); }
       n.kids.forEach((k) => walk(k, [...chain, n]));
     };
     if (root) walk(root, []);
     return keep;
-  }, [root, q, status, tier, country]);
-  const filtering = !!(q.trim() || status !== "all" || tier !== "all" || country);
+  }, [root, q, status, tier, country, stage]);
+  const filtering = !!(q.trim() || status !== "all" || tier !== "all" || country || stage);
   const usedCountries = useMemo(() => [...new Set((list.data?.items ?? []).map((i) => i.country_iso2).filter(Boolean) as string[])], [list.data]);
 
   const k = list.data?.kpis;
-  const tiles = k ? [
-    { key: "partners", value: k.partners, tone: "text-brand" },
-    { key: "sub_partners", value: k.sub_partners, tone: "text-sky-600" },
-    { key: "resellers", value: k.resellers, tone: "text-violet-600", to: "/resellers" },
-    { key: "onboarding", value: k.onboarding, tone: "text-amber-600", filter: "onboarding" },
-    { key: "suspended", value: k.suspended, tone: "text-red-600", filter: "suspended" },
-    { key: "no_rate_card", value: k.no_rate_card, tone: k.no_rate_card ? "text-red-600" : "text-slate-800", filter: "no_rate_card" },
-    { key: "countries", value: k.countries, tone: "text-slate-800" },
-    { key: "sims", value: k.sims, tone: "text-slate-800" },
-  ] : [];
 
   const rows: { n: Node; guides: boolean[] }[] = [];
   const flatten = (n: Node, guides: boolean[]) => {
@@ -96,18 +89,8 @@ export function NetworkPage() {
         actions={canManage ? <Button onClick={() => nav("/network/new")}><Plus className="size-4" />{t("partners.add")}</Button> : undefined} />
       {list.error && <Alert>{list.error.message}</Alert>}
       {list.isPending && <Spinner />}
-      {k && (
-        <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
-          {tiles.map((x) => (
-            <button key={x.key} type="button" disabled={!x.filter && !x.to} onClick={() => x.to ? nav(x.to) : x.filter && setStatus(status === x.filter ? "all" : x.filter)}
-              title={x.to ? t("partners.smart.resellersTab") : undefined}
-              className={cx("rounded-2xl bg-white px-4 py-3 text-left shadow-card ring-1 ring-slate-200/70 transition",
-                (x.filter || x.to) && "hover:ring-slate-300", x.filter && status === x.filter && "ring-2 ring-brand/40")}>
-              <div className={cx("text-2xl font-semibold tabular-nums", x.tone)}>{x.value.toLocaleString()}</div>
-              <div className="mt-0.5 text-xs font-medium text-slate-500">{t(`partners.kpi.${x.key}`)}</div>
-            </button>
-          ))}
-        </div>
+      {k && root && (
+        <NetworkHero root={root} kpis={k} status={status} setStatus={setStatus} stage={stage} setStage={setStage} />
       )}
 
       <AcrossPartners root={root} />
@@ -287,9 +270,32 @@ function BranchGrid({ root, visible, filtering, countryName }: { root: Node; vis
   if (!tops.length) {
     return <div className="rounded-2xl bg-white px-6 py-12 text-center text-sm text-slate-500 ring-1 ring-slate-200">{root.kids.length ? t("partners.noMatch") : t("partners.cards.empty")}</div>;
   }
-  return (
+  // Partners that still need something come first, so the calls to make are on top.
+  const pending = tops.filter((n) => n.status !== "suspended" && nextStage(n.stages ?? []));
+  const rest = tops.filter((n) => !pending.includes(n));
+  const grid = (list: Node[]) => (
     <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
-      {tops.map((n) => <BranchCard key={n.id} n={n} visible={visible} filtering={filtering} countryName={countryName} />)}
+      {list.map((n) => <BranchCard key={n.id} n={n} visible={visible} filtering={filtering} countryName={countryName} />)}
+    </div>
+  );
+  return (
+    <div className="space-y-6">
+      {pending.length > 0 && (
+        <section>
+          <h2 className="mb-3 flex items-center gap-2 text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-slate-400">
+            <span className="size-2 rounded-full bg-amber-500" />{t("partners.groups.pending", { count: pending.length })}
+          </h2>
+          {grid(pending)}
+        </section>
+      )}
+      {rest.length > 0 && (
+        <section>
+          <h2 className="mb-3 flex items-center gap-2 text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-slate-400">
+            <span className="size-2 rounded-full bg-emerald-500" />{t("partners.groups.running", { count: rest.length })}
+          </h2>
+          {grid(rest)}
+        </section>
+      )}
     </div>
   );
 }
@@ -501,6 +507,123 @@ function MoreToggle({ more, setMore }: { more: boolean; setMore: (v: boolean) =>
       {more ? t("partners.smart.hideDetails") : t("partners.smart.showDetails")}
       <ChevronDown className={cx("size-3 transition", more && "rotate-180")} />
     </button>
+  );
+}
+
+const PIPELINE = ["details", "supplier", "rate_card", "activated", "catalogue", "payments"] as const;
+
+/**
+ * The page's head in the app's key-info style: live partners in the biggest figure, the month's
+ * business beside it, and the onboarding pipeline (how many partners wait at each step; a click
+ * shows them).
+ */
+function NetworkHero({ root, kpis, status, setStatus, stage, setStage }: {
+  root: Node; kpis: NonNullable<ReturnType<typeof usePartners>["data"]>["kpis"];
+  status: string; setStatus: (s: string) => void; stage: string; setStage: (s: string) => void;
+}) {
+  const t = useT();
+  const fmt = useFmt();
+  const lang = getLanguage();
+  const all: Node[] = [];
+  const walk = (n: Node) => n.kids.forEach((c) => { all.push(c); walk(c); });
+  walk(root);
+  const live = all.filter((n) => n.status === "active").length;
+  const ready = all.filter((n) => n.status === "active" && !nextStage(n.stages ?? [])).length;
+  // Sales: the currency most of the money came in (live figures where a partner has any).
+  const byCur = new Map<string, { total: number; orders: number; test: boolean }>();
+  for (const n of all) {
+    const f = n.figures;
+    if (!f?.orders_month || !f.sales_currency) continue;
+    const x = byCur.get(f.sales_currency) ?? { total: 0, orders: 0, test: false };
+    x.total += Number(f.sales_month); x.orders += f.orders_month; x.test ||= f.sales_mode === "test";
+    byCur.set(f.sales_currency, x);
+  }
+  const top = [...byCur.entries()].sort((a, b) => b[1].total - a[1].total)[0];
+  const money = (v: number, cur: string) => {
+    try { return new Intl.NumberFormat(lang, { style: "currency", currency: cur, notation: v >= 100000 ? "compact" : "standard", maximumFractionDigits: 0 }).format(v); } catch { return fmt.num(v); }
+  };
+  const customers = all.reduce((a, n) => a + (n.figures?.customers ?? 0), 0);
+  const shops = all.filter((n) => n.figures?.shop_open).length;
+  const waiting = new Map<string, number>();
+  for (const n of all) {
+    if (n.status === "suspended") continue;
+    const at = nextStage(n.stages ?? []);
+    if (at) waiting.set(at.key, (waiting.get(at.key) ?? 0) + 1);
+  }
+  const pendingTotal = [...waiting.values()].reduce((a, b) => a + b, 0);
+  const chip = (on: boolean) => cx("inline-flex items-center gap-1 rounded-full px-2.5 py-1 ring-1 transition", on && "ring-2");
+  const figs = [
+    { key: "sales", value: top ? money(top[1].total, top[0]) : "0", sub: t("partners.hero.orders", { count: top?.[1].orders ?? 0 }), test: !!top?.[1].test },
+    { key: "customers", value: fmt.compact(customers), sub: t("partners.hero.shops", { count: shops }) },
+    { key: "sims", value: fmt.compact(kpis.sims), sub: t("partners.hero.countries", { count: kpis.countries }) },
+    { key: "network", value: fmt.num(kpis.partners + kpis.sub_partners), sub: t("partners.hero.split", { partners: kpis.partners, sub: kpis.sub_partners }) },
+  ];
+  return (
+    <section className="shadow-card relative mb-5 overflow-hidden rounded-3xl border border-slate-200/80 bg-white" data-tour="partners-hero">
+      <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-brand/10 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-emerald-400/10 blur-3xl" />
+      <div className="relative grid gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.1fr)] lg:p-8">
+        <button type="button" onClick={() => setStatus(status === "active" ? "all" : "active")} className="text-left">
+          <p className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-slate-400">{t("partners.hero.live")}</p>
+          <p className="font-display mt-1 text-[5rem] leading-none tabular-nums text-brand xl:text-[6.5rem]">{fmt.num(live)}</p>
+          <p className="mt-3 text-sm text-slate-500">{t("partners.hero.ofTotal", { total: all.length, ready })}</p>
+          <div className="mt-3 flex flex-wrap gap-2 text-xs font-medium" onClick={(e) => e.stopPropagation()}>
+            {kpis.onboarding > 0 && <span role="button" tabIndex={0} onClick={() => setStatus(status === "onboarding" ? "all" : "onboarding")} className={cx(chip(status === "onboarding"), "cursor-pointer bg-amber-50 text-amber-700 ring-amber-200")}><CircleDot className="size-3" />{t("partners.hero.settingUp", { count: kpis.onboarding })}</span>}
+            {kpis.no_rate_card > 0 && <span role="button" tabIndex={0} onClick={() => setStatus(status === "no_rate_card" ? "all" : "no_rate_card")} className={cx(chip(status === "no_rate_card"), "cursor-pointer bg-rose-50 text-rose-700 ring-rose-200")}><CircleAlert className="size-3" />{t("partners.hero.noRateCard", { count: kpis.no_rate_card })}</span>}
+            {kpis.suspended > 0 && <span role="button" tabIndex={0} onClick={() => setStatus(status === "suspended" ? "all" : "suspended")} className={cx(chip(status === "suspended"), "cursor-pointer bg-red-50 text-red-700 ring-red-200")}><Ban className="size-3" />{t("partners.hero.suspended", { count: kpis.suspended })}</span>}
+            {kpis.resellers > 0 && <Link to="/resellers" className={cx(chip(false), "bg-violet-50 text-violet-700 ring-violet-200 hover:ring-violet-300")}><Handshake className="size-3" />{t("partners.smart.resellers", { count: kpis.resellers })}<ArrowRight className="size-3" /></Link>}
+          </div>
+        </button>
+        <div className="grid grid-cols-2 gap-px self-center overflow-hidden rounded-2xl bg-slate-100 ring-1 ring-slate-100 sm:grid-cols-4">
+          {figs.map((f) => (
+            <div key={f.key} className="bg-white px-4 py-5">
+              <p className="flex items-center gap-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                {t(`partners.hero.fig.${f.key}`)}{f.test && <span className="rounded bg-amber-100 px-1 py-px text-[9px] text-amber-800">{t("partners.smart.test")}</span>}
+              </p>
+              <p className="font-display mt-1 truncate text-[2.1rem] leading-none tabular-nums text-slate-900 xl:text-[2.4rem]" title={f.value}>{f.value}</p>
+              <p className="mt-1.5 truncate text-xs text-slate-500">{f.sub}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+      {all.length > 0 && (
+        <div className="relative border-t border-slate-100 bg-slate-50/60 px-6 py-4 lg:px-8">
+          <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-slate-400">{t("partners.hero.pipeline")}</h2>
+            <span className="text-xs text-slate-500">
+              {pendingTotal ? t("partners.hero.waiting", { count: pendingTotal }) : t("partners.hero.allReady")}
+              {stage && <button type="button" onClick={() => setStage("")} className="ml-2 font-medium text-brand hover:underline">{t("partners.hero.clear")}</button>}
+            </span>
+          </div>
+          <ol className="grid grid-cols-3 gap-2 sm:grid-cols-7">
+            {PIPELINE.map((key, i) => {
+              const n = waiting.get(key) ?? 0;
+              const on = stage === key;
+              return (
+                <li key={key}>
+                  <button type="button" disabled={!n} onClick={() => setStage(on ? "" : key)}
+                    className={cx("group relative w-full rounded-xl px-3 py-2.5 text-left ring-1 transition",
+                      on ? "bg-amber-50 ring-2 ring-amber-400" : n ? "bg-white ring-slate-200 hover:ring-amber-300" : "bg-white/60 ring-slate-100")}>
+                    <span className="flex items-center gap-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-slate-400">
+                      <span className={cx("grid size-4 place-items-center rounded-full text-[0.55rem] text-white", key === "payments" ? "bg-sky-500" : "bg-amber-500", !n && "bg-slate-300")}>{i + 1}</span>
+                      <span className="truncate">{t(`partners.stages.${key}.short`)}</span>
+                    </span>
+                    <span className={cx("font-display mt-1 block text-[1.9rem] leading-none tabular-nums", n ? "text-slate-900" : "text-slate-300")}>{n}</span>
+                  </button>
+                </li>
+              );
+            })}
+            <li>
+              <button type="button" disabled={!ready} onClick={() => { setStage(""); setStatus(status === "active" ? "all" : "active"); }}
+                className={cx("w-full rounded-xl px-3 py-2.5 text-left ring-1 transition", ready ? "bg-emerald-50 ring-emerald-200 hover:ring-emerald-300" : "bg-white/60 ring-slate-100")}>
+                <span className="flex items-center gap-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-emerald-700"><CircleCheck className="size-4" />{t("partners.hero.ready")}</span>
+                <span className={cx("font-display mt-1 block text-[1.9rem] leading-none tabular-nums", ready ? "text-emerald-700" : "text-slate-300")}>{ready}</span>
+              </button>
+            </li>
+          </ol>
+        </div>
+      )}
+    </section>
   );
 }
 

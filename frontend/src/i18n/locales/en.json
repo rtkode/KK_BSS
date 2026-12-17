@@ -4343,6 +4343,41 @@
       "subPartners_one": "{count} sub-partner",
       "subPartners_other": "{count} sub-partners",
       "resellersTab": "Open the Resellers page"
+    },
+    "hero": {
+      "live": "Live partners",
+      "ofTotal": "of {total} partners and sub-partners · {ready} fully set up",
+      "settingUp_one": "{count} being set up",
+      "settingUp_other": "{count} being set up",
+      "noRateCard_one": "{count} without a rate card",
+      "noRateCard_other": "{count} without a rate card",
+      "suspended_one": "{count} suspended",
+      "suspended_other": "{count} suspended",
+      "fig": {
+        "sales": "Sales this month",
+        "customers": "Customers",
+        "sims": "SIMs given out",
+        "network": "Partners"
+      },
+      "orders_one": "{count} order paid",
+      "orders_other": "{count} orders paid",
+      "shops_one": "{count} shop open",
+      "shops_other": "{count} shops open",
+      "countries_one": "in {count} country",
+      "countries_other": "in {count} countries",
+      "split": "{partners} top level · {sub} below",
+      "pipeline": "Onboarding pipeline: where partners wait",
+      "waiting_one": "{count} partner waiting on a step",
+      "waiting_other": "{count} partners waiting on a step",
+      "allReady": "Nobody is waiting on a step",
+      "clear": "Show all",
+      "ready": "Fully set up"
+    },
+    "groups": {
+      "pending_one": "Needs action · {count} partner",
+      "pending_other": "Needs action · {count} partners",
+      "running_one": "Set up · {count} partner",
+      "running_other": "Set up · {count} partners"
     }
   },
   "dbp": {

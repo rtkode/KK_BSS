@@ -4621,6 +4621,41 @@
       "subPartners_one": "{count} subsocio",
       "subPartners_other": "{count} subsocios",
       "resellersTab": "Abrir la página de revendedores"
+    },
+    "hero": {
+      "live": "Socios activos",
+      "ofTotal": "de {total} socios y subsocios · {ready} con todo listo",
+      "settingUp_one": "{count} en alta",
+      "settingUp_other": "{count} en alta",
+      "noRateCard_one": "{count} sin tarifa",
+      "noRateCard_other": "{count} sin tarifa",
+      "suspended_one": "{count} suspendido",
+      "suspended_other": "{count} suspendidos",
+      "fig": {
+        "sales": "Ventas este mes",
+        "customers": "Clientes",
+        "sims": "SIMs asignadas",
+        "network": "Socios"
+      },
+      "orders_one": "{count} pedido pagado",
+      "orders_other": "{count} pedidos pagados",
+      "shops_one": "{count} tienda abierta",
+      "shops_other": "{count} tiendas abiertas",
+      "countries_one": "en {count} país",
+      "countries_other": "en {count} países",
+      "split": "{partners} principales · {sub} debajo",
+      "pipeline": "Alta de socios: dónde esperan",
+      "waiting_one": "{count} socio esperando un paso",
+      "waiting_other": "{count} socios esperando un paso",
+      "allReady": "Nadie espera un paso",
+      "clear": "Ver todos",
+      "ready": "Todo listo"
+    },
+    "groups": {
+      "pending_one": "Requiere acción · {count} socio",
+      "pending_other": "Requiere acción · {count} socios",
+      "running_one": "Listos · {count} socio",
+      "running_other": "Listos · {count} socios"
     }
   },
   "dbp": {
