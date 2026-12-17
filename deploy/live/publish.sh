@@ -81,8 +81,8 @@ fi
 echo "Publishing: $COMMIT"
 
 # Only code: the server's .env, its Python packages, data folders and logs stay as they are.
-BACKEND_EXCLUDES=(--exclude .env --exclude '.env.*' --exclude .venv --exclude instance/
-  --exclude media/ --exclude storefronts/ --exclude backups/ --exclude __pycache__/
+BACKEND_EXCLUDES=(--exclude .env --exclude '.env.*' --exclude .venv --exclude /instance/
+  --exclude /media/ --exclude /storefronts/ --exclude /backups/ --exclude __pycache__/
   --exclude .pytest_cache/ --exclude .mypy_cache/ --exclude .ruff_cache/ --exclude node_modules/
   --exclude '*.log' --exclude package-lock.json --exclude tests/ --exclude .DS_Store)
 
