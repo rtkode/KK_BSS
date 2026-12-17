@@ -31,6 +31,9 @@ for a in "$@"; do
 done
 
 cd "$ROOT"
+# A pulled dev.sh only takes effect when this script starts again: "Update the app" restarts
+# it (exec) when the pull changed it, so new buttons such as "Publish to live" appear.
+SELF_SUM="$(cksum < "$ROOT/dev.sh")"
 mkdir -p "$DEV"
 rm -f "$DEV/update-request" "$DEV/publish-request"
 LOG="$DEV/update.log"
@@ -152,6 +155,12 @@ echo "API:        http://localhost:8000"
 # Wait for "Update the app" or "Publish to live" in the admin app (each leaves a request file).
 while true; do
   sleep 2
+  # aws/live.conf added or removed while running: show or hide "Publish to live".
+  if [ -f aws/live.conf ]; then
+    [ -f "$DEV/publish.json" ] || echo '{"state":"idle"}' > "$DEV/publish.json"
+  else
+    rm -f "$DEV/publish.json"
+  fi
   if [ -f "$DEV/publish-request" ]; then
     rm -f "$DEV/publish-request"
     if KK_PUBLISH_STATUS="$DEV/publish.json" ./deploy/live/publish.sh 2>&1 | tee "$DEV/publish.log"; then :; fi
@@ -163,6 +172,11 @@ while true; do
     if refresh 1; then
       step "Restarting the servers"; status restarting "Restarting"
       stop_servers
+      if [ "$(cksum < "$ROOT/dev.sh")" != "$SELF_SUM" ]; then
+        step "dev.sh changed: starting the new one"
+        trap - INT TERM EXIT
+        exec "$ROOT/dev.sh" --quick
+      fi
       start_servers
       status idle
     else
