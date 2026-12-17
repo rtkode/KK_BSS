@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft, ArrowRight, Check as CheckIcon, CircleAlert, CircleCheck, Lock, Plus, Rocket, ShieldCheck, Trash2,
 } from "lucide-react";
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, call, type Schemas } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
@@ -119,6 +119,12 @@ function useSave(p: Partner | undefined, run: () => Promise<Partner>, onNext: ()
 }
 
 function StepCard({ title, intro, children, onSubmit, footer }: { title: string; intro: string; children: ReactNode; onSubmit: () => void; footer: ReactNode }) {
+  // A step opens at its top. The first field takes the cursor (autoFocus), and the browser would
+  // otherwise scroll down to it, so the form seemed to load from the bottom.
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0 });
+    document.querySelector("main")?.scrollTo({ top: 0 });
+  }, [title]);
   return (
     <form data-tour="wizard-form" onSubmit={(e: FormEvent) => { e.preventDefault(); onSubmit(); }}>
       <Card title={title}>
