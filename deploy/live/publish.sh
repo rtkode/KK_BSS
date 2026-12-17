@@ -84,7 +84,7 @@ echo "Publishing: $COMMIT"
 BACKEND_EXCLUDES=(--exclude .env --exclude '.env.*' --exclude .venv --exclude instance/
   --exclude media/ --exclude storefronts/ --exclude backups/ --exclude __pycache__/
   --exclude .pytest_cache/ --exclude .mypy_cache/ --exclude .ruff_cache/ --exclude node_modules/
-  --exclude '*.log' --exclude package-lock.json --exclude tests/)
+  --exclude '*.log' --exclude package-lock.json --exclude tests/ --exclude .DS_Store)
 
 if [ "$DRY" = 1 ]; then
   step "Dry run: backend files that would change"
@@ -117,7 +117,7 @@ step "Restarting the API"
 remote "sudo systemctl restart $LIVE_SERVICE" || fail "Restarting $LIVE_SERVICE failed."
 
 step "Copying the admin app"
-rsync -az --delete --rsync-path="sudo rsync" -e "$RSYNC_SSH" frontend/dist/ "$TARGET:$LIVE_WEB_DIR/" \
+rsync -az --delete --exclude .DS_Store --rsync-path="sudo rsync" -e "$RSYNC_SSH" frontend/dist/ "$TARGET:$LIVE_WEB_DIR/" \
   || fail "Copying the admin app failed."
 
 step "Checking the live app"
