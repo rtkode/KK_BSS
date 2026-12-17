@@ -62,7 +62,9 @@ Needs Python 3.12+, [uv](https://docs.astral.sh/uv/), Node 22 and a MySQL 8 serv
 Once set up, `./dev.sh` does everything in one window: pulls the combined branch, updates the
 backend (packages + migrations), the admin app and the Next.js shop server, then runs all three
 (API :8000, admin :5173, Next.js :3000) with tagged output. Ctrl+C stops them. `./dev.sh --no-pull`
-skips the pull; `./dev.sh --quick` just starts them. Settings come from `backend/.env`.
+skips the pull; `./dev.sh --quick` just starts them. Settings come from `backend/.env`. While it
+runs, the super admin's account menu has **Update the app**: dev.sh pulls and updates again in
+its window, restarts the servers and the page reloads. That button only exists under dev.sh.
 
 First time:
 
