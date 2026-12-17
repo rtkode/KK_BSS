@@ -21,6 +21,7 @@ import { VIEW_AS, ViewAsBanner } from "@/modules/viewAs/ViewAs";
 import { HelpProvider, useHelp } from "@/modules/help/HelpProvider";
 import { HelpButton } from "@/modules/help/HelpCenter";
 import { AutomationButton } from "@/modules/automation/AutomationButton";
+import { UpdateAppDialog, UpdateAppRow } from "@/modules/devtools/UpdateApp";
 import { DraftStage } from "./drafts/DraftStage";
 import { BackButton, useBackTrail, type BackFallback } from "./BackButton";
 import { DASHBOARD_IN_SIMPLE, LayoutContext, SimpleViewContext, layoutOf } from "./simple/simple";
@@ -702,6 +703,7 @@ function UserMenu({ me, account, onSignOut, placement, compact, dark }: {
     return g ? { title: g.label, body: g.items.map((i) => <PopLink key={i.to} item={i} />) } : null;
   };
   const opened = sub ? subContent(sub.id) : null;
+  const [updating, setUpdating] = useState(false);
 
   return (
     <>
@@ -760,6 +762,9 @@ function UserMenu({ me, account, onSignOut, placement, compact, dark }: {
                   <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
                 </button>
               )}
+              {me?.roles.includes("super_admin") && !me.view_as && (
+                <UpdateAppRow className={POP_ROW} rowProps={plain} onOpen={() => { setOpen(false); setUpdating(true); }} />
+              )}
               {me?.permissions.includes(VIEW_AS) && <Link to="/view-as" className={POP_ROW} {...plain}><Eye className="h-4 w-4 text-slate-400" />{t("viewAs.menu")}</Link>}
               {languages.length > 1 && <SubRow id="language" icon={<Languages className="h-4 w-4" />} label={t("language.label")} value={langName(lang)} />}
               <button type="button" className={POP_ROW} {...plain} onClick={() => { setOpen(false); openCenter(true); }}>
@@ -774,6 +779,7 @@ function UserMenu({ me, account, onSignOut, placement, compact, dark }: {
         </div>,
         document.body,
       )}
+      {updating && <UpdateAppDialog onClose={() => setUpdating(false)} />}
       {open && !narrow && sub && opened && createPortal(
         <div ref={fly} role="menu" aria-label={opened.title} style={flyPos} className={cx(POP, "fixed z-[71] max-h-[calc(100vh-16px)] w-60 overflow-y-auto p-1.5")}>
           <p className="px-2.5 pb-1 pt-1 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-slate-400">{opened.title}</p>

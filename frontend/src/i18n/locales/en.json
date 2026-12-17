@@ -13418,5 +13418,18 @@
       "live": "Live",
       "test": "Test"
     }
+  },
+  "devUpdate": {
+    "menu": "Update the app",
+    "title": "Update the app",
+    "intro": "Gets the latest code from {branch}, updates the backend, database and admin app, rebuilds the Next.js shop server and restarts them. It runs in the dev.sh window on this computer.",
+    "now": "Running now:",
+    "go": "Update now",
+    "again": "Try again",
+    "restarting": "Restarting the servers…",
+    "starting": "Starting the update…",
+    "failed": "The update didn't finish.",
+    "failedHint": "The servers keep running on the code they had. The dev.sh window shows the full messages.",
+    "note": "Takes a few minutes. This page reloads by itself when it's done. Only on a computer running ./dev.sh, never on a server."
   }
 }

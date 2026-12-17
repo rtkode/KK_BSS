@@ -32,6 +32,7 @@ from app.modules.catalogues.router import router as catalogues_router
 from app.modules.customers.router import router as customers_router
 from app.modules.dashboard.commerce import router as commerce_router
 from app.modules.dashboard.router import router as dashboard_router
+from app.modules.devtools.router import router as devtools_router
 from app.modules.geo.networks import router as geo_networks_router
 from app.modules.geo.router import router as geo_router
 from app.modules.iam.router import router as iam_router
@@ -306,6 +307,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         api_access_router,
         database_router,
         licenses_router,
+        devtools_router,
         license_public_router,
         db_admin_router,
         fresh_start_router,

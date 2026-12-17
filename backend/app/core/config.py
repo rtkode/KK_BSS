@@ -64,6 +64,10 @@ class Settings(BaseSettings):
     # page-rendering calls to the Store API are not rate-limited as one visitor.
     nextjs_store_url: str | None = None
     nextjs_store_secret: SecretStr | None = None
+    # Set only by ./dev.sh (local work): its folder (.dev/). It turns on the super admin's
+    # "Update the app" button, which asks dev.sh to pull the code and restart. Never set it on
+    # a server.
+    dev_tools_dir: str | None = None
     # Install the templates shipped in app/storefront_builtin on startup (emosim).
     install_builtin_templates: bool = True
     # Payment providers' API addresses (changed only to point tests at a fake server).

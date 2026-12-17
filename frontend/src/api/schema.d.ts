@@ -1300,6 +1300,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dev/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Update Status */
+        get: operations["update_status_api_v1_dev_update_get"];
+        put?: never;
+        /** Start Update */
+        post: operations["start_update_api_v1_dev_update_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/license/check": {
         parameters: {
             query?: never;
@@ -25973,6 +25991,43 @@ export interface components {
              */
             accept_below_cost: boolean;
         };
+        /** UpdateStatus */
+        UpdateStatus: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "off" | "idle" | "updating" | "restarting" | "failed";
+            /**
+             * Step
+             * @default
+             */
+            step: string;
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /**
+             * Commit
+             * @default
+             */
+            commit: string;
+            /**
+             * Branch
+             * @default
+             */
+            branch: string;
+            /** At */
+            at?: number | null;
+            /**
+             * Log
+             * @default []
+             */
+            log: string[];
+        };
         /** Usage */
         Usage: {
             /** Redemptions */
@@ -29785,6 +29840,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_status_api_v1_dev_update_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateStatus"];
+                };
+            };
+        };
+    };
+    start_update_api_v1_dev_update_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateStatus"];
                 };
             };
         };

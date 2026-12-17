@@ -13997,5 +13997,18 @@
       "live": "Real",
       "test": "Prueba"
     }
+  },
+  "devUpdate": {
+    "menu": "Actualizar la app",
+    "title": "Actualizar la app",
+    "intro": "Trae el código más reciente de {branch}, actualiza el backend, la base de datos y la app de administración, recompila el servidor de tiendas Next.js y los reinicia. Se ejecuta en la ventana de dev.sh de este equipo.",
+    "now": "Versión actual:",
+    "go": "Actualizar ahora",
+    "again": "Reintentar",
+    "restarting": "Reiniciando los servidores…",
+    "starting": "Iniciando la actualización…",
+    "failed": "La actualización no terminó.",
+    "failedHint": "Los servidores siguen funcionando con el código que tenían. La ventana de dev.sh muestra los mensajes completos.",
+    "note": "Tarda unos minutos. Esta página se recarga sola al terminar. Solo en un equipo que ejecuta ./dev.sh, nunca en un servidor."
   }
 }

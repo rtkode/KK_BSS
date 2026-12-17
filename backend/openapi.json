@@ -3572,6 +3572,46 @@
         }
       }
     },
+    "/api/v1/dev/update": {
+      "get": {
+        "tags": [
+          "dev"
+        ],
+        "summary": "Update Status",
+        "operationId": "update_status_api_v1_dev_update_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateStatus"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "dev"
+        ],
+        "summary": "Start Update",
+        "operationId": "start_update_api_v1_dev_update_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/license/check": {
       "post": {
         "tags": [
@@ -84188,6 +84228,70 @@
         },
         "type": "object",
         "title": "UpdateRatesIn"
+      },
+      "UpdateStatus": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "off",
+              "idle",
+              "updating",
+              "restarting",
+              "failed"
+            ],
+            "title": "State"
+          },
+          "step": {
+            "type": "string",
+            "title": "Step",
+            "default": ""
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "default": ""
+          },
+          "commit": {
+            "type": "string",
+            "title": "Commit",
+            "default": ""
+          },
+          "branch": {
+            "type": "string",
+            "title": "Branch",
+            "default": ""
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "log": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Log",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "state"
+        ],
+        "title": "UpdateStatus"
       },
       "Usage": {
         "properties": {
