@@ -9,6 +9,7 @@ import { loginLayoutFor, themeDef, type DarkThemeId, type LoginLayout } from "@/
 import { useT } from "@/i18n";
 import { LanguagePicker } from "@/i18n/LanguagePicker";
 import { cx } from "@/ui";
+import { AppVersion } from "@/app/version";
 
 const FEATURES = [
   { key: "network", icon: NetworkIcon },
@@ -84,7 +85,7 @@ export function AuthLayout({ branding, layout, custom, title, subtitle, children
   );
   const footer = (
     <footer className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-      <span>© {new Date().getFullYear()} {name}</span>
+      <span>© {new Date().getFullYear()} {name} <span aria-hidden>·</span> <AppVersion className="tabular-nums" /></span>
       <span className="flex flex-wrap items-center gap-4">
         {branding?.support_email && (
           <a className="hover:text-slate-600" href={`mailto:${branding.support_email}`}>{branding.support_email}</a>
