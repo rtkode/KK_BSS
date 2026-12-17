@@ -6687,7 +6687,8 @@
     "pausedHint": "Activada, pero no visible: falta algo de la lista de abajo.",
     "closedHint": "Los clientes aún no ven la tienda. Usa una vista previa para revisarla antes.",
     "checks": {
-      "template": "Hay una plantilla elegida",
+      "retail": "Retail es uno de los tipos de negocio de la cuenta",
+      "template": "Hay una plantilla elegida, o el front end Next.js",
       "catalogues": "Hay al menos un catálogo a la venta",
       "account": "La cuenta está activa",
       "module": "El módulo de tiendas está activado para la cuenta",
@@ -6745,6 +6746,26 @@
       "title": "Chatbot en la tienda",
       "hint": "Si está activo, la tienda muestra el chatbot de esta cuenta. Responde con los clientes, eSIM, tickets y base de conocimiento de la propia cuenta.",
       "serverOld": "Reinicia el servidor tras actualizar (migra primero)"
+    },
+    "front": {
+      "title": "Front end",
+      "hint": "Cómo se construyen las páginas de la tienda. Puedes cambiarlo cuando quieras; la dirección, los planes, los precios y el pago no cambian.",
+      "static": "Framework actual",
+      "staticSub": "Plantilla React, el navegador rellena las páginas",
+      "staticP1": "Elige cualquier plantilla de la biblioteca de abajo",
+      "staticP2": "Las plantillas con editor se diseñan arrastrando bloques",
+      "staticP3": "Se sirve directamente desde la plataforma, sin nada más que ejecutar",
+      "nextjs": "Next.js",
+      "nextjsSub": "Cada página se genera en el servidor",
+      "seoTag": "Mejor para SEO",
+      "nextP1": "Los buscadores y las vistas previas de enlaces ven los países, planes y precios",
+      "nextP2": "Una página por país (/esim/japan), sitemap y etiquetas de producto",
+      "nextP3": "Usa el nombre, el logo y los colores de la tienda; no necesita plantilla",
+      "server_ready": "El servidor Next.js de tiendas está funcionando, así que la tienda muestra sus páginas Next.js.",
+      "server_down": "El servidor Next.js de tiendas no responde. Mientras tanto, la tienda muestra la plantilla de abajo, o una página de \"arrancando\" si no hay ninguna.",
+      "server_missing": "El servidor Next.js de tiendas aún no está configurado en esta plataforma (NEXTJS_STORE_URL). Mientras tanto, la tienda muestra la plantilla de abajo, o una página de \"arrancando\" si no hay ninguna.",
+      "templateFallback": "Plantilla (opcional con Next.js)",
+      "templateFallbackHint": "Solo se muestra mientras el servidor Next.js no está disponible. Sus textos de titular (hero_title, hero_text) también se usan en la portada Next.js."
     }
   },
   "payments": {

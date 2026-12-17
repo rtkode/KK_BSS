@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useAccountLinks } from "@/modules/network/scope";
-import { Check as CheckIcon, Circle, Copy, ExternalLink, Eye, ImageUp, Monitor, Plus, Power, RotateCcw, Smartphone, Store, Trash2, Wand2, X } from "lucide-react";
+import { Check as CheckIcon, Circle, Copy, ExternalLink, Eye, ImageUp, Layers, Monitor, Plus, Power, RotateCcw, Smartphone, Server, Store, Trash2, Wand2, X, Zap } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api, call } from "@/api/client";
@@ -67,12 +67,13 @@ export function ShopPanels({ tenantId }: { tenantId: string }) {
   );
 }
 
-type Draft = { template_id: string | null; version_id: string | null; display_name: string; domain: string; settings: Record<string, unknown> };
+type Framework = "static" | "nextjs";
+type Draft = { framework: Framework; template_id: string | null; version_id: string | null; display_name: string; domain: string; settings: Record<string, unknown> };
 
 function draftOf(s: Storefront): Draft {
   const settings: Record<string, unknown> = {};
   for (const f of s.settings_schema) settings[f.key] = initialValue(f, s.settings);
-  return { template_id: s.template_id, version_id: s.version_id, display_name: s.display_name ?? "", domain: s.domain ?? "", settings };
+  return { framework: s.framework ?? "static", template_id: s.template_id, version_id: s.version_id, display_name: s.display_name ?? "", domain: s.domain ?? "", settings };
 }
 
 /** The shop set-up: template, name, address, settings, preview and open/close. Also the
@@ -98,7 +99,7 @@ export function ShopSetup({ tenantId }: { tenantId: string }) {
   const save = useMutation({
     mutationFn: (d: Draft) => call(api.PUT("/api/v1/storefronts/{tenant_id}", {
       params: { path: { tenant_id: tenantId } },
-      body: { template_id: d.template_id, version_id: d.version_id, display_name: d.display_name, domain: d.domain || null, settings: d.settings },
+      body: { framework: d.framework, template_id: d.template_id, version_id: d.version_id, display_name: d.display_name, domain: d.domain || null, settings: d.settings },
     })),
     onSuccess: (s) => { saved(s); setDraft(draftOf(s)); setFlash(true); window.setTimeout(() => setFlash(false), 2500); },
   });
@@ -134,8 +135,10 @@ export function ShopSetup({ tenantId }: { tenantId: string }) {
             {!s.account.own && <Link to={`/network/${s.account.id}/setup?step=basics`} className="text-sm font-medium text-brand hover:underline">{t("partners.btype.editTypes")}</Link>}
           </div>
         )}
-        {s.builder && s.template_id && !switched && <BuilderCard s={s} tenantId={tenantId} />}
-        <Card title={t("storefronts.template")}>
+        <FrontEndCard s={s} value={draft.framework} disabled={!edit} onPick={(framework) => set({ framework })} />
+        {s.builder && s.template_id && !switched && draft.framework === "static" && <BuilderCard s={s} tenantId={tenantId} />}
+        <Card title={draft.framework === "nextjs" ? t("storefronts.front.templateFallback") : t("storefronts.template")}>
+          {draft.framework === "nextjs" && <p className="mb-4 text-sm text-slate-500">{t("storefronts.front.templateFallbackHint")}</p>}
           {templates.length === 0 ? <p className="text-sm text-slate-500">{t("storefronts.noTemplates")}</p> : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3">
               {templates.map((x) => (
@@ -186,7 +189,7 @@ export function ShopSetup({ tenantId }: { tenantId: string }) {
             {save.error && <span className="mr-auto text-sm text-red-700">{save.error.message}</span>}
             {flash && !dirty && <span className="mr-auto text-sm text-green-700">{t("common.saved")}</span>}
             <Button variant="secondary" disabled={!dirty || save.isPending} onClick={() => setDraft(draftOf(s))}>{t("common.discard")}</Button>
-            <Button disabled={!dirty || !draft.template_id} busy={save.isPending} onClick={() => save.mutate(draft)}>{t("common.saveChanges")}</Button>
+            <Button disabled={!dirty || (!draft.template_id && draft.framework !== "nextjs")} busy={save.isPending} onClick={() => save.mutate(draft)}>{t("common.saveChanges")}</Button>
           </div>
         )}
       </div>
@@ -200,6 +203,52 @@ export function ShopSetup({ tenantId }: { tenantId: string }) {
         {(status.error || preview.error) && <Alert>{(status.error ?? preview.error)!.message}</Alert>}
       </aside>
     </div>
+  );
+}
+
+/** Which front end the shop runs on: its template (the current framework, a React site the
+ *  browser fills in) or Next.js (every page rendered on the server, for search engines). */
+function FrontEndCard({ s, value, disabled, onPick }: { s: Storefront; value: Framework; disabled: boolean; onPick: (v: Framework) => void }) {
+  const t = useT();
+  const options: { key: Framework; icon: typeof Monitor; points: string[]; tag?: string }[] = [
+    { key: "static", icon: Layers, points: [t("storefronts.front.staticP1"), t("storefronts.front.staticP2"), t("storefronts.front.staticP3")] },
+    { key: "nextjs", icon: Zap, tag: t("storefronts.front.seoTag"), points: [t("storefronts.front.nextP1"), t("storefronts.front.nextP2"), t("storefronts.front.nextP3")] },
+  ];
+  const server = s.nextjs_ready ? "ready" : s.nextjs_configured ? "down" : "missing";
+  return (
+    <Card title={t("storefronts.front.title")}>
+      <p className="mb-4 max-w-3xl text-sm text-slate-600">{t("storefronts.front.hint")}</p>
+      <div role="radiogroup" aria-label={t("storefronts.front.title")} className="grid gap-3 md:grid-cols-2">
+        {options.map(({ key, icon: Icon, points, tag }) => {
+          const on = value === key;
+          return (
+            <button key={key} type="button" role="radio" aria-checked={on} disabled={disabled && !on} onClick={() => onPick(key)}
+              className={cx("relative rounded-2xl bg-white p-4 text-left ring-1 transition disabled:cursor-default",
+                on ? "ring-2 ring-brand shadow-sm" : "ring-slate-200 hover:ring-slate-300 disabled:opacity-60")}>
+              <div className="flex items-center gap-3">
+                <span className={cx("grid size-10 place-items-center rounded-xl", on ? "bg-brand text-white" : "bg-slate-100 text-slate-600")}><Icon className="size-5" /></span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-slate-900">{t(`storefronts.front.${key}`)}</p>
+                  <p className="text-xs text-slate-500">{t(`storefronts.front.${key}Sub`)}</p>
+                </div>
+                {tag && <Badge tone="green">{tag}</Badge>}
+                {on && <span className="grid size-6 place-items-center rounded-full bg-brand text-white"><CheckIcon className="size-4" /></span>}
+              </div>
+              <ul className="mt-3 space-y-1 text-sm text-slate-600">
+                {points.map((p) => <li key={p} className="flex gap-2"><CheckIcon className="mt-0.5 size-4 shrink-0 text-slate-400" />{p}</li>)}
+              </ul>
+            </button>
+          );
+        })}
+      </div>
+      {value === "nextjs" && (
+        <p role="status" className={cx("mt-4 flex items-start gap-2 rounded-xl px-3 py-2.5 text-sm",
+          server === "ready" ? "bg-green-50 text-green-800" : "bg-amber-50 text-amber-900")}>
+          <Server className="mt-0.5 size-4 shrink-0" />
+          {t(`storefronts.front.server_${server}`)}
+        </p>
+      )}
+    </Card>
   );
 }
 

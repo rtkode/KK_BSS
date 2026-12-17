@@ -6409,7 +6409,8 @@
     "pausedHint": "Switched on, but not showing: a check below is not met.",
     "closedHint": "Customers can't see the shop yet. Use a preview to check it first.",
     "checks": {
-      "template": "A template is picked",
+      "retail": "Retail is one of the account's business types",
+      "template": "A template is picked, or the Next.js front end",
       "catalogues": "At least one catalogue is on sale",
       "account": "The account is active",
       "module": "The Storefronts module is on for the account",
@@ -6467,6 +6468,26 @@
       "title": "Chatbot on the shop",
       "hint": "When on, the shop shows this account's chatbot. It answers with the account's own customers, eSIMs, tickets and knowledge base.",
       "serverOld": "Restart the server after updating (migrate first)"
+    },
+    "front": {
+      "title": "Front end",
+      "hint": "How the shop's pages are built. You can switch at any time; the shop's address, plans, prices and checkout stay the same.",
+      "static": "Current framework",
+      "staticSub": "React template, pages filled in by the browser",
+      "staticP1": "Pick any template from the library below",
+      "staticP2": "Templates with the builder can be designed by drag and drop",
+      "staticP3": "Served straight from the platform, nothing extra to run",
+      "nextjs": "Next.js",
+      "nextjsSub": "Every page rendered on the server",
+      "seoTag": "Best for SEO",
+      "nextP1": "Search engines and link previews see the countries, plans and prices",
+      "nextP2": "Its own pages per country (/esim/japan), a sitemap and product tags",
+      "nextP3": "Uses the shop's name, logo and colours; no template needed",
+      "server_ready": "The Next.js storefront server is running, so the shop shows its Next.js pages.",
+      "server_down": "The Next.js storefront server isn't answering. Until it is, the shop shows the template below, or a \"starting up\" page if none is picked.",
+      "server_missing": "The Next.js storefront server isn't set up on this platform yet (NEXTJS_STORE_URL). Until it is, the shop shows the template below, or a \"starting up\" page if none is picked.",
+      "templateFallback": "Template (optional with Next.js)",
+      "templateFallbackHint": "Shown only while the Next.js server is away. Its headline and text settings (hero_title, hero_text) are also used on the Next.js home page."
     }
   },
   "payments": {

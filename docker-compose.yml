@@ -40,6 +40,22 @@ services:
     depends_on:
       - api
 
+  # Optional: the Next.js storefront server, for shops whose front end is Next.js (pages rendered
+  # on the server for search engines). Start it with `docker compose --profile nextjs up -d` and
+  # set NEXTJS_STORE_URL=http://store-next:3000 and NEXTJS_STORE_SECRET (any long random text,
+  # the same for both) in .env. Without it, Next.js shops show their template.
+  store-next:
+    profiles: ["nextjs"]
+    build:
+      context: .
+      dockerfile: storefront-next/Dockerfile
+    restart: unless-stopped
+    environment:
+      KK_API_URL: http://api:8000
+      NEXTJS_STORE_SECRET: ${NEXTJS_STORE_SECRET:-}
+    depends_on:
+      - api
+
 volumes:
   db-data:
   api-instance:

@@ -37,6 +37,7 @@ from app.models.base import utcnow
 from app.services import audit, customers, partners
 from app.services import business_types as btypes
 from app.services import partner_rates as pr
+from app.services import storefront_next as nxt
 from app.services import storefront_templates as tpl
 from app.services import storefronts as svc
 from app.services.login_portal import clean_host
@@ -162,6 +163,8 @@ class ShopAccount(BaseModel):
     # Retail is one of the account's business types: without it the account can't have a shop
     # (the page shows "not enabled for storefront").
     retail: bool = True
+    # The shop's front end: "static" (its template) or "nextjs" (Next.js server rendering).
+    framework: Literal["static", "nextjs"] = "static"
 
 
 class ShopCheckOut(BaseModel):
@@ -198,9 +201,17 @@ class StorefrontOut(BaseModel):
     builder: bool = False
     builder_published_at: datetime | None = None
     builder_changed: bool = False
+    # The front end, and whether the platform's Next.js storefront server is set up
+    # (NEXTJS_STORE_URL) and answering. A Next.js shop shows its template (or a "starting" page)
+    # while it isn't.
+    framework: Literal["static", "nextjs"] = "static"
+    nextjs_configured: bool = False
+    nextjs_ready: bool = False
 
 
 class StorefrontIn(BaseModel):
+    # Left out: keep the shop's front end as it is.
+    framework: Literal["static", "nextjs"] | None = None
     template_id: str | None = Field(default=None, max_length=36)
     version_id: str | None = Field(default=None, max_length=36)
     display_name: str | None = Field(default=None, max_length=100)
@@ -323,7 +334,12 @@ def _shop_account(
         customer_data="default" if owner is None else "own" if owner == t.id else "inherited",
         chat=_chat(db, t, sf),
         retail=btypes.storefront_allowed(db, t.id),
+        framework=_framework(sf),
     )  # fmt: skip
+
+
+def _framework(sf: Storefront | None) -> Literal["static", "nextjs"]:
+    return "nextjs" if sf and sf.framework == nxt.NEXTJS else "static"
 
 
 def _chat(db: Session, t: Tenant, sf: Storefront | None) -> ShopChat:
@@ -344,7 +360,11 @@ def _checks(db: Session, t: Tenant, sf: Storefront | None, on_sale: int) -> list
             label="Retail is one of the account's business types",
             done=btypes.storefront_allowed(db, t.id),
         ),
-        ShopCheckOut(key="template", label="A template is picked", done=bool(sf and sf.version_id)),
+        ShopCheckOut(
+            key="template",
+            label="A template is picked, or the Next.js front end",
+            done=svc.has_front(sf),
+        ),
         ShopCheckOut(key="catalogues", label="At least one catalogue is on sale", done=on_sale > 0),
         ShopCheckOut(key="account", label="The account is active", done=is_active_chain(db, t.id)),
         ShopCheckOut(
@@ -395,6 +415,8 @@ def _out(
         builder=bool(sf and sf.version and sf.version.manifest.get("builder")),
         builder_published_at=sf.layout_published_at if sf else None,
         builder_changed=bool(sf and sf.layout_draft is not None),
+        framework=_framework(sf), nextjs_configured=nxt.configured(settings),
+        nextjs_ready=nxt.ready(settings),
     )  # fmt: skip
 
 
@@ -404,6 +426,7 @@ def _b_logo(b: Branding | None) -> str | None:
 
 def _snap(sf: Storefront) -> dict[str, Any]:
     return {
+        "framework": sf.framework,
         "template": sf.template.key if sf.template else None,
         "version": sf.version.version if sf.version else None,
         "display_name": sf.display_name, "domain": sf.domain, "enabled": sf.enabled,
@@ -598,8 +621,9 @@ def save_storefront(
     if sf is None:
         sf = Storefront(tenant_id=t.id, settings={}, enabled=False)
         db.add(sf)
+    framework = body.framework or sf.framework or nxt.STATIC
     if body.template_id is None:
-        if sf.enabled:
+        if sf.enabled and framework != nxt.NEXTJS:
             raise _bad("Close the shop before taking its template away.")
         sf.template_id = sf.version_id = None
         sf.template = sf.version = None
@@ -626,6 +650,7 @@ def save_storefront(
         except tpl.TemplateError as e:
             raise _bad(str(e)) from None
         sf.template, sf.version = tmpl, v
+    sf.framework = framework
     sf.display_name = (body.display_name or "").strip() or None
     sf.domain = _clean_domain(db, settings, request, t.id, body.domain)
     sf.updated_by = ctx.user.email
@@ -704,11 +729,14 @@ def preview_link(
     """A link that shows the shop for a few hours, open or not (for checking it first)."""
     t = _account(db, ctx, tenant_id)
     sf = db.get(Storefront, t.id)
-    if sf is None or not sf.version_id:
+    if not svc.has_front(sf):
         raise _bad("Pick a template first.")
+    assert sf is not None
     url = svc.addresses(settings, svc.Shop(sf, t), _fallback(request))[-1]
     token = svc.preview_token(settings, t.id)
-    return ShopPreviewOut(url=f"{url}?preview={token}#/", expires_in=svc.PREVIEW_TTL)
+    # Templates route with the hash; Next.js shops have real paths.
+    tail = "" if sf.framework == nxt.NEXTJS else "#/"
+    return ShopPreviewOut(url=f"{url}?preview={token}{tail}", expires_in=svc.PREVIEW_TTL)
 
 
 ImageKind = Literal["logo", "favicon"]

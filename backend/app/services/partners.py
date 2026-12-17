@@ -431,7 +431,7 @@ def onboarding(db: Session, tenant: Tenant, p: TenantProfile | None) -> list[Onb
         items.append(OnboardItem("catalogue", "live", selling is not None, False, "tab:catalogues"))
     if "storefront" in on and (p is None or "retail" in btypes.types_of(p)):
         sf = db.get(Storefront, tenant.id)
-        shop_open = bool(sf and sf.enabled and sf.version_id)
+        shop_open = bool(sf and sf.enabled and (sf.version_id or sf.framework == "nextjs"))
         items.append(OnboardItem("shop", "live", shop_open, False, "tab:storefront"))
         # What its shop asks customers: its own settings (the default is the account above's).
         own = db.get(CustomerDataSettings, tenant.id) is not None

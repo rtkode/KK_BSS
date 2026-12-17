@@ -74137,6 +74137,15 @@
             "type": "boolean",
             "title": "Retail",
             "default": true
+          },
+          "framework": {
+            "type": "string",
+            "enum": [
+              "static",
+              "nextjs"
+            ],
+            "title": "Framework",
+            "default": "static"
           }
         },
         "type": "object",
@@ -77254,6 +77263,21 @@
       },
       "StorefrontIn": {
         "properties": {
+          "framework": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "static",
+                  "nextjs"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Framework"
+          },
           "template_id": {
             "anyOf": [
               {
@@ -77515,6 +77539,25 @@
           "builder_changed": {
             "type": "boolean",
             "title": "Builder Changed",
+            "default": false
+          },
+          "framework": {
+            "type": "string",
+            "enum": [
+              "static",
+              "nextjs"
+            ],
+            "title": "Framework",
+            "default": "static"
+          },
+          "nextjs_configured": {
+            "type": "boolean",
+            "title": "Nextjs Configured",
+            "default": false
+          },
+          "nextjs_ready": {
+            "type": "boolean",
+            "title": "Nextjs Ready",
             "default": false
           }
         },

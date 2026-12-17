@@ -111,6 +111,12 @@ class Storefront(Base):
         SupplierId, ForeignKey("service_bots.id", ondelete="SET NULL"), nullable=True
     )
 
+    # The front end the shop runs on: "static" (its template, served by the API) or "nextjs"
+    # (the shared Next.js storefront server renders the pages; see services/storefront_next.py).
+    framework: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="static", server_default="static"
+    )
+
     template: Mapped[StorefrontTemplate | None] = relationship(lazy="joined")
     version: Mapped[StorefrontTemplateVersion | None] = relationship(lazy="joined")
 

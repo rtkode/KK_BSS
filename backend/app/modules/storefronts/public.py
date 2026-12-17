@@ -65,6 +65,7 @@ from app.models import (
 )
 from app.services import customer_auth, customers, fulfilment, payments, tokens, wallets
 from app.services import promotions as promos
+from app.services import storefront_next as nxt
 from app.services import storefront_templates as tpl
 from app.services import storefronts as svc
 from app.services.media import media_path
@@ -119,6 +120,10 @@ class EsimChoiceIn(BaseModel):
 
 
 def _limit(request: Request, bucket: str = "store") -> None:
+    # The Next.js storefront server renders pages for every visitor of its shops from one
+    # address; its calls carry the shared secret and are not counted as one visitor.
+    if nxt.from_next(request.app.state.settings, request):
+        return
     ip = request.client.host if request.client else "-"
     limiter = {
         "quote": request.app.state.store_quote_limiter,
@@ -155,7 +160,7 @@ def domain_check(request: Request, db: DbDep, settings: SettingsDep,
                  domain: str = Query(max_length=253)) -> dict[str, bool]:  # fmt: skip
     _limit(request)
     shop = svc.by_host(db, settings, domain)
-    if shop is None or not shop.storefront.version_id:
+    if shop is None or not svc.has_front(shop.storefront):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
     return {"ok": True}
 
@@ -597,7 +602,7 @@ def token_icon(slug: str, request: Request, db: DbDep, settings: SettingsDep) ->
 def logo(slug: str, request: Request, db: DbDep, settings: SettingsDep) -> FileResponse:
     _limit(request)
     shop = svc.by_slug(db, slug)
-    if shop is None or not shop.storefront.version_id:
+    if shop is None or not svc.has_front(shop.storefront):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
     b = db.get(Branding, shop.tenant.id)
     if request.url.path.endswith("/favicon"):
@@ -622,9 +627,55 @@ h1{font-size:22px;margin:0 0 8px}p{color:#475569;margin:0}</style></head>
 </body></html>"""
 
 
+def _serve_next(request: Request, db: Session, settings: Settings, shop: svc.Shop, path: str,
+                *, sandboxed: bool) -> Response | None:  # fmt: skip
+    """A Next.js shop's page, rendered by the Next.js storefront server; None when that server
+    isn't set up or doesn't answer (the shop then shows its template, if it has one)."""
+    headers = {"Referrer-Policy": "strict-origin-when-cross-origin"}
+    preview = request.query_params.get("preview")
+    if not svc.visible(db, settings, shop, preview):
+        return HTMLResponse(NOT_OPEN, status_code=404, headers=headers)
+    slug = shop.tenant.slug
+    sent = {
+        "x-kk-shop": slug,
+        # Where the shop's links start on this address.
+        "x-kk-base": f"/s/{slug}/" if sandboxed else "/",
+        "x-kk-canonical": svc.addresses(settings, shop, str(request.base_url))[0],
+        "x-kk-preview": preview if preview and not svc.is_open(db, shop) else "",
+    }
+    r = nxt.fetch(settings, request, path, sent)
+    if r is None:
+        return None
+    headers.update(nxt.passed_headers(r))
+    loc = headers.get("location")
+    if loc and loc.startswith("/") and sandboxed and not loc.startswith(f"/s/{slug}/"):
+        headers["location"] = f"/s/{slug}{loc}"
+    if (r.headers.get("content-type") or "").startswith("text/html"):
+        headers["Cache-Control"] = "no-store"
+        csp = [PAGE_SANDBOX] if sandboxed else []
+        embed = request.query_params.get("embed") == "1"
+        if embed and svc.check_preview(settings, preview, shop.tenant.id):
+            csp.append("frame-ancestors " + " ".join(["'self'", *settings.cors_origins]))
+            headers["X-Frame-Options"] = "SAMEORIGIN"
+        if csp:
+            headers["Content-Security-Policy"] = "; ".join(csp)
+        bot = svc.chat_bot(db, shop.storefront)
+        if bot is not None and r.status_code == 200:
+            html = svc.inject(r.text, svc.chat_script(slug, bot))
+            return HTMLResponse(html, status_code=r.status_code, headers=headers)
+    return Response(r.content, status_code=r.status_code, headers=headers)
+
+
 def _serve(request: Request, db: Session, settings: Settings, shop: svc.Shop | None, path: str,
            *, sandboxed: bool) -> Response:  # fmt: skip
     headers = {"Referrer-Policy": "strict-origin-when-cross-origin"}
+    if shop is not None and shop.storefront.framework == nxt.NEXTJS:
+        page = _serve_next(request, db, settings, shop, path, sandboxed=sandboxed)
+        if page is not None:
+            return page
+        if shop.storefront.version is None:
+            return HTMLResponse(nxt.STARTING, status_code=503,
+                                headers={**headers, "Retry-After": "60"})  # fmt: skip
     v = shop.storefront.version if shop else None
     if shop is None or v is None:
         return HTMLResponse(NOT_OPEN, status_code=404, headers=headers)
@@ -669,6 +720,20 @@ def _serve(request: Request, db: Session, settings: Settings, shop: svc.Shop | N
     if csp:
         headers["Content-Security-Policy"] = "; ".join(csp)
     return HTMLResponse(html, headers=headers)
+
+
+@router.get(f"{nxt.ASSET_PATH}/{{path:path}}", include_in_schema=False)
+def next_files(path: str, request: Request, settings: SettingsDep) -> Response:
+    """The Next.js storefront server's scripts, styles and fonts (its assetPrefix). They hold no
+    shop data, so any page may load them, sandboxed shop pages included."""
+    if not path.startswith("_next/static/") or ".." in path.split("/"):
+        return Response("Not found", status_code=404, media_type="text/plain")
+    r = nxt.fetch(settings, request, path, {})
+    if r is None:
+        return Response("Not available", status_code=503, media_type="text/plain")
+    headers = {**nxt.passed_headers(r), "Access-Control-Allow-Origin": "*",
+               "Content-Security-Policy": FILE_SANDBOX}  # fmt: skip
+    return Response(r.content, status_code=r.status_code, headers=headers)
 
 
 @router.get("/s/{slug}", include_in_schema=False)

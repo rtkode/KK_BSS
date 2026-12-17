@@ -22945,6 +22945,12 @@ export interface components {
              * @default true
              */
             retail: boolean;
+            /**
+             * Framework
+             * @default static
+             * @enum {string}
+             */
+            framework: "static" | "nextjs";
         };
         /** ShopChat */
         ShopChat: {
@@ -23834,6 +23840,8 @@ export interface components {
         };
         /** StorefrontIn */
         StorefrontIn: {
+            /** Framework */
+            framework?: ("static" | "nextjs") | null;
             /** Template Id */
             template_id?: string | null;
             /** Version Id */
@@ -23905,6 +23913,22 @@ export interface components {
              * @default false
              */
             builder_changed: boolean;
+            /**
+             * Framework
+             * @default static
+             * @enum {string}
+             */
+            framework: "static" | "nextjs";
+            /**
+             * Nextjs Configured
+             * @default false
+             */
+            nextjs_configured: boolean;
+            /**
+             * Nextjs Ready
+             * @default false
+             */
+            nextjs_ready: boolean;
         };
         /** SubFieldOut */
         SubFieldOut: {

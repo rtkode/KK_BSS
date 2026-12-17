@@ -90,6 +90,11 @@ def by_host(db: Session, settings: Settings, host: str | None) -> Shop | None:
     return None
 
 
+def has_front(sf: Storefront | None) -> bool:
+    """The shop has something to show: a template, or the Next.js front end (which needs none)."""
+    return bool(sf and (sf.version_id or sf.framework == "nextjs"))
+
+
 def is_open(db: Session, shop: Shop) -> bool:
     """Open to customers: switched on, has a template, the account and those above it are active,
     and the Storefronts module is still on for the account (taking it away closes the shop), and
@@ -97,7 +102,7 @@ def is_open(db: Session, shop: Shop) -> bool:
     sf = shop.storefront
     return bool(
         sf.enabled
-        and sf.version_id
+        and has_front(sf)
         and is_active_chain(db, shop.tenant.id)
         and module_enabled(db, shop.tenant.id, "storefront")
         and btypes.storefront_allowed(db, shop.tenant.id)
@@ -161,7 +166,7 @@ def visible(db: Session, settings: Settings, shop: Shop | None, preview: str | N
         return False
     if is_open(db, shop):
         return True
-    return bool(shop.storefront.version_id) and check_preview(settings, preview, shop.tenant.id)
+    return has_front(shop.storefront) and check_preview(settings, preview, shop.tenant.id)
 
 
 # ---------------------------------------------------------------- what the shop shows
@@ -403,6 +408,8 @@ def store_info(db: Session, settings: Settings, shop: Shop, api_base: str, *,
         "currency": card.currency if card else None,
         "language": (b.default_language if b else None) or "en",
         "template": {"key": v.template.key, "version": v.version} if v else None,
+        # "static" (the template) or "nextjs" (pages rendered by the Next.js storefront server).
+        "framework": sf.framework or "static",
         "settings": tpl.effective_settings(m, sf.settings) if m else {},
         "open": is_open(db, shop),
         **checkout_info(db, shop, card.currency if card else None),

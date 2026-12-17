@@ -55,7 +55,7 @@ function Shops() {
   if (q.error) return <Alert>{q.error.message}</Alert>;
   if (rows.length === 0) return <p className="py-8 text-center text-sm text-slate-500">{t("storefronts.noAccounts")}</p>;
   const open = rows.filter((a) => a.open).length;
-  const set = rows.filter((a) => a.template_name).length;
+  const set = rows.filter((a) => a.template_name || a.framework === "nextjs").length;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -79,7 +79,8 @@ function ShopCard({ a }: { a: ShopAccount }) {
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-sm font-semibold text-slate-900 group-hover:text-brand">{a.own ? t("catalogues.yours", { name: a.name }) : a.name}</h3>
           <p className="truncate text-xs text-slate-500">
-            {a.template_name ? `${a.template_name} ${a.version ?? ""}` : t("storefronts.noTemplate")}
+            {a.framework === "nextjs" && <span className="mr-1 rounded bg-slate-900 px-1 py-px text-[10px] font-semibold text-white">Next.js</span>}
+            {a.template_name ? `${a.template_name} ${a.version ?? ""}` : a.framework === "nextjs" ? "" : t("storefronts.noTemplate")}
             {a.newer_version && <span className="text-amber-700"> · {t("storefronts.newer", { version: a.newer_version })}</span>}
           </p>
         </div>

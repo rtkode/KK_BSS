@@ -1,0 +1,23 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+
+/** Shops are served by the KK BSS API at their own addresses (/s/<shop>/, a sub-domain, the
+ *  shop's domain); it asks this server for each page. Scripts and styles load from
+ *  /store-api/v1/next/_next/..., which every shop address passes to the API, and the API passes
+ *  on to this server. */
+const config = {
+  assetPrefix: "/store-api/v1/next",
+  poweredByHeader: false,
+  reactStrictMode: true,
+  // Pages are plain addresses with no trailing slash; the API owns redirects.
+  skipTrailingSlashRedirect: true,
+  output: "standalone",
+  // Standalone output traces files from this folder only.
+  outputFileTracingRoot: here,
+  // Built with webpack (package.json): Turbopack adds an inline script to every page, which the
+  // shops' Content-Security-Policy (no inline scripts) would block.
+};
+
+export default config;

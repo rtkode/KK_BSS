@@ -1,0 +1,27 @@
+{
+  "name": "kk-storefront-next",
+  "private": true,
+  "version": "1.0.0",
+  "description": "KK BSS customer shops rendered on the server with Next.js (shops whose front end is Next.js)",
+  "scripts": {
+    "kit": "node -e \"require('fs').mkdirSync('lib/kit',{recursive:true});require('fs').copyFileSync('../storefront-templates/_kit/customer.tsx','lib/kit/customer.tsx')\"",
+    "predev": "npm run kit",
+    "dev": "next dev --webpack -p 3000",
+    "prebuild": "npm run kit",
+    "build": "next build --webpack",
+    "start": "cp -r .next/static .next/standalone/.next/ && HOSTNAME=127.0.0.1 PORT=3000 node .next/standalone/server.js",
+    "pretypecheck": "npm run kit",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "next": "^16.5.3",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.7.0"
+  }
+}

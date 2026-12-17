@@ -58,6 +58,12 @@ class Settings(BaseSettings):
     # shop's own domain always wins.
     store_domain: str | None = None
     store_rate_limit_per_minute: int = 600
+    # The Next.js storefront server (storefront-next/), for shops that pick Next.js as their
+    # front end, e.g. http://127.0.0.1:3000. Unset: Next.js shops show their template instead (or
+    # a "starting" page without one). NEXTJS_STORE_SECRET is shared with that server so its
+    # page-rendering calls to the Store API are not rate-limited as one visitor.
+    nextjs_store_url: str | None = None
+    nextjs_store_secret: SecretStr | None = None
     # Install the templates shipped in app/storefront_builtin on startup (emosim).
     install_builtin_templates: bool = True
     # Payment providers' API addresses (changed only to point tests at a fake server).
