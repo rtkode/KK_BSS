@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import logging
+import socket
 from datetime import datetime
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
@@ -67,8 +69,18 @@ class TableCountOut(BaseModel):
     matches: bool
 
 
+class Location(BaseModel):
+    """Where this app (and so "Current server") runs, so 127.0.0.1 isn't mistaken for a laptop."""
+
+    kind: Literal["this_computer", "server"]
+    address: str  # the address the browser used to reach this app, e.g. 3.25.118.87
+    machine: str  # the machine's own name
+    database_on_same_machine: bool
+
+
 class DatabaseState(BaseModel):
     current: ServerInfo
+    location: Location
     current_version: str | None
     managed_by_environment: bool
     step: Step
@@ -90,6 +102,24 @@ def _state(request: Request) -> SwitchState:
     return state
 
 
+LOCAL_NAMES = {"localhost", "127.0.0.1", "::1", "[::1]"}
+
+
+def _location(request: Request, current: DatabaseConfig) -> Location:
+    # The address in the browser: a proxy (nginx on the server) may rewrite Host to its own
+    # upstream 127.0.0.1:8000, so the forwarded host or the page's Referer come first.
+    fwd = request.headers.get("x-forwarded-host", "").split(",")[0].strip()
+    referer = urlsplit(request.headers.get("referer", "")).netloc
+    address = (fwd or referer or request.headers.get("host") or "").strip()
+    bare = address.rsplit(":", 1)[0] if address.count(":") == 1 else address
+    return Location(
+        kind="this_computer" if bare.lower() in LOCAL_NAMES else "server",
+        address=address,
+        machine=socket.gethostname(),
+        database_on_same_machine=current.host.strip().lower() in LOCAL_NAMES,
+    )
+
+
 def _out(request: Request, settings: SettingsDep) -> DatabaseState:
     s = _state(request)
     current: DatabaseConfig = request.app.state.db_config
@@ -99,6 +129,7 @@ def _out(request: Request, settings: SettingsDep) -> DatabaseState:
     ]
     return DatabaseState(
         current=_info(current),
+        location=_location(request, current),
         current_version=request.app.state.db_version,
         managed_by_environment=settings.env_database_configured,
         step=s.step,

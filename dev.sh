@@ -9,6 +9,8 @@
 # While it runs, the super admin's "Update the app" (account menu) asks it to pull and update
 # again: it does so here, in this window, then restarts the three servers and the page reloads.
 # That button exists only for an API started by this script (DEV_TOOLS_DIR), never on a server.
+# With aws/live.conf on this computer there is also "Publish to live": it runs
+# deploy/live/publish.sh here, which copies this code to the live server and restarts it there.
 #
 # Settings come from backend/.env (database, APP_SECRET_KEY, NEXTJS_STORE_URL and
 # NEXTJS_STORE_SECRET). Anything already listening on 8000, 5173 or 3000 is stopped first.
@@ -30,8 +32,21 @@ done
 
 cd "$ROOT"
 mkdir -p "$DEV"
-rm -f "$DEV/update-request"
+rm -f "$DEV/update-request" "$DEV/publish-request"
 LOG="$DEV/update.log"
+
+# "Publish to live" shows only when this computer knows the live server (aws/live.conf).
+# publish.json keeps the last publish; a publish cut off by Ctrl+C is shown as stopped.
+if [ -f aws/live.conf ]; then
+  if [ -f "$DEV/publish.json" ]; then
+    grep -q '"state":"publishing"' "$DEV/publish.json" && sed -i.bak 's/"state":"publishing"/"state":"failed"/; s/"error":""/"error":"Stopped before it finished."/' "$DEV/publish.json" \
+      && rm -f "$DEV/publish.json.bak"
+  else
+    echo '{"state":"idle"}' > "$DEV/publish.json"
+  fi
+else
+  rm -f "$DEV/publish.json"
+fi
 
 step() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; echo "==> $*" >> "$LOG"; }
 
@@ -134,9 +149,15 @@ echo
 echo "Admin app:  http://localhost:5173"
 echo "API:        http://localhost:8000"
 
-# Wait for "Update the app" in the admin app (it leaves a request file here).
+# Wait for "Update the app" or "Publish to live" in the admin app (each leaves a request file).
 while true; do
   sleep 2
+  if [ -f "$DEV/publish-request" ]; then
+    rm -f "$DEV/publish-request"
+    if KK_PUBLISH_STATUS="$DEV/publish.json" ./deploy/live/publish.sh 2>&1 | tee "$DEV/publish.log"; then :; fi
+    grep -q '"state":"publishing"' "$DEV/publish.json" 2>/dev/null \
+      && sed -i.bak 's/"state":"publishing"/"state":"failed"/' "$DEV/publish.json" && rm -f "$DEV/publish.json.bak"
+  fi
   if [ -f "$DEV/update-request" ]; then
     rm -f "$DEV/update-request"
     if refresh 1; then

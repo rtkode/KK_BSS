@@ -28,3 +28,6 @@ frontend/dist/
 .idea/
 .vscode/
 .dev/
+
+# Live server key, passwords and publish settings (aws/live.conf): never committed
+aws/

@@ -169,3 +169,16 @@ def test_schedule_api(admin: Session) -> None:
         admin.put(f"{API}/backups/schedule", json={**body, "timezone": "Mars/Base"}).status_code
         == 422
     )
+
+
+def test_current_server_says_where_the_app_runs(admin: Session) -> None:
+    # On the live server the database is MySQL on 127.0.0.1 too: the panel says it's that
+    # server's own, from the address the browser used, not "your computer".
+    live = admin.get(API, headers={"Referer": "http://3.25.118.87/settings/database"}).json()
+    assert live["location"]["kind"] == "server" and live["location"]["address"] == "3.25.118.87"
+    assert live["location"]["machine"]
+    local = admin.get(API, headers={"Referer": "http://localhost:5173/settings/database"}).json()
+    assert local["location"]["kind"] == "this_computer"
+    assert local["location"]["database_on_same_machine"] == (
+        local["current"]["host"] in ("localhost", "127.0.0.1", "::1")
+    )

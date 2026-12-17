@@ -1354,7 +1354,15 @@
     "match": "coincide",
     "differs": "difiere",
     "switchNow": "Cambiar al nuevo servidor",
-    "switchWarning": "Quiero que la plataforma use el nuevo servidor a partir de ahora. La base de datos actual se conservará sin cambios."
+    "switchWarning": "Quiero que la plataforma use el nuevo servidor a partir de ahora. La base de datos actual se conservará sin cambios.",
+    "where": {
+      "server": "Servidor en vivo",
+      "thisComputer": "Este equipo",
+      "serverSame": "Estás en el servidor {address} ({machine}). Su base de datos es MySQL en ese mismo servidor; por eso el host dice 127.0.0.1.",
+      "serverOther": "Estás en el servidor {address} ({machine}). Su base de datos está en el host de abajo.",
+      "localSame": "Estás en este equipo ({machine}), no en el servidor en vivo: esta es tu base de datos local. Abre la dirección en vivo para ver la del servidor.",
+      "localOther": "Estás en este equipo ({machine}), no en el servidor en vivo. Su base de datos está en el host de abajo."
+    }
   },
   "menuEditor": {
     "noPagesBadge": "Sin páginas aún",
@@ -14010,5 +14018,22 @@
     "failed": "La actualización no terminó.",
     "failedHint": "Los servidores siguen funcionando con el código que tenían. La ventana de dev.sh muestra los mensajes completos.",
     "note": "Tarda unos minutos. Esta página se recarga sola al terminar. Solo en un equipo que ejecuta ./dev.sh, nunca en un servidor."
+  },
+  "devPublish": {
+    "menu": "Publicar en vivo",
+    "title": "Publicar en vivo",
+    "intro": "Copia el código de este equipo al servidor en vivo ({target}) y lo reinicia allí, para que la app publicada coincida con la que usas aquí.",
+    "thisComputer": "Este equipo:",
+    "live": "En vivo:",
+    "notYet": "Aún no publicado desde aquí",
+    "what1": "Compila la app de administración aquí, hace copia de la base de datos en vivo, copia la API y la app, aplica los cambios de base de datos y reinicia la API. Tarda unos minutos.",
+    "what2": "Los datos, ajustes, archivos y tiendas en vivo no cambian: no se copia nada de tu base de datos local.",
+    "what3": "Los usuarios en vivo pueden notar una breve pausa mientras se reinicia la API.",
+    "sure": "Sí, actualizar la app en vivo con el código de este equipo",
+    "go": "Publicar ahora",
+    "again": "Reintentar",
+    "starting": "Empezando…",
+    "done": "Publicado. La app en vivo ya usa el código de este equipo.",
+    "failed": "La publicación no terminó. La ventana de dev.sh muestra los mensajes completos."
   }
 }

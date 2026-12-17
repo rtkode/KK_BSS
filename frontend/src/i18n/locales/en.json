@@ -1354,7 +1354,15 @@
     "match": "match",
     "differs": "differs",
     "switchNow": "Switch to the new server",
-    "switchWarning": "I want the platform to use the new server from now on. The current database will be kept, unchanged."
+    "switchWarning": "I want the platform to use the new server from now on. The current database will be kept, unchanged.",
+    "where": {
+      "server": "Live server",
+      "thisComputer": "This computer",
+      "serverSame": "You're on the server at {address} ({machine}). Its database is MySQL on that same server, which is why the host reads 127.0.0.1.",
+      "serverOther": "You're on the server at {address} ({machine}). Its database is on the host below.",
+      "localSame": "You're on this computer ({machine}), not the live server: this is your local database. Open the live address to see the live server's.",
+      "localOther": "You're on this computer ({machine}), not the live server. Its database is on the host below."
+    }
   },
   "menuEditor": {
     "noPagesBadge": "No pages yet",
@@ -13431,5 +13439,22 @@
     "failed": "The update didn't finish.",
     "failedHint": "The servers keep running on the code they had. The dev.sh window shows the full messages.",
     "note": "Takes a few minutes. This page reloads by itself when it's done. Only on a computer running ./dev.sh, never on a server."
+  },
+  "devPublish": {
+    "menu": "Publish to live",
+    "title": "Publish to live",
+    "intro": "Copies the code on this computer to the live server ({target}) and restarts it there, so the published app matches what you run here.",
+    "thisComputer": "This computer:",
+    "live": "Live now:",
+    "notYet": "Not published from here yet",
+    "what1": "Builds the admin app here, backs up the live database, copies the API and admin app, applies database changes and restarts the API. Takes a few minutes.",
+    "what2": "The live data, settings, uploads and shops stay as they are: nothing from your local database is copied.",
+    "what3": "Live users may see a short pause while the API restarts.",
+    "sure": "Yes, update the live app with this computer's code",
+    "go": "Publish now",
+    "again": "Try again",
+    "starting": "Starting…",
+    "done": "Published. The live app now runs this computer's code.",
+    "failed": "Publishing didn't finish. The dev.sh window shows the full messages."
   }
 }

@@ -28,6 +28,16 @@ export function MoveServerPanel() {
   return (
     <>
       <Card title={t("db.current")} className="mb-6">
+        <p className="mb-3 flex flex-wrap items-center gap-2 text-sm text-slate-700" data-testid="db-where">
+          <Badge tone={s.location.kind === "server" ? "green" : "amber"}>
+            {s.location.kind === "server" ? t("db.where.server") : t("db.where.thisComputer")}
+          </Badge>
+          <span>
+            {s.location.kind === "server"
+              ? t(s.location.database_on_same_machine ? "db.where.serverSame" : "db.where.serverOther", { address: s.location.address, machine: s.location.machine })
+              : t(s.location.database_on_same_machine ? "db.where.localSame" : "db.where.localOther", { machine: s.location.machine })}
+          </span>
+        </p>
         <ServerLine info={s.current} version={s.current_version} />
         {s.managed_by_environment && (
           <div className="mt-3"><Alert tone="info">

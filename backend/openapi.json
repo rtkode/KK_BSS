@@ -3612,6 +3612,46 @@
         }
       }
     },
+    "/api/v1/dev/publish": {
+      "get": {
+        "tags": [
+          "dev"
+        ],
+        "summary": "Publish Status",
+        "operationId": "publish_status_api_v1_dev_publish_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishStatus"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "dev"
+        ],
+        "summary": "Start Publish",
+        "operationId": "start_publish_api_v1_dev_publish_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/license/check": {
       "post": {
         "tags": [
@@ -50046,6 +50086,9 @@
           "current": {
             "$ref": "#/components/schemas/ServerInfo"
           },
+          "location": {
+            "$ref": "#/components/schemas/Location"
+          },
           "current_version": {
             "anyOf": [
               {
@@ -50127,6 +50170,7 @@
         "type": "object",
         "required": [
           "current",
+          "location",
           "current_version",
           "managed_by_environment",
           "step",
@@ -57322,6 +57366,39 @@
           "approved"
         ],
         "title": "LiveApproval"
+      },
+      "Location": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "this_computer",
+              "server"
+            ],
+            "title": "Kind"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "machine": {
+            "type": "string",
+            "title": "Machine"
+          },
+          "database_on_same_machine": {
+            "type": "boolean",
+            "title": "Database On Same Machine"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "address",
+          "machine",
+          "database_on_same_machine"
+        ],
+        "title": "Location",
+        "description": "Where this app (and so \"Current server\") runs, so 127.0.0.1 isn't mistaken for a laptop."
       },
       "LocationIn": {
         "properties": {
@@ -65484,6 +65561,86 @@
         },
         "type": "object",
         "title": "PublishIn"
+      },
+      "PublishStatus": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "off",
+              "idle",
+              "publishing",
+              "done",
+              "failed"
+            ],
+            "title": "State"
+          },
+          "step": {
+            "type": "string",
+            "title": "Step",
+            "default": ""
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "default": ""
+          },
+          "commit": {
+            "type": "string",
+            "title": "Commit",
+            "default": ""
+          },
+          "target": {
+            "type": "string",
+            "title": "Target",
+            "default": ""
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "published_commit": {
+            "type": "string",
+            "title": "Published Commit",
+            "default": ""
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "log": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Log",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "state"
+        ],
+        "title": "PublishStatus"
       },
       "QueriesOut": {
         "properties": {

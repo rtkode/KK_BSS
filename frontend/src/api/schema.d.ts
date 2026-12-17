@@ -1318,6 +1318,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dev/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Publish Status */
+        get: operations["publish_status_api_v1_dev_publish_get"];
+        put?: never;
+        /** Start Publish */
+        post: operations["start_publish_api_v1_dev_publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/license/check": {
         parameters: {
             query?: never;
@@ -15468,6 +15486,7 @@ export interface components {
         /** DatabaseState */
         DatabaseState: {
             current: components["schemas"]["ServerInfo"];
+            location: components["schemas"]["Location"];
             /** Current Version */
             current_version: string | null;
             /** Managed By Environment */
@@ -17863,6 +17882,23 @@ export interface components {
         LiveApproval: {
             /** Approved */
             approved: boolean;
+        };
+        /**
+         * Location
+         * @description Where this app (and so "Current server") runs, so 127.0.0.1 isn't mistaken for a laptop.
+         */
+        Location: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "this_computer" | "server";
+            /** Address */
+            address: string;
+            /** Machine */
+            machine: string;
+            /** Database On Same Machine */
+            database_on_same_machine: boolean;
         };
         /** LocationIn */
         LocationIn: {
@@ -20377,6 +20413,50 @@ export interface components {
         PublishIn: {
             /** Note */
             note?: string | null;
+        };
+        /** PublishStatus */
+        PublishStatus: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "off" | "idle" | "publishing" | "done" | "failed";
+            /**
+             * Step
+             * @default
+             */
+            step: string;
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /**
+             * Commit
+             * @default
+             */
+            commit: string;
+            /**
+             * Target
+             * @default
+             */
+            target: string;
+            /** At */
+            at?: number | null;
+            /**
+             * Published Commit
+             * @default
+             */
+            published_commit: string;
+            /** Published At */
+            published_at?: number | null;
+            /**
+             * Log
+             * @default []
+             */
+            log: string[];
         };
         /** QueriesOut */
         QueriesOut: {
@@ -29880,6 +29960,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UpdateStatus"];
+                };
+            };
+        };
+    };
+    publish_status_api_v1_dev_publish_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishStatus"];
+                };
+            };
+        };
+    };
+    start_publish_api_v1_dev_publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishStatus"];
                 };
             };
         };
