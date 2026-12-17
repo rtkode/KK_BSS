@@ -70,16 +70,18 @@ def test_onboarding_items_follow_the_partner(admin: Session) -> None:
     p = _start(admin, "Kite", "KITE")
     pid = p["id"]
     items = {i["key"]: i for i in p["onboarding"]}
-    # The same required items as activation checks, plus going live itself.
+    # The same required items as activation checks, plus going live itself and (rajivt
+    # 2026-12-17) a catalogue on sale, which doesn't hold up activation.
     required = {k for k, i in items.items() if i["required"]}
-    assert required == {c["key"] for c in p["checklist"]} | {"activated"}
+    assert required == {c["key"] for c in p["checklist"]} | {"activated", "catalogue"}
     assert items["basics"]["ok"] and not items["activated"]["ok"]
     # Modules the partner doesn't have add nothing to do.
-    assert "catalogue" not in items and "stock" not in items and "live_api" not in items
+    assert "stock" not in items and "live_api" not in items
 
     d = _onboard(admin, pid, "boss@kite.example.com", partner_api="full", catalogue="full")
     items = {i["key"]: i for i in d["onboarding"]}
-    assert all(i["ok"] for i in d["onboarding"] if i["required"] and i["key"] != "activated")
+    assert all(i["ok"] for i in d["onboarding"]
+               if i["required"] and i["key"] not in ("activated", "catalogue"))  # fmt: skip
     assert items["access"]["ok"]
     assert not items["live_api"]["ok"] and not items["catalogue"]["ok"]
     assert {i["stage"] for i in d["onboarding"]} == {"profile", "commercial", "access", "live"}
