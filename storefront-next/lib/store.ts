@@ -21,6 +21,8 @@ export type StoreInfo = {
   payment: { provider: string; mode: string } | null;
   customer_form?: CustomerForm | null;
   settings: Record<string, unknown>;
+  template?: { key: string; version: string } | null;
+  accounts?: boolean;
 };
 
 export type Destination = {

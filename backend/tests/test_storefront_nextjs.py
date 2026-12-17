@@ -32,7 +32,7 @@ class FakeNext:
         path = request.url.path
         if path == "/api/health":
             return httpx.Response(200, json={"ok": True})
-        if path.startswith("/_next/static/"):
+        if path.startswith(("/_next/static/", "/theme/")):
             return httpx.Response(200, text="console.log(1)", headers={
                 "content-type": "application/javascript",
                 "cache-control": "public, max-age=31536000, immutable",
@@ -128,6 +128,10 @@ def test_nextjs_front_end(admin: Session, fake: FakeNext) -> None:
     page_js = c.get(f"{STORE}/next/_next/static/chunks/pages/%5B%5B...path%5D%5D-1.js")
     assert page_js.status_code == 200
     assert fake.calls[-1].url.raw_path == b"/_next/static/chunks/pages/%5B%5B...path%5D%5D-1.js"
+    # A design's own files (the Emosim pages' CSS, pictures and flags).
+    css = c.get(f"{STORE}/next/theme/emosim/build/emosim.css")
+    assert css.status_code == 200 and fake.calls[-1].url.path == "/theme/emosim/build/emosim.css"
+    assert c.get(f"{STORE}/next/theme/../api/health").status_code == 404
     assert c.get(f"{STORE}/next/api/health").status_code == 404
     assert c.get(f"{STORE}/next/_next/static/../../x").status_code == 404
 

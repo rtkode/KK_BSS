@@ -14,6 +14,8 @@ import { Home } from "../components/Home";
 import { DestinationsPage } from "../components/Destinations";
 import { CountryPage } from "../components/Country";
 import { OrderPage } from "../components/Order";
+import { countrySlug } from "../themes/emosim/search";
+import { EmosimShop, emosimCountry, emosimPages, type EmosimData } from "../components/EmosimShop";
 import {
   NotForUs, ctxOf, slugOf, storeApi,
   type Ctx, type Destination, type Plan, type StoreInfo,
@@ -24,11 +26,19 @@ type View =
   | { kind: "destinations"; destinations: Destination[] }
   | { kind: "country"; country: Destination; plans: Plan[] }
   | { kind: "order" }
-  | { kind: "missing" };
+  | { kind: "missing" }
+  /** A shop on the Emosim template: its own pages (see components/EmosimShop.tsx). */
+  | { kind: "emosim"; data: EmosimData };
 
 type Props = { ctx: Ctx; store: StoreInfo; view: View };
 
+/** Templates that have a Next.js version, by template key. Shops on any other template get
+ *  the default pages below. */
+const THEMES = new Set(["emosim"]);
+const themeOf = (store: StoreInfo) => (store.template && THEMES.has(store.template.key) ? store.template.key : null);
+
 export default function ShopPage({ ctx, store, view }: Props) {
+  if (view.kind === "emosim") return <EmosimShop ctx={ctx} store={store} data={view.data} />;
   const meta = metaOf(store, view);
   return (
     <Layout ctx={ctx} store={store} meta={meta}>
@@ -65,6 +75,7 @@ function metaOf(store: StoreInfo, view: View): PageMeta {
     case "order":
       return { title: `Your order | ${store.name}`, description: "", path: "order", noindex: true };
     case "missing":
+    case "emosim":
       return { title: `Page not found | ${store.name}`, description: "", path: "", noindex: true };
     default:
       return {
@@ -90,7 +101,7 @@ function sendText(res: ServerResponse, type: string, body: string) {
   res.end(body);
 }
 
-export const getServerSideProps: GetServerSideProps<Props> = async ({ req, res, params }) => {
+export const getServerSideProps: GetServerSideProps<Props> = async ({ req, res, params, query: reqQuery }) => {
   let ctx: Ctx;
   try {
     ctx = ctxOf(req);
@@ -110,10 +121,38 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ req, res, 
   }
   if (first === "sitemap.xml" && parts.length === 1) {
     const all = (await storeApi<Destination[]>(ctx, "/destinations")) ?? [];
-    const urls = ["", "destinations", ...all.map((d) => `esim/${slugOf(d.name)}`)];
+    const urls = themeOf(store) === "emosim" ? emosimPages(all)
+      : ["", "destinations", ...all.map((d) => `esim/${slugOf(d.name)}`)];
     sendText(res, "application/xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${
       urls.map((u) => `  <url><loc>${ctx.canonical}${u}</loc></url>`).join("\n")}\n</urlset>\n`);
     return { props: { ctx, store, view: { kind: "missing" } } };
+  }
+
+  if (themeOf(store) === "emosim") {
+    const query: Record<string, string> = {};
+    for (const [k, v] of Object.entries(reqQuery)) if (typeof v === "string" && k !== "path") query[k] = v;
+    const data: EmosimData = { path: parts.join("/"), query, destinations: null, plans: null };
+    const known = ["", "destinations", "checkout", "order", "account", "login", "signup", "offers-look"];
+    if (!known.includes(first) || (first === "destinations" && parts.length > 2)) {
+      res.statusCode = 404;
+      return { props: { ctx, store, view: { kind: "missing" } } };
+    }
+    if (first === "" || first === "destinations" || first === "checkout") {
+      data.destinations = (await storeApi<Destination[]>(ctx, "/destinations")) ?? [];
+    }
+    if (first === "destinations" && parts[1]) {
+      const hit = emosimCountry(data.destinations ?? [], parts[1]);
+      if (!hit) res.statusCode = 404;
+      else if (countrySlug(hit.name) !== parts[1]) {
+        // destinations/jp or /destinations/Japan: one address per country (the name's).
+        const q = ctx.preview ? `?preview=${encodeURIComponent(ctx.preview)}` : "";
+        return { redirect: { destination: `${ctx.base}destinations/${countrySlug(hit.name)}${q}`, permanent: true } };
+      } else {
+        const r = await storeApi<{ plans: NonNullable<EmosimData["plans"]>["rows"] }>(ctx, `/destinations/${hit.code}`);
+        data.plans = { code: hit.code, rows: r?.plans ?? [] };
+      }
+    }
+    return { props: { ctx, store, view: { kind: "emosim", data } } };
   }
 
   let view: View = { kind: "missing" };

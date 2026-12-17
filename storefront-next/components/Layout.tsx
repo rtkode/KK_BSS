@@ -16,6 +16,7 @@ export function Layout({ ctx, store, meta, children }: { ctx: Ctx; store: StoreI
         {meta.description && <meta name="description" content={meta.description} />}
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <meta name="theme-color" content={c.main} />
+        <link rel="stylesheet" href="/store-api/v1/next/theme/default/shop.css" />
         {meta.noindex || ctx.preview ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={url} />}
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content={store.name} />

@@ -6759,13 +6759,13 @@
       "nextjsSub": "Cada página se genera en el servidor",
       "seoTag": "Mejor para SEO",
       "nextP1": "Los buscadores y las vistas previas de enlaces ven los países, planes y precios",
-      "nextP2": "Una página por país (/esim/japan), sitemap y etiquetas de producto",
-      "nextP3": "Usa el nombre, el logo y los colores de la tienda; no necesita plantilla",
+      "nextP2": "Una dirección por país, sitemap y etiquetas de producto",
+      "nextP3": "Usa el diseño de la plantilla cuando tiene versión Next.js (Emosim); si no, un diseño sencillo con los colores de la tienda",
       "server_ready": "El servidor Next.js de tiendas está funcionando, así que la tienda muestra sus páginas Next.js.",
       "server_down": "El servidor Next.js de tiendas no responde. Mientras tanto, la tienda muestra la plantilla de abajo, o una página de \"arrancando\" si no hay ninguna.",
       "server_missing": "El servidor Next.js de tiendas aún no está configurado en esta plataforma (NEXTJS_STORE_URL). Mientras tanto, la tienda muestra la plantilla de abajo, o una página de \"arrancando\" si no hay ninguna.",
       "templateFallback": "Plantilla (opcional con Next.js)",
-      "templateFallbackHint": "Solo se muestra mientras el servidor Next.js no está disponible. Sus textos de titular (hero_title, hero_text) también se usan en la portada Next.js."
+      "templateFallbackHint": "Emosim lo dibuja el servidor Next.js con su propio diseño y todos sus ajustes. Las demás plantillas reciben un diseño Next.js sencillo (se usan sus textos de titular) y se muestran tal cual solo mientras el servidor Next.js no está disponible."
     }
   },
   "payments": {

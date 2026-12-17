@@ -724,9 +724,10 @@ def _serve(request: Request, db: Session, settings: Settings, shop: svc.Shop | N
 
 @router.get(f"{nxt.ASSET_PATH}/{{path:path}}", include_in_schema=False)
 def next_files(path: str, request: Request, settings: SettingsDep) -> Response:
-    """The Next.js storefront server's scripts, styles and fonts (its assetPrefix). They hold no
-    shop data, so any page may load them, sandboxed shop pages included."""
-    if not path.startswith("_next/static/") or ".." in path.split("/"):
+    """The Next.js storefront server's scripts, styles and fonts (its assetPrefix), and each
+    design's own files (theme/<name>/: CSS, pictures, flags). They hold no shop data, so any page
+    may load them, sandboxed shop pages included."""
+    if not path.startswith(("_next/static/", "theme/")) or ".." in path.split("/"):
         return Response("Not found", status_code=404, media_type="text/plain")
     r = nxt.fetch(settings, request, path, {})
     if r is None:

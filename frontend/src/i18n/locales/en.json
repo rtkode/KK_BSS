@@ -6481,13 +6481,13 @@
       "nextjsSub": "Every page rendered on the server",
       "seoTag": "Best for SEO",
       "nextP1": "Search engines and link previews see the countries, plans and prices",
-      "nextP2": "Its own pages per country (/esim/japan), a sitemap and product tags",
-      "nextP3": "Uses the shop's name, logo and colours; no template needed",
+      "nextP2": "Its own address per country, a sitemap and product tags",
+      "nextP3": "Uses the template's own design when it has a Next.js version (Emosim), else a simple design in the shop's colours",
       "server_ready": "The Next.js storefront server is running, so the shop shows its Next.js pages.",
       "server_down": "The Next.js storefront server isn't answering. Until it is, the shop shows the template below, or a \"starting up\" page if none is picked.",
       "server_missing": "The Next.js storefront server isn't set up on this platform yet (NEXTJS_STORE_URL). Until it is, the shop shows the template below, or a \"starting up\" page if none is picked.",
       "templateFallback": "Template (optional with Next.js)",
-      "templateFallbackHint": "Shown only while the Next.js server is away. Its headline and text settings (hero_title, hero_text) are also used on the Next.js home page."
+      "templateFallbackHint": "Emosim is drawn by the Next.js server in its own design, with all its settings. Other templates get a simple Next.js design (their headline and text settings are used) and show as they are only while the Next.js server is away."
     }
   },
   "payments": {
