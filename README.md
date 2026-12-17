@@ -204,3 +204,10 @@ Nothing else changes: the language pickers list every file they find.
 3. Add `backend/app/modules/<name>/router.py`; protect routes with `require("<permission>")` and
    scope queries with `visible_tenant_ids()`.
 4. Write tests, regenerate the OpenAPI client, and add the screens under `frontend/src/modules/<name>/`.
+
+## App version
+
+The sign-in page shows the app version, e.g. `v1.0.340`. The first two parts come from
+`VERSION` at the repo root: raise them by hand for a release (`1.0` → `1.1`, or `2.0` for a big one).
+The last part is the build number, the count of commits, so it goes up by itself with every update.
+Hover over it to see the commit and when the admin app was built.

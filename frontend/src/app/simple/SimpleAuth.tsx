@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { ChartColumn, House, Package, Users, Wallet } from "lucide-react";
 import type { Branding } from "@/api/client";
 import { BrandMark, visibleOnDark } from "@/app/BrandingProvider";
+import { AppVersion } from "@/app/version";
 import { themeDef, type DarkThemeId } from "@/app/themes";
 import { useT } from "@/i18n";
 import { LanguagePicker } from "@/i18n/LanguagePicker";
@@ -67,7 +68,7 @@ export function SimpleAuthLayout({ branding, title, subtitle, children, dark }: 
           </div>
         </main>
         <footer className="flex w-full max-w-[460px] flex-wrap items-center justify-between gap-2 text-sm text-slate-400">
-          <span>© {new Date().getFullYear()} {name}</span>
+          <span>© {new Date().getFullYear()} {name} <span aria-hidden>·</span> <AppVersion className="tabular-nums" /></span>
           <span className="flex flex-wrap items-center gap-4">
             {branding?.support_email && <a className="hover:text-slate-600" href={`mailto:${branding.support_email}`}>{t("simple.needHelp")}</a>}
             <LanguagePicker compact />
