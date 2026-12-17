@@ -36,6 +36,14 @@ remote() { ssh "${SSH_OPTS[@]}" "$TARGET" "$@"; }
 NEW="$(sed -e "s#server api:8000;#server $LIVE_API;#" \
            -e "s#/usr/share/nginx/html#$LIVE_WEB_DIR#g" "$ROOT/frontend/nginx.conf")"
 
+echo "==> Checking the live API already knows shop domains (published code with migration 0085)"
+api_code="$(remote "curl -s -o /dev/null -w '%{http_code}' -m 10 -H 'Host: $LIVE_HOST' http://$LIVE_API/_storefront/" || true)"
+if [ "$api_code" != 421 ]; then
+  echo "The live API answered $api_code, not 421: publish the app to live first (Publish to live," >&2
+  echo "or ./deploy/live/publish.sh), else the admin app would stop opening. Nothing changed." >&2
+  exit 1
+fi
+
 echo "==> Finding the live nginx file for the admin app ($LIVE_WEB_DIR)"
 OLD="$(remote "sudo grep -l '$LIVE_WEB_DIR' /etc/nginx/conf.d/*.conf 2>/dev/null | head -1" || true)"
 [ -n "$OLD" ] || { echo "No file in /etc/nginx/conf.d serves $LIVE_WEB_DIR; nothing changed." >&2; exit 1; }
