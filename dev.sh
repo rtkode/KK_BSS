@@ -76,7 +76,18 @@ refresh() {
 
 listening() { lsof -ti "tcp:$1" -sTCP:LISTEN 2>/dev/null || true; }
 
+SERVERS=""
+kill_tree() {
+  local c
+  for c in $(pgrep -P "$1" 2>/dev/null); do kill_tree "$c"; done
+  kill "$1" 2>/dev/null
+}
+
 stop_servers() {
+  # The servers this script started (with everything they started), then anything else on
+  # the three ports.
+  for pid in $SERVERS; do kill_tree "$pid"; done
+  SERVERS=""
   for port in 8000 5173 3000; do
     pids="$(listening "$port")"
     if [ -n "$pids" ]; then kill $pids 2>/dev/null; echo "stopped port $port"; fi
@@ -91,6 +102,7 @@ stop_servers() {
 run() {
   local tag="$1" colour="$2"; shift 2
   ( "$@" 2>&1 | while IFS= read -r line; do printf '\033[%sm[%s]\033[0m %s\n' "$colour" "$tag" "$line"; done ) &
+  SERVERS="$SERVERS $!"
 }
 
 start_servers() {
