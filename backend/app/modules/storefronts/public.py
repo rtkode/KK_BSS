@@ -757,4 +757,10 @@ def shop_by_host(path: str, request: Request, db: DbDep, settings: SettingsDep) 
     request here, keeping the Host)."""
     _limit(request)
     host = request.headers.get("x-forwarded-host") or request.headers.get("host")
-    return _serve(request, db, settings, svc.by_host(db, settings, host), path, sandboxed=False)
+    shop = svc.by_host(db, settings, host)
+    if shop is None:
+        # Not a shop's address (the admin site's own, say): 421 tells the web server in front
+        # (frontend/nginx.conf, port 80) to serve the admin app instead. Shops' own errors
+        # (closed, page not found) are never 421, so they always reach the customer.
+        return Response(status_code=status.HTTP_421_MISDIRECTED_REQUEST)
+    return _serve(request, db, settings, shop, path, sandboxed=False)

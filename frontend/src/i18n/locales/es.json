@@ -6688,7 +6688,84 @@
     "displayName": "Nombre de la tienda",
     "displayNameHint": "Se muestra en la tienda. Déjalo vacío para usar el nombre de la cuenta.",
     "domain": "Dominio propio",
-    "domainHint": "Opcional. Apunta el dominio a {host} con un registro CNAME y escríbelo aquí.",
+    "dom": {
+      "none": "Aún sin dominio propio. La tienda usa las direcciones de la plataforma.",
+      "connect": "Conectar tu propio dominio",
+      "manage": "Gestionar dominio",
+      "rowHint": "¿Compraste un dominio en GoDaddy, Namecheap, Cloudflare u otra empresa? Conéctalo aquí.",
+      "title": "Conectar tu propio dominio",
+      "intro": "Usa un dominio comprado en otra empresa como dirección de la tienda. Escríbelo, añade los registros de abajo en la empresa donde lo compraste y compruébalo aquí.",
+      "step1": "Tu dominio",
+      "domainLabel": "Dominio",
+      "domainHint": "La dirección que escribirán los clientes, como tienda.ejemplo.com o ejemplo.com. Sin https://.",
+      "save": "Guardar dominio",
+      "step2": "Añade estos registros DNS donde compraste el dominio",
+      "typeFirst": "Escribe un dominio arriba para ver los registros que hay que añadir.",
+      "subHint": "{domain} es un subdominio de {root}. Añade este registro en la configuración DNS de {root}:",
+      "rootHint": "{domain} es un dominio raíz. Añade estos registros en su configuración DNS (el registro www hace que www.{root} también abra la tienda):",
+      "colType": "Tipo",
+      "colHost": "Host / Nombre",
+      "colValue": "Apunta a / Valor",
+      "colTtl": "TTL",
+      "ttlAuto": "Automático (o 1 hora)",
+      "optional": "opcional",
+      "noTarget": "La dirección del servidor de la plataforma aún no está configurada, así que no hay a dónde apuntar el dominio. Pide al administrador de la plataforma que defina STORE_DNS_TARGET (un nombre de host) y STORE_SERVER_IP (una IP fija) en el servidor.",
+      "tipRemove": "Borra antes cualquier otro registro A, AAAA o CNAME con el mismo Host (por ejemplo la página de aparcamiento del registrador). Deja los registros MX (correo) como están.",
+      "tipTtl": "Algunos proveedores piden el Host como nombre completo (tienda.ejemplo.com) en vez de solo \"tienda\"; es lo mismo.",
+      "tipCloudflare": "¿Usas Cloudflare? Pon el registro en \"Solo DNS\" (nube gris) hasta que el dominio aparezca como Conectado.",
+      "tipWait": "Los cambios suelen verse en minutos, pero pueden tardar hasta 48 horas.",
+      "whereTitle": "¿Dónde está la configuración DNS?",
+      "where": {
+        "godaddy": {
+          "name": "GoDaddy",
+          "path": "Mis productos > tu dominio > DNS > Añadir registro"
+        },
+        "namecheap": {
+          "name": "Namecheap",
+          "path": "Domain List > Manage > Advanced DNS > Add New Record"
+        },
+        "cloudflare": {
+          "name": "Cloudflare",
+          "path": "tu sitio > DNS > Registros > Añadir registro"
+        },
+        "squarespace": {
+          "name": "Squarespace / Google Domains",
+          "path": "Dominios > tu dominio > DNS > Registros personalizados"
+        },
+        "hostinger": {
+          "name": "Hostinger",
+          "path": "Dominios > tu dominio > DNS / Nameservers > Gestionar registros DNS"
+        },
+        "other": {
+          "name": "Otros",
+          "path": "busca \"DNS\", \"Zona DNS\" o \"Gestionar DNS\" en la página del dominio"
+        }
+      },
+      "step3": "Comprobar la conexión",
+      "saveFirst": "Guarda primero el dominio y compruébalo cuando hayas añadido los registros.",
+      "checkNow": "Comprobar ahora",
+      "checkedAt": "Última comprobación {date}",
+      "connectedSince": "Conectado desde {date}. Los clientes pueden abrir la tienda en esta dirección.",
+      "chkDns": "El dominio apunta aquí",
+      "chkDnsOk": "Apunta a {found}, el servidor de esta plataforma.",
+      "chkDnsNone": "Aún no se encuentra el dominio. Añade los registros de arriba; si acabas de hacerlo, espera unos minutos y vuelve a comprobar.",
+      "chkDnsElsewhere": "Apunta a {found}, que es otro servidor. Debe apuntar a {expected}. Cambia o borra el registro antiguo.",
+      "chkServer": "La tienda responde en él",
+      "chkServerOk": "La tienda se abre en este dominio.",
+      "chkServerNo": "El dominio apunta aquí, pero el servidor aún no responde por él. Pide al administrador de la plataforma que el servidor web envíe los dominios de tiendas a las tiendas.",
+      "chkAfterDns": "Se comprueba cuando el dominio apunte aquí.",
+      "chkHttps": "Dirección segura (https)",
+      "chkHttpsOk": "https:// funciona en este dominio.",
+      "chkHttpsNo": "Por ahora solo http://. El certificado para https se añade en el servidor; los clientes ya pueden abrir la tienda.",
+      "status": {
+        "not_set": "Sin definir",
+        "waiting": "Esperando DNS",
+        "pointing": "Apunta aquí, sin respuesta",
+        "connected": "Conectado"
+      },
+      "remove": "Quitar dominio",
+      "removeConfirm": "¿Quitar {domain} de esta tienda? La tienda sigue en las direcciones de la plataforma."
+    },
     "saveToSettings": "Guarda para rellenar el contenido de esta plantilla.",
     "status": "Tienda",
     "openSince": "Abierta a los clientes desde el {date}.",

@@ -37,6 +37,7 @@ from app.models.base import utcnow
 from app.services import audit, customers, partners
 from app.services import business_types as btypes
 from app.services import partner_rates as pr
+from app.services import shop_domains as dns
 from app.services import storefront_next as nxt
 from app.services import storefront_templates as tpl
 from app.services import storefronts as svc
@@ -182,6 +183,9 @@ class StorefrontOut(BaseModel):
     settings: dict[str, Any]
     display_name: str | None
     domain: str | None
+    # The last check of that domain ("Connect your own domain" window).
+    domain_status: str | None = None
+    domain_checked_at: datetime | None = None
     enabled: bool
     open: bool
     opened_at: datetime | None
@@ -400,6 +404,8 @@ def _out(
         settings_schema=_schema(sf.version if sf else None),
         settings=dict(sf.settings or {}) if sf else {},
         display_name=sf.display_name if sf else None, domain=sf.domain if sf else None,
+        domain_status=sf.domain_status if sf and sf.domain else None,
+        domain_checked_at=sf.domain_checked_at if sf and sf.domain else None,
         enabled=bool(sf and sf.enabled), open=acc.open, opened_at=sf.opened_at if sf else None,
         addresses=svc.addresses(settings, shop, _fallback(request)) if shop else [
             *([u] if (u := svc.subdomain_url(settings, t, _fallback(request))) else []),
@@ -445,6 +451,13 @@ def _record(
         actor_email=ctx.user.email, entity_type="storefront", entity_id=str(sf.tenant_id),
         before=before, after=_snap(sf),
     )  # fmt: skip
+
+
+def _set_domain(sf: Storefront, domain: str | None) -> None:
+    """A new domain starts unchecked."""
+    if sf.domain != domain:
+        sf.domain_status = sf.domain_checked_at = sf.domain_connected_at = None
+    sf.domain = domain
 
 
 def _clean_domain(db: Session, settings: SettingsDep, request: Request, tenant_id: uuid.UUID,
@@ -652,7 +665,7 @@ def save_storefront(
         sf.template, sf.version = tmpl, v
     sf.framework = framework
     sf.display_name = (body.display_name or "").strip() or None
-    sf.domain = _clean_domain(db, settings, request, t.id, body.domain)
+    _set_domain(sf, _clean_domain(db, settings, request, t.id, body.domain))
     sf.updated_by = ctx.user.email
     db.flush()
     _record(db, meta, ctx, sf, "storefront.update", before)
@@ -788,3 +801,130 @@ def remove_image(
         db.flush()
         _record(db, meta, ctx, sf, f"storefront.{kind}_removed", before)
     return _out(db, settings, request, ctx, t)
+
+
+# ---------------------------------------------------------------- own domain
+
+
+class DnsRecordOut(BaseModel):
+    type: Literal["A", "CNAME"]
+    host: str
+    value: str | None
+    required: bool
+
+
+class DomainCheckOut(BaseModel):
+    found_ips: list[str]
+    found_alias: str | None
+    expected_ips: list[str]
+    dns_ok: bool
+    reaches: bool
+    https: bool
+    # not_found (the name doesn't resolve yet), elsewhere (points at another server),
+    # no_answer (points here, but the server doesn't answer for it), "" when connected.
+    message: str
+
+
+class DomainOut(BaseModel):
+    domain: str | None
+    # What the window shows for: the saved domain, or the one being typed (?domain=).
+    planned: str | None
+    root: str | None
+    is_root: bool
+    records: list[DnsRecordOut]
+    target_host: str | None
+    target_ip: str | None
+    status: Literal["not_set", "waiting", "pointing", "connected"]
+    checked_at: datetime | None
+    connected_at: datetime | None
+    check: DomainCheckOut | None = None
+    can_manage: bool
+
+
+class DomainIn(BaseModel):
+    domain: str | None = Field(default=None, max_length=253)
+
+
+def _host(settings: SettingsDep, request: Request) -> str | None:
+    return urlsplit(settings.public_base_url or _fallback(request)).hostname
+
+
+def _domain_out(
+    settings: SettingsDep, request: Request, ctx: SessionContext, sf: Storefront | None,
+    planned: str | None = None, result: dns.Check | None = None,
+) -> DomainOut:  # fmt: skip
+    saved = sf.domain if sf else None
+    show = planned or saved
+    p = dns.plan(settings, show, _host(settings, request)) if show else None
+    status_ = (sf.domain_status if sf and saved and show == saved else None) or (
+        "waiting" if show else "not_set"
+    )
+    return DomainOut(
+        domain=saved, planned=show, root=p.root if p else None, is_root=bool(p and p.is_root),
+        records=[DnsRecordOut(type=r.type, host=r.host, value=r.value, required=r.required)
+                 for r in (p.records if p else [])],
+        target_host=p.target_host if p else dns.targets(settings, _host(settings, request))[0],
+        target_ip=p.target_ip if p else dns.targets(settings, _host(settings, request))[1],
+        status=status_,
+        checked_at=sf.domain_checked_at if sf and saved else None,
+        connected_at=sf.domain_connected_at if sf and saved else None,
+        check=DomainCheckOut(
+            found_ips=result.found_ips, found_alias=result.found_alias,
+            expected_ips=result.expected_ips, dns_ok=result.dns_ok, reaches=result.reaches,
+            https=result.https, message=result.message,
+        ) if result else None,
+        can_manage="storefront.manage" in ctx.permissions,
+    )  # fmt: skip
+
+
+@router.get("/{tenant_id}/domain", response_model=DomainOut)
+def get_domain(
+    tenant_id: uuid.UUID, request: Request, db: DbDep, settings: SettingsDep, ctx: ViewCtx,
+    domain: str | None = None,
+) -> DomainOut:  # fmt: skip
+    """The shop's own domain and the DNS records to add at the registrar. With ?domain= the
+    records for a domain being typed (nothing saved)."""
+    t = _account(db, ctx, tenant_id)
+    planned = (domain or "").strip().lower().rstrip(".") or None
+    if planned and planned.startswith(("http://", "https://")):
+        planned = urlsplit(planned).hostname
+    if planned and not DOMAIN.match(planned):
+        planned = None
+    return _domain_out(settings, request, ctx, db.get(Storefront, t.id), planned)
+
+
+@router.put("/{tenant_id}/domain", response_model=DomainOut)
+def save_domain(
+    tenant_id: uuid.UUID, body: DomainIn, request: Request, db: DbDep, meta: MetaDep,
+    settings: SettingsDep, ctx: ManageCtx,
+) -> DomainOut:  # fmt: skip
+    """Save (or, with null, remove) the shop's own domain; nothing else of the shop changes."""
+    t = _account(db, ctx, tenant_id)
+    sf = db.get(Storefront, t.id)
+    before = _snap(sf) if sf else None
+    if sf is None:
+        sf = Storefront(tenant_id=t.id, settings={}, enabled=False)
+        db.add(sf)
+    _set_domain(sf, _clean_domain(db, settings, request, t.id, body.domain))
+    sf.updated_by = ctx.user.email
+    db.flush()
+    _record(db, meta, ctx, sf, "storefront.domain", before)
+    return _domain_out(settings, request, ctx, sf)
+
+
+@router.post("/{tenant_id}/domain/check", response_model=DomainOut)
+def check_domain(
+    tenant_id: uuid.UUID, request: Request, db: DbDep, settings: SettingsDep, ctx: ManageCtx,
+) -> DomainOut:  # fmt: skip
+    """Look the saved domain up: does it point here, and does this server answer for it."""
+    t = _account(db, ctx, tenant_id)
+    sf = db.get(Storefront, t.id)
+    if sf is None or not sf.domain:
+        raise _bad("Save the domain first.")
+    result = dns.check(settings, sf.domain, _host(settings, request))
+    now = utcnow()
+    sf.domain_status, sf.domain_checked_at = result.status, now
+    if result.status == "connected":
+        sf.domain_connected_at = sf.domain_connected_at or now
+    db.flush()
+    return _domain_out(settings, request, ctx, sf, result=result)

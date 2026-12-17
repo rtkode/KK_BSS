@@ -57,6 +57,12 @@ class Settings(BaseSettings):
     # storefront server). Without it shops live at <public address>/s/<partner short name>. A
     # shop's own domain always wins.
     store_domain: str | None = None
+    # A partner's own domain bought elsewhere (Storefront > "Connect your own domain"): the host
+    # name a sub-domain (shop.acme.com) CNAMEs to, e.g. shops.kkbss.com, and the server's fixed
+    # public address (an Elastic IP) a root domain (acme.com) points its A record at. Unset: the
+    # admin site's own address (PUBLIC_BASE_URL) is shown.
+    store_dns_target: str | None = None
+    store_server_ip: str | None = None
     store_rate_limit_per_minute: int = 600
     # The Next.js storefront server (storefront-next/), for shops that pick Next.js as their
     # front end, e.g. http://127.0.0.1:3000. Unset: Next.js shops show their template instead (or

@@ -86,6 +86,11 @@ class Storefront(Base):
     settings: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     # The shop's own domain (shop.acme.com); separate from the sign-in page's domain.
     domain: Mapped[str | None] = mapped_column(String(253), nullable=True, unique=True)
+    # The last "Check" of that domain (services/shop_domains.py): not_set, waiting (DNS not
+    # pointing here yet), pointing (DNS right, the server doesn't answer for it) or connected.
+    domain_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    domain_checked_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    domain_connected_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     # The shop's own logo and browser-tab icon (media files). None: the account's branding.
     logo_file: Mapped[str | None] = mapped_column(String(100), nullable=True)
     favicon_file: Mapped[str | None] = mapped_column(String(100), nullable=True)

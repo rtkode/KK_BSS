@@ -6410,7 +6410,84 @@
     "displayName": "Shop name",
     "displayNameHint": "Shown in the shop. Leave empty to use the account name.",
     "domain": "Own domain",
-    "domainHint": "Optional. Point the domain at {host} with a CNAME record, then type it here.",
+    "dom": {
+      "none": "No own domain yet. The shop uses the platform's addresses.",
+      "connect": "Connect your own domain",
+      "manage": "Manage domain",
+      "rowHint": "Bought a domain from GoDaddy, Namecheap, Cloudflare or another company? Connect it here.",
+      "title": "Connect your own domain",
+      "intro": "Use a domain you bought from another company as the shop's address. Type it, add the records below at the company you bought it from, then check it here.",
+      "step1": "Your domain",
+      "domainLabel": "Domain",
+      "domainHint": "The address customers will type, such as shop.example.com or example.com. Without https://.",
+      "save": "Save domain",
+      "step2": "Add these DNS records where you bought the domain",
+      "typeFirst": "Type a domain above to see the records to add.",
+      "subHint": "{domain} is a sub-domain of {root}. Add this record in the DNS settings of {root}:",
+      "rootHint": "{domain} is a root domain. Add these records in its DNS settings (the www record lets www.{root} open the shop too):",
+      "colType": "Type",
+      "colHost": "Host / Name",
+      "colValue": "Points to / Value",
+      "colTtl": "TTL",
+      "ttlAuto": "Automatic (or 1 hour)",
+      "optional": "optional",
+      "noTarget": "The platform's server address isn't set up yet, so there is nothing to point the domain at. Ask the platform administrator to set STORE_DNS_TARGET (a host name) and STORE_SERVER_IP (a fixed IP address) on the server.",
+      "tipRemove": "Delete any other A, AAAA or CNAME record with the same Host first (for example the registrar's parking page). Leave MX (email) records as they are.",
+      "tipTtl": "Some providers want the Host as the full name (shop.example.com) instead of just \"shop\"; both mean the same.",
+      "tipCloudflare": "Using Cloudflare? Set the record to \"DNS only\" (grey cloud) until the domain shows Connected.",
+      "tipWait": "Changes usually show within minutes, but can take up to 48 hours.",
+      "whereTitle": "Where are the DNS settings?",
+      "where": {
+        "godaddy": {
+          "name": "GoDaddy",
+          "path": "My Products > your domain > DNS > Add New Record"
+        },
+        "namecheap": {
+          "name": "Namecheap",
+          "path": "Domain List > Manage > Advanced DNS > Add New Record"
+        },
+        "cloudflare": {
+          "name": "Cloudflare",
+          "path": "your site > DNS > Records > Add record"
+        },
+        "squarespace": {
+          "name": "Squarespace / Google Domains",
+          "path": "Domains > your domain > DNS > Custom records"
+        },
+        "hostinger": {
+          "name": "Hostinger",
+          "path": "Domains > your domain > DNS / Nameservers > Manage DNS records"
+        },
+        "other": {
+          "name": "Others",
+          "path": "look for \"DNS\", \"DNS zone\" or \"Manage DNS\" on the domain's page"
+        }
+      },
+      "step3": "Check the connection",
+      "saveFirst": "Save the domain first, then check it once the records are added.",
+      "checkNow": "Check now",
+      "checkedAt": "Last checked {date}",
+      "connectedSince": "Connected since {date}. Customers can open the shop at this address.",
+      "chkDns": "Domain points here",
+      "chkDnsOk": "It points at {found}, this platform's server.",
+      "chkDnsNone": "The domain can't be found yet. Add the records above; if you just did, wait a few minutes and check again.",
+      "chkDnsElsewhere": "It points at {found}, which is another server. It should point at {expected}. Change or delete the old record.",
+      "chkServer": "Shop answers on it",
+      "chkServerOk": "The shop opens on this domain.",
+      "chkServerNo": "The domain points here, but the server doesn't answer for it yet. Ask the platform administrator to let the web server send shop domains to the shops.",
+      "chkAfterDns": "Checked once the domain points here.",
+      "chkHttps": "Secure address (https)",
+      "chkHttpsOk": "https:// works on this domain.",
+      "chkHttpsNo": "Only http:// for now. The certificate for https is added on the server; customers can still open the shop.",
+      "status": {
+        "not_set": "Not set",
+        "waiting": "Waiting for DNS",
+        "pointing": "Points here, not answering",
+        "connected": "Connected"
+      },
+      "remove": "Remove domain",
+      "removeConfirm": "Remove {domain} from this shop? The shop stays on its platform addresses."
+    },
     "saveToSettings": "Save to fill in this template's content.",
     "status": "Shop",
     "openSince": "Open to customers since {date}.",

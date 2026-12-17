@@ -239,7 +239,8 @@ def test_shop_setup_preview_open_and_store_api(admin: Session) -> None:
     assert page.status_code == 200 and "content-security-policy" not in page.headers
     data = json.loads(page.text.split('type="application/json">')[1].split("</script>")[0])
     assert data["api"] == f"{STORE}/stores/{slug}" and data["preview"] is None
-    assert c.get("/_storefront/", headers={"host": "other.example"}).status_code == 404
+    # Not a shop's address: 421, so the web server shows the admin app there instead.
+    assert c.get("/_storefront/", headers={"host": "other.example"}).status_code == 421
     assert c.get(f"{STORE}/domain-check", params={"domain": "shop.nova.example"}).status_code == 200
     assert c.get(f"{STORE}/domain-check", params={"domain": "x.example"}).status_code == 404
 
@@ -584,3 +585,63 @@ def test_moving_to_another_template_keeps_what_fits(admin: Session) -> None:
     # On the same template a wrong value is still refused.
     r = admin.put(f"{API}/{pid}", json={"template_id": new["id"], "settings": {"layout": "x"}})
     assert r.status_code == 422 and "pick one" in r.text
+
+
+def test_own_domain_window(admin: Session, monkeypatch: Any) -> None:
+    """Connect a domain bought elsewhere: the DNS records to add, then a check."""
+    from app.services import shop_domains as dns
+
+    acme_id, acme = partner_with_admin(admin, "Acme", modules=["catalogue", "storefront"])
+    settings = acme.client.app.state.settings
+    monkeypatch.setattr(settings, "store_dns_target", "shops.kkbss.example")
+    monkeypatch.setattr(settings, "store_server_ip", "3.25.118.87")
+
+    # Nothing saved: records for the domain being typed.
+    r = acme.get(f"{API}/{acme_id}/domain", params={"domain": "shop.acme.co.uk"}).json()
+    assert r["status"] == "waiting" and r["domain"] is None and not r["is_root"]
+    assert r["root"] == "acme.co.uk"
+    assert r["records"] == [{"type": "CNAME", "host": "shop", "value": "shops.kkbss.example",
+                             "required": True}]  # fmt: skip
+    r = acme.get(f"{API}/{acme_id}/domain", params={"domain": "acme.com"}).json()
+    assert r["is_root"] and [(x["type"], x["host"], x["value"]) for x in r["records"]] == [
+        ("A", "@", "3.25.118.87"), ("CNAME", "www", "shops.kkbss.example")]  # fmt: skip
+    assert acme.get(f"{API}/{acme_id}/domain").json()["status"] == "not_set"
+    assert acme.post(f"{API}/{acme_id}/domain/check").status_code == 422
+
+    # Saved on its own (no template needed); the shop page shows it.
+    r = acme.put(f"{API}/{acme_id}/domain", json={"domain": "https://Shop.Acme.com/"})
+    assert r.status_code == 200, r.text
+    assert r.json()["domain"] == "shop.acme.com" and r.json()["status"] == "waiting"
+    assert acme.put(f"{API}/{acme_id}/domain", json={"domain": "nope"}).status_code == 422
+
+    # Not pointing anywhere yet.
+    def lookup(name: str) -> tuple[str, list[str], list[str]]:
+        table = {"shops.kkbss.example": ["3.25.118.87"], "shop.acme.com": found}
+        if name not in table or not table[name]:
+            raise OSError("no such name")
+        return (name if name != "shop.acme.com" else "shops.kkbss.example", [], table[name])
+
+    asked: list[str] = []
+    monkeypatch.setattr(dns, "_lookup", lookup)
+    monkeypatch.setattr(dns, "_asks", lambda url, d: asked.append(url) or url.startswith("http:"))
+    found: list[str] = []
+    r = acme.post(f"{API}/{acme_id}/domain/check").json()
+    assert r["status"] == "waiting" and r["check"]["message"] == "not_found" and not asked
+    # Pointing at someone else's server: never asked anything.
+    found = ["9.9.9.9"]
+    r = acme.post(f"{API}/{acme_id}/domain/check").json()
+    assert r["check"]["message"] == "elsewhere" and r["check"]["found_ips"] == ["9.9.9.9"]
+    assert not asked
+    # Pointing here and answering.
+    found = ["3.25.118.87"]
+    r = acme.post(f"{API}/{acme_id}/domain/check").json()
+    assert r["status"] == "connected" and r["check"]["reaches"] and not r["check"]["https"]
+    assert r["check"]["found_alias"] == "shops.kkbss.example" and r["connected_at"]
+    shop = acme.get(f"{API}/{acme_id}").json()
+    assert shop["domain"] == "shop.acme.com" and shop["domain_status"] == "connected"
+
+    # A new domain starts unchecked; removing it clears it.
+    r = acme.put(f"{API}/{acme_id}/domain", json={"domain": "acme.com"}).json()
+    assert r["status"] == "waiting" and r["connected_at"] is None
+    r = acme.put(f"{API}/{acme_id}/domain", json={"domain": None}).json()
+    assert r["status"] == "not_set" and r["records"] == []

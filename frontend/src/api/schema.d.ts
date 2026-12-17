@@ -4109,6 +4109,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefronts/{tenant_id}/domain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Domain
+         * @description The shop's own domain and the DNS records to add at the registrar. With ?domain= the
+         *     records for a domain being typed (nothing saved).
+         */
+        get: operations["get_domain_api_v1_storefronts__tenant_id__domain_get"];
+        /**
+         * Save Domain
+         * @description Save (or, with null, remove) the shop's own domain; nothing else of the shop changes.
+         */
+        put: operations["save_domain_api_v1_storefronts__tenant_id__domain_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefronts/{tenant_id}/domain/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Domain
+         * @description Look the saved domain up: does it point here, and does this server answer for it.
+         */
+        post: operations["check_domain_api_v1_storefronts__tenant_id__domain_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payments/providers": {
         parameters: {
             query?: never;
@@ -15659,10 +15704,75 @@ export interface components {
             /** Outage */
             outage: number;
         };
+        /** DnsRecordOut */
+        DnsRecordOut: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "A" | "CNAME";
+            /** Host */
+            host: string;
+            /** Value */
+            value: string | null;
+            /** Required */
+            required: boolean;
+        };
         /** DocumentOut */
         DocumentOut: {
             /** Document Number */
             document_number: string | null;
+        };
+        /** DomainCheckOut */
+        DomainCheckOut: {
+            /** Found Ips */
+            found_ips: string[];
+            /** Found Alias */
+            found_alias: string | null;
+            /** Expected Ips */
+            expected_ips: string[];
+            /** Dns Ok */
+            dns_ok: boolean;
+            /** Reaches */
+            reaches: boolean;
+            /** Https */
+            https: boolean;
+            /** Message */
+            message: string;
+        };
+        /** DomainIn */
+        DomainIn: {
+            /** Domain */
+            domain?: string | null;
+        };
+        /** DomainOut */
+        DomainOut: {
+            /** Domain */
+            domain: string | null;
+            /** Planned */
+            planned: string | null;
+            /** Root */
+            root: string | null;
+            /** Is Root */
+            is_root: boolean;
+            /** Records */
+            records: components["schemas"]["DnsRecordOut"][];
+            /** Target Host */
+            target_host: string | null;
+            /** Target Ip */
+            target_ip: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_set" | "waiting" | "pointing" | "connected";
+            /** Checked At */
+            checked_at: string | null;
+            /** Connected At */
+            connected_at: string | null;
+            check?: components["schemas"]["DomainCheckOut"] | null;
+            /** Can Manage */
+            can_manage: boolean;
         };
         /** DraftIn */
         DraftIn: {
@@ -23971,6 +24081,10 @@ export interface components {
             display_name: string | null;
             /** Domain */
             domain: string | null;
+            /** Domain Status */
+            domain_status?: string | null;
+            /** Domain Checked At */
+            domain_checked_at?: string | null;
             /** Enabled */
             enabled: boolean;
             /** Open */
@@ -35487,6 +35601,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StorefrontOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_domain_api_v1_storefronts__tenant_id__domain_get: {
+        parameters: {
+            query?: {
+                domain?: string | null;
+            };
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_domain_api_v1_storefronts__tenant_id__domain_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DomainIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_domain_api_v1_storefronts__tenant_id__domain_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainOut"];
                 };
             };
             /** @description Validation Error */

@@ -12156,6 +12156,162 @@
         }
       }
     },
+    "/api/v1/storefronts/{tenant_id}/domain": {
+      "get": {
+        "tags": [
+          "storefronts"
+        ],
+        "summary": "Get Domain",
+        "description": "The shop's own domain and the DNS records to add at the registrar. With ?domain= the\nrecords for a domain being typed (nothing saved).",
+        "operationId": "get_domain_api_v1_storefronts__tenant_id__domain_get",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          },
+          {
+            "name": "domain",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Domain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "storefronts"
+        ],
+        "summary": "Save Domain",
+        "description": "Save (or, with null, remove) the shop's own domain; nothing else of the shop changes.",
+        "operationId": "save_domain_api_v1_storefronts__tenant_id__domain_put",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DomainIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storefronts/{tenant_id}/domain/check": {
+      "post": {
+        "tags": [
+          "storefronts"
+        ],
+        "summary": "Check Domain",
+        "description": "Look the saved domain up: does it point here, and does this server answer for it.",
+        "operationId": "check_domain_api_v1_storefronts__tenant_id__domain_check_post",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/payments/providers": {
       "get": {
         "tags": [
@@ -50649,6 +50805,45 @@
         ],
         "title": "DiagnosisOut"
       },
+      "DnsRecordOut": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "A",
+              "CNAME"
+            ],
+            "title": "Type"
+          },
+          "host": {
+            "type": "string",
+            "title": "Host"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "host",
+          "value",
+          "required"
+        ],
+        "title": "DnsRecordOut"
+      },
       "DocumentOut": {
         "properties": {
           "document_number": {
@@ -50668,6 +50863,213 @@
           "document_number"
         ],
         "title": "DocumentOut"
+      },
+      "DomainCheckOut": {
+        "properties": {
+          "found_ips": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Found Ips"
+          },
+          "found_alias": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Found Alias"
+          },
+          "expected_ips": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Expected Ips"
+          },
+          "dns_ok": {
+            "type": "boolean",
+            "title": "Dns Ok"
+          },
+          "reaches": {
+            "type": "boolean",
+            "title": "Reaches"
+          },
+          "https": {
+            "type": "boolean",
+            "title": "Https"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "found_ips",
+          "found_alias",
+          "expected_ips",
+          "dns_ok",
+          "reaches",
+          "https",
+          "message"
+        ],
+        "title": "DomainCheckOut"
+      },
+      "DomainIn": {
+        "properties": {
+          "domain": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 253
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain"
+          }
+        },
+        "type": "object",
+        "title": "DomainIn"
+      },
+      "DomainOut": {
+        "properties": {
+          "domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain"
+          },
+          "planned": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned"
+          },
+          "root": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Root"
+          },
+          "is_root": {
+            "type": "boolean",
+            "title": "Is Root"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/DnsRecordOut"
+            },
+            "type": "array",
+            "title": "Records"
+          },
+          "target_host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Host"
+          },
+          "target_ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Ip"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_set",
+              "waiting",
+              "pointing",
+              "connected"
+            ],
+            "title": "Status"
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "connected_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connected At"
+          },
+          "check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DomainCheckOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "domain",
+          "planned",
+          "root",
+          "is_root",
+          "records",
+          "target_host",
+          "target_ip",
+          "status",
+          "checked_at",
+          "connected_at",
+          "can_manage"
+        ],
+        "title": "DomainOut"
       },
       "DraftIn": {
         "properties": {
@@ -77602,6 +78004,29 @@
               }
             ],
             "title": "Domain"
+          },
+          "domain_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain Status"
+          },
+          "domain_checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain Checked At"
           },
           "enabled": {
             "type": "boolean",

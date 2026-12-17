@@ -13,6 +13,7 @@ import { NoStorefrontTag } from "@/modules/network/BusinessTypes";
 import { Segmented } from "@/modules/catalogues/CataloguesPage";
 import { CustomerDataSettings } from "./CustomerData";
 import { ShopChatRow } from "./ShopChat";
+import { DomainRow } from "./ShopDomain";
 import {
   groupFields, initialValue, useShopSaved, useStorefront, useTemplates,
   type SettingField, type Storefront, type Template,
@@ -68,12 +69,13 @@ export function ShopPanels({ tenantId }: { tenantId: string }) {
 }
 
 type Framework = "static" | "nextjs";
-type Draft = { framework: Framework; template_id: string | null; version_id: string | null; display_name: string; domain: string; settings: Record<string, unknown> };
+// The own domain is set in its own window (ShopDomain.tsx), not with the rest of the form.
+type Draft = { framework: Framework; template_id: string | null; version_id: string | null; display_name: string; settings: Record<string, unknown> };
 
 function draftOf(s: Storefront): Draft {
   const settings: Record<string, unknown> = {};
   for (const f of s.settings_schema) settings[f.key] = initialValue(f, s.settings);
-  return { framework: s.framework ?? "static", template_id: s.template_id, version_id: s.version_id, display_name: s.display_name ?? "", domain: s.domain ?? "", settings };
+  return { framework: s.framework ?? "static", template_id: s.template_id, version_id: s.version_id, display_name: s.display_name ?? "", settings };
 }
 
 /** The shop set-up: template, name, address, settings, preview and open/close. Also the
@@ -99,7 +101,7 @@ export function ShopSetup({ tenantId }: { tenantId: string }) {
   const save = useMutation({
     mutationFn: (d: Draft) => call(api.PUT("/api/v1/storefronts/{tenant_id}", {
       params: { path: { tenant_id: tenantId } },
-      body: { framework: d.framework, template_id: d.template_id, version_id: d.version_id, display_name: d.display_name, domain: d.domain || null, settings: d.settings },
+      body: { framework: d.framework, template_id: d.template_id, version_id: d.version_id, display_name: d.display_name, domain: q.data?.domain ?? null, settings: d.settings },
     })),
     onSuccess: (s) => { saved(s); setDraft(draftOf(s)); setFlash(true); window.setTimeout(() => setFlash(false), 2500); },
   });
@@ -164,9 +166,7 @@ export function ShopSetup({ tenantId }: { tenantId: string }) {
           <div className="grid gap-4 md:grid-cols-2">
             <Field label={t("storefronts.displayName")} hint={t("storefronts.displayNameHint")} placeholder={s.account.name}
               value={draft.display_name} disabled={!edit} maxLength={120} onChange={(e) => set({ display_name: e.target.value })} />
-            <Field label={t("storefronts.domain")} placeholder="shop.example.com" value={draft.domain} disabled={!edit} maxLength={253}
-              hint={s.platform_host ? t("storefronts.domainHint", { host: s.platform_host }) : undefined}
-              onChange={(e) => set({ domain: e.target.value.trim().toLowerCase() })} />
+            <DomainRow s={s} tenantId={tenantId} />
           </div>
           <div className="mt-5 grid gap-4 border-t border-slate-100 pt-5 md:grid-cols-2">
             <ShopImage s={s} kind="logo" disabled={!edit} />
