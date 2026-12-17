@@ -59,6 +59,13 @@ frontend/   React 18, TypeScript, Vite, Tailwind, TanStack Query
 
 Needs Python 3.12+, [uv](https://docs.astral.sh/uv/), Node 22 and a MySQL 8 server.
 
+Once set up, `./dev.sh` does everything in one window: pulls the combined branch, updates the
+backend (packages + migrations), the admin app and the Next.js shop server, then runs all three
+(API :8000, admin :5173, Next.js :3000) with tagged output. Ctrl+C stops them. `./dev.sh --no-pull`
+skips the pull; `./dev.sh --quick` just starts them. Settings come from `backend/.env`.
+
+First time:
+
 ```bash
 # 1. Database (once)
 mysql -uroot -e "CREATE DATABASE kkbss; CREATE USER 'kkbss'@'localhost' IDENTIFIED BY 'choose-a-password';
