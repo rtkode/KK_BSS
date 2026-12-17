@@ -60,8 +60,20 @@ remote() { ssh "${SSH_OPTS[@]}" "$TARGET" "$@"; }
 RSYNC_SSH="ssh ${SSH_OPTS[*]}"
 
 step "Checking the live server ($TARGET)"
-remote "test -d ~/$LIVE_BACKEND_DIR && test -f ~/$LIVE_BACKEND_DIR/.env" \
-  || fail "Can't reach $TARGET, or ~/$LIVE_BACKEND_DIR/.env isn't there."
+echo "Key: $LIVE_KEY"
+out="$(remote "echo connected" 2>&1)"
+if [ "$out" != connected ]; then
+  echo "$out"
+  case "$out" in
+    *"timed out"*|*"Connection refused"*|*"No route"*|*"Could not resolve"*)
+      fail "The live server $LIVE_HOST doesn't answer on SSH (port 22). Check in AWS that the instance is running, that its public IP is still $LIVE_HOST, and that its security group allows SSH from this network." ;;
+    *"Permission denied"*)
+      fail "The live server refused the key $LIVE_KEY for $LIVE_USER." ;;
+    *) fail "Couldn't sign in to $TARGET: $(echo "$out" | tail -1 | tr -d '\"')" ;;
+  esac
+fi
+remote "test -f ~/$LIVE_BACKEND_DIR/.env" \
+  || fail "Signed in to $LIVE_HOST, but the server has no ~/$LIVE_BACKEND_DIR/.env (the app folder on the server)."
 
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   echo "Note: this computer has uncommitted changes; they are published too."
