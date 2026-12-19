@@ -6,6 +6,7 @@ import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { useT } from "@/i18n";
 import { Alert, Badge, Button, Card, Check, Field, Spinner, cx, fmtDate } from "@/ui";
+import { StatePill, stateCard, type CardState } from "@/app/CardState";
 import {
   GATEWAY_STEPS, payKeys, useGateway, useGatewayAccounts, useGatewaySaved, useGateways, useProviders,
   type Gateway, type GatewayStep, type GatewayUpdate, type Provider,
@@ -15,7 +16,7 @@ const BASE = "/master-data/payment-gateways";
 
 /** A provider's mark: its initial on its own colour (no third-party logos). */
 export function ProviderMark({ provider, className }: { provider: string; className?: string }) {
-  const colours: Record<string, string> = { stripe: "bg-indigo-600", razorpay: "bg-sky-700", paypal: "bg-blue-800" };
+  const colours: Record<string, string> = { stripe: "bg-indigo-600", razorpay: "bg-[#0369a1]", paypal: "bg-[#1e40af]" };
   return (
     <span className={cx("flex shrink-0 items-center justify-center rounded-xl font-semibold text-white", colours[provider] ?? "bg-slate-700", className ?? "size-10 text-base")}>
       {provider.slice(0, 1).toUpperCase()}
@@ -56,17 +57,18 @@ export function GatewaysPage() {
 function GatewayCard({ g }: { g: Gateway }) {
   const t = useT();
   const modes = [g.allow_test && t("payments.mode.test"), g.allow_live && t("payments.mode.live")].filter(Boolean).join(" · ");
+  const st: CardState = g.status === "active" ? "live" : g.status === "draft" ? "part" : "off";
   return (
-    <Link to={`${BASE}/${g.id}`} className="group flex flex-col rounded-2xl bg-white ring-1 ring-slate-200/80 transition hover:shadow-md hover:ring-slate-300">
+    <Link to={`${BASE}/${g.id}`} data-state={st} className={cx("group flex flex-col rounded-2xl bg-white ring-1 ring-slate-200/80 transition hover:shadow-md hover:ring-slate-300", stateCard(st))}>
       <div className="flex items-center gap-3 p-4">
-        <ProviderMark provider={g.provider} />
+        <span className="sc-dim"><ProviderMark provider={g.provider} /></span>
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-sm font-semibold text-slate-900 group-hover:text-brand">{g.name}</h3>
           <p className="truncate text-xs text-slate-500">{g.provider_name} · {g.code}</p>
         </div>
-        <GatewayStatus status={g.status} />
+        <StatePill state={st}>{t(`payments.gw.status.${g.status}`)}</StatePill>
       </div>
-      <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-4 py-2.5 text-xs text-slate-500">
+      <div className="mt-auto flex items-center justify-between gap-2 border-t border-slate-100 px-4 py-2.5 text-xs text-slate-500">
         <span className="truncate">{modes} · {g.currencies.length ? g.currencies.join(", ") : t("payments.gw.anyCurrency")}</span>
         <span className="shrink-0">{t("payments.gw.accountsCount", { count: g.accounts, active: g.active_accounts })}</span>
       </div>

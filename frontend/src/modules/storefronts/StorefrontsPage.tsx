@@ -6,7 +6,8 @@ import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { useMe } from "@/app/queries";
 import { useT } from "@/i18n";
-import { Alert, Badge, Button, Check, Field, Modal, Spinner, cx, fmtDate } from "@/ui";
+import { Alert, Button, Check, Field, Modal, Spinner, cx, fmtDate } from "@/ui";
+import { NeedBar, StatePill, byState, legendOf, stateCard, StateLegend, type CardState } from "@/app/CardState";
 import { PartnerLogo } from "@/modules/network/partners";
 import { NoStorefrontTag } from "@/modules/network/BusinessTypes";
 import { Segmented } from "@/modules/catalogues/CataloguesPage";
@@ -49,8 +50,9 @@ function Shops() {
   const t = useT();
   const q = useShopAccounts();
   const [search, setSearch] = useState("");
+  const [pick, setPick] = useState<CardState | null>(null);
   const rows = q.data ?? [];
-  const shown = useMemo(() => rows.filter((a) => !search || a.name.toLowerCase().includes(search.toLowerCase())), [rows, search]);
+  const shown = useMemo(() => byState(rows.filter((a) => (!search || a.name.toLowerCase().includes(search.toLowerCase())) && (!pick || shopState(a) === pick)), shopState, (a) => a.own), [rows, search, pick]);
   if (q.isPending) return <Spinner />;
   if (q.error) return <Alert>{q.error.message}</Alert>;
   if (rows.length === 0) return <p className="py-8 text-center text-sm text-slate-500">{t("storefronts.noAccounts")}</p>;
@@ -61,6 +63,7 @@ function Shops() {
       <div className="flex flex-wrap items-center gap-3">
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("catalogues.dash.search")}
           className="w-64 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand focus:ring-4 focus:ring-brand/15" />
+        <StateLegend value={pick} onPick={setPick} items={legendOf(rows, shopState, { live: t("storefronts.st.live"), part: t("storefronts.st.part"), off: t("storefronts.st.off") })} />
         <p className="text-sm text-slate-500">{t("storefronts.summary", { open, set, count: rows.length })}</p>
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -70,12 +73,18 @@ function Shops() {
   );
 }
 
+/** Open = live; switched on but held back (a set-up step missing) = half way; closed or no shop allowed = off. */
+function shopState(a: ShopAccount): CardState {
+  return !a.retail || !a.enabled ? "off" : a.open ? "live" : "part";
+}
+
 function ShopCard({ a }: { a: ShopAccount }) {
   const t = useT();
+  const st = shopState(a);
   return (
-    <div className="group flex flex-col rounded-2xl bg-white ring-1 ring-slate-200/80 transition hover:shadow-md hover:ring-slate-300">
+    <div data-state={st} className={cx("group flex flex-col rounded-2xl bg-white ring-1 ring-slate-200/80 transition hover:shadow-md hover:ring-slate-300", stateCard(st))}>
       <Link to={`/storefronts/${a.id}`} className="flex items-center gap-3 p-3.5">
-        <PartnerLogo name={a.name} url={a.logo_url} className="size-10 rounded-xl text-sm" />
+        <PartnerLogo name={a.name} url={a.logo_url} className="sc-dim size-10 rounded-xl text-sm" />
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-sm font-semibold text-slate-900 group-hover:text-brand">{a.own ? t("catalogues.yours", { name: a.name }) : a.name}</h3>
           <p className="truncate text-xs text-slate-500">
@@ -84,8 +93,13 @@ function ShopCard({ a }: { a: ShopAccount }) {
             {a.newer_version && <span className="text-amber-700"> · {t("storefronts.newer", { version: a.newer_version })}</span>}
           </p>
         </div>
-        {!a.retail ? <NoStorefrontTag /> : a.open ? <Badge tone="green">{t("storefronts.open")}</Badge> : <Badge>{t("storefronts.closed")}</Badge>}
+        {!a.retail ? <NoStorefrontTag /> : <StatePill state={st}>{a.open ? t("storefronts.open") : st === "part" ? t("storefronts.st.held") : t("storefronts.closed")}</StatePill>}
       </Link>
+      {st === "off" ? (
+        <Link to={`/storefronts/${a.id}`} className="mt-auto block">
+          <NeedBar action={<>{t("storefronts.setUp")}<ArrowRight className="size-3.5" /></>}>{!a.retail ? t("storefronts.st.noRetail") : !a.template_name && a.framework !== "nextjs" ? t("storefronts.noTemplate") : t("storefronts.st.closed")}</NeedBar>
+        </Link>
+      ) : <>
       <ShopChatRow a={a} />
       <Link to={`/storefronts/${a.id}`} className="mt-auto flex items-center justify-between gap-2 border-t border-slate-100 px-3.5 py-2 text-xs">
         <span className={cx("truncate", a.catalogues_on_sale ? "text-slate-500" : "text-amber-700")}>
@@ -94,6 +108,7 @@ function ShopCard({ a }: { a: ShopAccount }) {
         </span>
         <span className="inline-flex shrink-0 items-center gap-1 font-medium text-brand">{t("storefronts.setUp")}<ArrowRight className="size-3.5" /></span>
       </Link>
+      </>}
     </div>
   );
 }

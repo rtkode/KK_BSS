@@ -6,9 +6,10 @@ import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { useMe } from "@/app/queries";
 import { useT } from "@/i18n";
-import { Alert, Badge, Button, Check, Field, Modal, Select, Spinner, cx, fmtDate } from "@/ui";
+import { Alert, Button, Check, Field, Modal, Select, Spinner, cx, fmtDate } from "@/ui";
+import { StatePill, stateCard, type CardState } from "@/app/CardState";
 import { AccountPicker } from "./parts";
-import { statusTone, useBots, useServiceAccounts, useServiceChanged, type BotRow } from "./service";
+import { useBots, useServiceAccounts, useServiceChanged, type BotRow } from "./service";
 
 const LAUNCHERS: Record<string, typeof Bot> = { chat: MessageCircle, bot: Bot, help: HelpCircle, sparkle: Sparkles, headset: Headphones };
 /** The launcher icon by its stored name. */
@@ -56,13 +57,14 @@ export function BotsPage() {
 function BotCard({ b, onOpen, onCopy, showAccount }: { b: BotRow; onOpen: () => void; onCopy?: () => void; showAccount: boolean }) {
   const t = useT();
   const Icon = launcherIcon(b.launcher_icon);
+  const st: CardState = b.status === "live" ? "live" : b.status === "draft" ? "part" : "off";
   return (
-    <div role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => e.key === "Enter" && onOpen()}
-      className="group relative cursor-pointer overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/80 transition hover:-translate-y-0.5 hover:shadow-lg hover:ring-slate-300">
-      <div className="relative h-24" style={{ background: `linear-gradient(135deg, ${b.primary_color}, ${b.primary_color}cc)` }}>
+    <div role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => e.key === "Enter" && onOpen()} data-state={st}
+      className={cx("group relative cursor-pointer overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200/80 transition hover:-translate-y-0.5 hover:shadow-lg hover:ring-slate-300", stateCard(st))}>
+      <div className="sc-dim relative h-24" style={{ background: `linear-gradient(135deg, ${b.primary_color}, ${b.primary_color}cc)` }}>
         <span className="absolute bottom-3 right-4 flex size-12 items-center justify-center rounded-full bg-white/95 shadow-lg" style={{ color: b.primary_color }}><Icon className="size-6" /></span>
         <div className="absolute left-4 top-3 flex gap-1.5">
-          <Badge tone={statusTone(b.status)}>{t(`service.bots.status.${b.status}`)}</Badge>
+          <StatePill state={st}>{t(`service.bots.status.${b.status}`)}</StatePill>
           {b.ai && <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-xs font-medium text-violet-700"><Sparkles className="size-3" />AI</span>}
         </div>
       </div>

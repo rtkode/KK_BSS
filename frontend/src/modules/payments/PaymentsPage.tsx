@@ -6,6 +6,7 @@ import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { useT } from "@/i18n";
 import { Alert, Badge, Button, Card, Spinner, cx, fmtDate } from "@/ui";
+import { NeedBar, StatePill, byState, legendOf, stateCard, StateLegend, type CardState } from "@/app/CardState";
 import { PartnerLogo } from "@/modules/network/partners";
 import { ProviderMark } from "./GatewaysPage";
 import { money, useAccountPayments, useAccountSaved, usePayAccounts, type AccountGateway, type AccountPayments, type Order, type PayAccount } from "./payments";
@@ -15,8 +16,9 @@ export function PaymentsPage() {
   const t = useT();
   const q = usePayAccounts();
   const [search, setSearch] = useState("");
+  const [pick, setPick] = useState<CardState | null>(null);
   const rows = q.data ?? [];
-  const shown = useMemo(() => rows.filter((a) => !search || a.name.toLowerCase().includes(search.toLowerCase())), [rows, search]);
+  const shown = useMemo(() => byState(rows.filter((a) => (!search || a.name.toLowerCase().includes(search.toLowerCase())) && (!pick || payState(a) === pick)), payState, (a) => a.own), [rows, search, pick]);
   return (
     <div>
       <PageHeader refresh title={t("payments.acc.title")} subtitle={t("payments.acc.subtitle")} />
@@ -27,7 +29,7 @@ export function PaymentsPage() {
           <div className="flex flex-wrap items-center gap-3">
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("catalogues.dash.search")}
               className="w-64 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand focus:ring-4 focus:ring-brand/15" />
-            <p className="text-sm text-slate-500">{t("payments.acc.summary", { on: rows.filter((a) => a.active_gateway).length, count: rows.length })}</p>
+            <StateLegend value={pick} onPick={setPick} items={legendOf(rows, payState, { live: t("payments.acc.st.live"), part: t("payments.acc.st.part"), off: t("payments.acc.st.off") })} />
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {shown.map((a) => <AccountCard key={a.id} a={a} />)}
@@ -38,24 +40,36 @@ export function PaymentsPage() {
   );
 }
 
+/** Live gateway = live, test-mode gateway = half way, no active gateway = off. */
+function payState(a: PayAccount): CardState {
+  return !a.active_gateway ? "off" : a.mode === "live" ? "live" : "part";
+}
+
 function AccountCard({ a }: { a: PayAccount }) {
   const t = useT();
+  const st = payState(a);
   return (
-    <Link to={`/payments/${a.id}`} className="group flex flex-col rounded-2xl bg-white ring-1 ring-slate-200/80 transition hover:shadow-md hover:ring-slate-300">
+    <Link to={`/payments/${a.id}`} data-state={st} className={cx("group flex flex-col rounded-2xl bg-white ring-1 ring-slate-200/80 transition hover:shadow-md hover:ring-slate-300", stateCard(st))}>
       <div className="flex items-center gap-3 p-3.5">
-        <PartnerLogo name={a.name} url={a.logo_url} className="size-10 rounded-xl text-sm" />
+        <PartnerLogo name={a.name} url={a.logo_url} className="sc-dim size-10 rounded-xl text-sm" />
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-sm font-semibold text-slate-900 group-hover:text-brand">{a.own ? t("catalogues.yours", { name: a.name }) : a.name}</h3>
           <p className="truncate text-xs text-slate-500">
-            {a.active_gateway ? `${a.active_gateway} · ${t(`payments.mode.${a.mode}`)}` : a.gateways ? t("payments.acc.notOn", { count: a.gateways }) : t("payments.acc.noGateway")}
+            {a.active_gateway ? `${a.active_gateway} · ${t(`payments.mode.${a.mode}`)}` : a.gateways ? t("payments.acc.notOn", { count: a.gateways }) : t("payments.acc.noGatewayShort")}
           </p>
         </div>
-        {a.active_gateway ? <Badge tone={a.mode === "live" ? "green" : "blue"}>{a.mode === "live" ? t("payments.acc.takingPayments") : t("payments.mode.test")}</Badge> : <Badge>{t("payments.acc.off")}</Badge>}
+        <StatePill state={st}>{st === "live" ? t("payments.acc.takingPayments") : st === "part" ? t("payments.mode.test") : t("payments.acc.off")}</StatePill>
       </div>
-      <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-3.5 py-2 text-xs">
-        <span className="truncate text-slate-500">{t("payments.acc.paidOrders", { count: a.paid_orders })}</span>
-        <span className="inline-flex shrink-0 items-center gap-1 font-medium text-brand">{t("payments.acc.open")}<ArrowRight className="size-3.5" /></span>
-      </div>
+      {st === "off" ? (
+        <NeedBar className="mt-auto" action={<>{t("payments.acc.setUpGateway")}<ArrowRight className="size-3.5" /></>}>
+          {a.gateways ? t("payments.acc.needActivate") : t("payments.acc.noGateway")}
+        </NeedBar>
+      ) : (
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-slate-100 px-3.5 py-2 text-xs">
+          <span className="truncate text-slate-500">{t("payments.acc.paidOrders", { count: a.paid_orders })}</span>
+          <span className="inline-flex shrink-0 items-center gap-1 font-medium text-brand">{t("payments.acc.open")}<ArrowRight className="size-3.5" /></span>
+        </div>
+      )}
     </Link>
   );
 }

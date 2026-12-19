@@ -230,7 +230,7 @@ function ConfirmModal({ info, keep, total, onClose, onDone }: {
         {run.isPending && <p className="text-sm text-slate-500">{backup ? t("dbp.fresh.workingBackup") : t("dbp.fresh.working")}</p>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
-          <Button type="submit" busy={run.isPending} disabled={!ready} className={cx(ready && "!bg-red-600 !text-white !ring-red-600 hover:!bg-red-700")} variant="danger">
+          <Button type="submit" busy={run.isPending} disabled={!ready} className={cx(ready && "!bg-red-600 !text-white !ring-red-600 hover:brightness-110")} variant="danger">
             <Eraser className="mr-1 size-4" />{t("dbp.fresh.run")}
           </Button>
         </div>

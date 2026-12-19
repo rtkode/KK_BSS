@@ -8,6 +8,7 @@ import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { useT } from "@/i18n";
 import { Alert, Badge, Button, Field, Modal, Spinner, cx, fmtDate } from "@/ui";
+import { StatePill, stateCard } from "@/app/CardState";
 import { PartnerLogo } from "@/modules/network/partners";
 import {
   ENTRY_KINDS, STATE_TONE, fillPct, fmtMoney, useWallet, useWalletSaved, useWallets, walletKeys,
@@ -118,14 +119,14 @@ function WalletCard({ w }: { w: WalletRow }) {
   const t = useT();
   const tone = STATE_TONE[w.state];
   return (
-    <Link to={`/wallets/${w.tenant_id}`} className={cx("group flex flex-col rounded-2xl bg-white ring-1 transition hover:shadow-md", w.on_wallet && w.state !== "ok" ? tone.ring : "ring-slate-200/80 hover:ring-slate-300")}>
+    <Link to={`/wallets/${w.tenant_id}`} className={cx("group flex flex-col rounded-2xl bg-white ring-1 transition hover:shadow-md", w.on_wallet && w.state !== "ok" ? tone.ring : "ring-slate-200/80 hover:ring-slate-300", stateCard(w.on_wallet ? null : "off"))} data-state={w.on_wallet ? undefined : "off"}>
       <div className="flex items-center gap-3 p-4 pb-3">
-        <PartnerLogo name={w.name} url={w.logo_url} className="size-10 rounded-xl text-sm" />
+        <PartnerLogo name={w.name} url={w.logo_url} className="sc-dim size-10 rounded-xl text-sm" />
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-sm font-semibold text-slate-900 group-hover:text-brand">{w.name}</h3>
           <p className="truncate text-xs text-slate-500">{w.parent_name ? t("wallets.heldWith", { name: w.parent_name }) : t(`wallets.type.${w.type}`)}</p>
         </div>
-        {w.on_wallet ? <StateBadge state={w.state} /> : <Badge>{t("wallets.notOnWallet")}</Badge>}
+        {w.on_wallet ? <StateBadge state={w.state} /> : <StatePill state="off">{t("wallets.notOnWallet")}</StatePill>}
       </div>
       <div className="px-4">
         <p className="text-xs text-slate-500">{t("wallets.available")}</p>

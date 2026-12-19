@@ -9,6 +9,7 @@ import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { useT } from "@/i18n";
 import { Alert, Badge, Button, Card, Check, Field, Spinner, cx, fmtDate } from "@/ui";
+import { NeedBar, StatePill, byState, legendOf, stateCard, StateLegend, type CardState } from "@/app/CardState";
 import { PartnerLogo } from "@/modules/network/partners";
 import {
   KIND_TONE, TOKEN_ICONS, TokenIcon, fmtMoney, fmtTokens, toTokens, uploadTokenIcon, useTokenAccount, useTokenAccounts, useTokenReport, useTokenWallets, useTokensSaved,
@@ -21,8 +22,8 @@ export function TokensPage() {
   const q = useTokenAccounts();
   const [search, setSearch] = useState("");
   const rows = q.data ?? [];
-  const shown = useMemo(() => rows.filter((a) => !search || a.name.toLowerCase().includes(search.toLowerCase())), [rows, search]);
-  const on = rows.filter((a) => a.enabled).length;
+  const [pick, setPick] = useState<CardState | null>(null);
+  const shown = useMemo(() => byState(rows.filter((a) => (!search || a.name.toLowerCase().includes(search.toLowerCase())) && (!pick || tokenState(a) === pick)), tokenState, (a) => a.own), [rows, search, pick]);
   const own = rows.length === 1 && rows[0]?.own ? rows[0] : null;
   return (
     <div>
@@ -40,7 +41,7 @@ export function TokensPage() {
               <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("tokens.search")}
                 className="w-64 rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-brand focus:ring-4 focus:ring-brand/15" />
             </div>
-            <p className="text-sm text-slate-500">{t("tokens.summary", { on, count: rows.length })}</p>
+            <StateLegend value={pick} onPick={setPick} items={legendOf(rows, tokenState, { live: t("tokens.st.live"), part: t("tokens.st.part"), off: t("tokens.st.off") })} />
           </div>
           <div data-tour="tokens-accounts" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {shown.map((a) => <AccountCard key={a.id} a={a} />)}
@@ -73,18 +74,18 @@ function HowItWorks() {
   );
 }
 
-function StatusBadge({ a }: { a: Pick<TokenAccount, "enabled" | "working"> }) {
-  const t = useT();
-  if (!a.enabled) return <Badge>{t("tokens.status.off")}</Badge>;
-  return a.working ? <Badge tone="green">{t("tokens.status.on")}</Badge> : <Badge tone="amber">{t("tokens.status.attention")}</Badge>;
+/** Tokens on and working = live; on but needs attention = half way; not set up = off. */
+function tokenState(a: Pick<TokenAccount, "enabled" | "working">): CardState {
+  return !a.enabled ? "off" : a.working ? "live" : "part";
 }
 
 function AccountCard({ a }: { a: TokenAccount }) {
   const t = useT();
+  const st = tokenState(a);
   return (
-    <Link to={`/tokens/${a.id}`} className="group flex flex-col rounded-2xl bg-white ring-1 ring-slate-200/80 transition hover:shadow-md hover:ring-slate-300">
+    <Link to={`/tokens/${a.id}`} data-state={st} className={cx("group flex flex-col rounded-2xl bg-white ring-1 ring-slate-200/80 transition hover:shadow-md hover:ring-slate-300", stateCard(st))}>
       <div className="flex items-center gap-3 p-3.5">
-        <PartnerLogo name={a.name} url={a.logo_url} className="size-10 rounded-xl text-sm" />
+        <PartnerLogo name={a.name} url={a.logo_url} className="sc-dim size-10 rounded-xl text-sm" />
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-sm font-semibold text-slate-900 group-hover:text-brand">{a.own ? t("catalogues.yours", { name: a.name }) : a.name}</h3>
           <p className="truncate text-xs text-slate-500">
@@ -92,12 +93,13 @@ function AccountCard({ a }: { a: TokenAccount }) {
           </p>
         </div>
         {a.enabled && <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-800"><TokenIcon icon={a.icon} url={a.icon_url} className="size-4" /></span>}
-        <StatusBadge a={a} />
+        <StatePill state={st}>{t(st === "off" ? "tokens.status.off" : st === "live" ? "tokens.status.on" : "tokens.status.attention")}</StatePill>
       </div>
-      <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-3.5 py-2 text-xs">
+      {st === "off" ? <NeedBar className="mt-auto" action={<>{t("tokens.st.setUp")}<ArrowRight className="size-3.5" /></>}>{t("tokens.st.need")}</NeedBar> :
+      <div className="mt-auto flex items-center justify-between gap-2 border-t border-slate-100 px-3.5 py-2 text-xs">
         <span className="truncate text-slate-500">{t("tokens.walletsHeld", { count: a.wallets, tokens: fmtTokens(a.outstanding, a.symbol) })}</span>
         <span className="inline-flex shrink-0 items-center gap-1 font-medium text-brand">{t("payments.acc.open")}<ArrowRight className="size-3.5" /></span>
-      </div>
+      </div>}
     </Link>
   );
 }

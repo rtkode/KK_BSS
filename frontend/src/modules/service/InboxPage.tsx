@@ -81,7 +81,7 @@ function Row({ c, active, onClick }: { c: ConversationRow; active: boolean; onCl
   const t = useT();
   const who = c.name || c.email || t("service.inbox.visitor");
   return (
-    <button type="button" onClick={onClick} className={cx("flex w-full items-start gap-3 border-b border-slate-50 px-3 py-3 text-left transition", active ? "bg-[color-mix(in_oklab,var(--brand-primary)_8%,white)]" : "hover:bg-slate-50")}>
+    <button type="button" onClick={onClick} className={cx("flex w-full items-start gap-3 border-b border-slate-50 px-3 py-3 text-left transition", active ? "bg-[color-mix(in_oklab,var(--brand-primary)_8%,var(--color-surface,white))]" : "hover:bg-slate-50")}>
       <span className={cx("relative flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold",
         c.status === "waiting" ? "bg-amber-100 text-amber-800" : c.status === "agent" ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600")}>
         {who.slice(0, 1).toUpperCase()}

@@ -6,7 +6,8 @@ import { api, call } from "@/api/client";
 import { PageHeader } from "@/app/AdminLayout";
 import { useMe } from "@/app/queries";
 import { useT } from "@/i18n";
-import { Alert, Badge, Button, Field, Modal, Spinner, cx } from "@/ui";
+import { Alert, Button, Field, Modal, Spinner, cx } from "@/ui";
+import { StatePill, stateCard } from "@/app/CardState";
 import { TEMPLATES, useFlows, type FlowRow } from "./flows";
 import { AccountPicker, BotPicker } from "./parts";
 import { useServiceAccounts, useServiceChanged } from "./service";
@@ -59,14 +60,14 @@ function FlowCard({ f }: { f: FlowRow }) {
   const t = useT();
   const done = f.runs ? Math.round((f.finished / f.runs) * 100) : null;
   return (
-    <Link to={`/service/flows/${f.id}`} className={cx("shadow-card group flex flex-col rounded-2xl border border-slate-200/80 bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-lg", !f.is_active && "opacity-80")}>
+    <Link to={`/service/flows/${f.id}`} data-state={f.is_active ? "live" : "off"} className={cx("shadow-card group flex flex-col rounded-2xl border border-slate-200/80 bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-lg", stateCard(f.is_active ? "live" : "off"))}>
       <div className="flex items-start gap-3">
         <span className={cx("flex size-10 shrink-0 items-center justify-center rounded-xl", f.is_active ? "bg-violet-50 text-violet-700" : "bg-slate-100 text-slate-400")}><Workflow className="size-5" /></span>
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold text-slate-900">{f.name}</p>
           <p className="truncate text-xs text-slate-500">{f.bot_name ?? t("service.answers.allBots")} · {f.tenant_name}</p>
         </div>
-        <Badge tone={f.is_active ? "green" : "slate"}>{f.is_active ? t("service.flows.on") : t("service.flows.off")}</Badge>
+        <StatePill state={f.is_active ? "live" : "off"}>{f.is_active ? t("service.flows.on") : t("service.flows.off")}</StatePill>
       </div>
       {f.description && <p className="mt-2 line-clamp-2 text-sm text-slate-600">{f.description}</p>}
       <div className="mt-3 flex flex-wrap gap-1">
@@ -121,7 +122,7 @@ function NewFlow({ tenant, bot, onClose }: { tenant: string; bot: string; onClos
               const Icon = icons[k];
               return (
                 <button key={k} type="button" onClick={() => setTpl(k)}
-                  className={cx("rounded-2xl border-2 p-3 text-left transition", tpl === k ? "border-[var(--brand-primary)] bg-[color-mix(in_srgb,var(--brand-primary)_6%,white)]" : "border-slate-200 hover:border-slate-300")}>
+                  className={cx("rounded-2xl border-2 p-3 text-left transition", tpl === k ? "border-[var(--brand-primary)] bg-[color-mix(in_srgb,var(--brand-primary)_6%,var(--color-surface,white))]" : "border-slate-200 hover:border-slate-300")}>
                   <span className="brand-tile-soft mb-2 flex size-8 items-center justify-center rounded-lg"><Icon className="size-4" /></span>
                   <span className="block text-sm font-semibold text-slate-900">{t(`service.flows.template.${k}.name`)}</span>
                   <span className="mt-0.5 block text-xs text-slate-500">{t(`service.flows.template.${k}.hint`)}</span>

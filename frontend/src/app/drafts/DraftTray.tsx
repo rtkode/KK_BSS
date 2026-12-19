@@ -152,7 +152,7 @@ function Chip({ d, onOpen, onDiscard }: { d: Draft; onOpen: (d: Draft) => void; 
     return (
       <div data-draft-chip={d.id} className="pop-in flex h-11 items-center gap-1.5 rounded-xl bg-red-50 pl-3 pr-1 ring-1 ring-red-100">
         <span className="whitespace-nowrap text-[0.8rem] font-medium text-red-700">{t("drafts.discardAsk")}</span>
-        <button type="button" onClick={() => onDiscard(d.id)} className="rounded-lg bg-red-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-red-700">{t("drafts.discard")}</button>
+        <button type="button" onClick={() => onDiscard(d.id)} className="rounded-lg bg-red-600 px-2.5 py-1 text-xs font-semibold text-white hover:brightness-110">{t("drafts.discard")}</button>
         <button type="button" onClick={() => setAsk(false)} className="rounded-lg px-2 py-1 text-xs font-medium text-slate-600 hover:bg-white">{t("drafts.keep")}</button>
       </div>
     );
