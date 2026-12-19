@@ -5,6 +5,7 @@ import { useT } from "@/i18n";
 import { adminRoutes } from "../adminRoutes";
 import { useNav } from "../nav";
 import { useMe } from "../queries";
+import { ScreenGate } from "../Need";
 import { PageContext, type PageCtx } from "./context";
 import { capture, hasContent, headline, isLookup, replay, type Field } from "./snapshot";
 import { lastWriteAt } from "./writes";
@@ -402,7 +403,7 @@ const Instance = memo(function Instance({ inst, active, location, onEdit, onInsi
       onInputCapture={edit(false)} onChangeCapture={edit(false)} onClickCapture={edit(true)}
       onPointerDownCapture={inside} onKeyDownCapture={(e) => { if (e.key === "Enter" || e.key === " ") inside(e); }}>
       <PageContext.Provider value={ctx}>
-        <Routes location={location}>{adminRoutes}</Routes>
+        <ScreenGate pathname={location.pathname}><Routes location={location}>{adminRoutes}</Routes></ScreenGate>
       </PageContext.Provider>
     </div>
   );

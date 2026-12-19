@@ -24,7 +24,7 @@ from app.models import (
     UserStatus,
 )
 from app.models.base import utcnow
-from app.services import audit, iam, security, sessions
+from app.services import audit, iam, screens, security, sessions
 from app.services.tenancy import can_access
 
 router = APIRouter(tags=["users and roles"])
@@ -110,10 +110,21 @@ class AccessRight(BaseModel):
     grantable: bool
 
 
+class AccessScreen(BaseModel):
+    # The screen's address, e.g. /master-data/regions.
+    route: str
+    name: str
+    # False: an account above switched it off for the caller, so it can't be given.
+    available: bool
+    # Only the platform's own people ever open it (its right is platform-only).
+    platform_only: bool = False
+
+
 class AccessSection(BaseModel):
     key: str
     name: str
     rights: list[AccessRight]
+    screens: list[AccessScreen] = []
 
 
 class AccessModule(BaseModel):
@@ -134,6 +145,8 @@ class RoleOut(BaseModel):
     grantable: bool
     editable: bool
     user_count: int
+    # Screens this role's users can't open (unless another of their roles opens them).
+    hidden_screens: list[str] = []
 
 
 class RoleForm(BaseModel):
@@ -141,12 +154,14 @@ class RoleForm(BaseModel):
     name: str = Field(min_length=2, max_length=100)
     description: str | None = Field(default=None, max_length=255)
     permissions: list[str] = Field(min_length=1)
+    hidden_screens: list[str] = []
 
 
 class RoleUpdate(BaseModel):
     name: str = Field(min_length=2, max_length=100)
     description: str | None = Field(default=None, max_length=255)
     permissions: list[str] = Field(min_length=1)
+    hidden_screens: list[str] = []
 
 
 def _bad(exc: Exception) -> HTTPException:
@@ -453,9 +468,21 @@ def list_permissions(db: DbDep, ctx: UsersView) -> list[PermissionOut]:
 
 
 @router.get("/access-map", response_model=list[AccessModule])
-def access_map(ctx: UsersView) -> list[AccessModule]:
-    """Every module, its sub-modules and their rights, for the role editor's access grid."""
+def access_map(db: DbDep, ctx: UsersView) -> list[AccessModule]:
+    """Every module, its sub-modules, their rights and their screens, for the role editor's
+    access grid. Screens anyone can open (My appearance, Language, ...) come under General."""
     descriptions = {p.key: p.description for p in catalog.PERMISSIONS}
+    closed = screens.hidden_for_account(db, ctx.user.tenant_id)
+    by_section: dict[str, list[AccessScreen]] = {}
+    for sc in screens.all_screens(db):
+        by_section.setdefault(sc.section_key, []).append(
+            AccessScreen(
+                route=sc.route,
+                name=sc.label,
+                available=sc.route not in closed,
+                platform_only=sc.permission in catalog.PLATFORM_ONLY_PERMISSIONS,
+            )
+        )
     out: list[AccessModule] = []
     for m in sorted(catalog.MODULES, key=lambda m: m.sort_order):
         sections = [
@@ -471,6 +498,7 @@ def access_map(ctx: UsersView) -> list[AccessModule]:
                     )
                     for k in s.permissions
                 ],
+                screens=by_section.get(s.key, []),
             )
             for s in catalog.ACCESS_SECTIONS
             if s.module_key == m.key
@@ -479,6 +507,20 @@ def access_map(ctx: UsersView) -> list[AccessModule]:
             out.append(
                 AccessModule(key=m.key, name=m.name, description=m.description, sections=sections)
             )
+    general = by_section.get(screens.GENERAL_SECTION, [])
+    if general:
+        out.append(
+            AccessModule(
+                key="general",
+                name="General",
+                description="Screens everyone can open: your own settings and the settings home",
+                sections=[
+                    AccessSection(
+                        key=screens.GENERAL_SECTION, name="Screens", rights=[], screens=general
+                    )
+                ],
+            )
+        )
     return out
 
 
@@ -501,6 +543,7 @@ def _role_out(db: DbDep, ctx: SessionContext, role: Role) -> RoleOut:
         grantable=set(perms) <= ctx.grantable,
         editable=editable,
         user_count=db.scalar(select(func.count()).where(UserRole.role_id == role.id)) or 0,
+        hidden_screens=role.hidden_screens or [],
     )
 
 
@@ -539,6 +582,7 @@ def create_role(form: RoleForm, db: DbDep, meta: MetaDep, ctx: RolesManage) -> R
         name=form.name.strip(),
         description=(form.description or "").strip() or None,
         is_system=False,
+        hidden_screens=screens.clean(db, form.hidden_screens),
     )
     db.add(role)
     db.flush()
@@ -553,7 +597,7 @@ def create_role(form: RoleForm, db: DbDep, meta: MetaDep, ctx: RolesManage) -> R
         actor_email=ctx.user.email,
         entity_type="role",
         entity_id=str(role.id),
-        after={"name": role.name, "permissions": perms},
+        after={"name": role.name, "permissions": perms, "hidden_screens": role.hidden_screens},
     )
     return _role_out(db, ctx, role)
 
@@ -572,14 +616,26 @@ def update_role(
         )
     except iam.IamRuleError as exc:
         raise _bad(exc) from None
-    before = {"name": role.name, "description": role.description, "permissions": sorted(current)}
+    before = {
+        "name": role.name,
+        "description": role.description,
+        "permissions": sorted(current),
+        "hidden_screens": role.hidden_screens or [],
+    }
     role.name = form.name.strip()
     role.description = (form.description or "").strip() or None
+    role.hidden_screens = screens.clean(db, form.hidden_screens)
     db.execute(delete(RolePermission).where(RolePermission.role_id == role.id))
     db.add_all(RolePermission(role_id=role.id, permission_key=k) for k in perms)
     db.flush()
     old, new = audit.diff(
-        before, {"name": role.name, "description": role.description, "permissions": sorted(perms)}
+        before,
+        {
+            "name": role.name,
+            "description": role.description,
+            "permissions": sorted(perms),
+            "hidden_screens": role.hidden_screens or [],
+        },
     )
     if new:
         audit.record(

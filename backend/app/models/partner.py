@@ -46,6 +46,8 @@ class TenantProfile(TimestampMixin, Base):
     segment: Mapped[str] = mapped_column(String(20), nullable=False, default="retail")
     # Business types in three layers (services/business_types.py); segment follows them.
     business_types: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    # Screens the account above switched off for this account and everything below it.
+    hidden_screens: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
 
     # Where it operates from, and the markets (countries) it sells in.
     country_iso2: Mapped[str | None] = mapped_column(

@@ -2,6 +2,7 @@ import { ShieldOff } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useMe } from "@/app/queries";
+import { useNav } from "@/app/nav";
 import { useT } from "@/i18n";
 
 /** Shows the page only to users who may open it: holding any of `any` (all of them can be
@@ -25,4 +26,23 @@ export function NoAccessPage() {
       <Link to="/" className="mt-6 inline-block text-sm font-medium text-brand-ink hover:underline">{t("comingSoon.back")}</Link>
     </div>
   );
+}
+
+const under = (route: string, pathname: string) => pathname === route || pathname.startsWith(`${route}/`);
+
+/** True when a screen switched off for this person (by a role or an account above) covers the
+ *  address, and no screen they can open covers it more closely (/catalogues off leaves
+ *  /catalogues/plans open when that screen is on). */
+export function useScreenHidden(pathname: string): boolean {
+  const me = useMe().data;
+  const nav = useNav();
+  const hidden = me?.hidden_screens ?? [];
+  const off = hidden.filter((r) => under(r, pathname)).sort((a, b) => b.length - a.length)[0];
+  if (!off) return false;
+  return !nav.pages.some(({ item }) => item.to !== "/" && item.to.length > off.length && under(item.to, pathname));
+}
+
+/** Shows "no access" instead of a screen that is switched off for this person. */
+export function ScreenGate({ pathname, children }: { pathname: string; children: ReactNode }) {
+  return useScreenHidden(pathname) ? <NoAccessPage /> : <>{children}</>;
 }

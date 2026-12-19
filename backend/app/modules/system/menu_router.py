@@ -17,7 +17,7 @@ from app.core.catalog import PERMISSIONS
 from app.core.deps import CurrentDep, DbDep, MetaDep
 from app.models import MenuItem, Tenant, TenantType
 from app.modules.system.database_router import AdminCtx
-from app.services import audit
+from app.services import audit, screens
 
 router = APIRouter(tags=["menu"])
 
@@ -139,7 +139,13 @@ def my_menu(db: DbDep, ctx: CurrentDep) -> list[MenuModule]:
     tenant = db.get(Tenant, ctx.user.tenant_id) if ctx.user.tenant_id else None
     below = tenant is not None and tenant.parent_id is not None
     reseller = tenant is not None and tenant.type is TenantType.RESELLER
-    items = [m for m in _all(db) if _visible(m, ctx.permissions, below, reseller)]
+    hidden = screens.hidden_for_user(db, ctx.user)
+    items = [
+        m
+        for m in _all(db)
+        if _visible(m, ctx.permissions, below, reseller)
+        and not (m.parent_id is not None and m.route_path in hidden)
+    ]
     pages: dict[uuid.UUID, list[MenuPage]] = {}
     for m in items:
         if m.parent_id is not None and m.route_path:

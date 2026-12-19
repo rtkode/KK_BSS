@@ -168,6 +168,8 @@ class Role(TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     description: Mapped[str | None] = mapped_column(String(255), nullable=True)
     is_system: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Screen addresses this role's users can't open (services/screens.py). NULL = none.
+    hidden_screens: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
 
     __table_args__ = (UniqueConstraint("tenant_id", "key", name="uq_roles_tenant_key"),)
 

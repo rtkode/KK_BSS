@@ -58,6 +58,7 @@ from app.services import (
     partner_rates,
     partners,
     resellers,
+    screens,
     supplier_offline,
     supplier_reseller,
     tenants,
@@ -338,6 +339,10 @@ class PartnerDetail(BaseModel):
     logo_url: str | None = None
     onboarding: list[OnboardOut] = Field(default_factory=list)
     stages: list[StageOut] = Field(default_factory=list)
+    # Screens switched off for this account (by the account above) and, apart, those an
+    # account further up switched off (they stay off whatever is set here).
+    hidden_screens: list[str] = Field(default_factory=list)
+    hidden_above: list[str] = Field(default_factory=list)
 
 
 class ParentChoice(BaseModel):
@@ -463,6 +468,8 @@ class ContactsIn(BaseModel):
 class AccessIn(BaseModel):
     modules: dict[str, Level]
     parts: dict[str, bool] = Field(default_factory=dict)
+    # Screens switched off for the account (and everything below it). Left out: unchanged.
+    hidden_screens: list[str] | None = None
 
 
 class SuppliersIn(BaseModel):
@@ -786,6 +793,8 @@ def _detail(db: Session, ctx: SessionContext, t: Tenant) -> PartnerDetail:
         status=t.status,
         created_at=t.created_at,
         path=crumbs,
+        hidden_screens=(p.hidden_screens or []) if p else [],
+        hidden_above=sorted(screens.hidden_for_account(db, t.parent_id)) if t.parent_id else [],
         # The account above's internal notes about you stay with it.
         profile=_profile_out(p) if below else _profile_out(p).model_copy(update={"notes": None}),
         modules=modules,
@@ -1235,6 +1244,14 @@ def save_access(
         raise _bad(str(exc)) from None
     p = _profile(db, t, create=True)
     assert p is not None
+    if form.hidden_screens is not None:
+        hidden = screens.clean(db, form.hidden_screens)
+        if (p.hidden_screens or None) != hidden:
+            changed["screens"] = (
+                ", ".join(p.hidden_screens or []) or "none",
+                ", ".join(hidden or []) or "none",
+            )
+            p.hidden_screens = hidden
     _bump(p, "access")
     if changed:
         _record(

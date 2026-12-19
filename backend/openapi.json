@@ -2244,7 +2244,7 @@
           "users and roles"
         ],
         "summary": "Access Map",
-        "description": "Every module, its sub-modules and their rights, for the role editor's access grid.",
+        "description": "Every module, its sub-modules, their rights and their screens, for the role editor's\naccess grid. Screens anyone can open (My appearance, Language, ...) come under General.",
         "operationId": "access_map_api_v1_access_map_get",
         "responses": {
           "200": {
@@ -31983,6 +31983,20 @@
             },
             "type": "object",
             "title": "Parts"
+          },
+          "hidden_screens": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hidden Screens"
           }
         },
         "type": "object",
@@ -32050,6 +32064,34 @@
         ],
         "title": "AccessRight"
       },
+      "AccessScreen": {
+        "properties": {
+          "route": {
+            "type": "string",
+            "title": "Route"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "platform_only": {
+            "type": "boolean",
+            "title": "Platform Only",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "route",
+          "name",
+          "available"
+        ],
+        "title": "AccessScreen"
+      },
       "AccessSection": {
         "properties": {
           "key": {
@@ -32066,6 +32108,14 @@
             },
             "type": "array",
             "title": "Rights"
+          },
+          "screens": {
+            "items": {
+              "$ref": "#/components/schemas/AccessScreen"
+            },
+            "type": "array",
+            "title": "Screens",
+            "default": []
           }
         },
         "type": "object",
@@ -58776,6 +58826,14 @@
             "title": "View Only Permissions",
             "default": []
           },
+          "hidden_screens": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hidden Screens",
+            "default": []
+          },
           "accounts": {
             "items": {
               "$ref": "#/components/schemas/MyAccount"
@@ -61988,6 +62046,20 @@
             },
             "type": "array",
             "title": "Stages"
+          },
+          "hidden_screens": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hidden Screens"
+          },
+          "hidden_above": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hidden Above"
           }
         },
         "type": "object",
@@ -71605,6 +71677,14 @@
             "type": "array",
             "minItems": 1,
             "title": "Permissions"
+          },
+          "hidden_screens": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hidden Screens",
+            "default": []
           }
         },
         "type": "object",
@@ -71674,6 +71754,14 @@
           "user_count": {
             "type": "integer",
             "title": "User Count"
+          },
+          "hidden_screens": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hidden Screens",
+            "default": []
           }
         },
         "type": "object",
@@ -71742,6 +71830,14 @@
             "type": "array",
             "minItems": 1,
             "title": "Permissions"
+          },
+          "hidden_screens": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hidden Screens",
+            "default": []
           }
         },
         "type": "object",

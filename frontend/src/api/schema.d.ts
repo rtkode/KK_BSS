@@ -832,7 +832,8 @@ export interface paths {
         };
         /**
          * Access Map
-         * @description Every module, its sub-modules and their rights, for the role editor's access grid.
+         * @description Every module, its sub-modules, their rights and their screens, for the role editor's
+         *     access grid. Screens anyone can open (My appearance, Language, ...) come under General.
          */
         get: operations["access_map_api_v1_access_map_get"];
         put?: never;
@@ -9793,6 +9794,8 @@ export interface components {
             parts?: {
                 [key: string]: boolean;
             };
+            /** Hidden Screens */
+            hidden_screens?: string[] | null;
         };
         /** AccessModule */
         AccessModule: {
@@ -9816,6 +9819,20 @@ export interface components {
             /** Grantable */
             grantable: boolean;
         };
+        /** AccessScreen */
+        AccessScreen: {
+            /** Route */
+            route: string;
+            /** Name */
+            name: string;
+            /** Available */
+            available: boolean;
+            /**
+             * Platform Only
+             * @default false
+             */
+            platform_only: boolean;
+        };
         /** AccessSection */
         AccessSection: {
             /** Key */
@@ -9824,6 +9841,11 @@ export interface components {
             name: string;
             /** Rights */
             rights: components["schemas"]["AccessRight"][];
+            /**
+             * Screens
+             * @default []
+             */
+            screens: components["schemas"]["AccessScreen"][];
         };
         /** Account */
         Account: {
@@ -18353,6 +18375,11 @@ export interface components {
              */
             view_only_permissions: string[];
             /**
+             * Hidden Screens
+             * @default []
+             */
+            hidden_screens: string[];
+            /**
              * Accounts
              * @default []
              */
@@ -19326,6 +19353,10 @@ export interface components {
             onboarding?: components["schemas"]["OnboardOut"][];
             /** Stages */
             stages?: components["schemas"]["StageOut"][];
+            /** Hidden Screens */
+            hidden_screens?: string[];
+            /** Hidden Above */
+            hidden_above?: string[];
         };
         /** PartnerFigures */
         PartnerFigures: {
@@ -22281,6 +22312,11 @@ export interface components {
             description?: string | null;
             /** Permissions */
             permissions: string[];
+            /**
+             * Hidden Screens
+             * @default []
+             */
+            hidden_screens: string[];
         };
         /** RoleOut */
         RoleOut: {
@@ -22307,6 +22343,11 @@ export interface components {
             editable: boolean;
             /** User Count */
             user_count: number;
+            /**
+             * Hidden Screens
+             * @default []
+             */
+            hidden_screens: string[];
         };
         /** RoleRef */
         RoleRef: {
@@ -22328,6 +22369,11 @@ export interface components {
             description?: string | null;
             /** Permissions */
             permissions: string[];
+            /**
+             * Hidden Screens
+             * @default []
+             */
+            hidden_screens: string[];
         };
         /** RotateForm */
         RotateForm: {

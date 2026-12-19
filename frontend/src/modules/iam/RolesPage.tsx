@@ -8,7 +8,7 @@ import { useT } from "@/i18n";
 import { useCatalog } from "@/i18n/catalog";
 import { UsersPanel } from "./UsersPanel";
 import { useCan } from "@/app/access";
-import { AccessGrid, LevelChip, moduleLevel, useAccessMap } from "./AccessGrid";
+import { AccessGrid, LevelChip, moduleLevel, useAccessMap, type RoleAccess } from "./AccessGrid";
 
 export function UsersPage() {
   const t = useT();
@@ -39,14 +39,14 @@ export function RolesPage() {
         {roles.error && <Alert>{roles.error.message}</Alert>}
         <ul className="divide-y divide-slate-100">
           {roles.data?.map((r) => {
-            const chips = (map.data ?? []).map((m) => ({ m, level: moduleLevel(m, r.permissions) })).filter((x) => x.level !== "none");
+            const chips = (map.data ?? []).map((m) => ({ m, level: moduleLevel(m, r.permissions, r.hidden_screens) })).filter((x) => x.level !== "none");
             return (
               <li key={r.id} className="flex items-start justify-between gap-4 py-3">
                 <div className="min-w-0">
                   <p className="font-medium text-slate-800">{roleName(r)} {r.is_system ? <Badge>{t("roles.builtIn")}</Badge> : <Badge tone="blue">{t("roles.custom")}</Badge>}</p>
                   {r.description && <p className="text-sm text-slate-600">{r.is_system ? cat.roleText(r.key, r.description) : r.description}</p>}
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {chips.map(({ m, level }) => <LevelChip key={m.key} level={level}>{cat.module(m.key, m.name)}</LevelChip>)}
+                    {chips.map(({ m, level }) => <LevelChip key={m.key} level={level}>{m.key === "general" ? t("roles.access.general") : cat.module(m.key, m.name)}</LevelChip>)}
                   </div>
                   <p className="mt-1 text-xs text-slate-500">{t("roles.permissionCount", { count: r.permissions.length })} · {t("roles.userCount", { count: r.user_count })}</p>
                 </div>
@@ -74,11 +74,11 @@ function RoleEditor({ role, copyOf, readOnly, roles, roleName, onClose }: Editin
   const map = useAccessMap();
   const [name, setName] = useState(role?.name ?? (copyOf ? t("roles.copyName", { name: roleName(copyOf) }) : ""));
   const [description, setDescription] = useState(role?.description ?? "");
-  const [selected, setSelected] = useState<string[]>(role?.permissions ?? copyOf?.permissions ?? []);
+  const [access, setAccess] = useState<RoleAccess>({ rights: role?.permissions ?? copyOf?.permissions ?? [], hidden: role?.hidden_screens ?? copyOf?.hidden_screens ?? [] });
   const done = () => { void qc.invalidateQueries({ queryKey: ["roles"] }); onClose(); };
   const save = useMutation({
     mutationFn: () => {
-      const body = { name, description: description || null, permissions: selected };
+      const body = { name, description: description || null, permissions: access.rights, hidden_screens: access.hidden };
       return role
         ? call(api.PUT("/api/v1/roles/{role_id}", { params: { path: { role_id: role.id } }, body }))
         : call(api.POST("/api/v1/roles", { body }));
@@ -103,12 +103,12 @@ function RoleEditor({ role, copyOf, readOnly, roles, roleName, onClose }: Editin
           </div>
         )}
         {!readOnly && sources.length > 0 && (
-          <Select label={t("roles.startFrom")} value="" onChange={(e) => { const r = sources.find((x) => x.id === e.target.value); if (r) setSelected(r.permissions); }}
+          <Select label={t("roles.startFrom")} value="" onChange={(e) => { const r = sources.find((x) => x.id === e.target.value); if (r) setAccess({ rights: r.permissions, hidden: r.hidden_screens ?? [] }); }}
             options={[{ value: "", label: t("roles.startFromPick") }, ...sources.map((r) => ({ value: r.id, label: roleName(r) }))]} />
         )}
         {map.isPending && <Spinner />}
         {map.error && <Alert>{map.error.message}</Alert>}
-        {map.data && <AccessGrid map={map.data} selected={selected} onChange={setSelected} readOnly={readOnly} />}
+        {map.data && <AccessGrid map={map.data} value={access} onChange={setAccess} readOnly={readOnly} />}
         {(save.error ?? remove.error) && <Alert>{(save.error ?? remove.error)?.message}</Alert>}
         {readOnly ? (
           <div className="flex justify-end"><Button type="button" variant="secondary" onClick={onClose}>{t("common.close")}</Button></div>
@@ -117,7 +117,7 @@ function RoleEditor({ role, copyOf, readOnly, roles, roleName, onClose }: Editin
             <div>{role && <Button type="button" variant="danger" busy={remove.isPending} onClick={() => remove.mutate()}>{t("roles.delete")}</Button>}</div>
             <div className="flex gap-2">
               <Button type="button" variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
-              <Button type="submit" busy={save.isPending} disabled={selected.length === 0}>{t("roles.save")}</Button>
+              <Button type="submit" busy={save.isPending} disabled={access.rights.length === 0}>{t("roles.save")}</Button>
             </div>
           </div>
         )}

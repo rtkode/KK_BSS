@@ -38,7 +38,16 @@ from app.models.base import utcnow
 from app.models.partner import TenantProfile
 from app.modules.branding.router import Font, Theme
 from app.modules.view_as.router import ViewAsState, state_of
-from app.services import audit, email_code, iam, licensing, login_portal, security, sessions
+from app.services import (
+    audit,
+    email_code,
+    iam,
+    licensing,
+    login_portal,
+    screens,
+    security,
+    sessions,
+)
 from app.services.login_portal import Portal
 from app.services.tenancy import is_active_chain
 
@@ -92,6 +101,8 @@ class Me(BaseModel):
     # Rights that change things in modules this account only has view access to: the screens
     # for those show as view only, whatever the person's roles say.
     view_only_permissions: list[str] = []
+    # Screens (by address) this person can't open: switched off by their roles or an account above.
+    hidden_screens: list[str] = []
     # Every account this person reaches with this sign-in (more than one: they can switch).
     accounts: list[MyAccount] = []
 
@@ -408,6 +419,7 @@ def me(ctx: SessionDep, db: DbDep, settings: SettingsDep, request: Request) -> M
         csrf_token=ctx.session.csrf_token,
         view_as=state_of(ctx, db),
         view_only_permissions=sorted(sessions.view_only_permissions(db, u.tenant_id)),
+        hidden_screens=sorted(screens.hidden_for_user(db, u)),
         accounts=_accounts(db, real),
     )
 
@@ -493,11 +505,25 @@ def _menu_dark(theme: str) -> bool:
     return theme in get_args(DarkTheme) or theme in DARK_MENU_THEMES
 
 
+HOME_CHOICES = {"tile_size", "dashboard_view", "dashboard_hidden"}
+
+
+def _screen_open(db: Session, user: User, route: str) -> None:
+    if route in screens.hidden_for_user(db, user):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "This screen is switched off for you.")
+
+
 @router.put("/me/appearance", response_model=Me)
 def set_appearance(
     form: MyAppearance, ctx: SessionDep, db: DbDep, settings: SettingsDep, request: Request
 ) -> Me:
     """The signed-in user's own theme, fonts, text colour and menu style. Only they see them."""
+    if "/me/appearance" in screens.hidden_for_user(db, ctx.user):
+        # The My appearance screen is off: only the home page's own choices (tile size,
+        # dashboard cards) can still change.
+        before = MyAppearance.model_validate(ctx.user.appearance or {})
+        if form.model_dump(exclude=HOME_CHOICES) != before.model_dump(exclude=HOME_CHOICES):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "This screen is switched off for you.")
     if form.font_color is not None and not _font_color_fits(form.theme, form.font_color):
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -530,6 +556,7 @@ def set_language(
     request: Request,
 ) -> Me:
     """The signed-in user's own language for the app and their emails."""
+    _screen_open(db, ctx.user, "/me/language")
     code = (form.language or "").strip() or None
     if code is not None and not i18n.supported(code):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, ["Unknown language."])

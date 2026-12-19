@@ -1272,10 +1272,18 @@
       "fullHint": "Todo lo que incluye",
       "summary": "Módulos:",
       "setAll": "Poner todos los módulos en",
-      "legend": "Elige Ninguno, Parcial o Total para cada módulo. Abre un módulo para ajustar sus partes una a una; Parcial te deja marcar los derechos uno por uno.",
+      "legend": "Elige Ninguno, Parcial o Total para cada módulo. Abre un módulo para ajustar sus partes una a una: Parcial te deja marcar derechos sueltos y la lista de pantallas te deja desactivar pantallas sueltas.",
       "parts_one": "{count} parte · {on} de {total} derechos",
       "parts_other": "{count} partes · {on} de {total} derechos",
-      "viewTag": "ver"
+      "viewTag": "ver",
+      "screens": "Pantallas",
+      "offAbove": "desactivada arriba",
+      "myAppearance": "Mi apariencia",
+      "general": "General",
+      "generalHint_one": "{count} pantalla que cualquiera puede abrir · {off} desactivadas",
+      "generalHint_other": "{count} pantallas que cualquiera puede abrir · {off} desactivadas",
+      "screensOff_one": "{count} pantalla desactivada",
+      "screensOff_other": "{count} pantallas desactivadas"
     }
   },
   "network": {
@@ -4026,7 +4034,8 @@
       "notAbove": "No disponible para la cuenta de arriba",
       "viewAbove": "La cuenta de arriba solo puede ver",
       "tabIntro": "Bajar un módulo aquí también lo baja para todas las cuentas por debajo de este partner.",
-      "readOnly": "Lo que esta cuenta puede usar. Solo la cuenta de arriba puede cambiarlo."
+      "readOnly": "Lo que esta cuenta puede usar. Solo la cuenta de arriba puede cambiarlo.",
+      "gridLegend": "Elige Ninguno, Parcial (solo ver) o Total para cada módulo. Abre un módulo para activar o desactivar sus partes y pantallas sueltas; lo que desactives aquí también queda desactivado para las cuentas de abajo."
     },
     "suppliers": {
       "none": "No hay proveedores para asignar. Asigne antes proveedores a la cuenta de arriba.",

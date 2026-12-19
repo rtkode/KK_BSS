@@ -631,6 +631,7 @@ function UserMenu({ me, account, onSignOut, placement, compact, dark }: {
   const t = useT();
   const { languages, lang, choice, setLanguage, accountLanguage } = useI18n();
   const { openCenter } = useHelp();
+  const hiddenScreens = me?.hidden_screens ?? [];
   const [open, setOpen] = useState(false);
   const [sub, setSub] = useState<{ id: string; row: DOMRect } | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
@@ -755,7 +756,7 @@ function UserMenu({ me, account, onSignOut, placement, compact, dark }: {
                 return <SubRow key={g.id} id={g.id} icon={<Icon className="h-4 w-4" />} label={g.label} />;
               })}
               <div className="my-1 h-px bg-slate-100" />
-              <Link to="/me/appearance" className={POP_ROW} {...plain}><Palette className="h-4 w-4 text-slate-400" />{t("layout.myAppearance")}</Link>
+              {!hiddenScreens.includes("/me/appearance") && <Link to="/me/appearance" className={POP_ROW} {...plain}><Palette className="h-4 w-4 text-slate-400" />{t("layout.myAppearance")}</Link>}
               {me?.roles.includes("super_admin") && !me.view_as && (
                 <button type="button" data-testid="open-license-manager" className={POP_ROW} {...plain}
                   onClick={() => { setOpen(false); window.open("/license-manager", "kk-license-manager", "popup,width=1440,height=920"); }}>
@@ -771,7 +772,7 @@ function UserMenu({ me, account, onSignOut, placement, compact, dark }: {
                 <PublishLiveRow className={POP_ROW} rowProps={plain} onOpen={() => { setOpen(false); setPublishing(true); }} />
               )}
               {me?.permissions.includes(VIEW_AS) && <Link to="/view-as" className={POP_ROW} {...plain}><Eye className="h-4 w-4 text-slate-400" />{t("viewAs.menu")}</Link>}
-              {languages.length > 1 && <SubRow id="language" icon={<Languages className="h-4 w-4" />} label={t("language.label")} value={langName(lang)} />}
+              {languages.length > 1 && !hiddenScreens.includes("/me/language") && <SubRow id="language" icon={<Languages className="h-4 w-4" />} label={t("language.label")} value={langName(lang)} />}
               <button type="button" className={POP_ROW} {...plain} onClick={() => { setOpen(false); openCenter(true); }}>
                 <CircleHelp className="h-4 w-4 text-slate-400" />{t("layout.helpGuides")}
               </button>

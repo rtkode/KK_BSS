@@ -120,10 +120,12 @@ export function SimpleHome() {
                     <span>{g.items.length > 1 ? g.label : i.label}</span>
                   </Link>
                 )))}
-                <Link to="/me/appearance" className="simple-chip">
-                  <Palette className="h-5 w-5 text-slate-500" />
-                  <span>{t("layout.myAppearance")}</span>
-                </Link>
+                {!me?.hidden_screens?.includes("/me/appearance") && (
+                  <Link to="/me/appearance" className="simple-chip">
+                    <Palette className="h-5 w-5 text-slate-500" />
+                    <span>{t("layout.myAppearance")}</span>
+                  </Link>
+                )}
               </div>
             </section>
           )}

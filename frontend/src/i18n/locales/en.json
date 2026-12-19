@@ -1272,10 +1272,18 @@
       "fullHint": "Everything in it",
       "summary": "Modules:",
       "setAll": "Set every module to",
-      "legend": "Pick None, Partial or Full for each module. Open a module to set its parts one by one; Partial lets you tick the single rights.",
+      "legend": "Pick None, Partial or Full for each module. Open a module to set its parts one by one: Partial lets you tick single rights, and the screens list lets you switch single screens off.",
       "parts_one": "{count} part · {on} of {total} rights",
       "parts_other": "{count} parts · {on} of {total} rights",
-      "viewTag": "view"
+      "viewTag": "view",
+      "screens": "Screens",
+      "offAbove": "switched off above",
+      "myAppearance": "My appearance",
+      "general": "General",
+      "generalHint_one": "{count} screen anyone can open · {off} switched off",
+      "generalHint_other": "{count} screens anyone can open · {off} switched off",
+      "screensOff_one": "{count} screen off",
+      "screensOff_other": "{count} screens off"
     }
   },
   "network": {
@@ -3748,7 +3756,8 @@
       "notAbove": "Not available to the account above",
       "viewAbove": "The account above has view only",
       "tabIntro": "Lowering a module here lowers it for every account below this partner too.",
-      "readOnly": "What this account can use. Only the account above it can change this."
+      "readOnly": "What this account can use. Only the account above it can change this.",
+      "gridLegend": "Pick None, Partial (view only) or Full for each module. Open a module to switch its parts and single screens on or off; screens switched off here are off for every account below too."
     },
     "suppliers": {
       "none": "No suppliers available to give. Assign suppliers to the account above first.",

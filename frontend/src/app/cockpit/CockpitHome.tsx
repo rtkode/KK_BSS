@@ -99,7 +99,7 @@ export function CockpitHome() {
               {account.flatMap((g) => g.items.slice(0, 1).map((i) => (
                 <Link key={i.id} to={i.to} className="cockpit-chip"><g.icon className="h-4 w-4 text-slate-500" />{g.items.length > 1 ? g.label : i.label}</Link>
               )))}
-              <Link to="/me/appearance" className="cockpit-chip"><Palette className="h-4 w-4 text-slate-500" />{t("layout.myAppearance")}</Link>
+              {!me?.hidden_screens?.includes("/me/appearance") && <Link to="/me/appearance" className="cockpit-chip"><Palette className="h-4 w-4 text-slate-500" />{t("layout.myAppearance")}</Link>}
             </div>
           </section>
         </aside>
