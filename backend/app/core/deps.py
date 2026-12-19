@@ -88,9 +88,20 @@ class SessionContext:
             or (self.is_super_admin and settings.require_mfa_for_super_admin)
         )
 
+    @property
+    def password_change_due(self) -> bool:
+        """The temporary password must be replaced first. Only for people who sign in with a
+        password and did so now: a code-only person, or one who came in with an emailed code,
+        never used the temporary password and isn't asked about it."""
+        return (
+            self.user.must_change_password
+            and self.user.password_login
+            and self.session.login_method != "code"
+        )
+
     def pending_step(self, settings: Settings) -> str | None:
         """What the user must do before full access: change password, set up or pass 2FA."""
-        if self.user.must_change_password:
+        if self.password_change_due:
             return "password_change_required"
         if self.mfa_required(settings) and not self.user.has_mfa:
             return "mfa_enrollment_required"

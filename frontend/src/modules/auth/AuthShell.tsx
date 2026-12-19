@@ -10,6 +10,8 @@ import { useT } from "@/i18n";
 import { LanguagePicker } from "@/i18n/LanguagePicker";
 import { cx } from "@/ui";
 import { AppVersion } from "@/app/version";
+import { useLocation } from "react-router-dom";
+import { useCancelSignIn } from "./cancelSignIn";
 
 const FEATURES = [
   { key: "network", icon: NetworkIcon },
@@ -24,8 +26,11 @@ type Custom = Schemas["LoginCustom"];
  * form beside a showcase panel, a centered box, or one of the styled pages (glass, paper,
  * studio, aurora, horizon), and can change the frame, position, background and headline.
  */
-export function AuthShell({ title, subtitle, children }: { title?: string; subtitle?: string; children: ReactNode }) {
+export function AuthShell({ title, subtitle, children: body }: { title?: string; subtitle?: string; children: ReactNode }) {
   const { data: branding } = usePublicBranding(true);
+  // The later sign-in steps (new password, two-step setup or code) can be left at any time.
+  const step = useLocation().pathname.startsWith("/login/");
+  const children = step ? <>{body}<CancelLink /></> : body;
   const [look, setDark] = useSigninLook();
   const dark = look === "light" ? undefined : look;
   if (branding && signinIsSimple(branding.home_view)) {
@@ -44,6 +49,19 @@ export function AuthShell({ title, subtitle, children }: { title?: string; subti
       </AuthLayout>
       <ModeSwitch dark={!!dark} onChange={setDark} />
     </>
+  );
+}
+
+/** "Cancel and go back to sign in" under a sign-in step: ends the half-made session. */
+function CancelLink() {
+  const t = useT();
+  const cancel = useCancelSignIn();
+  return (
+    <p className="mt-6 text-center text-sm">
+      <button type="button" onClick={() => void cancel()} className="font-medium text-slate-500 underline-offset-4 hover:text-slate-800 hover:underline">
+        {t("auth.cancelSignIn")}
+      </button>
+    </p>
   );
 }
 

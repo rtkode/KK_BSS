@@ -197,6 +197,11 @@ class CodeForm(BaseModel):
     code: str = Field(min_length=4, max_length=8)
 
 
+class LoginMethods(BaseModel):
+    password: bool
+    code: bool
+
+
 class EmailCodeSent(BaseModel):
     sent_to: str  # masked address
     valid_minutes: int
@@ -358,6 +363,7 @@ def login(
     token, session_row = sessions.create_session(
         db, settings, user, ip=meta.ip, user_agent=meta.user_agent
     )
+    session_row.login_method = "password"
     _set_cookie(response, settings, token)
     audit.record(
         db,
@@ -627,7 +633,7 @@ def change_password(
 def mfa_enroll_start(ctx: SessionDep, db: DbDep, settings: SettingsDep) -> MfaEnrollment:
     _linked_only_main(ctx)
     user = ctx.user
-    if user.must_change_password:
+    if ctx.password_change_due:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "password_change_required")
     if user.has_mfa:
         raise HTTPException(status.HTTP_409_CONFLICT, "mfa_already_enabled")
@@ -743,7 +749,7 @@ def mfa_email_send(
     """Email a 4-digit code: to set up codes by email, to finish signing in with one, or to
     confirm a sensitive change (e.g. switching two-factor sign-in off)."""
     user = ctx.user
-    if user.must_change_password:
+    if ctx.password_change_due:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "password_change_required")
     if user.totp_enabled:
         raise HTTPException(status.HTTP_409_CONFLICT, "uses_authenticator_app")
@@ -780,7 +786,7 @@ def mfa_email_enroll_confirm(
     """Turn on codes by email, once the user has typed the code we sent."""
     _linked_only_main(ctx)
     user = ctx.user
-    if user.must_change_password:
+    if ctx.password_change_due:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "password_change_required")
     if user.has_mfa:
         raise HTTPException(status.HTTP_409_CONFLICT, "mfa_already_enabled")
@@ -818,6 +824,22 @@ def _code_user(db: DbDep, email: str) -> User | None:
     return db.scalar(
         select(User).where(func.lower(User.email) == email, User.login_user_id.is_(None))
     )
+
+
+@router.post("/login/methods", response_model=LoginMethods)
+def login_methods(form: LoginCodeRequest, request: Request, db: DbDep) -> LoginMethods:
+    """The ways this email can sign in, so the page shows only those. An address with no
+    usable account gets both, the same as someone who has both, so the answer doesn't tell
+    strangers which addresses have accounts with both ways on. Rate limited like sign-in."""
+    ip = client_ip(request) or "unknown"
+    if not request.app.state.login_limiter.allow(ip):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too_many_attempts")
+    user = _code_user(db, form.email)
+    if user is None or user.status is not UserStatus.ACTIVE:
+        return LoginMethods(password=True, code=True)
+    if not (user.password_login or user.email_login):
+        return LoginMethods(password=True, code=True)
+    return LoginMethods(password=user.password_login, code=user.email_login)
 
 
 @router.post("/login/code/send", response_model=EmailCodeSent)
@@ -932,6 +954,7 @@ def login_with_code(
     )
     # The emailed code already proves the inbox; only an authenticator app adds a step.
     session_row.mfa_passed = not user.totp_enabled
+    session_row.login_method = "code"
     _set_cookie(response, settings, token)
     audit.record(
         db,

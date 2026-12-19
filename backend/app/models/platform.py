@@ -295,6 +295,8 @@ class AuthSession(Base):
     expires_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, index=True)
     ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
     user_agent: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # How this session signed in: "password" or "code" (emailed code). None = before 0087.
+    login_method: Mapped[str | None] = mapped_column(String(16), nullable=True)
     # "View as partner": while set, the session sees the app as this account (and, if set, as
     # this one user of it) does, read-only. See services/view_as.
     view_tenant_id: Mapped[uuid.UUID | None] = mapped_column(UUIDBin, nullable=True)

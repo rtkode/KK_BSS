@@ -27,6 +27,7 @@ import { DraftStage } from "./drafts/DraftStage";
 import { BackButton, useBackTrail, type BackFallback } from "./BackButton";
 import { DASHBOARD_IN_SIMPLE, LayoutContext, SimpleViewContext, layoutOf } from "./simple/simple";
 import { CockpitBar, CockpitRail } from "./cockpit/CockpitShell";
+import { forgetReturn } from "./returnTo";
 
 type Me = ReturnType<typeof useMe>["data"];
 
@@ -75,6 +76,7 @@ export function AdminLayout() {
     mutationFn: () => call(api.POST("/api/v1/auth/logout")),
     onSettled: () => {
       setCsrfToken(null);
+      forgetReturn();
       qc.clear();
       // A full reload drops every cached screen and re-applies the sign-in page branding.
       // Partners go back to their own sign-in page.

@@ -278,6 +278,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/login/methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Login Methods
+         * @description The ways this email can sign in, so the page shows only those. An address with no
+         *     usable account gets both, the same as someone who has both, so the answer doesn't tell
+         *     strangers which addresses have accounts with both ways on. Rate limited like sign-in.
+         */
+        post: operations["login_methods_api_v1_auth_login_methods_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login/code/send": {
         parameters: {
             query?: never;
@@ -18237,6 +18259,13 @@ export interface components {
             /** Portal */
             portal?: string | null;
         };
+        /** LoginMethods */
+        LoginMethods: {
+            /** Password */
+            password: boolean;
+            /** Code */
+            code: boolean;
+        };
         /** LowStock */
         LowStock: {
             /** Supplier Id */
@@ -28173,6 +28202,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuthState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    login_methods_api_v1_auth_login_methods_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginMethods"];
                 };
             };
             /** @description Validation Error */

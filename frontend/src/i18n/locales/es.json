@@ -144,6 +144,7 @@
     "accountDefault": "Predeterminado ({name})"
   },
   "auth": {
+    "cancelSignIn": "Cancelar y volver al inicio de sesión",
     "protected": "Protegido con inicio de sesión en dos pasos",
     "adminConsole": "Consola de administración",
     "tagline": "Socios, personas, accesos y API, gestionados en un solo lugar tranquilo.",
@@ -167,6 +168,8 @@
     "lightMode": "Claro"
   },
   "login": {
+    "continue": "Continuar",
+    "changeEmail": "Cambiar",
     "email": "Correo electrónico",
     "emailPlaceholder": "tu@empresa.com",
     "password": "Contraseña",

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import logging
 import time
 import uuid
@@ -9,9 +10,11 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from starlette.concurrency import run_in_threadpool
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.config import Settings, get_settings
 from app.core.crypto import new_token
@@ -115,6 +118,35 @@ SETUP_OPEN_PATHS = (f"{API_PREFIX}/setup", f"{API_PREFIX}/health", "/docs", "/op
 # While data is being moved to a new database server, only reads and the wizard itself work.
 READ_ONLY_ALLOWED = (f"{API_PREFIX}/system/database",)
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+# Machine paths: a "Not Found" there stays the API's JSON answer.
+MACHINE_PATHS = (API_PREFIX, "/partner-api/", STORE_API_PREFIX, "/s/", "/_storefront", "/docs",
+                 "/openapi.json")  # fmt: skip
+
+# A browser opened an app page on the API's own address (a link or bookmark to the server
+# itself). A plain page that sends the person to the app beats a raw JSON error.
+_PAGE_MISSING = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Page not found</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:#f6f5f2;color:#1f1e1b}
+main{max-width:26rem;padding:2rem;text-align:center}h1{font-size:1.4rem;margin:0 0 .5rem}
+p{color:#5f5d57;margin:0 0 1.5rem}a{display:inline-block;padding:.6rem 1.2rem;border-radius:.6rem;
+background:#1f1e1b;color:#fff;text-decoration:none;font-weight:600}</style></head>
+<body><main><h1>This page isn't here</h1>
+<p>The link may be old, or the page has moved. Sign in to carry on.</p>
+<a href="{home}">Go to sign in</a></main></body></html>
+"""
+
+
+def _browser_page(request: Request) -> bool:
+    """A person's browser opening a page, not a program calling the API."""
+    if request.method not in ("GET", "HEAD") or request.url.path.startswith(MACHINE_PATHS):
+        return False
+    dest = request.headers.get("sec-fetch-dest")
+    if dest:
+        return dest == "document"
+    return "text/html" in request.headers.get("accept", "")
 
 
 def _start_database(app: FastAPI, settings: Settings) -> None:
@@ -386,6 +418,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response.headers["Access-Control-Max-Age"] = "600"
         response.headers.setdefault("Cache-Control", "no-store")
         return response
+
+    @app.exception_handler(StarletteHTTPException)
+    async def page_not_found(request: Request, exc: StarletteHTTPException) -> Response:
+        if exc.status_code == 404 and _browser_page(request):
+            home = html.escape(settings.public_base_url or "/", quote=True)
+            return HTMLResponse(
+                _PAGE_MISSING.replace("{home}", home),
+                status_code=404,
+                headers={"Cache-Control": "no-store"},
+            )
+        return await http_exception_handler(request, exc)
 
     @app.exception_handler(view_as.ReadOnlyViolation)
     async def view_as_read_only(request: Request, exc: view_as.ReadOnlyViolation) -> Response:

@@ -555,6 +555,48 @@
         }
       }
     },
+    "/api/v1/auth/login/methods": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Login Methods",
+        "description": "The ways this email can sign in, so the page shows only those. An address with no\nusable account gets both, the same as someone who has both, so the answer doesn't tell\nstrangers which addresses have accounts with both ways on. Rate limited like sign-in.",
+        "operationId": "login_methods_api_v1_auth_login_methods_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginMethods"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/login/code/send": {
       "post": {
         "tags": [
@@ -58426,6 +58468,24 @@
           "password"
         ],
         "title": "LoginForm"
+      },
+      "LoginMethods": {
+        "properties": {
+          "password": {
+            "type": "boolean",
+            "title": "Password"
+          },
+          "code": {
+            "type": "boolean",
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password",
+          "code"
+        ],
+        "title": "LoginMethods"
       },
       "LowStock": {
         "properties": {

@@ -9,6 +9,8 @@ import { useT } from "@/i18n";
 import { AuthShell } from "./AuthShell";
 import { useAuthStep } from "./useAuthStep";
 
+type Methods = { password: boolean; code: boolean };
+
 export function LoginPage() {
   const t = useT();
   const { pathname } = useLocation();
@@ -17,25 +19,55 @@ export function LoginPage() {
   const text = loginText(branding, t);
   const [mode, setMode] = useState<"password" | "code">("password");
   const [email, setEmail] = useState("");
+  // Email first: then only the ways this person can sign in (both for an unknown address).
+  const [methods, setMethods] = useState<Methods | null>(null);
+  const lookup = useMutation({
+    mutationFn: () => call(api.POST("/api/v1/auth/login/methods", { body: { email, portal } })),
+    onSuccess: (m) => { setMethods(m); setMode(m.password ? "password" : "code"); },
+  });
   if (error instanceof ApiError && error.status === 404) return <UnknownPortal />;
+  if (!methods) {
+    return (
+      <AuthShell title={text.heading} subtitle={text.message}>
+        <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); lookup.mutate(); }}>
+          <Field label={t("login.email")} name="email" type="email" size="lg" placeholder={t("login.emailPlaceholder")} autoComplete="username"
+            required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
+          {lookup.error && <Alert>{lookup.error.message}</Alert>}
+          <Button type="submit" className="group h-11 w-full text-[0.95rem]" busy={lookup.isPending}>
+            {t("login.continue")}
+            {!lookup.isPending && <span aria-hidden className="transition group-hover:translate-x-0.5">→</span>}
+          </Button>
+        </form>
+      </AuthShell>
+    );
+  }
+  const both = methods.password && methods.code;
   return (
     <AuthShell title={text.heading} subtitle={text.message}>
-      <div role="tablist" className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 text-sm font-medium">
-        {(["password", "code"] as const).map((m) => (
-          <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)}
-            className={cx("rounded-lg px-3 py-2 transition", mode === m ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800")}>
-            {t(m === "password" ? "login.withPassword" : "login.withCode")}
-          </button>
-        ))}
+      <div className="mb-5 flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-2.5 text-sm">
+        <span className="truncate font-medium text-slate-700">{email}</span>
+        <button type="button" onClick={() => { setMethods(null); lookup.reset(); }} className="shrink-0 font-medium text-brand-ink hover:underline">
+          {t("login.changeEmail")}
+        </button>
       </div>
+      {both && (
+        <div role="tablist" className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 text-sm font-medium">
+          {(["password", "code"] as const).map((m) => (
+            <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)}
+              className={cx("rounded-lg px-3 py-2 transition", mode === m ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800")}>
+              {t(m === "password" ? "login.withPassword" : "login.withCode")}
+            </button>
+          ))}
+        </div>
+      )}
       {mode === "password"
-        ? <PasswordForm email={email} setEmail={setEmail} button={text.button} portal={portal} />
-        : <CodeForm email={email} setEmail={setEmail} portal={portal} />}
+        ? <PasswordForm email={email} button={text.button} portal={portal} />
+        : <CodeForm email={email} portal={portal} />}
     </AuthShell>
   );
 }
 
-function PasswordForm({ email, setEmail, button, portal }: { email: string; setEmail: (v: string) => void; button: string; portal: string | null }) {
+function PasswordForm({ email, button, portal }: { email: string; button: string; portal: string | null }) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const t = useT();
@@ -47,10 +79,9 @@ function PasswordForm({ email, setEmail, button, portal }: { email: string; setE
   };
   return (
       <form className="space-y-5" onSubmit={submit}>
-        <Field label={t("login.email")} name="email" type="email" size="lg" placeholder={t("login.emailPlaceholder")} autoComplete="username"
-          required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input type="email" name="email" autoComplete="username" value={email} readOnly hidden />
         <Field label={t("login.password")} name="password" type={showPassword ? "text" : "password"} size="lg" placeholder="••••••••••••"
-          autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)}
+          autoComplete="current-password" required autoFocus value={password} onChange={(e) => setPassword(e.target.value)}
           trailing={
             <button type="button" onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? t("login.hidePassword") : t("login.showPassword")}
@@ -68,7 +99,7 @@ function PasswordForm({ email, setEmail, button, portal }: { email: string; setE
 }
 
 /** Sign in without a password: we email a one-time code to the login address. */
-function CodeForm({ email, setEmail, portal }: { email: string; setEmail: (v: string) => void; portal: string | null }) {
+function CodeForm({ email, portal }: { email: string; portal: string | null }) {
   const t = useT();
   const [code, setCode] = useState("");
   const [wait, setWait] = useState(0);
@@ -86,10 +117,9 @@ function CodeForm({ email, setEmail, portal }: { email: string; setEmail: (v: st
   if (!send.data) {
     return (
       <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); send.mutate(); }}>
-        <Field label={t("login.email")} name="email" type="email" size="lg" placeholder={t("login.emailPlaceholder")} autoComplete="username"
-          required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} hint={t("login.codeHint")} />
+        <p className="text-sm text-slate-500">{t("login.codeHint")}</p>
         {send.error && <Alert>{send.error.message}</Alert>}
-        <Button type="submit" className="h-11 w-full text-[0.95rem]" busy={send.isPending}>{t("login.sendCode")}</Button>
+        <Button type="submit" className="h-11 w-full text-[0.95rem]" busy={send.isPending} autoFocus>{t("login.sendCode")}</Button>
       </form>
     );
   }
@@ -104,7 +134,7 @@ function CodeForm({ email, setEmail, portal }: { email: string; setEmail: (v: st
       {(login.error ?? send.error) && <LoginError error={(login.error ?? send.error)!} />}
       <Button type="submit" className="h-11 w-full text-[0.95rem]" busy={login.isPending} disabled={code.length !== 6}>{t("login.signIn")}</Button>
       <div className="flex items-center justify-between text-sm">
-        <button type="button" onClick={() => { send.reset(); login.reset(); }} className="text-slate-500 hover:text-slate-800">{t("login.otherEmail")}</button>
+        <span />
         <button type="button" disabled={send.isPending || wait > 0} onClick={() => send.mutate()}
           className="font-medium text-brand-ink hover:underline disabled:text-slate-400 disabled:no-underline">
           {wait > 0 ? t("confirmCode.againIn", { seconds: wait }) : t("confirmCode.sendAgain")}

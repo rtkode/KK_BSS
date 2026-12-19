@@ -121,6 +121,59 @@ def test_password_users_cannot_use_codes_until_allowed(
     assert admin.patch(f"{API}/users/{uid}", json=off).status_code == 422
 
 
+def test_code_sign_in_skips_the_temporary_password(
+    admin: Session,
+    mail_server: tuple[int, Inbox],  # noqa: F811
+) -> None:
+    """Someone with both ways on who comes in with an emailed code didn't use the temporary
+    password, so isn't asked to replace it; a password sign-in still is."""
+    port, inbox = mail_server
+    setup_platform_mail(admin, port)
+    created = new_user(admin, "both@example.com", email_login=True)
+    assert created["user"]["must_change_password"]
+    c = TestClient(admin.client.app)
+    c.post(f"{API}/auth/login/code/send", json={"email": "both@example.com"})
+    r = c.post(
+        f"{API}/auth/login/code",
+        json={"email": "both@example.com", "code": login_code(inbox, "both@example.com")},
+    )
+    assert r.status_code == 200 and r.json()["status"] == "ok", r.text
+    assert c.get(f"{API}/auth/me").json()["status"] == "ok"
+
+    c2 = TestClient(admin.client.app)
+    r = login(c2, "both@example.com", created["temporary_password"])
+    assert r.json()["status"] == "password_change_required"
+
+
+def test_login_methods_show_only_this_persons_ways(admin: Session) -> None:
+    c = TestClient(admin.client.app)
+
+    def ways(email: str) -> dict:
+        r = c.post(f"{API}/auth/login/methods", json={"email": email})
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    new_user(admin, "pw@example.com")
+    new_user(admin, "code@example.com", password_login=False, email_login=True)
+    new_user(admin, "two@example.com", email_login=True)
+    assert ways("pw@example.com") == {"password": True, "code": False}
+    assert ways("CODE@example.com ") == {"password": False, "code": True}
+    assert ways("two@example.com") == {"password": True, "code": True}
+    # An unknown address looks like someone with both.
+    assert ways("nobody@example.com") == {"password": True, "code": True}
+
+
+def test_browser_on_the_api_address_gets_a_page(admin: Session) -> None:
+    c = TestClient(admin.client.app)
+    r = c.get("/payments", headers={"accept": "text/html", "sec-fetch-dest": "document"})
+    assert r.status_code == 404 and "text/html" in r.headers["content-type"]
+    assert "Go to sign in" in r.text and r.headers["cache-control"] == "no-store"
+    # Programs still get the API's JSON answer.
+    assert c.get("/payments").json() == {"detail": "Not Found"}
+    r = c.get(f"{API}/nothing-here", headers={"accept": "text/html"})
+    assert r.json() == {"detail": "Not Found"}
+
+
 def test_required_second_step(
     admin: Session,
     mail_server: tuple[int, Inbox],  # noqa: F811

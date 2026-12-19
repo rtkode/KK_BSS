@@ -144,6 +144,7 @@
     "accountDefault": "Default ({name})"
   },
   "auth": {
+    "cancelSignIn": "Cancel and go back to sign in",
     "protected": "Protected by two-factor sign-in",
     "adminConsole": "Admin console",
     "tagline": "Partners, people, access and APIs, managed in one calm place.",
@@ -167,6 +168,8 @@
     "lightMode": "Light"
   },
   "login": {
+    "continue": "Continue",
+    "changeEmail": "Change",
     "email": "Email",
     "emailPlaceholder": "you@company.com",
     "password": "Password",
