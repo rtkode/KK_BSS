@@ -17,6 +17,7 @@ export const keys = {
   users: (tenantId?: string) => ["users", tenantId ?? "own"] as const,
   roles: (tenantId?: string) => ["roles", tenantId ?? "own"] as const,
   permissions: ["permissions"] as const,
+  accessMap: ["access-map"] as const,
   menu: ["menu"] as const,
   menuAdmin: ["menu", "admin"] as const,
   credentials: (tenantId?: string) => ["api-credentials", tenantId ?? "own"] as const,

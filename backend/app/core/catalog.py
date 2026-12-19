@@ -561,6 +561,142 @@ SUBMODULES: tuple[SubModuleDef, ...] = (
     ),
 )
 
+
+@dataclass(frozen=True)
+class AccessSectionDef:
+    """A sub-module as the role editor shows it: a named group of a module's permissions.
+
+    Every permission sits in exactly one section. Rights ending in ".view" are the section's
+    read-only rights: "Partial" access in the role editor starts from those.
+    """
+
+    key: str
+    module_key: str
+    name: str
+    permissions: tuple[str, ...]
+
+
+ACCESS_SECTIONS: tuple[AccessSectionDef, ...] = (
+    AccessSectionDef(
+        "platform.settings",
+        "platform",
+        "System settings",
+        ("platform.settings.view", "platform.settings.manage"),
+    ),
+    AccessSectionDef(
+        "branding.look", "branding", "Logos and colours", ("branding.view", "branding.manage")
+    ),
+    AccessSectionDef("branding.mail", "branding", "Email", ("mail.manage",)),
+    AccessSectionDef("audit.log", "audit", "Audit log", ("audit.view",)),
+    AccessSectionDef(
+        "tenants.partners",
+        "tenants",
+        "Partners and resellers",
+        ("tenants.view", "tenants.manage", "tenants.view_as"),
+    ),
+    AccessSectionDef("tenants.rates", "tenants", "Rate cards for partners", ("tenants.rates",)),
+    AccessSectionDef("tenants.modules", "tenants", "Module access", ("modules.manage",)),
+    AccessSectionDef("iam.users", "iam", "Users", ("users.view", "users.manage")),
+    AccessSectionDef("iam.roles", "iam", "Roles", ("roles.manage",)),
+    AccessSectionDef(
+        "master_data.places",
+        "master_data",
+        "Countries and regions",
+        ("masters.view", "masters.manage"),
+    ),
+    AccessSectionDef(
+        "partner_api.keys",
+        "partner_api",
+        "API keys",
+        ("api.credentials.view", "api.credentials.manage"),
+    ),
+    AccessSectionDef("partner_api.live", "partner_api", "Live approval", ("api.live.approve",)),
+    AccessSectionDef(
+        "catalogue.catalogues",
+        "catalogue",
+        "Catalogues and bundles",
+        ("catalogue.view", "catalogue.manage"),
+    ),
+    AccessSectionDef("catalogue.promos", "catalogue", "Promotions", ("promo.view", "promo.manage")),
+    AccessSectionDef(
+        "storefront.shops", "storefront", "Shops", ("storefront.view", "storefront.manage")
+    ),
+    AccessSectionDef(
+        "storefront.customer_data",
+        "storefront",
+        "Checkout details and ID checks",
+        ("storefront.customer_data",),
+    ),
+    AccessSectionDef("storefront.templates", "storefront", "Templates", ("storefront.templates",)),
+    AccessSectionDef(
+        "billing.payments",
+        "billing",
+        "Payment gateways and payments",
+        ("payments.view", "payments.manage", "payments.gateways"),
+    ),
+    AccessSectionDef("billing.wallets", "billing", "Wallets", ("wallet.view", "wallet.manage")),
+    AccessSectionDef(
+        "billing.tokens", "billing", "Subscriber tokens", ("tokens.view", "tokens.manage")
+    ),
+    AccessSectionDef("reporting.reports", "reporting", "Financial reports", ("reports.view",)),
+    AccessSectionDef(
+        "reporting.transactions",
+        "reporting",
+        "Transactions",
+        ("accounts.view", "accounts.manage"),
+    ),
+    AccessSectionDef(
+        "support.customers", "support", "Customers", ("customers.view", "customers.manage")
+    ),
+    AccessSectionDef("support.settings", "support", "Customer settings", ("customers.settings",)),
+    AccessSectionDef(
+        "notifications.campaigns",
+        "notifications",
+        "Contacts, templates and campaigns",
+        ("campaigns.view", "campaigns.contacts", "campaigns.manage"),
+    ),
+    AccessSectionDef(
+        "notifications.approve", "notifications", "Template approval", ("campaigns.approve",)
+    ),
+    AccessSectionDef(
+        "service.chatbots",
+        "service",
+        "Chatbots and knowledge base",
+        ("service.view", "service.manage"),
+    ),
+    AccessSectionDef("service.live", "service", "Live chat", ("service.agent",)),
+    AccessSectionDef(
+        "service.tickets",
+        "service",
+        "Support tickets",
+        ("tickets.view", "tickets.work", "tickets.manage"),
+    ),
+    AccessSectionDef("control.qr", "control", "Generate QR codes", ("control.qr",)),
+    AccessSectionDef("control.fix", "control", "Quick Fix", ("control.fix",)),
+    AccessSectionDef("control.reminders", "control", "Set Reminders", ("control.reminders",)),
+    AccessSectionDef(
+        "automation.agents",
+        "automation",
+        "Monitoring agents",
+        ("automation.view", "automation.manage"),
+    ),
+    AccessSectionDef("automation.issues", "automation", "Issues", ("automation.issues",)),
+    AccessSectionDef(
+        "inventory.suppliers",
+        "inventory",
+        "Suppliers",
+        ("suppliers.view", "suppliers.manage", "suppliers.secrets", "suppliers.api"),
+    ),
+    AccessSectionDef("inventory.rates", "inventory", "Supplier rate cards", ("suppliers.rates",)),
+    AccessSectionDef(
+        "inventory.sims",
+        "inventory",
+        "SIM stock",
+        ("inventory.view", "inventory.manage", "inventory.secrets"),
+    ),
+)
+
+
 # Permissions that only ever work for the platform's own users. A partner or reseller user never
 # holds them, whatever role they are given: they are dropped from the user's rights, can't be put
 # into a role owned by a partner, and a role that carries them can't be given to a partner's user.
