@@ -1,13 +1,18 @@
 /**
- * Ready-made email templates for marketing campaigns: sales, holidays and customer moments.
- * Each is an ordinary design (the same blocks the designer edits), so a copy can be changed freely.
+ * Ready-made email templates for marketing campaigns: sales, holidays, customer moments and
+ * basics. Each is an ordinary design (the same blocks the designer edits), so a copy can be
+ * changed freely.
+ *
+ * They share a small set of premium "looks": a display serif or modern sans from My appearance
+ * for headings, a clean sans for text, a jewel or ivory palette with a gold accent, fine
+ * outlines, square buttons in spaced capitals and generous spacing.
  *
  * Templates marked `animated` move: a "motion" block is an animated picture made by the server
  * (plays in every mail app, Gmail and Outlook included), and `animate` on a hero, button or coupon
  * adds CSS movement that Apple Mail and iOS play (others show it standing still).
  */
-import { STARTERS, block, type CATEGORIES } from "./campaigns";
-import { DEFAULT_SETTINGS, type Design, type DesignSettings } from "./render";
+import { block, type CATEGORIES } from "./campaigns";
+import { DEFAULT_SETTINGS, type Block, type Design, type DesignSettings, type Props } from "./render";
 
 export type StarterGroup = "sale" | "holiday" | "customer" | "basic";
 
@@ -21,338 +26,635 @@ export type Starter = {
   design: () => Design;
 };
 
-const S = (s: Partial<DesignSettings>): DesignSettings => ({ ...DEFAULT_SETTINGS, ...s });
-
-/** An animated banner with only the words given (the block's own sample words left out). */
-const motion = (props: Record<string, unknown>) => block("motion", { badge: "", subtitle: "", until: "", link: "", ...props });
-
 /** A countdown's end: some days from now at 23:59 (UTC), so a fresh template never shows 00:00. */
 export function inDays(n: number): string {
   const d = new Date(Date.now() + n * 86_400_000);
   return `${d.toISOString().slice(0, 10)}T23:59`;
 }
 
-export const NEW_STARTERS: Starter[] = [
-  /* ── Sales ── */
-  {
-    key: "black_friday", group: "sale", category: "offer", animated: true,
-    subject: "🖤 Black Friday is here: up to 50% off, {{first_name|friend}}",
-    preheader: "Our biggest sale of the year. This weekend only.",
-    design: () => ({
-      settings: S({ background: "#0A0A0A", content_background: "#111111", heading_color: "#FFFFFF", text_color: "#D4D4D8", link_color: "#FACC15", button_color: "#FACC15", button_text_color: "#0A0A0A", radius: 16, font: "helvetica" }),
-      blocks: [
-        block("header", { color: "#FFFFFF" }),
-        motion({ effect: "sparkle", text_animation: "pop", badge: "This weekend only", title: "BLACK FRIDAY", subtitle: "Up to 50% off every eSIM plan", font: "condensed", color1: "#000000", color2: "#262626", text_color: "#FFFFFF", accent: "#FACC15", height: 270, link: "https://" }),
-        block("text", { text: "Hi {{first_name|there}},\n\nOnce a year we cut prices on **every plan**, in every country. Stock up for your next trips before Monday.", align: "center", color: "#D4D4D8" }),
-        block("offer", { eyebrow: "Extra 10% with code", title: "BLACK FRIDAY", text: "On top of the sale prices, at checkout.", code: "BF2026", expires: "Ends Monday 23:59", button_label: "Shop the sale", button_url: "https://", background: "#1C1917", accent: "#FACC15", animate: "pulse" }),
-        block("columns", { card_background: "#1C1917", items: [
-          { badge: "-50%", title: "Europe 20 GB", text: "30 days, 40 countries.", price: "€14", old_price: "€28", button_label: "Grab it", button_url: "https://" },
-          { badge: "-40%", title: "World 10 GB", text: "30 days, 120 countries.", price: "€27", old_price: "€45", button_label: "Grab it", button_url: "https://" },
-          { badge: "-30%", title: "USA unlimited", text: "15 days, no limits.", price: "€21", old_price: "€30", button_label: "Grab it", button_url: "https://" },
-        ] }),
-        block("button", { label: "See every deal", url: "https://", size: "lg", radius: 999, animate: "pulse" }),
-        block("footer"),
-      ],
-    }),
+/* ── Looks ── */
+
+type Look = {
+  s: Partial<DesignSettings>;
+  gold: string; // accent: rules, eyebrows, coupon line
+  band: [string, string]; // banner / hero background
+  ink: string; // words on the band
+  card: string; // card and coupon background
+  line: string; // fine outlines
+  foot: string; // footer words
+};
+
+const base = (s: Partial<DesignSettings>): Partial<DesignSettings> => ({
+  radius: 0, padding: 40, font_size: 15, line_height: 1.75, heading_weight: 600, heading_spacing: 0, button_caps: true, content_width: 600, ...s,
+});
+
+const LOOKS = {
+  noir: {
+    s: base({ background: "#0B0B0C", content_background: "#121212", font: "montserrat", heading_font: "playfair-display", heading_color: "#F5E6C8", text_color: "#BDB6A8", link_color: "#C9A45C", button_color: "#C9A45C", button_text_color: "#0B0B0C" }),
+    gold: "#C9A45C", band: ["#0A0A0A", "#1C1917"], ink: "#F5E6C8", card: "#181715", line: "#3A3226", foot: "#7D766B",
   },
-  {
-    key: "cyber_monday", group: "sale", category: "offer", animated: true,
-    subject: "⚡ Cyber Monday: 40% off for 24 hours",
-    preheader: "One day. Every plan. 40% off.",
-    design: () => ({
-      settings: S({ background: "#0B0221", content_background: "#140533", heading_color: "#F0ABFC", text_color: "#E9D5FF", link_color: "#22D3EE", button_color: "#22D3EE", button_text_color: "#0B0221", radius: 18 }),
-      blocks: [
-        block("header", { color: "#F0ABFC" }),
-        motion({ effect: "neon", text_animation: "fade", title: "CYBER MONDAY", subtitle: "24 hours. 40% off everything.", font: "condensed", color1: "#0B0221", color2: "#3B0764", text_color: "#F5D0FE", accent: "#22D3EE", height: 250, link: "https://" }),
-        block("heading", { text: "Online deals for people who live online", align: "center", color: "#F0ABFC" }),
-        block("text", { text: "From midnight to midnight, every plan is **40% off**. No code needed: the price drops in your cart.", align: "center", color: "#E9D5FF" }),
-        motion({ effect: "none", text_animation: "none", title: "Deal ends in", font: "bold", color1: "#140533", color2: "#140533", text_color: "#F5D0FE", accent: "#22D3EE", height: 190, until: inDays(1) }),
-        block("button", { label: "Unlock 40% off", url: "https://", size: "lg", radius: 999, animate: "pulse" }),
-        block("footer"),
-      ],
-    }),
+  ivory: {
+    s: base({ background: "#EFE8DC", content_background: "#FFFDF8", font: "manrope", heading_font: "cormorant-garamond", heading_color: "#1F1A14", text_color: "#5B5247", link_color: "#A07A3F", button_color: "#1F1A14", button_text_color: "#F7F1E6", heading_weight: 600 }),
+    gold: "#A07A3F", band: ["#2B241C", "#4A3B2A"], ink: "#F7EBD8", card: "#F7F1E6", line: "#E3D6C1", foot: "#9A8F80",
   },
-  {
-    key: "last_chance", group: "sale", category: "offer", animated: true,
-    subject: "⏰ Last chance, {{first_name|friend}}: your discount ends soon",
-    preheader: "The clock is ticking on 30% off.",
-    design: () => ({
-      settings: S({ background: "#FEF2F2", button_color: "#DC2626", link_color: "#DC2626", heading_color: "#450A0A", text_color: "#3F3F46", radius: 18 }),
-      blocks: [
-        block("header"),
-        motion({ effect: "none", text_animation: "none", title: "Hurry! Sale ends in", font: "bold", color1: "#7F1D1D", color2: "#DC2626", text_color: "#FFFFFF", accent: "#FDE047", height: 210, until: inDays(3), link: "https://" }),
-        block("heading", { text: "30% off ends when the clock hits zero", align: "center" }),
-        block("text", { text: "You still have time to get any plan at 30% off. After that, prices go back to normal.", align: "center" }),
-        block("offer", { eyebrow: "Your code", title: "30% OFF", code: "LASTCALL30", expires: "Valid until the countdown ends", button_label: "Use it now", button_url: "https://", background: "#FFFFFF", accent: "#DC2626", animate: "wiggle" }),
-        block("footer"),
-      ],
-    }),
+  emerald: {
+    s: base({ background: "#0E2A23", content_background: "#FBF8F1", font: "dm-sans", heading_font: "fraunces", heading_color: "#0E2A23", text_color: "#4A524E", link_color: "#9C7A3C", button_color: "#0E2A23", button_text_color: "#F3EAD7" }),
+    gold: "#B8955A", band: ["#0B231D", "#174A3D"], ink: "#F3EAD7", card: "#F3EEE2", line: "#E0D6C0", foot: "#8A938E",
   },
-  {
-    key: "flash_rays", group: "sale", category: "offer", animated: true,
-    subject: "⚡ Flash sale: 25% off for 48 hours",
-    preheader: "Quick! It's gone on Sunday night.",
-    design: () => ({
-      settings: S({ background: "#FFF1F2", button_color: "#E11D48", link_color: "#E11D48", heading_color: "#4C0519", radius: 20 }),
-      blocks: [
-        block("header"),
-        motion({ effect: "rays", text_animation: "pop", badge: "48 hours only", title: "FLASH SALE", subtitle: "25% off every plan", font: "bold", color1: "#9F1239", color2: "#FB7185", text_color: "#FFFFFF", accent: "#FDE047", height: 250, link: "https://" }),
-        block("offer", { eyebrow: "Your personal code", title: "25% OFF", text: "Use it at checkout on any plan.", code: "FLASH25", expires: "Ends Sunday 23:59", button_label: "Use my code", button_url: "https://", background: "#FFF7ED", accent: "#E11D48", animate: "pulse" }),
-        block("heading", { text: "Most popular right now", align: "center", level: 3 }),
-        block("columns", { card_background: "#FFF1F2" }),
-        block("footer"),
-      ],
-    }),
+  sapphire: {
+    s: base({ background: "#E9EDF3", content_background: "#FFFFFF", font: "inter", heading_font: "dm-serif-display", heading_color: "#0B1A33", text_color: "#4B5563", link_color: "#A8874A", button_color: "#0B1A33", button_text_color: "#F1E6CF", heading_weight: 400 }),
+    gold: "#C8A96A", band: ["#081428", "#1D3461"], ink: "#FFFFFF", card: "#F5F2EA", line: "#E6DDC8", foot: "#8D96A5",
   },
-  {
-    key: "singles_day", group: "sale", category: "offer", animated: true,
-    subject: "11.11 mega sale: 11 hours of crazy prices",
+  bordeaux: {
+    s: base({ background: "#F3E9E6", content_background: "#FFFBFA", font: "raleway", heading_font: "playfair-display", heading_color: "#4A0E1C", text_color: "#5E4B4E", link_color: "#B76E79", button_color: "#4A0E1C", button_text_color: "#FBEDEA", heading_weight: 500 }),
+    gold: "#B76E79", band: ["#2E0712", "#6B1428"], ink: "#FBE9E4", card: "#FAF0ED", line: "#EBD3CE", foot: "#A08A8D",
+  },
+  blush: {
+    s: base({ background: "#F8ECEE", content_background: "#FFFFFF", font: "nunito", heading_font: "playfair-display", heading_color: "#3D1B26", text_color: "#6B5359", link_color: "#C0697F", button_color: "#3D1B26", button_text_color: "#FFF1F4", heading_weight: 500 }),
+    gold: "#C99A6B", band: ["#5B1A2E", "#B24A66"], ink: "#FFF4F6", card: "#FCF3F5", line: "#F0D9DF", foot: "#A8939A",
+  },
+  midnight: {
+    s: base({ background: "#07070D", content_background: "#0F0F1A", font: "inter", heading_font: "sora", heading_color: "#FFFFFF", text_color: "#A6A6BA", link_color: "#A78BFA", button_color: "#FFFFFF", button_text_color: "#0A0A14", heading_weight: 700, heading_spacing: -0.5 }),
+    gold: "#A78BFA", band: ["#0B0B14", "#1E1B4B"], ink: "#FFFFFF", card: "#151524", line: "#2A2742", foot: "#6E6E86",
+  },
+  sand: {
+    s: base({ background: "#ECE6DD", content_background: "#FFFFFF", font: "work-sans", heading_font: "eb-garamond", heading_color: "#2B2622", text_color: "#5C554E", link_color: "#8C6E4E", button_color: "#2B2622", button_text_color: "#F4EFE8", heading_weight: 500 }),
+    gold: "#8C6E4E", band: ["#3A322B", "#6B5B4B"], ink: "#F6EFE6", card: "#F7F3EE", line: "#E5DCD1", foot: "#9C948B",
+  },
+  lacquer: {
+    s: base({ background: "#1A0505", content_background: "#FFFAF3", font: "lato", heading_font: "cormorant-garamond", heading_color: "#5C0A0A", text_color: "#5A4A44", link_color: "#B0883E", button_color: "#8E1414", button_text_color: "#FCEFD9", heading_weight: 700 }),
+    gold: "#D4AF37", band: ["#4A0606", "#9B1C1C"], ink: "#FCEBC6", card: "#FBF1E2", line: "#EAD9BC", foot: "#9C8A80",
+  },
+  frost: {
+    s: base({ background: "#0F2A1E", content_background: "#FBF7EF", font: "lato", heading_font: "playfair-display", heading_color: "#123524", text_color: "#4E5A53", link_color: "#9C7A2E", button_color: "#7A1F2B", button_text_color: "#FBF1E1", heading_weight: 600 }),
+    gold: "#C9A24B", band: ["#0B2418", "#1F4A35"], ink: "#FBF3E2", card: "#F4EEE1", line: "#E4D8BF", foot: "#8C978F",
+  },
+  riviera: {
+    s: base({ background: "#E6EEF0", content_background: "#FFFFFF", font: "montserrat", heading_font: "playfair-display", heading_color: "#0E3445", text_color: "#4E626B", link_color: "#B5824A", button_color: "#0E3445", button_text_color: "#FFF6EA", heading_weight: 600 }),
+    gold: "#D6A866", band: ["#0B3A52", "#1E7A93"], ink: "#FFFFFF", card: "#F4F8F9", line: "#DCE7EA", foot: "#8A9AA1",
+  },
+  sage: {
+    s: base({ background: "#E9EDE4", content_background: "#FCFCF7", font: "outfit", heading_font: "fraunces", heading_color: "#2F3D2C", text_color: "#59624F", link_color: "#7C8A4E", button_color: "#2F3D2C", button_text_color: "#F4F1E6", heading_weight: 500 }),
+    gold: "#A98F4E", band: ["#26341F", "#55704A"], ink: "#FAF6E8", card: "#F2F4EC", line: "#DFE4D4", foot: "#959C8C",
+  },
+  saffron: {
+    s: base({ background: "#1C0B03", content_background: "#FFF9F0", font: "poppins", heading_font: "cormorant-garamond", heading_color: "#5A1E02", text_color: "#5E4C3F", link_color: "#B7791F", button_color: "#7C2D12", button_text_color: "#FFF3DC", heading_weight: 700 }),
+    gold: "#E0A73A", band: ["#2A0D02", "#6B2408"], ink: "#FFEFD0", card: "#FDF2E1", line: "#EFDCBE", foot: "#A18F80",
+  },
+  pumpkin: {
+    s: base({ background: "#0C0A09", content_background: "#141110", font: "outfit", heading_font: "fraunces", heading_color: "#F6E7D2", text_color: "#B7AA9A", link_color: "#E8833A", button_color: "#E8833A", button_text_color: "#120D0A", heading_weight: 600 }),
+    gold: "#E8833A", band: ["#0C0A09", "#2B1A10"], ink: "#F6E7D2", card: "#1B1714", line: "#3A2C22", foot: "#7D7268",
+  },
+} satisfies Record<string, Look>;
+
+type LookKey = keyof typeof LOOKS;
+
+/* ── Building blocks in the premium style ── */
+
+const S = (l: Look, s: Partial<DesignSettings> = {}): DesignSettings => ({ ...DEFAULT_SETTINGS, ...l.s, ...s });
+
+const header = (l: Look, p: Props = {}) => block("header", { color: l.s.heading_color, padding_top: 30, padding_bottom: 18, ...p });
+
+const heading = (l: Look, text: string, eyebrow = "", p: Props = {}) =>
+  block("heading", { text, eyebrow, eyebrow_color: l.gold, align: "center", level: 1, size: 32, padding_top: 30, padding_bottom: 8, ...p });
+
+const sub = (l: Look, text: string, eyebrow = "", p: Props = {}) => heading(l, text, eyebrow, { level: 2, size: 24, padding_top: 24, ...p });
+
+const text = (t: string, p: Props = {}) => block("text", { text: t, align: "center", padding_top: 6, padding_bottom: 10, ...p });
+
+const rule = (l: Look, p: Props = {}) => block("divider", { color: l.gold, thickness: 1, width: 14, style: "solid", padding_top: 14, padding_bottom: 14, ...p });
+
+const cta = (l: Look, label: string, p: Props = {}) =>
+  block("button", { label, url: "https://", radius: 0, size: "lg", align: "center", color: l.s.button_color, text_color: l.s.button_text_color, padding_top: 14, padding_bottom: 28, ...p });
+
+const cards = (l: Look, items: Props[], p: Props = {}) =>
+  block("columns", { card_background: l.card, card_border: l.line, radius: 0, button_radius: 0, items, padding_top: 14, padding_bottom: 18, ...p });
+
+const coupon = (l: Look, p: Props) =>
+  block("offer", { background: l.card, border: l.line, accent: l.gold, code_style: "line", radius: 0, button_radius: 0, text: "", expires: "", button_label: "", button_url: "https://", ...p });
+
+const footer = (l: Look, p: Props = {}) =>
+  block("footer", { color: l.foot, text: "{{account_name}} · Your address here\nYou receive this because you are a customer. Questions? Just reply.", padding_top: 26, padding_bottom: 30, ...p });
+
+
+/** An animated banner in the look's colours, with only the words given. */
+const banner = (l: Look, p: Props) =>
+  block("motion", {
+    effect: "gold", text_animation: "rise", font: "luxe", badge: "", subtitle: "", until: "", link: "https://",
+    color1: l.band[0], color2: l.band[1], text_color: l.ink, accent: l.gold, height: 280, ...p,
+  });
+
+/** A standing hero in the look's colours. */
+const hero = (l: Look, p: Props) =>
+  block("hero", {
+    background: l.band[0], gradient: l.band[1], text_color: l.ink, button_color: l.gold, button_text_color: "#111111",
+    button_radius: 0, button_url: "https://", min_height: 340, title_size: 40, align: "center", ...p,
+  });
+
+type Def = Omit<Starter, "design"> & { look: LookKey; blocks: (l: Look) => Block[]; settings?: Partial<DesignSettings> };
+
+const make = (d: Def): Starter => {
+  const { look, blocks, settings, ...rest } = d;
+  const l = LOOKS[look];
+  return { ...rest, design: () => ({ settings: S(l, settings), blocks: blocks(l) }) };
+};
+
+const PLANS = (cta1 = "Choose"): Props[] => [
+  { badge: "-50%", title: "Europe 20 GB", text: "30 days across 40 countries.", price: "€14", old_price: "€28", button_label: cta1, button_url: "https://" },
+  { badge: "-40%", title: "World 10 GB", text: "30 days in 120 countries.", price: "€27", old_price: "€45", button_label: cta1, button_url: "https://" },
+  { badge: "-30%", title: "USA Unlimited", text: "15 days of unlimited data.", price: "€21", old_price: "€30", button_label: cta1, button_url: "https://" },
+];
+
+/* ── The templates ── */
+
+export const READY_MADE: Starter[] = [
+  /* Sales */
+  make({
+    key: "black_friday", group: "sale", category: "offer", animated: true, look: "noir",
+    subject: "Black Friday, {{first_name|for you}}: up to 50% off every plan",
+    preheader: "The private sale of the year. This weekend only.",
+    blocks: (l) => [
+      header(l),
+      banner(l, { effect: "gold", font: "luxe", badge: "The private sale", title: "Black Friday", subtitle: "Up to 50% off every plan", height: 300 }),
+      heading(l, "Once a year, everything is reduced", "This weekend only"),
+      rule(l),
+      text("Dear {{first_name|traveller}},\n\nFor three days, every plan in every country is offered at its lowest price of the year. Stock up for the journeys ahead before Monday at midnight."),
+      cards(l, PLANS()),
+      coupon(l, { eyebrow: "Your private code", title: "An extra 10% off", code: "BF-GOLD", text: "", expires: "Valid until Monday, 23:59", button_label: "Shop the sale" }),
+      cta(l, "See every offer", { animate: "pulse" }),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "cyber_monday", group: "sale", category: "offer", animated: true, look: "midnight",
+    subject: "Cyber Monday: 40% off, for 24 hours only",
+    preheader: "One day. Every plan. 40% off, applied at checkout.",
+    blocks: (l) => [
+      header(l),
+      banner(l, { effect: "bokeh", font: "modern", text_animation: "pop", badge: "Online only", title: "CYBER MONDAY", subtitle: "40% off. Twenty-four hours.", height: 280 }),
+      heading(l, "Made for people who live online", "Midnight to midnight"),
+      text("Every plan is **40% off** today. No code needed: the price drops in your basket."),
+      banner(l, { effect: "none", text_animation: "none", font: "modern", title: "The offer ends in", color1: l.s.content_background, color2: l.s.content_background, height: 200, until: inDays(1), link: "" }),
+      cta(l, "Unlock 40% off", { animate: "pulse" }),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "last_chance", group: "sale", category: "offer", animated: true, look: "bordeaux",
+    subject: "Last chance, {{first_name|friend}}: your 30% ends tonight",
+    preheader: "The clock is running on your private offer.",
+    blocks: (l) => [
+      header(l),
+      banner(l, { effect: "frame", font: "luxe", text_animation: "none", title: "Your offer ends in", height: 250, until: inDays(2) }),
+      heading(l, "A final reminder, kindly sent", "Last chance"),
+      rule(l),
+      text("Your 30% saving on every plan is still waiting. When the clock reaches zero, prices return to normal."),
+      coupon(l, { eyebrow: "Your private code", title: "30% off", code: "LASTCALL30", expires: "Valid until the countdown ends", button_label: "Use it now", animate: "glow" }),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "flash_sale", group: "sale", category: "offer", animated: true, look: "ivory",
+    subject: "A flash sale, for 48 hours: 25% off",
+    preheader: "Quietly announced. Gone by Sunday night.",
+    blocks: (l) => [
+      header(l),
+      banner(l, { effect: "shine", font: "italic", text_animation: "rise", badge: "48 hours", title: "The Flash Sale", subtitle: "Twenty-five percent off every plan", height: 280 }),
+      heading(l, "Two days. Every destination.", "Now on"),
+      rule(l),
+      text("From today until Sunday at midnight, every plan is a quarter less. Your code is below."),
+      coupon(l, { eyebrow: "Your code", title: "25% off", code: "FLASH25", expires: "Ends Sunday, 23:59", button_label: "Use my code" }),
+      sub(l, "Most chosen this week", "Popular"),
+      cards(l, PLANS("Select").slice(0, 2)),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "private_sale", group: "sale", category: "offer", animated: true, look: "sapphire",
+    subject: "{{first_name|You}}, you're invited to our private sale",
+    preheader: "Members only, for three days. 35% off by invitation.",
+    blocks: (l) => [
+      header(l),
+      banner(l, { effect: "frame", font: "elegant", text_animation: "fade", badge: "By invitation", title: "The Private Sale", subtitle: "Thirty-five percent off for members", height: 290 }),
+      heading(l, "Reserved for our best travellers", "Members only"),
+      rule(l),
+      text("Before anyone else, and for three days only, every plan is **35% off** for you. The doors close on Sunday."),
+      cards(l, PLANS("Reserve")),
+      cta(l, "Enter the private sale"),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "singles_day", group: "sale", category: "offer", animated: true, look: "lacquer",
+    subject: "11.11: eleven hours of our best prices",
     preheader: "The world's biggest shopping day starts now.",
-    design: () => ({
-      settings: S({ background: "#FFF7ED", button_color: "#EA580C", link_color: "#C2410C", heading_color: "#431407", text_color: "#44403C", radius: 18 }),
-      blocks: [
-        block("header"),
-        motion({ effect: "confetti", text_animation: "slide", badge: "Mega sale", title: "11.11", subtitle: "11 hours. Prices you won't see again.", font: "condensed", color1: "#B91C1C", color2: "#F97316", text_color: "#FFFFFF", accent: "#FDE047", height: 270, link: "https://" }),
-        block("text", { text: "From 11:00 to 22:00 today, the best plans are **up to 60% off**. Set a reminder, prices change every hour.", align: "center" }),
-        block("columns", { card_background: "#FFEDD5", items: [
-          { badge: "11:00", title: "Asia 10 GB", price: "€11", old_price: "€25", button_label: "Buy", button_url: "https://" },
-          { badge: "15:00", title: "Europe 20 GB", price: "€15", old_price: "€29", button_label: "Buy", button_url: "https://" },
-          { badge: "19:00", title: "World 5 GB", price: "€11", old_price: "€22", button_label: "Buy", button_url: "https://" },
-        ] }),
-        block("button", { label: "Shop 11.11", url: "https://", size: "lg", radius: 999, animate: "wiggle" }),
-        block("footer"),
-      ],
-    }),
-  },
-  {
-    key: "weekend_deal", group: "sale", category: "offer", animated: false,
-    subject: "This weekend only: 2 plans for the price of 1",
+    blocks: (l) => [
+      header(l, { color: l.s.heading_color }),
+      banner(l, { effect: "gold", font: "modern", text_animation: "pop", badge: "One day only", title: "11.11", subtitle: "Eleven hours. Prices you won't see again.", height: 300 }),
+      heading(l, "Every hour, a new price", "Mega sale"),
+      text("From 11:00 to 22:00 today, our best plans are **up to 60% off**. Prices change every hour, so come back often."),
+      cards(l, [
+        { badge: "11:00", title: "Asia 10 GB", price: "€11", old_price: "€25", button_label: "Buy", button_url: "https://" },
+        { badge: "15:00", title: "Europe 20 GB", price: "€15", old_price: "€29", button_label: "Buy", button_url: "https://" },
+        { badge: "19:00", title: "World 5 GB", price: "€11", old_price: "€22", button_label: "Buy", button_url: "https://" },
+      ]),
+      cta(l, "Shop 11.11", { animate: "wiggle" }),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "weekend_deal", group: "sale", category: "offer", animated: false, look: "emerald",
+    subject: "This weekend: two plans for the price of one",
     preheader: "Bring someone along. Their data is on us.",
-    design: () => ({
-      settings: S({ background: "#ECFDF5", button_color: "#059669", link_color: "#047857", heading_color: "#022C22", text_color: "#334155", radius: 22 }),
-      blocks: [
-        block("header"),
-        block("hero", { eyebrow: "Weekend deal", title: "Buy one,\nget one free", subtitle: "Two eSIMs for two travellers, one price. Friday to Sunday.", button_label: "Claim the deal", button_url: "https://", background: "#064E3B", gradient: "#10B981", min_height: 320, animate: "pop", button_animate: "pulse" }),
-        block("columns", { card_background: "#F0FDF4", items: [
-          { title: "1. Pick a plan", text: "Any country, any size." },
-          { title: "2. Add a second", text: "It's free in your cart." },
-          { title: "3. Share the QR", text: "Send it to your travel buddy." },
-        ] }),
-        block("footer"),
-      ],
-    }),
-  },
+    blocks: (l) => [
+      header(l),
+      hero(l, { eyebrow: "The weekend offer", title: "Buy one,\ngive one", subtitle: "Two eSIMs for two travellers, at one price. Friday to Sunday.", button_label: "Claim the offer", animate: "rise" }),
+      heading(l, "Travel is better together", "How it works"),
+      rule(l),
+      cards(l, [
+        { title: "Choose", text: "Any plan, in any country." },
+        { title: "Add a second", text: "It's free in your basket." },
+        { title: "Share", text: "Send the QR code to your companion." },
+      ]),
+      cta(l, "Start now"),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "end_of_season", group: "sale", category: "offer", animated: false, look: "sand",
+    subject: "End of season: the last plans at their lowest",
+    preheader: "Up to 45% off while the season closes.",
+    blocks: (l) => [
+      header(l),
+      hero(l, { eyebrow: "End of season", title: "The Final Edit", subtitle: "Up to 45% off the season's favourite plans.", button_label: "Discover the edit", animate: "rise" }),
+      heading(l, "Quietly reduced, for a little while", "Up to 45% off"),
+      rule(l),
+      text("As the season turns, we're making room for what comes next. These plans are at their lowest price until the end of the month."),
+      cards(l, PLANS("Select")),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "bundle_offer", group: "sale", category: "offer", animated: true, look: "noir",
+    subject: "The travel bundle: three regions, one price",
+    preheader: "Europe, Asia and the Americas, together for less.",
+    blocks: (l) => [
+      header(l),
+      banner(l, { effect: "shine", font: "luxe", text_animation: "rise", badge: "New bundle", title: "Three regions.\nOne price.", height: 300 }),
+      heading(l, "The Grand Tour bundle", "Save 40%"),
+      rule(l),
+      text("Europe, Asia and the Americas in one purchase, each activated the moment you arrive. Ideal for long journeys and frequent flyers."),
+      coupon(l, { eyebrow: "Bundle price", title: "€59 instead of €99", code: "GRANDTOUR", expires: "While the offer lasts", button_label: "Get the bundle" }),
+      footer(l),
+    ],
+  }),
 
-  /* ── Holidays ── */
-  {
-    key: "christmas", group: "holiday", category: "banner", animated: true,
-    subject: "🎄 A little gift for your holiday trip, {{first_name|friend}}",
-    preheader: "Merry Christmas from all of us. There's a present inside.",
-    design: () => ({
-      settings: S({ background: "#FEF2F2", button_color: "#B91C1C", link_color: "#B91C1C", heading_color: "#14532D", text_color: "#3F3F46", radius: 20, heading_font: "georgia" }),
-      blocks: [
-        block("header"),
-        motion({ effect: "snow", text_animation: "rise", badge: "Season's greetings", title: "Merry Christmas", subtitle: "A gift of data for your holiday trip", font: "script", color1: "#7F1D1D", color2: "#DC2626", text_color: "#FFFFFF", accent: "#FDE68A", height: 270, link: "https://" }),
-        block("text", { text: "Hi {{first_name|there}},\n\nThank you for travelling with us this year. Whether you're flying home or far away, here's **1 GB free** on your next plan.", align: "center" }),
-        block("offer", { eyebrow: "Under the tree", title: "1 GB FREE", text: "Add the code to any plan.", code: "XMAS1GB", expires: "Until 31 December", button_label: "Unwrap my gift", button_url: "https://", background: "#F0FDF4", accent: "#15803D", animate: "wiggle" }),
-        block("footer"),
-      ],
-    }),
-  },
-  {
-    key: "new_year", group: "holiday", category: "banner", animated: true,
-    subject: "✨ Happy New Year! Start 2027 connected",
-    preheader: "New year, new places. 20% off your first trip of the year.",
-    design: () => ({
-      settings: S({ background: "#020617", content_background: "#0F172A", heading_color: "#F8FAFC", text_color: "#CBD5E1", link_color: "#FBBF24", button_color: "#FBBF24", button_text_color: "#0F172A", radius: 18, heading_font: "georgia" }),
-      blocks: [
-        block("header", { color: "#F8FAFC" }),
-        motion({ effect: "fireworks", text_animation: "pop", title: "Happy New Year", subtitle: "Start the year connected", font: "serif", color1: "#020617", color2: "#312E81", text_color: "#FFFFFF", accent: "#FBBF24", height: 270, link: "https://" }),
-        block("heading", { text: "Where are you going this year?", align: "center", color: "#F8FAFC" }),
-        block("text", { text: "Plan your first trip of the year with **20% off** any plan. Our gift to start the year right.", align: "center", color: "#CBD5E1" }),
-        block("offer", { eyebrow: "New year code", title: "20% OFF", code: "HELLO2027", expires: "Until 15 January", button_label: "Plan my trip", button_url: "https://", background: "#1E1B4B", accent: "#FBBF24", animate: "glow" }),
-        block("footer"),
-      ],
-    }),
-  },
-  {
-    key: "valentines", group: "holiday", category: "offer", animated: true,
-    subject: "💘 Travel together: 2 eSIMs, 1 price",
-    preheader: "For Valentine's Day, your plus-one's data is on us.",
-    design: () => ({
-      settings: S({ background: "#FFF1F2", button_color: "#DB2777", link_color: "#BE185D", heading_color: "#500724", text_color: "#3F3F46", radius: 24 }),
-      blocks: [
-        block("header"),
-        motion({ effect: "hearts", text_animation: "pop", title: "Love to travel", subtitle: "Two eSIMs, one price", font: "script", color1: "#BE185D", color2: "#F472B6", text_color: "#FFFFFF", accent: "#FFE4E6", height: 260, link: "https://" }),
-        block("text", { text: "Planning a romantic getaway? Buy any plan this week and get a **second one free** for your favourite travel partner.", align: "center" }),
-        block("button", { label: "Get our two eSIMs", url: "https://", size: "lg", radius: 999, animate: "pulse" }),
-        block("footer"),
-      ],
-    }),
-  },
-  {
-    key: "summer", group: "holiday", category: "offer", animated: true,
-    subject: "☀️ Summer sale: Europe 10 GB for €19",
-    preheader: "Sun, sea and signal. Deals for every beach.",
-    design: () => ({
-      settings: S({ background: "#ECFEFF", button_color: "#0891B2", link_color: "#0E7490", heading_color: "#083344", text_color: "#334155", radius: 22 }),
-      blocks: [
-        block("header"),
-        motion({ effect: "bubbles", text_animation: "rise", badge: "Summer 2027", title: "SUMMER SALE", subtitle: "Europe 10 GB for €19", font: "condensed", color1: "#0369A1", color2: "#22D3EE", text_color: "#FFFFFF", accent: "#FDE047", height: 260, link: "https://" }),
-        block("heading", { text: "Top beach destinations", align: "center" }),
-        block("columns", { card_background: "#F0F9FF", items: [
-          { badge: "Hot", title: "Greece", text: "10 GB · 30 days", price: "€15", button_label: "Buy", button_url: "https://" },
-          { title: "Spain", text: "10 GB · 30 days", price: "€15", button_label: "Buy", button_url: "https://" },
-          { title: "Thailand", text: "10 GB · 30 days", price: "€18", button_label: "Buy", button_url: "https://" },
-        ] }),
-        block("button", { label: "See every summer deal", url: "https://", radius: 999 }),
-        block("footer"),
-      ],
-    }),
-  },
-  {
-    key: "diwali", group: "holiday", category: "banner", animated: true,
-    subject: "🪔 Happy Diwali! Light up your trip with 20% off",
-    preheader: "Celebrate the festival of lights with family near and far.",
-    design: () => ({
-      settings: S({ background: "#FFFBEB", button_color: "#D97706", link_color: "#B45309", heading_color: "#431407", text_color: "#44403C", radius: 20, heading_font: "georgia" }),
-      blocks: [
-        block("header"),
-        motion({ effect: "sparkle", text_animation: "rise", badge: "Festival of lights", title: "Happy Diwali", subtitle: "Stay close to the ones you love", font: "serif", color1: "#4C1D95", color2: "#C2410C", text_color: "#FEF3C7", accent: "#FBBF24", height: 260, link: "https://" }),
-        block("text", { text: "Travelling home for the celebrations? Call, share and video-chat with family without roaming bills. **20% off** all Asia plans this week.", align: "center" }),
-        block("offer", { eyebrow: "Festive code", title: "20% OFF", code: "DIWALI20", expires: "Valid for 7 days", button_label: "Shop Asia plans", button_url: "https://", background: "#FEF3C7", accent: "#C2410C", animate: "glow" }),
-        block("footer"),
-      ],
-    }),
-  },
-  {
-    key: "spring", group: "holiday", category: "offer", animated: true,
-    subject: "🌸 Spring is here: fresh deals for fresh trips",
-    preheader: "15% off every plan to welcome the new season.",
-    design: () => ({
-      settings: S({ background: "#F7FEE7", button_color: "#65A30D", link_color: "#4D7C0F", heading_color: "#1A2E05", text_color: "#3F3F46", radius: 22 }),
-      blocks: [
-        block("header"),
-        motion({ effect: "sparkle", text_animation: "slide", title: "Spring Sale", subtitle: "15% off every plan", font: "script", color1: "#15803D", color2: "#A3E635", text_color: "#FFFFFF", accent: "#FDF2F8", height: 240, link: "https://" }),
-        block("text", { text: "Longer days, cheaper data. Use code **SPRING15** on any plan until the end of the month.", align: "center" }),
-        block("button", { label: "Plan a spring trip", url: "https://", radius: 999, animate: "wiggle" }),
-        block("footer"),
-      ],
-    }),
-  },
+  /* Holidays */
+  make({
+    key: "christmas", group: "holiday", category: "offer", animated: true, look: "frost",
+    subject: "A gift for the season, {{first_name|dear friend}}",
+    preheader: "20% off for your holiday travels, with our warmest wishes.",
+    blocks: (l) => [
+      header(l),
+      banner(l, { effect: "snow", font: "italic", text_animation: "fade", badge: "Season's greetings", title: "Merry Christmas", subtitle: "With our warmest wishes", height: 300 }),
+      heading(l, "Home for the holidays, connected", "A gift for you"),
+      rule(l),
+      text("Wherever the season takes you, stay close to the people who matter. Enjoy **20% off** every plan until the 26th."),
+      coupon(l, { eyebrow: "Your gift code", title: "20% off", code: "NOEL20", expires: "Valid until 26 December", button_label: "Unwrap my gift", animate: "glow" }),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "new_year", group: "holiday", category: "offer", animated: true, look: "sapphire",
+    subject: "A new year awaits: begin it connected",
+    preheader: "Fresh plans and 25% off to welcome the new year.",
+    blocks: (l) => [
+      header(l),
+      banner(l, { effect: "bokeh", font: "italic", text_animation: "fade", title: "A New Year\nawaits", subtitle: "Begin it beautifully connected", color1: "#0B1026", color2: "#2A1B4A", accent: "#E8C27A", height: 300 }),
+      heading(l, "New journeys, new horizons", "Happy New Year"),
+      rule(l),
+      text("Thank you for travelling with us this year. To welcome the next, every plan is **25% off** until the 7th of January."),
+      coupon(l, { eyebrow: "Your code", title: "25% off", code: "NEWYEAR25", expires: "Valid until 7 January", button_label: "Plan my first trip" }),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "valentines", group: "holiday", category: "offer", animated: true, look: "blush",
+    subject: "For two: one price, from our hearts",
+    preheader: "Two eSIMs for the price of one this Valentine's.",
+    blocks: (l) => [
+      header(l),
+      banner(l, { effect: "hearts", font: "italic", text_animation: "rise", title: "Love to travel", subtitle: "Two eSIMs, one price", height: 280 }),
+      heading(l, "Made for journeys à deux", "Valentine's Day"),
+      rule(l),
+      text("Planning a getaway together? Until the 15th, the second plan is on us. Because the best views are shared."),
+      coupon(l, { eyebrow: "Code for two", title: "2 for 1", code: "AMOUR", expires: "Valid until 15 February", button_label: "Plan our trip" }),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "spring", group: "holiday", category: "offer", animated: true, look: "sage",
+    subject: "Spring has arrived: 20% off fresh adventures",
+    preheader: "Longer days, lighter bags, lower prices.",
+    blocks: (l) => [
+      header(l),
+      banner(l, { effect: "sparkle", font: "elegant", text_animation: "rise", badge: "New season", title: "Spring Awakening", subtitle: "Twenty percent off the season's journeys", height: 280 }),
+      heading(l, "Where will spring take you?", "The spring edit"),
+      rule(l),
+      cards(l, [
+        { title: "Kyoto", text: "Cherry blossoms. Japan 10 GB.", price: "€16", old_price: "€20", button_label: "Choose", button_url: "https://" },
+        { title: "Amsterdam", text: "Tulip season. Europe 10 GB.", price: "€12", old_price: "€15", button_label: "Choose", button_url: "https://" },
+        { title: "Marrakech", text: "Warm evenings. Morocco 5 GB.", price: "€9", old_price: "€11", button_label: "Choose", button_url: "https://" },
+      ]),
+      cta(l, "Explore spring plans"),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "summer", group: "holiday", category: "offer", animated: true, look: "riviera",
+    subject: "The summer edit: 30% off coastal escapes",
+    preheader: "Sun, sea and seamless data along every coast.",
+    blocks: (l) => [
+      header(l),
+      banner(l, { effect: "shine", font: "luxe", text_animation: "rise", badge: "The summer edit", title: "Summer on the Coast", subtitle: "Thirty percent off seaside plans", height: 290 }),
+      heading(l, "From the Riviera to the Aegean", "Coastal escapes"),
+      rule(l),
+      cards(l, [
+        { title: "Côte d'Azur", text: "France 10 GB, 30 days.", price: "€11", old_price: "€16", button_label: "Choose", button_url: "https://" },
+        { title: "Amalfi", text: "Italy 10 GB, 30 days.", price: "€11", old_price: "€16", button_label: "Choose", button_url: "https://" },
+        { title: "Santorini", text: "Greece 10 GB, 30 days.", price: "€12", old_price: "€17", button_label: "Choose", button_url: "https://" },
+      ]),
+      cta(l, "See all summer plans"),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "diwali", group: "holiday", category: "offer", animated: true, look: "saffron",
+    subject: "Happy Diwali: light up your journeys with 21% off",
+    preheader: "Wishing you light, joy and good travels.",
+    blocks: (l) => [
+      header(l),
+      banner(l, { effect: "gold", font: "elegant", text_animation: "fade", badge: "Festival of lights", title: "Happy Diwali", subtitle: "May your journeys be bright", height: 300 }),
+      heading(l, "Light, joy and the people you love", "Season of light"),
+      rule(l),
+      text("Celebrate with family near and far. Enjoy **21% off** every plan throughout the festival."),
+      coupon(l, { eyebrow: "Festival code", title: "21% off", code: "DIWALI21", expires: "Valid for five days", button_label: "Celebrate now", animate: "glow" }),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "eid", group: "holiday", category: "offer", animated: true, look: "emerald",
+    subject: "Eid Mubarak, {{first_name|dear friend}}",
+    preheader: "Blessings to you and yours, with a gift for your travels.",
+    blocks: (l) => [
+      header(l),
+      banner(l, { effect: "sparkle", font: "elegant", text_animation: "fade", title: "Eid Mubarak", subtitle: "Peace, joy and safe travels", height: 290 }),
+      heading(l, "Closer to the ones you love", "With our blessings"),
+      rule(l),
+      text("May this Eid bring you peace and happiness. As a gift, enjoy **20% off** every plan for your visits home."),
+      coupon(l, { eyebrow: "Your gift", title: "20% off", code: "EID20", expires: "Valid for one week", button_label: "Plan my visit" }),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "lunar_new_year", group: "holiday", category: "offer", animated: true, look: "lacquer",
+    subject: "Happy Lunar New Year: prosperity and 18% off",
+    preheader: "Welcoming the new year with good fortune for your travels.",
+    blocks: (l) => [
+      header(l),
+      banner(l, { effect: "gold", font: "luxe", text_animation: "rise", badge: "Good fortune", title: "Lunar New Year", subtitle: "Prosperity for the year ahead", height: 300 }),
+      heading(l, "A lucky start to the new year", "Happy New Year"),
+      rule(l),
+      text("Celebrate reunions and new beginnings. Enjoy **18% off** every Asia plan, a lucky number for a lucky year."),
+      coupon(l, { eyebrow: "Lucky code", title: "18% off", code: "FORTUNE18", expires: "Valid for fifteen days", button_label: "Shop Asia plans" }),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "halloween", group: "holiday", category: "offer", animated: true, look: "pumpkin",
+    subject: "A treat, not a trick: 31% off tonight",
+    preheader: "Our Halloween offer disappears at midnight.",
+    blocks: (l) => [
+      header(l),
+      banner(l, { effect: "bokeh", font: "modern", text_animation: "pop", badge: "Tonight only", title: "HALLOWEEN", subtitle: "A treat for you: 31% off", height: 280 }),
+      heading(l, "All treats, no tricks", "October 31st"),
+      text("For one night, every plan is **31% off**. The offer vanishes at midnight."),
+      coupon(l, { eyebrow: "Treat code", title: "31% off", code: "TREAT31", expires: "Until midnight", button_label: "Claim my treat", animate: "wiggle" }),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "mothers_day", group: "holiday", category: "offer", animated: false, look: "blush",
+    subject: "For the one who taught you to explore",
+    preheader: "Gift a plan for Mother's Day, beautifully delivered.",
+    blocks: (l) => [
+      header(l),
+      hero(l, { eyebrow: "Mother's Day", title: "For the one who\ntaught you to explore", subtitle: "Send a travel plan as a gift, with a personal note.", button_label: "Send a gift", animate: "rise" }),
+      heading(l, "A gift that travels with her", "Thoughtful gifts"),
+      rule(l),
+      text("Choose a plan, add a message, and we'll deliver it on the day. She'll activate it whenever her next journey begins."),
+      cta(l, "Choose a gift plan"),
+      footer(l),
+    ],
+  }),
 
-  /* ── Customer moments ── */
-  {
-    key: "welcome", group: "customer", category: "other", animated: true,
-    subject: "Welcome aboard, {{first_name|traveller}}! Here's 15% off",
-    preheader: "Thanks for joining. Your first-trip discount is inside.",
-    design: () => ({
-      settings: S({ background: "#F0F9FF", button_color: "#0284C7", link_color: "#0369A1", heading_color: "#0C4A6E", text_color: "#334155", radius: 20 }),
-      blocks: [
-        block("header"),
-        motion({ effect: "confetti", text_animation: "pop", title: "Welcome aboard!", subtitle: "Here's 15% off your first plan", font: "bold", color1: "#0C4A6E", color2: "#06B6D4", text_color: "#FFFFFF", accent: "#FDE047", height: 240, link: "https://" }),
-        block("text", { text: "Hi {{first_name|there}},\n\nGreat to have you with us. With one eSIM you get data in **190+ countries**, set up in minutes, no roaming bills.", align: "center" }),
-        block("columns", { card_background: "#E0F2FE", items: [
-          { badge: "1", title: "Choose", text: "Pick where you're going." },
-          { badge: "2", title: "Scan", text: "Scan the QR code at home." },
-          { badge: "3", title: "Land", text: "Switch it on. You're online." },
-        ] }),
-        block("offer", { eyebrow: "Welcome gift", title: "15% OFF", text: "Your first plan, any destination.", code: "WELCOME15", expires: "Valid for 30 days", button_label: "Choose my plan", button_url: "https://", background: "#FFFFFF", accent: "#0284C7", animate: "pulse" }),
-        block("footer"),
-      ],
-    }),
-  },
-  {
-    key: "birthday", group: "customer", category: "other", animated: true,
-    subject: "🎂 Happy birthday, {{first_name|friend}}! A gift for you",
-    preheader: "Celebrate somewhere new. Your birthday data is on us.",
-    design: () => ({
-      settings: S({ background: "#FAF5FF", button_color: "#9333EA", link_color: "#7E22CE", heading_color: "#3B0764", text_color: "#3F3F46", radius: 24 }),
-      blocks: [
-        block("header"),
-        motion({ effect: "confetti", text_animation: "pop", badge: "It's your day", title: "Happy Birthday!", subtitle: "Celebrate somewhere new", font: "script", color1: "#7E22CE", color2: "#EC4899", text_color: "#FFFFFF", accent: "#FDE047", height: 250, link: "https://" }),
-        block("heading", { text: "Happy birthday, {{first_name|friend}} 🎉", align: "center" }),
-        block("text", { text: "To celebrate, here's **3 GB free** on any plan. Treat yourself to a trip.", align: "center" }),
-        block("offer", { eyebrow: "Birthday present", title: "3 GB FREE", code: "BDAY3GB", expires: "Valid for 14 days", button_label: "Claim my gift", button_url: "https://", background: "#FDF4FF", accent: "#9333EA", animate: "wiggle" }),
-        block("footer"),
-      ],
-    }),
-  },
-  {
-    key: "vip", group: "customer", category: "offer", animated: true,
-    subject: "You're a VIP, {{first_name|friend}}. Members-only prices inside",
-    preheader: "30% off for our most loyal travellers.",
-    design: () => ({
-      settings: S({ background: "#0C0A09", content_background: "#1C1917", heading_color: "#FDE68A", text_color: "#D6D3D1", link_color: "#FBBF24", button_color: "#FBBF24", button_text_color: "#1C1917", radius: 14, font: "georgia", heading_font: "georgia" }),
-      blocks: [
-        block("header", { color: "#FDE68A" }),
-        motion({ effect: "shine", text_animation: "rise", badge: "Members only", title: "VIP ACCESS", subtitle: "30% off, just for you", font: "serif", color1: "#1C1917", color2: "#44403C", text_color: "#FDE68A", accent: "#FBBF24", height: 240, link: "https://" }),
-        block("text", { text: "Dear {{first_name|traveller}},\n\nYou've been with us on many trips. As a thank-you, you get **members-only prices** and priority support, always.", align: "center", color: "#D6D3D1" }),
-        block("divider", { color: "#57534E", width: 30 }),
-        block("offer", { eyebrow: "Your VIP code", title: "30% OFF", code: "VIP30", expires: "No expiry for members", button_label: "Shop as a VIP", button_url: "https://", background: "#292524", accent: "#FBBF24", animate: "glow" }),
-        block("footer"),
-      ],
-    }),
-  },
-  {
-    key: "winback", group: "customer", category: "offer", animated: false,
-    subject: "We miss you, {{first_name|friend}}. Come back for 20% off",
-    preheader: "It's been a while. Here's a reason to travel again.",
-    design: () => ({
-      settings: S({ background: "#F5F3FF", button_color: "#7C3AED", link_color: "#6D28D9", heading_color: "#2E1065", text_color: "#3F3F46", radius: 20 }),
-      blocks: [
-        block("header"),
-        block("hero", { eyebrow: "It's been a while", title: "We miss you,\n{{first_name|friend}}", subtitle: "Your next adventure is waiting. Come back for 20% off.", button_label: "Come back for 20% off", button_url: "https://", background: "#2E1065", gradient: "#8B5CF6", min_height: 320, animate: "rise", button_animate: "pulse" }),
-        block("text", { text: "Since your last trip we've added **30 new countries**, faster 5G networks and top-ups in one tap.", align: "center" }),
-        block("offer", { eyebrow: "Welcome back", title: "20% OFF", code: "COMEBACK20", expires: "Valid for 14 days", background: "#EDE9FE", accent: "#7C3AED" }),
-        block("footer"),
-      ],
-    }),
-  },
-  {
-    key: "refer", group: "customer", category: "other", animated: false,
-    subject: "Give 5 GB, get 5 GB 🎁",
-    preheader: "Share your link. You both get free data.",
-    design: () => ({
-      settings: S({ background: "#FFFBEB", button_color: "#F59E0B", button_text_color: "#1C1917", link_color: "#B45309", heading_color: "#422006", text_color: "#44403C", radius: 22 }),
-      blocks: [
-        block("header"),
-        block("hero", { eyebrow: "Refer a friend", title: "Give 5 GB,\nget 5 GB", subtitle: "Share your link with a friend. When they buy, you both get 5 GB free.", button_label: "Share my link", button_url: "https://", background: "#78350F", gradient: "#F59E0B", min_height: 320, animate: "pop", button_animate: "wiggle" }),
-        block("columns", { card_background: "#FEF3C7", items: [
-          { badge: "Share", title: "Send your link", text: "By message, email or social." },
-          { badge: "Buy", title: "They get a plan", text: "Plus 5 GB extra, free." },
-          { badge: "Enjoy", title: "You get 5 GB", text: "Added to your next plan." },
-        ] }),
-        block("footer"),
-      ],
-    }),
-  },
-  {
-    key: "low_data", group: "customer", category: "announcement", animated: false,
-    subject: "Running low on data, {{first_name|friend}}?",
-    preheader: "Top up in one tap and keep browsing.",
-    design: () => ({
-      settings: S({ background: "#F8FAFC", button_color: "#2563EB", link_color: "#2563EB", heading_color: "#0F172A", text_color: "#334155", radius: 16 }),
-      blocks: [
-        block("header", { align: "left" }),
-        block("heading", { text: "Your data is almost gone", level: 1 }),
-        block("text", { text: "Hi {{first_name|there}},\n\nYou've used **90%** of your plan. Top up now so you don't lose your connection halfway through your trip." }),
-        block("button", { label: "Top up now", url: "https://", align: "left", size: "lg", animate: "pulse" }),
-        block("columns", { card_background: "#EFF6FF", items: [
-          { title: "1 GB", price: "€5", button_label: "Add", button_url: "https://" },
-          { title: "3 GB", price: "€12", button_label: "Add", button_url: "https://" },
-          { badge: "Best value", title: "10 GB", price: "€29", button_label: "Add", button_url: "https://" },
-        ] }),
-        block("footer"),
-      ],
-    }),
-  },
+  /* Customer moments */
+  make({
+    key: "welcome", group: "customer", category: "offer", animated: true, look: "ivory",
+    subject: "Welcome, {{first_name|traveller}}. A gift to begin.",
+    preheader: "15% off your first plan, and everything you need to know.",
+    blocks: (l) => [
+      header(l),
+      banner(l, { effect: "frame", font: "elegant", text_animation: "fade", title: "Welcome", subtitle: "We're delighted you're here", height: 260 }),
+      heading(l, "Your journey begins here", "Getting started"),
+      rule(l),
+      cards(l, [
+        { title: "I. Choose", text: "Pick a plan for where you're going." },
+        { title: "II. Scan", text: "Install with one QR code." },
+        { title: "III. Arrive", text: "You're online the moment you land." },
+      ]),
+      coupon(l, { eyebrow: "A welcome gift", title: "15% off", code: "WELCOME15", expires: "On your first plan", button_label: "Choose my first plan" }),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "birthday", group: "customer", category: "offer", animated: true, look: "blush",
+    subject: "Happy birthday, {{first_name|friend}}: a gift from us",
+    preheader: "3 GB of free data to celebrate your day.",
+    blocks: (l) => [
+      header(l),
+      banner(l, { effect: "confetti", font: "italic", text_animation: "pop", title: "Happy Birthday", subtitle: "A little gift, with love", height: 280 }),
+      heading(l, "3 GB, on us", "To celebrate you"),
+      rule(l),
+      text("Wherever you celebrate this year, we've added **3 GB of free data** to your account. It's yours for the next 30 days."),
+      cta(l, "Claim my gift", { animate: "pulse" }),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "vip", group: "customer", category: "offer", animated: true, look: "noir",
+    subject: "{{first_name|You}}, welcome to the Members' Edit",
+    preheader: "30% off every plan, reserved for our members.",
+    blocks: (l) => [
+      header(l),
+      banner(l, { effect: "shine", font: "luxe", text_animation: "rise", badge: "VIP", title: "The Members' Edit", subtitle: "Thirty percent off, by invitation", height: 280 }),
+      heading(l, "Thank you for travelling with us", "Members only"),
+      rule(l),
+      text("As one of our most loyal travellers, you now enjoy **30% off** every plan, priority support and early access to new destinations."),
+      coupon(l, { eyebrow: "Your member code", title: "30% off", code: "MEMBER30", expires: "Renews every month", button_label: "Use my privilege" }),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "winback", group: "customer", category: "offer", animated: false, look: "sand",
+    subject: "We've missed you, {{first_name|traveller}}",
+    preheader: "Here's 25% off to welcome you back.",
+    blocks: (l) => [
+      header(l),
+      hero(l, { eyebrow: "It's been a while", title: "We've missed you", subtitle: "Come back to effortless travel, with 25% off your next plan.", button_label: "Welcome me back", animate: "rise" }),
+      heading(l, "A few things have changed", "What's new"),
+      rule(l),
+      text("40 new destinations\nPlans that renew themselves\nSupport in your language, day and night"),
+      coupon(l, { eyebrow: "Welcome back", title: "25% off", code: "MISSYOU25", expires: "Valid for 14 days", button_label: "Choose a plan" }),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "refer", group: "customer", category: "offer", animated: false, look: "emerald",
+    subject: "Give 5 GB, get 5 GB",
+    preheader: "Share your link: you and your friends both receive free data.",
+    blocks: (l) => [
+      header(l),
+      hero(l, { eyebrow: "Invite friends", title: "Give 5 GB.\nGet 5 GB.", subtitle: "Every friend who joins with your link receives 5 GB, and so do you.", button_label: "Share my link", animate: "rise" }),
+      heading(l, "Good travel is meant to be shared", "How it works"),
+      rule(l),
+      cards(l, [
+        { title: "Share", text: "Send your personal link." },
+        { title: "They join", text: "Your friend buys any plan." },
+        { title: "You both gain", text: "5 GB lands in both accounts." },
+      ]),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "low_data", group: "customer", category: "announcement", animated: false, look: "sapphire",
+    subject: "{{first_name|Traveller}}, your data is running low",
+    preheader: "Top up in a moment and stay connected.",
+    blocks: (l) => [
+      header(l),
+      heading(l, "Your data is almost gone", "A gentle reminder", { size: 34, padding_top: 36 }),
+      rule(l),
+      text("You've used **90%** of your plan. Top up now so your connection continues without interruption."),
+      cards(l, [
+        { title: "1 GB", price: "€5", button_label: "Add", button_url: "https://" },
+        { title: "3 GB", price: "€12", button_label: "Add", button_url: "https://" },
+        { badge: "Best value", title: "10 GB", price: "€29", button_label: "Add", button_url: "https://" },
+      ]),
+      cta(l, "Top up now"),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "anniversary", group: "customer", category: "offer", animated: true, look: "bordeaux",
+    subject: "One year together, {{first_name|friend}}",
+    preheader: "Thank you for a year of journeys. Here's a gift.",
+    blocks: (l) => [
+      header(l),
+      banner(l, { effect: "bokeh", font: "italic", text_animation: "fade", badge: "One year", title: "Happy Anniversary", subtitle: "Thank you for a year of journeys", height: 280 }),
+      heading(l, "A year of journeys, together", "With gratitude"),
+      rule(l),
+      text("A year ago you took your first trip with us. To celebrate, here is **20% off** your next plan."),
+      coupon(l, { eyebrow: "Anniversary gift", title: "20% off", code: "ONEYEAR20", expires: "Valid for 30 days", button_label: "Plan my next trip" }),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "feedback", group: "customer", category: "other", animated: false, look: "ivory",
+    subject: "How was your trip, {{first_name|traveller}}?",
+    preheader: "Two minutes of your time, and 10% off as our thanks.",
+    blocks: (l) => [
+      header(l),
+      heading(l, "How was your journey?", "Your opinion matters", { size: 36, padding_top: 40 }),
+      rule(l),
+      text("We hope your connection was as smooth as the trip itself. Would you tell us about it? It takes two minutes, and every answer helps us improve."),
+      cta(l, "Share my thoughts"),
+      coupon(l, { eyebrow: "As our thanks", title: "10% off", code: "THANKYOU10", expires: "Sent after your answer", button_label: "" }),
+      footer(l),
+    ],
+  }),
+
+  /* Basics */
+  make({
+    key: "blank", group: "basic", category: "newsletter", animated: false, look: "ivory",
+    subject: "", preheader: "",
+    blocks: (l) => [header(l), text("Dear {{first_name|traveller}},\n\nWrite your message here.", { align: "left" }), footer(l)],
+  }),
+  make({
+    key: "launch", group: "basic", category: "launch", animated: false, look: "midnight",
+    subject: "Introducing the World plan",
+    preheader: "120 countries, one eSIM, no roaming fees.",
+    blocks: (l) => [
+      header(l),
+      hero(l, { eyebrow: "Just launched", title: "One eSIM.\nThe whole world.", subtitle: "Data in 120 countries from the moment you land.", button_label: "Discover the World plan", button_color: "#FFFFFF", button_text_color: "#0A0A14", animate: "rise" }),
+      heading(l, "Why travellers choose it", "Introducing"),
+      cards(l, [
+        { title: "120 countries", text: "One plan for every stop." },
+        { title: "Instant setup", text: "Install by QR in a minute." },
+        { title: "No surprises", text: "One price, no roaming bills." },
+      ]),
+      cta(l, "Get the World plan"),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "newsletter", group: "basic", category: "newsletter", animated: false, look: "ivory",
+    subject: "The Journal: where to go this month",
+    preheader: "Destinations, travel notes and a few good ideas.",
+    blocks: (l) => [
+      header(l),
+      heading(l, "The Journal", "Issue no. 12", { size: 44, padding_top: 36 }),
+      rule(l),
+      text("Each month, a few places worth the journey, notes from our travellers and the small things that make a trip easier."),
+      sub(l, "Three places for this month", "Destinations"),
+      cards(l, [
+        { title: "Lisbon", text: "Light, tiles and long lunches." },
+        { title: "Seoul", text: "Night markets and quiet temples." },
+        { title: "Mexico City", text: "Colour, food and history." },
+      ]),
+      sub(l, "Travel note", "From our travellers"),
+      text("*\"I landed in Tokyo, turned on my phone and was on the train map before passport control.\"* Maria, Madrid"),
+      cta(l, "Read more"),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "announcement", group: "basic", category: "announcement", animated: false, look: "sand",
+    subject: "An update about your service",
+    preheader: "What's changing, and what it means for you.",
+    blocks: (l) => [
+      header(l),
+      heading(l, "An update about your service", "Notice", { size: 32, padding_top: 36 }),
+      rule(l),
+      text("Dear {{first_name|customer}},\n\nWe're writing to let you know about a change to your service. Here is what you need to know.", { align: "left" }),
+      text("- **What changes:** describe the change\n- **When:** the date it takes effect\n- **What to do:** nothing, or the step to take", { align: "left" }),
+      cta(l, "Learn more", { align: "left" }),
+      footer(l),
+    ],
+  }),
+  make({
+    key: "banner", group: "basic", category: "banner", animated: true, look: "noir",
+    subject: "Something new has arrived",
+    preheader: "One message, beautifully told.",
+    blocks: (l) => [
+      header(l),
+      banner(l, { effect: "gold", font: "luxe", text_animation: "rise", badge: "New", title: "Something new\nhas arrived", subtitle: "Discover it first", height: 340 }),
+      cta(l, "Discover"),
+      footer(l),
+    ],
+  }),
 ];
 
 export const STARTER_GROUPS: StarterGroup[] = ["sale", "holiday", "customer", "basic"];
 
-/** Every ready-made design: the marketing ones first, then the basics. */
-export const ALL_STARTERS: Starter[] = [
-  ...NEW_STARTERS,
-  ...STARTERS.map((s) => ({ ...s, group: "basic" as const, animated: false })),
-];
+/** Every ready-made design, grouped: sales, holidays, customer moments, then the basics. */
+export const ALL_STARTERS: Starter[] = READY_MADE;

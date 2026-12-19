@@ -142,3 +142,52 @@ def test_picture_address_serves_and_keeps_the_gif(client: TestClient, admin: Ses
     assert not r.json()["problems"]
     page = acme.post(f"{API}/templates/preview", json={"design": d, "subject": "BF"}).json()["html"]
     assert "http://testserver/api/v1/c/m.gif?fx=confetti" in page
+
+
+@pytest.mark.parametrize("face", ["luxe", "italic", "elegant", "modern", "serif"])
+def test_premium_lettering_draws_spaced_caps_and_a_fine_badge(face: str) -> None:
+    spec = motion.MotionSpec(
+        fx="gold", ta="rise", t="Black Friday", s="Up to 50% off", b="Private sale", f=face, h=260
+    )
+    img = _gif(motion.render(spec))
+    assert img.size == (600, 260) and img.n_frames > 1
+    still = motion.MotionSpec(fx="none", ta="none", t="Ends in", f=face, u="2026-11-27T23:59")
+    assert _gif(motion.render(still, datetime(2026, 11, 20, tzinfo=UTC))).n_frames == 60
+
+
+def test_premium_design_uses_web_fonts_and_fine_styles() -> None:
+    design = cr.Design.model_validate(
+        {
+            "settings": {
+                "font": "montserrat",
+                "heading_font": "playfair-display",
+                "heading_weight": 500,
+                "heading_spacing": 1,
+                "button_caps": True,
+            },
+            "blocks": [
+                {"id": "h", "type": "heading", "props": {"text": "Hi", "eyebrow": "Members only"}},
+                {
+                    "id": "o",
+                    "type": "offer",
+                    "props": {"code": "GOLD", "code_style": "line", "border": "#E3D6C1"},
+                },
+                {
+                    "id": "c",
+                    "type": "columns",
+                    "props": {"card_border": "#3A3226", "items": [{"title": "A"}]},
+                },
+                {"id": "b", "type": "button", "props": {"url": "https://x.example"}},
+            ],
+        }
+    )
+    html = cr.render(design, subject="x").html
+    assert "fonts.googleapis.com/css2?family=Playfair+Display" in html
+    assert "family=Montserrat" in html
+    assert "'Playfair Display'" in html and "font-weight:500;letter-spacing:1px" in html
+    assert ">Members only</div>" in html
+    assert "border:1px solid #E3D6C1" in html and "letter-spacing:6px" in html
+    assert "dashed" not in html and "border:1px solid #3A3226" in html
+    assert "text-transform:uppercase" in html
+    with pytest.raises(ValueError):
+        cr.Design.model_validate({"settings": {"font": "comic-sans"}})

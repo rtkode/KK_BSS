@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, call } from "@/api/client";
 import { useMe } from "@/app/queries";
+import { FONTS as APP_FONTS, loadFont } from "@/app/fonts";
 import { getLanguage, useT } from "@/i18n";
 import { translateText } from "@/i18n/core";
 import { Alert, Badge, Button, Modal, Spinner, cx, fmtDate } from "@/ui";
@@ -17,7 +18,7 @@ import {
   BLOCK_GROUPS, CATEGORIES, THEMES, block, newId, statusTone, useAssets, useCampaignsChanged, useTemplate, type TemplateOut,
 } from "./campaigns";
 import {
-  ANIM_CSS, DEFAULT_SETTINGS, FONTS, MERGE_TAGS, MOTION_EFFECTS, MOTION_FONTS, MOTION_TEXT, SAMPLE_VALUES, SOCIAL_NETWORKS, blockHtml, safeUrl,
+  ANIM_CSS, DEFAULT_SETTINGS, FONTS, WEB_FONTS, fontStack, MERGE_TAGS, MOTION_EFFECTS, MOTION_FONTS, MOTION_TEXT, SAMPLE_VALUES, SOCIAL_NETWORKS, blockHtml, safeUrl,
   type Block, type BlockType, type Design,
   type DesignSettings, type Props,
 } from "./render";
@@ -385,15 +386,38 @@ function StylePanel({ s, onChange, onTheme, disabled }: { s: DesignSettings; onC
       <ColorF label={t("campaigns.style.linkColor")} value={s.link_color} onChange={(v) => onChange({ link_color: v })} />
       <ColorF label={t("campaigns.style.buttonColor")} value={s.button_color} onChange={(v) => onChange({ button_color: v })} />
       <ColorF label={t("campaigns.style.buttonText")} value={s.button_text_color} onChange={(v) => onChange({ button_text_color: v })} />
-      <SelectF label={t("campaigns.style.font")} value={s.font} onChange={(v) => onChange({ font: v })} options={Object.entries(FONTS).map(([k, [n]]) => [k, n])} />
-      <SelectF label={t("campaigns.style.headingFont")} value={s.heading_font ?? ""} onChange={(v) => onChange({ heading_font: v || null })}
-        options={[["", t("campaigns.style.sameFont")], ...Object.entries(FONTS).map(([k, [n]]) => [k, n] as [string, string])]} />
+      <FontF label={t("campaigns.style.font")} value={s.font} onChange={(v) => onChange({ font: v || "system" })} />
+      <FontF label={t("campaigns.style.headingFont")} value={s.heading_font ?? ""} onChange={(v) => onChange({ heading_font: v || null })} same={t("campaigns.style.sameFont")} />
+      <RangeF label={t("campaigns.style.headingWeight")} value={s.heading_weight ?? 800} min={300} max={900} step={100} onChange={(v) => onChange({ heading_weight: v })} />
+      <RangeF label={t("campaigns.style.headingSpacing")} value={s.heading_spacing ?? 0} min={-2} max={8} step={0.5} unit="px" onChange={(v) => onChange({ heading_spacing: v })} />
+      <ToggleF label={t("campaigns.style.buttonCaps")} value={!!s.button_caps} onChange={(v) => onChange({ button_caps: v })} />
       <RangeF label={t("campaigns.style.width")} value={s.content_width} min={480} max={760} step={10} unit="px" onChange={(v) => onChange({ content_width: v })} />
       <RangeF label={t("campaigns.style.radius")} value={s.radius} min={0} max={32} unit="px" onChange={(v) => onChange({ radius: v })} />
       <RangeF label={t("campaigns.style.fontSize")} value={s.font_size} min={12} max={20} unit="px" onChange={(v) => onChange({ font_size: v })} />
       <RangeF label={t("campaigns.style.lineHeight")} value={s.line_height} min={1.2} max={2} step={0.1} onChange={(v) => onChange({ line_height: v })} />
       <RangeF label={t("campaigns.style.padding")} value={s.padding} min={0} max={60} unit="px" onChange={(v) => onChange({ padding: v })} />
     </fieldset>
+  );
+}
+
+/** Font picker: the fonts of My appearance (web fonts) and the classic email-safe ones. */
+function FontF({ label, value, onChange, same }: { label: string; value: string; onChange: (v: string) => void; same?: string }) {
+  const t = useT();
+  const groups: [string, [string, string][]][] = [
+    [t("campaigns.style.fontsSerif"), APP_FONTS.filter((f) => f.category === "serif").map((f) => [f.id, f.name])],
+    [t("campaigns.style.fontsSans"), APP_FONTS.filter((f) => f.category === "sans").map((f) => [f.id, f.name])],
+    [t("campaigns.style.fontsSafe"), Object.entries(FONTS).map(([k, [n]]) => [k, n])],
+  ];
+  useEffect(() => { void loadFont(value); }, [value]);
+  return (
+    <label className="block">
+      <span className="mb-1 block text-xs font-medium text-slate-500">{label}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)} className={inputCls} style={{ fontFamily: fontStack(value) ?? undefined }}>
+        {same && <option value="">{same}</option>}
+        {groups.map(([g, opts]) => <optgroup key={g} label={g}>{opts.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</optgroup>)}
+      </select>
+      {value in WEB_FONTS && <span className="mt-1 block text-[11px] leading-snug text-slate-500">{t("campaigns.style.webFontHint")}</span>}
+    </label>
   );
 }
 
@@ -446,6 +470,7 @@ function Canvas({ design, device, selected, onSelect, canEdit, onDropNew, onMove
   const st = design.settings;
   const width = device === "mobile" ? 375 : st.content_width;
   const values = useMemo(() => ({ ...SAMPLE_VALUES, account_name: brandName, platform_name: brandName }), [brandName]);
+  useEffect(() => { void loadFont(st.font); void loadFont(st.heading_font); }, [st.font, st.heading_font]);
   const over = (e: DragEvent, i: number) => {
     if (!canEdit) return;
     e.preventDefault();
@@ -592,15 +617,16 @@ function Inspector({ b, onChange, onRemove, onDup, onUp, onDown, disabled }: {
       text("button_label"); url("button_url"); select("button_animate", anims(["none", "pulse", "wiggle"]), "none"); color("background"); color("gradient"); color("text_color"); color("button_color"); color("button_text_color");
       image(); select("layout", [["overlay", L("layout_overlay")], ["image_top", L("layout_image_top")]], "overlay"); toggle("overlay", true);
       range("min_height", 280, 120, 600); range("radius", 0, 0, 40); range("inset", 0, 0, 40); alignF("center"); break;
-    case "heading": text("text"); select("level", [["1", "H1"], ["2", "H2"], ["3", "H3"]], "2"); range("size", 24, 14, 60); color("color"); alignF(); break;
+    case "heading": text("eyebrow"); color("eyebrow_color"); text("text"); select("level", [["1", "H1"], ["2", "H2"], ["3", "H3"]], "2"); range("size", 24, 14, 60); color("color"); alignF(); break;
     case "text": text("text", true); range("size", 15, 11, 24); color("color"); alignF(); break;
     case "image": image(); text("alt"); url("link"); text("caption"); range("width", 100, 10, 100, "%"); range("radius", 0, 0, 40); toggle("full_bleed"); alignF("center"); break;
     case "button": text("label"); url("url"); color("color"); color("text_color"); range("radius", 10, 0, 40);
       select("size", [["sm", L("size_sm")], ["md", L("size_md")], ["lg", L("size_lg")]], "md"); toggle("full_width");
       select("animate", anims(["none", "pulse", "wiggle"]), "none"); alignF("center"); break;
-    case "columns": color("card_background"); range("radius", 12, 0, 40); fields.push(f("items", <ItemsF items={p.items ?? []} onChange={set("items")} />)); break;
-    case "offer": text("eyebrow"); text("title"); text("text", true); text("code"); select("animate", anims(["none", "pulse", "wiggle", "glow"]), "none");
-      text("expires"); text("button_label"); url("button_url"); color("background"); color("accent"); range("radius", 16, 0, 40); break;
+    case "columns": color("card_background"); color("card_border"); range("radius", 12, 0, 40); range("button_radius", 8, 0, 40); fields.push(f("items", <ItemsF items={p.items ?? []} onChange={set("items")} />)); break;
+    case "offer": text("eyebrow"); text("title"); text("text", true); text("code"); select("code_style", [["dashed", L("code_dashed")], ["line", L("code_line")]], "dashed");
+      select("animate", anims(["none", "pulse", "wiggle", "glow"]), "none");
+      text("expires"); text("button_label"); url("button_url"); color("background"); color("accent"); color("border"); range("radius", 16, 0, 40); range("button_radius", 40, 0, 40); break;
     case "motion":
       fields.push(f("motionHint", <p className="rounded-lg bg-violet-50 px-2.5 py-2 text-xs text-violet-800">{t("campaigns.designer.motionHint")}</p>));
       select("effect", MOTION_EFFECTS.map((k) => [k, t(`campaigns.motion.fx.${k}`)]), "confetti");

@@ -33,14 +33,22 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 from pydantic import BaseModel, Field, field_validator
 
 FONT_DIR = Path(__file__).resolve().parent.parent / "data" / "fonts"
-FONT_FILES = {
-    "bold": "Poppins-Black.ttf",
-    "condensed": "Anton-Regular.ttf",
-    "script": "Pacifico-Regular.ttf",
-    "serif": "DMSerifDisplay-Regular.ttf",
+# Lettering: (font file, weight for variable fonts). The last four are the premium ones: their
+# second line and badge switch to small spaced capitals.
+FONT_FILES: dict[str, tuple[str, int | None]] = {
+    "bold": ("Poppins-Black.ttf", None),
+    "condensed": ("Anton-Regular.ttf", None),
+    "script": ("Pacifico-Regular.ttf", None),
+    "serif": ("DMSerifDisplay-Regular.ttf", None),
+    "luxe": ("PlayfairDisplay.ttf", 700),
+    "italic": ("PlayfairDisplay-Italic.ttf", 600),
+    "elegant": ("CormorantGaramond.ttf", 600),
+    "modern": ("Montserrat.ttf", 800),
 }
-SUB_FONT = "Poppins-SemiBold.ttf"
-BADGE_FONT = "Poppins-Bold.ttf"
+PREMIUM = ("luxe", "italic", "elegant", "modern", "serif")
+SUB_FONT = ("Poppins-SemiBold.ttf", None)
+CAPS_FONT = ("Montserrat.ttf", 600)
+BADGE_FONT = ("Poppins-Bold.ttf", None)
 
 EFFECTS = (
     "none",
@@ -53,6 +61,9 @@ EFFECTS = (
     "rays",
     "neon",
     "shine",
+    "bokeh",
+    "gold",
+    "frame",
 )
 TEXT_ANIMS = ("none", "pop", "rise", "slide", "fade", "type")
 WIDTH = 600
@@ -81,12 +92,17 @@ class MotionSpec(BaseModel):
         "rays",
         "neon",
         "shine",
+        "bokeh",
+        "gold",
+        "frame",
     ] = "confetti"
     ta: Literal["none", "pop", "rise", "slide", "fade", "type"] = "pop"
     t: str = Field(default="", max_length=60)  # title (a line break starts a second line)
     s: str = Field(default="", max_length=90)  # line under the title
     b: str = Field(default="", max_length=30)  # small badge above the title
-    f: Literal["bold", "condensed", "script", "serif"] = "bold"
+    f: Literal["bold", "condensed", "script", "serif", "luxe", "italic", "elegant", "modern"] = (
+        "bold"
+    )
     c1: str = "#1E1B4B"  # background, top left
     c2: str = "#7C3AED"  # background, bottom right (same as c1 = plain colour)
     tc: str = "#FFFFFF"  # words
@@ -140,9 +156,16 @@ def _lum(c: tuple[int, int, int]) -> float:
     return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
 
 
-@lru_cache(maxsize=64)
-def _font(name: str, size: int) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(str(FONT_DIR / name), size)
+@lru_cache(maxsize=96)
+def _font(face: tuple[str, int | None], size: int) -> ImageFont.FreeTypeFont:
+    f = ImageFont.truetype(str(FONT_DIR / face[0]), size)
+    if face[1] is not None:
+        f.set_variation_by_axes([face[1]])
+    return f
+
+
+def _width(font: ImageFont.FreeTypeFont, text: str, track: float = 0) -> float:
+    return font.getlength(text) + track * max(0, len(text) - 1)
 
 
 def _background(spec: MotionSpec, w: int, h: int) -> Image.Image:
@@ -160,14 +183,16 @@ def _background(spec: MotionSpec, w: int, h: int) -> Image.Image:
     return Image.alpha_composite(bg, light)
 
 
-def _fit(text: str, font_name: str, want: int, max_w: int, lo: int = 14) -> ImageFont.FreeTypeFont:
+def _fit(
+    text: str, face: tuple[str, int | None], want: int, max_w: int, lo: int = 14, track: float = 0
+) -> ImageFont.FreeTypeFont:
     size = want
     while size > lo:
-        f = _font(font_name, size)
-        if max((f.getlength(line) for line in text.split("\n")), default=0) <= max_w:
+        f = _font(face, size)
+        if max((_width(f, line, track) for line in text.split("\n")), default=0) <= max_w:
             return f
         size -= 2
-    return _font(font_name, lo)
+    return _font(face, lo)
 
 
 class Layer:
@@ -216,17 +241,24 @@ def _text_layer(
     shadow: bool,
     glow: tuple[int, int, int] | None = None,
     spacing: int = 4,
+    track: float = 0,
 ) -> Image.Image:
     asc, desc = font.getmetrics()
     line_h = asc + desc
-    width = max(round(font.getlength(line)) for line in lines) + 40
+    width = max(round(_width(font, line, track)) for line in lines) + 40
     height = line_h * len(lines) + spacing * (len(lines) - 1) + 40
     img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     mask = Image.new("L", (width, height), 0)
     d = ImageDraw.Draw(mask)
     for i, line in enumerate(lines):
-        lw = font.getlength(line)
-        d.text(((width - lw) / 2, 20 + i * (line_h + spacing)), line, font=font, fill=255)
+        x = (width - _width(font, line, track)) / 2
+        y = 20 + i * (line_h + spacing)
+        if not track:
+            d.text((x, y), line, font=font, fill=255)
+            continue
+        for ch in line:  # spaced capitals, letter by letter
+            d.text((x, y), ch, font=font, fill=255)
+            x += font.getlength(ch) + track
     if glow:
         g = Image.new("RGBA", (width, height), (*glow, 0))
         g.putalpha(mask.filter(ImageFilter.GaussianBlur(9)).point(lambda v: min(255, v * 2)))
@@ -242,19 +274,29 @@ def _text_layer(
     return Image.alpha_composite(img, solid)
 
 
-def _badge(text: str, accent: tuple[int, int, int]) -> Image.Image:
-    font = _font(BADGE_FONT, 15)
+def _badge(text: str, accent: tuple[int, int, int], premium: bool = False) -> Image.Image:
     label = text.upper()
-    spacing = 2.4
+    if premium:
+        # A thin outlined tag in small spaced capitals.
+        font = _font(CAPS_FONT, 12)
+        spacing = 3.6
+    else:
+        font = _font(BADGE_FONT, 15)
+        spacing = 2.4
     tw = sum(font.getlength(ch) + spacing for ch in label) - spacing
-    w, h = round(tw + 34), 30
+    w, h = round(tw + (40 if premium else 34)), 30
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle((0, 0, w - 1, h - 1), radius=h // 2, fill=(*accent, 255))
-    ink = (15, 23, 42) if _lum(accent) > 150 else (255, 255, 255)
-    x = 17.0
+    if premium:
+        d.rounded_rectangle((0, 0, w - 1, h - 1), radius=3, outline=(*accent, 255), width=1)
+        ink = accent
+        x, top = 20.0, 7
+    else:
+        d.rounded_rectangle((0, 0, w - 1, h - 1), radius=h // 2, fill=(*accent, 255))
+        ink = (15, 23, 42) if _lum(accent) > 150 else (255, 255, 255)
+        x, top = 17.0, 4
     for ch in label:
-        d.text((x, 4), ch, font=font, fill=(*ink, 255))
+        d.text((x, top), ch, font=font, fill=(*ink, 255))
         x += font.getlength(ch) + spacing
     return img
 
@@ -497,6 +539,126 @@ class Rays(Effect):
             )
 
 
+class Bokeh(Effect):
+    """Soft out-of-focus lights drifting slowly: a rich, calm background."""
+
+    def __init__(self, *a: object) -> None:
+        super().__init__(*a)  # type: ignore[arg-type]
+        warm = _mix(self.accent, (255, 255, 255), 0.35)
+        cols = [self.accent, warm, _mix(self.accent, _rgb(self.spec.c2), 0.4)]
+        self.items = [
+            (
+                self.rnd.uniform(-20, self.w + 20),
+                self.rnd.uniform(0, self.h),
+                self.rnd.choice((10, 14, 20, 28, 38)),
+                self.rnd.uniform(0, 1),
+                self.rnd.choice(cols),
+                self.rnd.uniform(60, 150),
+                self.rnd.choice((-1, 1)),
+            )
+            for _ in range(15)
+        ]
+        self.sprites: dict[tuple[int, tuple[int, int, int]], Image.Image] = {}
+
+    def _sprite(self, r: int, col: tuple[int, int, int]) -> Image.Image:
+        key = (r, col)
+        if key not in self.sprites:
+            pad = 8
+            m = Image.new("L", (2 * (r + pad), 2 * (r + pad)), 0)
+            md = ImageDraw.Draw(m)
+            md.ellipse((pad, pad, pad + 2 * r, pad + 2 * r), fill=120)
+            md.ellipse((pad + 2, pad + 2, pad + 2 * r - 2, pad + 2 * r - 2), fill=70)
+            m = m.filter(ImageFilter.GaussianBlur(max(1.5, r / 7)))
+            img = Image.new("RGBA", m.size, (*col, 0))
+            img.putalpha(m)
+            self.sprites[key] = img
+        return self.sprites[key]
+
+    def draw(self, layer: Image.Image, t: float) -> None:
+        for x0, y0, r, ph, col, drift, way in self.items:
+            x = x0 + way * math.sin(2 * math.pi * (t + ph)) * drift * 0.25
+            y = y0 + math.cos(2 * math.pi * (t + ph)) * 10
+            k = 0.55 + 0.45 * math.sin(2 * math.pi * (t + ph)) ** 2
+            sp = self._sprite(r, col)
+            if k < 0.98:
+                sp = sp.copy()
+                sp.putalpha(sp.getchannel("A").point(lambda v, k=k: round(v * k)))
+            _paste(layer, sp, round(x - sp.width / 2), round(y - sp.height / 2))
+
+
+class Gold(Effect):
+    """Fine gold dust drifting down, with a few glints catching the light."""
+
+    def __init__(self, *a: object) -> None:
+        super().__init__(*a)  # type: ignore[arg-type]
+        gold = self.accent
+        self.cols = [gold, _mix(gold, (255, 255, 255), 0.5), _mix(gold, (120, 80, 20), 0.3)]
+        self.dust = [
+            (
+                self.rnd.uniform(0, self.w),
+                self.rnd.uniform(0, 1),
+                self.rnd.uniform(0.7, 2.0),
+                self.rnd.uniform(0, 1),
+                self.rnd.choice(self.cols),
+                self.rnd.choice((1, 1, 2)),
+            )
+            for _ in range(110)
+        ]
+        self.glints = [
+            (
+                self.rnd.uniform(20, self.w - 20),
+                self.rnd.uniform(14, self.h - 14),
+                self.rnd.uniform(5, 9),
+                self.rnd.uniform(0, 1),
+            )
+            for _ in range(9)
+        ]
+
+    def draw(self, layer: Image.Image, t: float) -> None:
+        d = ImageDraw.Draw(layer)
+        for x0, y0, r, ph, col, speed in self.dust:
+            y = ((y0 + t * speed) % 1) * (self.h + 10) - 5
+            x = x0 + math.sin(2 * math.pi * (t * speed + ph)) * 8
+            a = round(140 + 115 * abs(math.sin(2 * math.pi * (t * 2 + ph))))
+            d.ellipse((x - r, y - r, x + r, y + r), fill=(*col, a))
+        light = _mix(self.accent, (255, 255, 255), 0.7)
+        for x, y, r, ph in self.glints:
+            k = max(0.0, math.sin(2 * math.pi * (t + ph))) ** 3
+            _star(d, x, y, r * k, (*light, round(255 * k)))
+
+
+class Frame(Effect):
+    """A fine double rule inset from the edge, with a light running round it."""
+
+    def draw(self, layer: Image.Image, t: float) -> None:
+        d = ImageDraw.Draw(layer)
+        a = self.accent
+        for inset, alpha in ((12, 200), (17, 110)):
+            d.rectangle((inset, inset, self.w - 1 - inset, self.h - 1 - inset), outline=(*a, alpha))
+        # Corner diamonds.
+        for cx, cy in ((12, 12), (self.w - 13, 12), (12, self.h - 13), (self.w - 13, self.h - 13)):
+            d.polygon([(cx, cy - 4), (cx + 4, cy), (cx, cy + 4), (cx - 4, cy)], fill=(*a, 255))
+        # A short bright run along the outer rule, going round once per loop.
+        x0, y0, x1, y1 = 12, 12, self.w - 13, self.h - 13
+        per = 2 * ((x1 - x0) + (y1 - y0))
+        light = _mix(a, (255, 255, 255), 0.65)
+        for j in range(60):
+            px: float
+            py: float
+            p = (t * per - j * 1.2) % per
+            k = 1 - j / 60
+            if p < x1 - x0:
+                px, py = x0 + p, y0
+            elif p < (x1 - x0) + (y1 - y0):
+                px, py = x1, y0 + p - (x1 - x0)
+            elif p < 2 * (x1 - x0) + (y1 - y0):
+                px, py = x1 - (p - (x1 - x0) - (y1 - y0)), y1
+            else:
+                px, py = x0, y1 - (p - 2 * (x1 - x0) - (y1 - y0))
+            rr = 0.8 + 1.4 * k
+            d.ellipse((px - rr, py - rr, px + rr, py + rr), fill=(*light, round(255 * k)))
+
+
 EFFECT_CLASSES: dict[str, type[Effect]] = {
     "confetti": Confetti,
     "snow": Snow,
@@ -505,6 +667,9 @@ EFFECT_CLASSES: dict[str, type[Effect]] = {
     "hearts": Hearts,
     "bubbles": Bubbles,
     "rays": Rays,
+    "bokeh": Bokeh,
+    "gold": Gold,
+    "frame": Frame,
 }
 
 
@@ -531,8 +696,13 @@ def _countdown_text(until: str, now: datetime) -> list[tuple[str, str]]:
 
 
 def _clock(spec: MotionSpec, parts: list[tuple[str, str]]) -> Image.Image:
-    num = _font(FONT_FILES["condensed"] if spec.f != "script" else FONT_FILES["bold"], 40)
-    lab = _font(BADGE_FONT, 11)
+    premium = spec.f in PREMIUM
+    if premium:
+        num = _font(FONT_FILES[spec.f] if spec.f != "italic" else FONT_FILES["luxe"], 36)
+        lab = _font(CAPS_FONT, 10)
+    else:
+        num = _font(FONT_FILES["condensed"] if spec.f != "script" else FONT_FILES["bold"], 40)
+        lab = _font(BADGE_FONT, 11)
     box_w, box_h, gap = 78, 70, 12
     w = 4 * box_w + 3 * gap
     img = Image.new("RGBA", (w, box_h), (0, 0, 0, 0))
@@ -541,13 +711,28 @@ def _clock(spec: MotionSpec, parts: list[tuple[str, str]]) -> Image.Image:
     tile = (*_mix(_rgb(spec.c1), (0, 0, 0), 0.35), 200)
     for i, (n, label) in enumerate(parts):
         x = i * (box_w + gap)
-        d.rounded_rectangle(
-            (x, 0, x + box_w, box_h), radius=12, fill=tile, outline=(*_rgb(spec.ac), 255), width=2
-        )
+        if premium:
+            d.rectangle(
+                (x, 0, x + box_w - 1, box_h - 1),
+                fill=(*tile[:3], 120),
+                outline=(*_rgb(spec.ac), 200),
+            )
+        else:
+            d.rounded_rectangle(
+                (x, 0, x + box_w - 1, box_h - 1),
+                radius=12,
+                fill=tile,
+                outline=(*_rgb(spec.ac), 255),
+                width=2,
+            )
         nw = num.getlength(n)
-        d.text((x + (box_w - nw) / 2, 2), n, font=num, fill=(*text, 255))
-        lw = lab.getlength(label)
-        d.text((x + (box_w - lw) / 2, box_h - 19), label, font=lab, fill=(*_rgb(spec.ac), 255))
+        d.text((x + (box_w - nw) / 2, 4 if premium else 2), n, font=num, fill=(*text, 255))
+        track = 2.0 if premium else 0.0
+        lw = _width(lab, label, track)
+        lx = x + (box_w - lw) / 2
+        for ch in label:
+            d.text((lx, box_h - 19), ch, font=lab, fill=(*_rgb(spec.ac), 255))
+            lx += lab.getlength(ch) + track
     return img
 
 
@@ -565,9 +750,17 @@ def render(spec: MotionSpec, now: datetime | None = None) -> bytes:
     countdown = bool(spec.u)
     sub_h = 0
     sub_font = None
+    premium = spec.f in PREMIUM
+    sub_text = spec.s.upper() if premium else spec.s
+    sub_track = 3.2 if premium else 0
     if spec.s and not countdown:
-        sub_font = _fit(spec.s, SUB_FONT, max(15, min(22, round(h * 0.085))), w - 60)
-        sub_h = sum(sub_font.getmetrics()) + 8
+        if premium:
+            sub_font = _fit(
+                sub_text, CAPS_FONT, max(12, min(15, round(h * 0.06))), w - 70, 10, sub_track
+            )
+        else:
+            sub_font = _fit(spec.s, SUB_FONT, max(15, min(22, round(h * 0.085))), w - 60)
+        sub_h = sum(sub_font.getmetrics()) + (14 if premium else 8)
     clock_h = 74 if countdown else 0
     badge_h = 38 if spec.b else 0
     room = h - 30 - sub_h - badge_h - clock_h
@@ -594,15 +787,18 @@ def render(spec: MotionSpec, now: datetime | None = None) -> bytes:
     y = (h - content_h) / 2
     layers: dict[str, Layer] = {}
     if spec.b:
-        bimg = _badge(spec.b, accent)
+        bimg = _badge(spec.b, accent, premium)
         layers["badge"] = Layer(bimg, round((w - bimg.width) / 2), round(y))
         y += badge_h
     if title_img:
         layers["title"] = Layer(title_img, round((w - title_img.width) / 2), round(y - 20))
         y += title_img.height - 40
     if sub_font:
-        simg = _text_layer([spec.s], sub_font, _mix(text, _rgb(spec.c2), 0.12), shadow=True)
-        layers["sub"] = Layer(simg, round((w - simg.width) / 2), round(y - 16))
+        sub_col = _mix(text, accent, 0.55) if premium else _mix(text, _rgb(spec.c2), 0.12)
+        simg = _text_layer([sub_text], sub_font, sub_col, shadow=not premium, track=sub_track)
+        layers["sub"] = Layer(
+            simg, round((w - simg.width) / 2), round(y - 16 + (6 if premium else 0))
+        )
         y += sub_h
 
     effect_cls = EFFECT_CLASSES.get(spec.fx)
@@ -655,14 +851,17 @@ def render(spec: MotionSpec, now: datetime | None = None) -> bytes:
         loop: int | None = None  # play once and stop on the last second shown
     else:
         intro_n = 0 if spec.ta == "none" else 12
-        hold_n = 30 if effect or spec.fx in ("neon", "shine") else 1
+        slow = spec.fx == "bokeh"  # soft lights change every pixel: fewer, longer frames
+        hold_n = 16 if slow else 30 if effect or spec.fx in ("neon", "shine") else 1
         total = intro_n + hold_n
         frames.append(frame(0.5, 1))  # the finished picture first
         durations.append(20 if total > 1 else 1000)
         for i in range(total):
             t = i / total
+            if slow:  # lights stand still while the words come in, then drift
+                t = 0 if i < intro_n else (i - intro_n) / hold_n
             frames.append(frame(t, (i + 1) / intro_n if intro_n and i < intro_n else 1))
-            durations.append(55 if i < intro_n else 80)
+            durations.append(55 if i < intro_n else 150 if slow else 80)
         loop = 0
     return _encode(frames, durations, loop, pal)
 

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, call, type Schemas } from "@/api/client";
-import { DEFAULT_SETTINGS, type Block, type BlockType, type Design, type DesignSettings, type Props } from "./render";
+import { type Block, type BlockType, type DesignSettings, type Props } from "./render";
 
 export type CampaignAccount = Schemas["CampaignAccountOut"];
 export type ContactRow = Schemas["ContactRow"];
@@ -145,104 +145,14 @@ export const block = (type: BlockType, props?: Props): Block => ({ id: newId(), 
 /* ── Looks: one click sets the colours of the whole email ── */
 
 export const THEMES: { key: string; settings: Partial<DesignSettings>; hero: [string, string] }[] = [
-  { key: "indigo", hero: ["#1E1B4B", "#7C3AED"], settings: { background: "#EEF2FF", button_color: "#6D28D9", link_color: "#6D28D9", heading_color: "#1E1B4B", text_color: "#334155" } },
-  { key: "coral", hero: ["#9F1239", "#FB7185"], settings: { background: "#FFF1F2", button_color: "#E11D48", link_color: "#E11D48", heading_color: "#4C0519", text_color: "#3F3F46" } },
-  { key: "ocean", hero: ["#0C4A6E", "#06B6D4"], settings: { background: "#ECFEFF", button_color: "#0891B2", link_color: "#0E7490", heading_color: "#083344", text_color: "#334155" } },
-  { key: "forest", hero: ["#14532D", "#22C55E"], settings: { background: "#F0FDF4", button_color: "#16A34A", link_color: "#15803D", heading_color: "#052E16", text_color: "#3F3F46" } },
-  { key: "sunset", hero: ["#7C2D12", "#F59E0B"], settings: { background: "#FFFBEB", button_color: "#EA580C", link_color: "#C2410C", heading_color: "#431407", text_color: "#44403C" } },
-  { key: "midnight", hero: ["#020617", "#334155"], settings: { background: "#0F172A", content_background: "#111827", button_color: "#F8FAFC", button_text_color: "#0F172A", link_color: "#93C5FD", heading_color: "#F8FAFC", text_color: "#CBD5E1" } },
-  { key: "mono", hero: ["#111111", "#3F3F46"], settings: { background: "#F4F4F5", content_background: "#FFFFFF", button_color: "#111111", link_color: "#111111", heading_color: "#111111", text_color: "#3F3F46" } },
-];
-
-/* ── Starters: ready-made designs to begin from ── */
-
-const S = (s: Partial<DesignSettings>): DesignSettings => ({ ...DEFAULT_SETTINGS, ...s });
-
-export const STARTERS: { key: string; category: (typeof CATEGORIES)[number]; subject: string; preheader: string; design: () => Design }[] = [
-  { key: "blank", category: "newsletter", subject: "", preheader: "", design: () => ({ settings: S({}), blocks: [block("header"), block("text"), block("footer")] }) },
-  {
-    key: "launch", category: "launch", subject: "{{first_name|Hello}}, meet our new World plan",
-    preheader: "120 countries, one eSIM, no roaming fees.",
-    design: () => ({
-      settings: S({ background: "#EEF2FF", button_color: "#6D28D9", link_color: "#6D28D9", heading_color: "#1E1B4B", radius: 18 }),
-      blocks: [
-        block("header", { text: "" }),
-        block("hero", { eyebrow: "Just launched", title: "One eSIM.\nThe whole world.", subtitle: "Data in 120 countries from the moment you land. No SIM swaps, no roaming bills.", button_label: "See the World plan", background: "#1E1B4B", gradient: "#7C3AED", min_height: 340 }),
-        block("heading", { text: "Why travellers love it", align: "center" }),
-        block("columns", { card_background: "#F5F3FF", items: [
-          { badge: "Fast", title: "Online in minutes", text: "Scan the QR code before you fly and you're connected on arrival." },
-          { badge: "Fair", title: "No surprises", text: "Pay once. No roaming charges, no contracts." },
-          { badge: "Flexible", title: "Top up anytime", text: "Running low? Add data from your phone in seconds." },
-        ] }),
-        block("button", { label: "Get it now", url: "https://", size: "lg", radius: 999 }),
-        block("divider", { width: 40 }),
-        block("social"),
-        block("footer"),
-      ],
-    }),
-  },
-  {
-    key: "flash", category: "offer", subject: "⚡ 48 hours only: 25% off for you, {{first_name|friend}}",
-    preheader: "Your code is inside. Ends Sunday at midnight.",
-    design: () => ({
-      settings: S({ background: "#FFF1F2", button_color: "#E11D48", link_color: "#E11D48", heading_color: "#4C0519", radius: 20 }),
-      blocks: [
-        block("header"),
-        block("hero", { eyebrow: "Flash sale · 48 h", title: "25% off every plan", subtitle: "Book the trip, we'll cover the data.", button_label: "Shop the sale", background: "#9F1239", gradient: "#FB7185", min_height: 320 }),
-        block("offer", { eyebrow: "Your personal code", title: "25% OFF", text: "Use it at checkout on any plan.", code: "FLASH25", expires: "Ends Sunday 23:59", button_label: "Use my code", background: "#FFF7ED", accent: "#E11D48" }),
-        block("heading", { text: "Most popular right now", align: "center", level: 3 }),
-        block("columns", { card_background: "#FFF1F2" }),
-        block("footer"),
-      ],
-    }),
-  },
-  {
-    key: "newsletter", category: "newsletter", subject: "What's new this month at {{account_name}}",
-    preheader: "New destinations, travel tips and an offer for you.",
-    design: () => ({
-      settings: S({ background: "#F1F5F9", button_color: "#0F766E", link_color: "#0F766E", heading_color: "#0F172A", radius: 14 }),
-      blocks: [
-        block("header", { align: "left" }),
-        block("heading", { text: "Hi {{first_name|there}} 👋", level: 1 }),
-        block("text", { text: "Here's what happened this month: three new destinations, a faster app and tips for your next trip." }),
-        block("divider"),
-        block("heading", { text: "New destinations", level: 3 }),
-        block("text", { text: "- **Japan**: 5G in Tokyo and Osaka\n- **Morocco**: coverage across the country\n- **Iceland**: data even on the Ring Road" }),
-        block("button", { label: "See all destinations", align: "left", size: "sm" }),
-        block("divider"),
-        block("heading", { text: "Travel tip", level: 3 }),
-        block("text", { text: "Install your eSIM at home over Wi-Fi, then switch it on when you land. That's it." }),
-        block("social", { style: "mono" }),
-        block("footer"),
-      ],
-    }),
-  },
-  {
-    key: "banner", category: "banner", subject: "Summer is calling, {{first_name|traveller}}",
-    preheader: "Stay connected wherever the sun takes you.",
-    design: () => ({
-      settings: S({ background: "#FFFBEB", button_color: "#EA580C", link_color: "#C2410C", heading_color: "#431407", radius: 24, padding: 20 }),
-      blocks: [
-        block("hero", { eyebrow: "Summer 2027", title: "Sun, sea\nand signal.", subtitle: "Europe 10 GB for €19.", button_label: "Book my data", background: "#7C2D12", gradient: "#F59E0B", min_height: 380, title_size: 44, padding_top: 0, inset: 0 }),
-        block("button", { label: "See every summer deal", size: "md", radius: 999 }),
-        block("footer"),
-      ],
-    }),
-  },
-  {
-    key: "announcement", category: "announcement", subject: "An update about your service",
-    preheader: "Something you should know.",
-    design: () => ({
-      settings: S({ background: "#F8FAFC", button_color: "#2563EB", radius: 10 }),
-      blocks: [
-        block("header", { align: "left" }),
-        block("heading", { text: "An update for you", level: 1 }),
-        block("text", { text: "Hi {{first_name|there}},\n\nFrom **1 January** we are improving our network in Europe. You don't need to do anything: your eSIM keeps working as before.\n\nIf you have questions, just reply to this email." }),
-        block("button", { label: "Read more", align: "left" }),
-        block("footer"),
-      ],
-    }),
-  },
+  { key: "noir", hero: ["#0A0A0A", "#1C1917"], settings: { background: "#0B0B0C", content_background: "#121212", font: "montserrat", heading_font: "playfair-display", heading_weight: 600, button_caps: true, button_color: "#C9A45C", button_text_color: "#0B0B0C", link_color: "#C9A45C", heading_color: "#F5E6C8", text_color: "#BDB6A8", radius: 0 } },
+  { key: "ivory", hero: ["#2B241C", "#4A3B2A"], settings: { background: "#EFE8DC", content_background: "#FFFDF8", font: "manrope", heading_font: "cormorant-garamond", heading_weight: 600, button_caps: true, button_color: "#1F1A14", button_text_color: "#F7F1E6", link_color: "#A07A3F", heading_color: "#1F1A14", text_color: "#5B5247", radius: 0 } },
+  { key: "emerald", hero: ["#0B231D", "#174A3D"], settings: { background: "#0E2A23", content_background: "#FBF8F1", font: "dm-sans", heading_font: "fraunces", heading_weight: 600, button_caps: true, button_color: "#0E2A23", button_text_color: "#F3EAD7", link_color: "#9C7A3C", heading_color: "#0E2A23", text_color: "#4A524E", radius: 0 } },
+  { key: "sapphire", hero: ["#081428", "#1D3461"], settings: { background: "#E9EDF3", content_background: "#FFFFFF", font: "inter", heading_font: "dm-serif-display", heading_weight: 400, button_caps: true, button_color: "#0B1A33", button_text_color: "#F1E6CF", link_color: "#A8874A", heading_color: "#0B1A33", text_color: "#4B5563", radius: 0 } },
+  { key: "bordeaux", hero: ["#2E0712", "#6B1428"], settings: { background: "#F3E9E6", content_background: "#FFFBFA", font: "raleway", heading_font: "playfair-display", heading_weight: 500, button_caps: true, button_color: "#4A0E1C", button_text_color: "#FBEDEA", link_color: "#B76E79", heading_color: "#4A0E1C", text_color: "#5E4B4E", radius: 0 } },
+  { key: "midnight", hero: ["#0B0B14", "#1E1B4B"], settings: { background: "#07070D", content_background: "#0F0F1A", font: "inter", heading_font: "sora", heading_weight: 700, button_caps: true, button_color: "#FFFFFF", button_text_color: "#0A0A14", link_color: "#A78BFA", heading_color: "#FFFFFF", text_color: "#A6A6BA", radius: 0 } },
+  { key: "sand", hero: ["#3A322B", "#6B5B4B"], settings: { background: "#ECE6DD", content_background: "#FFFFFF", font: "work-sans", heading_font: "eb-garamond", heading_weight: 500, button_caps: true, button_color: "#2B2622", button_text_color: "#F4EFE8", link_color: "#8C6E4E", heading_color: "#2B2622", text_color: "#5C554E", radius: 0 } },
+  { key: "riviera", hero: ["#0B3A52", "#1E7A93"], settings: { background: "#E6EEF0", content_background: "#FFFFFF", font: "montserrat", heading_font: "playfair-display", heading_weight: 600, button_caps: true, button_color: "#0E3445", button_text_color: "#FFF6EA", link_color: "#B5824A", heading_color: "#0E3445", text_color: "#4E626B", radius: 0 } },
 ];
 
 export const defaultAudience = (): Audience => ({

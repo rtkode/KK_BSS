@@ -27,6 +27,9 @@ export type DesignSettings = {
   font_size: number;
   line_height: number;
   padding: number;
+  heading_weight?: number;
+  heading_spacing?: number;
+  button_caps?: boolean;
 };
 
 export type Design = { settings: DesignSettings; blocks: Block[] };
@@ -35,6 +38,7 @@ export const DEFAULT_SETTINGS: DesignSettings = {
   background: "#EEF2F7", content_background: "#FFFFFF", content_width: 600, font: "system", heading_font: null,
   text_color: "#1E293B", heading_color: "#0F172A", link_color: "#2563EB", button_color: "#2563EB",
   button_text_color: "#FFFFFF", radius: 12, font_size: 15, line_height: 1.6, padding: 28,
+  heading_weight: 800, heading_spacing: 0, button_caps: false,
 };
 
 export const FONTS: Record<string, [string, string]> = {
@@ -48,6 +52,40 @@ export const FONTS: Record<string, [string, string]> = {
   times: ["Times New Roman", "'Times New Roman',Times,serif"],
   courier: ["Courier New", "'Courier New',Courier,monospace"],
 };
+
+/** The fonts of My appearance, for emails (campaign_render.WEB_FONTS on the server). Mail apps
+ *  that load web fonts show them; Gmail and Outlook on Windows use the look-alike fallback. */
+const SANS = "'Helvetica Neue',Helvetica,Arial,sans-serif";
+const SERIF = "Georgia,'Times New Roman',serif";
+export const WEB_FONTS: Record<string, [string, string, string]> = {
+  inter: ["Inter", "400;600;700;800", SANS], poppins: ["Poppins", "400;600;700;800", SANS], raleway: ["Raleway", "400;600;700;800", SANS],
+  nunito: ["Nunito", "400;600;700;800", SANS], montserrat: ["Montserrat", "400;600;700;800", SANS], manrope: ["Manrope", "400;600;700;800", SANS],
+  "plus-jakarta-sans": ["Plus Jakarta Sans", "400;600;700;800", SANS], "dm-sans": ["DM Sans", "400;600;700;800", SANS],
+  outfit: ["Outfit", "400;600;700;800", SANS], figtree: ["Figtree", "400;600;700;800", SANS], urbanist: ["Urbanist", "400;600;700;800", SANS],
+  lexend: ["Lexend", "400;600;700;800", SANS], "space-grotesk": ["Space Grotesk", "400;600;700", SANS], sora: ["Sora", "400;600;700;800", SANS],
+  "work-sans": ["Work Sans", "400;600;700;800", SANS], rubik: ["Rubik", "400;600;700;800", SANS], quicksand: ["Quicksand", "400;600;700", SANS],
+  "josefin-sans": ["Josefin Sans", "400;600;700", SANS], lato: ["Lato", "400;700;900", SANS], "open-sans": ["Open Sans", "400;600;700;800", SANS],
+  roboto: ["Roboto", "400;500;700;900", SANS], "noto-sans": ["Noto Sans", "400;600;700;800", SANS],
+  "playfair-display": ["Playfair Display", "400;500;600;700;800", SERIF], "dm-serif-display": ["DM Serif Display", "400", SERIF],
+  fraunces: ["Fraunces", "400;500;600;700;800", SERIF], "cormorant-garamond": ["Cormorant Garamond", "400;500;600;700", SERIF],
+  "eb-garamond": ["EB Garamond", "400;500;600;700;800", SERIF], "libre-baskerville": ["Libre Baskerville", "400;700", SERIF],
+  lora: ["Lora", "400;500;600;700", SERIF], merriweather: ["Merriweather", "400;700;900", SERIF],
+};
+
+export function fontStack(key: string | null | undefined): string | null {
+  if (!key) return null;
+  const w = WEB_FONTS[key];
+  if (w) return `'${w[0]}',${w[2]}`;
+  return FONTS[key]?.[1] ?? null;
+}
+
+/** <link> tags for the web fonts a design uses (the same the server puts in the email). */
+export function fontLinks(...keys: (string | null | undefined)[]): string {
+  return [...new Set(keys.filter((k): k is string => !!k && k in WEB_FONTS))].map((k) => {
+    const [name, weights] = WEB_FONTS[k]!;
+    return `<link href="https://fonts.googleapis.com/css2?family=${name.replace(/ /g, "+")}:wght@${weights}&amp;display=swap" rel="stylesheet">`;
+  }).join("");
+}
 
 export const SOCIAL_NETWORKS = ["facebook", "instagram", "x", "linkedin", "youtube", "tiktok", "whatsapp", "telegram", "website"] as const;
 const SOCIAL_COLORS: Record<string, string> = {
@@ -113,9 +151,9 @@ function animClass(p: Props, second = false): string {
 
 /* ── Motion banners: an animated GIF made by the server from these settings (campaign_motion.py). ── */
 
-export const MOTION_EFFECTS = ["confetti", "sparkle", "snow", "fireworks", "hearts", "bubbles", "rays", "neon", "shine", "none"] as const;
+export const MOTION_EFFECTS = ["confetti", "sparkle", "snow", "fireworks", "hearts", "bubbles", "rays", "neon", "shine", "gold", "bokeh", "frame", "none"] as const;
 export const MOTION_TEXT = ["pop", "rise", "slide", "fade", "type", "none"] as const;
-export const MOTION_FONTS = ["bold", "condensed", "script", "serif"] as const;
+export const MOTION_FONTS = ["bold", "condensed", "script", "serif", "luxe", "italic", "elegant", "modern"] as const;
 const MOTION_FIELDS: [string, string][] = [
   ["effect", "fx"], ["text_animation", "ta"], ["title", "t"], ["subtitle", "s"], ["badge", "b"], ["font", "f"],
   ["color1", "c1"], ["color2", "c2"], ["text_color", "tc"], ["accent", "ac"], ["height", "h"], ["until", "u"],
@@ -159,7 +197,7 @@ function button(ctx: Ctx, label: string, url: string, o: { color: string; text: 
   const fs = ({ sm: 13, md: 15, lg: 17 } as Record<string, number>)[o.size ?? "md"] ?? 15;
   return `<table role="presentation" cellpadding="0" cellspacing="0"${o.full ? ' width="100%"' : ""} align="${o.align}"${o.anim ?? ""} style="margin:${o.align === "center" ? "0 auto" : "0"}"><tr>`
     + `<td align="center" style="border-radius:${o.radius}px;background:${o.color}">`
-    + `<a href="${h}" style="display:${o.full ? "block" : "inline-block"};padding:${pad};font-family:${ctx.font};font-size:${fs}px;font-weight:700;letter-spacing:.2px;color:${o.text};text-decoration:none;border-radius:${o.radius}px">${esc(label)}</a>`
+    + `<a href="${h}" style="display:${o.full ? "block" : "inline-block"};padding:${pad};font-family:${ctx.font};font-size:${fs - (ctx.st.button_caps ? 1 : 0)}px;font-weight:700;${ctx.st.button_caps ? "letter-spacing:2px;text-transform:uppercase;" : "letter-spacing:.2px;"}color:${o.text};text-decoration:none;border-radius:${o.radius}px">${esc(label)}</a>`
     + "</td></tr></table>";
 }
 
@@ -180,7 +218,7 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     const c = col(p, "color") ?? ctx.st.heading_color;
     const parts: string[] = [];
     if (img && safeUrl(img)) parts.push(`<img src="${esc(img)}" width="${width}" alt="${esc(ctx.brandName)}" style="display:inline-block;max-width:100%;height:auto;border:0">`);
-    if (title || !parts.length) parts.push(`<div style="font-family:${ctx.headingFont};font-size:20px;font-weight:800;color:${c};margin-top:${parts.length ? 6 : 0}px">${esc(title || ctx.brandName)}</div>`);
+    if (title || !parts.length) parts.push(`<div style="font-family:${ctx.headingFont};font-size:20px;font-weight:${ctx.st.heading_weight ?? 800};letter-spacing:${ctx.st.heading_spacing ?? 0}px;color:${c};margin-top:${parts.length ? 6 : 0}px">${esc(title || ctx.brandName)}</div>`);
     return wrap(`<div style="text-align:${a}">${parts.join("")}</div>`, p, ctx, [22, 14]);
   },
   hero(p, ctx) {
@@ -192,7 +230,7 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     const title = str(p, "title", "", 200), subtitle = str(p, "subtitle", "", 600), eyebrow = str(p, "eyebrow", "", 80);
     let inner = "";
     if (eyebrow) inner += `<div style="font-family:${ctx.font};font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:${c};opacity:.85;margin-bottom:10px">${esc(eyebrow)}</div>`;
-    if (title) inner += `<h1${animClass(p)} style="margin:0 0 12px 0;font-family:${ctx.headingFont};font-size:${num(p, "title_size", 34, 18, 64)}px;line-height:1.15;font-weight:800;color:${c}">${inline(title, ctx, c)}</h1>`;
+    if (title) inner += `<h1${animClass(p)} style="margin:0 0 12px 0;font-family:${ctx.headingFont};font-size:${num(p, "title_size", 34, 18, 64)}px;line-height:1.15;font-weight:${ctx.st.heading_weight ?? 800};letter-spacing:${ctx.st.heading_spacing ?? 0}px;color:${c}">${inline(title, ctx, c)}</h1>`;
     if (subtitle) inner += `<p${animClass(p, true)} style="margin:0 0 22px 0;font-family:${ctx.font};font-size:17px;line-height:1.5;color:${c}">${inline(subtitle, ctx, c)}</p>`;
     const label = str(p, "button_label", "", 60), url = str(p, "button_url");
     if (label && url) {
@@ -218,7 +256,9 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     const level = num(p, "level", 2, 1, 3);
     const size = num(p, "size", ({ 1: 30, 2: 24, 3: 19 } as Record<number, number>)[level] ?? 24, 14, 60);
     const c = col(p, "color") ?? ctx.st.heading_color;
-    return wrap(`<h${level} style="margin:0;font-family:${ctx.headingFont};font-size:${size}px;line-height:1.25;font-weight:800;color:${c};text-align:${align(p)}">${inline(str(p, "text", "", 300), ctx)}</h${level}>`, p, ctx, [16, 6]);
+    const eyebrow = str(p, "eyebrow", "", 80);
+    const top = eyebrow ? `<div style="font-family:${ctx.font};font-size:11px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:${col(p, "eyebrow_color") ?? ctx.st.link_color};text-align:${align(p)};margin:0 0 10px 0">${esc(eyebrow)}</div>` : "";
+    return wrap(top + `<h${level} style="margin:0;font-family:${ctx.headingFont};font-size:${size}px;line-height:1.25;font-weight:${ctx.st.heading_weight ?? 800};letter-spacing:${ctx.st.heading_spacing ?? 0}px;color:${c};text-align:${align(p)}">${inline(str(p, "text", "", 300), ctx)}</h${level}>`, p, ctx, [16, 6]);
   },
   text(p, ctx) {
     const c = col(p, "color") ?? ctx.st.text_color;
@@ -259,19 +299,21 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     const width = Math.trunc(100 / items.length);
     const cardBg = col(p, "card_background");
     const radius = num(p, "radius", 12, 0, 40);
+    const border = col(p, "card_border");
+    const btnRadius = num(p, "button_radius", 8, 0, 999);
     const m = muted(ctx.st.content_background);
     const cells = items.map((it) => {
       const parts: string[] = [];
       const src = safeUrl(str(it, "image_url"));
       if (src && !src.startsWith("{{")) parts.push(`<img src="${esc(src)}" width="100%" alt="${esc(str(it, "title", "", 120))}" style="display:block;width:100%;height:auto;border:0;border-radius:${radius}px ${radius}px ${cardBg ? 0 : radius}px ${cardBg ? 0 : radius}px">`);
       let inner = "";
-      if (it.badge) inner += `<div style="display:inline-block;font-family:${ctx.font};font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;border-radius:99px;background:${ctx.st.button_color};color:${ctx.st.button_text_color};margin-bottom:8px">${esc(str(it, "badge", "", 30))}</div>`;
-      if (it.title) inner += `<div style="font-family:${ctx.headingFont};font-size:17px;font-weight:800;color:${ctx.st.heading_color};margin:0 0 6px 0">${inline(str(it, "title", "", 120), ctx)}</div>`;
+      if (it.badge) inner += `<div style="display:inline-block;font-family:${ctx.font};font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;border-radius:${radius ? 99 : 2}px;background:${ctx.st.button_color};color:${ctx.st.button_text_color};margin-bottom:8px">${esc(str(it, "badge", "", 30))}</div>`;
+      if (it.title) inner += `<div style="font-family:${ctx.headingFont};font-size:17px;font-weight:${ctx.st.heading_weight ?? 800};letter-spacing:${ctx.st.heading_spacing ?? 0}px;color:${ctx.st.heading_color};margin:0 0 6px 0">${inline(str(it, "title", "", 120), ctx)}</div>`;
       if (it.price) inner += `<div style="font-family:${ctx.font};font-size:20px;font-weight:800;color:${ctx.st.button_color};margin:0 0 6px 0">${esc(str(it, "price", "", 40))}${it.old_price ? ` <span style="font-size:13px;color:${m};text-decoration:line-through;font-weight:400">${esc(str(it, "old_price", "", 40))}</span>` : ""}</div>`;
       if (it.text) inner += `<div style="font-family:${ctx.font};font-size:14px;line-height:1.5;color:${ctx.st.text_color};margin:0 0 12px 0">${inline(str(it, "text", "", 600), ctx)}</div>`;
-      if (it.button_label && it.button_url) inner += button(ctx, str(it, "button_label", "", 40), str(it, "button_url"), { color: ctx.st.button_color, text: ctx.st.button_text_color, radius: 8, align: "left", size: "sm" });
-      if (inner) parts.push(`<div style="padding:${cardBg ? "14px 14px 16px 14px" : "12px 0 0 0"}">${inner}</div>`);
-      const bg = cardBg ? `background:${cardBg};border-radius:${radius}px;` : "";
+      if (it.button_label && it.button_url) inner += button(ctx, str(it, "button_label", "", 40), str(it, "button_url"), { color: ctx.st.button_color, text: ctx.st.button_text_color, radius: btnRadius, align: "left", size: "sm" });
+      if (inner) parts.push(`<div style="padding:${cardBg || border ? "14px 14px 16px 14px" : "12px 0 0 0"}">${inner}</div>`);
+      const bg = (cardBg ? `background:${cardBg};border-radius:${radius}px;` : "") + (border ? `border:1px solid ${border};border-radius:${radius}px;` : "");
       return `<td class="kk-col" width="${width}%" valign="top" style="padding:0 7px"><div style="${bg}overflow:hidden">${parts.join("")}</div></td>`;
     });
     return wrap(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 -7px;width:calc(100% + 14px)"><tr>${cells.join("")}</tr></table>`, p, ctx, [10, 10]);
@@ -282,13 +324,15 @@ const R: Record<BlockType, (p: Props, ctx: Ctx) => string> = {
     const c = onColor(bg);
     const parts: string[] = [];
     if (p.eyebrow) parts.push(`<div style="font-size:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:${accent}">${esc(str(p, "eyebrow", "", 60))}</div>`);
-    if (p.title) parts.push(`<div style="font-family:${ctx.headingFont};font-size:${num(p, "title_size", 30, 16, 60)}px;font-weight:900;color:${c};margin:6px 0">${inline(str(p, "title", "", 120), ctx)}</div>`);
+    if (p.title) parts.push(`<div style="font-family:${ctx.headingFont};font-size:${num(p, "title_size", 30, 16, 60)}px;font-weight:${ctx.st.heading_weight ?? 800};letter-spacing:${ctx.st.heading_spacing ?? 0}px;color:${c};margin:6px 0">${inline(str(p, "title", "", 120), ctx)}</div>`);
     if (p.text) parts.push(`<div style="font-size:15px;line-height:1.5;color:${c};opacity:.85;margin-bottom:14px">${inline(str(p, "text", "", 400), ctx)}</div>`);
-    if (p.code) parts.push(`<div${animClass(p)} style="display:inline-block;border:2px dashed ${accent};border-radius:10px;padding:10px 22px;font-family:'Courier New',monospace;font-size:22px;font-weight:800;letter-spacing:3px;color:${accent};background:#FFFFFF">${esc(str(p, "code", "", 40))}</div>`);
+    if (p.code && p.code_style === "line") parts.push(`<div${animClass(p)} style="display:inline-block;border:1px solid ${accent};border-radius:2px;padding:13px 30px;font-family:${ctx.font};font-size:19px;font-weight:600;letter-spacing:6px;color:${accent};background:transparent">${esc(str(p, "code", "", 40))}</div>`);
+    else if (p.code) parts.push(`<div${animClass(p)} style="display:inline-block;border:2px dashed ${accent};border-radius:10px;padding:12px 26px;font-family:${ctx.font};font-size:21px;font-weight:700;letter-spacing:4px;color:${accent};background:${c !== "#FFFFFF" ? "#FFFFFF" : "transparent"}">${esc(str(p, "code", "", 40))}</div>`);
     if (p.expires) parts.push(`<div style="font-size:12px;color:${c};opacity:.7;margin-top:10px">${esc(str(p, "expires", "", 120))}</div>`);
-    if (p.button_label && p.button_url) parts.push('<div style="height:14px"></div>' + button(ctx, str(p, "button_label", "", 60), str(p, "button_url"), { color: accent, text: onColor(accent), radius: 999, align: "center" }));
+    if (p.button_label && p.button_url) parts.push('<div style="height:14px"></div>' + button(ctx, str(p, "button_label", "", 60), str(p, "button_url"), { color: accent, text: onColor(accent), radius: num(p, "button_radius", 999, 0, 999), align: "center" }));
     const radius = num(p, "radius", 16, 0, 40);
-    return wrap(`<div style="background:${bg};border-radius:${radius}px;padding:28px 24px;text-align:center;font-family:${ctx.font}">${parts.join("")}</div>`, { ...p, background: null }, ctx);
+    const border = col(p, "border");
+    return wrap(`<div style="background:${bg};${border ? `border:1px solid ${border};` : ""}border-radius:${radius}px;padding:28px 24px;text-align:center;font-family:${ctx.font}">${parts.join("")}</div>`, { ...p, background: null }, ctx);
   },
   divider(p, ctx) {
     const c = col(p, "color") ?? "#E2E8F0";
@@ -348,9 +392,9 @@ export type RenderOpts = { brandName?: string; logoUrl?: string | null; values?:
 const SYSTEM_FONT = "-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
 function ctxFor(st: DesignSettings, o: RenderOpts): Ctx {
-  const font = FONTS[st.font]?.[1] ?? SYSTEM_FONT;
+  const font = fontStack(st.font) ?? SYSTEM_FONT;
   const assetBase = o.assetBase ?? (typeof window !== "undefined" ? window.location.origin : "");
-  return { st, font, headingFont: FONTS[st.heading_font ?? st.font]?.[1] ?? font, brandName: o.brandName ?? "", logoUrl: o.logoUrl ?? null, assetBase };
+  return { st, font, headingFont: fontStack(st.heading_font ?? st.font) ?? font, brandName: o.brandName ?? "", logoUrl: o.logoUrl ?? null, assetBase };
 }
 
 /** One block as table rows (for the designer canvas). */
@@ -376,7 +420,7 @@ export function pageHtml(d: Design, o: RenderOpts = {}): string {
   const ctx = ctxFor(st, o);
   const rows = d.blocks.map((b) => (R[b.type] ?? (() => ""))(b.props ?? {}, ctx)).join("");
   const m = muted(st.background);
-  return fill(`<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:${st.background}}a{color:${st.link_color}}${o.still ? "" : ANIM_CSS}</style></head><body>`
+  return fill(`<!doctype html><html><head><meta charset="utf-8">${fontLinks(st.font, st.heading_font)}<style>body{margin:0;background:${st.background}}a{color:${st.link_color}}${o.still ? "" : ANIM_CSS}</style></head><body>`
     + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${st.background}"><tr><td align="center" style="padding:24px 10px">`
     + `<table role="presentation" width="${st.content_width}" cellpadding="0" cellspacing="0" style="width:${st.content_width}px;max-width:100%;background:${st.content_background};border-radius:${st.radius}px;overflow:hidden">${rows}</table>`
     + `<div style="font-family:${ctx.font};font-size:12px;color:${m};padding:16px">Unsubscribe</div></td></tr></table></body></html>`, o.values ?? {});

@@ -75,6 +75,68 @@ _SAFE_URL = re.compile(
 )
 
 
+# The fonts of My appearance, for emails. Mail apps that load web fonts (Apple Mail, iOS,
+# Outlook on Mac, Samsung, Thunderbird) show them; the others (Gmail, Outlook on Windows) use
+# the fallback at the end of the stack, chosen to look alike.
+_SANS = "'Helvetica Neue',Helvetica,Arial,sans-serif"
+_SERIF = "Georgia,'Times New Roman',serif"
+WEB_FONTS: dict[str, tuple[str, str, str]] = {  # id -> (name, Google Fonts weights, fallback)
+    "inter": ("Inter", "400;600;700;800", _SANS),
+    "poppins": ("Poppins", "400;600;700;800", _SANS),
+    "raleway": ("Raleway", "400;600;700;800", _SANS),
+    "nunito": ("Nunito", "400;600;700;800", _SANS),
+    "montserrat": ("Montserrat", "400;600;700;800", _SANS),
+    "manrope": ("Manrope", "400;600;700;800", _SANS),
+    "plus-jakarta-sans": ("Plus Jakarta Sans", "400;600;700;800", _SANS),
+    "dm-sans": ("DM Sans", "400;600;700;800", _SANS),
+    "outfit": ("Outfit", "400;600;700;800", _SANS),
+    "figtree": ("Figtree", "400;600;700;800", _SANS),
+    "urbanist": ("Urbanist", "400;600;700;800", _SANS),
+    "lexend": ("Lexend", "400;600;700;800", _SANS),
+    "space-grotesk": ("Space Grotesk", "400;600;700", _SANS),
+    "sora": ("Sora", "400;600;700;800", _SANS),
+    "work-sans": ("Work Sans", "400;600;700;800", _SANS),
+    "rubik": ("Rubik", "400;600;700;800", _SANS),
+    "quicksand": ("Quicksand", "400;600;700", _SANS),
+    "josefin-sans": ("Josefin Sans", "400;600;700", _SANS),
+    "lato": ("Lato", "400;700;900", _SANS),
+    "open-sans": ("Open Sans", "400;600;700;800", _SANS),
+    "roboto": ("Roboto", "400;500;700;900", _SANS),
+    "noto-sans": ("Noto Sans", "400;600;700;800", _SANS),
+    "playfair-display": ("Playfair Display", "400;500;600;700;800", _SERIF),
+    "dm-serif-display": ("DM Serif Display", "400", _SERIF),
+    "fraunces": ("Fraunces", "400;500;600;700;800", _SERIF),
+    "cormorant-garamond": ("Cormorant Garamond", "400;500;600;700", _SERIF),
+    "eb-garamond": ("EB Garamond", "400;500;600;700;800", _SERIF),
+    "libre-baskerville": ("Libre Baskerville", "400;700", _SERIF),
+    "lora": ("Lora", "400;500;600;700", _SERIF),
+    "merriweather": ("Merriweather", "400;700;900", _SERIF),
+}
+
+
+def font_stack(key: str | None) -> str | None:
+    if key in WEB_FONTS:
+        name, _, fallback = WEB_FONTS[key]
+        return f"'{name}',{fallback}"
+    if key in FONTS:
+        return FONTS[key][1]
+    return None
+
+
+def font_links(*keys: str | None) -> str:
+    """<link> tags for the web fonts a design uses (one per font, so one failing can't hide the
+    others)."""
+    out = []
+    for key in dict.fromkeys(k for k in keys if k in WEB_FONTS):
+        name, weights, _ = WEB_FONTS[key]
+        fam = name.replace(" ", "+")
+        out.append(
+            f'<link href="https://fonts.googleapis.com/css2?family={fam}:wght@{weights}'
+            '&amp;display=swap" rel="stylesheet">'
+        )
+    return "".join(out)
+
+
 class DesignSettings(BaseModel):
     background: str = "#EEF2F7"
     content_background: str = "#FFFFFF"
@@ -90,6 +152,9 @@ class DesignSettings(BaseModel):
     font_size: int = Field(default=15, ge=12, le=20)
     line_height: float = Field(default=1.6, ge=1.2, le=2.0)
     padding: int = Field(default=28, ge=0, le=60)
+    heading_weight: int = Field(default=800, ge=300, le=900)
+    heading_spacing: float = Field(default=0, ge=-2, le=8)  # letter spacing of headings, px
+    button_caps: bool = False  # buttons in spaced capitals
 
     @field_validator(
         "background",
@@ -109,7 +174,7 @@ class DesignSettings(BaseModel):
     @field_validator("font", "heading_font")
     @classmethod
     def _font(cls, v: str | None) -> str | None:
-        if v is not None and v not in FONTS:
+        if v is not None and v not in FONTS and v not in WEB_FONTS:
             raise ValueError("Unknown font.")
         return v
 
@@ -262,7 +327,8 @@ def _button(
         f' style="margin:{"0 auto" if align == "center" else "0"}"><tr>'
         f'<td align="center" style="border-radius:{radius}px;background:{color}">'
         f'<a href="{href}" style="display:{"block" if full else "inline-block"};padding:{pad};'
-        f"font-family:{ctx.font};font-size:{fs}px;font-weight:700;letter-spacing:.2px;"
+        f"font-family:{ctx.font};font-size:{fs - (1 if ctx.st.button_caps else 0)}px;font-weight:700;"
+        f"{'letter-spacing:2px;text-transform:uppercase;' if ctx.st.button_caps else 'letter-spacing:.2px;'}"
         f'color:{text};text-decoration:none;border-radius:{radius}px">{html.escape(label)}</a>'
         "</td></tr></table>"
     )
@@ -314,7 +380,7 @@ def _header(p: dict[str, Any], ctx: Ctx) -> str:
         )
     if title or not parts:
         parts.append(
-            f'<div style="font-family:{ctx.heading_font};font-size:20px;font-weight:800;'
+            f'<div style="font-family:{ctx.heading_font};font-size:20px;font-weight:{ctx.st.heading_weight};letter-spacing:{ctx.st.heading_spacing:g}px;'
             f'color:{color};margin-top:{6 if parts else 0}px">'
             f"{html.escape(title or ctx.brand_name)}</div>"
         )
@@ -342,7 +408,7 @@ def _hero(p: dict[str, Any], ctx: Ctx) -> str:
         inner += (
             f'<h1{anim_class(p)} style="margin:0 0 12px 0;font-family:{ctx.heading_font};'
             f"font-size:{_n(p, 'title_size', 34, 18, 64)}px;line-height:1.15;"
-            f'font-weight:800;color:{color}">{inline(title, ctx, color)}</h1>'
+            f'font-weight:{ctx.st.heading_weight};letter-spacing:{ctx.st.heading_spacing:g}px;color:{color}">{inline(title, ctx, color)}</h1>'
         )
     if subtitle:
         inner += (
@@ -403,9 +469,17 @@ def _heading(p: dict[str, Any], ctx: Ctx) -> str:
     level = _n(p, "level", 2, 1, 3)
     size = _n(p, "size", {1: 30, 2: 24, 3: 19}[level], 14, 60)
     color = _c(p, "color", None) or ctx.st.heading_color
+    eyebrow = _s(p, "eyebrow", "", 80)
+    top = (
+        f'<div style="font-family:{ctx.font};font-size:11px;font-weight:600;letter-spacing:3px;'
+        f"text-transform:uppercase;color:{_c(p, 'eyebrow_color', None) or ctx.st.link_color};"
+        f'text-align:{_align(p)};margin:0 0 10px 0">{html.escape(eyebrow)}</div>'
+        if eyebrow
+        else ""
+    )
     return _wrap(
-        f'<h{level} style="margin:0;font-family:{ctx.heading_font};font-size:{size}px;'
-        f'line-height:1.25;font-weight:800;color:{color};text-align:{_align(p)}">'
+        top + f'<h{level} style="margin:0;font-family:{ctx.heading_font};font-size:{size}px;'
+        f'line-height:1.25;font-weight:{ctx.st.heading_weight};letter-spacing:{ctx.st.heading_spacing:g}px;color:{color};text-align:{_align(p)}">'
         f"{inline(_s(p, 'text', '', 300), ctx)}</h{level}>",
         p,
         ctx,
@@ -498,6 +572,8 @@ def _columns(p: dict[str, Any], ctx: Ctx) -> str:
     width = int(100 / n)
     card_bg = _c(p, "card_background", None)
     radius = _n(p, "radius", 12, 0, 40)
+    border = _c(p, "card_border", None)
+    btn_radius = _n(p, "button_radius", 8, 0, 999)
     cells = []
     for it in items:
         parts = []
@@ -514,12 +590,13 @@ def _columns(p: dict[str, Any], ctx: Ctx) -> str:
             inner += (
                 f'<div style="display:inline-block;font-family:{ctx.font};font-size:11px;'
                 f"font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;"
-                f"border-radius:99px;background:{ctx.st.button_color};color:{ctx.st.button_text_color};"
+                f"border-radius:{99 if radius else 2}px;background:{ctx.st.button_color};"
+                f"color:{ctx.st.button_text_color};"
                 f'margin-bottom:8px">{html.escape(_s(it, "badge", "", 30))}</div>'
             )
         if it.get("title"):
             inner += (
-                f'<div style="font-family:{ctx.heading_font};font-size:17px;font-weight:800;'
+                f'<div style="font-family:{ctx.heading_font};font-size:17px;font-weight:{ctx.st.heading_weight};letter-spacing:{ctx.st.heading_spacing:g}px;'
                 f'color:{ctx.st.heading_color};margin:0 0 6px 0">'
                 f"{inline(_s(it, 'title', '', 120), ctx)}</div>"
             )
@@ -548,14 +625,16 @@ def _columns(p: dict[str, Any], ctx: Ctx) -> str:
                 _s(it, "button_url"),
                 color=ctx.st.button_color,
                 text=ctx.st.button_text_color,
-                radius=8,
+                radius=btn_radius,
                 align="left",
                 size="sm",
             )
         if inner:
-            pad = "14px 14px 16px 14px" if card_bg else "12px 0 0 0"
+            pad = "14px 14px 16px 14px" if card_bg or border else "12px 0 0 0"
             parts.append(f'<div style="padding:{pad}">{inner}</div>')
         bg = f"background:{card_bg};border-radius:{radius}px;" if card_bg else ""
+        if border:
+            bg += f"border:1px solid {border};border-radius:{radius}px;"
         cells.append(
             f'<td class="kk-col" width="{width}%" valign="top" style="padding:0 {gap // 2}px">'
             f'<div style="{bg}overflow:hidden">{"".join(parts)}</div></td>'
@@ -581,7 +660,7 @@ def _offer(p: dict[str, Any], ctx: Ctx) -> str:
     if p.get("title"):
         parts.append(
             f'<div style="font-family:{ctx.heading_font};font-size:{_n(p, "title_size", 30, 16, 60)}px;'
-            f'font-weight:900;color:{color};margin:6px 0">{inline(_s(p, "title", "", 120), ctx)}</div>'
+            f'font-weight:{ctx.st.heading_weight};letter-spacing:{ctx.st.heading_spacing:g}px;color:{color};margin:6px 0">{inline(_s(p, "title", "", 120), ctx)}</div>'
         )
     if p.get("text"):
         parts.append(
@@ -590,10 +669,17 @@ def _offer(p: dict[str, Any], ctx: Ctx) -> str:
         )
     if code:
         parts.append(
-            f'<div{anim_class(p)} style="display:inline-block;border:2px dashed {accent};border-radius:10px;'
-            f"padding:10px 22px;font-family:'Courier New',monospace;font-size:22px;"
-            f'font-weight:800;letter-spacing:3px;color:{accent};background:#FFFFFF">'
-            f"{html.escape(code)}</div>"
+            (
+                f'<div{anim_class(p)} style="display:inline-block;border:1px solid {accent};'
+                f"border-radius:2px;padding:13px 30px;font-family:{ctx.font};font-size:19px;"
+                f'font-weight:600;letter-spacing:6px;color:{accent};background:transparent">'
+                if p.get("code_style") == "line"
+                else f'<div{anim_class(p)} style="display:inline-block;border:2px dashed {accent};'
+                f"border-radius:10px;padding:12px 26px;font-family:{ctx.font};font-size:21px;"
+                f"font-weight:700;letter-spacing:4px;color:{accent};"
+                f'background:{"#FFFFFF" if color != "#FFFFFF" else "transparent"}">'
+            )
+            + f"{html.escape(code)}</div>"
         )
     if p.get("expires"):
         parts.append(
@@ -609,13 +695,15 @@ def _offer(p: dict[str, Any], ctx: Ctx) -> str:
                 _s(p, "button_url"),
                 color=accent,
                 text=_on(accent),
-                radius=999,
+                radius=_n(p, "button_radius", 999, 0, 999),
                 align="center",
             )
         )
     radius = _n(p, "radius", 16, 0, 40)
+    border = _c(p, "border", None)
+    edge = f"border:1px solid {border};" if border else ""
     box = (
-        f'<div style="background:{bg};border-radius:{radius}px;padding:28px 24px;'
+        f'<div style="background:{bg};{edge}border-radius:{radius}px;padding:28px 24px;'
         f'text-align:center;font-family:{ctx.font}">{"".join(parts)}</div>'
     )
     return _wrap(box, {**p, "background": None}, ctx, pad=(12, 12))
@@ -885,11 +973,11 @@ def render(
         links.append(url)
         return f"{{{{__link_{len(links) - 1}}}}}"
 
-    font = FONTS.get(st.font, FONTS["system"])[1]
+    font = font_stack(st.font) or FONTS["system"][1]
     ctx = Ctx(
         st=st,
         font=font,
-        heading_font=FONTS.get(st.heading_font or st.font, FONTS["system"])[1],
+        heading_font=font_stack(st.heading_font or st.font) or font,
         link=link,
         brand_name=brand_name,
         logo_url=logo_url,
@@ -924,6 +1012,7 @@ def render(
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="x-apple-disable-message-reformatting"><meta name="color-scheme" content="light">
 <title>{html.escape(subject)}</title>
+{font_links(st.font, st.heading_font)}
 <style>
 body{{margin:0;padding:0;-webkit-text-size-adjust:100%}} img{{-ms-interpolation-mode:bicubic}}
 a{{color:{st.link_color}}}
